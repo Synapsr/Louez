@@ -17,7 +17,7 @@ export const FormRadioGroup = ({
   ...radioGroupProps
 }: FormRadioGroupProps) => {
   return (
-    <div className="grid gap-2">
+    <div className="grid content-start gap-2">
       {label && <Label>{label}</Label>}
       <RadioGroup {...radioGroupProps}>{children}</RadioGroup>
       {helpText && <p className="text-muted-foreground text-sm">{helpText}</p>}

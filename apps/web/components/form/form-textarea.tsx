@@ -13,7 +13,7 @@ export function FormTextarea({
   const errors = field.state.meta.errors
 
   return (
-    <div className="grid gap-2 min-w-0">
+    <div className="grid min-w-0 content-start gap-2">
       {label && (
         <Label htmlFor={field.name} helper={labelHelper} data-error={errors.length > 0}>
           {label}

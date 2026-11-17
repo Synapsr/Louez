@@ -81,30 +81,39 @@ function IntegrationItemCard({
   onPrefetch?: () => void;
 }) {
   return (
-    <Link href={href} onFocus={onPrefetch} onMouseEnter={onPrefetch} onTouchStart={onPrefetch}>
-      <Card className="group hover:border-primary/40 hover:bg-muted/30 h-full px-5 py-4 transition">
+    <Link
+      href={href}
+      onFocus={onPrefetch}
+      onMouseEnter={onPrefetch}
+      onTouchStart={onPrefetch}
+      className="group focus-visible:ring-ring focus-visible:ring-offset-background block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+    >
+      <Card className="group-hover:border-primary/40 group-hover:bg-well-hover h-full px-4 py-4 transition sm:px-5">
         <div className="flex items-start gap-4">
           {Icon ? (
-            <div className="bg-primary/10 text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+            <div className="bg-primary/10 text-primary-ink flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
               <Icon className="h-5 w-5" />
             </div>
           ) : logo ? (
             <div className="bg-background h-11 w-11 shrink-0 overflow-hidden rounded-xl border p-1.5">
-              <img src={logo} alt={name} className="h-full w-full object-contain" />
+              <img src={logo} alt="" className="h-full w-full object-contain" />
             </div>
           ) : null}
           <div className="min-w-0 flex-1 py-0.5">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-medium">{name}</span>
               {badge && (
-                <Badge variant={badge.variant} className="px-1.5 py-0 text-[10px]">
+                <Badge variant={badge.variant}>
                   {badge.label}
                 </Badge>
               )}
             </div>
-            <p className="text-muted-foreground mt-1 line-clamp-2 text-sm">{description}</p>
+            <p className="text-muted-foreground mt-1 text-sm">{description}</p>
           </div>
-          <ArrowRightIcon className="text-muted-foreground mt-1 h-4 w-4 shrink-0 opacity-0 transition group-hover:opacity-100" />
+          <ArrowRightIcon
+            aria-hidden="true"
+            className="text-muted-foreground mt-1 h-4 w-4 shrink-0 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
+          />
         </div>
       </Card>
     </Link>
@@ -178,13 +187,13 @@ export function IntegrationsCatalogView() {
   const calendarIntegrations = integrations.filter((i) => i.category === "calendar");
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="@container/catalog space-y-6 sm:space-y-8">
       {/* Built-in by Louez.io */}
       <section className="space-y-3">
         <h3 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
           {resolveMessage("dashboard.settings.integrationsHub.sections.byLouez", "By Louez.io")}
         </h3>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 @2xl/catalog:grid-cols-2">
           {LOUEZ_ITEMS.map((item) => (
             <IntegrationItemCard
               key={item.id}
@@ -225,12 +234,12 @@ export function IntegrationsCatalogView() {
             {resolveMessage("dashboard.settings.integrationsHub.sections.calendar", "Calendar")}
           </h3>
           {catalogQuery.isLoading ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 @2xl/catalog:grid-cols-2">
               <Skeleton className="h-[84px] rounded-lg" />
               <Skeleton className="h-[84px] rounded-lg" />
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 @2xl/catalog:grid-cols-2">
               {calendarIntegrations.map((item) => (
                 <IntegrationItemCard
                   key={item.id}
@@ -272,11 +281,11 @@ export function IntegrationsCatalogView() {
             {resolveMessage("dashboard.settings.integrationsHub.sections.insurance", "Insurance")}
           </h3>
           {catalogQuery.isLoading ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 @2xl/catalog:grid-cols-2">
               <Skeleton className="h-[84px] rounded-lg" />
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 @2xl/catalog:grid-cols-2">
               {insuranceIntegrations.map((item) => (
                 <IntegrationItemCard
                   key={item.id}

@@ -72,7 +72,7 @@ export const StripePayoutList = ({ className, payouts }: StripePayoutListProps) 
   const t = useTranslations("dashboard.settings.payments.finances");
 
   return (
-    <ul className={cn("divide-y rounded-xl border", className)}>
+    <ul className={cn("divide-border/70 divide-y border-y", className)}>
       {payouts.map((payout) => {
         const payoutDate = formatPayoutDate(
           payout.status,
@@ -84,7 +84,7 @@ export const StripePayoutList = ({ className, payouts }: StripePayoutListProps) 
         return (
           <li
             key={payout.id}
-            className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+            className="flex items-center justify-between gap-3 py-3"
           >
             <div className="min-w-0">
               <p className="font-semibold tabular-nums">
@@ -101,7 +101,7 @@ export const StripePayoutList = ({ className, payouts }: StripePayoutListProps) 
               </div>
             </div>
 
-            <Badge variant={PAYOUT_STATUS_VARIANTS[payout.status]}>
+            <Badge className="shrink-0" variant={PAYOUT_STATUS_VARIANTS[payout.status]}>
               {t(`statuses.${payout.status}`)}
             </Badge>
           </li>

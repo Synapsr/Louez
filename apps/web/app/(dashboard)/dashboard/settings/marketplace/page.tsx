@@ -47,7 +47,6 @@ export default async function MarketplaceChannelSettingsPage() {
     <SettingsPageShell
       title={t("title")}
       description={t("description")}
-      width="wide"
       actions={
         isEnabled && (claimedBusinessId !== null || candidates.length > 0) ? (
           <DirectoryClaimDialog candidates={candidates} claimedBusinessId={claimedBusinessId} />

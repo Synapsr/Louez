@@ -80,7 +80,7 @@ export const CustomerFormItemRow = ({ scope, item, index }: CustomerFormItemRowP
               ref={handleRef}
               type="button"
               aria-label={t("field.drag")}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex size-6 cursor-grab touch-none items-center justify-center rounded-md outline-none focus-visible:ring-2 active:cursor-grabbing"
+              className="text-muted-foreground hover:bg-well-hover hover:text-foreground focus-visible:ring-ring flex size-6 pointer-coarse:size-8 cursor-grab touch-none items-center justify-center rounded-md outline-none focus-visible:ring-2 active:cursor-grabbing"
             >
               <GripVertical className="size-4" />
             </button>

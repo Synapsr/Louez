@@ -73,14 +73,16 @@ export function FloatingSaveBar({
         aria-live="polite"
         aria-atomic="true"
         className={cn(
-          'pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-6 transition-all duration-300 ease-out',
+          'pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-all duration-300 ease-out sm:px-4 sm:pb-6',
           isDirty ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0',
           className,
         )}
       >
-        <div className="pointer-events-auto relative flex items-center gap-4 rounded-full bg-zinc-900/90 px-5 py-2.5 shadow-lg ring-1 shadow-black/20 ring-white/10 backdrop-blur-xl dark:bg-zinc-800/90">
+        {/* A phone has no room for the pill: the status takes its own line and the
+            two actions share the width below it. */}
+        <div className="pointer-events-auto relative flex w-full flex-col gap-2.5 rounded-2xl bg-zinc-900/90 p-3 shadow-lg sm:w-auto sm:flex-row sm:items-center sm:gap-4 sm:rounded-full sm:px-5 sm:py-2.5 ring-1 shadow-black/20 ring-white/10 backdrop-blur-xl dark:bg-zinc-800/90">
           {/* Status indicator with pulsing animation (respects reduced motion) */}
-          <div className="flex items-center gap-2 text-sm text-zinc-200">
+          <div className="flex items-center gap-2 px-1 text-sm text-zinc-200 sm:px-0">
             <span className="relative flex h-1.5 w-1.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:animate-none" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-500" />
@@ -89,10 +91,10 @@ export function FloatingSaveBar({
           </div>
 
           {/* Divider */}
-          <div className="h-4 w-px bg-zinc-700" />
+          <div className="hidden h-4 w-px bg-zinc-700 sm:block" />
 
           {/* Action buttons */}
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
             <Button
               type="button"
               variant="outline"
@@ -110,7 +112,7 @@ export function FloatingSaveBar({
               onClick={onSubmit}
             >
               {t('save')}
-              <kbd className="font-mono text-[10px] text-current/70">
+              <kbd className="hidden font-mono text-[10px] text-current/70 sm:inline">
                 {saveShortcut.label}
               </kbd>
             </Button>
@@ -119,7 +121,7 @@ export function FloatingSaveBar({
       </div>
 
       {/* Spacer to prevent content from being hidden behind the bar */}
-      {isDirty && <div className="h-20" />}
+      {isDirty && <div className="h-32 sm:h-20" />}
     </>
   );
 }

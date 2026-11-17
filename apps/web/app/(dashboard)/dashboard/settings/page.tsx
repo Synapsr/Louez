@@ -21,7 +21,7 @@ export default async function CompanySettingsPage() {
 
   return (
     <SettingsPageShell title={t("company")} description={t("companySettings.description")}>
-      <CompanySettingsForm settings={store.settings} />
+      <CompanySettingsForm settings={store.settings} storeAddress={store.address} />
     </SettingsPageShell>
   );
 }

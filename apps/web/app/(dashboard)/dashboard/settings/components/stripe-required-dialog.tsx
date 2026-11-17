@@ -30,7 +30,7 @@ export const StripeRequiredDialog = ({ open, onOpenChange }: StripeRequiredDialo
       <DialogPopup className="sm:max-w-md">
         <DialogHeader className="space-y-4">
           <div className="bg-primary/10 mx-auto flex h-14 w-14 items-center justify-center rounded-full">
-            <CreditCardIcon className="text-primary h-7 w-7" />
+            <CreditCardIcon className="text-primary-ink h-7 w-7" />
           </div>
           <div className="space-y-2 text-center">
             <DialogTitle>{t("title")}</DialogTitle>

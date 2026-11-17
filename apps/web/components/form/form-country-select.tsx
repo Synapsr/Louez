@@ -59,7 +59,7 @@ export const FormCountrySelect = ({
   };
 
   return (
-    <div className="grid gap-2">
+    <div className="grid content-start gap-2">
       {label && (
         <Label htmlFor={field.name} data-error={errors.length > 0}>
           {label}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
@@ -8,10 +8,8 @@ import Link from "next/link";
 import { toastManager } from "@louez/ui";
 import {
   GiftIcon,
-  InfoCircleIcon,
   MapPinIcon,
   PackageIcon,
-  PricingIcon,
   SearchIcon,
   TruckIcon,
   WarningIcon,
@@ -40,11 +38,10 @@ import { AddressInput } from "@/components/ui/address-input";
 import { DeliveryTestMap } from "@/components/dashboard/delivery-test-map";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { calculateHaversineDistance } from "@/lib/utils/geo";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
-import { InfoCallout } from "@/components/dashboard/info-callout";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { formatCurrency } from "@louez/utils";
 import type { StoreSettings, DeliverySettings } from "@louez/types";
 import { useAppForm } from "@/hooks/form/form";
@@ -140,6 +137,7 @@ export const DeliverySettingsForm = ({
   const currency = store.settings?.currency || "EUR";
   const tValidation = useTranslations("validation");
   const tCommon = useTranslations("common");
+  const fieldId = useId();
 
   const deliverySettingsSchema = createDeliverySettingsSchema(tValidation);
 
@@ -356,10 +354,26 @@ export const DeliverySettingsForm = ({
     router.refresh();
   };
 
+  const fieldError = (errors: unknown[]) =>
+    errors.length > 0 ? (
+      <p className="text-destructive text-sm">{getFieldError(errors[0])}</p>
+    ) : null;
+
+  // "(optionnel)" after the label: these limits do nothing while left empty.
+  const optionalLabel = (label: string) => (
+    <>
+      {label}{" "}
+      <span className="text-muted-foreground text-xs font-normal">({tCommon("optional")})</span>
+    </>
+  );
+
+  const exampleDistance = 15;
+  const exampleFee = getExampleCost(exampleDistance);
+
   return (
     <form.AppForm>
       <form.Form
-        className="space-y-6"
+        className="space-y-4 sm:space-y-6"
         {...(readOnly
           ? {
               onSubmit: (event: FormEvent<HTMLFormElement>) => {
@@ -371,454 +385,293 @@ export const DeliverySettingsForm = ({
       >
         <RootError error={rootError} />
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TruckIcon className="h-5 w-5 shrink-0" />
-              {t("enableSection")}
-            </CardTitle>
-            <CardDescription>{t("enableSectionDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent data-demo-target="delivery-mode" className="space-y-6">
-            {/* Warning if no coordinates */}
-            {!hasCoordinates && (
-              <Alert variant="error">
-                <WarningIcon className="h-4 w-4" />
-                <AlertDescription className="flex items-center justify-between">
-                  <span>{t("noCoordinatesWarning")}</span>
-                  <Button variant="outline" render={<Link href="/online-store/contact" />}>
-                    <MapPinIcon className="mr-2 h-4 w-4" />
-                    {t("goToStoreSettings")}
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {/* Enable Switch */}
-            <form.AppField name="enabled">
-              {(field) => (
-                <field.Switch
-                  label={t("enabled")}
-                  description={t("enabledDescription")}
-                  disabled={!hasCoordinates}
-                />
-              )}
-            </form.AppField>
-
-            <form.AppField name="multiLocationEnabled">
-              {(field) => (
-                <field.Switch
-                  label={t("multiLocationEnabled")}
-                  description={t("multiLocationEnabledDescription")}
-                />
-              )}
-            </form.AppField>
-
-            {multiLocationEnabled && (
-              <div className="space-y-4 rounded-lg border p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-medium">{t("locationsTitle")}</h3>
-                    <p className="text-muted-foreground text-sm">{t("locationsDescription")}</p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={readOnly}
-                    onClick={() => openLocationForm()}
-                  >
-                    <MapPinIcon className="mr-2 h-4 w-4" />
-                    {t("locationsAdd")}
-                  </Button>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="rounded-md border bg-muted/30 p-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-medium">{store.name}</p>
-                        {store.address && (
-                          <p className="text-muted-foreground text-xs">{store.address}</p>
-                        )}
-                      </div>
-                      <Badge variant="progress">{t("locationsPrimary")}</Badge>
-                    </div>
-                  </div>
-
-                  {locations.map((location) => (
-                    <div key={location.id} className="rounded-md border p-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-medium">{location.name}</p>
-                            {!location.isActive && (
-                              <Badge variant="expired">{t("locationsInactive")}</Badge>
-                            )}
-                          </div>
-                          <p className="text-muted-foreground text-xs">{location.address}</p>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={readOnly}
-                            onClick={() => openLocationForm(location)}
-                          >
-                            {t("locationsEdit")}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={readOnly}
-                            onClick={() => handleToggleLocationActive(location)}
-                          >
-                            {location.isActive
-                              ? t("locationsDeactivate")
-                              : t("locationsReactivate")}
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {!readOnly && (
-                  <Dialog open={locationFormOpen} onOpenChange={setLocationFormOpen}>
-                    <DialogPopup>
-                      <DialogPanel>
-                        <DialogHeader>
-                          <DialogTitle>
-                            {editingLocation ? t("locationsEdit") : t("locationsAdd")}
-                          </DialogTitle>
-                          <DialogDescription>{t("locationsDialogDescription")}</DialogDescription>
-                        </DialogHeader>
-                        <div className="space-y-4 py-4">
-                          <div className="grid gap-2">
-                            <Label htmlFor="location-name">{t("locationsName")}</Label>
-                            <Input
-                              id="location-name"
-                              value={locationName}
-                              onChange={(event) => setLocationName(event.target.value)}
-                            />
-                          </div>
-                          <div className="grid gap-2">
-                            <Label>{t("locationsAddress")}</Label>
-                            <AddressInput
-                              value={locationAddress}
-                              latitude={locationLatitude}
-                              longitude={locationLongitude}
-                              onChange={handleLocationAddressChange}
-                            />
-                          </div>
-                        </div>
-                        <DialogFooter>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setLocationFormOpen(false)}
-                          >
-                            {tCommon("cancel")}
-                          </Button>
-                          <Button
-                            type="button"
-                            onClick={handleSaveLocation}
-                            disabled={!locationName.trim() || !locationAddress.trim() || isPending}
-                          >
-                            {tCommon("save")}
-                          </Button>
-                        </DialogFooter>
-                      </DialogPanel>
-                    </DialogPopup>
-                  </Dialog>
+        {/* Delivery: its switch, then the settings of the mode it runs in,
+            each card right under the one it depends on (Gleap #32). */}
+        <SettingsSection>
+          <form.AppField name="enabled">
+            {(field) => (
+              <field.Switch
+                variant="row"
+                label={t("enabled")}
+                description={t("enabledDescription")}
+                disabled={!hasCoordinates}
+              >
+                {!hasCoordinates && (
+                  <Alert variant="error">
+                    <WarningIcon className="h-4 w-4" />
+                    <AlertDescription className="flex flex-col items-start gap-3">
+                      <span className="min-w-0">{t("noCoordinatesWarning")}</span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        render={<Link href="/online-store/contact" />}
+                      >
+                        <MapPinIcon className="h-4 w-4" aria-hidden="true" />
+                        {t("goToStoreSettings")}
+                      </Button>
+                    </AlertDescription>
+                  </Alert>
                 )}
-              </div>
+              </field.Switch>
             )}
+          </form.AppField>
 
-            {/* Delivery Mode Selection */}
-            {isEnabled && (
-              <form.Field name="mode">
+          {isEnabled && (
+            <form.Field name="mode">
+              {(field) => (
+                <SettingsRow
+                  layout="stack"
+                  label={t("modeSection")}
+                  labelId={`${fieldId}-mode`}
+                  control={
+                    <div data-demo-target="delivery-mode">
+                      <FormRadioCardGroup
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        labelledBy={`${fieldId}-mode`}
+                        options={[
+                          {
+                            value: "optional",
+                            label: t("modeOptional"),
+                            description: t("modeOptionalDescription"),
+                            icon: PackageIcon,
+                          },
+                          {
+                            value: "required",
+                            label: t("modeRequired"),
+                            description: t("modeRequiredDescription"),
+                            icon: TruckIcon,
+                          },
+                          {
+                            value: "included",
+                            label: t("modeIncluded"),
+                            description: t("modeIncludedDescription"),
+                            icon: GiftIcon,
+                          },
+                        ]}
+                        // Three across only when the card has room for their
+                        // descriptions; beside the settings menu they stack.
+                        columns={1}
+                        className="@2xl/section:grid-cols-3"
+                        errors={field.state.meta.errors}
+                      />
+                    </div>
+                  }
+                >
+                  {/* What the customer sees for the chosen mode. */}
+                  <p className="bg-well text-foreground/80 rounded-lg px-3 py-2 text-sm">
+                    {mode === "optional"
+                      ? t("customerAddressNoteOptional")
+                      : t("customerAddressNoteRequired")}
+                  </p>
+                </SettingsRow>
+              )}
+            </form.Field>
+          )}
+        </SettingsSection>
+
+        {isEnabled && showPricing && (
+          <SettingsSection title={t("pricingSection")}>
+            <form.Field name="pricePerKm">
+              {(field) => (
+                <SettingsRow
+                  label={t("pricePerKm")}
+                  description={t("pricePerKmDescription")}
+                  htmlFor={field.name}
+                  control={
+                    <InputGroup>
+                      <InputGroupInput
+                        id={field.name}
+                        data-demo-target="delivery-price-per-km"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={100}
+                        step={0.1}
+                        value={field.state.value}
+                        onChange={(e) => field.handleChange(parseFloat(e.target.value) || 0)}
+                        onBlur={field.handleBlur}
+                        aria-invalid={field.state.meta.errors.length > 0}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupText>{currency}/km</InputGroupText>
+                      </InputGroupAddon>
+                    </InputGroup>
+                  }
+                >
+                  {fieldError(field.state.meta.errors)}
+                </SettingsRow>
+              )}
+            </form.Field>
+
+            <form.Field name="minimumFee">
+              {(field) => (
+                <SettingsRow
+                  label={t("minimumFee")}
+                  description={t("minimumFeeDescription")}
+                  htmlFor={field.name}
+                  control={
+                    <InputGroup>
+                      <InputGroupInput
+                        id={field.name}
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        max={1000}
+                        step={0.5}
+                        value={field.state.value}
+                        onChange={(e) => field.handleChange(parseFloat(e.target.value) || 0)}
+                        onBlur={field.handleBlur}
+                        aria-invalid={field.state.meta.errors.length > 0}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupText>{currency}</InputGroupText>
+                      </InputGroupAddon>
+                    </InputGroup>
+                  }
+                >
+                  {fieldError(field.state.meta.errors)}
+                </SettingsRow>
+              )}
+            </form.Field>
+
+            {/* A worked example with the prices above: each trip is billed. */}
+            <div>
+              <div className="bg-well text-foreground/80 space-y-1 rounded-lg px-3 py-2 text-sm tabular-nums">
+                <p className="text-foreground font-medium">{t("exampleTitle")}</p>
+                <p>
+                  {t("example", {
+                    distance: exampleDistance,
+                    fee: formatCurrency(exampleFee, currency),
+                  })}
+                </p>
+                <p>{t("exampleLegs", { total: formatCurrency(exampleFee * 2, currency) })}</p>
+              </div>
+            </div>
+          </SettingsSection>
+        )}
+
+        {isEnabled && (
+          <SettingsSection title={t("optionalSection")}>
+            <form.Field name="maximumDistance">
+              {(field) => (
+                <SettingsRow
+                  label={optionalLabel(t("maximumDistance"))}
+                  description={t("maximumDistanceDescription")}
+                  htmlFor={field.name}
+                  control={
+                    <InputGroup>
+                      <InputGroupInput
+                        id={field.name}
+                        type="number"
+                        inputMode="decimal"
+                        min={1}
+                        max={500}
+                        placeholder="-"
+                        value={field.state.value ?? ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          field.handleChange(val === "" ? null : parseFloat(val));
+                        }}
+                        onBlur={field.handleBlur}
+                        aria-invalid={field.state.meta.errors.length > 0}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupText>km</InputGroupText>
+                      </InputGroupAddon>
+                    </InputGroup>
+                  }
+                >
+                  {fieldError(field.state.meta.errors)}
+                </SettingsRow>
+              )}
+            </form.Field>
+
+            {showPricing && (
+              <form.Field name="freeDeliveryThreshold">
                 {(field) => (
-                  <FormRadioCardGroup
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                    label={t("modeSection")}
-                    options={[
-                      {
-                        value: "optional",
-                        label: t("modeOptional"),
-                        description: t("modeOptionalDescription"),
-                        icon: PackageIcon,
-                      },
-                      {
-                        value: "required",
-                        label: t("modeRequired"),
-                        description: t("modeRequiredDescription"),
-                        icon: TruckIcon,
-                      },
-                      {
-                        value: "included",
-                        label: t("modeIncluded"),
-                        description: t("modeIncludedDescription"),
-                        icon: GiftIcon,
-                      },
-                    ]}
-                    columns={1}
-                    className="sm:grid-cols-3"
-                    errors={field.state.meta.errors}
-                  />
+                  <SettingsRow
+                    label={optionalLabel(t("freeDeliveryThreshold"))}
+                    description={t("freeDeliveryThresholdDescription")}
+                    htmlFor={field.name}
+                    control={
+                      <InputGroup>
+                        <InputGroupInput
+                          id={field.name}
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          max={100000}
+                          placeholder="-"
+                          value={field.state.value ?? ""}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            field.handleChange(val === "" ? null : parseFloat(val));
+                          }}
+                          onBlur={field.handleBlur}
+                          aria-invalid={field.state.meta.errors.length > 0}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupText>{currency}</InputGroupText>
+                        </InputGroupAddon>
+                      </InputGroup>
+                    }
+                  >
+                    {fieldError(field.state.meta.errors)}
+                  </SettingsRow>
                 )}
               </form.Field>
             )}
 
-            {/* Customer address note */}
-            {isEnabled && (
-              <InfoCallout>
-                {mode === "optional"
-                  ? t("customerAddressNoteOptional")
-                  : t("customerAddressNoteRequired")}
-              </InfoCallout>
+            {/* The order minimum only applies when the customer may choose
+                pickup instead (isDeliveryOrderAmountEligible). */}
+            {mode === "optional" && (
+              <form.Field name="minimumOrderAmountForDelivery">
+                {(field) => (
+                  <SettingsRow
+                    label={optionalLabel(t("minimumOrderAmountForDelivery"))}
+                    description={t("minimumOrderAmountForDeliveryDescription")}
+                    htmlFor={field.name}
+                    control={
+                      <InputGroup>
+                        <InputGroupInput
+                          id={field.name}
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          max={100000}
+                          placeholder="-"
+                          value={field.state.value ?? ""}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            field.handleChange(val === "" ? null : parseFloat(val));
+                          }}
+                          onBlur={field.handleBlur}
+                          aria-invalid={field.state.meta.errors.length > 0}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupText>{currency}</InputGroupText>
+                        </InputGroupAddon>
+                      </InputGroup>
+                    }
+                  >
+                    {fieldError(field.state.meta.errors)}
+                  </SettingsRow>
+                )}
+              </form.Field>
             )}
+          </SettingsSection>
+        )}
 
-            {/* Configuration - Only when enabled and pricing is relevant */}
-            {isEnabled && showPricing && (
-              <div className="space-y-6 border-t pt-6">
-                {/* Pricing Section */}
-                <div>
-                  <h3 className="text-sm font-medium mb-4">{t("pricingSection")}</h3>
-                  <div className="grid gap-6 sm:grid-cols-2">
-                    {/* Price per km */}
-                    <form.Field name="pricePerKm">
-                      {(field) => (
-                        <div className="grid gap-2">
-                          <Label htmlFor={field.name}>{t("pricePerKm")}</Label>
-                          <InputGroup>
-                            <InputGroupInput
-                              id={field.name}
-                              data-demo-target="delivery-price-per-km"
-                              type="number"
-                              min={0}
-                              max={100}
-                              step={0.1}
-                              value={field.state.value}
-                              onChange={(e) => field.handleChange(parseFloat(e.target.value) || 0)}
-                              onBlur={field.handleBlur}
-                              aria-invalid={field.state.meta.errors.length > 0}
-                            />
-                            <InputGroupAddon align="inline-end">
-                              <InputGroupText>{currency}/km</InputGroupText>
-                            </InputGroupAddon>
-                          </InputGroup>
-                          <p className="text-muted-foreground text-sm">
-                            {t("pricePerKmDescription")}
-                          </p>
-                          {field.state.meta.errors.length > 0 && (
-                            <p className="text-destructive text-sm">
-                              {getFieldError(field.state.meta.errors[0])}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </form.Field>
-
-                    {/* Minimum fee */}
-                    <form.Field name="minimumFee">
-                      {(field) => (
-                        <div className="grid gap-2">
-                          <Label htmlFor={field.name}>{t("minimumFee")}</Label>
-                          <InputGroup>
-                            <InputGroupInput
-                              id={field.name}
-                              type="number"
-                              min={0}
-                              max={1000}
-                              step={0.5}
-                              value={field.state.value}
-                              onChange={(e) => field.handleChange(parseFloat(e.target.value) || 0)}
-                              onBlur={field.handleBlur}
-                              aria-invalid={field.state.meta.errors.length > 0}
-                            />
-                            <InputGroupAddon align="inline-end">
-                              <InputGroupText>{currency}</InputGroupText>
-                            </InputGroupAddon>
-                          </InputGroup>
-                          <p className="text-muted-foreground text-sm">
-                            {t("minimumFeeDescription")}
-                          </p>
-                          {field.state.meta.errors.length > 0 && (
-                            <p className="text-destructive text-sm">
-                              {getFieldError(field.state.meta.errors[0])}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </form.Field>
-                  </div>
-                </div>
-
-                {/* Example calculation */}
-                <div className="flex items-start gap-3 rounded-lg bg-muted/50 p-4 text-sm">
-                  <InfoCircleIcon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-                  <div className="text-muted-foreground">
-                    <p className="font-medium text-foreground mb-1">{t("exampleTitle")}</p>
-                    <p>
-                      {t("example", {
-                        distance: 15,
-                        fee: formatCurrency(getExampleCost(15), currency),
-                      })}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Optional Settings */}
-                <div className="border-t pt-6">
-                  <p className="text-sm font-medium mb-4 text-muted-foreground">
-                    {t("optionalSection")}
-                  </p>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {/* Maximum distance */}
-                    <form.Field name="maximumDistance">
-                      {(field) => (
-                        <div className="grid gap-2">
-                          <Label htmlFor={field.name} className="flex items-center gap-2">
-                            {t("maximumDistance")}
-                            <span className="text-xs text-muted-foreground font-normal">
-                              ({tCommon("optional")})
-                            </span>
-                          </Label>
-                          <InputGroup>
-                            <InputGroupInput
-                              id={field.name}
-                              type="number"
-                              min={1}
-                              max={500}
-                              placeholder="-"
-                              value={field.state.value ?? ""}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                field.handleChange(val === "" ? null : parseFloat(val));
-                              }}
-                              onBlur={field.handleBlur}
-                              aria-invalid={field.state.meta.errors.length > 0}
-                            />
-                            <InputGroupAddon align="inline-end">
-                              <InputGroupText>km</InputGroupText>
-                            </InputGroupAddon>
-                          </InputGroup>
-                          <p className="text-muted-foreground text-sm">
-                            {t("maximumDistanceDescription")}
-                          </p>
-                          {field.state.meta.errors.length > 0 && (
-                            <p className="text-destructive text-sm">
-                              {getFieldError(field.state.meta.errors[0])}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </form.Field>
-
-                    {/* Free delivery threshold */}
-                    <form.Field name="freeDeliveryThreshold">
-                      {(field) => (
-                        <div className="grid gap-2">
-                          <Label htmlFor={field.name} className="flex items-center gap-2">
-                            {t("freeDeliveryThreshold")}
-                            <span className="text-xs text-muted-foreground font-normal">
-                              ({tCommon("optional")})
-                            </span>
-                          </Label>
-                          <InputGroup>
-                            <InputGroupInput
-                              id={field.name}
-                              type="number"
-                              min={0}
-                              max={100000}
-                              placeholder="-"
-                              value={field.state.value ?? ""}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                field.handleChange(val === "" ? null : parseFloat(val));
-                              }}
-                              onBlur={field.handleBlur}
-                              aria-invalid={field.state.meta.errors.length > 0}
-                            />
-                            <InputGroupAddon align="inline-end">
-                              <InputGroupText>{currency}</InputGroupText>
-                            </InputGroupAddon>
-                          </InputGroup>
-                          <p className="text-muted-foreground text-sm">
-                            {t("freeDeliveryThresholdDescription")}
-                          </p>
-                          {field.state.meta.errors.length > 0 && (
-                            <p className="text-destructive text-sm">
-                              {getFieldError(field.state.meta.errors[0])}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </form.Field>
-
-                    {/* Minimum order amount for delivery */}
-                    <form.Field name="minimumOrderAmountForDelivery">
-                      {(field) => (
-                        <div className="grid gap-2">
-                          <Label htmlFor={field.name} className="flex items-center gap-2">
-                            {t("minimumOrderAmountForDelivery")}
-                            <span className="text-xs text-muted-foreground font-normal">
-                              ({tCommon("optional")})
-                            </span>
-                          </Label>
-                          <InputGroup>
-                            <InputGroupInput
-                              id={field.name}
-                              type="number"
-                              min={0}
-                              max={100000}
-                              placeholder="-"
-                              value={field.state.value ?? ""}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                field.handleChange(val === "" ? null : parseFloat(val));
-                              }}
-                              onBlur={field.handleBlur}
-                              aria-invalid={field.state.meta.errors.length > 0}
-                            />
-                            <InputGroupAddon align="inline-end">
-                              <InputGroupText>{currency}</InputGroupText>
-                            </InputGroupAddon>
-                          </InputGroup>
-                          <p className="text-muted-foreground text-sm">
-                            {t("minimumOrderAmountForDeliveryDescription")}
-                          </p>
-                          {field.state.meta.errors.length > 0 && (
-                            <p className="text-destructive text-sm">
-                              {getFieldError(field.state.meta.errors[0])}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </form.Field>
-                  </div>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Price Simulator - Only show when pricing is relevant */}
+        {/* Price simulator - only when the customer pays for delivery */}
         {isEnabled && showPricing && (
-          <Card data-demo-target="delivery-simulator">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <CardTitle className="flex items-center gap-2">
-                    <PricingIcon className="h-5 w-5 shrink-0" />
-                    {t("simulator.title")}
-                  </CardTitle>
-                  <CardDescription>{t("simulator.description")}</CardDescription>
-                </div>
-                {hasCoordinates && addressTestingEnabled && (
+          <div data-demo-target="delivery-simulator">
+            <SettingsSection
+              title={t("simulator.title")}
+              description={t("simulator.description")}
+              action={
+                hasCoordinates &&
+                addressTestingEnabled && (
                   <Dialog
                     open={isAddressDialogOpen}
                     onOpenChange={(open) => {
@@ -831,8 +684,8 @@ export const DeliverySettingsForm = ({
                       }
                     }}
                   >
-                    <DialogTrigger render={<Button variant="outline" className="shrink-0" />}>
-                      <SearchIcon className="h-4 w-4 mr-2" />
+                    <DialogTrigger render={<Button variant="outline" size="sm" />}>
+                      <SearchIcon className="h-4 w-4" aria-hidden="true" />
                       {t("simulator.testAddress")}
                     </DialogTrigger>
                     <DialogPopup className="sm:max-w-lg">
@@ -844,13 +697,18 @@ export const DeliverySettingsForm = ({
                       </DialogHeader>
                       <DialogPanel>
                         <div className="space-y-4">
-                          <AddressInput
-                            value={testAddress}
-                            onChange={handleTestAddressChange}
-                            placeholder={t("simulator.testAddressPlaceholder")}
-                          />
+                          <div>
+                            <Label htmlFor={`${fieldId}-test-address`} className="sr-only">
+                              {t("simulator.testAddressTitle")}
+                            </Label>
+                            <AddressInput
+                              id={`${fieldId}-test-address`}
+                              value={testAddress}
+                              onChange={handleTestAddressChange}
+                              placeholder={t("simulator.testAddressPlaceholder")}
+                            />
+                          </div>
 
-                          {/* Map preview */}
                           <DeliveryTestMap
                             storeLatitude={storeLatitude}
                             storeLongitude={storeLongitude}
@@ -858,14 +716,18 @@ export const DeliverySettingsForm = ({
                             testLongitude={testLongitude}
                           />
 
-                          {/* Distance result */}
                           {testDistance !== null && (
-                            <div className="flex items-center justify-between rounded-lg border bg-muted/50 p-3">
-                              <div className="flex items-center gap-2 text-sm">
-                                <MapPinIcon className="h-4 w-4 text-muted-foreground" />
+                            <div className="bg-well flex items-center justify-between gap-3 rounded-lg p-3">
+                              <div className="flex min-w-0 items-center gap-2 text-sm">
+                                <MapPinIcon
+                                  className="text-muted-foreground h-4 w-4 shrink-0"
+                                  aria-hidden="true"
+                                />
                                 <span>{t("simulator.calculatedDistance")}</span>
                               </div>
-                              <span className="text-lg font-semibold">{testDistance} km</span>
+                              <span className="shrink-0 text-lg font-semibold tabular-nums">
+                                {testDistance} km
+                              </span>
                             </div>
                           )}
                         </div>
@@ -880,18 +742,18 @@ export const DeliverySettingsForm = ({
                       </DialogFooter>
                     </DialogPopup>
                   </Dialog>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Distance Slider */}
+                )
+              }
+            >
+              {/* Distance */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label>{t("simulator.distance")}</Label>
+                <div className="flex items-center justify-between gap-3">
+                  <Label id={`${fieldId}-sim-distance`}>{t("simulator.distance")}</Label>
                   <span className="text-sm font-medium tabular-nums">{simDistance} km</span>
                 </div>
                 <Slider
                   data-demo-target="delivery-distance"
+                  aria-labelledby={`${fieldId}-sim-distance`}
                   value={[simDistance]}
                   onValueChange={(value) => setSimDistance(Array.isArray(value) ? value[0] : value)}
                   min={1}
@@ -899,23 +761,24 @@ export const DeliverySettingsForm = ({
                   step={1}
                   className="w-full"
                 />
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <div className="text-muted-foreground flex justify-between text-xs">
                   <span>1 km</span>
                   <span>{maximumDistance || 100} km</span>
                 </div>
               </div>
 
-              {/* Order Total Slider */}
-              {(freeDeliveryThreshold || minimumOrderAmountForDelivery) && (
+              {/* Order total, when a threshold depends on it */}
+              {(freeDeliveryThreshold || (minimumOrderAmountForDelivery && mode === "optional")) && (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <Label>{t("simulator.orderTotal")}</Label>
+                  <div className="flex items-center justify-between gap-3">
+                    <Label id={`${fieldId}-sim-order`}>{t("simulator.orderTotal")}</Label>
                     <span className="text-sm font-medium tabular-nums">
                       {formatCurrency(simOrderTotal, currency)}
                     </span>
                   </div>
                   <Slider
                     data-demo-target="delivery-order-total"
+                    aria-labelledby={`${fieldId}-sim-order`}
                     value={[simOrderTotal]}
                     onValueChange={(value) =>
                       setSimOrderTotal(Array.isArray(value) ? value[0] : value)
@@ -929,11 +792,11 @@ export const DeliverySettingsForm = ({
                     step={10}
                     className="w-full"
                   />
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>{formatCurrency(0, currency)}</span>
-                    <div className="flex flex-col items-end gap-1">
+                  <div className="text-muted-foreground flex justify-between gap-3 text-xs">
+                    <span className="shrink-0">{formatCurrency(0, currency)}</span>
+                    <div className="flex min-w-0 flex-col items-end gap-1 text-right">
                       {minimumOrderAmountForDelivery && mode === "optional" && (
-                        <span className="text-primary font-medium">
+                        <span className="text-primary-ink font-medium">
                           {t("simulator.availableAbove", {
                             amount: formatCurrency(minimumOrderAmountForDelivery, currency),
                           })}
@@ -951,76 +814,203 @@ export const DeliverySettingsForm = ({
                 </div>
               )}
 
-              {/* Result */}
-              <div
-                data-demo-target="delivery-simulator-result"
-                className="rounded-lg border-2 border-dashed p-4"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground">{t("simulator.result")}</p>
-                    {simResult.reason === "tooFar" && maximumDistance && (
-                      <p className="text-xs text-destructive">
-                        {t("simulator.tooFar", { max: maximumDistance })}
-                      </p>
-                    )}
-                    {simResult.reason === "minimumOrder" && minimumOrderAmountForDelivery && (
-                      <p className="text-xs text-destructive">
-                        {t("simulator.minimumOrderNotMet", {
-                          amount: formatCurrency(minimumOrderAmountForDelivery, currency),
-                        })}
-                      </p>
-                    )}
-                    {simResult.reason === "threshold" && (
-                      <p className="text-success text-xs">{t("simulator.freeDeliveryApplied")}</p>
-                    )}
-                    {simResult.reason === "calculated" && simResult.fee === minimumFee && (
-                      <p className="text-xs text-muted-foreground">
-                        {t("simulator.minimumApplied")}
-                      </p>
-                    )}
+              {/* Result (wrapped: the card spaces its direct children) */}
+              <div>
+                <div
+                  data-demo-target="delivery-simulator-result"
+                  className="bg-well rounded-lg p-4"
+                >
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-muted-foreground text-sm">{t("simulator.result")}</p>
+                      {simResult.reason === "tooFar" && maximumDistance && (
+                        <p className="text-destructive text-sm">
+                          {t("simulator.tooFar", { max: maximumDistance })}
+                        </p>
+                      )}
+                      {simResult.reason === "minimumOrder" && minimumOrderAmountForDelivery && (
+                        <p className="text-destructive text-sm">
+                          {t("simulator.minimumOrderNotMet", {
+                            amount: formatCurrency(minimumOrderAmountForDelivery, currency),
+                          })}
+                        </p>
+                      )}
+                      {simResult.reason === "threshold" && (
+                        <p className="text-success text-sm">{t("simulator.freeDeliveryApplied")}</p>
+                      )}
+                      {simResult.reason === "calculated" && simResult.fee === minimumFee && (
+                        <p className="text-muted-foreground text-sm">
+                          {t("simulator.minimumApplied")}
+                        </p>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      {simResult.reason === "tooFar" || simResult.reason === "minimumOrder" ? (
+                        <span className="text-destructive text-lg font-semibold">
+                          {t("simulator.notAvailable")}
+                        </span>
+                      ) : simResult.isFree ? (
+                        <span className="text-success text-lg font-semibold">
+                          {t("simulator.free")}
+                        </span>
+                      ) : (
+                        <span className="text-primary-ink text-2xl font-bold tabular-nums">
+                          {formatCurrency(simResult.fee, currency)}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="text-right">
-                    {simResult.reason === "tooFar" || simResult.reason === "minimumOrder" ? (
-                      <span className="text-lg font-semibold text-destructive">
-                        {t("simulator.notAvailable")}
-                      </span>
-                    ) : simResult.isFree ? (
-                      <span className="text-success text-lg font-semibold">
-                        {t("simulator.free")}
-                      </span>
-                    ) : (
-                      <span className="text-2xl font-bold text-primary">
-                        {formatCurrency(simResult.fee, currency)}
-                      </span>
+
+                  {simResult.reason === "calculated" && (
+                    <div className="border-border/70 text-muted-foreground mt-3 space-y-1 border-t pt-3 text-xs tabular-nums">
+                      <div className="flex justify-between gap-3">
+                        <span>{t("simulator.distanceLabel")}</span>
+                        <span>{simDistance} km</span>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <span>{t("simulator.rateLabel")}</span>
+                        <span className="text-right">
+                          {simDistance} km × {formatCurrency(pricePerKm, currency)}/km
+                        </span>
+                      </div>
+                      {simResult.fee === minimumFee && (
+                        <div className="text-primary-ink flex justify-between gap-3">
+                          <span>{t("simulator.minimumLabel")}</span>
+                          <span>{formatCurrency(minimumFee, currency)}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </SettingsSection>
+          </div>
+        )}
+
+        {/* Pickup and return points: a separate service, its list right under
+            its own switch. */}
+        <SettingsSection>
+          <form.AppField name="multiLocationEnabled">
+            {(field) => (
+              <field.Switch
+                variant="row"
+                label={t("multiLocationEnabled")}
+                description={t("multiLocationEnabledDescription")}
+              />
+            )}
+          </form.AppField>
+
+          {multiLocationEnabled && (
+            <SettingsRow
+              label={
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <span className="break-words">{store.name}</span>
+                  <Badge variant="progress">{t("locationsPrimary")}</Badge>
+                </span>
+              }
+              description={store.address || undefined}
+            />
+          )}
+
+          {multiLocationEnabled &&
+            locations.map((location) => (
+              <SettingsRow
+                key={location.id}
+                label={
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    <span className="break-words">{location.name}</span>
+                    {!location.isActive && (
+                      <Badge variant="expired">{t("locationsInactive")}</Badge>
                     )}
+                  </span>
+                }
+                description={location.address}
+              >
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={readOnly}
+                    onClick={() => openLocationForm(location)}
+                  >
+                    {t("locationsEdit")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={readOnly}
+                    onClick={() => handleToggleLocationActive(location)}
+                  >
+                    {location.isActive ? t("locationsDeactivate") : t("locationsReactivate")}
+                  </Button>
+                </div>
+              </SettingsRow>
+            ))}
+
+          {multiLocationEnabled && (
+            <div className="space-y-3">
+              <p className="text-muted-foreground max-w-prose text-sm">
+                {t("locationsDescription")}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={readOnly}
+                onClick={() => openLocationForm()}
+              >
+                <MapPinIcon className="h-4 w-4" aria-hidden="true" />
+                {t("locationsAdd")}
+              </Button>
+            </div>
+          )}
+        </SettingsSection>
+
+        {!readOnly && (
+          <Dialog open={locationFormOpen} onOpenChange={setLocationFormOpen}>
+            <DialogPopup>
+              <DialogPanel>
+                <DialogHeader>
+                  <DialogTitle>{editingLocation ? t("locationsEdit") : t("locationsAdd")}</DialogTitle>
+                  <DialogDescription>{t("locationsDialogDescription")}</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="location-name">{t("locationsName")}</Label>
+                    <Input
+                      id="location-name"
+                      value={locationName}
+                      onChange={(event) => setLocationName(event.target.value)}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor={`${fieldId}-location-address`}>{t("locationsAddress")}</Label>
+                    <AddressInput
+                      id={`${fieldId}-location-address`}
+                      value={locationAddress}
+                      latitude={locationLatitude}
+                      longitude={locationLongitude}
+                      onChange={handleLocationAddressChange}
+                    />
                   </div>
                 </div>
-
-                {/* Calculation breakdown */}
-                {simResult.reason === "calculated" && (
-                  <div className="mt-3 pt-3 border-t text-xs text-muted-foreground space-y-1">
-                    <div className="flex justify-between">
-                      <span>{t("simulator.distanceLabel")}</span>
-                      <span>{simDistance} km</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>{t("simulator.rateLabel")}</span>
-                      <span>
-                        {simDistance} km × {formatCurrency(pricePerKm, currency)}/km
-                      </span>
-                    </div>
-                    {simResult.fee === minimumFee && (
-                      <div className="flex justify-between text-primary">
-                        <span>{t("simulator.minimumLabel")}</span>
-                        <span>{formatCurrency(minimumFee, currency)}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setLocationFormOpen(false)}>
+                    {tCommon("cancel")}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={handleSaveLocation}
+                    disabled={!locationName.trim() || !locationAddress.trim() || isPending}
+                  >
+                    {tCommon("save")}
+                  </Button>
+                </DialogFooter>
+              </DialogPanel>
+            </DialogPopup>
+          </Dialog>
         )}
 
         {!readOnly && (

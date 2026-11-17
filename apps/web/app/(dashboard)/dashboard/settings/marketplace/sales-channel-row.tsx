@@ -9,8 +9,10 @@ interface SalesChannelRowProps {
   name: ReactNode;
   badge?: ReactNode;
   description: string;
-  /** Right-hand control: a switch, or the channel's actions. */
+  /** Right-hand control, kept compact: a switch. */
   aside?: ReactNode;
+  /** The channel's buttons and links, in a row under its description. */
+  actions?: ReactNode;
   /** Optional details revealed under the description (status, offer, …). */
   children?: ReactNode;
   className?: string;
@@ -19,7 +21,8 @@ interface SalesChannelRowProps {
 /**
  * One line of the sales-channel list. Every channel (reeent, the storefront,
  * the ones to come) shares this shape so the list reads as a single column of
- * comparable rows rather than a grid of unrelated cards.
+ * comparable rows rather than a grid of unrelated cards. The rows sit in one
+ * SettingsSection, split by its hairlines: no frame of their own.
  */
 export const SalesChannelRow = ({
   icon,
@@ -27,21 +30,23 @@ export const SalesChannelRow = ({
   badge,
   description,
   aside,
+  actions,
   children,
   className,
 }: SalesChannelRowProps) => (
-  <li className={cn("bg-card min-w-0 rounded-xl border p-4 transition-colors sm:p-5", className)}>
+  <li className={cn("min-w-0", className)}>
     <div className="flex items-start gap-3 sm:gap-4">
       {icon}
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-base font-semibold tracking-tight">{name}</h4>
+          <h3 className="text-base font-semibold tracking-tight">{name}</h3>
           {badge}
         </div>
-        <p className="text-muted-foreground text-sm">{description}</p>
+        <p className="text-muted-foreground max-w-prose text-sm">{description}</p>
+        {actions && <div className="flex flex-wrap items-center gap-2 pt-2">{actions}</div>}
       </div>
       {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
     </div>
-    {children && <div className="mt-4 space-y-3 sm:ps-13">{children}</div>}
+    {children && <div className="mt-4 space-y-3 @md/section:ps-13">{children}</div>}
   </li>
 );

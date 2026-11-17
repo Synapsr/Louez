@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { formatMinor, formatPeriod } from "@/lib/billing/billing-format";
 import { BILLING_STATEMENTS_PATH } from "@/lib/billing/billing-routes";
 import { requireBillingPages } from "@/lib/billing/require-billing-pages";
@@ -50,54 +50,51 @@ export default async function BillingStatementPage({
       description={t("statements.notFinal")}
       back={back}
     >
-      <DashboardSectionCard title={t("statement.totals")}>
-        <dl className="grid grid-cols-3 gap-4">
-          <div className="space-y-1">
-            <dt className="text-muted-foreground text-sm">{t("statement.owed")}</dt>
-            <dd className="font-medium tabular-nums">{money(owedMinor)}</dd>
-          </div>
-          <div className="space-y-1">
-            <dt className="text-muted-foreground text-sm">{t("statement.atSource")}</dt>
-            <dd className="font-medium tabular-nums">{money(atSourceMinor)}</dd>
-          </div>
-          <div className="space-y-1">
-            <dt className="text-muted-foreground text-sm">
-              {dueMinor < 0 ? t("statement.credit") : t("statement.due")}
-            </dt>
-            <dd className="font-medium tabular-nums">{money(Math.abs(dueMinor))}</dd>
-          </div>
-        </dl>
-      </DashboardSectionCard>
+      <SettingsSection title={t("statement.totals")}>
+        <SettingsRow
+          layout="inline"
+          label={t("statement.owed")}
+          control={<span className="font-medium tabular-nums">{money(owedMinor)}</span>}
+        />
+        <SettingsRow
+          layout="inline"
+          label={t("statement.atSource")}
+          control={<span className="font-medium tabular-nums">{money(atSourceMinor)}</span>}
+        />
+        <SettingsRow
+          layout="inline"
+          label={dueMinor < 0 ? t("statement.credit") : t("statement.due")}
+          control={<span className="font-medium tabular-nums">{money(Math.abs(dueMinor))}</span>}
+        />
+      </SettingsSection>
 
       {groups.map(({ group, totalMinor, lines }) => (
-        <DashboardSectionCard
+        <SettingsSection
           key={group}
           title={t(`statement.groups.${group}`)}
           action={<span className="font-medium tabular-nums">{money(totalMinor)}</span>}
         >
-          <ul className="divide-y">
-            {lines.map((line) => (
-              <li key={line.key} className="flex items-start justify-between gap-4 py-2">
-                <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-medium">{t(`statement.lines.${line.kind}`)}</p>
-                  <p className="text-muted-foreground text-sm">
-                    {[
-                      line.reservationNumber &&
-                        t("statement.reservation", { number: line.reservationNumber }),
-                      line.adjustsPeriod &&
-                        t("statement.adjusts", {
-                          period: formatPeriod(line.adjustsPeriod, locale),
-                        }),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </div>
-                <span className="shrink-0 text-sm tabular-nums">{money(line.amountMinor)}</span>
-              </li>
-            ))}
-          </ul>
-        </DashboardSectionCard>
+          {lines.map((line) => (
+            <div key={line.key} className="flex items-start justify-between gap-4">
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-sm font-medium">{t(`statement.lines.${line.kind}`)}</p>
+                <p className="text-muted-foreground text-sm">
+                  {[
+                    line.reservationNumber &&
+                      t("statement.reservation", { number: line.reservationNumber }),
+                    line.adjustsPeriod &&
+                      t("statement.adjusts", {
+                        period: formatPeriod(line.adjustsPeriod, locale),
+                      }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+              <span className="shrink-0 text-sm tabular-nums">{money(line.amountMinor)}</span>
+            </div>
+          ))}
+        </SettingsSection>
       ))}
     </SettingsPageShell>
   );

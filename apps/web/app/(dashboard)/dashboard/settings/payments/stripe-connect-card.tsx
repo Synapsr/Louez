@@ -19,23 +19,18 @@ import {
   AlertDialogTrigger,
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   toastManager,
 } from "@louez/ui";
 import {
   CheckCircleIcon,
   ExternalLinkIcon,
-  FastPaymentIcon,
   ReviewSolidIcon,
   SuccessSolidIcon,
   UnlinkIcon,
   WarningIcon,
 } from "@louez/ui/icons";
 
+import { SettingsSection } from "@/components/dashboard/settings-section";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { stripeFinancesQueries } from "@/lib/queries/stripe-finances.queries";
 
@@ -116,53 +111,82 @@ export function StripeConnectCard({
     }
   };
 
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2">
-              <FastPaymentIcon className="h-5 w-5 shrink-0" />
-              {t("stripeConnect")}
-            </CardTitle>
-            <CardDescription>{t("stripeConnectDescription")}</CardDescription>
-          </div>
-          {isConnected && (
-            <Badge variant={isActive ? "progress" : "expired"}>
-              {isActive ? (
-                <>
-                  <SuccessSolidIcon className="mr-1 h-3 w-3" />
-                  {t("status.active")}
-                </>
-              ) : (
-                <>
-                  <ReviewSolidIcon className="mr-1 h-3 w-3" />
-                  {t("status.incomplete")}
-                </>
-              )}
-            </Badge>
-          )}
-        </div>
-      </CardHeader>
+  const disconnectButton = (
+    <AlertDialog>
+      <AlertDialogTrigger render={<Button variant="ghost" className="text-destructive" />}>
+        <UnlinkIcon className="mr-2 h-4 w-4" />
+        {t("disconnect")}
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("disconnectTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("disconnectDescription")}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogClose render={<Button variant="outline" />}>{t("cancel")}</AlertDialogClose>
+          <AlertDialogClose render={<Button variant="destructive" />} onClick={handleDisconnect}>
+            {t("disconnect")}
+          </AlertDialogClose>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 
-      <CardContent className="space-y-4">
+  const syncButton = (
+    <Button variant="outline" onClick={handleSync} isPending={syncMutation.isPending}>
+      <RefreshCw data-slot="icon" />
+      {t("sync")}
+    </Button>
+  );
+
+  return (
+    <SettingsSection
+      title={t("stripeConnect")}
+      description={t("stripeConnectDescription")}
+      action={
+        isConnected && (
+          <Badge variant={isActive ? "progress" : "expired"}>
+            {isActive ? (
+              <>
+                <SuccessSolidIcon className="mr-1 h-3 w-3" />
+                {t("status.active")}
+              </>
+            ) : (
+              <>
+                <ReviewSolidIcon className="mr-1 h-3 w-3" />
+                {t("status.incomplete")}
+              </>
+            )}
+          </Badge>
+        )
+      }
+    >
+      {/* One block: the account's state, then its actions under the text,
+          left-aligned with it. */}
+      <div className="space-y-4">
         {!isConnected ? (
-          // Not connected state
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">{t("notConnectedDescription")}</p>
+          <p className="text-muted-foreground max-w-prose text-sm">
+            {t("notConnectedDescription")}
+          </p>
+        ) : isActive ? (
+          <p className="flex max-w-prose items-start gap-2 text-sm">
+            <CheckCircleIcon className="text-success mt-0.5 size-4 shrink-0" />
+            {t("activeDescription")}
+          </p>
+        ) : (
+          <Alert variant="warning">
+            <WarningIcon />
+            <AlertDescription>{t("incompleteDescription")}</AlertDescription>
+          </Alert>
+        )}
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {!isConnected ? (
             <Button onClick={handleConnect} isPending={isConnecting}>
               {t("connectStripe")}
             </Button>
-          </div>
-        ) : isActive ? (
-          // Connected and active
-          <div className="space-y-4">
-            <Alert variant="success">
-              <CheckCircleIcon />
-              <AlertDescription>{t("activeDescription")}</AlertDescription>
-            </Alert>
-
-            <div className="flex flex-wrap gap-2">
+          ) : isActive ? (
+            <>
               <Button
                 variant="outline"
                 onClick={handleOpenDashboard}
@@ -171,86 +195,20 @@ export function StripeConnectCard({
                 <ExternalLinkIcon className="mr-2 h-4 w-4" />
                 {t("openDashboard")}
               </Button>
-
-              <Button variant="outline" onClick={handleSync} isPending={syncMutation.isPending}>
-                <RefreshCw data-slot="icon" />
-                {t("sync")}
-              </Button>
-
-              <AlertDialog>
-                <AlertDialogTrigger
-                  render={<Button variant="ghost" className="text-destructive" />}
-                >
-                  <UnlinkIcon className="mr-2 h-4 w-4" />
-                  {t("disconnect")}
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>{t("disconnectTitle")}</AlertDialogTitle>
-                    <AlertDialogDescription>{t("disconnectDescription")}</AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogClose render={<Button variant="outline" />}>
-                      {t("cancel")}
-                    </AlertDialogClose>
-                    <AlertDialogClose
-                      render={<Button variant="destructive" />}
-                      onClick={handleDisconnect}
-                    >
-                      {t("disconnect")}
-                    </AlertDialogClose>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
-          </div>
-        ) : (
-          // Connected but incomplete
-          <div className="space-y-4">
-            <Alert variant="warning">
-              <WarningIcon />
-              <AlertDescription>{t("incompleteDescription")}</AlertDescription>
-            </Alert>
-
-            <div className="flex flex-wrap gap-2">
+              {syncButton}
+              {disconnectButton}
+            </>
+          ) : (
+            <>
               <Button onClick={handleConnect} isPending={isConnecting}>
                 {t("completeSetup")}
               </Button>
-
-              <Button variant="outline" onClick={handleSync} isPending={syncMutation.isPending}>
-                <RefreshCw data-slot="icon" />
-                {t("sync")}
-              </Button>
-
-              <AlertDialog>
-                <AlertDialogTrigger
-                  render={<Button variant="ghost" className="text-destructive" />}
-                >
-                  <UnlinkIcon className="mr-2 h-4 w-4" />
-                  {t("disconnect")}
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>{t("disconnectTitle")}</AlertDialogTitle>
-                    <AlertDialogDescription>{t("disconnectDescription")}</AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogClose render={<Button variant="outline" />}>
-                      {t("cancel")}
-                    </AlertDialogClose>
-                    <AlertDialogClose
-                      render={<Button variant="destructive" />}
-                      onClick={handleDisconnect}
-                    >
-                      {t("disconnect")}
-                    </AlertDialogClose>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+              {syncButton}
+              {disconnectButton}
+            </>
+          )}
+        </div>
+      </div>
+    </SettingsSection>
   );
 }

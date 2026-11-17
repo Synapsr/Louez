@@ -3797,8 +3797,8 @@
       "companySettings": {
         "description": "Paese, valuta e indirizzo di fatturazione della tua azienda",
         "localization": {
-          "title": "Paese e valuta",
-          "description": "Il paese determina il fuso orario del negozio; la valuta si applica a tutti i prezzi."
+          "countryDescription": "Fuso orario: {timezone}. Gli orari di apertura e le prenotazioni seguono quest'ora. Un nuovo paese seleziona anche la sua valuta.",
+          "currencyDescription": "La valuta di tutte le tariffe, usata per mostrare i prezzi e fatturare i tuoi clienti. Cambiare valuta non converte i prezzi."
         }
       },
       "reservationRules": "Regole di prenotazione",
@@ -3994,7 +3994,7 @@
       },
       "billing": {
         "label": "Fatturazione",
-        "description": "La tua offerta Louez, questo mese, la tua carta di fatturazione, i tuoi dati di fatturazione e i tuoi estratti.",
+        "description": "Ciò che Louez fattura al tuo negozio: la tua offerta, questo mese, la tua carta di fatturazione, i tuoi dati di fatturazione e i tuoi estratti.",
         "offerTitle": "La tua offerta Louez",
         "offerPending": "La tua offerta comparirà qui quando Louez avrà configurato la fatturazione di questo negozio.",
         "status": {
@@ -4013,14 +4013,14 @@
         "settingUp": "La tua fatturazione è in fase di configurazione. Ricontrolla questa pagina tra qualche minuto.",
         "month": {
           "title": "Questo mese",
-          "atSource": "Trattenuto alla fonte",
+          "atSource": "Già trattenuto sui tuoi pagamenti online",
           "due": "Saldo previsto",
           "credit": "Credito previsto",
           "statementAt": "Prossimo estratto: {date}."
         },
         "card": {
           "title": "Carta di fatturazione",
-          "description": "Louez addebita su questa carta ciò che le commissioni trattenute alla fonte non coprono.",
+          "description": "Louez addebita su questa carta ciò che non è già stato trattenuto sui tuoi pagamenti online.",
           "saved": "{brand} che termina con {last4}",
           "otherBrand": "Carta",
           "onFile": "È salvato un metodo di pagamento.",
@@ -4073,7 +4073,6 @@
             "unavailable": "I tuoi dati di fatturazione non possono ancora essere salvati. Aggiungi prima una carta di fatturazione.",
             "failed": "Impossibile salvare i tuoi dati di fatturazione. Riprova tra un attimo."
           },
-          "save": "Salva",
           "saved": "Dati di fatturazione salvati."
         },
         "statements": {
@@ -4081,7 +4080,7 @@
           "description": "Quanto Louez fattura al tuo negozio, mese per mese.",
           "notFinal": "Non ancora definitivi: questi importi seguono le tue prenotazioni e i tuoi pagamenti allo stato attuale. Le fatture non sono ancora disponibili.",
           "open": "Provvisorio",
-          "summary": "Dovuto {owed} · Trattenuto alla fonte {atSource}",
+          "summary": "Dovuto {owed} · {atSource} trattenuti sui tuoi pagamenti online",
           "creditOf": "Credito di {amount}",
           "legacy": "Per ora Louez fattura il tuo negozio come prima. I tuoi estratti compariranno qui quando la tua fatturazione passerà a questa pagina.",
           "legacyUntil": "Louez fattura il tuo negozio come prima fino al {date}. Da quel momento i tuoi estratti compaiono qui.",
@@ -4090,7 +4089,7 @@
         "statement": {
           "totals": "Totali",
           "owed": "Dovuto",
-          "atSource": "Trattenuto alla fonte",
+          "atSource": "Trattenuto sui tuoi pagamenti online",
           "due": "Saldo",
           "credit": "Credito",
           "groups": {
@@ -4098,7 +4097,7 @@
             "unpaid": "Commissione sugli importi non pagati",
             "reservations": "Commissioni sulle prenotazioni",
             "marketplace": "Commissioni del marketplace",
-            "atSource": "Trattenuto alla fonte"
+            "atSource": "Trattenuto sui tuoi pagamenti online"
           },
           "lines": {
             "pay": "Pagamento",
@@ -4144,7 +4143,6 @@
         "country": "Paese",
         "countryTimezone": "Fuso orario",
         "currency": "Valuta",
-        "currencyDescription": "La valuta usata per mostrare i prezzi e fatturare i tuoi clienti",
         "currencyLegacy": "{code} (non più disponibile)",
         "locale": "Lingua di riserva",
         "localeDescription": "Lingua usata quando il browser del visitatore non ne chiede nessuna tra quelle offerte dal negozio, e in cui Google indicizza il tuo negozio. Il visitatore vede sempre prima la lingua del suo browser.",
@@ -4155,9 +4153,8 @@
       },
       "billingAddress": {
         "title": "Indirizzo di fatturazione",
-        "description": "Questo indirizzo verrà utilizzato sui contratti di noleggio",
+        "description": "L'indirizzo indicato sui contratti di noleggio.",
         "sameAsStore": "Usa indirizzo del negozio",
-        "sameAsStoreDescription": "L'indirizzo di fatturazione sarà lo stesso dell'indirizzo del negozio",
         "address": "Indirizzo",
         "addressPlaceholder": "Via Roma 123",
         "city": "Città",
@@ -4166,8 +4163,10 @@
         "postalCodePlaceholder": "00100",
         "country": "Paese",
         "preview": "Anteprima indirizzo di fatturazione:",
-        "infoSameAddress": "L'indirizzo del tuo negozio verrà utilizzato sui contratti di noleggio.",
-        "infoDifferentAddress": "L'indirizzo di fatturazione apparirà sui contratti. L'indirizzo del negozio resta quello che i clienti vedono per trovarti."
+        "infoDifferentAddress": "I contratti indicano l'indirizzo qui sotto. I clienti continuano a vedere quello del negozio per trovarti.",
+        "sameAsStoreFilled": "I contratti indicano l'indirizzo del negozio: {address}.",
+        "sameAsStoreEmpty": "I contratti indicano l'indirizzo del negozio, che però non è ancora stato inserito: per ora non compare alcun indirizzo.",
+        "editStoreAddress": "Modifica l'indirizzo del negozio"
       },
       "appearanceSettings": {
         "title": "Aspetto",
@@ -4356,30 +4355,27 @@
       "reviewBooster": {
         "title": "Booster recensioni",
         "description": "Raccogli più recensioni Google e mostrali nel tuo negozio",
-        "searchPlace": "Trova la tua attività su Google",
-        "searchPlaceDescription": "Cerca la tua attività per abilitare le funzioni di recensione",
+        "searchPlace": "La tua attività su Google",
+        "searchPlaceDescription": "Cerca la tua scheda Google per nome per abilitare le funzioni di recensione: serve a mostrare la tua valutazione e a portare i clienti alla pagina in cui lasciare una recensione.",
         "searchPlaceholder": "Cerca la tua attività...",
         "noResults": "Nessun risultato trovato",
         "selectedPlace": "Attività selezionata",
-        "changePlace": "Cambia",
+        "changePlace": "Cambia attività",
         "reviews": "recensioni",
-        "displaySettings": "Visualizzazione",
-        "displaySettingsDescription": "Controlla dove vengono mostrate le tue recensioni Google",
+        "displaySettings": "Sul tuo negozio online",
         "displayOnStorefront": "Mostra recensioni nel negozio",
-        "displayOnStorefrontDesc": "Mostra la tua valutazione e le recensioni ai visitatori",
+        "displayOnStorefrontDesc": "La tua valutazione e le recensioni Google compaiono nella home page del tuo negozio.",
         "showPromptInPortal": "Richiedi recensioni",
-        "showPromptInPortalDesc": "Mostra una richiesta di recensione dopo noleggi completati",
+        "showPromptInPortalDesc": "Una volta terminato il noleggio, il cliente vede nella sua area clienti un link per lasciare una recensione.",
         "previewOnStorefront": "Anteprima nel negozio",
-        "automationSettings": "Automazione",
+        "automationSettings": "Ringraziamento dopo il noleggio",
         "automationSettingsDescription": "Invia automaticamente richieste di recensione dopo i noleggi",
         "autoEmail": "Invia email di ringraziamento automaticamente",
         "autoEmailDesc": "Invia una email con un link per lasciare una recensione",
         "autoSms": "Invia SMS di ringraziamento automaticamente",
-        "autoSmsDesc": "Invia un SMS con un link per lasciare una recensione",
-        "delayHours": "Invia dopo",
-        "afterReturn": "dopo la restituzione",
+        "autoSmsDesc": "Invia un SMS con un link per lasciare una recensione. Gli SMS sono soggetti ai limiti del tuo piano.",
+        "delayHours": "Invio",
         "hours": "ore",
-        "smsLimitNote": "Gli SMS sono soggetti ai limiti del tuo piano",
         "saved": "Impostazioni booster recensioni salvate",
         "error": "Errore nel salvataggio",
         "locked": {
@@ -4389,8 +4385,11 @@
           "featureLocked": "Funzione bloccata",
           "upgradeToUnlock": "Passa a Pro per abilitare questa funzione"
         },
-        "customizeTemplate": "Personalizza",
-        "templateSaved": "Modello salvato"
+        "customizeTemplate": "Personalizza il messaggio",
+        "templateSaved": "Modello salvato",
+        "delayOption": "{hours} h dopo la restituzione",
+        "templateLabel": "Messaggio di ringraziamento",
+        "templateDescription": "Il testo dell'email e quello dell'SMS, con il link per lasciare una recensione."
       },
       "notifications": {
         "push": {
@@ -4644,7 +4643,7 @@
         "expired": "Scaduto",
         "exhausted": "Esaurito",
         "usageLabel": "Utilizzi",
-        "minLabel": "Min.",
+        "minLabel": "Ordine min.",
         "saved": "Codice promozionale salvato",
         "activate": "Attivare",
         "deactivate": "Disattivare",
@@ -4655,11 +4654,15 @@
         "deleteConfirm": "Sei sicuro di voler eliminare questo codice promozionale? Questa azione è irreversibile.",
         "validation": {
           "codeRequired": "Il codice deve contenere almeno 2 caratteri",
-          "codeFormat": "Il codice può contenere solo lettere, numeri, trattini e underscore",
+          "codeFormat": "Il codice può contenere solo lettere, numeri e trattini (- o _)",
           "valueRequired": "Il valore deve essere maggiore di 0",
           "maxPercentage": "La percentuale non può superare il 100%",
           "expiresAfterStarts": "La data di scadenza deve essere successiva alla data di inizio"
-        }
+        },
+        "scheduled": "Programmato",
+        "validFrom": "Dal {date}",
+        "validUntil": "Fino al {date}",
+        "validBetween": "Dal {start} al {end}"
       },
       "integrationsHub": {
         "recommended": "Consigliato",
@@ -4721,14 +4724,8 @@
         "detailNotFoundTitle": "Integrazione non trovata",
         "detailNotFoundDescription": "Impossibile caricare questa integrazione.",
         "disableAction": "Disattiva integrazione",
-        "openConfigurationAction": "Apri configurazione",
         "enableAction": "Attiva integrazione",
         "visitWebsite": "Visita sito web",
-        "tabs": {
-          "features": "Funzionalità",
-          "configuration": "Configurazione",
-          "about": "Informazioni"
-        },
         "featuresTitle": "Cosa fa",
         "galleryTitle": "Galleria",
         "configurationLockedTitle": "Attivi per configurare",
@@ -4814,7 +4811,7 @@
               "help": "Riferimento iCalendar"
             },
             "panel": {
-              "description": "Compatibile con Apple Calendar, Outlook e i calendari in abbonamento.",
+              "description": "Aggiunga questo link come abbonamento in Apple Calendar, Outlook o Google Calendar: le Sue prenotazioni compariranno lì.",
               "urlLabel": "Link del calendario",
               "loading": "Caricamento...",
               "copyAction": "Copia link",
@@ -4822,7 +4819,9 @@
               "regenerateAction": "Rigenera il link",
               "toasts": {
                 "regenerated": "Link ICS rigenerato"
-              }
+              },
+              "regenerateLabel": "Cambiare il link",
+              "regenerateDescription": "Utile se il link è stato condiviso per errore. Il vecchio link smette subito di funzionare: abboni i Suoi calendari al nuovo."
             }
           },
           "superpdp": {
@@ -4875,16 +4874,18 @@
       },
       "export": {
         "title": "Esportazione dati",
-        "description": "Esporta i dati del tuo negozio in formato CSV o JSON per contabilità, analisi o backup.",
+        "description": "Scarica i dati del tuo negozio per contabilità, analisi o backup: tabelle CSV o JSON, contratti in PDF.",
         "payments": {
           "title": "Pagamenti",
           "description": "Esporta i record dei pagamenti inclusi importi, metodi, stati e riferimenti Stripe.",
-          "button": "Esporta pagamenti"
+          "button": "Esporta pagamenti",
+          "dateRangeHint": "I pagamenti registrati tra queste due date, al massimo un anno."
         },
         "reservations": {
           "title": "Prenotazioni",
           "description": "Esporta i dettagli delle prenotazioni con informazioni sui clienti, articoli, date e importi.",
-          "button": "Esporta prenotazioni"
+          "button": "Esporta prenotazioni",
+          "dateRangeHint": "Le prenotazioni create tra queste due date (non i noleggi che si svolgono in quel periodo), al massimo un anno."
         },
         "products": {
           "title": "Prodotti",
@@ -4893,13 +4894,13 @@
         },
         "contracts": {
           "title": "Contratti",
-          "description": "Scarica un archivio ZIP con i contratti dei noleggi che iniziano nel periodo selezionato.",
+          "description": "Un archivio ZIP con il contratto PDF di ogni prenotazione.",
           "button": "Esporta contratti",
-          "format": "Archivio ZIP con un PDF per prenotazione",
           "statusesLabel": "Stati da includere",
           "selectAll": "Seleziona tutto",
           "clearAll": "Deseleziona tutto",
-          "exporting": "Preparazione ZIP..."
+          "exporting": "Preparazione ZIP...",
+          "dateRangeHint": "I noleggi che iniziano tra queste due date, al massimo un anno."
         },
         "dateRange": {
           "label": "Periodo",
@@ -4924,7 +4925,7 @@
           "title": "Clienti",
           "description": "Esporta le schede dei tuoi clienti: recapiti, data di nascita, provenienza, canale di creazione e i tuoi campi personalizzati.",
           "button": "Esporta i clienti",
-          "dateRangeHint": "Il periodo si riferisce alla data di creazione delle schede. Lascialo vuoto per esportare tutti i tuoi clienti.",
+          "dateRangeHint": "Il periodo si riferisce alla data di creazione delle schede, al massimo un anno. Lascialo vuoto per esportare tutti i tuoi clienti.",
           "includeSensitive": "Includi i dati sensibili",
           "includeSensitiveWarning": "I campi contrassegnati come sensibili compariranno in chiaro nel file: conservalo in un luogo sicuro."
         }
@@ -4939,9 +4940,10 @@
         "height": "Altezza",
         "copy": "Copia",
         "copied": "Copiato!",
-        "directLink": "Link diretto:",
+        "directLink": "Link diretto",
         "iframeTitle": "Prenota da {storeName}",
-        "backToIntegrations": "Integrazioni"
+        "backToIntegrations": "Integrazioni",
+        "directLinkDescription": "Il widget da solo, su una pagina dedicata: per provarlo o condividere il link."
       },
       "api": {
         "title": "API",
@@ -4953,7 +4955,7 @@
         "noKeys": "Nessuna chiave API. Creane una per iniziare.",
         "keyRevoked": "Chiave API revocata.",
         "lastUsed": "Ultimo utilizzo",
-        "confirmSensitive": "Conferme facoltative (le approvazioni restano obbligatorie)",
+        "confirmSensitive": "Chiedi conferma prima delle azioni sensibili (le approvazioni restano obbligatorie)",
         "confirmSensitiveSaved": "Impostazione salvata",
         "endpointsTitle": "Endpoint",
         "endpointsDescription": "Usa questi endpoint per accedere ai dati del tuo negozio.",
@@ -5005,11 +5007,8 @@
         "title": "Orari di apertura",
         "description": "Imposta gli orari di apertura del tuo negozio",
         "navDescription": "Orari e chiusure",
-        "enabled": "Attivato",
-        "disabled": "Disattivato",
-        "enabledDescription": "Limita gli slot di ritiro/ritorno agli orari di apertura",
         "weeklySchedule": "Programma settimanale",
-        "weeklyScheduleDescription": "Imposta i tuoi orari per ogni giorno della settimana",
+        "weeklyScheduleDescription": "Fino a 4 fasce orarie al giorno, ad esempio 9:00 – 12:00 e poi 14:00 – 18:00.",
         "closurePeriods": "Periodi di chiusura",
         "closurePeriodsDescription": "Aggiungi chiusure eccezionali (festività, ecc.)",
         "addClosure": "Aggiungi chiusura",
@@ -5074,7 +5073,10 @@
           "startDateRequired": "La data di inizio è richiesta",
           "endDateRequired": "La data di fine è richiesta",
           "endAfterStart": "La data di fine deve essere dopo la data di inizio"
-        }
+        },
+        "enabledLabel": "Limita ritiri e restituzioni ai tuoi orari",
+        "enabledOnDescription": "I clienti scelgono un ritiro o una restituzione solo negli orari di apertura, fuori dai periodi di chiusura. Il negozio online mostra anche i tuoi orari e se sei aperto.",
+        "enabledOffDescription": "Per ora i clienti scelgono un ritiro o una restituzione dalle 7:00 alle 21:00, tutti i giorni. Attiva per applicare i tuoi orari e le chiusure."
       },
       "slugChange": {
         "title": "Cambia URL del tuo negozio",
@@ -5232,33 +5234,26 @@
       },
       "taxes": {
         "title": "Imposte",
-        "description": "Configura la tassazione dei tuoi noleggi",
-        "enableSection": "Attivazione imposte",
-        "enableSectionDescription": "Attiva o disattiva la gestione delle imposte per il tuo negozio",
-        "enabled": "Attiva le imposte",
-        "enabledDescription": "Applica l'imposta (IVA) sui noleggi",
-        "rateSection": "Aliquota fiscale",
-        "rateSectionDescription": "Imposta l'aliquota fiscale predefinita applicata ai tuoi prodotti",
-        "defaultRate": "Aliquota predefinita",
-        "defaultRateDescription": "Questa aliquota sarà applicata a tutti i prodotti salvo configurazione specifica",
-        "displayModeSection": "Modalità di visualizzazione prezzi",
-        "displayModeSectionDescription": "Scegli come vengono mostrati i prezzi ai tuoi clienti",
-        "displayModeInclusive": "Prezzi IVA inclusa",
-        "displayModeInclusiveDescription": "I prezzi visualizzati includono l'imposta. Consigliato per clienti privati (B2C).",
-        "displayModeExclusive": "Prezzi IVA esclusa",
-        "displayModeExclusiveDescription": "I prezzi visualizzati non includono l'imposta. Consigliato per clienti aziendali (B2B).",
-        "exampleInclusive": "Prodotto a {price} € IVA incl. con {rate}% IVA = {ht} € IVA escl. + {tva} € IVA",
-        "exampleExclusive": "Prodotto a {price} € IVA escl. con {rate}% IVA = {price} € + {tva} € IVA = {ttc} € IVA incl.",
-        "optionalSection": "Impostazioni opzionali",
-        "optionalSectionDescription": "Personalizza la visualizzazione delle imposte",
-        "taxLabel": "Etichetta imposta",
+        "description": "L'IVA su noleggi, contratti e fatture.",
+        "enabled": "Applica l'IVA",
+        "enabledDescription": "Aggiunta a prezzi, contratti e fatture. Le cauzioni non sono mai soggette.",
+        "defaultRate": "Aliquota IVA",
+        "defaultRateDescription": "Per tutti i prodotti, tranne quelli con un'aliquota propria.",
+        "displayModeSection": "I prezzi mostrati sono",
+        "displayModeInclusive": "IVA inclusa",
+        "displayModeInclusiveDescription": "Imposte incluse, per i privati.",
+        "displayModeExclusive": "IVA esclusa",
+        "displayModeExclusiveDescription": "Imposte escluse, per i professionisti.",
+        "exampleInclusive": "Un prezzo di {price} = {net} {excl} + {tax} di {label}.",
+        "exampleExclusive": "Un prezzo di {price} {excl} diventa {total} {incl} con {tax} di {label}.",
+        "taxLabel": "Nome dell'imposta",
         "taxLabelPlaceholder": "IVA",
-        "taxLabelDescription": "Il nome dell'imposta mostrato sui documenti (predefinito: IVA)",
+        "taxLabelDescription": "Facoltativo. «IVA» per impostazione predefinita: da cambiare se nel tuo paese l'imposta ha un altro nome.",
         "taxNumber": "Partita IVA",
         "taxNumberPlaceholder": "IT12345678901",
-        "taxNumberDescription": "La tua partita IVA (mostrata sui contratti)",
-        "depositNoTaxInfo": "I depositi non sono soggetti a IVA in quanto vengono restituiti al cliente.",
-        "saved": "Impostazioni imposte salvate"
+        "taxNumberDescription": "Facoltativa. Compare sui contratti di noleggio.",
+        "saved": "Impostazioni imposte salvate",
+        "documentsSection": "Sui documenti"
       },
       "invoicing": {
         "title": "Fatturazione elettronica",
@@ -5342,8 +5337,8 @@
           "choiceLabel": "Come vuoi usare la fatturazione elettronica?",
           "emissionAndReception": "Emissione + ricezione (consigliato)",
           "emissionAndReceptionDescription": "Louez genera, numera e trasmette le tue fatture a ogni incasso. La tua azienda riceve anche le fatture dei fornitori.",
-          "receptionOnly": "Solo ricezione — non emetto ancora le mie fatture tramite Louez",
-          "receptionOnlyDescription": "Louez non emette fatture. La tua azienda resta collegata per ricevere le fatture dei fornitori.",
+          "receptionOnly": "Solo ricezione",
+          "receptionOnlyDescription": "Non emetti ancora le tue fatture tramite Louez: Louez non ne emette nessuna. La tua azienda resta collegata per ricevere le fatture dei fornitori.",
           "reformTimeline": "La ricezione delle fatture elettroniche diventa obbligatoria a settembre 2026. L'emissione diventa obbligatoria a settembre 2027 e può essere attivata qui in qualsiasi momento.",
           "vatRegime": "Regime IVA",
           "vatRegimePlaceholder": "Scegli il tuo regime",
@@ -5358,8 +5353,8 @@
           "hasVatOnDebitsDescription": "Attiva se hai optato per l'IVA sui debiti anziché sugli incassi."
         },
         "transmission": {
-          "title": "Trasmissione elettronica (PDP)",
-          "description": "Collega la tua azienda a una piattaforma accreditata per ricevere fatture e, se attivi l'emissione, inviare quelle dei clienti tramite la rete ufficiale.",
+          "title": "Trasmissione tramite una piattaforma accreditata",
+          "description": "Collega la tua azienda a una piattaforma accreditata per ricevere fatture e, se attivi l'emissione, inviare le tue ai clienti tramite la rete ufficiale.",
           "statusPending": "Iscrizione in corso",
           "statusActionRequired": "Azione richiesta",
           "deadlineTitle": "Scadenza di settembre 2026",
@@ -5423,10 +5418,8 @@
       "delivery": {
         "title": "Consegna",
         "description": "Configura le opzioni di consegna per i tuoi clienti",
-        "enableSection": "Servizio di consegna",
-        "enableSectionDescription": "Consenti ai clienti di ricevere l'attrezzatura a domicilio",
         "enabled": "Abilita consegna",
-        "enabledDescription": "I clienti possono scegliere la consegna invece del ritiro",
+        "enabledDescription": "I clienti ricevono l'attrezzatura all'indirizzo che preferiscono invece di venire a ritirarla.",
         "modeSection": "Modalità di consegna",
         "modeOptional": "Scelta del cliente",
         "modeOptionalDescription": "Il cliente sceglie tra ritiro in negozio o consegna",
@@ -5437,13 +5430,13 @@
         "noCoordinatesWarning": "Devi impostare l'indirizzo del tuo negozio con la posizione sulla mappa per abilitare la consegna.",
         "noCoordinatesError": "Per favore, configura prima l'indirizzo del tuo negozio con la posizione GPS.",
         "goToStoreSettings": "Inserire l'indirizzo",
-        "customerAddressNoteOptional": "Quando la consegna è abilitata, i clienti possono scegliere tra ritiro e consegna.",
-        "customerAddressNoteRequired": "I clienti devono fornire un indirizzo di consegna.",
+        "customerAddressNoteOptional": "Al momento della prenotazione, il cliente sceglie tra ritiro e consegna al suo indirizzo.",
+        "customerAddressNoteRequired": "Al momento della prenotazione, il cliente deve indicare un indirizzo di consegna.",
         "pricingSection": "Prezzi",
         "pricePerKm": "Prezzo per chilometro",
         "pricePerKmDescription": "Importo addebitato per chilometro percorso",
         "minimumFee": "Tariffa minima",
-        "minimumFeeDescription": "Importo minimo addebitato indipendentemente dalla distanza",
+        "minimumFeeDescription": "Importo minimo addebitato per tragitto, indipendentemente dalla distanza",
         "tripType": "Tipo di viaggio",
         "oneWay": "Solo andata",
         "oneWayDescription": "Il prezzo viene calcolato solo per la consegna",
@@ -5452,18 +5445,17 @@
         "exampleTitle": "Esempio di calcolo",
         "example": "Consegna a {distance} km = {fee}",
         "roundTripNote": "{distance} km x 2 = {total} km addebitati",
-        "optionalSection": "Impostazioni opzionali",
+        "optionalSection": "Zona e condizioni",
         "maximumDistance": "Distanza massima",
-        "maximumDistanceDescription": "Lascia vuoto per nessun limite",
+        "maximumDistanceDescription": "Oltre questa distanza la consegna non è proposta. Lascia vuoto per nessun limite.",
         "freeDeliveryThreshold": "Consegna gratuita da",
-        "freeDeliveryThresholdDescription": "Importo dell'ordine da cui la consegna è gratuita",
+        "freeDeliveryThresholdDescription": "Importo dell'ordine da cui consegna e ritiro sono gratuiti",
         "minimumOrderAmountForDelivery": "Consegna disponibile a partire da",
-        "minimumOrderAmountForDeliveryDescription": "Importo minimo di noleggio richiesto per proporre la consegna ai clienti. Non si applica alle prenotazioni create dal negozio.",
+        "minimumOrderAmountForDeliveryDescription": "Sotto questo importo di noleggio, il cliente non può scegliere la consegna. Non si applica alle prenotazioni che crei tu.",
         "allowDifferentReturnAddress": "Consentire indirizzo di reso diverso",
         "allowDifferentReturnAddressDescription": "Permettere ai clienti di specificare un indirizzo diverso per il ritiro del materiale",
         "multiLocationEnabled": "Attiva i luoghi di ritiro e restituzione",
         "multiLocationEnabledDescription": "Consenti ai clienti di scegliere un luogo configurato per il ritiro e la restituzione dell'attrezzatura. Lo stock resta condiviso in tutto il negozio.",
-        "locationsTitle": "Luoghi di ritiro e restituzione",
         "locationsDescription": "Il luogo principale deriva dall'indirizzo del negozio. Aggiungi solo gli altri luoghi disponibili.",
         "locationsPrimary": "Luogo principale",
         "locationsAdd": "Aggiungi luogo",
@@ -5471,7 +5463,7 @@
         "locationsDeactivate": "Disattiva",
         "locationsReactivate": "Riattiva",
         "locationsInactive": "Inattivo",
-        "locationsDialogDescription": "Questo luogo sarà proposto al checkout per il ritiro e la restituzione.",
+        "locationsDialogDescription": "Questo luogo sarà proposto ai tuoi clienti al momento della prenotazione, per il ritiro e la restituzione.",
         "locationsName": "Nome del luogo",
         "locationsAddress": "Indirizzo",
         "locationsSaved": "Luogo salvato",
@@ -5482,7 +5474,7 @@
           "description": "Testa le tue impostazioni per vedere il costo di consegna",
           "distance": "Distanza cliente",
           "orderTotal": "Importo ordine",
-          "result": "Costo consegna",
+          "result": "Costo consegna (per tragitto)",
           "free": "Gratuito",
           "notAvailable": "Non disponibile",
           "tooFar": "Distanza supera il massimo ({max} km)",
@@ -5500,30 +5492,28 @@
           "testAddressPlaceholder": "Cerca un indirizzo...",
           "calculatedDistance": "Distanza calcolata",
           "applyDistance": "Applica al simulatore"
-        }
+        },
+        "exampleLegs": "Consegna e ritiro allo stesso indirizzo = {total}: ogni tragitto viene addebitato."
       },
       "inspection": {
         "title": "Verbale di consegna",
         "description": "Documenta lo stato dell'attrezzatura al ritiro e alla riconsegna",
         "nav": "Verbale di consegna",
-        "enableSection": "Funzione verbale di consegna",
-        "enableSectionDescription": "Documenta lo stato dell'attrezzatura con foto e firma",
         "enabled": "Attiva verbali di consegna",
-        "enabledDescription": "Crea rapporti di ispezione al ritiro e alla riconsegna",
-        "modeSection": "Modalità ispezione",
+        "enabledDescription": "Con foto di ogni attrezzatura e, se vuoi, la firma del cliente.",
+        "modeSection": "A ogni ritiro e restituzione",
         "modeOptional": "Opzionale",
-        "modeOptionalDescription": "Il verbale può essere saltato",
+        "modeOptionalDescription": "Nessuna richiesta: lo fai dalla prenotazione quando vuoi.",
         "modeRecommended": "Consigliato",
-        "modeRecommendedDescription": "Viene mostrato un promemoria ma può essere saltato",
+        "modeRecommendedDescription": "Louez te lo propone e puoi saltare questo passaggio.",
         "modeRequired": "Obbligatorio",
-        "modeRequiredDescription": "Richiesto per cambiare lo stato della prenotazione",
-        "signatureSection": "Firma del cliente",
+        "modeRequiredDescription": "Louez lo richiede e questo passaggio non può essere saltato.",
         "requireCustomerSignature": "Richiedi firma",
-        "requireCustomerSignatureDescription": "Il cliente deve firmare il verbale",
+        "requireCustomerSignatureDescription": "Il verbale si chiude con la firma del cliente sul tuo schermo: senza di essa non può essere completato.",
         "autoGeneratePdf": "Genera PDF automaticamente",
         "autoGeneratePdfDescription": "Viene creato un rapporto PDF dopo ogni ispezione",
         "maxPhotosPerItem": "Foto per attrezzatura",
-        "maxPhotosPerItemDescription": "Numero massimo di foto per attrezzatura ispezionata",
+        "maxPhotosPerItemDescription": "Il numero massimo di foto per attrezzatura ispezionata, da 1 a 50.",
         "saved": "Impostazioni ispezione salvate",
         "types": {
           "departure": "Ritiro",
@@ -5736,12 +5726,15 @@
           "returnInspectionBenefit": "Verifica lo stato dell'attrezzatura e rileva eventuali danni",
           "inspectionDuration": "Circa 2 minuti",
           "startInspection": "Inizia verbale di consegna"
-        }
+        },
+        "modeSectionDescription": "Cosa succede quando confermi che un cliente ha ritirato o restituito l'attrezzatura.",
+        "contentSection": "Foto, firma e rapporto",
+        "photoUnit": "{count, plural, one {foto} other {foto}}"
       },
       "payments": {
         "title": "Pagamenti",
         "description": "Configura i pagamenti online per il tuo negozio",
-        "stripeConnect": "Stripe Connect",
+        "stripeConnect": "Pagamenti con carta tramite Stripe",
         "stripeConnectDescription": "Accetta pagamenti con carta direttamente nel tuo negozio",
         "notConnectedDescription": "Collega il tuo account Stripe per accettare pagamenti online. Sarai reindirizzato a Stripe per completare la configurazione.",
         "activeDescription": "Il tuo account Stripe e connesso e operativo. Puoi accettare pagamenti online.",
@@ -5749,7 +5742,7 @@
         "connectStripe": "Collega Stripe",
         "completeSetup": "Completa configurazione",
         "openDashboard": "Dashboard Stripe",
-        "sync": "Sincronizza",
+        "sync": "Aggiorna lo stato",
         "synced": "Stato sincronizzato",
         "disconnect": "Disconnetti",
         "disconnected": "Account Stripe disconnesso",
@@ -5771,7 +5764,7 @@
           "payoutsTitle": "Ultimi versamenti",
           "payoutsDescription": "Versamenti inviati da Stripe al tuo conto bancario.",
           "noPayouts": "Nessun versamento Stripe per il momento.",
-          "viewMore": "Vedi altro",
+          "viewMore": "Vedi tutti i bonifici",
           "drawerTitle": "Cronologia dei versamenti",
           "drawerDescription": "Tutti i versamenti inviati da Stripe al tuo conto bancario.",
           "loadingMore": "Caricamento dei versamenti…",
@@ -5809,7 +5802,7 @@
           "subtitle": "Ecco come i tuoi clienti vivono il processo in base alla tua configurazione",
           "currentFlow": "Flusso attuale",
           "modes": {
-            "request": "Modalità richiesta",
+            "request": "Richiesta di prenotazione",
             "instant": "Pagamento immediato",
             "stripeActive": "Stripe attivo",
             "configRequired": "Configurazione richiesta"
@@ -5831,8 +5824,8 @@
             },
             "instantPayment": {
               "title": "Passare al pagamento immediato?",
-              "description": "Per automatizzare completamente le tue prenotazioni, attiva la modalità pagamento immediato nelle impostazioni del negozio.",
-              "action": "Apri le impostazioni"
+              "description": "Per automatizzare completamente le tue prenotazioni, scegli il pagamento immediato nelle regole di prenotazione.",
+              "action": "Apri le regole di prenotazione"
             }
           },
           "warnings": {
@@ -6043,21 +6036,17 @@
       "admin": {
         "title": "Admin piattaforma",
         "description": "Impostazioni di piattaforma per questo negozio. Visibile solo agli amministratori della piattaforma.",
-        "trialSection": "Periodo di prova",
-        "trialSectionDescription": "Configura un periodo di prova gratuito per l'abbonamento di questo negozio.",
         "trialDays": "Giorni di prova",
         "trialDaysDescription": "Numero di giorni di prova gratuiti quando questo negozio sottoscrive un piano a pagamento. Imposta 0 per nessuna prova (pagamento immediato).",
         "days": "giorni",
         "saved": "Impostazioni admin salvate",
-        "discountSection": "Sconto abbonamento",
-        "discountSectionDescription": "Configura uno sconto sull'abbonamento di questo negozio.",
         "discountPercent": "Percentuale di sconto",
         "discountPercentDescription": "Lo sconto applicato al prezzo dell'abbonamento (0-100%).",
-        "discountDuration": "Durata",
+        "discountDuration": "Durata dello sconto",
         "discountDurationDescription": "Numero di mesi per cui si applica lo sconto. Imposta 0 per uno sconto permanente.",
         "months": "mesi",
         "payAsYouGo": {
-          "title": "Fatturazione a noleggio",
+          "title": "Modalità di fatturazione",
           "description": "Scegli come la piattaforma fattura questo negozio e configura il prezzo per noleggio.",
           "modeSubscription": "Abbonamento (piano fisso)",
           "modeSubscriptionDescription": "Il negozio ha un piano mensile fisso (Start / Pro / Ultra) con limiti di utilizzo.",
@@ -6077,22 +6066,26 @@
           "tierRemove": "Rimuovi scaglione",
           "tierAndAbove": "e oltre",
           "tierAdd": "Aggiungi uno scaglione",
-          "saved": "Impostazioni di pagamento a consumo salvate"
+          "saved": "Impostazioni di pagamento a consumo salvate",
+          "bandRange": "Noleggi da {from} a {to}: {price}",
+          "bandOpen": "Noleggi da {from} in poi: {price}",
+          "example": "Esempio: {count} noleggi nel mese = {total}, cioè in media {average} per noleggio."
         },
         "freeReservations": {
-          "title": "Prenotazioni gratuite",
           "description": "Prenotazioni offerte alla creazione del negozio: finché restano crediti, la commissione per noleggio è azzerata.",
           "grantedLabel": "Prenotazioni gratuite concesse",
           "unit": "prenotazioni",
           "remaining": "{remaining} di {granted} rimanenti"
-        }
+        },
+        "subscriptionSection": "Abbonamento",
+        "subscriptionSectionDescription": "Prova gratuita e sconto applicati quando questo negozio sottoscrive un piano a pagamento."
       },
       "integrations": "Integrazioni",
       "integrationsTabs": {
         "assurance": "Assicurazione"
       },
       "integrationsPage": {
-        "description": "Connetti fornitori esterni e configura il comportamento dell'assicurazione.",
+        "description": "Colleghi Louez al Suo sito web, ai Suoi calendari, a un'assicurazione e ai Suoi assistenti IA.",
         "assurance": {
           "title": "Assicurazione Tulip",
           "description": "Configuri la Sua integrazione Tulip per l'assicurazione delle prenotazioni.",
@@ -6127,7 +6120,9 @@
             "statusNotConnected": "Non connesso",
             "connectedWith": "Account Tulip: {renterUid}",
             "connectedAt": "Connesso il {date}",
-            "bookAppointmentButton": "Prenota un appuntamento"
+            "bookAppointmentButton": "Prenota un appuntamento",
+            "noAccountLabel": "Non ha ancora un identificativo?",
+            "noAccountDescription": "Prenoti un appuntamento per aprire il Suo contratto Tulip e ricevere l'identificativo account del Suo negozio."
           },
           "configuration": {
             "title": "Regole assicurative",
@@ -6455,7 +6450,6 @@
       },
       "settingsNavigation": {
         "label": "Navigazione delle impostazioni",
-        "mobileLabel": "Scegli una pagina delle impostazioni",
         "search": {
           "label": "Cerca nelle impostazioni",
           "placeholder": "Cerca impostazioni…",
@@ -6470,7 +6464,7 @@
       },
       "salesChannels": {
         "title": "Canali di vendita",
-        "description": "Scegli dove ricevere le prenotazioni. Tutti i canali condividono lo stesso catalogo, le stesse scorte e lo stesso motore di prenotazione.",
+        "description": "Scegli dove i tuoi clienti possono prenotare. Prodotti, scorte e regole di prenotazione sono gli stessi su tutti i canali.",
         "channels": {
           "marketplace": {
             "description": "I tuoi prodotti compaiono nella ricerca pubblica di reeent, con prenotazione diretta.",
@@ -6483,7 +6477,7 @@
           },
           "storefront": {
             "name": "Il mio negozio online",
-            "description": "Il tuo sito di prenotazione, disponibile non appena il negozio è pubblicabile.",
+            "description": "Il tuo sito di prenotazione, online non appena il negozio è pronto per essere pubblicato.",
             "alwaysOn": "Sempre attivo",
             "viewAction": "Vedi il mio negozio",
             "customizeAction": "Personalizza l'aspetto"

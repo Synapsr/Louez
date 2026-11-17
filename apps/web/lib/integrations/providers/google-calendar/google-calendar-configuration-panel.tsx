@@ -11,16 +11,14 @@ import {
   AlertDescription,
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Label,
   Switch,
   toastManager,
 } from '@louez/ui';
 
+import {
+  SettingsRow,
+  SettingsSection,
+} from '@/components/dashboard/settings-section';
 import { orpc } from '@/lib/orpc/react';
 
 export const GoogleCalendarConfigurationPanel = () => {
@@ -104,56 +102,59 @@ export const GoogleCalendarConfigurationPanel = () => {
 
   if (stateQuery.isLoading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('name')}</CardTitle>
-          <CardDescription>{t('panel.loading')}</CardDescription>
-        </CardHeader>
-      </Card>
+      <SettingsSection>
+        <p className="text-muted-foreground text-sm">{t('panel.loading')}</p>
+      </SettingsSection>
     );
   }
 
+  // Not connected yet: the one thing to do is the first thing on the page.
   if (!calendarState?.connected) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('panel.connectTitle')}</CardTitle>
-          <CardDescription>{t('panel.connectDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <SettingsSection>
+        <SettingsRow
+          layout="stack"
+          label={t('panel.connectTitle')}
+          description={t('panel.connectDescription')}
+        >
           {oauthError === 'googleCalendarNotConfigured' && (
             <Alert variant="error">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>{t('panel.oauthNotConfigured')}</AlertDescription>
             </Alert>
           )}
-          <Button
-            type="button"
-            onClick={() => {
-              window.location.assign(
-                '/api/integrations/google-calendar/oauth/start',
-              );
-            }}
-          >
-            <CalendarCheck className="mr-2 h-4 w-4" />
-            {t('panel.connectAction')}
-          </Button>
-        </CardContent>
-      </Card>
+          <div>
+            <Button
+              type="button"
+              className="w-full sm:w-auto"
+              onClick={() => {
+                window.location.assign(
+                  '/api/integrations/google-calendar/oauth/start',
+                );
+              }}
+            >
+              <CalendarCheck className="h-4 w-4" aria-hidden="true" />
+              {t('panel.connectAction')}
+            </Button>
+          </div>
+        </SettingsRow>
+      </SettingsSection>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <CardTitle>{t('panel.connectionTitle')}</CardTitle>
-              <CardDescription>
-                {calendarState.accountEmail || t('panel.accountFallback')}
-              </CardDescription>
-            </div>
+    <div className="space-y-4 sm:space-y-6">
+      {/* The connection: which account, which calendar, how fresh. */}
+      <SettingsSection>
+        <SettingsRow
+          layout="inline"
+          label={t('panel.connectionTitle')}
+          description={
+            <span className="break-all">
+              {calendarState.accountEmail || t('panel.accountFallback')}
+            </span>
+          }
+          control={
             <Badge
               variant={
                 calendarState.status === 'active' ? 'success' : 'expired'
@@ -161,77 +162,76 @@ export const GoogleCalendarConfigurationPanel = () => {
             >
               {t(`panel.status.${calendarState.status}`)}
             </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-3 text-sm sm:grid-cols-2">
-            <div>
-              <p className="text-muted-foreground text-xs tracking-wide uppercase">
+          }
+        >
+          <dl className="grid gap-3 text-sm @md/section:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">
                 {t('panel.calendarLabel')}
-              </p>
-              <p className="font-medium">
+              </dt>
+              <dd className="font-medium break-words">
                 {calendarState.calendarName || t('panel.calendarFallback')}
-              </p>
+              </dd>
             </div>
-            <div>
-              <p className="text-muted-foreground text-xs tracking-wide uppercase">
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">
                 {t('panel.lastSyncLabel')}
-              </p>
-              <p className="font-medium">
+              </dt>
+              <dd className="font-medium">
                 {calendarState.lastSyncAt
                   ? format.dateTime(new Date(calendarState.lastSyncAt), {
                       dateStyle: 'medium',
                       timeStyle: 'short',
                     })
                   : t('panel.neverSynced')}
-              </p>
+              </dd>
             </div>
-          </div>
+          </dl>
 
           {calendarState.lastError && (
-            <div className="border-destructive/30 bg-destructive/5 text-destructive rounded-md border p-3 text-sm">
-              {calendarState.lastError}
-            </div>
+            <Alert variant="error">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="break-words">
+                {calendarState.lastError}
+              </AlertDescription>
+            </Alert>
           )}
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button
               type="button"
               variant="outline"
+              className="w-full sm:w-auto"
               disabled={resyncMutation.isPending}
               onClick={() => resyncMutation.mutate({})}
             >
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
               {t('panel.resyncAction')}
             </Button>
             <Button
               type="button"
               variant="outline"
+              className="w-full sm:w-auto"
               disabled={disconnectMutation.isPending}
               onClick={() => disconnectMutation.mutate({ deleteEvents: false })}
             >
-              <Unplug className="mr-2 h-4 w-4" />
+              <Unplug className="h-4 w-4" aria-hidden="true" />
               {t('panel.disconnectAction')}
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        </SettingsRow>
+      </SettingsSection>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('panel.syncRulesTitle')}</CardTitle>
-          <CardDescription>{t('panel.syncRulesDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-1">
-              <Label htmlFor="google-calendar-sync-pending">
-                {t('panel.syncPendingLabel')}
-              </Label>
-              <p className="text-muted-foreground text-sm">
-                {t('panel.syncPendingDescription')}
-              </p>
-            </div>
+      <SettingsSection
+        title={t('panel.syncRulesTitle')}
+        description={t('panel.syncRulesDescription')}
+      >
+        <SettingsRow
+          layout="inline"
+          label={t('panel.syncPendingLabel')}
+          description={t('panel.syncPendingDescription')}
+          htmlFor="google-calendar-sync-pending"
+          control={
             <Switch
               id="google-calendar-sync-pending"
               checked={calendarState.syncPendingReservations}
@@ -243,17 +243,14 @@ export const GoogleCalendarConfigurationPanel = () => {
                 })
               }
             />
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-1">
-              <Label htmlFor="google-calendar-show-cancelled">
-                {t('panel.showCancelledLabel')}
-              </Label>
-              <p className="text-muted-foreground text-sm">
-                {t('panel.showCancelledDescription')}
-              </p>
-            </div>
+          }
+        />
+        <SettingsRow
+          layout="inline"
+          label={t('panel.showCancelledLabel')}
+          description={t('panel.showCancelledDescription')}
+          htmlFor="google-calendar-show-cancelled"
+          control={
             <Switch
               id="google-calendar-show-cancelled"
               checked={calendarState.cancelledReservationBehavior === 'show'}
@@ -265,9 +262,9 @@ export const GoogleCalendarConfigurationPanel = () => {
                 })
               }
             />
-          </div>
-        </CardContent>
-      </Card>
+          }
+        />
+      </SettingsSection>
     </div>
   );
 };

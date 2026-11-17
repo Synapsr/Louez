@@ -24,7 +24,7 @@ export const CustomerFieldTypeCard = ({ type, scope, onPick }: CustomerFieldType
       className="hover:border-primary/48 hover:bg-accent/50 focus-visible:ring-ring flex min-w-0 items-start gap-3 rounded-lg border p-3 text-left outline-none transition-colors focus-visible:ring-2"
       onClick={onPick}
     >
-      <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
+      <span className="bg-well text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
         <Icon aria-hidden className="size-4" />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">

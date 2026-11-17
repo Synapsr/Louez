@@ -4,20 +4,17 @@ import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
-import { PenLine } from "lucide-react";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Input,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
   toastManager,
 } from "@louez/ui";
-import { CameraIcon, ClipboardIcon, CogIcon, FileCheckIcon, FileTextIcon } from "@louez/ui/icons";
 import { useStore } from "@tanstack/react-form";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { updateInspectionSettings } from "./actions";
 import type { StoreSettings, InspectionSettings } from "@louez/types";
@@ -99,7 +96,7 @@ export function InspectionSettingsForm({ store, readOnly = false }: InspectionSe
   return (
     <form.AppForm>
       <form.Form
-        className="space-y-6"
+        className="space-y-4 sm:space-y-6"
         {...(readOnly
           ? {
               onSubmit: (event: FormEvent<HTMLFormElement>) => {
@@ -111,135 +108,122 @@ export function InspectionSettingsForm({ store, readOnly = false }: InspectionSe
       >
         <RootError error={rootError} />
 
-        {/* Enable Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ClipboardIcon className="h-5 w-5 shrink-0" />
-              {t("enableSection")}
-            </CardTitle>
-            <CardDescription>{t("enableSectionDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form.AppField name="enabled">
+        {/* The switch row says what the feature is: the card title that
+            repeated it ("Fonctionnalité d'état des lieux") is gone. */}
+        <SettingsSection>
+          <form.AppField name="enabled">
+            {(field) => (
+              <field.Switch
+                variant="row"
+                label={t("enabled")}
+                description={t("enabledDescription")}
+              />
+            )}
+          </form.AppField>
+
+          {isEnabled && (
+            <form.Field name="mode">
               {(field) => (
-                <field.Switch label={t("enabled")} description={t("enabledDescription")} />
+                <SettingsRow
+                  layout="stack"
+                  label={t("modeSection")}
+                  labelId="inspection-mode-label"
+                  description={t("modeSectionDescription")}
+                  control={
+                    <div data-demo-target="inspection-mode">
+                      <FormRadioCardGroup
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        labelledBy="inspection-mode-label"
+                        options={[
+                          {
+                            value: "optional",
+                            label: t("modeOptional"),
+                            description: t("modeOptionalDescription"),
+                          },
+                          {
+                            value: "recommended",
+                            label: t("modeRecommended"),
+                            description: t("modeRecommendedDescription"),
+                          },
+                          {
+                            value: "required",
+                            label: t("modeRequired"),
+                            description: t("modeRequiredDescription"),
+                          },
+                        ]}
+                        columns={1}
+                        errors={field.state.meta.errors}
+                      />
+                    </div>
+                  }
+                />
               )}
-            </form.AppField>
-          </CardContent>
-        </Card>
+            </form.Field>
+          )}
+        </SettingsSection>
 
-        {/* Mode Section */}
+        {/* What an inspection holds: its photos, the customer's signature, its PDF. */}
         {isEnabled && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CogIcon className="h-5 w-5 shrink-0" />
-                {t("modeSection")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent data-demo-target="inspection-mode">
-              <form.Field name="mode">
-                {(field) => (
-                  <FormRadioCardGroup
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                    options={[
-                      {
-                        value: "optional",
-                        label: t("modeOptional"),
-                        description: t("modeOptionalDescription"),
-                      },
-                      {
-                        value: "recommended",
-                        label: t("modeRecommended"),
-                        description: t("modeRecommendedDescription"),
-                      },
-                      {
-                        value: "required",
-                        label: t("modeRequired"),
-                        description: t("modeRequiredDescription"),
-                      },
-                    ]}
-                    columns={1}
-                    errors={field.state.meta.errors}
-                  />
-                )}
-              </form.Field>
-            </CardContent>
-          </Card>
-        )}
+          <SettingsSection title={t("contentSection")}>
+            <form.Field name="maxPhotosPerItem">
+              {(field) => (
+                <SettingsRow
+                  label={t("maxPhotosPerItem")}
+                  description={t("maxPhotosPerItemDescription")}
+                  htmlFor={field.name}
+                  control={
+                    <InputGroup>
+                      <InputGroupInput
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={50}
+                        id={field.name}
+                        name={field.name}
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(parseInt(e.target.value, 10) || 1)}
+                        aria-invalid={field.state.meta.errors.length > 0}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupText>{t("photoUnit", { count: field.state.value })}</InputGroupText>
+                      </InputGroupAddon>
+                    </InputGroup>
+                  }
+                >
+                  {field.state.meta.errors.length > 0 && (
+                    <p className="text-destructive text-sm">
+                      {getFieldError(field.state.meta.errors[0])}
+                    </p>
+                  )}
+                </SettingsRow>
+              )}
+            </form.Field>
 
-        {/* Signature & PDF Section */}
-        {isEnabled && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileCheckIcon className="h-5 w-5 shrink-0" />
-                {t("signatureSection")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent data-demo-target="inspection-signature-setting" className="space-y-4">
+            {/* The landing demo flips this switch: it keeps its target. */}
+            <div data-demo-target="inspection-signature-setting">
               <form.AppField name="requireCustomerSignature">
                 {(field) => (
                   <field.Switch
+                    variant="row"
                     label={t("requireCustomerSignature")}
                     description={t("requireCustomerSignatureDescription")}
-                    icon={<PenLine className="size-5" />}
                   />
                 )}
               </form.AppField>
+            </div>
 
-              <form.AppField name="autoGeneratePdf">
-                {(field) => (
-                  <field.Switch
-                    label={t("autoGeneratePdf")}
-                    description={t("autoGeneratePdfDescription")}
-                    icon={<FileTextIcon className="size-5" />}
-                  />
-                )}
-              </form.AppField>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Photos Section */}
-        {isEnabled && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CameraIcon className="h-5 w-5 shrink-0" />
-                {t("maxPhotosPerItem")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form.Field name="maxPhotosPerItem">
-                {(field) => (
-                  <div className="grid gap-2">
-                    <p className="text-muted-foreground text-sm mb-4">
-                      {t("maxPhotosPerItemDescription")}
-                    </p>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={50}
-                      className="w-32"
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(parseInt(e.target.value, 10) || 1)}
-                    />
-                    {field.state.meta.errors.length > 0 && (
-                      <p className="text-destructive text-sm">
-                        {getFieldError(field.state.meta.errors[0])}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </form.Field>
-            </CardContent>
-          </Card>
+            <form.AppField name="autoGeneratePdf">
+              {(field) => (
+                <field.Switch
+                  variant="row"
+                  label={t("autoGeneratePdf")}
+                  description={t("autoGeneratePdfDescription")}
+                />
+              )}
+            </form.AppField>
+          </SettingsSection>
         )}
 
         <FloatingSaveBar isDirty={isDirty} isLoading={isPending} onReset={() => form.reset()} />

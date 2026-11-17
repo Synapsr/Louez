@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, isValidElement } from "react";
+import { createElement, isValidElement, useId } from "react";
 import type { ComponentType, ReactElement } from "react";
 
 import { getFieldError } from "@/hooks/form/form-context";
@@ -23,12 +23,14 @@ type FormRadioCardGroupProps<TValue extends string> = {
   errors?: unknown[];
   className?: string;
   columns?: 1 | 2 | 3;
+  /** The id of a label shown elsewhere (a SettingsRow), when `label` is left out. */
+  labelledBy?: string;
 };
 
 const COLUMN_CLASSES = {
   1: "grid-cols-1",
-  2: "grid-cols-2",
-  3: "grid-cols-3",
+  2: "grid-cols-1 sm:grid-cols-2",
+  3: "grid-cols-1 sm:grid-cols-3",
 } as const;
 
 export function FormRadioCardGroup<TValue extends string>({
@@ -40,11 +42,15 @@ export function FormRadioCardGroup<TValue extends string>({
   errors = [],
   className,
   columns = 2,
+  labelledBy,
 }: FormRadioCardGroupProps<TValue>) {
+  const labelId = useId();
+
   return (
-    <div className="grid gap-2">
-      {label && <Label>{label}</Label>}
+    <div className="grid content-start gap-2">
+      {label && <Label id={labelId}>{label}</Label>}
       <RadioGroup
+        aria-labelledby={label ? labelId : labelledBy}
         value={value}
         onValueChange={(nextValue) => onChange(nextValue as TValue)}
         className={cn("grid gap-4", COLUMN_CLASSES[columns], className)}
@@ -67,7 +73,7 @@ export function FormRadioCardGroup<TValue extends string>({
                 <p className="text-sm font-semibold">{option.label}</p>
               </div>
               {option.description && (
-                <p className="text-muted-foreground text-xs">{option.description}</p>
+                <p className="text-muted-foreground text-[13px] leading-snug">{option.description}</p>
               )}
             </div>
           </Label>

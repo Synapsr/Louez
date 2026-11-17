@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useMemo, useCallback } from 'react'
+import { useState, useTransition, useMemo, useCallback, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toastManager } from '@louez/ui'
@@ -8,14 +8,9 @@ import { Lock, Pencil } from 'lucide-react'
 
 import { Button } from '@louez/ui'
 import { Switch } from '@louez/ui'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@louez/ui'
-import { ArrowRightIcon, ChatIcon, ExternalLinkIcon, EyeIcon, MailIcon, MobileIcon, StarIcon, ZapIcon } from '@louez/ui/icons'
+import { Label } from '@louez/ui'
+import { Card, CardContent } from '@louez/ui'
+import { ArrowRightIcon, ExternalLinkIcon, StarIcon, ZapIcon } from '@louez/ui/icons'
 import {
   Select,
   SelectContent,
@@ -23,10 +18,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@louez/ui'
-import { cn } from '@louez/utils'
 
-import { DashboardIconTile } from '@/components/dashboard/shared/dashboard-icon-tile'
 import { FloatingSaveBar } from '@/components/dashboard/floating-save-bar'
+import { SettingsRow, SettingsSection } from '@/components/dashboard/settings-section'
 import { GooglePlaceSearch } from './google-place-search'
 import { NotificationTemplateSheet } from '@/components/dashboard/notification-template-sheet'
 import { updateReviewBoosterSettings, updateReviewBoosterTemplate, getReviewBoosterTemplate } from './actions'
@@ -54,14 +48,8 @@ interface ReviewBoosterFormProps {
   storeLocale: EmailLocale
 }
 
-const DELAY_OPTIONS = [
-  { value: 1, label: '1h' },
-  { value: 6, label: '6h' },
-  { value: 12, label: '12h' },
-  { value: 24, label: '24h' },
-  { value: 48, label: '48h' },
-  { value: 72, label: '72h' },
-]
+// Hours between the return and the message.
+const DELAY_OPTIONS = [1, 6, 12, 24, 48, 72]
 
 export function ReviewBoosterForm({
   store,
@@ -71,6 +59,7 @@ export function ReviewBoosterForm({
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const t = useTranslations('dashboard.settings.reviewBooster')
+  const fieldId = useId()
 
   const initialSettingsRef = useMemo(
     () => store.reviewBoosterSettings || defaultReviewBoosterSettings,
@@ -177,26 +166,58 @@ export function ReviewBoosterForm({
     theme: store.theme,
   }
 
+  const delayLabel = (hours: number) => t('delayOption', { hours })
+
+  // The delay of a thank-you message, shown under its switch once it is on.
+  const renderDelay = (key: 'emailDelayHours' | 'smsDelayHours') => {
+    const id = `${fieldId}-${key}`
+    return (
+      <div className="flex flex-col gap-2 @md/section:flex-row @md/section:items-center @md/section:gap-3">
+        <Label htmlFor={id} className="text-muted-foreground font-normal">
+          {t('delayHours')}
+        </Label>
+        <Select
+          value={settings[key].toString()}
+          onValueChange={(value) => {
+            if (value !== null) updateSetting(key, parseInt(value))
+          }}
+          disabled={isPending}
+        >
+          <SelectTrigger id={id} className="w-full @md/section:w-auto">
+            <SelectValue>{delayLabel(settings[key])}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {DELAY_OPTIONS.map((hours) => (
+              <SelectItem key={hours} value={hours.toString()} label={delayLabel(hours)}>
+                {delayLabel(hours)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    )
+  }
+
   // Locked state for Start plan
   if (!hasFeatureAccess) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         {/* Locked Banner */}
-        <Card className="border-primary/20 bg-gradient-to-br from-primary/5 via-transparent to-transparent">
+        <Card className="@container/section border-primary/20 bg-gradient-to-br from-primary/5 via-transparent to-transparent">
           <CardContent className="p-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 flex-shrink-0">
-                  <StarIcon className="h-6 w-6 text-primary" />
+            <div className="flex flex-col items-start justify-between gap-4 @lg/section:flex-row @lg/section:items-center">
+              <div className="flex min-w-0 items-start gap-4">
+                <div aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 flex-shrink-0">
+                  <StarIcon className="h-6 w-6 text-primary-ink" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="font-semibold text-lg">{t('locked.title')}</h3>
                   <p className="text-sm text-muted-foreground mt-1">
                     {t('locked.description')}
                   </p>
                 </div>
               </div>
-              <Button onClick={handleUpgrade} className="gap-2 flex-shrink-0">
+              <Button onClick={handleUpgrade} className="w-full gap-2 flex-shrink-0 @lg/section:w-auto">
                 <ZapIcon className="h-4 w-4" />
                 {t('locked.upgrade')}
                 <ArrowRightIcon className="h-4 w-4" />
@@ -205,299 +226,171 @@ export function ReviewBoosterForm({
           </CardContent>
         </Card>
 
-        {/* Preview of features (locked) */}
-        <Card className="relative overflow-hidden">
-          <div className="absolute inset-0 bg-background/80 backdrop-blur-[2px] z-10 flex items-center justify-center">
+        {/* Preview of the settings, locked */}
+        <div className="relative overflow-hidden rounded-xl">
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80 backdrop-blur-[2px]">
             <div className="text-center p-6">
-              <Lock className="h-8 w-8 mx-auto mb-3 text-muted-foreground" />
+              <Lock aria-hidden="true" className="h-8 w-8 mx-auto mb-3 text-muted-foreground" />
               <p className="font-medium">{t('locked.featureLocked')}</p>
               <p className="text-sm text-muted-foreground mt-1">
                 {t('locked.upgradeToUnlock')}
               </p>
             </div>
           </div>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <StarIcon className="h-5 w-5 shrink-0" />
-              {t('searchPlace')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 opacity-50 pointer-events-none">
-            <div className="h-10 rounded-md border bg-muted/50" />
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 rounded-lg border">
-                <span className="text-sm">{t('displayOnStorefront')}</span>
-                <Switch disabled />
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-lg border">
-                <span className="text-sm">{t('showPromptInPortal')}</span>
-                <Switch disabled />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+          <div inert className="pointer-events-none opacity-50">
+            <SettingsSection>
+              <SettingsRow
+                layout="stack"
+                label={t('searchPlace')}
+                control={<div className="h-10 rounded-md border bg-well" />}
+              />
+              <SettingsRow layout="inline" label={t('displayOnStorefront')} control={<Switch disabled />} />
+              <SettingsRow layout="inline" label={t('showPromptInPortal')} control={<Switch disabled />} />
+            </SettingsSection>
+          </div>
+        </div>
       </div>
     )
   }
 
+  const anyMessageOn = settings.autoSendThankYouEmail || settings.autoSendThankYouSms
+
   // Full access for Pro/Ultra plans
   return (
-    <div className="min-w-0 space-y-6">
-      {/* Google Place Search */}
-      <Card className="min-w-0">
-        <CardHeader>
-          <CardTitle className="flex min-w-0 items-center gap-2">
-            <StarIcon className="h-5 w-5 shrink-0" />
-            {t('searchPlace')}
-          </CardTitle>
-          <CardDescription>{t('searchPlaceDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="min-w-0">
-          <GooglePlaceSearch
-            selectedPlace={{
-              placeId: settings.googlePlaceId,
-              name: settings.googlePlaceName,
-              address: settings.googlePlaceAddress,
-              rating: settings.googleRating,
-              reviewCount: settings.googleReviewCount,
-            }}
-            onPlaceSelect={handlePlaceSelect}
-            onPlaceClear={handlePlaceClear}
-            disabled={isPending}
-          />
-        </CardContent>
-      </Card>
+    <div className="min-w-0 space-y-4 sm:space-y-6">
+      {/* The Google listing every other setting depends on */}
+      <SettingsSection>
+        <SettingsRow
+          layout="stack"
+          label={t('searchPlace')}
+          description={t('searchPlaceDescription')}
+          control={
+            <GooglePlaceSearch
+              selectedPlace={{
+                placeId: settings.googlePlaceId,
+                name: settings.googlePlaceName,
+                address: settings.googlePlaceAddress,
+                rating: settings.googleRating,
+                reviewCount: settings.googleReviewCount,
+              }}
+              onPlaceSelect={handlePlaceSelect}
+              onPlaceClear={handlePlaceClear}
+              disabled={isPending}
+            />
+          }
+        />
+      </SettingsSection>
 
       {/* Feature Toggles - Only show if a place is selected */}
       {settings.googlePlaceId && (
         <>
-          {/* Display Settings */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <EyeIcon className="h-5 w-5 shrink-0" />
-                {t('displaySettings')}
-              </CardTitle>
-              <CardDescription>{t('displaySettingsDescription')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Display on Storefront */}
-              <div
-                className={cn(
-                  'flex flex-row items-center justify-between rounded-lg border p-4 transition-colors',
-                  settings.displayReviewsOnStorefront && 'border-primary/50 bg-primary/5'
-                )}
-              >
-                <div className="space-y-0.5">
-                  <label className="text-sm font-medium leading-none cursor-pointer">
-                    {t('displayOnStorefront')}
-                  </label>
-                  <p className="text-sm text-muted-foreground">
-                    {t('displayOnStorefrontDesc')}
-                  </p>
-                </div>
+          <SettingsSection title={t('displaySettings')}>
+            <SettingsRow
+              layout="inline"
+              label={t('displayOnStorefront')}
+              description={t('displayOnStorefrontDesc')}
+              htmlFor={`${fieldId}-displayOnStorefront`}
+              control={
                 <Switch
+                  id={`${fieldId}-displayOnStorefront`}
                   checked={settings.displayReviewsOnStorefront}
                   onCheckedChange={(checked) =>
                     updateSetting('displayReviewsOnStorefront', checked)
                   }
                   disabled={isPending}
                 />
-              </div>
+              }
+            >
+              {settings.displayReviewsOnStorefront && (
+                <a
+                  href={`/${store.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-primary-ink underline-offset-4 hover:underline"
+                >
+                  <ExternalLinkIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {t('previewOnStorefront')}
+                </a>
+              )}
+            </SettingsRow>
 
-              {/* Show Prompt in Portal */}
-              <div
-                className={cn(
-                  'flex flex-row items-center justify-between rounded-lg border p-4 transition-colors',
-                  settings.showReviewPromptInPortal && 'border-primary/50 bg-primary/5'
-                )}
-              >
-                <div className="space-y-0.5">
-                  <label className="text-sm font-medium leading-none cursor-pointer">
-                    {t('showPromptInPortal')}
-                  </label>
-                  <p className="text-sm text-muted-foreground">
-                    {t('showPromptInPortalDesc')}
-                  </p>
-                </div>
+            <SettingsRow
+              layout="inline"
+              label={t('showPromptInPortal')}
+              description={t('showPromptInPortalDesc')}
+              htmlFor={`${fieldId}-showPromptInPortal`}
+              control={
                 <Switch
+                  id={`${fieldId}-showPromptInPortal`}
                   checked={settings.showReviewPromptInPortal}
                   onCheckedChange={(checked) =>
                     updateSetting('showReviewPromptInPortal', checked)
                   }
                   disabled={isPending}
                 />
-              </div>
+              }
+            />
+          </SettingsSection>
 
-              {/* Preview link */}
-              {settings.displayReviewsOnStorefront && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <ExternalLinkIcon className="h-4 w-4" />
-                  <a
-                    href={`/${store.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:underline"
-                  >
-                    {t('previewOnStorefront')}
-                  </a>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <SettingsSection
+            title={t('automationSettings')}
+            description={t('automationSettingsDescription')}
+          >
+            <SettingsRow
+              layout="inline"
+              label={t('autoEmail')}
+              description={t('autoEmailDesc')}
+              htmlFor={`${fieldId}-autoEmail`}
+              control={
+                <Switch
+                  id={`${fieldId}-autoEmail`}
+                  checked={settings.autoSendThankYouEmail}
+                  onCheckedChange={(checked) =>
+                    updateSetting('autoSendThankYouEmail', checked)
+                  }
+                  disabled={isPending}
+                />
+              }
+            >
+              {settings.autoSendThankYouEmail && renderDelay('emailDelayHours')}
+            </SettingsRow>
 
-          {/* Automation Settings */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ChatIcon className="h-5 w-5 shrink-0" />
-                {t('automationSettings')}
-              </CardTitle>
-              <CardDescription>{t('automationSettingsDescription')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Auto Email */}
-              <div
-                className={cn(
-                  'rounded-lg border p-4 transition-colors',
-                  settings.autoSendThankYouEmail && 'border-primary/50 bg-primary/5'
-                )}
+            <SettingsRow
+              layout="inline"
+              label={t('autoSms')}
+              description={t('autoSmsDesc')}
+              htmlFor={`${fieldId}-autoSms`}
+              control={
+                <Switch
+                  id={`${fieldId}-autoSms`}
+                  checked={settings.autoSendThankYouSms}
+                  onCheckedChange={(checked) =>
+                    updateSetting('autoSendThankYouSms', checked)
+                  }
+                  disabled={isPending}
+                />
+              }
+            >
+              {settings.autoSendThankYouSms && renderDelay('smsDelayHours')}
+            </SettingsRow>
+
+            {/* One message, written once for both channels (the sheet has an email and an SMS tab). */}
+            {anyMessageOn && (
+              <SettingsRow
+                label={t('templateLabel')}
+                description={t('templateDescription')}
               >
-                <div className="flex flex-row items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <DashboardIconTile icon={MailIcon} />
-                    <div className="space-y-0.5">
-                      <label className="text-sm font-medium leading-none cursor-pointer">
-                        {t('autoEmail')}
-                      </label>
-                      <p className="text-sm text-muted-foreground">
-                        {t('autoEmailDesc')}
-                      </p>
-                    </div>
-                  </div>
-                  <Switch
-                    checked={settings.autoSendThankYouEmail}
-                    onCheckedChange={(checked) =>
-                      updateSetting('autoSendThankYouEmail', checked)
-                    }
-                    disabled={isPending}
-                  />
-                </div>
-                {settings.autoSendThankYouEmail && (
-                  <div className="mt-4 pt-4 border-t space-y-3">
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm text-muted-foreground">
-                        {t('delayHours')}
-                      </span>
-                      <Select
-                        value={settings.emailDelayHours.toString()}
-                        onValueChange={(value) => {
-                          if (value !== null) updateSetting('emailDelayHours', parseInt(value))
-                        }}
-                        disabled={isPending}
-                      >
-                        <SelectTrigger className="w-24">
-                          <SelectValue>
-                            {DELAY_OPTIONS.find(opt => opt.value === settings.emailDelayHours)?.label}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {DELAY_OPTIONS.map((option) => (
-                            <SelectItem key={option.value} value={option.value.toString()} label={option.label}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <span className="text-sm text-muted-foreground">
-                        {t('afterReturn')}
-                      </span>
-                    </div>
-                    <Button
-                      variant="outline"
-                      onClick={handleOpenTemplateSheet}
-                      className="gap-2"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      {t('customizeTemplate')}
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              {/* Auto SMS */}
-              <div
-                className={cn(
-                  'rounded-lg border p-4 transition-colors',
-                  settings.autoSendThankYouSms && 'border-primary/50 bg-primary/5'
-                )}
-              >
-                <div className="flex flex-row items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <DashboardIconTile icon={MobileIcon} />
-                    <div className="space-y-0.5">
-                      <label className="text-sm font-medium leading-none cursor-pointer">
-                        {t('autoSms')}
-                      </label>
-                      <p className="text-sm text-muted-foreground">
-                        {t('autoSmsDesc')}
-                      </p>
-                    </div>
-                  </div>
-                  <Switch
-                    checked={settings.autoSendThankYouSms}
-                    onCheckedChange={(checked) =>
-                      updateSetting('autoSendThankYouSms', checked)
-                    }
-                    disabled={isPending}
-                  />
-                </div>
-                {settings.autoSendThankYouSms && (
-                  <div className="mt-4 pt-4 border-t space-y-3">
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm text-muted-foreground">
-                        {t('delayHours')}
-                      </span>
-                      <Select
-                        value={settings.smsDelayHours.toString()}
-                        onValueChange={(value) => {
-                          if (value !== null) updateSetting('smsDelayHours', parseInt(value))
-                        }}
-                        disabled={isPending}
-                      >
-                        <SelectTrigger className="w-24">
-                          <SelectValue>
-                            {DELAY_OPTIONS.find(opt => opt.value === settings.smsDelayHours)?.label}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {DELAY_OPTIONS.map((option) => (
-                            <SelectItem key={option.value} value={option.value.toString()} label={option.label}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <span className="text-sm text-muted-foreground">
-                        {t('afterReturn')}
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {t('smsLimitNote')}
-                    </p>
-                    <Button
-                      variant="outline"
-                      onClick={handleOpenTemplateSheet}
-                      className="gap-2"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      {t('customizeTemplate')}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                <Button
+                  variant="outline"
+                  onClick={handleOpenTemplateSheet}
+                  className="w-full gap-2 @md/section:w-auto"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('customizeTemplate')}
+                </Button>
+              </SettingsRow>
+            )}
+          </SettingsSection>
         </>
       )}
 

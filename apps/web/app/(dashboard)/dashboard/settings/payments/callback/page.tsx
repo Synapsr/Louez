@@ -85,9 +85,9 @@ export default async function StripeCallbackPage({
           <CardHeader className="text-center">
             <CardTitle className="flex items-center justify-center gap-2">
               {isActive ? (
-                <CheckCircleIcon className="h-5 w-5 shrink-0 text-green-500" />
+                <CheckCircleIcon className="h-5 w-5 shrink-0 text-success" />
               ) : (
-                <WarningIcon className="h-5 w-5 shrink-0 text-yellow-500" />
+                <WarningIcon className="h-5 w-5 shrink-0 text-warning" />
               )}
               {isActive
                 ? t('callback.successTitle')

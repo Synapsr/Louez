@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { revalidateLogic } from "@tanstack/react-form";
+import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
@@ -16,6 +16,7 @@ import type {
   BillingDetailsForm,
   BillingDetailsView,
 } from "@/lib/billing-sync/pages";
+import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
 
@@ -74,6 +75,8 @@ export const BillingDetailsFormView = ({
       const result = await save.mutateAsync(value).catch(() => ({ error: "failed" as const }));
       if ("ok" in result) {
         toastManager.add({ type: "success", title: t("saved") });
+        form.options.defaultValues = value;
+        form.reset();
         router.refresh();
         return;
       }
@@ -84,6 +87,9 @@ export const BillingDetailsFormView = ({
       setRootError(result.error === "unavailable" ? t("errors.unavailable") : t("errors.failed"));
     },
   });
+
+  const isDirty = useStore(form.store, (s) => s.isDirty);
+  const isSubmitting = useStore(form.store, (s) => s.isSubmitting);
 
   /** A field the service or Stripe refused, said under the field. */
   const refuse = (field: BillingDetailsField) =>
@@ -157,7 +163,14 @@ export const BillingDetailsFormView = ({
           </form.AppField>
 
           <RootError error={rootError} />
-          {!readOnly && <form.SubscribeButton>{t("save")}</form.SubscribeButton>}
+          {/* Saved like every other settings page: the bar shows once something changed. */}
+          {!readOnly && (
+            <FloatingSaveBar
+              isDirty={isDirty}
+              isLoading={isSubmitting || save.isPending}
+              onReset={() => form.reset()}
+            />
+          )}
         </form.Form>
       </form.AppForm>
     </DisabledControlsProvider>

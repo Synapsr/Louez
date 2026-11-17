@@ -3796,8 +3796,8 @@
       "companySettings": {
         "description": "Negara, mata uang, dan alamat penagihan bisnis Anda",
         "localization": {
-          "title": "Negara dan mata uang",
-          "description": "Negara menetapkan zona waktu toko; mata uang berlaku untuk setiap harga."
+          "countryDescription": "Zona waktu: {timezone}. Jam buka dan reservasi Anda mengikuti waktu ini. Negara baru juga memilih mata uangnya.",
+          "currencyDescription": "Mata uang untuk semua tarif Anda, digunakan untuk menampilkan harga dan menagih pelanggan. Mengganti mata uang tidak mengonversi harga Anda."
         }
       },
       "reservationRules": "Aturan pemesanan",
@@ -3813,7 +3813,7 @@
         "assurance": "Jaminan"
       },
       "integrationsPage": {
-        "description": "Hubungkan penyedia eksternal dan konfigurasikan perilaku asuransi.",
+        "description": "Hubungkan Louez ke situs web, kalender, asuransi, dan asisten AI Anda.",
         "assurance": {
           "title": "Asuransi Tulip",
           "description": "Konfigurasikan integrasi Tulip Anda untuk asuransi reservasi.",
@@ -3848,7 +3848,9 @@
             "statusNotConnected": "Tidak terhubung",
             "connectedWith": "Akun Tulip: {renterUid}",
             "connectedAt": "Terhubung di {date}",
-            "bookAppointmentButton": "Buat janji temu"
+            "bookAppointmentButton": "Buat janji temu",
+            "noAccountLabel": "Belum punya ID akun?",
+            "noAccountDescription": "Buat janji temu untuk membuka kontrak Tulip Anda dan menerima ID akun toko Anda."
           },
           "configuration": {
             "title": "Aturan asuransi",
@@ -3980,14 +3982,8 @@
         "detailNotFoundTitle": "Integrasi tidak ditemukan",
         "detailNotFoundDescription": "Integrasi ini tidak dapat dimuat.",
         "disableAction": "Nonaktifkan integrasi",
-        "openConfigurationAction": "Buka konfigurasi",
         "enableAction": "Aktifkan integrasi",
         "visitWebsite": "Kunjungi situs web",
-        "tabs": {
-          "features": "Fitur",
-          "configuration": "Konfigurasi",
-          "about": "Tentang"
-        },
         "featuresTitle": "Apa fungsinya",
         "galleryTitle": "Galeri",
         "configurationLockedTitle": "Aktifkan untuk mengonfigurasi",
@@ -4073,7 +4069,7 @@
               "help": "referensi iCalendar"
             },
             "panel": {
-              "description": "Kompatibel dengan Kalender Apple, Outlook, dan kalender langganan lainnya.",
+              "description": "Tambahkan tautan ini sebagai langganan di Kalender Apple, Outlook, atau Google Calendar: reservasi Anda akan muncul di sana.",
               "urlLabel": "Tautan kalender",
               "loading": "Memuat...",
               "copyAction": "Salin tautan",
@@ -4081,7 +4077,9 @@
               "regenerateAction": "Buat ulang tautan",
               "toasts": {
                 "regenerated": "Tautan ICS dibuat ulang"
-              }
+              },
+              "regenerateLabel": "Ganti tautan",
+              "regenerateDescription": "Berguna jika tautan terbagikan secara tidak sengaja. Tautan lama langsung berhenti berfungsi: langgankan kalender Anda ke tautan baru."
             }
           },
           "superpdp": {
@@ -4342,7 +4340,7 @@
       },
       "billing": {
         "label": "Penagihan",
-        "description": "Penawaran Louez Anda, bulan ini, kartu penagihan, detail penagihan, dan laporan tagihan Anda.",
+        "description": "Yang ditagihkan Louez ke toko Anda: penawaran, bulan ini, kartu penagihan, detail penagihan, dan laporan tagihan Anda.",
         "offerTitle": "Penawaran Louez Anda",
         "offerPending": "Penawaran Anda akan muncul di sini setelah Louez menyiapkan penagihan untuk toko ini.",
         "status": {
@@ -4361,14 +4359,14 @@
         "settingUp": "Penagihan Anda sedang disiapkan. Periksa halaman ini lagi dalam beberapa menit.",
         "month": {
           "title": "Bulan ini",
-          "atSource": "Dipotong langsung",
+          "atSource": "Sudah dipotong dari pembayaran online",
           "due": "Perkiraan sisa tagihan",
           "credit": "Perkiraan kredit",
           "statementAt": "Laporan tagihan berikutnya: {date}."
         },
         "card": {
           "title": "Kartu penagihan",
-          "description": "Louez menagihkan ke kartu ini apa yang tidak tertutup oleh biaya yang dipotong langsung.",
+          "description": "Louez menagihkan ke kartu ini apa yang belum dipotong dari pembayaran online Anda.",
           "saved": "{brand} berakhiran {last4}",
           "otherBrand": "Kartu",
           "onFile": "Metode pembayaran sudah tersimpan.",
@@ -4421,7 +4419,6 @@
             "unavailable": "Detail penagihan Anda belum dapat disimpan. Tambahkan kartu penagihan terlebih dahulu.",
             "failed": "Detail penagihan Anda tidak dapat disimpan. Coba lagi sebentar lagi."
           },
-          "save": "Simpan",
           "saved": "Detail penagihan disimpan."
         },
         "statements": {
@@ -4429,7 +4426,7 @@
           "description": "Apa yang ditagihkan Louez ke toko Anda, bulan demi bulan.",
           "notFinal": "Belum final: jumlah ini mengikuti reservasi dan pembayaran Anda saat ini. Faktur belum tersedia.",
           "open": "Belum final",
-          "summary": "Terutang {owed} · Dipotong langsung {atSource}",
+          "summary": "Terutang {owed} · {atSource} dipotong dari pembayaran online",
           "creditOf": "Kredit sebesar {amount}",
           "legacy": "Untuk saat ini, Louez menagih toko Anda seperti sebelumnya. Laporan tagihan Anda akan muncul di sini setelah penagihan Anda pindah ke halaman ini.",
           "legacyUntil": "Louez menagih toko Anda seperti sebelumnya hingga {date}. Setelah itu, laporan tagihan Anda muncul di sini.",
@@ -4438,7 +4435,7 @@
         "statement": {
           "totals": "Total",
           "owed": "Terutang",
-          "atSource": "Dipotong langsung",
+          "atSource": "Dipotong dari pembayaran online",
           "due": "Sisa tagihan",
           "credit": "Kredit",
           "groups": {
@@ -4446,7 +4443,7 @@
             "unpaid": "Komisi atas jumlah yang belum dibayar",
             "reservations": "Biaya reservasi",
             "marketplace": "Biaya marketplace",
-            "atSource": "Dipotong langsung"
+            "atSource": "Dipotong dari pembayaran online"
           },
           "lines": {
             "pay": "Pembayaran",
@@ -4492,7 +4489,6 @@
         "country": "Negara",
         "countryTimezone": "Zona waktu",
         "currency": "Mata uang",
-        "currencyDescription": "Mata uang yang digunakan untuk menampilkan harga dan menagih pelanggan Anda",
         "currencyLegacy": "{code} (tidak lagi tersedia)",
         "locale": "Bahasa cadangan",
         "localeDescription": "Bahasa yang digunakan saat browser pengunjung tidak menanyakan apa pun yang ditawarkan toko, dan bahasa yang digunakan Google untuk mengindeks toko Anda. Pengunjung selalu melihat bahasa browsernya terlebih dahulu.",
@@ -4503,9 +4499,8 @@
       },
       "billingAddress": {
         "title": "Alamat penagihan",
-        "description": "Alamat ini akan digunakan pada kontrak sewa",
+        "description": "Alamat yang tercantum pada kontrak sewa Anda.",
         "sameAsStore": "Gunakan alamat toko",
-        "sameAsStoreDescription": "Alamat penagihan akan sama dengan alamat toko",
         "address": "Alamat",
         "addressPlaceholder": "123 Jalan Utama",
         "city": "Kota",
@@ -4514,8 +4509,10 @@
         "postalCodePlaceholder": "10001",
         "country": "Negara",
         "preview": "Pratinjau alamat penagihan:",
-        "infoSameAddress": "Alamat toko Anda akan digunakan pada kontrak sewa.",
-        "infoDifferentAddress": "Alamat penagihan akan muncul di kontrak. Alamat toko Anda tetap menjadi alamat yang dilihat pelanggan untuk menemukan Anda."
+        "infoDifferentAddress": "Kontrak Anda mencantumkan alamat di bawah. Pelanggan tetap melihat alamat toko untuk menemukan Anda.",
+        "sameAsStoreFilled": "Kontrak Anda mencantumkan alamat toko: {address}.",
+        "sameAsStoreEmpty": "Kontrak Anda mencantumkan alamat toko, tetapi alamat itu belum diisi: untuk saat ini tidak ada alamat yang tercantum.",
+        "editStoreAddress": "Ubah alamat toko"
       },
       "appearanceSettings": {
         "title": "Penampilan",
@@ -4704,30 +4701,27 @@
       "reviewBooster": {
         "title": "Tinjau Penguat",
         "description": "Kumpulkan lebih banyak ulasan Google dan tampilkan di etalase Anda",
-        "searchPlace": "Temukan bisnis Anda di Google",
-        "searchPlaceDescription": "Telusuri bisnis Anda untuk mengaktifkan fitur ulasan",
+        "searchPlace": "Bisnis Anda di Google",
+        "searchPlaceDescription": "Cari profil Google Anda berdasarkan nama untuk mengaktifkan fitur ulasan: profil ini dipakai untuk menampilkan rating Anda dan mengarahkan pelanggan ke halaman untuk meninggalkan ulasan.",
         "searchPlaceholder": "Telusuri bisnis Anda...",
         "noResults": "Tidak ada hasil yang ditemukan",
         "selectedPlace": "Bisnis Pilihan",
-        "changePlace": "Perubahan",
+        "changePlace": "Ganti bisnis",
         "reviews": "ulasan",
-        "displaySettings": "Tampilan",
-        "displaySettingsDescription": "Kontrol di mana ulasan Google Anda ditampilkan",
+        "displaySettings": "Di toko online Anda",
         "displayOnStorefront": "Tampilkan ulasan di etalase",
-        "displayOnStorefrontDesc": "Tunjukkan rating dan ulasan Anda kepada pengunjung",
+        "displayOnStorefrontDesc": "Rating dan ulasan Google Anda tampil di halaman beranda toko Anda.",
         "showPromptInPortal": "Minta ulasan",
-        "showPromptInPortalDesc": "Tampilkan perintah peninjauan setelah persewaan selesai",
+        "showPromptInPortalDesc": "Setelah persewaan selesai, pelanggan melihat tautan untuk meninggalkan ulasan di akun pelanggannya.",
         "previewOnStorefront": "Pratinjau di etalase",
-        "automationSettings": "Otomatisasi",
+        "automationSettings": "Ucapan terima kasih setelah persewaan",
         "automationSettingsDescription": "Secara otomatis mengirim permintaan ulasan setelah persewaan",
         "autoEmail": "Kirim email terima kasih secara otomatis",
         "autoEmailDesc": "Kirim email dengan tautan untuk meninggalkan ulasan",
         "autoSms": "Kirim otomatis terima kasih SMS",
-        "autoSmsDesc": "Kirim SMS dengan tautan untuk meninggalkan ulasan",
-        "delayHours": "Kirim setelahnya",
-        "afterReturn": "setelah kembali",
+        "autoSmsDesc": "Kirim SMS dengan tautan untuk meninggalkan ulasan. SMS tunduk pada batasan paket Anda.",
+        "delayHours": "Pengiriman",
         "hours": "jam",
-        "smsLimitNote": "SMS tunduk pada batasan paket Anda",
         "saved": "Tinjau pengaturan Booster disimpan",
         "error": "Terjadi kesalahan saat menyimpan setelan",
         "locked": {
@@ -4737,8 +4731,11 @@
           "featureLocked": "Fitur terkunci",
           "upgradeToUnlock": "Tingkatkan ke Pro untuk mengaktifkan fitur ini"
         },
-        "customizeTemplate": "Sesuaikan",
-        "templateSaved": "Templat disimpan"
+        "customizeTemplate": "Sesuaikan pesan",
+        "templateSaved": "Templat disimpan",
+        "delayOption": "{hours} jam setelah pengembalian",
+        "templateLabel": "Pesan terima kasih",
+        "templateDescription": "Teks email dan teks SMS, dengan tautan untuk meninggalkan ulasan."
       },
       "notifications": {
         "push": {
@@ -4992,7 +4989,7 @@
         "expired": "Kedaluwarsa",
         "exhausted": "Lelah",
         "usageLabel": "Penggunaan",
-        "minLabel": "Minimal.",
+        "minLabel": "Pesanan min.",
         "saved": "Kode promo disimpan",
         "activate": "Aktifkan",
         "deactivate": "Nonaktifkan",
@@ -5003,24 +5000,30 @@
         "deleteConfirm": "Apakah Anda yakin ingin menghapus kode promo ini? Tindakan ini tidak dapat dibatalkan.",
         "validation": {
           "codeRequired": "Kode minimal harus 2 karakter",
-          "codeFormat": "Kode hanya boleh berisi huruf, angka, tanda hubung, dan garis bawah",
+          "codeFormat": "Kode hanya boleh berisi huruf, angka, dan tanda hubung (- atau _)",
           "valueRequired": "Nilai harus lebih besar dari 0",
           "maxPercentage": "Persentase tidak boleh melebihi 100%",
           "expiresAfterStarts": "Tanggal kedaluwarsa harus setelah tanggal mulai"
-        }
+        },
+        "scheduled": "Terjadwal",
+        "validFrom": "Mulai {date}",
+        "validUntil": "Hingga {date}",
+        "validBetween": "{start} sampai {end}"
       },
       "export": {
         "title": "Ekspor data",
-        "description": "Ekspor data toko Anda dalam format CSV atau JSON untuk tujuan akuntansi, analisis, atau pencadangan.",
+        "description": "Unduh data toko Anda untuk akuntansi, analisis, atau pencadangan: tabel CSV atau JSON, kontrak dalam PDF.",
         "payments": {
           "title": "Pembayaran",
           "description": "Ekspor catatan pembayaran termasuk jumlah, metode, status, dan referensi Stripe.",
-          "button": "Ekspor pembayaran"
+          "button": "Ekspor pembayaran",
+          "dateRangeHint": "Pembayaran yang tercatat di antara kedua tanggal ini, maksimal satu tahun."
         },
         "reservations": {
           "title": "Reservasi",
           "description": "Ekspor detail reservasi dengan informasi pelanggan, item, tanggal, dan jumlah.",
-          "button": "Ekspor reservasi"
+          "button": "Ekspor reservasi",
+          "dateRangeHint": "Reservasi yang dibuat di antara kedua tanggal ini (bukan persewaan yang berlangsung saat itu), maksimal satu tahun."
         },
         "products": {
           "title": "Produk",
@@ -5029,13 +5032,13 @@
         },
         "contracts": {
           "title": "Kontrak",
-          "description": "Unduh arsip ZIP kontrak persewaan mulai dalam periode yang dipilih.",
+          "description": "Arsip ZIP berisi kontrak PDF setiap reservasi.",
           "button": "Kontrak ekspor",
-          "format": "Arsip ZIP berisi satu PDF per reservasi",
           "statusesLabel": "Status untuk disertakan",
           "selectAll": "Pilih semua",
           "clearAll": "Hapus semuanya",
-          "exporting": "Mempersiapkan ZIP..."
+          "exporting": "Mempersiapkan ZIP...",
+          "dateRangeHint": "Persewaan yang dimulai di antara kedua tanggal ini, maksimal satu tahun."
         },
         "dateRange": {
           "label": "Rentang tanggal",
@@ -5060,7 +5063,7 @@
           "title": "Pelanggan",
           "description": "Ekspor data pelanggan Anda: detail kontak, tanggal lahir, sumber, saluran pembuatan, dan bidang khusus Anda.",
           "button": "Ekspor pelanggan",
-          "dateRangeHint": "Periode ini berlaku untuk tanggal pembuatan setiap data pelanggan. Biarkan kosong untuk mengekspor semua pelanggan Anda.",
+          "dateRangeHint": "Periode ini berlaku untuk tanggal pembuatan setiap data pelanggan, maksimal satu tahun. Biarkan kosong untuk mengekspor semua pelanggan Anda.",
           "includeSensitive": "Sertakan data sensitif",
           "includeSensitiveWarning": "Bidang yang ditandai sensitif akan muncul tanpa disamarkan di dalam file: simpan file tersebut di tempat yang aman."
         }
@@ -5075,9 +5078,10 @@
         "height": "Tinggi",
         "copy": "Salin",
         "copied": "Disalin!",
-        "directLink": "Tautan langsung:",
+        "directLink": "Tautan langsung",
         "iframeTitle": "Pesan di {storeName}",
-        "backToIntegrations": "Integrasi"
+        "backToIntegrations": "Integrasi",
+        "directLinkDescription": "Widget saja, di halamannya sendiri: untuk mencobanya atau membagikan tautannya."
       },
       "api": {
         "title": "API",
@@ -5089,7 +5093,7 @@
         "noKeys": "Belum ada kunci API. Buat satu untuk memulai.",
         "keyRevoked": "Kunci API dicabut.",
         "lastUsed": "Terakhir digunakan",
-        "confirmSensitive": "Konfirmasi opsional (persetujuan wajib tetap berlaku)",
+        "confirmSensitive": "Minta konfirmasi sebelum tindakan sensitif (persetujuan wajib tetap berlaku)",
         "confirmSensitiveSaved": "Pengaturan disimpan",
         "endpointsTitle": "Titik akhir",
         "endpointsDescription": "Gunakan titik akhir ini untuk terhubung ke data penyimpanan Anda.",
@@ -5141,11 +5145,8 @@
         "title": "Jam kerja",
         "description": "Tetapkan jam buka toko Anda",
         "navDescription": "Jam dan penutupan",
-        "enabled": "Diaktifkan",
-        "disabled": "Dinonaktifkan",
-        "enabledDescription": "Batasi slot pengambilan/pengembalian pada jam buka",
         "weeklySchedule": "Jadwal mingguan",
-        "weeklyScheduleDescription": "Tetapkan jam kerja Anda untuk setiap hari dalam seminggu",
+        "weeklyScheduleDescription": "Hingga 4 slot waktu per hari, misalnya 9:00 – 12:00 lalu 14:00 – 18:00.",
         "closurePeriods": "Periode penutupan",
         "closurePeriodsDescription": "Tambahkan penutupan luar biasa (hari libur, dll.)",
         "addClosure": "Tambahkan penutupan",
@@ -5210,7 +5211,10 @@
           "startDateRequired": "Tanggal mulai wajib diisi",
           "endDateRequired": "Tanggal akhir wajib diisi",
           "endAfterStart": "Tanggal akhir harus setelah tanggal mulai"
-        }
+        },
+        "enabledLabel": "Batasi pengambilan dan pengembalian pada jam buka Anda",
+        "enabledOnDescription": "Pelanggan hanya dapat memilih waktu pengambilan atau pengembalian dalam jam buka Anda, di luar periode tutup. Toko online Anda juga menampilkan jam buka dan apakah Anda sedang buka.",
+        "enabledOffDescription": "Saat ini, pelanggan memilih waktu pengambilan atau pengembalian dari 7:00 hingga 21:00, setiap hari. Aktifkan untuk menerapkan jam buka dan penutupan Anda."
       },
       "slugChange": {
         "title": "Ubah URL toko Anda",
@@ -5368,33 +5372,26 @@
       },
       "taxes": {
         "title": "Pajak",
-        "description": "Konfigurasikan perpajakan untuk persewaan Anda",
-        "enableSection": "Aktivasi pajak",
-        "enableSectionDescription": "Mengaktifkan atau menonaktifkan manajemen pajak untuk toko Anda",
-        "enabled": "Aktifkan pajak",
-        "enabledDescription": "Terapkan pajak (PPN) pada persewaan",
-        "rateSection": "Tarif pajak",
-        "rateSectionDescription": "Tetapkan tarif pajak default yang diterapkan pada produk Anda",
-        "defaultRate": "Tingkat default",
-        "defaultRateDescription": "Tarif ini akan berlaku untuk semua produk kecuali dikonfigurasi secara khusus",
-        "displayModeSection": "Mode tampilan harga",
-        "displayModeSectionDescription": "Pilih bagaimana harga ditampilkan kepada pelanggan Anda",
-        "displayModeInclusive": "Harga sudah termasuk pajak",
-        "displayModeInclusiveDescription": "Harga yang ditampilkan sudah termasuk pajak. Direkomendasikan untuk pelanggan perorangan (B2C).",
-        "displayModeExclusive": "Harga tidak termasuk pajak",
-        "displayModeExclusiveDescription": "Harga yang ditampilkan belum termasuk pajak. Direkomendasikan untuk pelanggan bisnis (B2B).",
-        "exampleInclusive": "Produk seharga {price} € termasuk. pajak dengan {rate}% PPN = {ht} € tidak termasuk. pajak + {tva} € PPN",
-        "exampleExclusive": "Produk seharga {price} € tidak termasuk. pajak dengan {rate}% PPN = {price} € + {tva} € PPN = {ttc} € termasuk. pajak",
-        "optionalSection": "Pengaturan opsional",
-        "optionalSectionDescription": "Sesuaikan tampilan pajak",
-        "taxLabel": "Label pajak",
+        "description": "Pajak atas penyewaan, kontrak, dan faktur Anda.",
+        "enabled": "Terapkan pajak",
+        "enabledDescription": "Ditambahkan ke harga, kontrak, dan faktur Anda. Deposit tidak pernah dikenakan pajak.",
+        "defaultRate": "Tarif pajak",
+        "defaultRateDescription": "Untuk semua produk Anda, kecuali yang memiliki tarif sendiri.",
+        "displayModeSection": "Harga yang ditampilkan",
+        "displayModeInclusive": "Termasuk pajak",
+        "displayModeInclusiveDescription": "Sudah termasuk pajak, untuk pelanggan perorangan.",
+        "displayModeExclusive": "Tanpa pajak",
+        "displayModeExclusiveDescription": "Belum termasuk pajak, untuk pelanggan bisnis.",
+        "exampleInclusive": "Harga {price} = {net} {excl} + {label} {tax}.",
+        "exampleExclusive": "Harga {price} {excl} menjadi {total} {incl} dengan {label} {tax}.",
+        "taxLabel": "Nama pajak",
         "taxLabelPlaceholder": "PPN",
-        "taxLabelDescription": "Nama pajak yang ditampilkan pada dokumen (default: PPN)",
-        "taxNumber": "nomor PPN",
+        "taxLabelDescription": "Opsional. Standarnya „PPN”: ubah jika pajak di negara Anda bernama lain.",
+        "taxNumber": "Nomor PPN",
         "taxNumberPlaceholder": "GB123456789",
-        "taxNumberDescription": "Nomor PPN Anda (ditampilkan pada kontrak)",
-        "depositNoTaxInfo": "Deposit tidak dikenakan PPN karena dikembalikan kepada nasabah.",
-        "saved": "Setelan pajak disimpan"
+        "taxNumberDescription": "Opsional. Ditampilkan di kontrak sewa Anda.",
+        "saved": "Setelan pajak disimpan",
+        "documentsSection": "Di dokumen Anda"
       },
       "invoicing": {
         "title": "Faktur elektronik",
@@ -5478,8 +5475,8 @@
           "choiceLabel": "Bagaimana Anda ingin menggunakan faktur elektronik?",
           "emissionAndReception": "Penerbitan + penerimaan (disarankan)",
           "emissionAndReceptionDescription": "Louez menghasilkan, memberi nomor, dan mengirimkan faktur Anda pada setiap pembayaran. Perusahaan Anda juga menerima faktur pemasok.",
-          "receptionOnly": "Hanya penerimaan — Saya belum menerbitkan faktur melalui Louez",
-          "receptionOnlyDescription": "Louez tidak menerbitkan faktur. Perusahaan Anda tetap terhubung untuk menerima faktur pemasok.",
+          "receptionOnly": "Hanya penerimaan",
+          "receptionOnlyDescription": "Anda belum menerbitkan faktur melalui Louez: Louez tidak menerbitkan faktur apa pun. Perusahaan Anda tetap terhubung untuk menerima faktur pemasok.",
           "reformTimeline": "Penerimaan faktur elektronik menjadi wajib pada bulan September 2026. Penerbitan menjadi wajib pada bulan September 2027 dan dapat diaktifkan di sini kapan saja.",
           "vatRegime": "Rezim PPN",
           "vatRegimePlaceholder": "Pilih rezim Anda",
@@ -5494,8 +5491,8 @@
           "hasVatOnDebitsDescription": "Aktifkan jika Anda memilih PPN atas debit, bukan atas pembayaran yang diterima."
         },
         "transmission": {
-          "title": "Transmisi elektronik (PDP)",
-          "description": "Hubungkan perusahaan Anda ke platform terakreditasi untuk menerima faktur dan, jika penerbitan diaktifkan, kirim faktur pelanggan melalui jaringan resmi.",
+          "title": "Transmisi melalui platform terakreditasi",
+          "description": "Hubungkan perusahaan Anda ke platform terakreditasi untuk menerima faktur dan, jika penerbitan diaktifkan, mengirim faktur Anda ke pelanggan melalui jaringan resmi.",
           "statusPending": "Pendaftaran sedang berlangsung",
           "statusActionRequired": "Diperlukan tindakan",
           "deadlineTitle": "Batas waktu September 2026",
@@ -5559,10 +5556,8 @@
       "delivery": {
         "title": "Pengiriman",
         "description": "Konfigurasikan opsi pengiriman untuk pelanggan Anda",
-        "enableSection": "Layanan pengiriman",
-        "enableSectionDescription": "Izinkan pelanggan mengirimkan peralatan ke lokasi mereka",
         "enabled": "Aktifkan pengiriman",
-        "enabledDescription": "Pelanggan dapat memilih pengiriman daripada pengambilan",
+        "enabledDescription": "Pelanggan menerima peralatan di alamat pilihan mereka alih-alih mengambilnya sendiri.",
         "modeSection": "Modus pengiriman",
         "modeOptional": "Pilihan pelanggan",
         "modeOptionalDescription": "Pelanggan memilih antara pengambilan di toko atau pengiriman",
@@ -5573,13 +5568,13 @@
         "noCoordinatesWarning": "Anda harus mengatur alamat toko Anda dengan lokasi peta untuk mengaktifkan pengiriman.",
         "noCoordinatesError": "Harap konfigurasikan terlebih dahulu alamat toko Anda dengan lokasi GPS.",
         "goToStoreSettings": "Masukkan alamatnya",
-        "customerAddressNoteOptional": "Saat pengiriman diaktifkan, pelanggan dapat memilih antara pengambilan dan pengantaran.",
-        "customerAddressNoteRequired": "Pelanggan harus memberikan alamat pengiriman.",
+        "customerAddressNoteOptional": "Saat memesan, pelanggan memilih antara pengambilan dan pengantaran ke alamatnya.",
+        "customerAddressNoteRequired": "Saat memesan, pelanggan wajib memasukkan alamat pengiriman.",
         "pricingSection": "Harga",
         "pricePerKm": "Harga per kilometer",
         "pricePerKmDescription": "Jumlah yang dikenakan per kilometer perjalanan",
         "minimumFee": "Biaya minimal",
-        "minimumFeeDescription": "Jumlah minimum yang dibebankan terlepas dari jarak",
+        "minimumFeeDescription": "Jumlah minimum yang dibebankan per perjalanan, terlepas dari jarak",
         "tripType": "Jenis perjalanan",
         "oneWay": "Satu cara",
         "oneWayDescription": "Harga dihitung untuk pengiriman saja",
@@ -5588,18 +5583,17 @@
         "exampleTitle": "Contoh perhitungan",
         "example": "Pengiriman di {distance} km = {fee}",
         "roundTripNote": "{distance} km x 2 = {total} km terisi daya",
-        "optionalSection": "Pengaturan opsional",
+        "optionalSection": "Area dan ketentuan",
         "maximumDistance": "Jarak maksimum",
-        "maximumDistanceDescription": "Biarkan kosong tanpa batas",
+        "maximumDistanceDescription": "Di luar jarak ini, pengiriman tidak ditawarkan. Biarkan kosong tanpa batas.",
         "freeDeliveryThreshold": "Pengiriman gratis dari",
-        "freeDeliveryThresholdDescription": "Jumlah pesanan di atas pengiriman gratis",
+        "freeDeliveryThresholdDescription": "Jumlah pesanan mulai dari mana pengantaran dan penjemputan gratis",
         "minimumOrderAmountForDelivery": "Pengiriman tersedia dari",
-        "minimumOrderAmountForDeliveryDescription": "Jumlah sewa minimum yang diperlukan untuk menawarkan pengiriman kepada pelanggan. Tidak berlaku untuk pemesanan yang dibuat oleh toko.",
+        "minimumOrderAmountForDeliveryDescription": "Di bawah jumlah sewa ini, pelanggan tidak dapat memilih pengiriman. Tidak berlaku untuk pemesanan yang Anda buat sendiri.",
         "allowDifferentReturnAddress": "Izinkan alamat pengirim yang berbeda",
         "allowDifferentReturnAddressDescription": "Izinkan pelanggan menentukan alamat berbeda untuk pengembalian peralatan",
         "multiLocationEnabled": "Aktifkan lokasi penjemputan dan pengembalian",
         "multiLocationEnabledDescription": "Biarkan pelanggan memilih lokasi yang dikonfigurasi untuk pengambilan dan pengembalian peralatan. Stok tetap dibagikan ke seluruh toko.",
-        "locationsTitle": "Lokasi penjemputan dan pengembalian",
         "locationsDescription": "Lokasi utama berasal dari alamat toko. Tambahkan hanya lokasi lain yang tersedia.",
         "locationsPrimary": "Lokasi utama",
         "locationsAdd": "Tambahkan lokasi",
@@ -5607,7 +5601,7 @@
         "locationsDeactivate": "Nonaktifkan",
         "locationsReactivate": "Aktifkan kembali",
         "locationsInactive": "Tidak aktif",
-        "locationsDialogDescription": "Lokasi ini akan ditawarkan saat checkout untuk diambil dan dikembalikan.",
+        "locationsDialogDescription": "Lokasi ini akan ditawarkan kepada pelanggan Anda saat memesan, untuk pengambilan dan pengembalian.",
         "locationsName": "Nama lokasi",
         "locationsAddress": "Alamat",
         "locationsSaved": "Lokasi disimpan",
@@ -5618,7 +5612,7 @@
           "description": "Uji pengaturan Anda untuk melihat biaya pengiriman",
           "distance": "Jarak pelanggan",
           "orderTotal": "Jumlah pesanan",
-          "result": "Biaya pengiriman",
+          "result": "Biaya pengiriman (per perjalanan)",
           "free": "Gratis",
           "notAvailable": "Tidak tersedia",
           "tooFar": "Jarak melebihi maksimum ({max} km)",
@@ -5636,30 +5630,28 @@
           "testAddressPlaceholder": "Cari alamat...",
           "calculatedDistance": "Jarak yang dihitung",
           "applyDistance": "Terapkan ke simulator"
-        }
+        },
+        "exampleLegs": "Pengantaran lalu penjemputan di alamat yang sama = {total}: setiap perjalanan dikenakan biaya."
       },
       "inspection": {
         "title": "Pemeriksaan Persediaan",
         "description": "Dokumentasikan kondisi peralatan saat pengambilan dan pengembalian",
         "nav": "Inspeksi",
-        "enableSection": "Fitur Inspeksi",
-        "enableSectionDescription": "Dokumentasikan kondisi peralatan dengan foto dan tanda tangan",
         "enabled": "Aktifkan inspeksi",
-        "enabledDescription": "Buat laporan inspeksi saat pengambilan dan pengembalian",
-        "modeSection": "Modus Inspeksi",
+        "enabledDescription": "Dengan foto setiap peralatan dan, jika Anda mau, tanda tangan pelanggan.",
+        "modeSection": "Setiap pengambilan dan pengembalian",
         "modeOptional": "Opsional",
-        "modeOptionalDescription": "Inspeksi dapat dilewati",
+        "modeOptionalDescription": "Tidak ada yang meminta: Anda melakukannya dari reservasi kapan saja.",
         "modeRecommended": "Direkomendasikan",
-        "modeRecommendedDescription": "Pengingat ditampilkan tetapi dapat dilewati",
+        "modeRecommendedDescription": "Louez menyarankannya, dan Anda dapat melewati langkah ini.",
         "modeRequired": "Diperlukan",
-        "modeRequiredDescription": "Diperlukan untuk mengubah status reservasi",
-        "signatureSection": "Tanda Tangan Pelanggan",
+        "modeRequiredDescription": "Louez memintanya, dan langkah ini tidak dapat dilewati.",
         "requireCustomerSignature": "Memerlukan tanda tangan",
-        "requireCustomerSignatureDescription": "Pelanggan harus menandatangani laporan inspeksi",
+        "requireCustomerSignatureDescription": "Inspeksi diakhiri dengan tanda tangan pelanggan di layar Anda: tidak dapat diselesaikan tanpanya.",
         "autoGeneratePdf": "Hasilkan PDF secara otomatis",
         "autoGeneratePdfDescription": "Laporan PDF dibuat setelah setiap inspeksi",
         "maxPhotosPerItem": "Foto per peralatan",
-        "maxPhotosPerItemDescription": "Foto maksimum per peralatan yang diperiksa",
+        "maxPhotosPerItemDescription": "Jumlah maksimum foto per peralatan yang diperiksa, dari 1 hingga 50.",
         "saved": "Pengaturan pemeriksaan disimpan",
         "types": {
           "departure": "Keberangkatan",
@@ -5872,12 +5864,15 @@
           "returnInspectionBenefit": "Periksa kondisi peralatan dan deteksi kerusakan apa pun",
           "inspectionDuration": "Sekitar 2 menit",
           "startInspection": "Mulai Inspeksi"
-        }
+        },
+        "modeSectionDescription": "Yang terjadi saat Anda mengonfirmasi bahwa pelanggan telah mengambil atau mengembalikan peralatan.",
+        "contentSection": "Foto, tanda tangan, dan laporan",
+        "photoUnit": "{count, plural, other {foto}}"
       },
       "payments": {
         "title": "Pembayaran",
         "description": "Konfigurasikan pembayaran online untuk toko Anda",
-        "stripeConnect": "Stripe Hubungkan",
+        "stripeConnect": "Pembayaran kartu dengan Stripe",
         "stripeConnectDescription": "Terima pembayaran kartu kredit langsung di toko Anda",
         "notConnectedDescription": "Hubungkan akun Stripe Anda untuk menerima pembayaran online. Anda akan diarahkan ke Stripe untuk menyelesaikan pengaturan.",
         "activeDescription": "Akun Stripe Anda terhubung dan beroperasi. Anda dapat menerima pembayaran online.",
@@ -5885,7 +5880,7 @@
         "connectStripe": "Hubungkan Stripe",
         "completeSetup": "Selesaikan penyiapan",
         "openDashboard": "Dasbor Stripe",
-        "sync": "Sinkronisasi",
+        "sync": "Perbarui status",
         "synced": "Status disinkronkan",
         "disconnect": "Putuskan sambungan",
         "disconnected": "Akun Stripe terputus",
@@ -5907,7 +5902,7 @@
           "payoutsTitle": "Pembayaran terkini",
           "payoutsDescription": "Pembayaran dikirim oleh Stripe ke rekening bank Anda.",
           "noPayouts": "Belum ada pembayaran Stripe.",
-          "viewMore": "Lihat lebih banyak",
+          "viewMore": "Lihat semua pencairan",
           "drawerTitle": "Riwayat pembayaran",
           "drawerDescription": "Lihat semua pembayaran yang dikirim oleh Stripe ke rekening bank Anda.",
           "loadingMore": "Memuat pembayaran…",
@@ -5945,7 +5940,7 @@
           "subtitle": "Inilah pengalaman pelanggan Anda berdasarkan pengaturan Anda",
           "currentFlow": "Aliran saat ini",
           "modes": {
-            "request": "Modus permintaan",
+            "request": "Permintaan reservasi",
             "instant": "Pembayaran instan",
             "stripeActive": "Stripe aktif",
             "configRequired": "Konfigurasi diperlukan"
@@ -5967,8 +5962,8 @@
             },
             "instantPayment": {
               "title": "Beralih ke pembayaran instan?",
-              "description": "Untuk mengotomatiskan reservasi Anda sepenuhnya, aktifkan mode pembayaran instan di pengaturan toko Anda.",
-              "action": "Buka pengaturan"
+              "description": "Untuk mengotomatiskan reservasi Anda sepenuhnya, pilih pembayaran segera di aturan pemesanan.",
+              "action": "Buka aturan pemesanan"
             }
           },
           "warnings": {
@@ -6179,21 +6174,17 @@
       "admin": {
         "title": "Admin Peron",
         "description": "Setelan tingkat platform untuk toko ini. Hanya terlihat oleh administrator platform.",
-        "trialSection": "Uji coba berlangganan",
-        "trialSectionDescription": "Konfigurasikan periode uji coba gratis untuk langganan toko ini.",
         "trialDays": "Hari percobaan",
         "trialDaysDescription": "Jumlah hari uji coba gratis saat toko ini berlangganan paket berbayar. Setel ke 0 tanpa uji coba (pembayaran langsung).",
         "days": "hari",
         "saved": "Pengaturan admin disimpan",
-        "discountSection": "Diskon berlangganan",
-        "discountSectionDescription": "Konfigurasikan diskon pada langganan toko ini.",
         "discountPercent": "Persentase diskon",
         "discountPercentDescription": "Diskon berlaku untuk harga berlangganan (0-100%).",
-        "discountDuration": "Durasi",
+        "discountDuration": "Durasi diskon",
         "discountDurationDescription": "Jumlah bulan diskon berlaku. Setel ke 0 untuk diskon permanen.",
         "months": "bulan",
         "payAsYouGo": {
-          "title": "Penagihan bayar sesuai pemakaian",
+          "title": "Mode penagihan",
           "description": "Pilih bagaimana toko ini ditagih oleh platform dan konfigurasikan harga per sewanya.",
           "modeSubscription": "Berlangganan (paket tetap)",
           "modeSubscriptionDescription": "Toko ini menggunakan paket bulanan tetap (Start / Pro / Ultra) dengan batas penggunaan.",
@@ -6213,15 +6204,19 @@
           "tierRemove": "Hapus tingkat",
           "tierAndAbove": "dan di atasnya",
           "tierAdd": "Tambahkan tingkatan",
-          "saved": "Setelan bayar sesuai pemakaian disimpan"
+          "saved": "Setelan bayar sesuai pemakaian disimpan",
+          "bandRange": "Sewa ke-{from} hingga ke-{to}: {price}",
+          "bandOpen": "Sewa ke-{from} dan seterusnya: {price}",
+          "example": "Contoh: {count} sewa dalam sebulan = {total}, atau rata-rata {average} per sewa."
         },
         "freeReservations": {
-          "title": "Reservasi gratis",
           "description": "Reservasi diberikan ke toko ini pada saat pembuatan — sementara kredit tetap ada, komisi per sewa dihapuskan.",
           "grantedLabel": "Reservasi gratis diberikan",
           "unit": "reservasi",
           "remaining": "{remaining} dari {granted} tersisa"
-        }
+        },
+        "subscriptionSection": "Langganan",
+        "subscriptionSectionDescription": "Uji coba gratis dan diskon yang berlaku saat toko ini berlangganan paket berbayar."
       },
       "finance": {
         "title": "Keuangan",
@@ -6454,7 +6449,6 @@
       },
       "settingsNavigation": {
         "label": "Navigasi pengaturan",
-        "mobileLabel": "Pilih halaman pengaturan",
         "search": {
           "label": "Pengaturan pencarian",
           "placeholder": "Setelan penelusuran…",
@@ -6469,7 +6463,7 @@
       },
       "salesChannels": {
         "title": "Saluran penjualan",
-        "description": "Pilih di mana Anda menerima pemesanan. Setiap saluran berbagi katalog yang sama, stok yang sama, dan mesin pemesanan yang sama.",
+        "description": "Pilih di mana pelanggan Anda dapat memesan. Produk, stok, dan aturan pemesanan Anda sama di semua saluran.",
         "channels": {
           "marketplace": {
             "description": "Produk Anda muncul di pencarian publik saat ini, dengan pemesanan langsung.",
@@ -6482,7 +6476,7 @@
           },
           "storefront": {
             "name": "Toko online saya",
-            "description": "Situs pemesanan Anda, tersedia segera setelah toko Anda dapat dipublikasikan.",
+            "description": "Situs pemesanan Anda sendiri, online segera setelah toko Anda siap dipublikasikan.",
             "alwaysOn": "Selalu aktif",
             "viewAction": "Lihat toko saya",
             "customizeAction": "Sesuaikan penampilan"

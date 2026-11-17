@@ -3796,8 +3796,8 @@
       "companySettings": {
         "description": "ビジネスの国、通貨、請求先住所",
         "localization": {
-          "title": "国と通貨",
-          "description": "ストアのタイムゾーンは国によって設定されます。通貨はすべての価格に適用されます。"
+          "countryDescription": "タイムゾーン：{timezone}。営業時間と予約はこの時刻に従います。国を変更すると、その国の通貨も選択されます。",
+          "currencyDescription": "すべての料金に使われる通貨で、価格の表示と顧客への請求に使用されます。通貨を変更しても価格は換算されません。"
         }
       },
       "reservationRules": "予約ルール",
@@ -3813,7 +3813,7 @@
         "assurance": "保証"
       },
       "integrationsPage": {
-        "description": "外部プロバイダーに接続し、保険の動作を構成します。",
+        "description": "Louez をウェブサイト、カレンダー、保険、AI アシスタントとつなぎます。",
         "assurance": {
           "title": "Tulip 保険",
           "description": "予約保険用に Tulip 連携を構成します。",
@@ -3848,7 +3848,9 @@
             "statusNotConnected": "接続されていません",
             "connectedWith": "Tulip アカウント: {renterUid}",
             "connectedAt": "{date} に接続されています",
-            "bookAppointmentButton": "打ち合わせを予約"
+            "bookAppointmentButton": "打ち合わせを予約",
+            "noAccountLabel": "まだアカウント ID をお持ちでないですか？",
+            "noAccountDescription": "打ち合わせを予約して Tulip の契約を結び、ストアのアカウント ID を受け取ってください。"
           },
           "configuration": {
             "title": "保険規定",
@@ -3980,14 +3982,8 @@
         "detailNotFoundTitle": "連携が見つかりません",
         "detailNotFoundDescription": "この連携をロードできませんでした。",
         "disableAction": "連携を無効にする",
-        "openConfigurationAction": "オープン構成",
         "enableAction": "連携を有効にする",
         "visitWebsite": "ウェブサイトにアクセス",
-        "tabs": {
-          "features": "特長",
-          "configuration": "構成",
-          "about": "について"
-        },
         "featuresTitle": "何をするのか",
         "galleryTitle": "ギャラリー",
         "configurationLockedTitle": "設定を有効にする",
@@ -4073,7 +4069,7 @@
               "help": "iCalendar リファレンス"
             },
             "panel": {
-              "description": "Apple カレンダー、Outlook などの購読型カレンダーに対応しています。",
+              "description": "このリンクを Apple カレンダー、Outlook、Google カレンダーに購読として追加すると、予約が表示されます。",
               "urlLabel": "カレンダーのリンク",
               "loading": "読み込み中...",
               "copyAction": "リンクをコピー",
@@ -4081,7 +4077,9 @@
               "regenerateAction": "リンクを再生成",
               "toasts": {
                 "regenerated": "ICS リンクを再生成しました"
-              }
+              },
+              "regenerateLabel": "リンクを変更",
+              "regenerateDescription": "リンクを誤って共有した場合に使います。古いリンクはすぐに無効になるため、カレンダーで新しいリンクを購読し直してください。"
             }
           },
           "superpdp": {
@@ -4342,7 +4340,7 @@
       },
       "billing": {
         "label": "請求",
-        "description": "Louez のプラン、今月の状況、請求用カード、請求先情報、明細書。",
+        "description": "Louez からストアへの請求：プラン、今月の状況、請求用カード、請求先情報、明細書。",
         "offerTitle": "Louez のプラン",
         "offerPending": "Louez がこのストアの請求を設定すると、ここにプランが表示されます。",
         "status": {
@@ -4361,14 +4359,14 @@
         "settingUp": "請求の設定を進めています。数分後にこのページをもう一度ご確認ください。",
         "month": {
           "title": "今月",
-          "atSource": "決済時に差し引き済み",
+          "atSource": "オンライン決済から差し引き済み",
           "due": "見込み残額",
           "credit": "見込みクレジット",
           "statementAt": "次回の明細書：{date}"
         },
         "card": {
           "title": "請求用カード",
-          "description": "決済時に差し引かれる手数料でまかなえない分を、Louez がこのカードに請求します。",
+          "description": "オンライン決済から差し引かれていない分を、Louez がこのカードに請求します。",
           "saved": "{brand}（末尾 {last4}）",
           "otherBrand": "カード",
           "onFile": "支払い方法が登録されています。",
@@ -4421,7 +4419,6 @@
             "unavailable": "請求先情報はまだ保存できません。まず請求用カードを追加してください。",
             "failed": "請求先情報を保存できませんでした。しばらくしてからもう一度お試しください。"
           },
-          "save": "保存",
           "saved": "請求先情報を保存しました。"
         },
         "statements": {
@@ -4429,7 +4426,7 @@
           "description": "Louez からストアへの請求を月ごとに確認できます。",
           "notFinal": "まだ確定していません。金額は現時点の予約と支払いに基づいています。請求書はまだご利用いただけません。",
           "open": "未確定",
-          "summary": "請求額 {owed} · 決済時に差し引き済み {atSource}",
+          "summary": "請求額 {owed} · オンライン決済から差し引き済み {atSource}",
           "creditOf": "{amount} のクレジット",
           "legacy": "現在、Louez はこれまでどおりの方法でストアに請求しています。請求がこのページに移行すると、明細書がここに表示されます。",
           "legacyUntil": "{date} までは、Louez はこれまでどおりの方法でストアに請求します。それ以降、明細書はここに表示されます。",
@@ -4438,7 +4435,7 @@
         "statement": {
           "totals": "合計",
           "owed": "請求額",
-          "atSource": "決済時に差し引き済み",
+          "atSource": "オンライン決済から差し引き",
           "due": "残額",
           "credit": "クレジット",
           "groups": {
@@ -4446,7 +4443,7 @@
             "unpaid": "未払い額にかかる手数料",
             "reservations": "予約手数料",
             "marketplace": "マーケットプレイス手数料",
-            "atSource": "決済時に差し引き済み"
+            "atSource": "オンライン決済から差し引き"
           },
           "lines": {
             "pay": "支払い",
@@ -4492,7 +4489,6 @@
         "country": "国",
         "countryTimezone": "タイムゾーン",
         "currency": "通貨",
-        "currencyDescription": "価格の表示と顧客への請求に使用される通貨",
         "currencyLegacy": "{code}（現在は提供されていません）",
         "locale": "フォールバック言語",
         "localeDescription": "訪問者のブラウザがストアで提供されていないものを要求するときに使用される言語、および Google がストアのインデックスを作成する言語。訪問者は常にブラウザの言語を最初に目にします。",
@@ -4503,9 +4499,8 @@
       },
       "billingAddress": {
         "title": "請求先住所",
-        "description": "この住所はレンタル契約に使用されます",
+        "description": "レンタル契約書に記載される住所です。",
         "sameAsStore": "店舗の住所を使用する",
-        "sameAsStoreDescription": "請求先住所は店舗の住所と同じになります",
         "address": "住所",
         "addressPlaceholder": "123 メインストリート",
         "city": "市",
@@ -4514,8 +4509,10 @@
         "postalCodePlaceholder": "10001",
         "country": "国",
         "preview": "請求先住所のプレビュー:",
-        "infoSameAddress": "店舗の住所はレンタル契約に使用されます。",
-        "infoDifferentAddress": "請求先住所は契約書に記載されます。あなたの店舗の住所は、顧客があなたを見つけるために表示されるアドレスのままです。"
+        "infoDifferentAddress": "契約書には下記の住所が記載されます。顧客には引き続き店舗の住所が表示されます。",
+        "sameAsStoreFilled": "契約書には店舗の住所が記載されます：{address}。",
+        "sameAsStoreEmpty": "契約書には店舗の住所が記載されますが、まだ入力されていないため、現在は住所が記載されません。",
+        "editStoreAddress": "店舗の住所を編集"
       },
       "appearanceSettings": {
         "title": "外観",
@@ -4704,30 +4701,27 @@
       "reviewBooster": {
         "title": "レビューブースター",
         "description": "より多くの Google レビューを収集し、ストアフロントに表示します",
-        "searchPlace": "Google でビジネスを探す",
-        "searchPlaceDescription": "ビジネスを検索してレビュー機能を有効にします",
+        "searchPlace": "Google 上のビジネス",
+        "searchPlaceDescription": "名前で Google のビジネス情報を検索して、レビュー機能を有効にします。評価の表示と、お客様をレビュー投稿ページへ案内するために使われます。",
         "searchPlaceholder": "ビジネスを検索...",
         "noResults": "結果が見つかりませんでした",
         "selectedPlace": "選択された事業",
-        "changePlace": "変更",
+        "changePlace": "ビジネスを変更",
         "reviews": "レビュー",
-        "displaySettings": "ディスプレイ",
-        "displaySettingsDescription": "Google レビューを表示する場所を制御する",
+        "displaySettings": "オンラインストア上",
         "displayOnStorefront": "店頭にレビューを表示する",
-        "displayOnStorefrontDesc": "あなたの評価とレビューを訪問者に表示します",
+        "displayOnStorefrontDesc": "Google の評価とレビューがストアのトップページに表示されます。",
         "showPromptInPortal": "レビューを求めるプロンプト",
-        "showPromptInPortalDesc": "レンタル完了後にレビュープロンプトを表示する",
+        "showPromptInPortalDesc": "レンタル完了後、お客様のアカウントページにレビュー投稿リンクが表示されます。",
         "previewOnStorefront": "店頭でのプレビュー",
-        "automationSettings": "自動化",
+        "automationSettings": "レンタル後のお礼",
         "automationSettingsDescription": "レンタル後にレビューリクエストを自動送信",
         "autoEmail": "お礼メールを自動送信",
         "autoEmailDesc": "レビューを残すためのリンクを含むメールを送信します",
         "autoSms": "感謝のSMSを自動送信",
-        "autoSmsDesc": "レビューを残すためのリンクを含む SMS を送信します",
-        "delayHours": "後に送信",
-        "afterReturn": "帰国後",
+        "autoSmsDesc": "レビュー投稿リンク付きの SMS を送信します。SMS にはプランの制限が適用されます。",
+        "delayHours": "送信",
         "hours": "時間",
-        "smsLimitNote": "SMS にはプランの制限が適用されます",
         "saved": "レビューブースター設定が保存されました",
         "error": "設定の保存中にエラーが発生しました",
         "locked": {
@@ -4737,8 +4731,11 @@
           "featureLocked": "機能がロックされました",
           "upgradeToUnlock": "この機能を有効にするには、Pro にアップグレードしてください"
         },
-        "customizeTemplate": "カスタマイズ",
-        "templateSaved": "テンプレートが保存されました"
+        "customizeTemplate": "メッセージをカスタマイズ",
+        "templateSaved": "テンプレートが保存されました",
+        "delayOption": "返却の {hours} 時間後",
+        "templateLabel": "お礼メッセージ",
+        "templateDescription": "メールと SMS の本文（レビュー投稿リンク付き）。"
       },
       "notifications": {
         "push": {
@@ -4992,7 +4989,7 @@
         "expired": "期限切れ",
         "exhausted": "疲れ果てた",
         "usageLabel": "使用法",
-        "minLabel": "分。",
+        "minLabel": "最低注文額",
         "saved": "プロモーションコードを保存しました",
         "activate": "アクティブ化する",
         "deactivate": "非アクティブ化",
@@ -5003,24 +5000,30 @@
         "deleteConfirm": "このプロモーション コードを削除してもよろしいですか?この操作は元に戻すことができません。",
         "validation": {
           "codeRequired": "コードは少なくとも 2 文字である必要があります",
-          "codeFormat": "コードには文字、数字、ダッシュ、アンダースコアのみを含めることができます",
+          "codeFormat": "コードには文字、数字、ハイフン（- または _）のみ使用できます",
           "valueRequired": "値は0より大きくなければなりません",
           "maxPercentage": "パーセンテージは 100% を超えることはできません",
           "expiresAfterStarts": "有効期限は開始日以降である必要があります"
-        }
+        },
+        "scheduled": "予定",
+        "validFrom": "{date}から",
+        "validUntil": "{date}まで",
+        "validBetween": "{start}〜{end}"
       },
       "export": {
         "title": "データのエクスポート",
-        "description": "会計、分析、またはバックアップの目的で、ストア データを CSV または JSON 形式でエクスポートします。",
+        "description": "会計、分析、バックアップ用にストアのデータをダウンロードします。表は CSV または JSON、契約書は PDF です。",
         "payments": {
           "title": "支払い",
           "description": "金額、方法、ステータス、Stripe 参照を含む支払い記録をエクスポートします。",
-          "button": "輸出支払い"
+          "button": "輸出支払い",
+          "dateRangeHint": "この 2 つの日付の間に記録された支払い（最長 1 年）。"
         },
         "reservations": {
           "title": "予約",
           "description": "顧客情報、品目、日付、金額を含む予約の詳細をエクスポートします。",
-          "button": "予約のエクスポート"
+          "button": "予約のエクスポート",
+          "dateRangeHint": "この 2 つの日付の間に作成された予約（その期間に行われるレンタルではありません。最長 1 年）。"
         },
         "products": {
           "title": "商品",
@@ -5029,13 +5032,13 @@
         },
         "contracts": {
           "title": "契約",
-          "description": "選択した期間内に開始されるレンタル契約の ZIP アーカイブをダウンロードします。",
+          "description": "予約ごとの契約書 PDF をまとめた ZIP アーカイブ。",
           "button": "輸出契約",
-          "format": "予約ごとに 1 つの PDF を含む ZIP アーカイブ",
           "statusesLabel": "含めるステータス",
           "selectAll": "すべて選択",
           "clearAll": "すべてクリア",
-          "exporting": "ZIP を準備しています..."
+          "exporting": "ZIP を準備しています...",
+          "dateRangeHint": "この 2 つの日付の間に開始するレンタル（最長 1 年）。"
         },
         "dateRange": {
           "label": "日付範囲",
@@ -5060,7 +5063,7 @@
           "title": "顧客",
           "description": "顧客情報をエクスポートします。連絡先、生年月日、流入経路、作成チャネル、カスタムフィールドが含まれます。",
           "button": "顧客をエクスポート",
-          "dateRangeHint": "期間は各顧客情報の作成日に適用されます。空欄のままにすると、すべての顧客をエクスポートします。",
+          "dateRangeHint": "期間は各顧客情報の作成日に適用されます（最長 1 年）。空欄のままにすると、すべての顧客をエクスポートします。",
           "includeSensitive": "機密データを含める",
           "includeSensitiveWarning": "機密に設定されたフィールドは、マスクされずにファイルに記載されます。ファイルは安全な場所に保管してください。"
         }
@@ -5075,9 +5078,10 @@
         "height": "高さ",
         "copy": "コピー",
         "copied": "コピーしました！",
-        "directLink": "直接リンク:",
+        "directLink": "直接リンク",
         "iframeTitle": "{storeName}で予約する",
-        "backToIntegrations": "連携"
+        "backToIntegrations": "連携",
+        "directLinkDescription": "ウィジェット単体の専用ページです。試したり、リンクを共有したりするのに使えます。"
       },
       "api": {
         "title": "API",
@@ -5089,7 +5093,7 @@
         "noKeys": "API キーはまだありません。まずは作成してください。",
         "keyRevoked": "API キーが取り消されました。",
         "lastUsed": "最後に使用した",
-        "confirmSensitive": "任意の確認（必須の承認は解除されません）",
+        "confirmSensitive": "重要な操作の前に確認を求める（必須の承認は解除されません）",
         "confirmSensitiveSaved": "設定を保存しました",
         "endpointsTitle": "エンドポイント",
         "endpointsDescription": "これらのエンドポイントを使用してストア データに接続します。",
@@ -5141,11 +5145,8 @@
         "title": "営業時間",
         "description": "店舗の営業時間を設定する",
         "navDescription": "営業時間と定休日",
-        "enabled": "有効",
-        "disabled": "無効",
-        "enabledDescription": "受け取り/返却枠を営業時間内に制限する",
         "weeklySchedule": "週間スケジュール",
-        "weeklyScheduleDescription": "曜日ごとに時間を設定する",
+        "weeklyScheduleDescription": "1日最大4つの時間帯を設定できます（例：9:00〜12:00と14:00〜18:00）。",
         "closurePeriods": "休業期間",
         "closurePeriodsDescription": "例外的な休業日（祝日など）を追加します。",
         "addClosure": "クロージャを追加",
@@ -5210,7 +5211,10 @@
           "startDateRequired": "開始日は必須です",
           "endDateRequired": "終了日は必須です",
           "endAfterStart": "終了日は開始日より後である必要があります"
-        }
+        },
+        "enabledLabel": "受け取りと返却を営業時間内に限定する",
+        "enabledOnDescription": "顧客は営業時間内（休業期間を除く）でのみ受け取り・返却の時間を選べます。オンラインストアには営業時間と現在の営業状況も表示されます。",
+        "enabledOffDescription": "現在、顧客は毎日7:00〜21:00の間で受け取り・返却の時間を選べます。オンにすると営業時間と休業期間が適用されます。"
       },
       "slugChange": {
         "title": "ストアの URL を変更する",
@@ -5368,33 +5372,26 @@
       },
       "taxes": {
         "title": "税金",
-        "description": "レンタルに対する課税を構成する",
-        "enableSection": "税金の発動",
-        "enableSectionDescription": "ストアの税務管理を有効または無効にする",
-        "enabled": "税金を有効にする",
-        "enabledDescription": "レンタルに税金 (VAT) を適用する",
-        "rateSection": "税率",
-        "rateSectionDescription": "商品に適用されるデフォルトの税率を設定します",
-        "defaultRate": "デフォルト率",
-        "defaultRateDescription": "このレートは、特に設定されていない限り、すべての製品に適用されます",
-        "displayModeSection": "価格表示モード",
-        "displayModeSectionDescription": "顧客に対する価格の表示方法を選択する",
-        "displayModeInclusive": "税込価格",
-        "displayModeInclusiveDescription": "表示価格は税込み価格です。個人のお客様（B2C）におすすめです。",
-        "displayModeExclusive": "税抜価格",
-        "displayModeExclusiveDescription": "表示価格は税抜価格です。ビジネスのお客様（B2B）におすすめです。",
-        "exampleInclusive": "{price} の製品 (税込み) {rate}% VAT を含む税 = {ht} € 税抜税 + {tva} € VAT",
-        "exampleExclusive": "{price} €の製品（税抜） {rate}% 消費税 = {price} € + {tva} € VAT = {ttc} € 税込税金",
-        "optionalSection": "オプション設定",
-        "optionalSectionDescription": "税金表示をカスタマイズする",
-        "taxLabel": "税ラベル",
+        "description": "レンタル、契約書、請求書に適用する税金。",
+        "enabled": "税金を適用する",
+        "enabledDescription": "価格、契約書、請求書に加算されます。保証金は課税対象外です。",
+        "defaultRate": "税率",
+        "defaultRateDescription": "独自の税率を持つ商品を除く、すべての商品に適用されます。",
+        "displayModeSection": "表示価格",
+        "displayModeInclusive": "税込",
+        "displayModeInclusiveDescription": "税込。個人のお客様向けです。",
+        "displayModeExclusive": "税抜",
+        "displayModeExclusiveDescription": "税抜。法人のお客様向けです。",
+        "exampleInclusive": "{price} = {net}（{excl}）+ {label}{tax}",
+        "exampleExclusive": "{price}（{excl}）は{label}{tax}を加えて{total}（{incl}）になります。",
+        "taxLabel": "税金の名称",
         "taxLabelPlaceholder": "VAT",
-        "taxLabelDescription": "書類に表示される税名 (デフォルト: VAT)",
+        "taxLabelDescription": "任意。初期値は「VAT」です。国によって名称が異なる場合は変更してください。",
         "taxNumber": "VAT番号",
         "taxNumberPlaceholder": "GB123456789",
-        "taxNumberDescription": "VAT 番号 (契約書に表示されます)",
-        "depositNoTaxInfo": "デポジットは顧客に返還されるため、VAT の対象にはなりません。",
-        "saved": "税金設定が保存されました"
+        "taxNumberDescription": "任意。レンタル契約書に表示されます。",
+        "saved": "税金設定が保存されました",
+        "documentsSection": "書類"
       },
       "invoicing": {
         "title": "電子請求書発行",
@@ -5478,8 +5475,8 @@
           "choiceLabel": "電子請求書発行をどのように使用したいですか?",
           "emissionAndReception": "発行＋受信（推奨）",
           "emissionAndReceptionDescription": "Louez は、支払いごとに請求書を生成、番号付け、送信します。あなたの会社はサプライヤーの請求書も受け取ります。",
-          "receptionOnly": "受信のみ — Louez ではまだ請求書を発行しません",
-          "receptionOnlyDescription": "Louez は請求書を発行しません。あなたの会社はサプライヤーの請求書を受け取るために常に接続されています。",
+          "receptionOnly": "受信のみ",
+          "receptionOnlyDescription": "Louez ではまだ請求書を発行しません：Louez は請求書を発行しません。あなたの会社はサプライヤーの請求書を受け取るために接続されたままです。",
           "reformTimeline": "電子請求書の受信は 2026 年 9 月に必須になります。発行は 2027 年 9 月に必須になり、ここでいつでも有効にできます。",
           "vatRegime": "VAT制度",
           "vatRegimePlaceholder": "体制を選択してください",
@@ -5494,8 +5491,8 @@
           "hasVatOnDebitsDescription": "受け取った支払いではなく借方に VAT を適用することを選択した場合はオンにします。"
         },
         "transmission": {
-          "title": "電子伝送（PDP）",
-          "description": "会社を認定プラットフォームに接続して請求書を受け取り、発行が有効になっている場合は、公式ネットワークを通じて顧客に請求書を送信します。",
+          "title": "認定プラットフォーム経由の伝送",
+          "description": "会社を認定プラットフォームに接続して請求書を受け取り、発行が有効な場合は、公式ネットワークを通じて自社の請求書を顧客に送信します。",
           "statusPending": "登録中です",
           "statusActionRequired": "アクションが必要です",
           "deadlineTitle": "2026 年 9 月の期限",
@@ -5559,10 +5556,8 @@
       "delivery": {
         "title": "配送",
         "description": "顧客向けに配送オプションを構成する",
-        "enableSection": "配送サービス",
-        "enableSectionDescription": "顧客が機器を自分の場所に配送できるようにする",
         "enabled": "配信を有効にする",
-        "enabledDescription": "顧客はピックアップの代わりに配送を選択できます",
+        "enabledDescription": "お客様は機材を受け取りに来る代わりに、希望の住所へ配送してもらえます。",
         "modeSection": "配信モード",
         "modeOptional": "お客様の選択",
         "modeOptionalDescription": "顧客は店舗受け取りか配送かを選択します",
@@ -5573,13 +5568,13 @@
         "noCoordinatesWarning": "配達を可能にするには、店舗の住所と地図上の位置を設定する必要があります。",
         "noCoordinatesError": "まず、GPS 位置情報を使用して店舗の住所を設定してください。",
         "goToStoreSettings": "住所を入力してください",
-        "customerAddressNoteOptional": "配達が有効になっている場合、顧客は集荷と配達のどちらかを選択できます。",
-        "customerAddressNoteRequired": "お客様は配送先住所を提供する必要があります。",
+        "customerAddressNoteOptional": "予約時に、お客様は受け取りか自宅への配送かを選びます。",
+        "customerAddressNoteRequired": "予約時に、お客様は配送先住所の入力が必須です。",
         "pricingSection": "価格設定",
         "pricePerKm": "1キロあたりの料金",
         "pricePerKmDescription": "走行距離1キロあたりの請求額",
         "minimumFee": "最低料金",
-        "minimumFeeDescription": "距離に関係なく最低請求金額",
+        "minimumFeeDescription": "距離に関係なく、1回の移動ごとに請求される最低金額",
         "tripType": "旅行タイプ",
         "oneWay": "一方通行",
         "oneWayDescription": "価格は配達のみで計算されます",
@@ -5588,18 +5583,17 @@
         "exampleTitle": "計算例",
         "example": "{distance} km = {fee} での配達",
         "roundTripNote": "{distance} km x 2 = {total} km 充電",
-        "optionalSection": "オプション設定",
+        "optionalSection": "エリアと条件",
         "maximumDistance": "最大距離",
-        "maximumDistanceDescription": "制限を設けない場合は空のままにします",
+        "maximumDistanceDescription": "これを超える距離には配送を提供しません。制限を設けない場合は空のままにします。",
         "freeDeliveryThreshold": "からの無料配送",
-        "freeDeliveryThresholdDescription": "送料無料となる注文金額以上",
+        "freeDeliveryThresholdDescription": "配送と回収が無料になる注文金額",
         "minimumOrderAmountForDelivery": "から配達可能",
-        "minimumOrderAmountForDeliveryDescription": "顧客への配送を提供するために必要な最低レンタル金額。ストアが作成した予約には適用されません。",
+        "minimumOrderAmountForDeliveryDescription": "レンタル金額がこれ未満の場合、お客様は配送を選べません。ご自身で作成した予約には適用されません。",
         "allowDifferentReturnAddress": "別の返送先住所を許可する",
         "allowDifferentReturnAddressDescription": "顧客が機器の返却に別の住所を指定できるようにする",
         "multiLocationEnabled": "受け取り場所と返却場所を有効にする",
         "multiLocationEnabledDescription": "顧客が機器の受け取りと返却のために設定された場所を選択できるようにします。在庫は全店舗で共有しております。",
-        "locationsTitle": "受取・返却場所",
         "locationsDescription": "主要な場所は店舗の住所から取得されます。他の利用可能な場所のみを追加します。",
         "locationsPrimary": "主な場所",
         "locationsAdd": "場所を追加",
@@ -5607,7 +5601,7 @@
         "locationsDeactivate": "非アクティブ化",
         "locationsReactivate": "再アクティブ化",
         "locationsInactive": "非アクティブ",
-        "locationsDialogDescription": "この場所はチェックアウト時に受け取りと返却のために提供されます。",
+        "locationsDialogDescription": "この場所は予約時にお客様へ受け取りと返却の場所として提案されます。",
         "locationsName": "地名",
         "locationsAddress": "住所",
         "locationsSaved": "位置情報が保存されました",
@@ -5618,7 +5612,7 @@
           "description": "設定をテストして配送料を確認してください",
           "distance": "顧客の距離",
           "orderTotal": "注文金額",
-          "result": "配送料",
+          "result": "配送料（1回の移動あたり）",
           "free": "無料",
           "notAvailable": "利用できません",
           "tooFar": "距離が最大値を超えています ({max} km)",
@@ -5636,30 +5630,28 @@
           "testAddressPlaceholder": "住所を検索してください...",
           "calculatedDistance": "計算された距離",
           "applyDistance": "シミュレータに適用する"
-        }
+        },
+        "exampleLegs": "同じ住所への配送と回収 = {total}：移動ごとに料金がかかります。"
       },
       "inspection": {
         "title": "在庫検査",
         "description": "受け取り時と返却時の機器の状態を文書化する",
         "nav": "検査",
-        "enableSection": "検査機能",
-        "enableSectionDescription": "機器の状態を写真と署名付きで文書化する",
         "enabled": "検査を有効にする",
-        "enabledDescription": "集荷時と返却時に検査報告書を作成する",
-        "modeSection": "検査モード",
+        "enabledDescription": "機器ごとの写真と、必要に応じて顧客の署名を残せます。",
+        "modeSection": "受け取り・返却のたびに",
         "modeOptional": "オプション",
-        "modeOptionalDescription": "検査はスキップできる",
+        "modeOptionalDescription": "確認は求められません。必要なときに予約画面から行えます。",
         "modeRecommended": "おすすめ",
-        "modeRecommendedDescription": "リマインダーが表示されますが、スキップできます",
+        "modeRecommendedDescription": "Louezが提案しますが、この手順はスキップできます。",
         "modeRequired": "必須",
-        "modeRequiredDescription": "予約状況の変更に必要です",
-        "signatureSection": "顧客の署名",
+        "modeRequiredDescription": "Louezが実施を求め、この手順はスキップできません。",
         "requireCustomerSignature": "署名が必要",
-        "requireCustomerSignatureDescription": "お客様は検査報告書に署名する必要があります",
+        "requireCustomerSignatureDescription": "検査は画面上での顧客の署名で終わります。署名がないと完了できません。",
         "autoGeneratePdf": "PDF を自動生成",
         "autoGeneratePdfDescription": "各検査後に PDF レポートが作成されます",
         "maxPhotosPerItem": "機器ごとの写真",
-        "maxPhotosPerItemDescription": "検査機器ごとの最大写真数",
+        "maxPhotosPerItemDescription": "検査する機器1台あたりの写真の上限（1〜50枚）。",
         "saved": "検査設定が保存されました",
         "types": {
           "departure": "出発",
@@ -5872,12 +5864,15 @@
           "returnInspectionBenefit": "機器の状態を確認し、損傷があるかどうかを確認します",
           "inspectionDuration": "約2分",
           "startInspection": "検査開始"
-        }
+        },
+        "modeSectionDescription": "顧客が機器を受け取った、または返却したことを確認するときの動作です。",
+        "contentSection": "写真・署名・レポート",
+        "photoUnit": "{count, plural, other {枚}}"
       },
       "payments": {
         "title": "支払い",
         "description": "ストアのオンライン支払いを構成する",
-        "stripeConnect": "Stripe 接続する",
+        "stripeConnect": "Stripe によるカード決済",
         "stripeConnectDescription": "ストアで直接クレジット カード支払いを受け入れる",
         "notConnectedDescription": "Stripe アカウントを接続して、オンライン支払いを受け入れます。 Stripe にリダイレクトされ、セットアップが完了します。",
         "activeDescription": "Stripe アカウントは接続されており、動作しています。オンライン支払いを受け入れることができます。",
@@ -5885,7 +5880,7 @@
         "connectStripe": "Stripeを接続する",
         "completeSetup": "セットアップを完了する",
         "openDashboard": "Stripe ダッシュボード",
-        "sync": "同期",
+        "sync": "ステータスを更新",
         "synced": "ステータスが同期されました",
         "disconnect": "切断する",
         "disconnected": "Stripe アカウントが切断されました",
@@ -5907,7 +5902,7 @@
           "payoutsTitle": "最近の支払い",
           "payoutsDescription": "支払いはStripeからあなたの銀行口座に送られます。",
           "noPayouts": "Stripe の支払いはまだありません。",
-          "viewMore": "もっと見る",
+          "viewMore": "すべての入金を見る",
           "drawerTitle": "出金履歴",
           "drawerDescription": "Stripe から銀行口座に送金されたすべての支払いを確認します。",
           "loadingMore": "支払いを読み込んでいます…",
@@ -5945,7 +5940,7 @@
           "subtitle": "設定に基づいて顧客が体験することは次のとおりです",
           "currentFlow": "電流の流れ",
           "modes": {
-            "request": "リクエストモード",
+            "request": "予約リクエスト",
             "instant": "即時支払い",
             "stripeActive": "Stripe アクティブ",
             "configRequired": "構成が必要です"
@@ -5967,8 +5962,8 @@
             },
             "instantPayment": {
               "title": "即時支払いに切り替えますか?",
-              "description": "予約を完全に自動化するには、ストアの設定で即時支払いモードを有効にします。",
-              "action": "設定を開く"
+              "description": "予約を完全に自動化するには、予約ルールで即時支払いを選択します。",
+              "action": "予約ルールを開く"
             }
           },
           "warnings": {
@@ -6179,21 +6174,17 @@
       "admin": {
         "title": "プラットフォーム管理者",
         "description": "このストアのプラットフォーム レベルの設定。プラットフォーム管理者のみに表示されます。",
-        "trialSection": "サブスクリプショントライアル",
-        "trialSectionDescription": "このストアのサブスクリプションの無料試用期間を構成します。",
         "trialDays": "試用日",
         "trialDaysDescription": "このストアが有料プランに加入している場合の無料お試し日数。トライアルなし (即時支払い) の場合は 0 に設定します。",
         "days": "日",
         "saved": "管理者設定が保存されました",
-        "discountSection": "定期購読割引",
-        "discountSectionDescription": "このストアのサブスクリプションの割引を構成します。",
         "discountPercent": "割引率",
         "discountPercentDescription": "サブスクリプション価格に適用される割引 (0 ～ 100%)。",
-        "discountDuration": "期間",
+        "discountDuration": "割引期間",
         "discountDurationDescription": "割引が適用される月数。永久割引の場合は 0 に設定します。",
         "months": "月",
         "payAsYouGo": {
-          "title": "従量課金制",
+          "title": "請求方法",
           "description": "プラットフォームによるこのストアの請求方法を選択し、レンタルごとの価格を設定します。",
           "modeSubscription": "サブスクリプション（固定プラン）",
           "modeSubscriptionDescription": "ストアは、使用量上限のある月額固定プラン (Start / Pro / Ultra) を利用しています。",
@@ -6213,15 +6204,19 @@
           "tierRemove": "層の削除",
           "tierAndAbove": "以上",
           "tierAdd": "層を追加する",
-          "saved": "従量課金制の設定が保存されました"
+          "saved": "従量課金制の設定が保存されました",
+          "bandRange": "{from}〜{to} 件目のレンタル：{price}",
+          "bandOpen": "{from} 件目以降のレンタル：{price}",
+          "example": "例：1 か月に {count} 件のレンタル = {total}（1 件あたり平均 {average}）。"
         },
         "freeReservations": {
-          "title": "無料予約",
           "description": "作成時にこのストアに付与された予約 — クレジットが残っている間は、レンタルごとのコミッションは免除されます。",
           "grantedLabel": "無料予約が可能になりました",
           "unit": "予約",
           "remaining": "{granted} 残り {remaining}"
-        }
+        },
+        "subscriptionSection": "サブスクリプション",
+        "subscriptionSectionDescription": "このストアが有料プランに加入したときに適用される無料トライアルと割引。"
       },
       "finance": {
         "title": "金融",
@@ -6454,7 +6449,6 @@
       },
       "settingsNavigation": {
         "label": "設定ナビゲーション",
-        "mobileLabel": "設定ページを選択してください",
         "search": {
           "label": "検索設定",
           "placeholder": "検索設定…",
@@ -6469,7 +6463,7 @@
       },
       "salesChannels": {
         "title": "販売チャネル",
-        "description": "予約を受け取る場所を選択します。すべてのチャネルは、同じカタログ、同じ在庫、同じ予約エンジンを共有します。",
+        "description": "顧客が予約できる場所を選びます。商品・在庫・予約ルールはすべてのチャネルで共通です。",
         "channels": {
           "marketplace": {
             "description": "あなたの商品は reeent の公開検索に表示され、直接予約されます。",
@@ -6482,7 +6476,7 @@
           },
           "storefront": {
             "name": "私のオンラインストア",
-            "description": "ストアが公開可能になるとすぐに予約サイトが利用可能になります。",
+            "description": "あなた専用の予約サイト。ストアの公開準備が整い次第オンラインになります。",
             "alwaysOn": "常時オン",
             "viewAction": "私のストアを見る",
             "customizeAction": "外観をカスタマイズする"

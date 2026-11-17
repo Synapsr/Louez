@@ -6,18 +6,12 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, Copy, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  toastManager,
-} from '@louez/ui';
+import { Button, Input, toastManager } from '@louez/ui';
 
+import {
+  SettingsRow,
+  SettingsSection,
+} from '@/components/dashboard/settings-section';
 import { orpc } from '@/lib/orpc/react';
 
 import {
@@ -84,53 +78,63 @@ export const IcsCalendarConfigurationPanel = () => {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('name')}</CardTitle>
-        <CardDescription>{t('panel.description')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="ics-url">{t('panel.urlLabel')}</Label>
+    <SettingsSection>
+      {/* The link is the whole integration: it comes first, ready to copy. */}
+      <SettingsRow
+        layout="stack"
+        label={t('panel.urlLabel')}
+        description={t('panel.description')}
+        htmlFor="ics-url"
+        control={
           <div className="flex gap-2">
             <Input
               id="ics-url"
               readOnly
               value={loading ? t('panel.loading') : url}
-              className="font-mono text-xs"
+              className="min-w-0 font-mono text-xs"
             />
             <Button
               type="button"
               variant="outline"
               size="icon"
+              className="shrink-0"
               aria-label={t('panel.copyAction')}
               title={t('panel.copyAction')}
               disabled={!url}
               onClick={copyUrl}
             >
               {copied ? (
-                <Check className="h-4 w-4 text-green-500" />
+                <Check className="text-success h-4 w-4" />
               ) : (
                 <Copy className="h-4 w-4" />
               )}
             </Button>
           </div>
-        </div>
-
+        }
+      >
         <p className="text-muted-foreground text-sm">
           {t('panel.refreshNote')}
         </p>
+      </SettingsRow>
 
-        <Button
-          type="button"
-          variant="outline"
-          disabled={regenerating}
-          onClick={regenerate}
-        >
-          <RefreshCw className="mr-2 h-4 w-4" />
-          {t('panel.regenerateAction')}
-        </Button>
-      </CardContent>
-    </Card>
+      <SettingsRow
+        layout="stack"
+        label={t('panel.regenerateLabel')}
+        description={t('panel.regenerateDescription')}
+      >
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full sm:w-auto"
+            disabled={regenerating}
+            onClick={regenerate}
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            {t('panel.regenerateAction')}
+          </Button>
+        </div>
+      </SettingsRow>
+    </SettingsSection>
   );
 };

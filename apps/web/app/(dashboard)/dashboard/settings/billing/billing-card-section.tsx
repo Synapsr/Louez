@@ -3,9 +3,9 @@
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
-import { CreditCardIcon, ShieldCheckIcon } from "@louez/ui/icons";
+import { ShieldCheckIcon, WarningIcon } from "@louez/ui/icons";
 
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { SettingsSection } from "@/components/dashboard/settings-section";
 import type {
   BillingBalance as BillingBalanceView,
   BillingOverviewView,
@@ -47,22 +47,21 @@ export const BillingCardSection = ({
   const canChange = !readOnly && unavailable === null;
   const needsAttention =
     card === "missing" || savedCard?.expired || (balance !== null && balance.standing !== "ok");
-
   return (
-    <DashboardSectionCard
+    <SettingsSection
       title={t("title")}
       description={t("description")}
-      icon={CreditCardIcon}
-      accent={needsAttention ? "pending" : "neutral"}
-      contentClassName="space-y-4"
+      // The card's text says what is wrong; the icon makes it seen at a glance.
+      action={needsAttention && <WarningIcon aria-hidden className="text-warning size-5" />}
     >
+      <div className="space-y-4">
       <BillingCardStatus card={card} savedCard={savedCard} />
       {balance && <BillingBalance balance={balance} />}
       {asksForCard && <p className="text-muted-foreground text-sm">{t("addCardNotice")}</p>}
 
       {canChange && (
         <div className="space-y-2">
-          <Button onClick={setup.start} isPending={setup.opening}>
+          <Button className="w-full sm:w-fit" onClick={setup.start} isPending={setup.opening}>
             {setup.opening ? t("opening") : savedCard ? t("replace") : t("add")}
           </Button>
           {setup.failed ? (
@@ -80,6 +79,7 @@ export const BillingCardSection = ({
       {!readOnly && unavailable === "off" && (
         <p className="text-muted-foreground text-sm">{t("off")}</p>
       )}
-    </DashboardSectionCard>
+      </div>
+    </SettingsSection>
   );
 };

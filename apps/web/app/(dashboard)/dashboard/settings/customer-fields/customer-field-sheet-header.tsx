@@ -67,7 +67,7 @@ export const CustomerFieldSheetHeader = ({
             size="icon-sm"
             aria-label={t("close")}
             // Full screen on a phone: the way out reads as a button, like every Sheet's.
-            className="text-muted-foreground max-sm:bg-muted max-sm:size-11"
+            className="text-muted-foreground max-sm:bg-well max-sm:size-11"
             onClick={onClose}
           >
             <X className="size-4" />

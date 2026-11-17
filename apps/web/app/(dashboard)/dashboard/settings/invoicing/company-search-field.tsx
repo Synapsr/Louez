@@ -92,16 +92,16 @@ export const CompanySearchField = ({ disabled: disabledProp = false, onSelect }:
       <p className="text-muted-foreground text-sm">{t("description")}</p>
 
       {results.length > 0 && (
-        <ul className="divide-border divide-y rounded-lg border">
+        <ul className="divide-border divide-y overflow-hidden rounded-lg border">
           {results.map((company) => (
             <li key={company.siren}>
               <button disabled={disabled}
                 type="button"
                 onClick={() => handleSelect(company)}
-                className="hover:bg-muted/50 w-full px-4 py-3 text-left transition-colors"
+                className="hover:bg-well focus-visible:bg-well focus-visible:ring-ring w-full px-4 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
               >
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{company.legalName}</span>
+                  <span className="min-w-0 font-medium break-words">{company.legalName}</span>
                   {company.legalForm && <Badge variant="tertiary">{company.legalForm}</Badge>}
                   {!company.isActive && <Badge variant="warning">{t("closed")}</Badge>}
                 </span>

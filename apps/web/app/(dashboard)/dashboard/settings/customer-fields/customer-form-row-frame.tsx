@@ -64,12 +64,18 @@ export const CustomerFormRowFrame = ({
         <button
           type="button"
           aria-label={action.label}
-          className="group-hover/row:bg-muted/60 focus-visible:ring-ring absolute inset-0 cursor-pointer rounded-xl outline-none transition-colors focus-visible:ring-2"
+          className="group-hover/row:bg-well focus-visible:ring-ring absolute inset-0 cursor-pointer rounded-xl outline-none transition-colors focus-visible:ring-2"
           onClick={action.onClick}
         />
       )}
       <div className="pointer-events-none relative flex min-w-0 flex-col gap-2 p-2.5">
-        <p className="flex min-h-5 min-w-0 items-center gap-1.5 text-sm leading-5 font-medium">
+        <p
+          className={cn(
+            "flex min-h-5 min-w-0 items-center gap-1.5 text-sm leading-5 font-medium",
+            // On a touch screen the corner tools always show: the name stops short of them.
+            tools && "pointer-coarse:pe-10 @md/grid:pointer-coarse:pe-24",
+          )}
+        >
           <span className={cn("truncate", muted && "text-muted-foreground")}>{label}</span>
           {locked && (
             <>

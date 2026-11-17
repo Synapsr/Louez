@@ -1,23 +1,19 @@
 "use client";
 
-import { useState, type ElementType } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import {
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Checkbox,
   Label,
   RadioGroup,
   RadioGroupItem,
+  Switch,
   toastManager,
 } from "@louez/ui";
 import { DownloadIcon } from "@louez/ui/icons";
 
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
 import {
   formatExportCalendarDate,
@@ -29,13 +25,13 @@ import type { ExportFormat, ExportType } from "@/lib/export/types";
 
 interface TabularExportCardProps {
   type: ExportType;
-  icon: ElementType;
   title: string;
   description: string;
   buttonLabel: string;
   showDateRange: boolean;
   /** The period narrows the export; left empty, everything is exported. */
   dateRangeOptional?: boolean;
+  /** What the period filters on, and its limits. */
   dateRangeHint?: string;
   /** Data the export leaves out unless the merchant ticks this box. */
   sensitiveOptIn?: { label: string; warning: string };
@@ -44,7 +40,6 @@ interface TabularExportCardProps {
 
 export const TabularExportCard = ({
   type,
-  icon: Icon,
   title,
   description,
   buttonLabel,
@@ -60,6 +55,7 @@ export const TabularExportCard = ({
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
   const [includeSensitive, setIncludeSensitive] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const fieldId = useId();
 
   const handleExport = async () => {
     const isRangeIncomplete = dateRangeOptional
@@ -105,89 +101,94 @@ export const TabularExportCard = ({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Icon className="h-5 w-5 shrink-0" />
-          {title}
-        </CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
-        {showDateRange && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label className="text-xs">{t("dateRange.startDate")}</Label>
-              <DateTimePicker
-                date={startDate}
-                setDate={setStartDate}
-                showTime={false}
-                timezone={timezone}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs">{t("dateRange.endDate")}</Label>
-              <DateTimePicker
-                date={endDate}
-                setDate={setEndDate}
-                showTime={false}
-                timezone={timezone}
-              />
-            </div>
-            {dateRangeHint && (
-              <p className="text-muted-foreground text-xs sm:col-span-2">{dateRangeHint}</p>
-            )}
-          </div>
-        )}
-
-        {sensitiveOptIn && (
-          <div className="space-y-1">
-            <Label className="flex cursor-pointer items-center gap-2 text-sm font-normal">
-              <Checkbox
-                checked={includeSensitive}
-                onCheckedChange={(checked) => setIncludeSensitive(checked)}
-              />
-              {sensitiveOptIn.label}
-            </Label>
-            <p className="text-muted-foreground pl-6 text-xs">{sensitiveOptIn.warning}</p>
-          </div>
-        )}
-
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-2">
-            <Label className="text-xs">{t("format.label")}</Label>
-            <RadioGroup
-              value={format}
-              onValueChange={(value) => setFormat(value as ExportFormat)}
-              className="flex gap-4"
-            >
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="csv" id={`${type}-csv`} />
-                <Label htmlFor={`${type}-csv`} className="cursor-pointer font-normal">
-                  {t("format.csv")}
+    <SettingsSection title={title} description={description} collapsible>
+      {showDateRange && (
+        <SettingsRow
+          layout="stack"
+          label={t("dateRange.label")}
+          description={dateRangeHint}
+          control={
+            <div className="grid gap-3 @md/section:grid-cols-2 @md/section:gap-4">
+              <div className="space-y-1.5" role="group" aria-labelledby={`${fieldId}-start`}>
+                <Label id={`${fieldId}-start`} className="text-muted-foreground font-normal">
+                  {t("dateRange.startDate")}
                 </Label>
+                <DateTimePicker
+                  date={startDate}
+                  setDate={setStartDate}
+                  showTime={false}
+                  timezone={timezone}
+                />
               </div>
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="json" id={`${type}-json`} />
-                <Label htmlFor={`${type}-json`} className="cursor-pointer font-normal">
-                  {t("format.json")}
+              <div className="space-y-1.5" role="group" aria-labelledby={`${fieldId}-end`}>
+                <Label id={`${fieldId}-end`} className="text-muted-foreground font-normal">
+                  {t("dateRange.endDate")}
                 </Label>
+                <DateTimePicker
+                  date={endDate}
+                  setDate={setEndDate}
+                  showTime={false}
+                  timezone={timezone}
+                />
               </div>
-            </RadioGroup>
-          </div>
+            </div>
+          }
+        />
+      )}
 
-          <Button
-            onClick={handleExport}
-            isPending={isExporting}
-            pendingContent={t("exporting")}
-            className="shrink-0"
+      {sensitiveOptIn && (
+        <SettingsRow
+          layout="inline"
+          label={sensitiveOptIn.label}
+          description={sensitiveOptIn.warning}
+          htmlFor={`${fieldId}-sensitive`}
+          control={
+            <Switch
+              id={`${fieldId}-sensitive`}
+              checked={includeSensitive}
+              onCheckedChange={(checked) => setIncludeSensitive(checked)}
+            />
+          }
+        />
+      )}
+
+      <SettingsRow
+        label={t("format.label")}
+        labelId={`${fieldId}-format`}
+        control={
+          <RadioGroup
+            value={format}
+            onValueChange={(value) => setFormat(value as ExportFormat)}
+            aria-labelledby={`${fieldId}-format`}
+            className="flex flex-row flex-wrap gap-x-5 gap-y-2 @md/section:justify-end"
           >
-            <DownloadIcon className="mr-2 h-4 w-4" />
-            {buttonLabel}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+            <div className="flex min-h-6 items-center gap-2">
+              <RadioGroupItem value="csv" id={`${fieldId}-csv`} />
+              <Label htmlFor={`${fieldId}-csv`} className="cursor-pointer font-normal">
+                {t("format.csv")}
+              </Label>
+            </div>
+            <div className="flex min-h-6 items-center gap-2">
+              <RadioGroupItem value="json" id={`${fieldId}-json`} />
+              <Label htmlFor={`${fieldId}-json`} className="cursor-pointer font-normal">
+                {t("format.json")}
+              </Label>
+            </div>
+          </RadioGroup>
+        }
+      />
+
+      <div>
+        <Button
+          onClick={handleExport}
+          isPending={isExporting}
+          pendingContent={t("exporting")}
+          className="w-full @md/section:w-auto"
+        >
+          <DownloadIcon className="mr-2 h-4 w-4" />
+          {buttonLabel}
+        </Button>
+      </div>
+    </SettingsSection>
   );
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 
 import Link from "next/link";
 
@@ -11,20 +11,16 @@ import {
   Badge,
   Button,
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
   Skeleton,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   toastManager,
 } from "@louez/ui";
-import { ArrowLeftIcon, CameraIcon, CogIcon, ExternalLinkIcon, InfoCircleIcon, ListCheckIcon, PuzzleIcon, WarningIcon } from "@louez/ui/icons";
+import { ArrowLeftIcon, ExternalLinkIcon, WarningIcon } from "@louez/ui/icons";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { getIntegration } from "@/lib/integrations/registry";
 import type { IntegrationDetail } from "@/lib/integrations/registry/types";
 import { orpc } from "@/lib/orpc/react";
@@ -33,14 +29,17 @@ type IntegrationDetailViewProps = {
   integrationId: string;
 };
 
-type IntegrationTab = "features" | "configuration" | "about";
-
 const TULIP_INTEGRATION_ID = "tulip";
 
+/**
+ * One integration, configuration first: someone arriving from the catalog
+ * wants to set it up, so its panel (or the button that unlocks it) comes
+ * right under the name. What it does, how it works and who provides it
+ * follow, for those still deciding.
+ */
 export function IntegrationDetailView({ integrationId }: IntegrationDetailViewProps) {
   const t = useTranslations();
   const queryClient = useQueryClient();
-  const [selectedTab, setSelectedTab] = useState<IntegrationTab | null>(null);
 
   const prefetchTulipState = useCallback(() => {
     if (integrationId !== TULIP_INTEGRATION_ID) {
@@ -122,23 +121,34 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
   const usesConnectionAsEnabledState =
     integration?.id === "tulip" || integration?.category === "calendar";
   const showConfigurationLockedCard = !usesConnectionAsEnabledState && !integration?.enabled;
-  const initialTab: IntegrationTab =
-    integration && (integration.enabled || integration.connected) ? "configuration" : "features";
-  const activeTab = selectedTab ?? initialTab;
   const registration = useMemo(() => getIntegration(integrationId), [integrationId]);
   const ConfigurationPanel = registration?.adapter.getConfigurationPanel?.();
   const breadcrumbLabel = registration
     ? resolveMessage(registration.manifest.nameKey, integrationId)
     : integrationId;
 
+  // Same back link as the other integration pages (widget, MCP, API).
+  const backLink = (
+    <Link
+      href="/dashboard/settings/integrations"
+      className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition"
+    >
+      <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
+      {resolveMessage("dashboard.settings.embed.backToIntegrations", "Integrations")}
+    </Link>
+  );
+
+  // Same width and rhythm as SettingsPageShell, the frame of every settings page.
+  const pageClassName = "mx-auto w-full min-w-0 max-w-4xl space-y-4 sm:space-y-6";
+
   if (detailQuery.isLoading) {
     return (
       <>
         <DashboardBreadcrumbLabel label={breadcrumbLabel} />
-        <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 sm:space-y-6">
+        <div className={pageClassName}>
           <Skeleton className="h-5 w-40" />
-          <Skeleton className="h-33 rounded-2xl" />
-          <Skeleton className="h-64 rounded-2xl" />
+          <Skeleton className="h-20 rounded-2xl" />
+          <Skeleton className="h-48 rounded-2xl" />
         </div>
       </>
     );
@@ -148,67 +158,83 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
     return (
       <>
         <DashboardBreadcrumbLabel label={breadcrumbLabel} />
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <WarningIcon className="h-5 w-5 shrink-0" />
-              {resolveMessage(
-                "dashboard.settings.integrationsHub.detailNotFoundTitle",
-                "Integration not found",
-              )}
-            </CardTitle>
-            <CardDescription>
-              {resolveMessage(
-                "dashboard.settings.integrationsHub.detailNotFoundDescription",
-                "The integration could not be loaded.",
-              )}
-            </CardDescription>
-          </CardHeader>
-        </Card>
+        <div className={pageClassName}>
+          {backLink}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <WarningIcon className="h-5 w-5 shrink-0" />
+                {resolveMessage(
+                  "dashboard.settings.integrationsHub.detailNotFoundTitle",
+                  "Integration not found",
+                )}
+              </CardTitle>
+              <CardDescription>
+                {resolveMessage(
+                  "dashboard.settings.integrationsHub.detailNotFoundDescription",
+                  "The integration could not be loaded.",
+                )}
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </div>
       </>
     );
   }
 
+  const name = resolveMessage(integration.nameKey, integration.id);
+
+  // The provider's website, unless a resource link already points to it.
+  const resourceLinks = [
+    ...integration.resourceLinks.map((resource: { labelKey: string; url: string }) => ({
+      url: resource.url,
+      label: resolveMessage(resource.labelKey, resource.url),
+    })),
+    ...(integration.resourceLinks.some(
+      (resource: { url: string }) => resource.url === integration.websiteUrl,
+    )
+      ? []
+      : [
+          {
+            url: integration.websiteUrl,
+            label: resolveMessage("dashboard.settings.integrationsHub.visitWebsite", "Visit website"),
+          },
+        ]),
+  ];
+
+  const enableButton = (
+    <Button
+      type="button"
+      className="w-full sm:w-auto"
+      disabled={setEnabledMutation.isPending}
+      onClick={() => {
+        setEnabledMutation.mutate({
+          integrationId,
+          enabled: true,
+        });
+      }}
+    >
+      {resolveMessage("dashboard.settings.integrationsHub.enableAction", "Enable integration")}
+    </Button>
+  );
+
   return (
     <>
       <DashboardBreadcrumbLabel label={breadcrumbLabel} />
-      <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 sm:space-y-6">
-      <Link
-        href="/dashboard/settings/integrations"
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition"
-      >
-        <ArrowLeftIcon className="h-4 w-4" />
-        {resolveMessage("dashboard.settings.integrationsHub.backToCatalog", "Back to catalog")}
-      </Link>
+      <div className={pageClassName}>
+        {backLink}
 
-      <Card>
-        <CardContent className="grid gap-6 p-6 lg:grid-cols-[1fr_auto] lg:items-start">
-          <div className="space-y-4">
-            <div className="flex items-center gap-4">
-              <div className="bg-background h-14 w-14 shrink-0 overflow-hidden rounded-lg border p-2">
-                <img
-                  src={integration.logoPath}
-                  alt={resolveMessage(integration.nameKey, integration.id)}
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold tracking-tight">
-                  {resolveMessage(integration.nameKey, integration.id)}
-                </h2>
-                <p className="text-muted-foreground">
-                  {resolveMessage(
-                    integration.descriptionKey,
-                    resolveMessage(
-                      "dashboard.settings.integrationsHub.fallbackDescription",
-                      "Integration details are available on this page.",
-                    ),
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
+        {/* The page title, with the provider's logo: no card around it, as on
+            every other settings page. */}
+        <div className="flex items-start gap-3 sm:gap-4">
+          <div className="bg-background size-12 shrink-0 overflow-hidden rounded-xl border p-1.5 sm:size-14 sm:p-2">
+            <img src={integration.logoPath} alt="" className="h-full w-full object-contain" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h2 className="text-lg font-semibold tracking-tight sm:text-xl">{name}</h2>
+              {/* The state the merchant acts on sits by the name; "Stable" told them
+                  nothing, so only a beta or upcoming stage is flagged. */}
               <Badge variant={integration.enabled ? "success" : "expired"}>
                 {integration.enabled
                   ? resolveMessage(
@@ -233,316 +259,191 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
                       )}
                 </Badge>
               )}
-              <Badge variant="expired">
-                {resolveMessage(
-                  `dashboard.settings.integrationsHub.lifecycle.${integration.status}`,
-                  integration.status,
-                )}
-              </Badge>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant={integration.enabled || usesConnectionAsEnabledState ? "outline" : "default"}
-              disabled={setEnabledMutation.isPending}
-              onClick={() => {
-                if (integration.enabled || usesConnectionAsEnabledState) {
-                  prefetchTulipState();
-                  setSelectedTab("configuration");
-                  return;
-                }
-
-                setEnabledMutation.mutate({
-                  integrationId,
-                  enabled: true,
-                });
-              }}
-            >
-              {integration.enabled || usesConnectionAsEnabledState
-                ? resolveMessage(
-                    "dashboard.settings.integrationsHub.openConfigurationAction",
-                    "Open configuration",
-                  )
-                : resolveMessage(
-                    "dashboard.settings.integrationsHub.enableAction",
-                    "Enable integration",
-                  )}
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              render={<a href={integration.websiteUrl} target="_blank" rel="noreferrer" />}
-            >
-              {resolveMessage("dashboard.settings.integrationsHub.visitWebsite", "Visit website")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
-        <Tabs
-          value={activeTab}
-          onValueChange={(value) => {
-            if (value === "features" || value === "configuration" || value === "about") {
-              setSelectedTab(value);
-            }
-          }}
-          className="space-y-4"
-        >
-          <TabsList variant="underline">
-            <TabsTrigger value="features">
-              {resolveMessage("dashboard.settings.integrationsHub.tabs.features", "Features")}
-            </TabsTrigger>
-            <TabsTrigger
-              value="configuration"
-              onFocus={prefetchTulipState}
-              onMouseEnter={prefetchTulipState}
-              onTouchStart={prefetchTulipState}
-            >
-              {resolveMessage(
-                "dashboard.settings.integrationsHub.tabs.configuration",
-                "Configuration",
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="about">
-              {resolveMessage("dashboard.settings.integrationsHub.tabs.about", "About")}
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="features" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <ListCheckIcon className="h-5 w-5 shrink-0" />
+              {integration.status !== "stable" && (
+                <Badge variant="expired">
                   {resolveMessage(
-                    "dashboard.settings.integrationsHub.featuresTitle",
-                    "What it does",
+                    `dashboard.settings.integrationsHub.lifecycle.${integration.status}`,
+                    integration.status,
                   )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <ul className="text-muted-foreground list-disc space-y-2 pl-5 text-sm">
-                  {integration.featureKeys.map((featureKey: string) => (
-                    <li key={featureKey}>{resolveMessage(featureKey, featureKey)}</li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+                </Badge>
+              )}
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              {resolveMessage(
+                integration.descriptionKey,
+                resolveMessage(
+                  "dashboard.settings.integrationsHub.fallbackDescription",
+                  "Integration details are available on this page.",
+                ),
+              )}
+            </p>
+          </div>
+        </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CameraIcon className="h-5 w-5 shrink-0" />
-                  {resolveMessage("dashboard.settings.integrationsHub.galleryTitle", "Gallery")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-3 sm:grid-cols-2">
-                {integration.galleryPaths.map((imagePath: string) => (
-                  <div key={imagePath} className="bg-background overflow-hidden rounded-md border">
-                    <img
-                      src={imagePath}
-                      alt={resolveMessage(integration.nameKey, integration.id)}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="configuration" className="space-y-4">
-            {showConfigurationLockedCard ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <CogIcon className="h-5 w-5 shrink-0" />
-                    {resolveMessage(
-                      "dashboard.settings.integrationsHub.configurationLockedTitle",
-                      "Enable to configure",
-                    )}
-                  </CardTitle>
-                  <CardDescription>
-                    {resolveMessage(
-                      "dashboard.settings.integrationsHub.configurationLockedDescription",
-                      "You need to enable this integration before opening its configuration.",
-                    )}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
+        {/* ── Configuration, first ─────────────────────────────────────── */}
+        {showConfigurationLockedCard ? (
+          <SettingsSection>
+            <SettingsRow
+              layout="stack"
+              label={resolveMessage(
+                "dashboard.settings.integrationsHub.configurationLockedTitle",
+                "Enable to configure",
+              )}
+              description={resolveMessage(
+                "dashboard.settings.integrationsHub.configurationLockedDescription",
+                "You need to enable this integration before opening its configuration.",
+              )}
+            >
+              <div>{enableButton}</div>
+            </SettingsRow>
+          </SettingsSection>
+        ) : ConfigurationPanel ? (
+          <ConfigurationPanel />
+        ) : (
+          <SettingsSection>
+            <SettingsRow
+              layout="stack"
+              label={resolveMessage(
+                "dashboard.settings.integrationsHub.configurationUnavailableTitle",
+                "Configuration unavailable",
+              )}
+              description={resolveMessage(
+                "dashboard.settings.integrationsHub.configurationUnavailableDescription",
+                "This integration does not expose a configuration panel yet.",
+              )}
+            />
+            <SettingsRow
+              layout="stack"
+              label={resolveMessage("dashboard.settings.integrationsHub.dangerZoneTitle", "Danger zone")}
+              description={resolveMessage(
+                "dashboard.settings.integrationsHub.dangerZoneDescription",
+                "Disable this integration to stop synchronization and hide its checkout behavior.",
+              )}
+            >
+              {!usesConnectionAsEnabledState && (
+                <div>
                   <Button
                     type="button"
+                    variant="destructive"
+                    className="w-full sm:w-auto"
                     disabled={setEnabledMutation.isPending}
                     onClick={() => {
                       setEnabledMutation.mutate({
                         integrationId,
-                        enabled: true,
+                        enabled: false,
                       });
                     }}
                   >
                     {resolveMessage(
-                      "dashboard.settings.integrationsHub.enableAction",
-                      "Enable integration",
+                      "dashboard.settings.integrationsHub.disableAction",
+                      "Disable integration",
                     )}
                   </Button>
-                </CardContent>
-              </Card>
-            ) : (
-              <>
-                {ConfigurationPanel ? (
-                  <ConfigurationPanel />
-                ) : (
-                  <>
-                    <Card>
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                          <WarningIcon className="h-5 w-5 shrink-0" />
-                          {resolveMessage(
-                            "dashboard.settings.integrationsHub.configurationUnavailableTitle",
-                            "Configuration unavailable",
-                          )}
-                        </CardTitle>
-                        <CardDescription>
-                          {resolveMessage(
-                            "dashboard.settings.integrationsHub.configurationUnavailableDescription",
-                            "This integration does not expose a configuration panel yet.",
-                          )}
-                        </CardDescription>
-                      </CardHeader>
-                    </Card>
-
-                    <Card className="border-destructive/40">
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                          <WarningIcon className="h-5 w-5 shrink-0" />
-                          {resolveMessage(
-                            "dashboard.settings.integrationsHub.dangerZoneTitle",
-                            "Danger zone",
-                          )}
-                        </CardTitle>
-                        <CardDescription>
-                          {resolveMessage(
-                            "dashboard.settings.integrationsHub.dangerZoneDescription",
-                            "Disable this integration to stop synchronization and hide its checkout behavior.",
-                          )}
-                        </CardDescription>
-                      </CardHeader>
-                      {!usesConnectionAsEnabledState && (
-                        <CardContent>
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            disabled={setEnabledMutation.isPending}
-                            onClick={() => {
-                              setEnabledMutation.mutate({
-                                integrationId,
-                                enabled: false,
-                              });
-                            }}
-                          >
-                            {resolveMessage(
-                              "dashboard.settings.integrationsHub.disableAction",
-                              "Disable integration",
-                            )}
-                          </Button>
-                        </CardContent>
-                      )}
-                    </Card>
-                  </>
-                )}
-              </>
-            )}
-          </TabsContent>
-
-          <TabsContent value="about">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <InfoCircleIcon className="h-5 w-5 shrink-0" />
-                  {resolveMessage("dashboard.settings.integrationsHub.aboutTitle", "About")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-5 text-sm">
-                {integration.aboutSections?.length ? (
-                  integration.aboutSections.map((section) => (
-                    <section key={section.titleKey} className="space-y-2">
-                      <h3 className="text-foreground font-medium">
-                        {resolveMessage(section.titleKey, section.titleKey)}
-                      </h3>
-                      <ul className="text-muted-foreground list-disc space-y-1.5 pl-5">
-                        {section.bodyKeys.map((bodyKey) => (
-                          <li key={bodyKey}>{resolveMessage(bodyKey, bodyKey)}</li>
-                        ))}
-                      </ul>
-                    </section>
-                  ))
-                ) : (
-                  <p className="text-muted-foreground">
-                    {resolveMessage(integration.aboutKey, integration.aboutKey)}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <PuzzleIcon className="h-5 w-5 shrink-0" />
-              {resolveMessage(
-                "dashboard.settings.integrationsHub.metadataTitle",
-                "Integration details",
+                </div>
               )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <div>
-              <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                {resolveMessage("dashboard.settings.integrationsHub.metadata.provider", "Provider")}
-              </p>
-              <p className="font-medium">{integration.providerName}</p>
-            </div>
+            </SettingsRow>
+          </SettingsSection>
+        )}
 
-            <div>
-              <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                {resolveMessage("dashboard.settings.integrationsHub.metadata.category", "Category")}
+        {/* ── What it does, for those still deciding ───────────────────── */}
+        <SettingsSection
+          title={resolveMessage("dashboard.settings.integrationsHub.featuresTitle", "What it does")}
+        >
+          <ul className="text-muted-foreground list-disc space-y-2 ps-5 text-sm">
+            {integration.featureKeys.map((featureKey: string) => (
+              <li key={featureKey}>{resolveMessage(featureKey, featureKey)}</li>
+            ))}
+          </ul>
+          {/* The gallery only when the provider gave screenshots: an empty
+              "Gallery" title read as a broken page. */}
+          {integration.galleryPaths.length > 0 && (
+            <div className="space-y-3">
+              <p className="text-[15px] leading-snug font-medium">
+                {resolveMessage("dashboard.settings.integrationsHub.galleryTitle", "Gallery")}
               </p>
-              <p className="font-medium">
+              <div className="grid gap-3 @md/section:grid-cols-2">
+                {integration.galleryPaths.map((imagePath: string) => (
+                  <div key={imagePath} className="bg-background overflow-hidden rounded-lg border">
+                    <img src={imagePath} alt={name} className="h-full w-full object-cover" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </SettingsSection>
+
+        <SettingsSection
+          title={resolveMessage("dashboard.settings.integrationsHub.aboutTitle", "About")}
+        >
+          {integration.aboutSections?.length ? (
+            integration.aboutSections.map((section) => (
+              <SettingsRow
+                key={section.titleKey}
+                layout="stack"
+                label={resolveMessage(section.titleKey, section.titleKey)}
+              >
+                <ul className="text-muted-foreground list-disc space-y-1.5 ps-5 text-sm">
+                  {section.bodyKeys.map((bodyKey) => (
+                    <li key={bodyKey}>{resolveMessage(bodyKey, bodyKey)}</li>
+                  ))}
+                </ul>
+              </SettingsRow>
+            ))
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              {resolveMessage(integration.aboutKey, integration.aboutKey)}
+            </p>
+          )}
+        </SettingsSection>
+
+        <SettingsSection
+          title={resolveMessage(
+            "dashboard.settings.integrationsHub.metadataTitle",
+            "Integration details",
+          )}
+        >
+          <SettingsRow
+            layout="inline"
+            label={resolveMessage("dashboard.settings.integrationsHub.metadata.provider", "Provider")}
+            control={<span className="text-muted-foreground text-sm">{integration.providerName}</span>}
+          />
+          <SettingsRow
+            layout="inline"
+            label={resolveMessage("dashboard.settings.integrationsHub.metadata.category", "Category")}
+            control={
+              <span className="text-muted-foreground text-sm">
                 {resolveMessage(
                   `dashboard.settings.integrationsHub.categories.${integration.category}.name`,
                   integration.category,
                 )}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                {resolveMessage(
-                  "dashboard.settings.integrationsHub.metadata.resources",
-                  "Resources",
-                )}
-              </p>
-              <div className="mt-2 flex flex-col gap-2">
-                {integration.resourceLinks.map((resource: { labelKey: string; url: string }) => (
-                  <a
-                    key={resource.url}
-                    href={resource.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary inline-flex items-center gap-1"
-                  >
-                    <span>{resolveMessage(resource.labelKey, resource.url)}</span>
-                    <ExternalLinkIcon className="h-3.5 w-3.5" />
-                  </a>
+              </span>
+            }
+          />
+          <SettingsRow
+            layout="auto"
+            label={resolveMessage(
+              "dashboard.settings.integrationsHub.metadata.resources",
+              "Resources",
+            )}
+            control={
+              <ul className="flex flex-col gap-1.5 @md/section:items-end">
+                {resourceLinks.map((resource) => (
+                  <li key={resource.url}>
+                    <a
+                      href={resource.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary-ink inline-flex items-center gap-1 text-sm hover:underline"
+                    >
+                      <span className="min-w-0 break-words">{resource.label}</span>
+                      <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  </li>
                 ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+              </ul>
+            }
+          />
+        </SettingsSection>
       </div>
     </>
   );

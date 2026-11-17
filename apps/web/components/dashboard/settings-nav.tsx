@@ -1,10 +1,11 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, type MouseEvent, useMemo, useState } from "react";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMessages, useTranslations } from "next-intl";
+import { ChevronRight } from "lucide-react";
 
 import {
   Command,
@@ -30,6 +31,7 @@ import { useInstanceConfig } from "@/components/instance-provider";
 
 import {
   SETTINGS_NAVIGATION_GROUPS,
+  SETTINGS_ROOT_HREF,
   type SettingsNavigationGroupId,
   type SettingsNavigationItem,
   filterSettingsNavigationItems,
@@ -79,6 +81,12 @@ type SettingsNavProps = {
   pathname?: string;
   /** Replaces every navigation of the menu and its search. */
   onNavigate?: (href: string) => void;
+  /**
+   * Below 1024 px, show the settings pages as an iOS-style list. The dashboard
+   * shows it alone on the settings root (SettingsLayoutFrame); a demo scene,
+   * which shows a page beside the menu, leaves it out.
+   */
+  mobileList?: boolean;
 };
 
 export const SettingsNav = ({
@@ -88,6 +96,7 @@ export const SettingsNav = ({
   electronicInvoicingEnabled = true,
   pathname: suppliedPathname,
   onNavigate,
+  mobileList = true,
 }: SettingsNavProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   const currentPathname = usePathname();
@@ -157,20 +166,26 @@ export const SettingsNav = ({
   }, [searchDocuments, searchQuery, t]);
 
   const isActive = (href: string) => {
-    if (href === "/dashboard/settings") {
-      return pathname === href;
+    // On a computer the root shows the company settings, their entry is lit.
+    if (pathname === SETTINGS_ROOT_HREF) {
+      return href === "/dashboard/settings/company";
     }
 
     return pathname.startsWith(href);
   };
 
-  const currentItem = availableItems.find((item) => item.navigation && isActive(item.href));
   const hasSearch = searchQuery.trim().length > 0;
 
-  const navigateTo = (href: string) => {
-    setSearchQuery("");
-    go(href);
-  };
+  const linkProps = (href: string) => ({
+    href,
+    prefetch: onNavigate ? false : undefined,
+    onClick: onNavigate
+      ? (event: MouseEvent<HTMLAnchorElement>) => {
+          event.preventDefault();
+          onNavigate(href);
+        }
+      : undefined,
+  });
 
   const navigateToSearchMatch = (item: IndexedSettingsNavigationItem) => {
     go(buildSettingsSearchHref({ href: item.href, itemId: item.id, query: searchQuery }));
@@ -178,8 +193,10 @@ export const SettingsNav = ({
   };
 
   return (
-    <aside className="min-w-0">
-      <div className="lg:sticky lg:top-6">
+    <aside className="min-w-0 lg:h-full">
+      {/* On a computer the menu fills its column and scrolls on its own, the
+          search staying on top (SettingsLayoutFrame gives the column its height). */}
+      <div className="lg:flex lg:h-full lg:flex-col">
         <Command
           open
           filter={null}
@@ -247,26 +264,50 @@ export const SettingsNav = ({
 
         {!hasSearch && (
           <>
-            <div className="mt-3 lg:hidden">
-              <select
-                aria-label={t("mobileLabel")}
-                className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                value={currentItem?.href ?? "/dashboard/settings"}
-                onChange={(event) => navigateTo(event.currentTarget.value)}
-              >
-                {navigationGroups.map(({ group, items }) => (
-                  <optgroup key={group} label={t(`groups.${group}`)}>
-                    {items.map((item) => (
-                      <option key={item.id} value={item.href}>
-                        {getMessageText(messages, item.labelPath)}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </div>
+            {mobileList && (
+              <nav className="mt-5 space-y-6 lg:hidden" aria-label={t("label")}>
+                {navigationGroups
+                  .filter(({ items }) => items.length > 0)
+                  .map(({ group, items }) => {
+                    const GroupIcon = GROUP_ICONS[group];
 
-            <nav className="mt-5 hidden lg:block" aria-label={t("label")}>
+                    return (
+                      <section key={group} aria-labelledby={`settings-mobile-group-${group}`}>
+                        <h2
+                          id={`settings-mobile-group-${group}`}
+                          className="text-foreground mb-2 flex items-center gap-2 px-1 text-[13px] font-bold [--nc-gradient-1-color-1:var(--nav-icon-lit-1)] [--nc-gradient-1-color-2:var(--nav-icon-lit-2)]"
+                        >
+                          <GroupIcon size={22} uniqueId={`settings-mobile-group-icon-${group}`} />
+                          {t(`groups.${group}`)}
+                        </h2>
+                        <ul className="bg-card divide-border/70 overflow-hidden rounded-2xl border divide-y">
+                          {items.map((item) => (
+                            <li key={item.id}>
+                              <Link
+                                {...linkProps(item.href)}
+                                className="ease-lagon hover:bg-well active:bg-well-hover flex min-h-12 items-center gap-3 px-4 py-2.5 text-[15px] font-medium transition-colors duration-150"
+                              >
+                                <span className="min-w-0 flex-1 truncate">
+                                  {getMessageText(messages, item.labelPath)}
+                                </span>
+                                <ChevronRight
+                                  className="text-muted-foreground/70 size-4 shrink-0"
+                                  aria-hidden
+                                />
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    );
+                  })}
+              </nav>
+            )}
+
+            <nav
+              className="-mx-1 mt-5 hidden min-h-0 overscroll-contain px-1 pb-2 [scrollbar-width:thin] lg:block lg:overflow-y-auto"
+              aria-label={t("label")}
+            >
               <div className="space-y-5">
                 {navigationGroups.map(({ group, items }) => {
                   const GroupIcon = GROUP_ICONS[group];
@@ -295,16 +336,7 @@ export const SettingsNav = ({
                           return (
                             <Link
                               key={item.id}
-                              href={item.href}
-                              prefetch={onNavigate ? false : undefined}
-                              onClick={
-                                onNavigate
-                                  ? (event) => {
-                                      event.preventDefault();
-                                      onNavigate(item.href);
-                                    }
-                                  : undefined
-                              }
+                              {...linkProps(item.href)}
                               aria-current={active ? "page" : undefined}
                               className={cn(
                                 "ease-lagon flex items-center rounded-[10px] py-2 pr-3 pl-10 text-sm transition-colors duration-150",

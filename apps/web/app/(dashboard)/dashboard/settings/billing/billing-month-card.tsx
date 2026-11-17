@@ -1,8 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
-import { CalendarIcon } from "@louez/ui/icons";
-
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { formatDay, formatMinor } from "@/lib/billing/billing-format";
 import type { BillingOverviewView } from "@/lib/billing-sync/pages";
 
@@ -20,28 +18,35 @@ export const BillingMonthCard = async ({ month, timeZone, locale }: BillingMonth
   const t = await getTranslations("dashboard.settings.billing.month");
 
   return (
-    <DashboardSectionCard title={t("title")} icon={CalendarIcon} contentClassName="space-y-4">
-      {month.currencies.map(({ currency, atSourceMinor, dueMinor }) => (
-        <dl key={currency} className="grid grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <dt className="text-muted-foreground text-sm">{t("atSource")}</dt>
-            <dd className="font-medium tabular-nums">
+    <SettingsSection title={t("title")}>
+      {month.currencies.flatMap(({ currency, atSourceMinor, dueMinor }, index) => [
+        <SettingsRow
+          key={`${currency}-at-source`}
+          layout="inline"
+          label={t("atSource")}
+          control={
+            <span className="font-medium tabular-nums">
               {formatMinor(atSourceMinor, currency, locale)}
-            </dd>
-          </div>
-          <div className="space-y-1">
-            <dt className="text-muted-foreground text-sm">
-              {dueMinor < 0 ? t("credit") : t("due")}
-            </dt>
-            <dd className="font-medium tabular-nums">
+            </span>
+          }
+        />,
+        <SettingsRow
+          key={`${currency}-due`}
+          layout="inline"
+          label={dueMinor < 0 ? t("credit") : t("due")}
+          description={
+            // Said once, under the last amount: one statement date for all currencies.
+            index === month.currencies.length - 1
+              ? t("statementAt", { date: formatDay(month.statementAt, timeZone, locale) })
+              : undefined
+          }
+          control={
+            <span className="font-medium tabular-nums">
               {formatMinor(Math.abs(dueMinor), currency, locale)}
-            </dd>
-          </div>
-        </dl>
-      ))}
-      <p className="text-muted-foreground text-sm">
-        {t("statementAt", { date: formatDay(month.statementAt, timeZone, locale) })}
-      </p>
-    </DashboardSectionCard>
+            </span>
+          }
+        />,
+      ])}
+    </SettingsSection>
   );
 };

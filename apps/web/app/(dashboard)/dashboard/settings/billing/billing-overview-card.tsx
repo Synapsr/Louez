@@ -1,9 +1,9 @@
 import { getTranslations } from "next-intl/server";
 
 import { Alert, AlertDescription, Badge } from "@louez/ui";
-import { ShieldCheckIcon, WalletIcon, WarningIcon } from "@louez/ui/icons";
+import { ShieldCheckIcon, WarningIcon } from "@louez/ui/icons";
 
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { SettingsSection } from "@/components/dashboard/settings-section";
 import type { BillingOverview } from "@/lib/billing/billing-overview";
 
 type BillingOverviewCardProps = {
@@ -19,17 +19,15 @@ export const BillingOverviewCard = async ({ overview }: BillingOverviewCardProps
   const blocked = overview.blockedReason !== null;
 
   return (
-    <DashboardSectionCard
+    <SettingsSection
       title={t("offerTitle")}
-      icon={WalletIcon}
-      accent={blocked ? "pending" : "success"}
       action={
         <Badge variant={blocked ? "warning" : "success"}>
           {blocked ? t("status.blocked") : t("status.accepting")}
         </Badge>
       }
-      contentClassName="space-y-4"
     >
+      <div className="space-y-4">
       {overview.offer ? (
         <p className="font-medium">{overview.offer}</p>
       ) : (
@@ -51,6 +49,7 @@ export const BillingOverviewCard = async ({ overview }: BillingOverviewCardProps
           <AlertDescription>{t("readOnly")}</AlertDescription>
         </Alert>
       )}
-    </DashboardSectionCard>
+      </div>
+    </SettingsSection>
   );
 };

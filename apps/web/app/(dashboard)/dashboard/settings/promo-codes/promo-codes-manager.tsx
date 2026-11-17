@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { format } from "date-fns";
+import { useFormatter, useTranslations } from "next-intl";
 import { Plus, MoreHorizontal, Pencil, Trash2, Power, PowerOff } from "lucide-react";
 import { formatCurrency } from "@louez/utils";
 import {
@@ -16,11 +15,6 @@ import {
   AlertDialogTitle,
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -30,6 +24,7 @@ import {
 } from "@louez/ui";
 import { TagIcon } from "@louez/ui/icons";
 
+import { SettingsSection } from "@/components/dashboard/settings-section";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { togglePromoCode, deletePromoCode } from "./actions";
@@ -56,13 +51,14 @@ interface PromoCodesManagerProps {
   readOnly?: boolean;
 }
 
-type PromoCodeStatus = "active" | "inactive" | "expired" | "exhausted";
+type PromoCodeStatus = "active" | "inactive" | "scheduled" | "expired" | "exhausted";
 
 function getPromoCodeStatus(code: PromoCode): PromoCodeStatus {
   if (!code.isActive) return "inactive";
   const now = new Date();
   if (code.expiresAt && code.expiresAt < now) return "expired";
-  if (code.startsAt && code.startsAt > now) return "inactive";
+  // On, but its start date is still ahead: say so rather than "inactive".
+  if (code.startsAt && code.startsAt > now) return "scheduled";
   if (code.maxUsageCount !== null && code.currentUsageCount >= code.maxUsageCount)
     return "exhausted";
   return "active";
@@ -71,9 +67,10 @@ function getPromoCodeStatus(code: PromoCode): PromoCodeStatus {
 function StatusBadge({ status }: { status: PromoCodeStatus }) {
   const t = useTranslations("dashboard.settings.promoCodes");
 
-  const variants: Record<PromoCodeStatus, { variant: "success" | "expired"; label: string }> = {
+  const variants: Record<PromoCodeStatus, { variant: "success" | "expired" | "progress"; label: string }> = {
     active: { variant: "success", label: t("active") },
     inactive: { variant: "expired", label: t("inactive") },
+    scheduled: { variant: "progress", label: t("scheduled") },
     expired: { variant: "expired", label: t("expired") },
     exhausted: { variant: "expired", label: t("exhausted") },
   };
@@ -87,6 +84,7 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
   const t = useTranslations("dashboard.settings.promoCodes");
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
+  const format = useFormatter();
   const [isLoading, setIsLoading] = useState(false);
 
   // Form dialog
@@ -161,137 +159,125 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
     return `${code.currentUsageCount}`;
   };
 
+  // Validity in words, in the viewer's date format.
   const formatDateRange = (code: PromoCode) => {
-    if (!code.startsAt && !code.expiresAt) return null;
-    const parts: string[] = [];
-    if (code.startsAt) parts.push(format(code.startsAt, "dd/MM/yyyy"));
-    else parts.push("...");
-    parts.push("\u2192");
-    if (code.expiresAt) parts.push(format(code.expiresAt, "dd/MM/yyyy"));
-    else parts.push("...");
-    return parts.join(" ");
+    const date = (value: Date) => format.dateTime(value, { dateStyle: "short" });
+    if (code.startsAt && code.expiresAt)
+      return t("validBetween", { start: date(code.startsAt), end: date(code.expiresAt) });
+    if (code.startsAt) return t("validFrom", { date: date(code.startsAt) });
+    if (code.expiresAt) return t("validUntil", { date: date(code.expiresAt) });
+    return null;
   };
+
+  const createButton = (
+    <Button onClick={openCreateDialog} data-demo-target="promo-create">
+      <Plus />
+      {t("createCode")}
+    </Button>
+  );
 
   return (
     <>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <TagIcon className="h-5 w-5 shrink-0" />
-              {t("title")}
-            </CardTitle>
-            <CardDescription>
-              {codes.length === 0
-                ? t("noPromoCodesDescription")
-                : t("count", { count: codes.length })}
-            </CardDescription>
-          </div>
-          <Button onClick={openCreateDialog} data-demo-target="promo-create">
-            <Plus className="mr-2 h-4 w-4" />
-            {t("createCode")}
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {codes.length === 0 ? (
-            <EmptyState
-              icon={TagIcon}
-              title={t("noPromoCodes")}
-              description={t("noPromoCodesDescription")}
-              className="rounded-lg border border-dashed"
-              action={<Button onClick={openCreateDialog}>{t("createCode")}</Button>}
-            />
-          ) : (
-            <div className="space-y-3">
-              {codes.map((code) => {
-                const status = getPromoCodeStatus(code);
-                const dateRange = formatDateRange(code);
+      {codes.length === 0 ? (
+        // The page title already names the list: the empty card needs no header.
+        <SettingsSection>
+          <EmptyState
+            icon={TagIcon}
+            title={t("noPromoCodes")}
+            description={t("noPromoCodesDescription")}
+            action={createButton}
+          />
+        </SettingsSection>
+      ) : (
+        <SettingsSection title={t("count", { count: codes.length })} action={createButton}>
+          {codes.map((code) => {
+            const status = getPromoCodeStatus(code);
+            const dateRange = formatDateRange(code);
 
-                return (
-                  <div
-                    key={code.id}
-                    className="flex items-center justify-between rounded-lg border p-4"
-                  >
-                    <div className="flex items-center gap-4 min-w-0">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <code className="rounded bg-muted px-2 py-0.5 text-sm font-semibold">
-                            {code.code}
-                          </code>
-                          <StatusBadge status={status} />
-                          <span className="text-sm font-medium text-primary">
-                            -{formatValue(code)}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                          <span>
-                            {t("usageLabel")}: {formatUsage(code)}
-                          </span>
-                          {code.minimumAmount && parseFloat(code.minimumAmount) > 0 && (
-                            <span>
-                              {t("minLabel")}:{" "}
-                              {formatCurrency(parseFloat(code.minimumAmount), currency)}
-                            </span>
-                          )}
-                          {dateRange && <span>{dateRange}</span>}
-                        </div>
-                        {code.description && (
-                          <p className="mt-1 truncate text-xs text-muted-foreground italic">
-                            {code.description}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <DropdownMenu modal={!readOnly}>
-                      <DropdownMenuTrigger
-                        disabled={readOnly}
-                        render={<Button variant="ghost" size="icon" />}
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" finalFocus={readOnly ? false : undefined}>
-                        <DropdownMenuItem onClick={() => openEditDialog(code)}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          {tCommon("edit")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleToggle(code)}
-                          disabled={isLoading || readOnly}
-                        >
-                          {code.isActive ? (
-                            <>
-                              <PowerOff className="mr-2 h-4 w-4" />
-                              {t("deactivate")}
-                            </>
-                          ) : (
-                            <>
-                              <Power className="mr-2 h-4 w-4" />
-                              {t("activate")}
-                            </>
-                          )}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="text-destructive focus:text-destructive"
-                          disabled={readOnly}
-                          onClick={() => {
-                            if (readOnly) return;
-                            setCodeToDelete(code);
-                            setDeleteDialogOpen(true);
-                          }}
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          {tCommon("delete")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+            return (
+              <div key={code.id} className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <code className="bg-well rounded px-2 py-0.5 text-sm font-semibold break-all">
+                      {code.code}
+                    </code>
+                    <StatusBadge status={status} />
+                    <span className="text-primary-ink text-sm font-medium">
+                      -{formatValue(code)}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <span>
+                      {t("usageLabel")}: {formatUsage(code)}
+                    </span>
+                    {code.minimumAmount && parseFloat(code.minimumAmount) > 0 && (
+                      <span>
+                        {t("minLabel")}: {formatCurrency(parseFloat(code.minimumAmount), currency)}
+                      </span>
+                    )}
+                    {dateRange && <span>{dateRange}</span>}
+                  </div>
+                  {code.description && (
+                    <p className="text-muted-foreground line-clamp-2 text-sm italic">
+                      {code.description}
+                    </p>
+                  )}
+                </div>
+                <DropdownMenu modal={!readOnly}>
+                  <DropdownMenuTrigger
+                    disabled={readOnly}
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="-my-1 shrink-0"
+                        aria-label={`${tCommon("actions")} ${code.code}`}
+                      />
+                    }
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" finalFocus={readOnly ? false : undefined}>
+                    <DropdownMenuItem onClick={() => openEditDialog(code)}>
+                      <Pencil />
+                      {tCommon("edit")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => handleToggle(code)}
+                      disabled={isLoading || readOnly}
+                    >
+                      {code.isActive ? (
+                        <>
+                          <PowerOff />
+                          {t("deactivate")}
+                        </>
+                      ) : (
+                        <>
+                          <Power />
+                          {t("activate")}
+                        </>
+                      )}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      variant="destructive"
+                      disabled={readOnly}
+                      onClick={() => {
+                        if (readOnly) return;
+                        setCodeToDelete(code);
+                        setDeleteDialogOpen(true);
+                      }}
+                    >
+                      <Trash2 />
+                      {tCommon("delete")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            );
+          })}
+        </SettingsSection>
+      )}
 
       <PromoCodeFormDialog
         open={formDialogOpen}

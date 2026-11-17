@@ -67,7 +67,7 @@ function settingsPaths(
 ): Array<string | { path: string; type: "layout" }> {
   switch (section) {
     case "company":
-      return ["/dashboard/settings", "/dashboard"];
+      return ["/dashboard/settings", "/dashboard/settings/company", "/dashboard"];
     case "reservationRules":
       return ["/dashboard/settings/reservations", "/dashboard/settings", "/dashboard"];
     case "businessHours":

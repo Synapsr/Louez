@@ -3797,8 +3797,8 @@
       "companySettings": {
         "description": "País, moeda e endereço de faturação da sua empresa",
         "localization": {
-          "title": "País e moeda",
-          "description": "O país define o fuso horário da loja; a moeda aplica-se a todos os preços."
+          "countryDescription": "Fuso horário: {timezone}. Os seus horários de abertura e as suas reservas seguem esta hora. Um novo país seleciona também a sua moeda.",
+          "currencyDescription": "A moeda de todas as suas tarifas, usada para mostrar os seus preços e faturar os seus clientes. Mudar de moeda não converte os seus preços."
         }
       },
       "reservationRules": "Regras de reserva",
@@ -3994,7 +3994,7 @@
       },
       "billing": {
         "label": "Faturamento",
-        "description": "Sua oferta Louez, este mês, seu cartão de faturamento, seus dados de faturamento e seus extratos.",
+        "description": "O que a Louez fatura à sua loja: sua oferta, este mês, seu cartão de faturamento, seus dados de faturamento e seus extratos.",
         "offerTitle": "Sua oferta Louez",
         "offerPending": "Sua oferta aparecerá aqui assim que a Louez configurar o faturamento desta loja.",
         "status": {
@@ -4013,14 +4013,14 @@
         "settingUp": "Seu faturamento está sendo configurado. Volte a esta página em alguns minutos.",
         "month": {
           "title": "Este mês",
-          "atSource": "Retido na fonte",
+          "atSource": "Já retido dos seus pagamentos online",
           "due": "Saldo previsto",
           "credit": "Crédito previsto",
           "statementAt": "Próximo extrato: {date}."
         },
         "card": {
           "title": "Cartão de faturamento",
-          "description": "A Louez cobra neste cartão o que as taxas retidas na fonte não cobrem.",
+          "description": "A Louez cobra neste cartão o que ainda não foi retido dos seus pagamentos online.",
           "saved": "{brand} com final {last4}",
           "otherBrand": "Cartão",
           "onFile": "Há uma forma de pagamento salva.",
@@ -4073,7 +4073,6 @@
             "unavailable": "Seus dados de faturamento ainda não podem ser salvos. Primeiro, adicione um cartão de faturamento.",
             "failed": "Não foi possível salvar seus dados de faturamento. Tente novamente em instantes."
           },
-          "save": "Salvar",
           "saved": "Dados de faturamento salvos."
         },
         "statements": {
@@ -4081,7 +4080,7 @@
           "description": "O que a Louez fatura para sua loja, mês a mês.",
           "notFinal": "Ainda não definitivo: estes valores acompanham suas reservas e pagamentos como estão agora. As faturas ainda não estão disponíveis.",
           "open": "Provisório",
-          "summary": "Devido {owed} · Retido na fonte {atSource}",
+          "summary": "Devido {owed} · {atSource} retidos dos seus pagamentos online",
           "creditOf": "Crédito de {amount}",
           "legacy": "Por enquanto, a Louez fatura sua loja como antes. Seus extratos aparecerão aqui quando seu faturamento passar para esta página.",
           "legacyUntil": "A Louez fatura sua loja como antes até {date}. A partir daí, seus extratos aparecem aqui.",
@@ -4090,7 +4089,7 @@
         "statement": {
           "totals": "Totais",
           "owed": "Devido",
-          "atSource": "Retido na fonte",
+          "atSource": "Retido dos seus pagamentos online",
           "due": "Saldo",
           "credit": "Crédito",
           "groups": {
@@ -4098,7 +4097,7 @@
             "unpaid": "Comissão sobre valores não pagos",
             "reservations": "Taxas de reserva",
             "marketplace": "Taxas do marketplace",
-            "atSource": "Retido na fonte"
+            "atSource": "Retido dos seus pagamentos online"
           },
           "lines": {
             "pay": "Pagamento",
@@ -4144,7 +4143,6 @@
         "country": "País",
         "countryTimezone": "Fuso horário",
         "currency": "Moeda",
-        "currencyDescription": "A moeda usada para exibir preços e cobrar seus clientes",
         "currencyLegacy": "{code} (não é mais oferecida)",
         "locale": "Idioma de recurso",
         "localeDescription": "Idioma usado quando o navegador do visitante não pede nenhum dos que a loja oferece, e no qual o Google indexa a sua loja. O visitante vê sempre primeiro o idioma do seu navegador.",
@@ -4155,9 +4153,8 @@
       },
       "billingAddress": {
         "title": "Endereço de faturação",
-        "description": "Este endereço será usado nos contratos de aluguel",
+        "description": "O endereço indicado nos seus contratos de aluguer.",
         "sameAsStore": "Usar endereço da loja",
-        "sameAsStoreDescription": "O endereço de faturação será o mesmo que o endereço da loja",
         "address": "Endereço",
         "addressPlaceholder": "Rua Principal 123",
         "city": "Cidade",
@@ -4166,8 +4163,10 @@
         "postalCodePlaceholder": "1000-001",
         "country": "País",
         "preview": "Pré-visualização do endereço de faturação:",
-        "infoSameAddress": "O endereço da sua loja será usado nos contratos de aluguel.",
-        "infoDifferentAddress": "O endereço de faturação aparecerá nos contratos. O endereço da loja continua sendo o que os clientes veem para encontra-lo."
+        "infoDifferentAddress": "Os seus contratos indicam o endereço abaixo. Os seus clientes continuam a ver o da loja para o encontrar.",
+        "sameAsStoreFilled": "Os seus contratos indicam o endereço da loja: {address}.",
+        "sameAsStoreEmpty": "Os seus contratos indicam o endereço da loja, mas ainda não foi preenchido: por agora não aparece nenhum endereço.",
+        "editStoreAddress": "Alterar o endereço da loja"
       },
       "appearanceSettings": {
         "title": "Aparência",
@@ -4356,30 +4355,27 @@
       "reviewBooster": {
         "title": "Impulsionador de avaliações",
         "description": "Colete mais avaliações do Google e exiba-as na sua loja",
-        "searchPlace": "Encontre seu negócio no Google",
-        "searchPlaceDescription": "Pesquise seu negócio para ativar recursos de avaliação",
+        "searchPlace": "Seu negócio no Google",
+        "searchPlaceDescription": "Pesquise sua ficha do Google pelo nome para ativar os recursos de avaliação: ela serve para mostrar sua classificação e levar seus clientes à página onde deixam uma avaliação.",
         "searchPlaceholder": "Pesquisar seu negócio...",
         "noResults": "Nenhum resultado encontrado",
         "selectedPlace": "Negócio selecionado",
-        "changePlace": "Alterar",
+        "changePlace": "Alterar negócio",
         "reviews": "avaliações",
-        "displaySettings": "Exibição",
-        "displaySettingsDescription": "Controle onde suas avaliações do Google são exibidas",
+        "displaySettings": "Na sua loja online",
         "displayOnStorefront": "Exibir avaliações na loja",
-        "displayOnStorefrontDesc": "Mostre sua classificação e avaliações aos visitantes",
+        "displayOnStorefrontDesc": "Sua classificação e suas avaliações do Google aparecem na página inicial da sua loja.",
         "showPromptInPortal": "Solicitar avaliações",
-        "showPromptInPortalDesc": "Mostrar uma solicitação de avaliação após aluguéis concluídos",
+        "showPromptInPortalDesc": "Depois de concluído o aluguel, o cliente vê na sua área de cliente um link para deixar uma avaliação.",
         "previewOnStorefront": "Ver na loja",
-        "automationSettings": "Automatização",
+        "automationSettings": "Agradecimento após o aluguel",
         "automationSettingsDescription": "Envie automaticamente solicitações de avaliação após os aluguéis",
         "autoEmail": "Enviar email de agradecimento automaticamente",
         "autoEmailDesc": "Envie um email com um link para deixar uma avaliação",
         "autoSms": "Enviar SMS de agradecimento automaticamente",
-        "autoSmsDesc": "Envie um SMS com um link para deixar uma avaliação",
-        "delayHours": "Enviar após",
-        "afterReturn": "após a devolução",
+        "autoSmsDesc": "Envie um SMS com um link para deixar uma avaliação. SMS estão sujeitos aos limites do seu plano.",
+        "delayHours": "Envio",
         "hours": "horas",
-        "smsLimitNote": "SMS estão sujeitos aos limites do seu plano",
         "saved": "Definições do impulsionador de avaliações guardadas",
         "error": "Erro ao salvar",
         "locked": {
@@ -4389,8 +4385,11 @@
           "featureLocked": "Recurso bloqueado",
           "upgradeToUnlock": "Atualize para Pro para ativar este recurso"
         },
-        "customizeTemplate": "Personalizar",
-        "templateSaved": "Modelo salvo"
+        "customizeTemplate": "Personalizar a mensagem",
+        "templateSaved": "Modelo salvo",
+        "delayOption": "{hours} h após a devolução",
+        "templateLabel": "Mensagem de agradecimento",
+        "templateDescription": "O texto do email e o do SMS, com o link para deixar uma avaliação."
       },
       "notifications": {
         "push": {
@@ -4644,7 +4643,7 @@
         "expired": "Expirado",
         "exhausted": "Esgotado",
         "usageLabel": "Utilizações",
-        "minLabel": "Mín.",
+        "minLabel": "Pedido mín.",
         "saved": "Código promocional guardado",
         "activate": "Ativar",
         "deactivate": "Desativar",
@@ -4655,11 +4654,15 @@
         "deleteConfirm": "Tem a certeza de que deseja eliminar este código promocional? Esta ação é irreversível.",
         "validation": {
           "codeRequired": "O código deve ter pelo menos 2 caracteres",
-          "codeFormat": "O código só pode conter letras, números, hífens e underscores",
+          "codeFormat": "O código só pode conter letras, números e hífens (- ou _)",
           "valueRequired": "O valor deve ser superior a 0",
           "maxPercentage": "A percentagem não pode exceder 100%",
           "expiresAfterStarts": "A data de expiração deve ser posterior à data de início"
-        }
+        },
+        "scheduled": "Agendado",
+        "validFrom": "A partir de {date}",
+        "validUntil": "Até {date}",
+        "validBetween": "De {start} a {end}"
       },
       "integrationsHub": {
         "recommended": "Recomendado",
@@ -4721,14 +4724,8 @@
         "detailNotFoundTitle": "Integração não encontrada",
         "detailNotFoundDescription": "Não foi possível carregar esta integração.",
         "disableAction": "Desativar integração",
-        "openConfigurationAction": "Abrir configuração",
         "enableAction": "Ativar integração",
         "visitWebsite": "Visitar website",
-        "tabs": {
-          "features": "Funcionalidades",
-          "configuration": "Configuração",
-          "about": "Sobre"
-        },
         "featuresTitle": "O que faz",
         "galleryTitle": "Galeria",
         "configurationLockedTitle": "Ative para configurar",
@@ -4814,7 +4811,7 @@
               "help": "Referência iCalendar"
             },
             "panel": {
-              "description": "Compatível com Apple Calendar, Outlook e calendários por subscrição.",
+              "description": "Adicione este link como subscrição no Apple Calendar, Outlook ou Google Calendar: as suas reservas aparecem lá.",
               "urlLabel": "Link do calendário",
               "loading": "A carregar...",
               "copyAction": "Copiar link",
@@ -4822,7 +4819,9 @@
               "regenerateAction": "Gerar novo link",
               "toasts": {
                 "regenerated": "Novo link ICS gerado"
-              }
+              },
+              "regenerateLabel": "Mudar de link",
+              "regenerateDescription": "Útil se o link foi partilhado por engano. O link antigo deixa de funcionar de imediato: subscreva o novo nos seus calendários."
             }
           },
           "superpdp": {
@@ -4875,16 +4874,18 @@
       },
       "export": {
         "title": "Exportação de dados",
-        "description": "Exporte os dados da sua loja em formato CSV ou JSON para contabilidade, análise ou backup.",
+        "description": "Descarregue os dados da sua loja para contabilidade, análise ou backup: tabelas CSV ou JSON, contratos em PDF.",
         "payments": {
           "title": "Pagamentos",
           "description": "Exporte os registros de pagamentos incluindo valores, métodos, estados e referências Stripe.",
-          "button": "Exportar pagamentos"
+          "button": "Exportar pagamentos",
+          "dateRangeHint": "Os pagamentos registados entre estas duas datas, no máximo um ano."
         },
         "reservations": {
           "title": "Reservas",
           "description": "Exporte os detalhes das reservas com informações do cliente, artigos, datas e valores.",
-          "button": "Exportar reservas"
+          "button": "Exportar reservas",
+          "dateRangeHint": "As reservas criadas entre estas duas datas (não os alugueres que decorrem nesse período), no máximo um ano."
         },
         "products": {
           "title": "Produtos",
@@ -4893,13 +4894,13 @@
         },
         "contracts": {
           "title": "Contratos",
-          "description": "Descarregue um arquivo ZIP com os contratos dos alugueres que começam no período selecionado.",
+          "description": "Um arquivo ZIP com o contrato em PDF de cada reserva.",
           "button": "Exportar contratos",
-          "format": "Arquivo ZIP com um PDF por reserva",
           "statusesLabel": "Estados a incluir",
           "selectAll": "Selecionar tudo",
           "clearAll": "Desmarcar tudo",
-          "exporting": "A preparar o ZIP..."
+          "exporting": "A preparar o ZIP...",
+          "dateRangeHint": "Os alugueres que começam entre estas duas datas, no máximo um ano."
         },
         "dateRange": {
           "label": "Período",
@@ -4924,7 +4925,7 @@
           "title": "Clientes",
           "description": "Exporte as fichas dos seus clientes: contactos, data de nascimento, origem, canal de criação e os seus campos personalizados.",
           "button": "Exportar clientes",
-          "dateRangeHint": "O período aplica-se à data de criação das fichas. Deixe-o vazio para exportar todos os seus clientes.",
+          "dateRangeHint": "O período aplica-se à data de criação das fichas, no máximo um ano. Deixe-o vazio para exportar todos os seus clientes.",
           "includeSensitive": "Incluir os dados sensíveis",
           "includeSensitiveWarning": "Os campos marcados como sensíveis aparecerão sem máscara no ficheiro: guarde-o num local seguro."
         }
@@ -4939,9 +4940,10 @@
         "height": "Altura",
         "copy": "Copiar",
         "copied": "Copiado!",
-        "directLink": "Link direto:",
+        "directLink": "Link direto",
         "iframeTitle": "Reservar em {storeName}",
-        "backToIntegrations": "Integrações"
+        "backToIntegrations": "Integrações",
+        "directLinkDescription": "O widget sozinho, na sua própria página: para o experimentar ou partilhar o link."
       },
       "api": {
         "title": "API",
@@ -4953,7 +4955,7 @@
         "noKeys": "Nenhuma chave API. Crie uma para começar.",
         "keyRevoked": "Chave API revogada.",
         "lastUsed": "Último uso",
-        "confirmSensitive": "Confirmações opcionais (as aprovações continuam obrigatórias)",
+        "confirmSensitive": "Pedir confirmação antes de ações sensíveis (as aprovações continuam obrigatórias)",
         "confirmSensitiveSaved": "Configuração salva",
         "endpointsTitle": "Endpoints",
         "endpointsDescription": "Use estes endpoints para acessar os dados da sua loja.",
@@ -5005,11 +5007,8 @@
         "title": "Horário comercial",
         "description": "Defina os horários de funcionamento da sua loja",
         "navDescription": "Horários e fechamentos",
-        "enabled": "Ativado",
-        "disabled": "Desativado",
-        "enabledDescription": "Limitar slots de retirada/devolução aos horários de funcionamento",
         "weeklySchedule": "Agenda semanal",
-        "weeklyScheduleDescription": "Defina seus horários para cada dia da semana",
+        "weeklyScheduleDescription": "Até 4 faixas horárias por dia, por exemplo 9:00 – 12:00 e depois 14:00 – 18:00.",
         "closurePeriods": "Períodos de fechamento",
         "closurePeriodsDescription": "Adicione fechamentos excepcionais (feriados, etc.)",
         "addClosure": "Adicionar fechamento",
@@ -5074,7 +5073,10 @@
           "startDateRequired": "A data de início é obrigatória",
           "endDateRequired": "A data de fim é obrigatória",
           "endAfterStart": "A data de fim deve ser após a data de início"
-        }
+        },
+        "enabledLabel": "Limitar levantamentos e devoluções ao seu horário",
+        "enabledOnDescription": "Os seus clientes só escolhem um levantamento ou devolução dentro do seu horário, fora dos períodos de encerramento. A sua loja online mostra também o horário e se está aberto.",
+        "enabledOffDescription": "Por agora, os seus clientes escolhem um levantamento ou devolução das 7:00 às 21:00, todos os dias. Ative para aplicar o seu horário e os encerramentos."
       },
       "slugChange": {
         "title": "Alterar a URL da sua loja",
@@ -5232,33 +5234,26 @@
       },
       "taxes": {
         "title": "Impostos",
-        "description": "Configure a tributação dos seus aluguéis",
-        "enableSection": "Ativação de impostos",
-        "enableSectionDescription": "Ative ou desative a gestão de impostos para sua loja",
-        "enabled": "Ativar impostos",
-        "enabledDescription": "Aplicar imposto (IVA) nos aluguéis",
-        "rateSection": "Taxa de imposto",
-        "rateSectionDescription": "Defina a taxa de imposto padrão aplicada aos seus produtos",
-        "defaultRate": "Taxa padrão",
-        "defaultRateDescription": "Esta taxa será aplicada a todos os produtos, salvo configuração específica",
-        "displayModeSection": "Modo de exibição de preços",
-        "displayModeSectionDescription": "Escolha como os preços são exibidos aos seus clientes",
-        "displayModeInclusive": "Preços com IVA incluído",
-        "displayModeInclusiveDescription": "Os preços exibidos incluem o imposto. Recomendado para clientes particulares (B2C).",
-        "displayModeExclusive": "Preços sem IVA",
-        "displayModeExclusiveDescription": "Os preços exibidos não incluem o imposto. Recomendado para clientes empresariais (B2B).",
-        "exampleInclusive": "Produto a {price} € com IVA incl. com {rate}% IVA = {ht} € sem IVA + {tva} € IVA",
-        "exampleExclusive": "Produto a {price} € sem IVA com {rate}% IVA = {price} € + {tva} € IVA = {ttc} € com IVA",
-        "optionalSection": "Definições opcionais",
-        "optionalSectionDescription": "Personalize a exibição de impostos",
-        "taxLabel": "Rótulo do imposto",
+        "description": "O IVA dos seus alugueres, contratos e faturas.",
+        "enabled": "Aplicar o IVA",
+        "enabledDescription": "Adicionado aos seus preços, contratos e faturas. As cauções nunca estão sujeitas.",
+        "defaultRate": "Taxa de IVA",
+        "defaultRateDescription": "Para todos os seus produtos, exceto os que têm a sua própria taxa.",
+        "displayModeSection": "Os seus preços apresentados são",
+        "displayModeInclusive": "Com IVA",
+        "displayModeInclusiveDescription": "Impostos incluídos, para particulares.",
+        "displayModeExclusive": "Sem IVA",
+        "displayModeExclusiveDescription": "Sem impostos, para profissionais.",
+        "exampleInclusive": "Um preço de {price} = {net} {excl} + {tax} de {label}.",
+        "exampleExclusive": "Um preço de {price} {excl} passa a {total} {incl} com {tax} de {label}.",
+        "taxLabel": "Nome do imposto",
         "taxLabelPlaceholder": "IVA",
-        "taxLabelDescription": "O nome do imposto exibido nos documentos (padrão: IVA)",
-        "taxNumber": "Número de IVA",
+        "taxLabelDescription": "Opcional. «IVA» por predefinição: altere-o se o imposto tiver outro nome no seu país.",
+        "taxNumber": "Número de IVA intracomunitário",
         "taxNumberPlaceholder": "PT123456789",
-        "taxNumberDescription": "Seu número de contribuinte (exibido nos contratos)",
-        "depositNoTaxInfo": "As cauções não estão sujeitas ao IVA pois são devolvidas ao cliente.",
-        "saved": "Definições de impostos guardadas"
+        "taxNumberDescription": "Opcional. Aparece nos seus contratos de aluguer.",
+        "saved": "Definições de impostos guardadas",
+        "documentsSection": "Nos seus documentos"
       },
       "invoicing": {
         "title": "Faturação eletrónica",
@@ -5342,8 +5337,8 @@
           "choiceLabel": "Como pretende utilizar a faturação eletrónica?",
           "emissionAndReception": "Emissão + receção (recomendado)",
           "emissionAndReceptionDescription": "O Louez gera, numera e transmite as suas faturas a cada pagamento. A sua empresa também recebe faturas de fornecedores.",
-          "receptionOnly": "Apenas receção — ainda não emito as minhas faturas através do Louez",
-          "receptionOnlyDescription": "O Louez não emite faturas. A sua empresa permanece ligada para receber faturas de fornecedores.",
+          "receptionOnly": "Apenas receção",
+          "receptionOnlyDescription": "Ainda não emite as suas faturas através do Louez: o Louez não emite nenhuma. A sua empresa permanece ligada para receber faturas de fornecedores.",
           "reformTimeline": "A receção de faturas eletrónicas torna-se obrigatória em setembro de 2026. A emissão torna-se obrigatória em setembro de 2027 e pode ser ativada aqui a qualquer momento.",
           "vatRegime": "Regime de IVA",
           "vatRegimePlaceholder": "Escolha o seu regime",
@@ -5358,8 +5353,8 @@
           "hasVatOnDebitsDescription": "Ative se optou pelo IVA sobre débitos em vez de sobre recebimentos."
         },
         "transmission": {
-          "title": "Transmissão eletrónica (PDP)",
-          "description": "Ligue a sua empresa a uma plataforma acreditada para receber faturas e, se ativar a emissão, enviar faturas de clientes através da rede oficial.",
+          "title": "Transmissão através de uma plataforma acreditada",
+          "description": "Ligue a sua empresa a uma plataforma acreditada para receber faturas e, se ativar a emissão, enviar as suas aos seus clientes através da rede oficial.",
           "statusPending": "Inscrição em curso",
           "statusActionRequired": "Ação necessária",
           "deadlineTitle": "Prazo de setembro de 2026",
@@ -5423,10 +5418,8 @@
       "delivery": {
         "title": "Entrega",
         "description": "Configure as opções de entrega para seus clientes",
-        "enableSection": "Serviço de entrega",
-        "enableSectionDescription": "Permita que os clientes recebam o equipamento em casa",
         "enabled": "Ativar entrega",
-        "enabledDescription": "Os clientes podem escolher entrega em vez de retirada",
+        "enabledDescription": "Os clientes recebem o equipamento no endereço que escolherem em vez de o virem retirar.",
         "modeSection": "Modo de entrega",
         "modeOptional": "Escolha do cliente",
         "modeOptionalDescription": "O cliente escolhe entre retirada ou entrega",
@@ -5437,13 +5430,13 @@
         "noCoordinatesWarning": "Você deve definir o endereço da sua loja com localização no mapa para ativar a entrega.",
         "noCoordinatesError": "Por favor, primeiro configure o endereço da sua loja com localização GPS.",
         "goToStoreSettings": "Indicar a morada",
-        "customerAddressNoteOptional": "Quando a entrega está ativada, os clientes podem escolher entre retirada e entrega.",
-        "customerAddressNoteRequired": "Os clientes devem fornecer um endereço de entrega.",
+        "customerAddressNoteOptional": "Na reserva, o cliente escolhe entre a retirada e a entrega no seu endereço.",
+        "customerAddressNoteRequired": "Na reserva, o cliente deve informar um endereço de entrega.",
         "pricingSection": "Preços",
         "pricePerKm": "Preço por quilômetro",
         "pricePerKmDescription": "Valor cobrado por quilômetro percorrido",
         "minimumFee": "Taxa mínima",
-        "minimumFeeDescription": "Valor mínimo cobrado independente da distância",
+        "minimumFeeDescription": "Valor mínimo cobrado por trajeto, independente da distância",
         "tripType": "Tipo de viagem",
         "oneWay": "Somente ida",
         "oneWayDescription": "O preço é calculado apenas para a entrega",
@@ -5452,18 +5445,17 @@
         "exampleTitle": "Exemplo de cálculo",
         "example": "Entrega a {distance} km = {fee}",
         "roundTripNote": "{distance} km x 2 = {total} km cobrados",
-        "optionalSection": "Definições opcionais",
+        "optionalSection": "Zona e condições",
         "maximumDistance": "Distância máxima",
-        "maximumDistanceDescription": "Deixe vazio para sem limite",
+        "maximumDistanceDescription": "Além disso, a entrega não é oferecida. Deixe vazio para sem limite.",
         "freeDeliveryThreshold": "Entrega grátis a partir de",
-        "freeDeliveryThresholdDescription": "Valor do pedido a partir do qual a entrega é grátis",
+        "freeDeliveryThresholdDescription": "Valor do pedido a partir do qual a entrega e a recolha são grátis",
         "minimumOrderAmountForDelivery": "Entrega disponível a partir de",
-        "minimumOrderAmountForDeliveryDescription": "Valor mínimo de aluguel exigido para oferecer entrega aos clientes. Não se aplica a reservas criadas pela loja.",
+        "minimumOrderAmountForDeliveryDescription": "Abaixo deste valor de aluguel, o cliente não pode escolher a entrega. Não se aplica a reservas criadas por você.",
         "allowDifferentReturnAddress": "Permitir endereço de devolução diferente",
         "allowDifferentReturnAddressDescription": "Permitir que os clientes especifiquem um endereço diferente para a recolha do material",
         "multiLocationEnabled": "Ativar locais de retirada e devolução",
         "multiLocationEnabledDescription": "Permita que os clientes escolham um local configurado para a retirada e a devolução do equipamento. O estoque continua compartilhado em toda a loja.",
-        "locationsTitle": "Locais de retirada e devolução",
         "locationsDescription": "O local principal vem do endereço da loja. Adicione apenas os outros locais disponíveis.",
         "locationsPrimary": "Local principal",
         "locationsAdd": "Adicionar local",
@@ -5471,7 +5463,7 @@
         "locationsDeactivate": "Desativar",
         "locationsReactivate": "Reativar",
         "locationsInactive": "Inativo",
-        "locationsDialogDescription": "Este local será oferecido no checkout para a retirada e a devolução.",
+        "locationsDialogDescription": "Este local será oferecido aos seus clientes na reserva, para a retirada e a devolução.",
         "locationsName": "Nome do local",
         "locationsAddress": "Endereço",
         "locationsSaved": "Local salvo",
@@ -5482,7 +5474,7 @@
           "description": "Teste suas definições para ver o custo de entrega",
           "distance": "Distância do cliente",
           "orderTotal": "Valor do pedido",
-          "result": "Taxa de entrega",
+          "result": "Taxa de entrega (por trajeto)",
           "free": "Grátis",
           "notAvailable": "Não disponível",
           "tooFar": "Distância excede o máximo ({max} km)",
@@ -5500,30 +5492,28 @@
           "testAddressPlaceholder": "Pesquisar um endereço...",
           "calculatedDistance": "Distância calculada",
           "applyDistance": "Aplicar ao simulador"
-        }
+        },
+        "exampleLegs": "Entrega e recolha no mesmo endereço = {total}: cada trajeto é cobrado."
       },
       "inspection": {
         "title": "Vistoria",
         "description": "Documente o estado do equipamento na retirada e devolução",
         "nav": "Vistoria",
-        "enableSection": "Função de vistoria",
-        "enableSectionDescription": "Documente o estado do equipamento com fotos e assinatura",
         "enabled": "Ativar vistorias",
-        "enabledDescription": "Crie relatórios de inspeção na retirada e devolução",
-        "modeSection": "Modo de inspeção",
+        "enabledDescription": "Com fotos de cada equipamento e, se desejar, a assinatura do cliente.",
+        "modeSection": "Em cada levantamento e devolução",
         "modeOptional": "Opcional",
-        "modeOptionalDescription": "A vistoria pode ser ignorada",
+        "modeOptionalDescription": "Nada lho pede: faz-o a partir da reserva quando quiser.",
         "modeRecommended": "Recomendado",
-        "modeRecommendedDescription": "Um lembrete é exibido mas pode ser ignorado",
+        "modeRecommendedDescription": "A Louez propõe-lho, e pode saltar este passo.",
         "modeRequired": "Obrigatório",
-        "modeRequiredDescription": "Necessário para alterar o status da reserva",
-        "signatureSection": "Assinatura do cliente",
+        "modeRequiredDescription": "A Louez pede-lho, sem possibilidade de saltar este passo.",
         "requireCustomerSignature": "Exigir assinatura",
-        "requireCustomerSignatureDescription": "O cliente deve assinar a vistoria",
+        "requireCustomerSignatureDescription": "A vistoria termina com a assinatura do cliente no seu ecrã: não pode ser concluída sem ela.",
         "autoGeneratePdf": "Gerar PDF automaticamente",
         "autoGeneratePdfDescription": "Um relatório PDF é criado após cada inspeção",
         "maxPhotosPerItem": "Fotos por equipamento",
-        "maxPhotosPerItemDescription": "Número máximo de fotos por equipamento inspecionado",
+        "maxPhotosPerItemDescription": "O número máximo de fotos por equipamento inspecionado, de 1 a 50.",
         "saved": "Definições de inspeção guardadas",
         "types": {
           "departure": "Retirada",
@@ -5736,12 +5726,15 @@
           "returnInspectionBenefit": "Verifique o estado do equipamento e detecte possíveis danos",
           "inspectionDuration": "Aproximadamente 2 minutos",
           "startInspection": "Iniciar vistoria"
-        }
+        },
+        "modeSectionDescription": "O que acontece quando confirma que um cliente levantou ou devolveu o equipamento.",
+        "contentSection": "Fotos, assinatura e relatório",
+        "photoUnit": "{count, plural, one {foto} other {fotos}}"
       },
       "payments": {
         "title": "Pagamentos",
         "description": "Configure pagamentos online para sua loja",
-        "stripeConnect": "Stripe Connect",
+        "stripeConnect": "Pagamentos com cartão via Stripe",
         "stripeConnectDescription": "Aceite pagamentos com cartão diretamente na sua loja",
         "notConnectedDescription": "Conecte sua conta Stripe para aceitar pagamentos online. Você será redirecionado para o Stripe para concluir a configuração.",
         "activeDescription": "Sua conta Stripe está conectada e operacional. Você pode aceitar pagamentos online.",
@@ -5749,7 +5742,7 @@
         "connectStripe": "Conectar Stripe",
         "completeSetup": "Concluir configuração",
         "openDashboard": "Painel Stripe",
-        "sync": "Sincronizar",
+        "sync": "Atualizar o estado",
         "synced": "Status sincronizado",
         "disconnect": "Desconectar",
         "disconnected": "Conta Stripe desconectada",
@@ -5771,7 +5764,7 @@
           "payoutsTitle": "Últimas transferências",
           "payoutsDescription": "Transferências enviadas pelo Stripe para a sua conta bancária.",
           "noPayouts": "Ainda não há transferências do Stripe.",
-          "viewMore": "Ver mais",
+          "viewMore": "Ver todas as transferências",
           "drawerTitle": "Histórico de transferências",
           "drawerDescription": "Veja todas as transferências enviadas pelo Stripe para a sua conta bancária.",
           "loadingMore": "Carregando transferências…",
@@ -5809,7 +5802,7 @@
           "subtitle": "Veja como seus clientes experimentam o processo com base na sua configuração",
           "currentFlow": "Fluxo atual",
           "modes": {
-            "request": "Modo solicitação",
+            "request": "Solicitação de reserva",
             "instant": "Pagamento imediato",
             "stripeActive": "Stripe ativo",
             "configRequired": "Configuração necessária"
@@ -5831,8 +5824,8 @@
             },
             "instantPayment": {
               "title": "Mudar para pagamento imediato?",
-              "description": "Para automatizar completamente suas reservas, ative o modo de pagamento imediato nas definições da loja.",
-              "action": "Abrir as definições"
+              "description": "Para automatizar completamente suas reservas, escolha o pagamento imediato nas regras de reserva.",
+              "action": "Abrir as regras de reserva"
             }
           },
           "warnings": {
@@ -6043,21 +6036,17 @@
       "admin": {
         "title": "Admin plataforma",
         "description": "Definições da plataforma para esta loja. Visível apenas para administradores da plataforma.",
-        "trialSection": "Período de teste",
-        "trialSectionDescription": "Configure um período de teste gratuito para a assinatura desta loja.",
         "trialDays": "Dias de teste",
         "trialDaysDescription": "Número de dias de teste gratuitos quando esta loja assina um plano pago. Defina 0 para nenhum teste (pagamento imediato).",
         "days": "dias",
         "saved": "Definições de administração guardadas",
-        "discountSection": "Desconto de assinatura",
-        "discountSectionDescription": "Configure um desconto na assinatura desta loja.",
         "discountPercent": "Percentual de desconto",
         "discountPercentDescription": "O desconto aplicado ao preço da assinatura (0-100%).",
-        "discountDuration": "Duração",
+        "discountDuration": "Duração do desconto",
         "discountDurationDescription": "Número de meses que o desconto se aplica. Defina 0 para um desconto permanente.",
         "months": "meses",
         "payAsYouGo": {
-          "title": "Faturação por aluguer",
+          "title": "Modo de faturação",
           "description": "Escolha como a plataforma fatura esta loja e configure o preço por aluguer.",
           "modeSubscription": "Subscrição (plano fixo)",
           "modeSubscriptionDescription": "A loja tem um plano mensal fixo (Start / Pro / Ultra) com limites de utilização.",
@@ -6077,22 +6066,26 @@
           "tierRemove": "Remover escalão",
           "tierAndAbove": "e acima",
           "tierAdd": "Adicionar escalão",
-          "saved": "Definições de pagamento por utilização guardadas"
+          "saved": "Definições de pagamento por utilização guardadas",
+          "bandRange": "Alugueres {from} a {to}: {price}",
+          "bandOpen": "Alugueres {from} e seguintes: {price}",
+          "example": "Exemplo: {count} alugueres no mês = {total}, ou seja, {average} por aluguer em média."
         },
         "freeReservations": {
-          "title": "Reservas gratuitas",
           "description": "Reservas oferecidas à loja na criação — enquanto houver créditos, a comissão por aluguer é dispensada.",
           "grantedLabel": "Reservas gratuitas concedidas",
           "unit": "reservas",
           "remaining": "{remaining} de {granted} restantes"
-        }
+        },
+        "subscriptionSection": "Assinatura",
+        "subscriptionSectionDescription": "Período de teste gratuito e desconto aplicados quando esta loja subscreve um plano pago."
       },
       "integrations": "Integrações",
       "integrationsTabs": {
         "assurance": "Seguro"
       },
       "integrationsPage": {
-        "description": "Ligue fornecedores externos e configure o comportamento do seguro.",
+        "description": "Ligue o Louez ao seu site, aos seus calendários, a um seguro e aos seus assistentes de IA.",
         "assurance": {
           "title": "Seguro Tulip",
           "description": "Configure a integração Tulip para seguros de reservas.",
@@ -6127,7 +6120,9 @@
             "statusNotConnected": "Não ligado",
             "connectedWith": "Conta Tulip: {renterUid}",
             "connectedAt": "Ligado em {date}",
-            "bookAppointmentButton": "Marcar uma reunião"
+            "bookAppointmentButton": "Marcar uma reunião",
+            "noAccountLabel": "Ainda não tem identificador?",
+            "noAccountDescription": "Marque uma reunião para abrir o seu contrato Tulip e receber o identificador de conta da sua loja."
           },
           "configuration": {
             "title": "Regras de seguro",
@@ -6455,7 +6450,6 @@
       },
       "settingsNavigation": {
         "label": "Navegação das definições",
-        "mobileLabel": "Escolher uma página de definições",
         "search": {
           "label": "Pesquisar nas definições",
           "placeholder": "Pesquisar definições…",
@@ -6470,7 +6464,7 @@
       },
       "salesChannels": {
         "title": "Canais de venda",
-        "description": "Escolha onde quer receber as suas reservas. Todos os canais partilham o mesmo catálogo, o mesmo stock e o mesmo motor de reservas.",
+        "description": "Escolha onde os seus clientes podem reservar. Os seus produtos, o stock e as regras de reserva são os mesmos em todos os canais.",
         "channels": {
           "marketplace": {
             "description": "Os seus produtos aparecem na pesquisa pública da reeent, com reserva direta.",
@@ -6483,7 +6477,7 @@
           },
           "storefront": {
             "name": "A minha loja online",
-            "description": "O seu site de reservas, disponível assim que a loja puder ser publicada.",
+            "description": "O seu próprio site de reservas, online assim que a loja estiver pronta para ser publicada.",
             "alwaysOn": "Sempre ativa",
             "viewAction": "Ver a minha loja",
             "customizeAction": "Personalizar o aspeto"

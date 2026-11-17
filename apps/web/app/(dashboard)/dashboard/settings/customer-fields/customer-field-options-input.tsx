@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Badge, Input, useControlsDisabled } from "@louez/ui";
 
@@ -22,6 +23,7 @@ export const CustomerFieldOptionsInput = ({
   invalid,
   onChange,
 }: CustomerFieldOptionsInputProps) => {
+  const tCommon = useTranslations("common");
   const [draft, setDraft] = useState("");
   // The chips' remove buttons are plain buttons: read-only settings must hide them too.
   const readOnly = useControlsDisabled();
@@ -38,13 +40,17 @@ export const CustomerFieldOptionsInput = ({
         <ul className="flex flex-wrap gap-1.5">
           {value.map((option) => (
             <li key={option}>
-              <Badge variant="secondary" className="gap-1 pr-1">
-                {option}
+              {/* A long choice wraps inside its chip instead of running off a phone screen. */}
+              <Badge
+                variant="secondary"
+                className="h-auto max-w-full gap-1 pr-1 text-left whitespace-normal"
+              >
+                <span className="min-w-0 [overflow-wrap:anywhere]">{option}</span>
                 {!readOnly && (
                   <button
                     type="button"
-                    aria-label={option}
-                    className="hover:bg-background/60 rounded-lg p-0.5"
+                    aria-label={`${tCommon("remove")} ${option}`}
+                    className="hover:bg-background/60 focus-visible:ring-ring shrink-0 rounded-lg p-0.5 outline-none focus-visible:ring-2"
                     onClick={() => onChange(value.filter((entry) => entry !== option))}
                   >
                     <X className="size-3" />

@@ -14,15 +14,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   toastManager,
 } from '@louez/ui';
-import { ShieldCheckIcon, UnlinkIcon } from '@louez/ui/icons';
+import { UnlinkIcon } from '@louez/ui/icons';
 
+import { SettingsRow, SettingsSection } from '@/components/dashboard/settings-section';
 import { orpc } from '@/lib/orpc/react';
 
 import { TulipConfigurationSection } from './tulip-configuration-section';
@@ -212,18 +208,9 @@ export function TulipAssurancePanel() {
 
   if (tulipStateQuery.isLoading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ShieldCheckIcon className="h-5 w-5 shrink-0" />
-            {t('title')}
-          </CardTitle>
-          <CardDescription>{t('description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground text-sm">{t('loading')}</p>
-        </CardContent>
-      </Card>
+      <SettingsSection title={t('title')} description={t('description')}>
+        <p className="text-muted-foreground text-sm">{t('loading')}</p>
+      </SettingsSection>
     );
   }
 
@@ -234,7 +221,7 @@ export function TulipAssurancePanel() {
   const isConnected = state.connected;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <TulipSetupSection
         connected={state.connected}
         renterUid={state.settings.renterUid}
@@ -244,7 +231,58 @@ export function TulipAssurancePanel() {
         onConnect={async (renterUid) => {
           await connectTulipMutation.mutateAsync({ renterUid });
         }}
-      />
+      >
+        {/* Disconnecting sits with the account it disconnects. */}
+        {isConnected && (
+          <SettingsRow
+            layout="stack"
+            label={t('disconnect.title')}
+            description={t('disconnect.description')}
+          >
+            <div>
+              <Button
+                variant="destructive"
+                className="w-full sm:w-auto"
+                onClick={() => setDisconnectDialogOpen(true)}
+              >
+                <UnlinkIcon className="h-4 w-4" aria-hidden="true" />
+                {t('disconnect.button')}
+              </Button>
+            </div>
+            <AlertDialog
+              open={disconnectDialogOpen}
+              onOpenChange={setDisconnectDialogOpen}
+            >
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    {t('disconnect.confirmTitle')}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {t('disconnect.confirmDescription')}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogClose render={<Button variant="outline" />}>
+                    {t('disconnect.cancelButton')}
+                  </AlertDialogClose>
+                  <Button
+                    variant="destructive"
+                    disabled={disconnectTulipMutation.isPending}
+                    onClick={async () => {
+                      await disconnectTulipMutation.mutateAsync({});
+                    }}
+                  >
+                    {disconnectTulipMutation.isPending
+                      ? t('disconnect.disconnectingButton')
+                      : t('disconnect.confirmButton')}
+                  </Button>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </SettingsRow>
+        )}
+      </TulipSetupSection>
       {isConnected && !state.inclusionEnabled && (
         <TulipConfigurationSection
           disabled={false}
@@ -288,56 +326,6 @@ export function TulipAssurancePanel() {
             await createProductMutation.mutateAsync(input);
           }}
         />
-      )}
-      {isConnected && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <UnlinkIcon className="h-5 w-5 shrink-0" />
-              {t('disconnect.title')}
-            </CardTitle>
-            <CardDescription>{t('disconnect.description')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button
-              variant="destructive"
-              onClick={() => setDisconnectDialogOpen(true)}
-            >
-              {t('disconnect.button')}
-            </Button>
-            <AlertDialog
-              open={disconnectDialogOpen}
-              onOpenChange={setDisconnectDialogOpen}
-            >
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    {t('disconnect.confirmTitle')}
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t('disconnect.confirmDescription')}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogClose render={<Button variant="outline" />}>
-                    {t('disconnect.cancelButton')}
-                  </AlertDialogClose>
-                  <Button
-                    variant="destructive"
-                    disabled={disconnectTulipMutation.isPending}
-                    onClick={async () => {
-                      await disconnectTulipMutation.mutateAsync({});
-                    }}
-                  >
-                    {disconnectTulipMutation.isPending
-                      ? t('disconnect.disconnectingButton')
-                      : t('disconnect.confirmButton')}
-                  </Button>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </CardContent>
-        </Card>
       )}
     </div>
   );

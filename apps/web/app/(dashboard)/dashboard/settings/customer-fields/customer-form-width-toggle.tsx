@@ -32,7 +32,7 @@ export const CustomerFormWidthToggle = ({ width, onChange }: CustomerFormWidthTo
         const picked = next.find((value) => value !== width);
         if (isWidth(picked)) onChange(picked);
       }}
-      className="bg-muted rounded-md p-0.5"
+      className="bg-well rounded-md p-0.5"
     >
       {OPTIONS.map((option) => (
         <Toggle

@@ -3797,8 +3797,8 @@
       "companySettings": {
         "description": "Country, currency and billing address of your business",
         "localization": {
-          "title": "Country and currency",
-          "description": "The country sets the store's time zone; the currency applies to every price."
+          "countryDescription": "Time zone: {timezone}. Your opening hours and reservations follow this time. A new country also selects its currency.",
+          "currencyDescription": "The currency of all your prices, used to display them and bill your customers. Changing currency does not convert your prices."
         }
       },
       "reservationRules": "Booking rules",
@@ -3814,7 +3814,7 @@
         "assurance": "Assurance"
       },
       "integrationsPage": {
-        "description": "Connect external providers and configure insurance behavior.",
+        "description": "Connect Louez to your website, your calendars, an insurer and your AI assistants.",
         "assurance": {
           "title": "Tulip Insurance",
           "description": "Configure your Tulip integration for reservation insurance.",
@@ -3824,16 +3824,16 @@
           "retry": "Retry",
           "setupSuccess": "Tulip account saved and validated.",
           "configurationSaved": "Tulip configuration saved.",
-          "mappingSaved": "Product mapping saved.",
+          "mappingSaved": "Product link saved.",
           "productUpdated": "Tulip product updated.",
           "productCreated": "Tulip product created and mapped.",
           "disconnectSuccess": "Tulip integration disconnected.",
           "disconnect": {
             "title": "Remove integration",
-            "description": "Disconnect the Tulip integration from your store. Product mappings will be lost.",
+            "description": "Disconnect Tulip from your store. The links between your products and Tulip's will be lost.",
             "button": "Remove integration",
             "confirmTitle": "Remove Tulip integration?",
-            "confirmDescription": "This will remove your connected Tulip account and all product mappings. You can reconnect later.",
+            "confirmDescription": "This will remove your connected Tulip account and all product links. You can reconnect later.",
             "cancelButton": "Cancel",
             "confirmButton": "Remove",
             "disconnectingButton": "Removing..."
@@ -3849,7 +3849,9 @@
             "statusNotConnected": "Not connected",
             "connectedWith": "Tulip account: {renterUid}",
             "connectedAt": "Connected on {date}",
-            "bookAppointmentButton": "Book an appointment"
+            "bookAppointmentButton": "Book an appointment",
+            "noAccountLabel": "No account ID yet?",
+            "noAccountDescription": "Book an appointment to open your Tulip contract and receive your store's account ID."
           },
           "configuration": {
             "title": "Insurance rules",
@@ -3872,9 +3874,9 @@
             "savingButton": "Saving..."
           },
           "mapping": {
-            "title": "Product mapping",
-            "description": "Link Louez products with Tulip products and manage updates.",
-            "disabledMessage": "Enter and validate your Tulip account identifier before mapping products.",
+            "title": "Insurable products",
+            "description": "Link each Louez product to its Tulip match so it can be insured, then send your changes to Tulip.",
+            "disabledMessage": "Enter and validate your Tulip account identifier before linking products.",
             "columns": {
               "product": "Product",
               "tulipProduct": "Tulip product",
@@ -3884,9 +3886,9 @@
               "purchasePriceHt": "Purchase price (excl. tax)",
               "actions": "Actions"
             },
-            "emptyState": "No product mapping yet. Connect Tulip and map products from this section.",
+            "emptyState": "No linked products yet. Connect Tulip, then link your products here.",
             "noTulipProduct": "Select a Tulip product",
-            "notMapped": "Not mapped",
+            "notMapped": "Not linked",
             "categoryPlaceholder": "Select category",
             "productSubtypePlaceholder": "Select product subtype",
             "productTitlePlaceholder": "Leave empty to keep \"{defaultTitle}\"",
@@ -3907,29 +3909,29 @@
             "invalidPurchasedDate": "Select a valid purchase date.",
             "createButton": "Create in Tulip",
             "creatingButton": "Creating...",
-            "updateButton": "Push update",
+            "updateButton": "Send update to Tulip",
             "updatingButton": "Updating...",
             "savingMapping": "Saving...",
             "refreshButton": "Refresh Tulip products",
             "refreshingButton": "Refreshing...",
             "filters": {
               "all": "All",
-              "mapped": "Mapped",
-              "unmapped": "Not mapped"
+              "mapped": "Linked",
+              "unmapped": "Not linked"
             },
             "coverageSummary": "{insured}/{total} products are insurable with Tulip.",
-            "viewUnmappedCta": "View unmapped ({count})",
+            "viewUnmappedCta": "View unlinked ({count})",
             "searchPlaceholder": "Search products...",
             "statusBadge": {
               "label": "Status",
-              "mapped": "Mapped",
-              "notMapped": "Not mapped"
+              "mapped": "Linked",
+              "notMapped": "Not linked"
             },
             "dropdownValueExclTax": "{value} excl. tax",
             "noResults": "No Tulip products found",
             "noFilterResults": "No products match the current filters.",
             "sheet": {
-              "description": "Configure Tulip product details and push updates.",
+              "description": "Configure Tulip product details and send updates to Tulip.",
               "cancel": "Cancel"
             },
             "fields": {
@@ -3981,14 +3983,8 @@
         "detailNotFoundTitle": "Integration not found",
         "detailNotFoundDescription": "This integration could not be loaded.",
         "disableAction": "Disable integration",
-        "openConfigurationAction": "Open configuration",
         "enableAction": "Enable integration",
         "visitWebsite": "Visit website",
-        "tabs": {
-          "features": "Features",
-          "configuration": "Configuration",
-          "about": "About"
-        },
         "featuresTitle": "What it does",
         "galleryTitle": "Gallery",
         "configurationLockedTitle": "Enable to configure",
@@ -4074,7 +4070,7 @@
               "help": "iCalendar reference"
             },
             "panel": {
-              "description": "Works with Apple Calendar, Outlook and other subscription calendars.",
+              "description": "Add this link as a subscription in Apple Calendar, Outlook or Google Calendar: your reservations show up there.",
               "urlLabel": "Calendar link",
               "loading": "Loading...",
               "copyAction": "Copy link",
@@ -4082,7 +4078,9 @@
               "regenerateAction": "Regenerate link",
               "toasts": {
                 "regenerated": "ICS link regenerated"
-              }
+              },
+              "regenerateLabel": "Change the link",
+              "regenerateDescription": "Useful if the link was shared by mistake. The old link stops working at once: subscribe your calendars to the new one."
             }
           },
           "superpdp": {
@@ -4343,7 +4341,7 @@
       },
       "billing": {
         "label": "Billing",
-        "description": "Your Louez offer, this month, your billing card, your billing details and your statements.",
+        "description": "What Louez bills your store: your offer, this month, your billing card, your billing details and your statements.",
         "offerTitle": "Your Louez offer",
         "offerPending": "Your offer will show here once Louez has set up billing for this store.",
         "status": {
@@ -4362,14 +4360,14 @@
         "settingUp": "Your billing is being set up. Check this page again in a few minutes.",
         "month": {
           "title": "This month",
-          "atSource": "Taken at source",
+          "atSource": "Already deducted from your online payments",
           "due": "Expected remainder",
           "credit": "Expected credit",
           "statementAt": "Next statement: {date}."
         },
         "card": {
           "title": "Billing card",
-          "description": "Louez charges this card what the fees taken at source don't cover.",
+          "description": "Louez charges this card for what was not already deducted from your online payments.",
           "saved": "{brand} ending in {last4}",
           "otherBrand": "Card",
           "onFile": "A payment method is saved.",
@@ -4422,7 +4420,6 @@
             "unavailable": "Your billing details can't be saved yet. Add a billing card first.",
             "failed": "Your billing details couldn't be saved. Try again in a moment."
           },
-          "save": "Save",
           "saved": "Billing details saved."
         },
         "statements": {
@@ -4430,7 +4427,7 @@
           "description": "What Louez bills your store, month by month.",
           "notFinal": "Not final yet: these amounts follow your reservations and payments as they stand. Invoices aren't available yet.",
           "open": "Not final",
-          "summary": "Owed {owed} · Taken at source {atSource}",
+          "summary": "Owed {owed} · {atSource} deducted from your online payments",
           "creditOf": "Credit of {amount}",
           "legacy": "Louez bills your store as before for now. Your statements will appear here once your billing moves to this page.",
           "legacyUntil": "Louez bills your store as before until {date}. Your statements appear here from then on.",
@@ -4439,7 +4436,7 @@
         "statement": {
           "totals": "Totals",
           "owed": "Owed",
-          "atSource": "Taken at source",
+          "atSource": "Deducted from your online payments",
           "due": "Remainder",
           "credit": "Credit",
           "groups": {
@@ -4447,7 +4444,7 @@
             "unpaid": "Commission on unpaid amounts",
             "reservations": "Reservation fees",
             "marketplace": "Marketplace fees",
-            "atSource": "Taken at source"
+            "atSource": "Deducted from your online payments"
           },
           "lines": {
             "pay": "Payment",
@@ -4493,7 +4490,6 @@
         "country": "Country",
         "countryTimezone": "Timezone",
         "currency": "Currency",
-        "currencyDescription": "The currency used to display prices and bill your customers",
         "currencyLegacy": "{code} (no longer offered)",
         "locale": "Fallback language",
         "localeDescription": "Language used when the visitor's browser asks for none the store offers, and the language Google indexes your store in. A visitor always sees their browser language first.",
@@ -4504,9 +4500,8 @@
       },
       "billingAddress": {
         "title": "Billing address",
-        "description": "This address will be used on rental contracts",
+        "description": "The address shown on your rental contracts.",
         "sameAsStore": "Use store address",
-        "sameAsStoreDescription": "The billing address will be the same as the store address",
         "address": "Address",
         "addressPlaceholder": "123 Main Street",
         "city": "City",
@@ -4515,8 +4510,10 @@
         "postalCodePlaceholder": "10001",
         "country": "Country",
         "preview": "Billing address preview:",
-        "infoSameAddress": "Your store address will be used on rental contracts.",
-        "infoDifferentAddress": "The billing address will appear on contracts. Your store address remains the one customers see to find you."
+        "infoDifferentAddress": "Your contracts show the address below. Your customers still see the store address to find you.",
+        "sameAsStoreFilled": "Your contracts show the store address: {address}.",
+        "sameAsStoreEmpty": "Your contracts show the store address, but it has not been entered yet: no address appears on them for now.",
+        "editStoreAddress": "Edit the store address"
       },
       "appearanceSettings": {
         "title": "Appearance",
@@ -4705,30 +4702,27 @@
       "reviewBooster": {
         "title": "Review Booster",
         "description": "Collect more Google reviews and display them on your storefront",
-        "searchPlace": "Find your business on Google",
-        "searchPlaceDescription": "Search for your business to enable review features",
+        "searchPlace": "Your business on Google",
+        "searchPlaceDescription": "Search for your Google listing by name to enable review features: it is used to show your rating and to send customers to the page where they leave a review.",
         "searchPlaceholder": "Search for your business...",
         "noResults": "No results found",
         "selectedPlace": "Selected Business",
-        "changePlace": "Change",
+        "changePlace": "Change business",
         "reviews": "reviews",
-        "displaySettings": "Display",
-        "displaySettingsDescription": "Control where your Google reviews are displayed",
+        "displaySettings": "On your online store",
         "displayOnStorefront": "Display reviews on storefront",
-        "displayOnStorefrontDesc": "Show your rating and reviews to visitors",
+        "displayOnStorefrontDesc": "Your Google rating and reviews appear on your store's home page.",
         "showPromptInPortal": "Prompt for reviews",
-        "showPromptInPortalDesc": "Show a review prompt after completed rentals",
+        "showPromptInPortalDesc": "Once their rental is completed, customers see a link to leave a review in their customer account.",
         "previewOnStorefront": "Preview on storefront",
-        "automationSettings": "Automation",
+        "automationSettings": "Thank-you after the rental",
         "automationSettingsDescription": "Automatically send review requests after rentals",
         "autoEmail": "Auto-send thank you email",
         "autoEmailDesc": "Send an email with a link to leave a review",
         "autoSms": "Auto-send thank you SMS",
-        "autoSmsDesc": "Send an SMS with a link to leave a review",
-        "delayHours": "Send after",
-        "afterReturn": "after return",
+        "autoSmsDesc": "Send an SMS with a link to leave a review. SMS are subject to your plan limits.",
+        "delayHours": "Sending",
         "hours": "hours",
-        "smsLimitNote": "SMS are subject to your plan limits",
         "saved": "Review Booster settings saved",
         "error": "Error saving settings",
         "locked": {
@@ -4738,8 +4732,11 @@
           "featureLocked": "Feature locked",
           "upgradeToUnlock": "Upgrade to Pro to enable this feature"
         },
-        "customizeTemplate": "Customize",
-        "templateSaved": "Template saved"
+        "customizeTemplate": "Customize the message",
+        "templateSaved": "Template saved",
+        "delayOption": "{hours} h after return",
+        "templateLabel": "Thank-you message",
+        "templateDescription": "The email text and the SMS text, with the link to leave a review."
       },
       "notifications": {
         "push": {
@@ -4993,7 +4990,7 @@
         "expired": "Expired",
         "exhausted": "Exhausted",
         "usageLabel": "Usage",
-        "minLabel": "Min.",
+        "minLabel": "Min. order",
         "saved": "Promo code saved",
         "activate": "Activate",
         "deactivate": "Deactivate",
@@ -5004,24 +5001,30 @@
         "deleteConfirm": "Are you sure you want to delete this promo code? This action cannot be undone.",
         "validation": {
           "codeRequired": "Code must be at least 2 characters",
-          "codeFormat": "Code can only contain letters, numbers, dashes and underscores",
+          "codeFormat": "Code can only contain letters, numbers and dashes (- or _)",
           "valueRequired": "Value must be greater than 0",
           "maxPercentage": "Percentage cannot exceed 100%",
           "expiresAfterStarts": "Expiry date must be after start date"
-        }
+        },
+        "scheduled": "Scheduled",
+        "validFrom": "From {date}",
+        "validUntil": "Until {date}",
+        "validBetween": "From {start} to {end}"
       },
       "export": {
         "title": "Data export",
-        "description": "Export your store data in CSV or JSON format for accounting, analysis, or backup purposes.",
+        "description": "Download your store data for accounting, analysis or backup: CSV or JSON tables, contracts as PDF.",
         "payments": {
           "title": "Payments",
           "description": "Export payment records including amounts, methods, statuses, and Stripe references.",
-          "button": "Export payments"
+          "button": "Export payments",
+          "dateRangeHint": "Payments recorded between these two dates, one year at most."
         },
         "reservations": {
           "title": "Reservations",
           "description": "Export reservation details with customer information, items, dates, and amounts.",
-          "button": "Export reservations"
+          "button": "Export reservations",
+          "dateRangeHint": "Reservations created between these two dates (not the rentals taking place then), one year at most."
         },
         "products": {
           "title": "Products",
@@ -5030,13 +5033,13 @@
         },
         "contracts": {
           "title": "Contracts",
-          "description": "Download a ZIP archive of contracts for rentals starting within the selected period.",
+          "description": "A ZIP archive containing the PDF contract of each reservation.",
           "button": "Export contracts",
-          "format": "ZIP archive containing one PDF per reservation",
           "statusesLabel": "Statuses to include",
           "selectAll": "Select all",
           "clearAll": "Clear all",
-          "exporting": "Preparing ZIP..."
+          "exporting": "Preparing ZIP...",
+          "dateRangeHint": "Rentals that start between these two dates, one year at most."
         },
         "dateRange": {
           "label": "Date range",
@@ -5061,7 +5064,7 @@
           "title": "Customers",
           "description": "Export your customer records: contact details, birth date, origin, creation channel and your custom fields.",
           "button": "Export customers",
-          "dateRangeHint": "The period applies to the date each record was created. Leave it empty to export all your customers.",
+          "dateRangeHint": "The period applies to the date each record was created, one year at most. Leave it empty to export all your customers.",
           "includeSensitive": "Include sensitive data",
           "includeSensitiveWarning": "Fields marked as sensitive will appear unmasked in the file: keep it somewhere safe."
         }
@@ -5076,9 +5079,10 @@
         "height": "Height",
         "copy": "Copy",
         "copied": "Copied!",
-        "directLink": "Direct link:",
+        "directLink": "Direct link",
         "iframeTitle": "Book at {storeName}",
-        "backToIntegrations": "Integrations"
+        "backToIntegrations": "Integrations",
+        "directLinkDescription": "The widget alone, on its own page: to try it or share the link."
       },
       "api": {
         "title": "API",
@@ -5090,7 +5094,7 @@
         "noKeys": "No API keys yet. Create one to get started.",
         "keyRevoked": "API key revoked.",
         "lastUsed": "Last used",
-        "confirmSensitive": "Optional confirmations (required approvals still apply)",
+        "confirmSensitive": "Ask for confirmation before sensitive actions (required approvals still apply)",
         "confirmSensitiveSaved": "Setting saved",
         "endpointsTitle": "Endpoints",
         "endpointsDescription": "Use these endpoints to connect to your store data.",
@@ -5142,11 +5146,8 @@
         "title": "Business hours",
         "description": "Set your store's opening hours",
         "navDescription": "Hours and closures",
-        "enabled": "Enabled",
-        "disabled": "Disabled",
-        "enabledDescription": "Limit pickup/return slots to opening hours",
         "weeklySchedule": "Weekly schedule",
-        "weeklyScheduleDescription": "Set your hours for each day of the week",
+        "weeklyScheduleDescription": "Up to 4 time slots per day, for example 9:00 – 12:00 then 14:00 – 18:00.",
         "closurePeriods": "Closure periods",
         "closurePeriodsDescription": "Add exceptional closures (holidays, etc.)",
         "addClosure": "Add closure",
@@ -5211,7 +5212,10 @@
           "startDateRequired": "Start date is required",
           "endDateRequired": "End date is required",
           "endAfterStart": "End date must be after start date"
-        }
+        },
+        "enabledLabel": "Limit pickups and returns to your opening hours",
+        "enabledOnDescription": "Customers can only pick a pickup or return time within your opening hours, outside closure periods. Your online store also shows your hours and whether you are open.",
+        "enabledOffDescription": "For now, customers pick a pickup or return time from 7:00 to 21:00, every day. Turn this on to apply your hours and closures."
       },
       "slugChange": {
         "title": "Change your store URL",
@@ -5369,33 +5373,26 @@
       },
       "taxes": {
         "title": "Taxes",
-        "description": "Configure taxation for your rentals",
-        "enableSection": "Tax activation",
-        "enableSectionDescription": "Enable or disable tax management for your store",
-        "enabled": "Enable taxes",
-        "enabledDescription": "Apply tax (VAT) on rentals",
-        "rateSection": "Tax rate",
-        "rateSectionDescription": "Set the default tax rate applied to your products",
-        "defaultRate": "Default rate",
-        "defaultRateDescription": "This rate will be applied to all products unless specifically configured",
-        "displayModeSection": "Price display mode",
-        "displayModeSectionDescription": "Choose how prices are displayed to your customers",
-        "displayModeInclusive": "Tax inclusive prices",
-        "displayModeInclusiveDescription": "Displayed prices include tax. Recommended for individual customers (B2C).",
-        "displayModeExclusive": "Tax exclusive prices",
-        "displayModeExclusiveDescription": "Displayed prices exclude tax. Recommended for business customers (B2B).",
-        "exampleInclusive": "Product at {price} € incl. tax with {rate}% VAT = {ht} € excl. tax + {tva} € VAT",
-        "exampleExclusive": "Product at {price} € excl. tax with {rate}% VAT = {price} € + {tva} € VAT = {ttc} € incl. tax",
-        "optionalSection": "Optional settings",
-        "optionalSectionDescription": "Customize tax display",
-        "taxLabel": "Tax label",
+        "description": "VAT on your rentals, contracts and invoices.",
+        "enabled": "Charge VAT",
+        "enabledDescription": "Added to your prices, contracts and invoices. Deposits are never taxed.",
+        "defaultRate": "VAT rate",
+        "defaultRateDescription": "For all your products, except those with their own rate.",
+        "displayModeSection": "Your displayed prices are",
+        "displayModeInclusive": "Incl. tax",
+        "displayModeInclusiveDescription": "Tax included, for private customers.",
+        "displayModeExclusive": "Excl. tax",
+        "displayModeExclusiveDescription": "Tax excluded, for business customers.",
+        "exampleInclusive": "A price of {price} = {net} {excl} + {tax} of {label}.",
+        "exampleExclusive": "A price of {price} {excl} becomes {total} {incl} with {tax} of {label}.",
+        "taxLabel": "Tax name",
         "taxLabelPlaceholder": "VAT",
-        "taxLabelDescription": "The tax name displayed on documents (default: VAT)",
+        "taxLabelDescription": "Optional. “VAT” by default: change it if the tax has another name in your country.",
         "taxNumber": "VAT number",
         "taxNumberPlaceholder": "GB123456789",
-        "taxNumberDescription": "Your VAT number (displayed on contracts)",
-        "depositNoTaxInfo": "Deposits are not subject to VAT as they are returned to the customer.",
-        "saved": "Tax settings saved"
+        "taxNumberDescription": "Optional. Shown on your rental contracts.",
+        "saved": "Tax settings saved",
+        "documentsSection": "On your documents"
       },
       "invoicing": {
         "title": "Electronic invoicing",
@@ -5479,8 +5476,8 @@
           "choiceLabel": "How would you like to use electronic invoicing?",
           "emissionAndReception": "Issuing + reception (recommended)",
           "emissionAndReceptionDescription": "Louez generates, numbers and transmits your invoices with every payment. Your company also receives supplier invoices.",
-          "receptionOnly": "Reception only — I am not issuing invoices through Louez yet",
-          "receptionOnlyDescription": "Louez does not issue invoices. Your company stays connected to receive supplier invoices.",
+          "receptionOnly": "Reception only",
+          "receptionOnlyDescription": "You are not issuing invoices through Louez yet: Louez issues none. Your company stays connected to receive supplier invoices.",
           "reformTimeline": "Receiving e-invoices becomes mandatory in September 2026. Issuing becomes mandatory in September 2027 and can be enabled here at any time.",
           "vatRegime": "VAT regime",
           "vatRegimePlaceholder": "Choose your regime",
@@ -5495,8 +5492,8 @@
           "hasVatOnDebitsDescription": "Turn on if you opted for VAT on debits rather than on payments received."
         },
         "transmission": {
-          "title": "Electronic transmission (PDP)",
-          "description": "Connect your company to an accredited platform to receive invoices and, if issuing is enabled, send customer invoices through the official network.",
+          "title": "Transmission through an accredited platform",
+          "description": "Connect your company to an accredited platform to receive invoices and, if issuing is enabled, send yours to your customers through the official network.",
           "statusPending": "Enrollment in progress",
           "statusActionRequired": "Action required",
           "deadlineTitle": "September 2026 deadline",
@@ -5560,10 +5557,8 @@
       "delivery": {
         "title": "Delivery",
         "description": "Configure delivery options for your customers",
-        "enableSection": "Delivery service",
-        "enableSectionDescription": "Allow customers to have equipment delivered to their location",
         "enabled": "Enable delivery",
-        "enabledDescription": "Customers can choose delivery instead of pickup",
+        "enabledDescription": "Customers have the equipment delivered to the address of their choice instead of picking it up.",
         "modeSection": "Delivery mode",
         "modeOptional": "Customer's choice",
         "modeOptionalDescription": "Customer chooses between store pickup or delivery",
@@ -5574,13 +5569,13 @@
         "noCoordinatesWarning": "You must set your store address with map location to enable delivery.",
         "noCoordinatesError": "Please first configure your store address with GPS location.",
         "goToStoreSettings": "Enter the address",
-        "customerAddressNoteOptional": "When delivery is enabled, customers can choose between pickup and delivery.",
-        "customerAddressNoteRequired": "Customers must provide a delivery address.",
+        "customerAddressNoteOptional": "When booking, the customer chooses between pickup and delivery to their address.",
+        "customerAddressNoteRequired": "When booking, the customer must enter a delivery address.",
         "pricingSection": "Pricing",
         "pricePerKm": "Price per kilometer",
         "pricePerKmDescription": "Amount charged per kilometer traveled",
         "minimumFee": "Minimum fee",
-        "minimumFeeDescription": "Minimum amount charged regardless of distance",
+        "minimumFeeDescription": "Minimum amount charged per trip, regardless of distance",
         "tripType": "Trip type",
         "oneWay": "One way",
         "oneWayDescription": "Price is calculated for delivery only",
@@ -5589,18 +5584,17 @@
         "exampleTitle": "Calculation example",
         "example": "Delivery at {distance} km = {fee}",
         "roundTripNote": "{distance} km x 2 = {total} km charged",
-        "optionalSection": "Optional settings",
+        "optionalSection": "Area and conditions",
         "maximumDistance": "Maximum distance",
-        "maximumDistanceDescription": "Leave empty for no limit",
+        "maximumDistanceDescription": "Beyond this, delivery is not offered. Leave empty for no limit.",
         "freeDeliveryThreshold": "Free delivery from",
-        "freeDeliveryThresholdDescription": "Order amount above which delivery is free",
+        "freeDeliveryThresholdDescription": "Order amount above which delivery and collection are free",
         "minimumOrderAmountForDelivery": "Delivery available from",
-        "minimumOrderAmountForDeliveryDescription": "Minimum rental amount required to offer delivery to customers. Does not apply to reservations created by the store.",
+        "minimumOrderAmountForDeliveryDescription": "Below this rental amount, the customer cannot choose delivery. Does not apply to reservations you create yourself.",
         "allowDifferentReturnAddress": "Allow different return address",
         "allowDifferentReturnAddressDescription": "Let customers specify a different address for equipment return",
         "multiLocationEnabled": "Enable pickup and return locations",
         "multiLocationEnabledDescription": "Let customers choose a configured location for equipment pickup and return. Stock remains shared across the store.",
-        "locationsTitle": "Pickup and return locations",
         "locationsDescription": "The primary location comes from the store address. Add only the other available locations.",
         "locationsPrimary": "Primary location",
         "locationsAdd": "Add location",
@@ -5608,7 +5602,7 @@
         "locationsDeactivate": "Deactivate",
         "locationsReactivate": "Reactivate",
         "locationsInactive": "Inactive",
-        "locationsDialogDescription": "This location will be offered during checkout for pickup and return.",
+        "locationsDialogDescription": "This location will be offered to your customers when they book, for pickup and return.",
         "locationsName": "Location name",
         "locationsAddress": "Address",
         "locationsSaved": "Location saved",
@@ -5619,7 +5613,7 @@
           "description": "Test your settings to see the delivery cost",
           "distance": "Customer distance",
           "orderTotal": "Order amount",
-          "result": "Delivery fee",
+          "result": "Delivery fee (per trip)",
           "free": "Free",
           "notAvailable": "Not available",
           "tooFar": "Distance exceeds maximum ({max} km)",
@@ -5637,30 +5631,28 @@
           "testAddressPlaceholder": "Search for an address...",
           "calculatedDistance": "Calculated distance",
           "applyDistance": "Apply to simulator"
-        }
+        },
+        "exampleLegs": "Delivery then collection at the same address = {total}: each trip is charged."
       },
       "inspection": {
         "title": "Inventory Inspection",
         "description": "Document equipment condition at pickup and return",
         "nav": "Inspection",
-        "enableSection": "Inspection Feature",
-        "enableSectionDescription": "Document equipment condition with photos and signature",
         "enabled": "Enable inspections",
-        "enabledDescription": "Create inspection reports at pickup and return",
-        "modeSection": "Inspection Mode",
+        "enabledDescription": "With photos of each item and, if you wish, the customer's signature.",
+        "modeSection": "At each pickup and return",
         "modeOptional": "Optional",
-        "modeOptionalDescription": "Inspections can be skipped",
+        "modeOptionalDescription": "Nothing asks you: you do it from the reservation whenever you want.",
         "modeRecommended": "Recommended",
-        "modeRecommendedDescription": "A reminder is shown but can be skipped",
+        "modeRecommendedDescription": "Louez suggests it, and you can skip this step.",
         "modeRequired": "Required",
-        "modeRequiredDescription": "Required to change reservation status",
-        "signatureSection": "Customer Signature",
+        "modeRequiredDescription": "Louez asks for it, and this step cannot be skipped.",
         "requireCustomerSignature": "Require signature",
-        "requireCustomerSignatureDescription": "Customer must sign the inspection report",
+        "requireCustomerSignatureDescription": "The inspection ends with the customer signing on your screen: it cannot be completed without it.",
         "autoGeneratePdf": "Auto-generate PDF",
         "autoGeneratePdfDescription": "A PDF report is created after each inspection",
         "maxPhotosPerItem": "Photos per equipment",
-        "maxPhotosPerItemDescription": "Maximum photos per inspected equipment",
+        "maxPhotosPerItemDescription": "The maximum number of photos per inspected item, from 1 to 50.",
         "saved": "Inspection settings saved",
         "types": {
           "departure": "Departure",
@@ -5873,12 +5865,15 @@
           "returnInspectionBenefit": "Check the equipment condition and detect any damages",
           "inspectionDuration": "About 2 minutes",
           "startInspection": "Start Inspection"
-        }
+        },
+        "modeSectionDescription": "What happens when you confirm a customer has picked up or returned the equipment.",
+        "contentSection": "Photos, signature and report",
+        "photoUnit": "{count, plural, one {photo} other {photos}}"
       },
       "payments": {
         "title": "Payments",
         "description": "Configure online payments for your store",
-        "stripeConnect": "Stripe Connect",
+        "stripeConnect": "Card payments with Stripe",
         "stripeConnectDescription": "Accept credit card payments directly on your store",
         "notConnectedDescription": "Connect your Stripe account to accept online payments. You will be redirected to Stripe to complete the setup.",
         "activeDescription": "Your Stripe account is connected and operational. You can accept online payments.",
@@ -5886,7 +5881,7 @@
         "connectStripe": "Connect Stripe",
         "completeSetup": "Complete Setup",
         "openDashboard": "Stripe Dashboard",
-        "sync": "Sync",
+        "sync": "Refresh status",
         "synced": "Status synced",
         "disconnect": "Disconnect",
         "disconnected": "Stripe account disconnected",
@@ -5908,7 +5903,7 @@
           "payoutsTitle": "Recent payouts",
           "payoutsDescription": "Payouts sent by Stripe to your bank account.",
           "noPayouts": "No Stripe payouts yet.",
-          "viewMore": "View more",
+          "viewMore": "View all payouts",
           "drawerTitle": "Payout history",
           "drawerDescription": "See all payouts sent by Stripe to your bank account.",
           "loadingMore": "Loading payouts…",
@@ -5946,7 +5941,7 @@
           "subtitle": "Here's what your customers experience based on your settings",
           "currentFlow": "Current flow",
           "modes": {
-            "request": "Request mode",
+            "request": "Reservation request",
             "instant": "Instant payment",
             "stripeActive": "Stripe active",
             "configRequired": "Configuration required"
@@ -5968,8 +5963,8 @@
             },
             "instantPayment": {
               "title": "Switch to instant payment?",
-              "description": "To fully automate your reservations, enable instant payment mode in your store settings.",
-              "action": "Open settings"
+              "description": "To fully automate your reservations, choose immediate payment in your booking rules.",
+              "action": "Open booking rules"
             }
           },
           "warnings": {
@@ -6180,21 +6175,17 @@
       "admin": {
         "title": "Platform Admin",
         "description": "Platform-level settings for this store. Only visible to platform administrators.",
-        "trialSection": "Subscription trial",
-        "trialSectionDescription": "Configure a free trial period for this store's subscription.",
         "trialDays": "Trial days",
         "trialDaysDescription": "Number of free trial days when this store subscribes to a paid plan. Set to 0 for no trial (immediate payment).",
         "days": "days",
         "saved": "Admin settings saved",
-        "discountSection": "Subscription discount",
-        "discountSectionDescription": "Configure a discount on this store's subscription.",
         "discountPercent": "Discount percentage",
         "discountPercentDescription": "The discount applied to the subscription price (0-100%).",
-        "discountDuration": "Duration",
+        "discountDuration": "Discount duration",
         "discountDurationDescription": "Number of months the discount applies. Set to 0 for a permanent discount.",
         "months": "months",
         "payAsYouGo": {
-          "title": "Pay-as-you-go billing",
+          "title": "Billing mode",
           "description": "Choose how this store is billed by the platform and configure its per-rental pricing.",
           "modeSubscription": "Subscription (fixed plan)",
           "modeSubscriptionDescription": "The store is on a fixed monthly plan (Start / Pro / Ultra) with usage caps.",
@@ -6214,15 +6205,19 @@
           "tierRemove": "Remove tier",
           "tierAndAbove": "and above",
           "tierAdd": "Add a tier",
-          "saved": "Pay-as-you-go settings saved"
+          "saved": "Pay-as-you-go settings saved",
+          "bandRange": "Rentals {from} to {to}: {price}",
+          "bandOpen": "Rentals {from} and above: {price}",
+          "example": "Example: {count} rentals in a month = {total}, i.e. {average} per rental on average."
         },
         "freeReservations": {
-          "title": "Free reservations",
           "description": "Reservations gifted to this store at creation — while credits remain, the per-rental commission is waived.",
           "grantedLabel": "Free reservations granted",
           "unit": "reservations",
           "remaining": "{remaining} of {granted} remaining"
-        }
+        },
+        "subscriptionSection": "Subscription",
+        "subscriptionSectionDescription": "Free trial and discount applied when this store subscribes to a paid plan."
       },
       "finance": {
         "title": "Finance",
@@ -6455,7 +6450,6 @@
       },
       "settingsNavigation": {
         "label": "Settings navigation",
-        "mobileLabel": "Choose a settings page",
         "search": {
           "label": "Search settings",
           "placeholder": "Search settings…",
@@ -6470,7 +6464,7 @@
       },
       "salesChannels": {
         "title": "Sales channels",
-        "description": "Choose where you receive bookings. Every channel shares the same catalog, the same stock and the same booking engine.",
+        "description": "Choose where your customers can book. Your products, stock and booking rules are the same on every channel.",
         "channels": {
           "marketplace": {
             "description": "Your products show up in reeent's public search, with direct booking.",
@@ -6483,7 +6477,7 @@
           },
           "storefront": {
             "name": "My online store",
-            "description": "Your booking site, available as soon as your store is publishable.",
+            "description": "Your own booking site, online as soon as your store is ready to be published.",
             "alwaysOn": "Always on",
             "viewAction": "View my store",
             "customizeAction": "Customize the appearance"

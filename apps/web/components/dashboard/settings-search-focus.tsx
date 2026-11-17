@@ -10,6 +10,7 @@ import { getMessageText } from "./util.settings-search";
 import {
   applySettingsSearchHighlight,
   findSettingsSearchTargets,
+  openFoldedSettingsSection,
   removeSettingsSearchHighlight,
   removeSettingsSearchParamsFromUrl,
   SETTINGS_SEARCH_ITEM_PARAM,
@@ -45,6 +46,8 @@ export const SettingsSearchFocus = () => {
     let removalTimer = 0;
     let expiryTimer = 0;
     let allowFallback = false;
+    let openedFoldedSection = false;
+    let openTimer = 0;
 
     const observer = new MutationObserver(() => {
       window.cancelAnimationFrame(animationFrame);
@@ -75,8 +78,25 @@ export const SettingsSearchFocus = () => {
         return;
       }
 
+      // The whole query on screen wins; then the whole query inside a folded
+      // card (opened, then searched again once it has unfolded — opening only
+      // flips attributes, which the observer below does not watch); only then
+      // the query's words one by one, on screen or folded.
+      const exactMatch = findSettingsSearchTargets(contentRoot, searchQuery, { exact: true });
+      if (!exactMatch && !openedFoldedSection) {
+        openedFoldedSection =
+          openFoldedSettingsSection(contentRoot, searchQuery, { exact: true }) ||
+          (!findSettingsSearchTargets(contentRoot, searchQuery) &&
+            openFoldedSettingsSection(contentRoot, searchQuery));
+        if (openedFoldedSection) {
+          openTimer = window.setTimeout(tryFocusMatch, 250);
+          return;
+        }
+      }
+      const visibleMatch = exactMatch ?? findSettingsSearchTargets(contentRoot, searchQuery);
+
       const targets =
-        findSettingsSearchTargets(contentRoot, searchQuery) ||
+        visibleMatch ||
         (allowFallback && fallbackLabel
           ? findSettingsSearchTargets(contentRoot, fallbackLabel)
           : null);
@@ -105,6 +125,7 @@ export const SettingsSearchFocus = () => {
       window.clearTimeout(fallbackTimer);
       window.clearTimeout(expiryTimer);
       window.clearTimeout(removalTimer);
+      window.clearTimeout(openTimer);
       if (activeTargets) {
         removeSettingsSearchHighlight(activeTargets);
       }

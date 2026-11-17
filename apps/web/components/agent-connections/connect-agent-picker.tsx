@@ -28,7 +28,7 @@ export const ConnectAgentPicker = ({ onChoose }: ConnectAgentPickerProps) => {
               variant="outline"
               data-assistant={assistant.key}
               onClick={() => onChoose(assistant)}
-              className="h-auto w-full py-4 text-sm"
+              className="h-auto w-full py-4 text-sm in-[.theme-lagon]:h-auto"
             >
               <span className="flex flex-col items-center gap-2">
                 <span className="bg-background text-foreground flex size-10 items-center justify-center rounded-full border">

@@ -18,7 +18,7 @@ export const EmptyState = ({
   className,
 }: EmptyStateProps) => (
   <div className={cn("flex flex-col items-center justify-center py-12 text-center", className)}>
-    <div className="bg-muted mb-4 flex h-12 w-12 items-center justify-center rounded-full">
+    <div className="bg-well mb-4 flex h-12 w-12 items-center justify-center rounded-full">
       <Icon className="text-muted-foreground h-6 w-6" />
     </div>
     <h3 className="text-sm font-medium">{title}</h3>

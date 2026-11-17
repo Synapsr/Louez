@@ -39,6 +39,7 @@ export function GooglePlaceSearch({
 }: GooglePlaceSearchProps) {
   const controlsDisabled = useControlsDisabled();
   const t = useTranslations("dashboard.settings.reviewBooster");
+  const tc = useTranslations("common");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlaceSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -143,20 +144,20 @@ export function GooglePlaceSearch({
   // If a place is already selected, show the selected place card
   if (selectedPlace.placeId) {
     return (
-      <div className="min-w-0 rounded-lg border bg-card p-4">
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+      <div className="min-w-0 rounded-lg bg-well p-4">
+        <div className="flex min-w-0 flex-col gap-3 @md/section:flex-row @md/section:items-start @md/section:justify-between @md/section:gap-4">
           <div className="flex min-w-0 items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 flex-shrink-0">
-              <StoreIcon className="h-5 w-5 text-primary" />
+            <div aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 flex-shrink-0">
+              <StoreIcon className="h-5 w-5 text-primary-ink" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
-                <h4 className="font-medium truncate">{selectedPlace.name}</h4>
-                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-success/10 flex-shrink-0">
+                <p className="min-w-0 font-medium break-words">{selectedPlace.name}</p>
+                <div aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-success/10 flex-shrink-0">
                   <Check className="h-3 w-3 text-success" />
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground truncate">{selectedPlace.address}</p>
+              <p className="text-sm text-muted-foreground break-words">{selectedPlace.address}</p>
               {selectedPlace.rating && (
                 <div className="mt-1 flex min-w-0 items-center gap-2">
                   <div className="flex shrink-0 items-center gap-1">
@@ -173,10 +174,10 @@ export function GooglePlaceSearch({
             </div>
           </div>
           <Button
-            variant="ghost"
+            variant="outline"
             onClick={onPlaceClear}
             disabled={disabled}
-            className="w-fit flex-shrink-0"
+            className="w-full flex-shrink-0 @md/section:w-fit"
           >
             {t("changePlace")}
           </Button>
@@ -188,10 +189,11 @@ export function GooglePlaceSearch({
   return (
     <div className="relative min-w-0">
       <div className="relative">
-        <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <SearchIcon aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           ref={inputRef}
           type="text"
+          aria-label={t("searchPlace")}
           placeholder={t("searchPlaceholder")}
           value={query}
           onChange={handleInputChange}
@@ -210,9 +212,10 @@ export function GooglePlaceSearch({
               setResults([]);
               setIsOpen(false);
             }}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            aria-label={tc("reset")}
+            className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -229,21 +232,21 @@ export function GooglePlaceSearch({
                 <button disabled={controlsDisabled}
                   type="button"
                   onClick={() => handleSelectPlace(place)}
-                  className="w-full px-4 py-3 text-left transition-colors hover:bg-muted/50"
+                  className="w-full px-4 py-3 text-left transition-colors outline-none hover:bg-well-hover focus-visible:bg-well-hover"
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     {place.photoUrl ? (
-                      <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
+                      <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-well">
                         <Image
                           src={place.photoUrl}
-                          alt={place.name}
+                          alt=""
                           fill
                           className="object-cover"
                           unoptimized
                         />
                       </div>
                     ) : (
-                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted flex-shrink-0">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-well flex-shrink-0">
                         <StoreIcon className="h-5 w-5 text-muted-foreground" />
                       </div>
                     )}

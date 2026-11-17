@@ -1,20 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { type ComponentProps, useId, useState, useTransition } from "react";
 
 import { useStore } from "@tanstack/react-form";
 import { Plus, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { z } from "zod";
 
 import {
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Input,
   InputGroup,
   InputGroupAddon,
@@ -23,24 +18,25 @@ import {
   Label,
   toastManager,
 } from "@louez/ui";
-import {
-  AdminShieldIcon,
-  FastPaymentIcon,
-  PercentageIcon,
-  PricingIcon,
-  RewardIcon,
-} from "@louez/ui/icons";
-
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
 import { getFieldError } from "@/hooks/form/form-context";
 import { useAppForm } from "@/hooks/form/form";
-import { buildPayAsYouGoConfig } from "@/lib/pay-as-you-go/config";
+import {
+  buildPayAsYouGoConfig,
+  graduatedTotalCents,
+  resolvePayAsYouGoConfig,
+  summarizePayAsYouGoBands,
+} from "@/lib/pay-as-you-go/config";
 
 import { updateAdminSettings } from "./actions";
 
 type BillingMode = "subscription" | "pay_as_you_go";
+
+// The month used for the worked example under the pricing.
+const EXAMPLE_MONTH_RENTALS = 100;
 
 const CURRENCY_SYMBOLS: Record<string, string> = { eur: "€", usd: "$" };
 
@@ -152,192 +148,79 @@ export function AdminSettingsForm({
   const isDirty = useStore(form.store, (s) => s.isDirty);
   const useFlatRate = useStore(form.store, (s) => s.values.useFlatRate);
   const tierRows = useStore(form.store, (s) => s.values.tiers);
+  const currentBillingMode = useStore(form.store, (s) => s.values.billingMode);
+  const flatRateEuros = useStore(form.store, (s) => s.values.flatRateEuros);
+  const currentDiscount = useStore(form.store, (s) => s.values.discountPercent);
+  const format = useFormatter();
+  // Tier row ids are random (crypto.randomUUID) and differ between the server and the
+  // client render: field ids use the row's position instead.
+  const tierFieldId = useId();
+
+  // The pricing as it will be billed (sorted, with a catch-all band), read back in
+  // plain words with a worked month, so the tiers read as money.
+  const money = (cents: number) =>
+    format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() });
+  const resolvedPricing = resolvePayAsYouGoConfig(
+    buildPayAsYouGoConfig(
+      { useFlatRate, flatRateEuros, tiers: tierRows },
+      currency,
+    ),
+  );
+  const pricingBands = summarizePayAsYouGoBands(resolvedPricing)
+    .map((band) =>
+      band.to === null
+        ? t("payAsYouGo.bandOpen", { from: band.from, price: money(band.priceCents) })
+        : t("payAsYouGo.bandRange", {
+            from: band.from,
+            to: band.to,
+            price: money(band.priceCents),
+          }),
+    )
+    .join(" · ");
+  const exampleTotal = graduatedTotalCents(resolvedPricing, EXAMPLE_MONTH_RENTALS);
+  const pricingExample = t("payAsYouGo.example", {
+    count: EXAMPLE_MONTH_RENTALS,
+    total: money(exampleTotal),
+    average: money(exampleTotal / EXAMPLE_MONTH_RENTALS),
+  });
+
+  // A number field with its unit, as used by every row of this page.
+  const numberInput = (
+    id: string,
+    unit: string,
+    props: ComponentProps<typeof InputGroupInput>,
+  ) => (
+    <InputGroup className="w-full @md/section:w-48">
+      <InputGroupInput id={id} type="number" {...props} />
+      <InputGroupAddon align="inline-end">
+        <InputGroupText>{unit}</InputGroupText>
+      </InputGroupAddon>
+    </InputGroup>
+  );
+
+  const fieldError = (errors: unknown[]) =>
+    errors.length > 0 ? (
+      <p className="text-destructive text-sm">{getFieldError(errors[0])}</p>
+    ) : null;
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-6">
+      <form.Form className="space-y-4 sm:space-y-6">
         <RootError error={rootError} />
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AdminShieldIcon className="h-5 w-5 shrink-0" />
-              {t("trialSection")}
-            </CardTitle>
-            <CardDescription>{t("trialSectionDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form.Field name="trialDays">
-              {(field) => (
-                <div className="grid gap-2">
-                  <Label htmlFor={field.name}>{t("trialDays")}</Label>
-                  <InputGroup className="w-fit">
-                    <InputGroupInput
-                      id={field.name}
-                      type="number"
-                      min={0}
-                      max={365}
-                      value={field.state.value}
-                      onChange={(e) => field.handleChange(parseInt(e.target.value) || 0)}
-                      onBlur={field.handleBlur}
-                      aria-invalid={field.state.meta.errors.length > 0}
-                      className="w-24 flex-none"
-                    />
-                    <InputGroupAddon align="inline-end">
-                      <InputGroupText>{t("days")}</InputGroupText>
-                    </InputGroupAddon>
-                  </InputGroup>
-                  <p className="text-muted-foreground text-sm">{t("trialDaysDescription")}</p>
-                  {field.state.meta.errors.length > 0 && (
-                    <p className="text-destructive text-sm">
-                      {getFieldError(field.state.meta.errors[0])}
-                    </p>
-                  )}
-                </div>
-              )}
-            </form.Field>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <PercentageIcon className="h-5 w-5 shrink-0" />
-              {t("discountSection")}
-            </CardTitle>
-            <CardDescription>{t("discountSectionDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <form.Field name="discountPercent">
-              {(field) => (
-                <div className="grid gap-2">
-                  <Label htmlFor={field.name}>{t("discountPercent")}</Label>
-                  <InputGroup className="w-fit">
-                    <InputGroupInput
-                      id={field.name}
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={field.state.value}
-                      onChange={(e) => field.handleChange(parseInt(e.target.value) || 0)}
-                      onBlur={field.handleBlur}
-                      aria-invalid={field.state.meta.errors.length > 0}
-                      className="w-24 flex-none"
-                    />
-                    <InputGroupAddon align="inline-end">
-                      <InputGroupText>%</InputGroupText>
-                    </InputGroupAddon>
-                  </InputGroup>
-                  <p className="text-muted-foreground text-sm">{t("discountPercentDescription")}</p>
-                  {field.state.meta.errors.length > 0 && (
-                    <p className="text-destructive text-sm">
-                      {getFieldError(field.state.meta.errors[0])}
-                    </p>
-                  )}
-                </div>
-              )}
-            </form.Field>
-
-            <form.Field name="discountDurationMonths">
-              {(field) => (
-                <div className="grid gap-2">
-                  <Label htmlFor={field.name}>{t("discountDuration")}</Label>
-                  <InputGroup className="w-fit">
-                    <InputGroupInput
-                      id={field.name}
-                      type="number"
-                      min={0}
-                      max={120}
-                      value={field.state.value}
-                      onChange={(e) => field.handleChange(parseInt(e.target.value) || 0)}
-                      onBlur={field.handleBlur}
-                      aria-invalid={field.state.meta.errors.length > 0}
-                      className="w-24 flex-none"
-                    />
-                    <InputGroupAddon align="inline-end">
-                      <InputGroupText>{t("months")}</InputGroupText>
-                    </InputGroupAddon>
-                  </InputGroup>
-                  <p className="text-muted-foreground text-sm">
-                    {t("discountDurationDescription")}
-                  </p>
-                  {field.state.meta.errors.length > 0 && (
-                    <p className="text-destructive text-sm">
-                      {getFieldError(field.state.meta.errors[0])}
-                    </p>
-                  )}
-                </div>
-              )}
-            </form.Field>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <RewardIcon className="h-5 w-5 shrink-0" />
-              {t("freeReservations.title")}
-            </CardTitle>
-            <CardDescription>{t("freeReservations.description")}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <form.Field name="freeReservationsGranted">
-              {(field) => (
-                <div className="grid gap-2">
-                  <Label htmlFor={field.name}>{t("freeReservations.grantedLabel")}</Label>
-                  <InputGroup className="w-fit">
-                    <InputGroupInput
-                      id={field.name}
-                      type="number"
-                      min={0}
-                      step="1"
-                      value={Number.isFinite(field.state.value) ? field.state.value : 0}
-                      onChange={(e) =>
-                        field.handleChange(
-                          e.target.value === ""
-                            ? 0
-                            : Math.max(0, Math.round(Number(e.target.value))),
-                        )
-                      }
-                      onBlur={field.handleBlur}
-                      aria-invalid={field.state.meta.errors.length > 0}
-                      className="w-32 flex-none"
-                    />
-                    <InputGroupAddon align="inline-end">
-                      <InputGroupText>{t("freeReservations.unit")}</InputGroupText>
-                    </InputGroupAddon>
-                  </InputGroup>
-                  {field.state.meta.errors.length > 0 && (
-                    <p className="text-destructive text-sm">
-                      {getFieldError(field.state.meta.errors[0])}
-                    </p>
-                  )}
-                </div>
-              )}
-            </form.Field>
-            <p className="text-muted-foreground text-sm">
-              {t("freeReservations.remaining", {
-                remaining: freeReservationsRemaining,
-                granted: freeReservationsGranted,
-              })}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FastPaymentIcon className="h-5 w-5 shrink-0" />
-              {t("payAsYouGo.title")}
-            </CardTitle>
-            <CardDescription>{t("payAsYouGo.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form.Field name="billingMode">
-              {(field) => (
+        {/* How the platform bills this store: decides which settings below apply. */}
+        <SettingsSection
+          title={t("payAsYouGo.title")}
+          titleId="admin-billing-mode-title"
+          description={t("payAsYouGo.description")}
+        >
+          <form.Field name="billingMode">
+            {(field) => (
+              <div>
                 <FormRadioCardGroup
                   value={field.state.value}
                   onChange={field.handleChange}
+                  labelledBy="admin-billing-mode-title"
                   options={[
                     {
                       value: "subscription",
@@ -350,26 +233,24 @@ export function AdminSettingsForm({
                       description: t("payAsYouGo.modePayAsYouGoDescription"),
                     },
                   ]}
-                  columns={1}
+                  columns={2}
                 />
-              )}
-            </form.Field>
-          </CardContent>
-        </Card>
+              </div>
+            )}
+          </form.Field>
+        </SettingsSection>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <PricingIcon className="h-5 w-5 shrink-0" />
-              {t("payAsYouGo.pricingTitle")}
-            </CardTitle>
-            <CardDescription>{t("payAsYouGo.pricingDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {/* Flat lifetime rate (exclusive offer) */}
+        {/* The per-rental pricing only bills a pay-as-you-go store; its values are kept
+            while another mode is chosen. */}
+        {currentBillingMode === "pay_as_you_go" && (
+          <SettingsSection
+            title={t("payAsYouGo.pricingTitle")}
+            description={t("payAsYouGo.pricingDescription")}
+          >
             <form.AppField name="useFlatRate">
               {(field) => (
                 <field.Switch
+                  variant="row"
                   label={t("payAsYouGo.flatRateLabel")}
                   description={t("payAsYouGo.flatRateDescription")}
                 />
@@ -379,122 +260,241 @@ export function AdminSettingsForm({
             {useFlatRate ? (
               <form.Field name="flatRateEuros">
                 {(field) => (
-                  <div className="grid gap-2">
-                    <Label htmlFor="payg-flat-rate">{t("payAsYouGo.flatRatePrice")}</Label>
-                    <InputGroup className="w-fit">
-                      <InputGroupInput
-                        id="payg-flat-rate"
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        value={Number.isFinite(field.state.value) ? field.state.value : 0}
-                        onChange={(e) =>
-                          field.handleChange(e.target.value === "" ? 0 : Number(e.target.value))
-                        }
-                        className="w-32 flex-none"
-                      />
-                      <InputGroupAddon align="inline-end">
-                        <InputGroupText>
-                          {symbol} {t("payAsYouGo.perLocation")}
-                        </InputGroupText>
-                      </InputGroupAddon>
-                    </InputGroup>
-                  </div>
+                  <SettingsRow
+                    label={t("payAsYouGo.flatRatePrice")}
+                    htmlFor="payg-flat-rate"
+                    control={numberInput(
+                      "payg-flat-rate",
+                      `${symbol} ${t("payAsYouGo.perLocation")}`,
+                      {
+                        min: 0,
+                        step: "0.01",
+                        value: Number.isFinite(field.state.value) ? field.state.value : 0,
+                        onChange: (e) =>
+                          field.handleChange(e.target.value === "" ? 0 : Number(e.target.value)),
+                      },
+                    )}
+                  />
                 )}
               </form.Field>
             ) : (
-              <div className="space-y-3">
-                <Label>{t("payAsYouGo.tiersLabel")}</Label>
-                <p className="text-muted-foreground text-sm">{t("payAsYouGo.tiersDescription")}</p>
-                <div className="space-y-2">
-                  {tierRows.map((row, index) => (
-                    <div key={row.id} className="flex items-end gap-2">
-                      <form.Field name={`tiers[${index}].upToCount`}>
-                        {(field) => (
-                          <div className="grid gap-1">
-                            <span className="text-muted-foreground text-xs">
-                              {t("payAsYouGo.tierUpTo")}
-                            </span>
-                            <Input
-                              type="number"
-                              min={1}
-                              placeholder={t("payAsYouGo.tierUnlimited")}
-                              value={
-                                field.state.value === null || field.state.value === undefined
-                                  ? ""
-                                  : field.state.value
-                              }
-                              onChange={(e) =>
-                                field.handleChange(
-                                  e.target.value === ""
-                                    ? null
-                                    : Math.max(1, Math.round(Number(e.target.value))),
-                                )
-                              }
-                              className="w-32"
-                            />
-                          </div>
-                        )}
-                      </form.Field>
-                      <form.Field name={`tiers[${index}].priceEuros`}>
-                        {(field) => (
-                          <div className="grid gap-1">
-                            <span className="text-muted-foreground text-xs">
-                              {t("payAsYouGo.tierPrice")} ({symbol})
-                            </span>
-                            <Input
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              value={Number.isFinite(field.state.value) ? field.state.value : 0}
-                              onChange={(e) =>
-                                field.handleChange(
-                                  e.target.value === "" ? 0 : Number(e.target.value),
-                                )
-                              }
-                              className="w-28"
-                            />
-                          </div>
-                        )}
-                      </form.Field>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => form.removeFieldValue("tiers", index)}
-                        disabled={tierRows.length <= 1}
-                        aria-label={t("payAsYouGo.tierRemove")}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                      {index === tierRows.length - 1 &&
-                        (row.upToCount === null || row.upToCount === undefined) && (
-                          <span className="text-muted-foreground pb-2 text-xs">
-                            {t("payAsYouGo.tierAndAbove")}
-                          </span>
-                        )}
+              <SettingsRow
+                layout="stack"
+                label={t("payAsYouGo.tiersLabel")}
+                labelId="payg-tiers-label"
+                description={t("payAsYouGo.tiersDescription")}
+                control={
+                  <div className="space-y-3">
+                    <div
+                      className="space-y-3 @md/section:space-y-2"
+                      role="group"
+                      aria-labelledby="payg-tiers-label"
+                    >
+                      {tierRows.map((row, index) => (
+                        <div key={row.id} className="flex flex-wrap items-end gap-2">
+                          <form.Field name={`tiers[${index}].upToCount`}>
+                            {(field) => (
+                              <div className="grid min-w-0 flex-1 gap-1 @md/section:flex-none">
+                                <Label
+                                  htmlFor={`${tierFieldId}-${index}-up-to`}
+                                  className="text-muted-foreground font-normal"
+                                >
+                                  {t("payAsYouGo.tierUpTo")}
+                                </Label>
+                                <Input
+                                  id={`${tierFieldId}-${index}-up-to`}
+                                  type="number"
+                                  min={1}
+                                  placeholder={t("payAsYouGo.tierUnlimited")}
+                                  value={
+                                    field.state.value === null || field.state.value === undefined
+                                      ? ""
+                                      : field.state.value
+                                  }
+                                  onChange={(e) =>
+                                    field.handleChange(
+                                      e.target.value === ""
+                                        ? null
+                                        : Math.max(1, Math.round(Number(e.target.value))),
+                                    )
+                                  }
+                                  className="w-full @md/section:w-32"
+                                />
+                              </div>
+                            )}
+                          </form.Field>
+                          <form.Field name={`tiers[${index}].priceEuros`}>
+                            {(field) => (
+                              <div className="grid min-w-0 flex-1 gap-1 @md/section:flex-none">
+                                <Label
+                                  htmlFor={`${tierFieldId}-${index}-price`}
+                                  className="text-muted-foreground font-normal"
+                                >
+                                  {t("payAsYouGo.tierPrice")} ({symbol})
+                                </Label>
+                                <Input
+                                  id={`${tierFieldId}-${index}-price`}
+                                  type="number"
+                                  min={0}
+                                  step="0.01"
+                                  value={Number.isFinite(field.state.value) ? field.state.value : 0}
+                                  onChange={(e) =>
+                                    field.handleChange(
+                                      e.target.value === "" ? 0 : Number(e.target.value),
+                                    )
+                                  }
+                                  className="w-full @md/section:w-28"
+                                />
+                              </div>
+                            )}
+                          </form.Field>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => form.removeFieldValue("tiers", index)}
+                            disabled={tierRows.length <= 1}
+                            aria-label={t("payAsYouGo.tierRemove")}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                          {index === tierRows.length - 1 &&
+                            (row.upToCount === null || row.upToCount === undefined) && (
+                              <span className="text-muted-foreground basis-full text-sm @md/section:basis-auto @md/section:pb-2">
+                                {t("payAsYouGo.tierAndAbove")}
+                              </span>
+                            )}
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    form.pushFieldValue("tiers", {
-                      id: crypto.randomUUID(),
-                      upToCount: null,
-                      priceEuros: 0,
-                    })
-                  }
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  {t("payAsYouGo.tierAdd")}
-                </Button>
-              </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        form.pushFieldValue("tiers", {
+                          id: crypto.randomUUID(),
+                          upToCount: null,
+                          priceEuros: 0,
+                        })
+                      }
+                    >
+                      <Plus className="mr-2 h-4 w-4" />
+                      {t("payAsYouGo.tierAdd")}
+                    </Button>
+                  </div>
+                }
+              />
             )}
-          </CardContent>
-        </Card>
+
+            {/* The pricing read back as it will be billed (the wrapper takes the row spacing). */}
+            <div>
+              <div className="bg-well text-foreground/80 space-y-1 rounded-lg px-3 py-2 text-sm tabular-nums">
+                <p>{pricingBands}</p>
+                <p>{pricingExample}</p>
+              </div>
+            </div>
+          </SettingsSection>
+        )}
+
+        <SettingsSection
+          title={t("subscriptionSection")}
+          description={t("subscriptionSectionDescription")}
+        >
+          <form.Field name="trialDays">
+            {(field) => (
+              <SettingsRow
+                label={t("trialDays")}
+                description={t("trialDaysDescription")}
+                htmlFor={field.name}
+                control={numberInput(field.name, t("days"), {
+                  min: 0,
+                  max: 365,
+                  value: field.state.value,
+                  onChange: (e) => field.handleChange(parseInt(e.target.value) || 0),
+                  onBlur: field.handleBlur,
+                  "aria-invalid": field.state.meta.errors.length > 0,
+                })}
+              >
+                {fieldError(field.state.meta.errors)}
+              </SettingsRow>
+            )}
+          </form.Field>
+
+          <form.Field name="discountPercent">
+            {(field) => (
+              <SettingsRow
+                label={t("discountPercent")}
+                description={t("discountPercentDescription")}
+                htmlFor={field.name}
+                control={numberInput(field.name, "%", {
+                  min: 0,
+                  max: 100,
+                  value: field.state.value,
+                  onChange: (e) => field.handleChange(parseInt(e.target.value) || 0),
+                  onBlur: field.handleBlur,
+                  "aria-invalid": field.state.meta.errors.length > 0,
+                })}
+              >
+                {fieldError(field.state.meta.errors)}
+              </SettingsRow>
+            )}
+          </form.Field>
+
+          {/* A duration only means something once there is a discount; its value is kept. */}
+          {currentDiscount > 0 && (
+            <form.Field name="discountDurationMonths">
+              {(field) => (
+                <SettingsRow
+                  label={t("discountDuration")}
+                  description={t("discountDurationDescription")}
+                  htmlFor={field.name}
+                  control={numberInput(field.name, t("months"), {
+                    min: 0,
+                    max: 120,
+                    value: field.state.value,
+                    onChange: (e) => field.handleChange(parseInt(e.target.value) || 0),
+                    onBlur: field.handleBlur,
+                    "aria-invalid": field.state.meta.errors.length > 0,
+                  })}
+                >
+                  {fieldError(field.state.meta.errors)}
+                </SettingsRow>
+              )}
+            </form.Field>
+          )}
+        </SettingsSection>
+
+        <SettingsSection>
+          <form.Field name="freeReservationsGranted">
+            {(field) => (
+              <SettingsRow
+                label={t("freeReservations.grantedLabel")}
+                description={t("freeReservations.description")}
+                htmlFor={field.name}
+                control={numberInput(field.name, t("freeReservations.unit"), {
+                  min: 0,
+                  step: "1",
+                  value: Number.isFinite(field.state.value) ? field.state.value : 0,
+                  onChange: (e) =>
+                    field.handleChange(
+                      e.target.value === "" ? 0 : Math.max(0, Math.round(Number(e.target.value))),
+                    ),
+                  onBlur: field.handleBlur,
+                  "aria-invalid": field.state.meta.errors.length > 0,
+                })}
+              >
+                {fieldError(field.state.meta.errors)}
+                <p className="text-muted-foreground text-sm">
+                  {t("freeReservations.remaining", {
+                    remaining: freeReservationsRemaining,
+                    granted: freeReservationsGranted,
+                  })}
+                </p>
+              </SettingsRow>
+            )}
+          </form.Field>
+        </SettingsSection>
 
         <FloatingSaveBar isDirty={isDirty} isLoading={isPending} onReset={() => form.reset()} />
       </form.Form>

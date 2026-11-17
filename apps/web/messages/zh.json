@@ -3796,8 +3796,8 @@
       "companySettings": {
         "description": "您公司的国家/地区、货币和帐单地址",
         "localization": {
-          "title": "国家和货币",
-          "description": "国家/地区设置商店的时区；该货币适用于每个价格。"
+          "countryDescription": "时区：{timezone}。您的营业时间和预订均按此时间计算。选择新的国家/地区时也会选择其货币。",
+          "currencyDescription": "您所有价格使用的货币，用于显示价格和向客户计费。更换货币不会换算您的价格。"
         }
       },
       "reservationRules": "预订规则",
@@ -3813,7 +3813,7 @@
         "assurance": "保证"
       },
       "integrationsPage": {
-        "description": "连接外部提供商并配置保险行为。",
+        "description": "将 Louez 连接到您的网站、日历、保险和 AI 助手。",
         "assurance": {
           "title": "Tulip 保险",
           "description": "配置预订保险的 Tulip 集成。",
@@ -3848,7 +3848,9 @@
             "statusNotConnected": "未连接",
             "connectedWith": "Tulip 账号：{renterUid}",
             "connectedAt": "连接至 {date}",
-            "bookAppointmentButton": "预约"
+            "bookAppointmentButton": "预约",
+            "noAccountLabel": "还没有账户 ID？",
+            "noAccountDescription": "预约以签订 Tulip 合同并获取您店铺的账户 ID。"
           },
           "configuration": {
             "title": "保险规则",
@@ -3980,14 +3982,8 @@
         "detailNotFoundTitle": "未找到集成",
         "detailNotFoundDescription": "无法加载此集成。",
         "disableAction": "禁用集成",
-        "openConfigurationAction": "开放配置",
         "enableAction": "启用集成",
         "visitWebsite": "访问网站",
-        "tabs": {
-          "features": "特点",
-          "configuration": "配置",
-          "about": "关于"
-        },
         "featuresTitle": "它的作用",
         "galleryTitle": "画廊",
         "configurationLockedTitle": "启用配置",
@@ -4073,7 +4069,7 @@
               "help": "iCalendar 参考"
             },
             "panel": {
-              "description": "兼容 Apple 日历、Outlook 及其他订阅日历。",
+              "description": "在 Apple 日历、Outlook 或 Google 日历中将此链接添加为订阅，您的预订即会显示在其中。",
               "urlLabel": "日历链接",
               "loading": "加载中...",
               "copyAction": "复制链接",
@@ -4081,7 +4077,9 @@
               "regenerateAction": "重新生成链接",
               "toasts": {
                 "regenerated": "ICS 链接已重新生成"
-              }
+              },
+              "regenerateLabel": "更换链接",
+              "regenerateDescription": "适用于链接被误分享的情况。旧链接会立即失效：请在日历中重新订阅新链接。"
             }
           },
           "superpdp": {
@@ -4342,7 +4340,7 @@
       },
       "billing": {
         "label": "账单",
-        "description": "您的 Louez 方案、本月情况、账单卡、账单信息和账单明细。",
+        "description": "Louez 向您的商店收取的费用：您的方案、本月情况、账单卡、账单信息和账单明细。",
         "offerTitle": "您的 Louez 方案",
         "offerPending": "Louez 为此商店设置好账单后，您的方案将显示在这里。",
         "status": {
@@ -4361,14 +4359,14 @@
         "settingUp": "正在为您设置账单。请几分钟后再查看此页面。",
         "month": {
           "title": "本月",
-          "atSource": "已从收款中扣除",
+          "atSource": "已从在线收款中扣除",
           "due": "预计待付余额",
           "credit": "预计抵扣额",
           "statementAt": "下一份账单明细：{date}"
         },
         "card": {
           "title": "账单卡",
-          "description": "从收款中扣除的费用不足以覆盖的部分，Louez 将从此卡扣取。",
+          "description": "尚未从您的在线收款中扣除的部分，Louez 将从此卡扣取。",
           "saved": "{brand}，尾号 {last4}",
           "otherBrand": "银行卡",
           "onFile": "已保存一种付款方式。",
@@ -4421,7 +4419,6 @@
             "unavailable": "暂时无法保存您的账单信息。请先添加账单卡。",
             "failed": "您的账单信息保存失败。请稍后重试。"
           },
-          "save": "保存",
           "saved": "账单信息已保存。"
         },
         "statements": {
@@ -4429,7 +4426,7 @@
           "description": "Louez 每月向您的商店收取的费用。",
           "notFinal": "尚未最终确定：这些金额会随您当前的预订和付款情况变化。发票暂不可用。",
           "open": "暂定",
-          "summary": "应付 {owed} · 已从收款中扣除 {atSource}",
+          "summary": "应付 {owed} · 已从在线收款中扣除 {atSource}",
           "creditOf": "抵扣额 {amount}",
           "legacy": "目前，Louez 仍按原有方式向您的商店收费。您的账单转到此页面后，账单明细将显示在这里。",
           "legacyUntil": "在 {date} 之前，Louez 仍按原有方式向您的商店收费。此后，账单明细将显示在这里。",
@@ -4438,7 +4435,7 @@
         "statement": {
           "totals": "合计",
           "owed": "应付",
-          "atSource": "已从收款中扣除",
+          "atSource": "从在线收款中扣除",
           "due": "待付余额",
           "credit": "抵扣额",
           "groups": {
@@ -4446,7 +4443,7 @@
             "unpaid": "未付金额佣金",
             "reservations": "预订费用",
             "marketplace": "市场费用",
-            "atSource": "已从收款中扣除"
+            "atSource": "从在线收款中扣除"
           },
           "lines": {
             "pay": "付款",
@@ -4492,7 +4489,6 @@
         "country": "国家",
         "countryTimezone": "时区",
         "currency": "货币",
-        "currencyDescription": "用于显示价格和向客户计费的货币",
         "currencyLegacy": "{code}（已不再提供）",
         "locale": "后备语言",
         "localeDescription": "当访问者的浏览器要求商店不提供任何内容时使用的语言，以及 Google 为您的商店编制索引时使用的语言。访问者总是首先看到他们的浏览器语言。",
@@ -4503,9 +4499,8 @@
       },
       "billingAddress": {
         "title": "帐单地址",
-        "description": "该地址将用于租赁合同",
+        "description": "租赁合同上显示的地址。",
         "sameAsStore": "使用商店地址",
-        "sameAsStoreDescription": "帐单地址将与商店地址相同",
         "address": "地址",
         "addressPlaceholder": "大街123号",
         "city": "城市",
@@ -4514,8 +4509,10 @@
         "postalCodePlaceholder": "10001",
         "country": "国家",
         "preview": "帐单地址预览：",
-        "infoSameAddress": "您的商店地址将用于租赁合同。",
-        "infoDifferentAddress": "账单地址将出现在合同上。您的商店地址仍然是顾客看到后找到您的地址。"
+        "infoDifferentAddress": "您的合同显示下方地址。客户仍会看到商店地址以便找到您。",
+        "sameAsStoreFilled": "您的合同显示商店地址：{address}。",
+        "sameAsStoreEmpty": "您的合同显示商店地址，但尚未填写：目前合同上不会显示地址。",
+        "editStoreAddress": "修改商店地址"
       },
       "appearanceSettings": {
         "title": "外观",
@@ -4704,30 +4701,27 @@
       "reviewBooster": {
         "title": "评论助推器",
         "description": "收集更多 Google 评论并将其显示在您的店面上",
-        "searchPlace": "在 Google 上查找您的企业",
-        "searchPlaceDescription": "搜索您的企业以启用评论功能",
+        "searchPlace": "您在 Google 上的商家",
+        "searchPlaceDescription": "按名称搜索您的 Google 商家资料以启用评论功能：它用于显示您的评分，并将客户引导到留下评论的页面。",
         "searchPlaceholder": "搜索您的企业...",
         "noResults": "没有找到结果",
         "selectedPlace": "精选业务",
-        "changePlace": "改变",
+        "changePlace": "更换商家",
         "reviews": "评论",
-        "displaySettings": "显示",
-        "displaySettingsDescription": "控制您的 Google 评论的显示位置",
+        "displaySettings": "在您的在线商店",
         "displayOnStorefront": "在店面显示评论",
-        "displayOnStorefrontDesc": "向访客显示您的评分和评论",
+        "displayOnStorefrontDesc": "您的 Google 评分和评论会显示在商店首页。",
         "showPromptInPortal": "提示评论",
-        "showPromptInPortalDesc": "完成租赁后显示审核提示",
+        "showPromptInPortalDesc": "租赁完成后，客户会在其客户账户中看到留下评论的链接。",
         "previewOnStorefront": "在店面预览",
-        "automationSettings": "自动化",
+        "automationSettings": "租赁后的感谢",
         "automationSettingsDescription": "租赁后自动发送审核请求",
         "autoEmail": "自动发送感谢电子邮件",
         "autoEmailDesc": "发送带有链接的电子邮件以留下评论",
         "autoSms": "自动发送感谢短信",
-        "autoSmsDesc": "发送带有链接的短信以留下评论",
-        "delayHours": "之后发送",
-        "afterReturn": "返回后",
+        "autoSmsDesc": "发送带有链接的短信以留下评论。短信受您的计划限制。",
+        "delayHours": "发送",
         "hours": "小时",
-        "smsLimitNote": "短信受您的计划限制",
         "saved": "查看已保存的助推器设置",
         "error": "保存设置时出错",
         "locked": {
@@ -4737,8 +4731,11 @@
           "featureLocked": "功能已锁定",
           "upgradeToUnlock": "升级到专业版以启用此功能"
         },
-        "customizeTemplate": "定制",
-        "templateSaved": "模板已保存"
+        "customizeTemplate": "自定义消息",
+        "templateSaved": "模板已保存",
+        "delayOption": "归还后 {hours} 小时",
+        "templateLabel": "感谢消息",
+        "templateDescription": "邮件和短信的文字，附带留下评论的链接。"
       },
       "notifications": {
         "push": {
@@ -4992,7 +4989,7 @@
         "expired": "已过期",
         "exhausted": "筋疲力尽",
         "usageLabel": "用途",
-        "minLabel": "分钟。",
+        "minLabel": "最低订单",
         "saved": "促销代码已保存",
         "activate": "激活",
         "deactivate": "停用",
@@ -5003,24 +5000,30 @@
         "deleteConfirm": "您确定要删除此促销代码吗？此操作无法撤消。",
         "validation": {
           "codeRequired": "代码必须至少有 2 个字符",
-          "codeFormat": "代码只能包含字母、数字、破折号和下划线",
+          "codeFormat": "代码只能包含字母、数字和连字符（- 或 _）",
           "valueRequired": "值必须大于 0",
           "maxPercentage": "百分比不能超过100%",
           "expiresAfterStarts": "到期日期必须晚于开始日期"
-        }
+        },
+        "scheduled": "已排期",
+        "validFrom": "{date} 起",
+        "validUntil": "至 {date}",
+        "validBetween": "{start} 至 {end}"
       },
       "export": {
         "title": "数据导出",
-        "description": "以 CSV 或 JSON 格式导出商店数据，以用于会计、分析或备份目的。",
+        "description": "下载商店数据用于会计、分析或备份：表格为 CSV 或 JSON，合同为 PDF。",
         "payments": {
           "title": "付款方式",
           "description": "导出付款记录，包括金额、方式、状态和 Stripe 参考。",
-          "button": "出口付汇"
+          "button": "出口付汇",
+          "dateRangeHint": "在这两个日期之间记录的付款，最长一年。"
         },
         "reservations": {
           "title": "预订",
           "description": "导出包含客户信息、项目、日期和金额的预订详细信息。",
-          "button": "出口预订"
+          "button": "出口预订",
+          "dateRangeHint": "在这两个日期之间创建的预订（而非在此期间进行的租赁），最长一年。"
         },
         "products": {
           "title": "设备",
@@ -5029,13 +5032,13 @@
         },
         "contracts": {
           "title": "合约",
-          "description": "下载选定期间内开始的租赁合同的 ZIP 存档。",
+          "description": "一个 ZIP 存档，包含每个预订的 PDF 合同。",
           "button": "出口合同",
-          "format": "每个预订包含一个 PDF 的 ZIP 存档",
           "statusesLabel": "要包括的状态",
           "selectAll": "选择全部",
           "clearAll": "全部清除",
-          "exporting": "正在准备 ZIP..."
+          "exporting": "正在准备 ZIP...",
+          "dateRangeHint": "在这两个日期之间开始的租赁，最长一年。"
         },
         "dateRange": {
           "label": "日期范围",
@@ -5060,7 +5063,7 @@
           "title": "客户",
           "description": "导出您的客户档案：联系方式、出生日期、来源、创建渠道以及您的自定义字段。",
           "button": "导出客户",
-          "dateRangeHint": "该期间以档案的创建日期为准。留空即可导出所有客户。",
+          "dateRangeHint": "该期间以档案的创建日期为准，最长一年。留空即可导出所有客户。",
           "includeSensitive": "包含敏感数据",
           "includeSensitiveWarning": "标记为敏感的字段将以明文形式出现在文件中：请妥善保管该文件。"
         }
@@ -5075,9 +5078,10 @@
         "height": "身高",
         "copy": "复制",
         "copied": "复制了！",
-        "directLink": "直接链接：",
+        "directLink": "直接链接",
         "iframeTitle": "预订 {storeName}",
-        "backToIntegrations": "集成"
+        "backToIntegrations": "集成",
+        "directLinkDescription": "单独显示小组件的页面：可用于试用或分享链接。"
       },
       "api": {
         "title": "API",
@@ -5089,7 +5093,7 @@
         "noKeys": "还没有 API 密钥。创建一个以开始使用。",
         "keyRevoked": "API 密钥已撤销。",
         "lastUsed": "上次使用",
-        "confirmSensitive": "可选确认（必须批准的操作仍需批准）",
+        "confirmSensitive": "敏感操作前请求确认（必须批准的操作仍需批准）",
         "confirmSensitiveSaved": "设置已保存",
         "endpointsTitle": "端点",
         "endpointsDescription": "使用这些端点连接到您的商店数据。",
@@ -5141,11 +5145,8 @@
         "title": "营业时间",
         "description": "设置商店的营业时间",
         "navDescription": "营业时间和休息时间",
-        "enabled": "启用",
-        "disabled": "已禁用",
-        "enabledDescription": "将取货/还车时段限制在营业时间内",
         "weeklySchedule": "每周日程",
-        "weeklyScheduleDescription": "设置一周中每一天的工作时间",
+        "weeklyScheduleDescription": "每天最多 4 个时间段，例如 9:00 – 12:00 和 14:00 – 18:00。",
         "closurePeriods": "关闭期间",
         "closurePeriodsDescription": "添加例外关闭（节假日等）",
         "addClosure": "添加闭合",
@@ -5210,7 +5211,10 @@
           "startDateRequired": "开始日期为必填项",
           "endDateRequired": "结束日期为必填项",
           "endAfterStart": "结束日期必须晚于开始日期"
-        }
+        },
+        "enabledLabel": "将取货和归还限制在营业时间内",
+        "enabledOnDescription": "客户只能在营业时间内（休业期间除外）选择取货或归还时间。您的在线商店也会显示营业时间以及当前是否营业。",
+        "enabledOffDescription": "目前，客户每天可在 7:00 至 21:00 之间选择取货或归还时间。开启后将应用您的营业时间和休业期间。"
       },
       "slugChange": {
         "title": "更改您的商店网址",
@@ -5368,33 +5372,26 @@
       },
       "taxes": {
         "title": "税收",
-        "description": "为您的租金配置税收",
-        "enableSection": "税务激活",
-        "enableSectionDescription": "为您的商店启用或禁用税务管理",
-        "enabled": "启用税收",
-        "enabledDescription": "对租金征收税款（增值税）",
-        "rateSection": "税率",
-        "rateSectionDescription": "设置适用于您的产品的默认税率",
-        "defaultRate": "违约率",
-        "defaultRateDescription": "除非特别配置，否则此费率将适用于所有产品",
-        "displayModeSection": "价格显示方式",
-        "displayModeSectionDescription": "选择如何向客户显示价格",
-        "displayModeInclusive": "含税价格",
-        "displayModeInclusiveDescription": "显示的价格含税。推荐给个人客户（B2C）。",
-        "displayModeExclusive": "不含税价格",
-        "displayModeExclusiveDescription": "显示的价格不含税。推荐给企业客户 (B2B)。",
-        "exampleInclusive": "产品价格为 {price} € 含税{rate}% 增值税 = {ht} € 不含税税 + {tva} € 增值税",
-        "exampleExclusive": "产品价格为 {price} € 不含税。 {rate}% 增值税 = {price} € + {tva} € 增值税 = {ttc} € 含税税",
-        "optionalSection": "可选设置",
-        "optionalSectionDescription": "自定义税务显示",
-        "taxLabel": "税务标签",
+        "description": "适用于租赁、合同和发票的税费。",
+        "enabled": "征收增值税",
+        "enabledDescription": "计入价格、合同和发票。押金从不计税。",
+        "defaultRate": "税率",
+        "defaultRateDescription": "适用于所有产品，设有单独税率的产品除外。",
+        "displayModeSection": "显示的价格为",
+        "displayModeInclusive": "含税",
+        "displayModeInclusiveDescription": "含税，面向个人客户。",
+        "displayModeExclusive": "不含税",
+        "displayModeExclusiveDescription": "不含税，面向企业客户。",
+        "exampleInclusive": "{price} = {net}（{excl}）+ {tax} {label}",
+        "exampleExclusive": "{price}（{excl}）加上 {tax} {label} 后为 {total}（{incl}）。",
+        "taxLabel": "税种名称",
         "taxLabelPlaceholder": "增值税",
-        "taxLabelDescription": "文件上显示的税名（默认：VAT）",
+        "taxLabelDescription": "可选。默认为“增值税”；如果您所在国家/地区的税种名称不同，请修改。",
         "taxNumber": "增值税号",
         "taxNumberPlaceholder": "GB123456789",
-        "taxNumberDescription": "您的增值税号（显示在合同上）",
-        "depositNoTaxInfo": "押金返还给客户时无需缴纳增值税。",
-        "saved": "已保存税务设置"
+        "taxNumberDescription": "可选。显示在租赁合同上。",
+        "saved": "已保存税务设置",
+        "documentsSection": "文件"
       },
       "invoicing": {
         "title": "电子发票",
@@ -5478,8 +5475,8 @@
           "choiceLabel": "您想如何使用电子发票？",
           "emissionAndReception": "开具 + 接收（推荐）",
           "emissionAndReceptionDescription": "Louez 每次付款时都会生成、编号并传输您的发票。贵公司还收到供应商发票。",
-          "receptionOnly": "仅接收 — 我暂不通过 Louez 开具发票",
-          "receptionOnlyDescription": "Louez不开具发票。您的公司保持连接以接收供应商发票。",
+          "receptionOnly": "仅接收",
+          "receptionOnlyDescription": "您暂不通过 Louez 开具发票：Louez 不开具任何发票。您的公司保持连接以接收供应商发票。",
           "reformTimeline": "接收电子发票将于 2026 年 9 月成为强制规定。开具电子发票将于 2027 年 9 月成为强制规定，并且可以随时在此处启用。",
           "vatRegime": "增值税制度",
           "vatRegimePlaceholder": "选择你的政权",
@@ -5494,8 +5491,8 @@
           "hasVatOnDebitsDescription": "如果您选择对借方而不是对收到的付款征收增值税，请打开。"
         },
         "transmission": {
-          "title": "电子传输（PDP）",
-          "description": "将您的公司连接到经过认可的平台以接收发票，如果启用了开具，则可以通过官方网络发送客户发票。",
+          "title": "通过认可平台传输",
+          "description": "将您的公司连接到经过认可的平台以接收发票；如果启用了开具，还可通过官方网络将您的发票发送给客户。",
           "statusPending": "报名正在进行中",
           "statusActionRequired": "需要采取行动",
           "deadlineTitle": "2026 年 9 月截止日期",
@@ -5559,10 +5556,8 @@
       "delivery": {
         "title": "发货",
         "description": "为您的客户配置交付选项",
-        "enableSection": "送货服务",
-        "enableSectionDescription": "允许客户将设备运送到他们的位置",
         "enabled": "启用交付",
-        "enabledDescription": "客户可以选择送货而不是自取",
+        "enabledDescription": "客户可将设备送到其选择的地址，而无需上门自提。",
         "modeSection": "交货方式",
         "modeOptional": "客户的选择",
         "modeOptionalDescription": "客户选择商店提货或送货",
@@ -5573,13 +5568,13 @@
         "noCoordinatesWarning": "您必须使用地图位置设置您的商店地址才能启用送货。",
         "noCoordinatesError": "请先配置您的商店地址和 GPS 位置。",
         "goToStoreSettings": "输入地址",
-        "customerAddressNoteOptional": "启用送货后，客户可以选择自提或送货。",
-        "customerAddressNoteRequired": "客户必须提供送货地址。",
+        "customerAddressNoteOptional": "预订时，客户可在自提和送货上门之间选择。",
+        "customerAddressNoteRequired": "预订时，客户必须填写送货地址。",
         "pricingSection": "定价",
         "pricePerKm": "每公里价格",
         "pricePerKmDescription": "每公里收费金额",
         "minimumFee": "最低费用",
-        "minimumFeeDescription": "无论距离如何，最低收费金额",
+        "minimumFeeDescription": "每趟行程的最低收费，无论距离如何",
         "tripType": "行程类型",
         "oneWay": "一种方式",
         "oneWayDescription": "价格仅针对送货计算",
@@ -5588,18 +5583,17 @@
         "exampleTitle": "计算示例",
         "example": "交货地点：{distance} 公里 = {fee}",
         "roundTripNote": "{distance} 公里 x 2 = {total} 已充电公里",
-        "optionalSection": "可选设置",
+        "optionalSection": "范围与条件",
         "maximumDistance": "最大距离",
-        "maximumDistanceDescription": "留空则无限制",
+        "maximumDistanceDescription": "超过此距离不提供送货。留空则无限制。",
         "freeDeliveryThreshold": "免费送货自",
-        "freeDeliveryThresholdDescription": "订单金额超过此金额可免费送货",
+        "freeDeliveryThresholdDescription": "订单金额达到此值时送货和取回免费",
         "minimumOrderAmountForDelivery": "送货时间自",
-        "minimumOrderAmountForDeliveryDescription": "向客户提供送货服务所需的最低租金金额。不适用于商店创建的预订。",
+        "minimumOrderAmountForDeliveryDescription": "租金低于此金额时，客户无法选择送货。不适用于您自己创建的预订。",
         "allowDifferentReturnAddress": "允许不同的返回地址",
         "allowDifferentReturnAddressDescription": "让客户指定不同的设备退回地址",
         "multiLocationEnabled": "启用取货和还车地点",
         "multiLocationEnabledDescription": "让客户选择配置的设备取货和归还地点。库存仍然在整个商店共享。",
-        "locationsTitle": "取车和还车地点",
         "locationsDescription": "主要位置来自商店地址。仅添加其他可用位置。",
         "locationsPrimary": "主要地点",
         "locationsAdd": "添加位置",
@@ -5607,7 +5601,7 @@
         "locationsDeactivate": "停用",
         "locationsReactivate": "重新激活",
         "locationsInactive": "不活跃",
-        "locationsDialogDescription": "结帐时将提供此地点供取货和退货。",
+        "locationsDialogDescription": "预订时将向客户提供此地点，用于取货和归还。",
         "locationsName": "地点名称",
         "locationsAddress": "地址",
         "locationsSaved": "位置已保存",
@@ -5618,7 +5612,7 @@
           "description": "测试您的设置以查看运费",
           "distance": "客户距离",
           "orderTotal": "订单金额",
-          "result": "送货费",
+          "result": "送货费（每趟）",
           "free": "免费",
           "notAvailable": "不可用",
           "tooFar": "距离超过最大距离（{max} 公里）",
@@ -5636,30 +5630,28 @@
           "testAddressPlaceholder": "搜索地址...",
           "calculatedDistance": "计算距离",
           "applyDistance": "适用于模拟器"
-        }
+        },
+        "exampleLegs": "同一地址送货及取回 = {total}：每趟行程均计费。"
       },
       "inspection": {
         "title": "库存检验",
         "description": "记录取货和归还时的设备状况",
         "nav": "检查",
-        "enableSection": "检测功能",
-        "enableSectionDescription": "用照片和签名记录设备状况",
         "enabled": "启用检查",
-        "enabledDescription": "在提货和退货时创建检查报告",
-        "modeSection": "检验方式",
+        "enabledDescription": "附每台设备的照片，并可按需加上客户签名。",
+        "modeSection": "每次取货和归还时",
         "modeOptional": "可选",
-        "modeOptionalDescription": "可以跳过检查",
+        "modeOptionalDescription": "不会提示您：您可以随时在预订中进行。",
         "modeRecommended": "推荐",
-        "modeRecommendedDescription": "显示提醒但可以跳过",
+        "modeRecommendedDescription": "Louez 会提示您，您可以跳过此步骤。",
         "modeRequired": "必填",
-        "modeRequiredDescription": "需要更改预订状态",
-        "signatureSection": "客户签名",
+        "modeRequiredDescription": "Louez 会要求您进行，且无法跳过此步骤。",
         "requireCustomerSignature": "需要签名",
-        "requireCustomerSignatureDescription": "客户必须签署检验报告",
+        "requireCustomerSignatureDescription": "检查以客户在您屏幕上签名结束：没有签名无法完成。",
         "autoGeneratePdf": "自动生成PDF",
         "autoGeneratePdfDescription": "每次检查后都会创建 PDF 报告",
         "maxPhotosPerItem": "每台设备的照片",
-        "maxPhotosPerItemDescription": "每个被检查设备的最大照片数",
+        "maxPhotosPerItemDescription": "每台受检设备的最大照片数，1 至 50 张。",
         "saved": "已保存检查设置",
         "types": {
           "departure": "出发",
@@ -5872,12 +5864,15 @@
           "returnInspectionBenefit": "检查设备状况并发现任何损坏",
           "inspectionDuration": "约2分钟",
           "startInspection": "开始检查"
-        }
+        },
+        "modeSectionDescription": "确认客户已取走或归还设备时会发生什么。",
+        "contentSection": "照片、签名和报告",
+        "photoUnit": "{count, plural, other {张}}"
       },
       "payments": {
         "title": "付款方式",
         "description": "为您的商店配置在线支付",
-        "stripeConnect": "Stripe 连接",
+        "stripeConnect": "通过 Stripe 收取银行卡付款",
         "stripeConnectDescription": "直接在您的商店接受信用卡付款",
         "notConnectedDescription": "连接您的 Stripe 帐户以接受在线付款。您将被重定向到 Stripe 以完成设置。",
         "activeDescription": "您的 Stripe 帐户已连接并可操作。您可以接受在线付款。",
@@ -5885,7 +5880,7 @@
         "connectStripe": "连接Stripe",
         "completeSetup": "完成设置",
         "openDashboard": "Stripe 仪表板",
-        "sync": "同步",
+        "sync": "刷新状态",
         "synced": "状态已同步",
         "disconnect": "断开连接",
         "disconnected": "Stripe 账户已断开",
@@ -5907,7 +5902,7 @@
           "payoutsTitle": "最近的付款",
           "payoutsDescription": "付款由 Stripe 发送至您的银行帐户。",
           "noPayouts": "尚未支付 Stripe。",
-          "viewMore": "查看更多",
+          "viewMore": "查看所有转账",
           "drawerTitle": "支付记录",
           "drawerDescription": "查看 Stripe 发送到您银行帐户的所有付款。",
           "loadingMore": "正在加载付款...",
@@ -5945,7 +5940,7 @@
           "subtitle": "以下是根据您的设置您的客户体验",
           "currentFlow": "电流",
           "modes": {
-            "request": "请求方式",
+            "request": "预订请求",
             "instant": "即时支付",
             "stripeActive": "Stripe 有源",
             "configRequired": "需要配置"
@@ -5967,8 +5962,8 @@
             },
             "instantPayment": {
               "title": "切换到即时付款？",
-              "description": "要完全自动化您的预订，请在商店设置中启用即时付款模式。",
-              "action": "打开设置"
+              "description": "要完全自动化您的预订，请在预订规则中选择立即付款。",
+              "action": "打开预订规则"
             }
           },
           "warnings": {
@@ -6179,21 +6174,17 @@
       "admin": {
         "title": "平台管理员",
         "description": "该商店的平台级设置。仅平台管理员可见。",
-        "trialSection": "订阅试用",
-        "trialSectionDescription": "为该商店的订阅配置免费试用期。",
         "trialDays": "试用天数",
         "trialDaysDescription": "该商店订阅付费套餐时的免费试用天数。设置为 0 表示不试用（立即付款）。",
         "days": "天",
         "saved": "已保存管理设置",
-        "discountSection": "订阅折扣",
-        "discountSectionDescription": "配置该商店订阅的折扣。",
         "discountPercent": "折扣百分比",
         "discountPercentDescription": "折扣适用于订阅价格 (0-100%)。",
-        "discountDuration": "持续时间",
+        "discountDuration": "折扣期限",
         "discountDurationDescription": "折扣适用的月数。设置为 0 可获得永久折扣。",
         "months": "月",
         "payAsYouGo": {
-          "title": "按量付费计费",
+          "title": "计费方式",
           "description": "选择平台对该商店的计费方式并配置其每次租赁定价。",
           "modeSubscription": "订阅（固定计划）",
           "modeSubscriptionDescription": "该商店采用固定的月度套餐（Start / Pro / Ultra），并设有使用上限。",
@@ -6213,15 +6204,19 @@
           "tierRemove": "删除层级",
           "tierAndAbove": "及以上",
           "tierAdd": "添加一个层级",
-          "saved": "已保存即用即付设置"
+          "saved": "已保存即用即付设置",
+          "bandRange": "第 {from} 至 {to} 次租赁：{price}",
+          "bandOpen": "第 {from} 次及以后的租赁：{price}",
+          "example": "示例：一个月 {count} 次租赁 = {total}，即平均每次 {average}。"
         },
         "freeReservations": {
-          "title": "免费预约",
           "description": "预订在创建时赠送给这家商店——在积分保留的同时，每次租赁的佣金将被免除。",
           "grantedLabel": "已获准免费预订",
           "unit": "预订",
           "remaining": "{granted} 剩余 {remaining}"
-        }
+        },
+        "subscriptionSection": "订阅",
+        "subscriptionSectionDescription": "该商店订阅付费计划时适用的免费试用和折扣。"
       },
       "finance": {
         "title": "金融",
@@ -6454,7 +6449,6 @@
       },
       "settingsNavigation": {
         "label": "设置导航",
-        "mobileLabel": "选择设置页面",
         "search": {
           "label": "搜索设置",
           "placeholder": "搜索设置...",
@@ -6469,7 +6463,7 @@
       },
       "salesChannels": {
         "title": "销售渠道",
-        "description": "选择您接收预订的地点。每个渠道共享相同的目录、相同的库存和相同的预订引擎。",
+        "description": "选择客户可以预订的地方。您的产品、库存和预订规则在所有渠道中都相同。",
         "channels": {
           "marketplace": {
             "description": "您的产品会出现在 reent 的公共搜索中，并可直接预订。",
@@ -6482,7 +6476,7 @@
           },
           "storefront": {
             "name": "我的网上商店",
-            "description": "您的预订网站将在您的商店可发布后立即可用。",
+            "description": "您自己的预订网站，商店准备好发布后即可上线。",
             "alwaysOn": "始终开启",
             "viewAction": "查看我的商店",
             "customizeAction": "自定义外观"

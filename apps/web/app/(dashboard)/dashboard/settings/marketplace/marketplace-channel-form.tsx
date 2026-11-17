@@ -24,6 +24,7 @@ import {
 } from "@louez/ui";
 import { ArrowRightIcon, CheckIcon, ExternalLinkIcon, StoreIcon } from "@louez/ui/icons";
 import { MarketplaceCohortNotice } from "@/components/dashboard/marketplace-cohort-notice";
+import { SettingsSection } from "@/components/dashboard/settings-section";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { ReeentMark } from "@/components/shared/reeent-mark";
 import { ReeentWordmark } from "@/components/shared/reeent-wordmark";
@@ -114,102 +115,103 @@ export const MarketplaceChannelForm = ({
   };
 
   return (
-    <section className="min-w-0 space-y-4">
-      <ul className="space-y-3">
-        <SalesChannelRow
-          icon={<DashboardIconTile icon={StoreIcon} />}
-          name={t("channels.storefront.name")}
-          badge={<Badge variant="tertiary">{t("channels.storefront.alwaysOn")}</Badge>}
-          description={t("channels.storefront.description")}
-          aside={
-            <>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="max-sm:hidden"
-                render={<Link href="/online-store/identity" />}
-              >
-                {t("channels.storefront.customizeAction")}
-                <ArrowRightIcon className="size-4" />
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                render={<a href={storefrontUrl} target="_blank" rel="noreferrer" />}
-              >
-                <ExternalLinkIcon className="size-4" />
-                {t("channels.storefront.viewAction")}
-              </Button>
-            </>
-          }
-        />
-        <SalesChannelRow
-          icon={<ReeentMark className="size-9 rounded-lg" />}
-          name={<ReeentWordmark>reeent</ReeentWordmark>}
-          badge={<Badge variant="default">{t("channels.marketplace.recommended")}</Badge>}
-          description={t("channels.marketplace.description")}
-          aside={
-            <Switch
-              aria-label={t("channels.marketplace.enableLabel")}
-              className="data-checked:bg-reeent"
-              checked={isEnabled}
-              disabled={isPending}
-              onCheckedChange={(checked) => {
-                if (checked) {
-                  handleEnable(false);
-                  return;
-                }
-                setDisableDialogOpen(true);
-              }}
-            />
-          }
-        >
-          {/* The benefits are the pitch: they matter while the channel is off. */}
-          {!isEnabled && (
-            <ul className="space-y-1.5">
-              {MARKETPLACE_BENEFITS.map((benefit) => (
-                <li key={benefit} className="text-muted-foreground flex items-start gap-2 text-sm">
-                  <CheckIcon className="text-reeent mt-0.5 size-4 shrink-0" />
-                  <span>{t(`channels.marketplace.benefits.${benefit}`)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {/* The waiver is the reason to publish, and once earned the reason to stay. */}
-          <MarketplaceCohortNotice
-            lifetimeFeeWaiverAt={channel?.lifetimeFeeWaiverAt ?? null}
-            cohortRank={channel?.cohortRank ?? null}
-            remaining={cohortRemaining}
+    <>
+      {/* One card, one row per channel: the list reads like every other settings page. */}
+      <SettingsSection className="min-w-0">
+        <ul className="divide-border/70 divide-y *:py-5 *:first:pt-0 *:last:pb-0">
+          <SalesChannelRow
+            icon={<DashboardIconTile icon={StoreIcon} />}
+            name={t("channels.storefront.name")}
+            badge={<Badge variant="tertiary">{t("channels.storefront.alwaysOn")}</Badge>}
+            description={t("channels.storefront.description")}
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  render={<a href={storefrontUrl} target="_blank" rel="noreferrer" />}
+                >
+                  <ExternalLinkIcon className="size-4" aria-hidden />
+                  {t("channels.storefront.viewAction")}
+                </Button>
+                <Button size="sm" variant="ghost" render={<Link href="/online-store/identity" />}>
+                  {t("channels.storefront.customizeAction")}
+                  <ArrowRightIcon className="size-4" aria-hidden />
+                </Button>
+              </>
+            }
           />
+          <SalesChannelRow
+            icon={<ReeentMark className="size-9 rounded-lg" />}
+            name={<ReeentWordmark>reeent</ReeentWordmark>}
+            badge={<Badge variant="default">{t("channels.marketplace.recommended")}</Badge>}
+            description={t("channels.marketplace.description")}
+            aside={
+              <Switch
+                aria-label={t("channels.marketplace.enableLabel")}
+                className="data-checked:bg-reeent"
+                checked={isEnabled}
+                disabled={isPending}
+                onCheckedChange={(checked) => {
+                  if (checked) {
+                    handleEnable(false);
+                    return;
+                  }
+                  setDisableDialogOpen(true);
+                }}
+              />
+            }
+          >
+            {/* The benefits are the pitch: they matter while the channel is off. */}
+            {!isEnabled && (
+              <ul className="space-y-1.5">
+                {MARKETPLACE_BENEFITS.map((benefit) => (
+                  <li
+                    key={benefit}
+                    className="text-muted-foreground flex items-start gap-2 text-sm"
+                  >
+                    <CheckIcon className="text-reeent mt-0.5 size-4 shrink-0" />
+                    <span>{t(`channels.marketplace.benefits.${benefit}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
 
-          {channel && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <Badge variant={STATUS_VARIANT[channel.status]}>
-                {t(`status.values.${channel.status}`)}
-              </Badge>
-              {channel.publishedAt && (
-                <span className="text-muted-foreground text-sm">
-                  {t("status.publishedAt", {
-                    date: format.dateTime(new Date(channel.publishedAt), { dateStyle: "medium" }),
-                  })}
-                </span>
-              )}
-              {statusReasonText && (
-                <span className="text-muted-foreground text-sm">{statusReasonText}</span>
-              )}
-              {isEnabled && !checklist.complete && (
-                <PublicationChecklistDialog
-                  checklist={checklist}
-                  termsAcceptedAt={channel.termsAcceptedAt ?? null}
-                  isPending={isPending}
-                  onAcceptTerms={() => handleEnable(true)}
-                />
-              )}
-            </div>
-          )}
-        </SalesChannelRow>
-      </ul>
+            {/* The waiver is the reason to publish, and once earned the reason to stay. */}
+            <MarketplaceCohortNotice
+              lifetimeFeeWaiverAt={channel?.lifetimeFeeWaiverAt ?? null}
+              cohortRank={channel?.cohortRank ?? null}
+              remaining={cohortRemaining}
+            />
+
+            {channel && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Badge variant={STATUS_VARIANT[channel.status]}>
+                  {t(`status.values.${channel.status}`)}
+                </Badge>
+                {channel.publishedAt && (
+                  <span className="text-muted-foreground text-sm">
+                    {t("status.publishedAt", {
+                      date: format.dateTime(new Date(channel.publishedAt), { dateStyle: "medium" }),
+                    })}
+                  </span>
+                )}
+                {statusReasonText && (
+                  <span className="text-muted-foreground text-sm">{statusReasonText}</span>
+                )}
+                {isEnabled && !checklist.complete && (
+                  <PublicationChecklistDialog
+                    checklist={checklist}
+                    termsAcceptedAt={channel.termsAcceptedAt ?? null}
+                    isPending={isPending}
+                    onAcceptTerms={() => handleEnable(true)}
+                  />
+                )}
+              </div>
+            )}
+          </SalesChannelRow>
+        </ul>
+      </SettingsSection>
 
       <AlertDialog open={disableDialogOpen} onOpenChange={setDisableDialogOpen}>
         <AlertDialogContent>
@@ -237,6 +239,6 @@ export const MarketplaceChannelForm = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </>
   );
 };

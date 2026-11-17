@@ -4,18 +4,20 @@ import { type FormEvent, useEffect, useState } from "react";
 
 import { useTranslations } from "next-intl";
 
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
-import { Label } from "@louez/ui";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
-import { CogIcon } from "@louez/ui/icons";
+import { Button } from "@louez/ui";
+
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
+
+type PublicMode = "required" | "optional" | "no_public";
 
 interface TulipConfigurationSectionProps {
   disabled: boolean;
   settings: {
-    publicMode: "required" | "optional" | "no_public";
+    publicMode: PublicMode;
   };
   isPending: boolean;
-  onSave: (input: { publicMode: "required" | "optional" | "no_public" }) => Promise<void>;
+  onSave: (input: { publicMode: PublicMode }) => Promise<void>;
 }
 
 export const TulipConfigurationSection = ({
@@ -41,66 +43,52 @@ export const TulipConfigurationSection = ({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <CogIcon className="h-5 w-5 shrink-0" />
-          {t("title")}
-        </CardTitle>
-        <CardDescription>{t("description")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {disabled && (
-          <p className="text-muted-foreground rounded-md border border-dashed p-3 text-sm">
-            {t("disabledMessage")}
-          </p>
-        )}
-
-        <form className="space-y-6" onSubmit={handleSubmit}>
-          <div className="grid gap-2">
-            <Label htmlFor="assurance-mode">{t("modeLabel")}</Label>
-            <Select
+    <SettingsSection title={t("title")} description={t("description")}>
+      <form onSubmit={handleSubmit}>
+        {/* The three modes side by side with what each does, rather than a
+            select that explained only the chosen one. */}
+        <SettingsRow layout="stack" label={t("modeLabel")} labelId="assurance-mode-label">
+          {disabled && (
+            <p className="bg-well text-muted-foreground rounded-lg px-3 py-2 text-sm">
+              {t("disabledMessage")}
+            </p>
+          )}
+          <fieldset disabled={disabled || isPending} className="min-w-0">
+            <FormRadioCardGroup
               value={publicMode}
-              onValueChange={(value) => {
-                if (value === "required" || value === "optional" || value === "no_public") {
-                  setPublicMode(value);
-                }
-              }}
+              onChange={setPublicMode}
+              labelledBy="assurance-mode-label"
+              columns={1}
+              options={[
+                {
+                  value: "required",
+                  label: t("modeRequired"),
+                  description: t("modeRequiredHelp"),
+                },
+                {
+                  value: "optional",
+                  label: t("modeOptional"),
+                  description: t("modeOptionalHelp"),
+                },
+                {
+                  value: "no_public",
+                  label: t("modeNoPublic"),
+                  description: t("modeNoPublicHelp"),
+                },
+              ]}
+            />
+          </fieldset>
+          <div>
+            <Button
+              type="submit"
+              className="w-full sm:w-auto"
               disabled={disabled || isPending}
             >
-              <SelectTrigger id="assurance-mode" aria-describedby="assurance-mode-description">
-                <SelectValue>
-                  {publicMode === "required"
-                    ? t("modeRequired")
-                    : publicMode === "optional"
-                      ? t("modeOptional")
-                      : t("modeNoPublic")}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="required">{t("modeRequired")}</SelectItem>
-                <SelectItem value="optional">{t("modeOptional")}</SelectItem>
-                <SelectItem value="no_public">{t("modeNoPublic")}</SelectItem>
-              </SelectContent>
-            </Select>
-            <p id="assurance-mode-description" className="text-sm text-muted-foreground">
-              {t(
-                publicMode === "required"
-                  ? "modeRequiredHelp"
-                  : publicMode === "optional"
-                    ? "modeOptionalHelp"
-                    : "modeNoPublicHelp",
-              )}
-            </p>
-          </div>
-
-          <div className="flex justify-end">
-            <Button type="submit" disabled={disabled || isPending}>
               {isPending ? t("savingButton") : t("saveButton")}
             </Button>
           </div>
-        </form>
-      </CardContent>
-    </Card>
+        </SettingsRow>
+      </form>
+    </SettingsSection>
   );
 };

@@ -25,7 +25,7 @@ export const CustomerFieldTargetOption = ({ item }: CustomerFieldTargetOptionPro
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       {item.target.type === "category" ? (
-        <span className="bg-muted text-muted-foreground flex h-7 w-9 shrink-0 items-center justify-center rounded-lg">
+        <span className="bg-well text-muted-foreground flex h-7 w-9 shrink-0 items-center justify-center rounded-lg">
           <Folder className="size-4" />
         </span>
       ) : (

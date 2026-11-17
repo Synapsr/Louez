@@ -3797,8 +3797,8 @@
       "companySettings": {
         "description": "Land, valuta en factuuradres van uw bedrijf",
         "localization": {
-          "title": "Land en valuta",
-          "description": "Het land bepaalt de tijdzone van de winkel; de valuta geldt voor al je prijzen."
+          "countryDescription": "Tijdzone: {timezone}. Uw openingstijden en reserveringen volgen deze tijd. Een nieuw land selecteert ook zijn valuta.",
+          "currencyDescription": "De valuta van al uw prijzen, gebruikt om ze te tonen en uw klanten te factureren. Een andere valuta rekent uw prijzen niet om."
         }
       },
       "reservationRules": "Reserveringsregels",
@@ -3994,7 +3994,7 @@
       },
       "billing": {
         "label": "Facturatie",
-        "description": "Je Louez-aanbod, deze maand, je factuurkaart, je factuurgegevens en je overzichten.",
+        "description": "Wat Louez je winkel factureert: je aanbod, deze maand, je factuurkaart, je factuurgegevens en je overzichten.",
         "offerTitle": "Je Louez-aanbod",
         "offerPending": "Je aanbod verschijnt hier zodra Louez de facturatie voor deze winkel heeft ingesteld.",
         "status": {
@@ -4013,14 +4013,14 @@
         "settingUp": "Je facturatie wordt ingesteld. Kijk over een paar minuten weer op deze pagina.",
         "month": {
           "title": "Deze maand",
-          "atSource": "Aan de bron ingehouden",
+          "atSource": "Al ingehouden op je online betalingen",
           "due": "Verwacht restbedrag",
           "credit": "Verwacht tegoed",
           "statementAt": "Volgend overzicht: {date}."
         },
         "card": {
           "title": "Factuurkaart",
-          "description": "Louez belast op deze kaart wat de aan de bron ingehouden kosten niet dekken.",
+          "description": "Louez belast op deze kaart wat nog niet op je online betalingen is ingehouden.",
           "saved": "{brand} eindigend op {last4}",
           "otherBrand": "Kaart",
           "onFile": "Er is een betaalmethode opgeslagen.",
@@ -4073,7 +4073,6 @@
             "unavailable": "Je factuurgegevens kunnen nog niet worden opgeslagen. Voeg eerst een factuurkaart toe.",
             "failed": "Je factuurgegevens konden niet worden opgeslagen. Probeer het zo opnieuw."
           },
-          "save": "Opslaan",
           "saved": "Factuurgegevens opgeslagen."
         },
         "statements": {
@@ -4081,7 +4080,7 @@
           "description": "Wat Louez je winkel factureert, maand voor maand.",
           "notFinal": "Nog niet definitief: deze bedragen volgen je reserveringen en betalingen zoals ze nu zijn. Facturen zijn nog niet beschikbaar.",
           "open": "Voorlopig",
-          "summary": "Verschuldigd {owed} · Aan de bron ingehouden {atSource}",
+          "summary": "Verschuldigd {owed} · {atSource} ingehouden op je online betalingen",
           "creditOf": "Tegoed van {amount}",
           "legacy": "Louez factureert je winkel voorlopig zoals voorheen. Je overzichten verschijnen hier zodra je facturatie naar deze pagina verhuist.",
           "legacyUntil": "Louez factureert je winkel tot {date} zoals voorheen. Daarna verschijnen je overzichten hier.",
@@ -4090,7 +4089,7 @@
         "statement": {
           "totals": "Totalen",
           "owed": "Verschuldigd",
-          "atSource": "Aan de bron ingehouden",
+          "atSource": "Ingehouden op je online betalingen",
           "due": "Restbedrag",
           "credit": "Tegoed",
           "groups": {
@@ -4098,7 +4097,7 @@
             "unpaid": "Commissie op onbetaalde bedragen",
             "reservations": "Reserveringskosten",
             "marketplace": "Marktplaatskosten",
-            "atSource": "Aan de bron ingehouden"
+            "atSource": "Ingehouden op je online betalingen"
           },
           "lines": {
             "pay": "Betaling",
@@ -4144,7 +4143,6 @@
         "country": "Land",
         "countryTimezone": "Tijdzone",
         "currency": "Valuta",
-        "currencyDescription": "De valuta die wordt gebruikt om prijzen weer te geven en uw klanten te factureren",
         "currencyLegacy": "{code} (niet meer aangeboden)",
         "locale": "Terugvaltaal",
         "localeDescription": "Taal die wordt gebruikt als de browser van de bezoeker geen taal vraagt die de winkel aanbiedt, en waarin Google je winkel indexeert. Een bezoeker ziet altijd eerst zijn browsertaal.",
@@ -4155,9 +4153,8 @@
       },
       "billingAddress": {
         "title": "Factuuradres",
-        "description": "Dit adres wordt gebruikt op huurcontracten",
+        "description": "Het adres op uw huurcontracten.",
         "sameAsStore": "Winkeladres gebruiken",
-        "sameAsStoreDescription": "Het factuuradres is hetzelfde als het winkeladres",
         "address": "Adres",
         "addressPlaceholder": "Hoofdstraat 123",
         "city": "Stad",
@@ -4166,8 +4163,10 @@
         "postalCodePlaceholder": "1011",
         "country": "Land",
         "preview": "Voorbeeld factuuradres:",
-        "infoSameAddress": "Uw winkeladres wordt gebruikt op huurcontracten.",
-        "infoDifferentAddress": "Het factuuradres verschijnt op de contracten. Uw winkeladres blijft zichtbaar voor klanten om u te vinden."
+        "infoDifferentAddress": "Uw contracten tonen het adres hieronder. Uw klanten zien nog steeds het winkeladres om u te vinden.",
+        "sameAsStoreFilled": "Uw contracten tonen het winkeladres: {address}.",
+        "sameAsStoreEmpty": "Uw contracten tonen het winkeladres, maar dat is nog niet ingevuld: er staat voorlopig geen adres op.",
+        "editStoreAddress": "Winkeladres wijzigen"
       },
       "appearanceSettings": {
         "title": "Uiterlijk",
@@ -4356,30 +4355,27 @@
       "reviewBooster": {
         "title": "Review Booster",
         "description": "Verzamel meer Google reviews en toon ze in uw winkel",
-        "searchPlace": "Vind uw bedrijf op Google",
-        "searchPlaceDescription": "Zoek naar uw bedrijf om reviewfuncties in te schakelen",
+        "searchPlace": "Uw bedrijf op Google",
+        "searchPlaceDescription": "Zoek uw Google-vermelding op naam om de reviewfuncties in te schakelen: ze wordt gebruikt om uw beoordeling te tonen en klanten naar de pagina te sturen waar ze een review achterlaten.",
         "searchPlaceholder": "Zoek naar uw bedrijf...",
         "noResults": "Geen resultaten gevonden",
         "selectedPlace": "Geselecteerd bedrijf",
-        "changePlace": "Wijzigen",
+        "changePlace": "Ander bedrijf kiezen",
         "reviews": "beoordelingen",
-        "displaySettings": "Weergave",
-        "displaySettingsDescription": "Bepaal waar uw Google reviews worden getoond",
+        "displaySettings": "In uw onlinewinkel",
         "displayOnStorefront": "Reviews tonen in winkel",
-        "displayOnStorefrontDesc": "Toon uw beoordeling en reviews aan bezoekers",
+        "displayOnStorefrontDesc": "Uw Google-beoordeling en reviews verschijnen op de startpagina van uw winkel.",
         "showPromptInPortal": "Vraag om reviews",
-        "showPromptInPortalDesc": "Toon een reviewverzoek na voltooide verhuur",
+        "showPromptInPortalDesc": "Zodra de verhuur is voltooid, ziet de klant in zijn klantaccount een link om een review achter te laten.",
         "previewOnStorefront": "Bekijk in winkel",
-        "automationSettings": "Automatisering",
+        "automationSettings": "Bedankje na de verhuur",
         "automationSettingsDescription": "Stuur automatisch reviewverzoeken na verhuur",
         "autoEmail": "Stuur automatisch bedankmail",
         "autoEmailDesc": "Stuur een email met een link om een review achter te laten",
         "autoSms": "Stuur automatisch bedank-SMS",
-        "autoSmsDesc": "Stuur een SMS met een link om een review achter te laten",
-        "delayHours": "Verstuur na",
-        "afterReturn": "na retour",
+        "autoSmsDesc": "Stuur een SMS met een link om een review achter te laten. SMS zijn onderworpen aan uw planlimieten.",
+        "delayHours": "Verzending",
         "hours": "uur",
-        "smsLimitNote": "SMS zijn onderworpen aan uw planlimieten",
         "saved": "Review Booster instellingen opgeslagen",
         "error": "Fout bij opslaan",
         "locked": {
@@ -4389,8 +4385,11 @@
           "featureLocked": "Functie vergrendeld",
           "upgradeToUnlock": "Upgrade naar Pro om deze functie in te schakelen"
         },
-        "customizeTemplate": "Aanpassen",
-        "templateSaved": "Sjabloon opgeslagen"
+        "customizeTemplate": "Bericht aanpassen",
+        "templateSaved": "Sjabloon opgeslagen",
+        "delayOption": "{hours} u na retour",
+        "templateLabel": "Bedankbericht",
+        "templateDescription": "De tekst van de e-mail en die van de SMS, met de link om een review achter te laten."
       },
       "notifications": {
         "push": {
@@ -4644,7 +4643,7 @@
         "expired": "Verlopen",
         "exhausted": "Uitgeput",
         "usageLabel": "Gebruik",
-        "minLabel": "Min.",
+        "minLabel": "Min. bestelling",
         "saved": "Actiecode opgeslagen",
         "activate": "Activeren",
         "deactivate": "Deactiveren",
@@ -4655,11 +4654,15 @@
         "deleteConfirm": "Weet u zeker dat u deze actiecode wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
         "validation": {
           "codeRequired": "De code moet minimaal 2 tekens bevatten",
-          "codeFormat": "De code mag alleen letters, cijfers, streepjes en underscores bevatten",
+          "codeFormat": "De code mag alleen letters, cijfers en streepjes (- of _) bevatten",
           "valueRequired": "De waarde moet groter zijn dan 0",
           "maxPercentage": "Het percentage kan niet meer dan 100% zijn",
           "expiresAfterStarts": "De vervaldatum moet na de startdatum liggen"
-        }
+        },
+        "scheduled": "Gepland",
+        "validFrom": "Vanaf {date}",
+        "validUntil": "Tot {date}",
+        "validBetween": "Van {start} tot {end}"
       },
       "integrationsHub": {
         "recommended": "Aanbevolen",
@@ -4721,14 +4724,8 @@
         "detailNotFoundTitle": "Integratie niet gevonden",
         "detailNotFoundDescription": "Deze integratie kon niet worden geladen.",
         "disableAction": "Integratie uitschakelen",
-        "openConfigurationAction": "Configuratie openen",
         "enableAction": "Integratie inschakelen",
         "visitWebsite": "Website bezoeken",
-        "tabs": {
-          "features": "Functies",
-          "configuration": "Configuratie",
-          "about": "Over"
-        },
         "featuresTitle": "Wat het doet",
         "galleryTitle": "Galerij",
         "configurationLockedTitle": "Inschakelen om te configureren",
@@ -4814,7 +4811,7 @@
               "help": "iCalendar-referentie"
             },
             "panel": {
-              "description": "Werkt met Apple Calendar, Outlook en andere agenda's met een abonnement.",
+              "description": "Voeg deze link toe als abonnement in Apple Calendar, Outlook of Google Calendar: uw reserveringen verschijnen daar.",
               "urlLabel": "Agendalink",
               "loading": "Laden...",
               "copyAction": "Link kopiëren",
@@ -4822,7 +4819,9 @@
               "regenerateAction": "Link opnieuw genereren",
               "toasts": {
                 "regenerated": "ICS-link opnieuw gegenereerd"
-              }
+              },
+              "regenerateLabel": "Link wijzigen",
+              "regenerateDescription": "Handig als de link per ongeluk is gedeeld. De oude link werkt meteen niet meer: abonneer uw agenda's op de nieuwe."
             }
           },
           "superpdp": {
@@ -4875,16 +4874,18 @@
       },
       "export": {
         "title": "Gegevensexport",
-        "description": "Exporteer uw winkelgegevens in CSV- of JSON-formaat voor boekhouding, analyse of back-up.",
+        "description": "Download uw winkelgegevens voor boekhouding, analyse of back-up: tabellen in CSV of JSON, contracten als PDF.",
         "payments": {
           "title": "Betalingen",
           "description": "Exporteer betalingsgegevens inclusief bedragen, methoden, statussen en Stripe-referenties.",
-          "button": "Betalingen exporteren"
+          "button": "Betalingen exporteren",
+          "dateRangeHint": "Betalingen die tussen deze twee datums zijn geregistreerd, maximaal één jaar."
         },
         "reservations": {
           "title": "Reserveringen",
           "description": "Exporteer reserveringsdetails met klantinformatie, artikelen, data en bedragen.",
-          "button": "Reserveringen exporteren"
+          "button": "Reserveringen exporteren",
+          "dateRangeHint": "Reserveringen die tussen deze twee datums zijn aangemaakt (niet de verhuringen in die periode), maximaal één jaar."
         },
         "products": {
           "title": "Producten",
@@ -4893,13 +4894,13 @@
         },
         "contracts": {
           "title": "Contracten",
-          "description": "Download een ZIP-bestand met contracten voor verhuringen die in de geselecteerde periode beginnen.",
+          "description": "Een ZIP-archief met het PDF-contract van elke reservering.",
           "button": "Contracten exporteren",
-          "format": "ZIP-archief met één PDF per reservering",
           "statusesLabel": "Op te nemen statussen",
           "selectAll": "Alles selecteren",
           "clearAll": "Alles deselecteren",
-          "exporting": "ZIP voorbereiden..."
+          "exporting": "ZIP voorbereiden...",
+          "dateRangeHint": "Verhuringen die tussen deze twee datums beginnen, maximaal één jaar."
         },
         "dateRange": {
           "label": "Periode",
@@ -4924,7 +4925,7 @@
           "title": "Klanten",
           "description": "Exporteer je klantfiches: contactgegevens, geboortedatum, herkomst, aanmaakkanaal en je aangepaste velden.",
           "button": "Klanten exporteren",
-          "dateRangeHint": "De periode heeft betrekking op de aanmaakdatum van de fiches. Laat ze leeg om al je klanten te exporteren.",
+          "dateRangeHint": "De periode heeft betrekking op de aanmaakdatum van de fiches, maximaal één jaar. Laat ze leeg om al je klanten te exporteren.",
           "includeSensitive": "Gevoelige gegevens opnemen",
           "includeSensitiveWarning": "Velden die als gevoelig zijn gemarkeerd, staan leesbaar in het bestand: bewaar het op een veilige plek."
         }
@@ -4939,9 +4940,10 @@
         "height": "Hoogte",
         "copy": "Kopiëren",
         "copied": "Gekopieerd!",
-        "directLink": "Directe link:",
+        "directLink": "Directe link",
         "iframeTitle": "Boeken bij {storeName}",
-        "backToIntegrations": "Integraties"
+        "backToIntegrations": "Integraties",
+        "directLinkDescription": "De widget alleen, op een eigen pagina: om hem uit te proberen of de link te delen."
       },
       "api": {
         "title": "API",
@@ -4953,7 +4955,7 @@
         "noKeys": "Nog geen API-sleutels. Maak er een aan om te beginnen.",
         "keyRevoked": "API-sleutel ingetrokken.",
         "lastUsed": "Laatst gebruikt",
-        "confirmSensitive": "Optionele bevestigingen (verplichte goedkeuring blijft nodig)",
+        "confirmSensitive": "Om bevestiging vragen vóór gevoelige acties (verplichte goedkeuring blijft nodig)",
         "confirmSensitiveSaved": "Instelling opgeslagen",
         "endpointsTitle": "Eindpunten",
         "endpointsDescription": "Gebruik deze endpoints om toegang te krijgen tot uw winkelgegevens.",
@@ -5005,11 +5007,8 @@
         "title": "Openingstijden",
         "description": "Stel de openingstijden van uw winkel in",
         "navDescription": "Tijden en sluitingen",
-        "enabled": "Ingeschakeld",
-        "disabled": "Uitgeschakeld",
-        "enabledDescription": "Beperk ophaal-/retourslots tot openingstijden",
         "weeklySchedule": "Weekschema",
-        "weeklyScheduleDescription": "Stel uw tijden in voor elke dag van de week",
+        "weeklyScheduleDescription": "Tot 4 tijdslots per dag, bijvoorbeeld 9:00 – 12:00 en dan 14:00 – 18:00.",
         "closurePeriods": "Sluitingsperiodes",
         "closurePeriodsDescription": "Voeg uitzonderlijke sluitingen toe (vakanties, etc.)",
         "addClosure": "Sluiting toevoegen",
@@ -5074,7 +5073,10 @@
           "startDateRequired": "Startdatum is vereist",
           "endDateRequired": "Einddatum is vereist",
           "endAfterStart": "Einddatum moet na startdatum zijn"
-        }
+        },
+        "enabledLabel": "Ophalen en terugbrengen beperken tot uw openingstijden",
+        "enabledOnDescription": "Klanten kiezen ophalen of terugbrengen alleen binnen uw openingstijden, buiten sluitingsperiodes. Uw webwinkel toont ook uw openingstijden en of u open bent.",
+        "enabledOffDescription": "Op dit moment kiezen klanten ophalen of terugbrengen tussen 7:00 en 21:00, elke dag. Schakel dit in om uw openingstijden en sluitingen toe te passen."
       },
       "slugChange": {
         "title": "Wijzig uw winkel-URL",
@@ -5232,33 +5234,26 @@
       },
       "taxes": {
         "title": "Belastingen",
-        "description": "Configureer de belastingheffing voor uw verhuur",
-        "enableSection": "Belastingactivering",
-        "enableSectionDescription": "Schakel belastingbeheer voor uw winkel in of uit",
-        "enabled": "Belastingen activeren",
-        "enabledDescription": "BTW toepassen op verhuur",
-        "rateSection": "Belastingtarief",
-        "rateSectionDescription": "Stel het standaard belastingtarief in dat op uw producten wordt toegepast",
-        "defaultRate": "Standaardtarief",
-        "defaultRateDescription": "Dit tarief wordt toegepast op alle producten tenzij specifiek geconfigureerd",
-        "displayModeSection": "Prijsweergavemodus",
-        "displayModeSectionDescription": "Kies hoe prijzen aan uw klanten worden weergegeven",
-        "displayModeInclusive": "Prijzen inclusief BTW",
-        "displayModeInclusiveDescription": "Weergegeven prijzen zijn inclusief belasting. Aanbevolen voor particuliere klanten (B2C).",
-        "displayModeExclusive": "Prijzen exclusief BTW",
-        "displayModeExclusiveDescription": "Weergegeven prijzen zijn exclusief belasting. Aanbevolen voor zakelijke klanten (B2B).",
-        "exampleInclusive": "Product van {price} € incl. BTW met {rate}% BTW = {ht} € excl. BTW + {tva} € BTW",
-        "exampleExclusive": "Product van {price} € excl. BTW met {rate}% BTW = {price} € + {tva} € BTW = {ttc} € incl. BTW",
-        "optionalSection": "Optionele instellingen",
-        "optionalSectionDescription": "Pas de belastingweergave aan",
-        "taxLabel": "Belastinglabel",
+        "description": "De btw op uw verhuur, contracten en facturen.",
+        "enabled": "Btw toepassen",
+        "enabledDescription": "Toegevoegd aan uw prijzen, contracten en facturen. Borgsommen zijn nooit belast.",
+        "defaultRate": "Btw-tarief",
+        "defaultRateDescription": "Voor al uw producten, behalve die met een eigen tarief.",
+        "displayModeSection": "Uw getoonde prijzen zijn",
+        "displayModeInclusive": "Incl. btw",
+        "displayModeInclusiveDescription": "Inclusief belasting, voor particulieren.",
+        "displayModeExclusive": "Excl. btw",
+        "displayModeExclusiveDescription": "Exclusief belasting, voor zakelijke klanten.",
+        "exampleInclusive": "Een prijs van {price} = {net} {excl} + {tax} {label}.",
+        "exampleExclusive": "Een prijs van {price} {excl} wordt {total} {incl} met {tax} {label}.",
+        "taxLabel": "Naam van de belasting",
         "taxLabelPlaceholder": "BTW",
-        "taxLabelDescription": "De belastingnaam weergegeven op documenten (standaard: BTW)",
-        "taxNumber": "BTW-nummer",
+        "taxLabelDescription": "Optioneel. Standaard „BTW”: wijzig dit als de belasting in uw land anders heet.",
+        "taxNumber": "Btw-nummer",
         "taxNumberPlaceholder": "NL123456789B01",
-        "taxNumberDescription": "Uw BTW-nummer (weergegeven op contracten)",
-        "depositNoTaxInfo": "Borgen zijn niet onderworpen aan BTW omdat ze aan de klant worden terugbetaald.",
-        "saved": "Belastinginstellingen opgeslagen"
+        "taxNumberDescription": "Optioneel. Staat op uw huurcontracten.",
+        "saved": "Belastinginstellingen opgeslagen",
+        "documentsSection": "Op uw documenten"
       },
       "invoicing": {
         "title": "Elektronische facturatie",
@@ -5342,8 +5337,8 @@
           "choiceLabel": "Hoe wil je elektronische facturatie gebruiken?",
           "emissionAndReception": "Uitgifte + ontvangst (aanbevolen)",
           "emissionAndReceptionDescription": "Louez maakt, nummert en verstuurt je facturen bij elke betaling. Je onderneming ontvangt ook leveranciersfacturen.",
-          "receptionOnly": "Alleen ontvangst — ik geef mijn facturen nog niet via Louez uit",
-          "receptionOnlyDescription": "Louez geeft geen facturen uit. Je onderneming blijft verbonden om leveranciersfacturen te ontvangen.",
+          "receptionOnly": "Alleen ontvangst",
+          "receptionOnlyDescription": "Je geeft je facturen nog niet via Louez uit: Louez geeft er geen uit. Je onderneming blijft verbonden om leveranciersfacturen te ontvangen.",
           "reformTimeline": "De ontvangst van e-facturen wordt verplicht in september 2026. Uitgifte wordt verplicht in september 2027 en kan hier op elk moment worden ingeschakeld.",
           "vatRegime": "Btw-regime",
           "vatRegimePlaceholder": "Kies je regime",
@@ -5358,8 +5353,8 @@
           "hasVatOnDebitsDescription": "Zet aan als je hebt gekozen voor btw op facturatie in plaats van op ontvangst."
         },
         "transmission": {
-          "title": "Elektronische verzending (PDP)",
-          "description": "Verbind je onderneming met een erkend platform om facturen te ontvangen en, als uitgifte is ingeschakeld, klantfacturen via het officiële netwerk te versturen.",
+          "title": "Verzending via een erkend platform",
+          "description": "Verbind je onderneming met een erkend platform om facturen te ontvangen en, als uitgifte is ingeschakeld, je eigen facturen via het officiële netwerk naar je klanten te versturen.",
           "statusPending": "Inschrijving loopt",
           "statusActionRequired": "Actie vereist",
           "deadlineTitle": "Deadline september 2026",
@@ -5423,10 +5418,8 @@
       "delivery": {
         "title": "Bezorging",
         "description": "Configureer bezorgopties voor uw klanten",
-        "enableSection": "Bezorgservice",
-        "enableSectionDescription": "Laat klanten apparatuur laten bezorgen",
         "enabled": "Bezorging inschakelen",
-        "enabledDescription": "Klanten kunnen bezorging kiezen in plaats van ophalen",
+        "enabledDescription": "Klanten laten de apparatuur bezorgen op een adres naar keuze in plaats van die op te halen.",
         "modeSection": "Bezorgmodus",
         "modeOptional": "Keuze van de klant",
         "modeOptionalDescription": "Klant kiest tussen ophalen of bezorging",
@@ -5437,13 +5430,13 @@
         "noCoordinatesWarning": "U moet uw winkeladres met kaartlocatie instellen om bezorging in te schakelen.",
         "noCoordinatesError": "Configureer eerst uw winkeladres met GPS-locatie.",
         "goToStoreSettings": "Adres invullen",
-        "customerAddressNoteOptional": "Wanneer bezorging is ingeschakeld, kunnen klanten kiezen tussen ophalen en bezorging.",
-        "customerAddressNoteRequired": "Klanten moeten een bezorgadres opgeven.",
+        "customerAddressNoteOptional": "Bij het reserveren kiest de klant tussen ophalen en bezorging op zijn adres.",
+        "customerAddressNoteRequired": "Bij het reserveren moet de klant een bezorgadres opgeven.",
         "pricingSection": "Prijzen",
         "pricePerKm": "Prijs per kilometer",
         "pricePerKmDescription": "Bedrag per gereden kilometer",
         "minimumFee": "Minimumtarief",
-        "minimumFeeDescription": "Minimumbedrag ongeacht de afstand",
+        "minimumFeeDescription": "Minimumbedrag per rit, ongeacht de afstand",
         "tripType": "Rittype",
         "oneWay": "Enkele reis",
         "oneWayDescription": "Prijs wordt alleen voor bezorging berekend",
@@ -5452,18 +5445,17 @@
         "exampleTitle": "Rekenvoorbeeld",
         "example": "Bezorging op {distance} km = {fee}",
         "roundTripNote": "{distance} km x 2 = {total} km in rekening gebracht",
-        "optionalSection": "Optionele instellingen",
+        "optionalSection": "Gebied en voorwaarden",
         "maximumDistance": "Maximale afstand",
-        "maximumDistanceDescription": "Laat leeg voor geen limiet",
+        "maximumDistanceDescription": "Verder weg wordt geen bezorging aangeboden. Laat leeg voor geen limiet.",
         "freeDeliveryThreshold": "Gratis bezorging vanaf",
-        "freeDeliveryThresholdDescription": "Bestelbedrag waarboven bezorging gratis is",
+        "freeDeliveryThresholdDescription": "Bestelbedrag waarboven bezorgen en terughalen gratis zijn",
         "minimumOrderAmountForDelivery": "Bezorging beschikbaar vanaf",
-        "minimumOrderAmountForDeliveryDescription": "Minimaal huurbedrag dat vereist is om bezorging aan klanten aan te bieden. Geldt niet voor reserveringen die door de winkel zijn aangemaakt.",
+        "minimumOrderAmountForDeliveryDescription": "Onder dit huurbedrag kan de klant geen bezorging kiezen. Geldt niet voor reserveringen die u zelf aanmaakt.",
         "allowDifferentReturnAddress": "Ander retouradres toestaan",
         "allowDifferentReturnAddressDescription": "Klanten kunnen een ander adres opgeven voor het ophalen van het materiaal",
         "multiLocationEnabled": "Ophaal- en retourlocaties inschakelen",
         "multiLocationEnabledDescription": "Laat klanten een geconfigureerde locatie kiezen voor het ophalen en retourneren van het materiaal. De voorraad blijft gedeeld binnen de winkel.",
-        "locationsTitle": "Ophaal- en retourlocaties",
         "locationsDescription": "De hoofdlocatie komt van het winkeladres. Voeg alleen de andere beschikbare locaties toe.",
         "locationsPrimary": "Hoofdlocatie",
         "locationsAdd": "Locatie toevoegen",
@@ -5471,7 +5463,7 @@
         "locationsDeactivate": "Deactiveren",
         "locationsReactivate": "Opnieuw activeren",
         "locationsInactive": "Inactief",
-        "locationsDialogDescription": "Deze locatie wordt bij het afrekenen aangeboden voor ophalen en retour.",
+        "locationsDialogDescription": "Deze locatie wordt uw klanten bij het reserveren aangeboden voor ophalen en retour.",
         "locationsName": "Locatienaam",
         "locationsAddress": "Adres",
         "locationsSaved": "Locatie opgeslagen",
@@ -5482,7 +5474,7 @@
           "description": "Test uw instellingen om de bezorgkosten te zien",
           "distance": "Klantafstand",
           "orderTotal": "Bestelbedrag",
-          "result": "Bezorgkosten",
+          "result": "Bezorgkosten (per rit)",
           "free": "Gratis",
           "notAvailable": "Niet beschikbaar",
           "tooFar": "Afstand overschrijdt maximum ({max} km)",
@@ -5500,30 +5492,28 @@
           "testAddressPlaceholder": "Zoek een adres...",
           "calculatedDistance": "Berekende afstand",
           "applyDistance": "Toepassen op simulator"
-        }
+        },
+        "exampleLegs": "Bezorgen en terughalen op hetzelfde adres = {total}: elke rit wordt berekend."
       },
       "inspection": {
         "title": "Opnameverslag",
         "description": "Documenteer de staat van de apparatuur bij ophalen en terugbrengen",
         "nav": "Opnameverslag",
-        "enableSection": "Opnameverslag functie",
-        "enableSectionDescription": "Documenteer de staat van de apparatuur met foto's en handtekening",
         "enabled": "Opnameverslagen inschakelen",
-        "enabledDescription": "Maak inspectierapporten bij ophalen en terugbrengen",
-        "modeSection": "Inspectiemodus",
+        "enabledDescription": "Met foto's van elk apparaat en, als u wilt, de handtekening van de klant.",
+        "modeSection": "Bij elke afhaling en retour",
         "modeOptional": "Optioneel",
-        "modeOptionalDescription": "Het verslag kan worden overgeslagen",
+        "modeOptionalDescription": "Er wordt niets gevraagd: u doet het vanuit de reservering wanneer u wilt.",
         "modeRecommended": "Aanbevolen",
-        "modeRecommendedDescription": "Een herinnering wordt getoond maar kan worden overgeslagen",
+        "modeRecommendedDescription": "Louez stelt het voor, en u kunt deze stap overslaan.",
         "modeRequired": "Verplicht",
-        "modeRequiredDescription": "Vereist om de reserveringsstatus te wijzigen",
-        "signatureSection": "Klanthandtekening",
+        "modeRequiredDescription": "Louez vraagt erom, deze stap kan niet worden overgeslagen.",
         "requireCustomerSignature": "Handtekening vereist",
-        "requireCustomerSignatureDescription": "De klant moet het verslag ondertekenen",
+        "requireCustomerSignatureDescription": "Het opnameverslag eindigt met de handtekening van de klant op uw scherm: zonder kan het niet worden afgerond.",
         "autoGeneratePdf": "PDF automatisch genereren",
         "autoGeneratePdfDescription": "Er wordt een PDF-rapport gemaakt na elke inspectie",
         "maxPhotosPerItem": "Foto's per apparaat",
-        "maxPhotosPerItemDescription": "Maximaal aantal foto's per geïnspecteerd apparaat",
+        "maxPhotosPerItemDescription": "Het maximale aantal foto's per gecontroleerd apparaat, van 1 tot 50.",
         "saved": "Inspectie-instellingen opgeslagen",
         "types": {
           "departure": "Ophalen",
@@ -5736,12 +5726,15 @@
           "returnInspectionBenefit": "Controleer de staat van de apparatuur en detecteer eventuele schade",
           "inspectionDuration": "Ongeveer 2 minuten",
           "startInspection": "Opnameverslag starten"
-        }
+        },
+        "modeSectionDescription": "Wat er gebeurt wanneer u bevestigt dat een klant het materiaal heeft opgehaald of teruggebracht.",
+        "contentSection": "Foto's, handtekening en rapport",
+        "photoUnit": "{count, plural, one {foto} other {foto's}}"
       },
       "payments": {
         "title": "Betalingen",
         "description": "Configureer online betalingen voor uw winkel",
-        "stripeConnect": "Stripe Connect",
+        "stripeConnect": "Kaartbetalingen met Stripe",
         "stripeConnectDescription": "Accepteer kaartbetalingen rechtstreeks in uw winkel",
         "notConnectedDescription": "Verbind uw Stripe-account om online betalingen te accepteren. U wordt doorgestuurd naar Stripe om de configuratie te voltooien.",
         "activeDescription": "Uw Stripe-account is verbonden en operationeel. U kunt online betalingen accepteren.",
@@ -5749,7 +5742,7 @@
         "connectStripe": "Stripe verbinden",
         "completeSetup": "Configuratie voltooien",
         "openDashboard": "Stripe Dashboard",
-        "sync": "Synchroniseren",
+        "sync": "Status vernieuwen",
         "synced": "Status gesynchroniseerd",
         "disconnect": "Ontkoppelen",
         "disconnected": "Stripe-account ontkoppeld",
@@ -5771,7 +5764,7 @@
           "payoutsTitle": "Recente uitbetalingen",
           "payoutsDescription": "Uitbetalingen die Stripe naar uw bankrekening heeft verstuurd.",
           "noPayouts": "Nog geen Stripe-uitbetalingen.",
-          "viewMore": "Meer bekijken",
+          "viewMore": "Alle uitbetalingen bekijken",
           "drawerTitle": "Uitbetalingsgeschiedenis",
           "drawerDescription": "Bekijk alle uitbetalingen die Stripe naar uw bankrekening heeft verstuurd.",
           "loadingMore": "Uitbetalingen laden…",
@@ -5809,7 +5802,7 @@
           "subtitle": "Dit is hoe uw klanten het proces ervaren op basis van uw configuratie",
           "currentFlow": "Huidig proces",
           "modes": {
-            "request": "Aanvraagmodus",
+            "request": "Reserveringsaanvraag",
             "instant": "Directe betaling",
             "stripeActive": "Stripe actief",
             "configRequired": "Configuratie vereist"
@@ -5831,8 +5824,8 @@
             },
             "instantPayment": {
               "title": "Overschakelen naar directe betaling?",
-              "description": "Om uw reserveringen volledig te automatiseren, activeer de directe betaalmodus in uw winkelinstellingen.",
-              "action": "Instellingen openen"
+              "description": "Om uw reserveringen volledig te automatiseren, kies directe betaling in de reserveringsregels.",
+              "action": "Reserveringsregels openen"
             }
           },
           "warnings": {
@@ -6043,21 +6036,17 @@
       "admin": {
         "title": "Platformbeheer",
         "description": "Platforminstellingen voor deze winkel. Alleen zichtbaar voor platformbeheerders.",
-        "trialSection": "Proefperiode abonnement",
-        "trialSectionDescription": "Configureer een gratis proefperiode voor het abonnement van deze winkel.",
         "trialDays": "Proefdagen",
         "trialDaysDescription": "Aantal gratis proefdagen wanneer deze winkel een betaald abonnement afsluit. Stel 0 in voor geen proefperiode (directe betaling).",
         "days": "dagen",
         "saved": "Admininstellingen opgeslagen",
-        "discountSection": "Abonnementskorting",
-        "discountSectionDescription": "Configureer een korting op het abonnement van deze winkel.",
         "discountPercent": "Kortingspercentage",
         "discountPercentDescription": "De korting toegepast op de abonnementsprijs (0-100%).",
-        "discountDuration": "Duur",
+        "discountDuration": "Duur van de korting",
         "discountDurationDescription": "Aantal maanden dat de korting van toepassing is. Stel 0 in voor een permanente korting.",
         "months": "maanden",
         "payAsYouGo": {
-          "title": "Facturering per verhuur",
+          "title": "Factureringsmodus",
           "description": "Kies hoe dit platform deze winkel factureert en stel de prijs per verhuur in.",
           "modeSubscription": "Abonnement (vast plan)",
           "modeSubscriptionDescription": "De winkel heeft een vast maandplan (Start / Pro / Ultra) met gebruikslimieten.",
@@ -6077,22 +6066,26 @@
           "tierRemove": "Schijf verwijderen",
           "tierAndAbove": "en hoger",
           "tierAdd": "Schijf toevoegen",
-          "saved": "Instellingen voor betalen per gebruik opgeslagen"
+          "saved": "Instellingen voor betalen per gebruik opgeslagen",
+          "bandRange": "Verhuren {from} t/m {to}: {price}",
+          "bandOpen": "Verhuren vanaf {from}: {price}",
+          "example": "Voorbeeld: {count} verhuren in een maand = {total}, dus gemiddeld {average} per verhuur."
         },
         "freeReservations": {
-          "title": "Gratis reserveringen",
           "description": "Reserveringen die bij aanmaak aan de winkel zijn gegeven — zolang er tegoed is, vervalt de commissie per verhuur.",
           "grantedLabel": "Toegekende gratis reserveringen",
           "unit": "reserveringen",
           "remaining": "{remaining} van {granted} over"
-        }
+        },
+        "subscriptionSection": "Abonnement",
+        "subscriptionSectionDescription": "Gratis proefperiode en korting die gelden wanneer deze winkel een betaald plan afsluit."
       },
       "integrations": "Integraties",
       "integrationsTabs": {
         "assurance": "Verzekering"
       },
       "integrationsPage": {
-        "description": "Verbind externe providers en configureer verzekeringsgedrag.",
+        "description": "Koppel Louez aan uw website, uw agenda's, een verzekering en uw AI-assistenten.",
         "assurance": {
           "title": "Tulip Insurance",
           "description": "Configureer uw Tulip integratie voor reserveringsverzekering.",
@@ -6127,7 +6120,9 @@
             "statusNotConnected": "Niet verbonden",
             "connectedWith": "Tulip account: {renterUid}",
             "connectedAt": "Verbonden op {date}",
-            "bookAppointmentButton": "Afspraak maken"
+            "bookAppointmentButton": "Afspraak maken",
+            "noAccountLabel": "Nog geen account-ID?",
+            "noAccountDescription": "Maak een afspraak om uw Tulip-contract af te sluiten en de account-ID van uw winkel te ontvangen."
           },
           "configuration": {
             "title": "Verzekeringsregels",
@@ -6455,7 +6450,6 @@
       },
       "settingsNavigation": {
         "label": "Instellingennavigatie",
-        "mobileLabel": "Kies een instellingenpagina",
         "search": {
           "label": "Instellingen doorzoeken",
           "placeholder": "Instellingen zoeken…",
@@ -6470,7 +6464,7 @@
       },
       "salesChannels": {
         "title": "Verkoopkanalen",
-        "description": "Kies waar je reserveringen ontvangt. Alle kanalen delen dezelfde catalogus, dezelfde voorraad en dezelfde reserveringsmotor.",
+        "description": "Kies waar je klanten kunnen reserveren. Je producten, voorraad en reserveringsregels zijn op alle kanalen hetzelfde.",
         "channels": {
           "marketplace": {
             "description": "Je producten verschijnen in de openbare zoekfunctie van reeent, met directe boeking.",
@@ -6483,7 +6477,7 @@
           },
           "storefront": {
             "name": "Mijn webshop",
-            "description": "Je reserveringssite, beschikbaar zodra je winkel gepubliceerd kan worden.",
+            "description": "Je eigen reserveringssite, online zodra je winkel klaar is om te publiceren.",
             "alwaysOn": "Altijd actief",
             "viewAction": "Mijn winkel bekijken",
             "customizeAction": "Uiterlijk aanpassen"

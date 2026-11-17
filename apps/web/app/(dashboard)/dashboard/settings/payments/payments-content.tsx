@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toastManager } from '@louez/ui'
 
+import { SettingsSection } from '@/components/dashboard/settings-section'
 import type { ConnectedAccountFinances } from '@/lib/stripe/connected-account-finances'
 
 import { StripeConnectCard } from './stripe-connect-card'
@@ -53,9 +54,9 @@ export function PaymentsContent({
   // dashboard, so say it instead of offering a connect flow that would fail.
   if (!stripeConfigured) {
     return (
-      <div className="text-muted-foreground rounded-lg border border-dashed p-6 text-sm">
-        {tErrors('stripeNotConfigured')}
-      </div>
+      <SettingsSection>
+        <p className="text-muted-foreground text-sm">{tErrors('stripeNotConfigured')}</p>
+      </SettingsSection>
     )
   }
 

@@ -58,6 +58,9 @@ export type SettingsNavigationItem = {
   searchPaths: string[];
 };
 
+/** Opens the company settings on a computer and the list of settings pages on a phone. */
+export const SETTINGS_ROOT_HREF = "/dashboard/settings";
+
 export const SETTINGS_NAVIGATION_GROUPS: SettingsNavigationGroupId[] = [
   "store",
   "rental",
@@ -79,11 +82,15 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
   },
   {
     id: "store",
-    href: "/dashboard/settings",
+    href: "/dashboard/settings/company",
     icon: BuildingIcon,
     labelPath: "dashboard.settings.company",
     descriptionPath: "dashboard.settings.companySettings.description",
-    searchPaths: ["dashboard.settings.storeSettings", "dashboard.settings.billingAddress"],
+    searchPaths: [
+      "dashboard.settings.storeSettings",
+      "dashboard.settings.companySettings",
+      "dashboard.settings.billingAddress",
+    ],
     group: "store",
     navigation: true,
   },

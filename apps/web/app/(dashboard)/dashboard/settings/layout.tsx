@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
+import { SettingsLayoutFrame } from "@/components/dashboard/settings-layout-frame";
 import { SettingsNav } from "@/components/dashboard/settings-nav";
 import { StoreSettingsAccess } from "@/components/dashboard/store-settings-access";
 import { getBillingAccess } from "@/lib/billing/billing-access";
@@ -21,22 +22,18 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   const legacyBillingEnabled = store ? await legacyBillingApplies(store.id, new Date()) : false;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-[26px]">{t("title")}</h1>
-      </div>
-
-      <div className="flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-[240px_1fr] lg:gap-8 xl:grid-cols-[260px_1fr] xl:gap-10">
+    <SettingsLayoutFrame
+      title={t("title")}
+      nav={
         <SettingsNav
           isPlatformAdmin={isPlatformAdmin}
           legacyBillingEnabled={legacyBillingEnabled}
           billingPagesEnabled={billingAccess !== null}
           electronicInvoicingEnabled={electronicInvoicingEnabled}
         />
-        <main className="min-w-0">
-          <StoreSettingsAccess>{children}</StoreSettingsAccess>
-        </main>
-      </div>
-    </div>
+      }
+    >
+      <StoreSettingsAccess>{children}</StoreSettingsAccess>
+    </SettingsLayoutFrame>
   );
 }

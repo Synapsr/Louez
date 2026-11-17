@@ -189,7 +189,7 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
       description={t("description")}
       actions={
         <Button variant="outline" render={<Link href="/dashboard/sms" />}>
-          <ChatIcon className="mr-2 size-4" />
+          <ChatIcon className="size-4" />
           {tSms("title")}
         </Button>
       }

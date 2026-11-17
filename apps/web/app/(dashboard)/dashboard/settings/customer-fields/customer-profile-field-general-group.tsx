@@ -26,7 +26,7 @@ export const CustomerProfileFieldGeneralGroup = ({
     <PanelGroup title={t("builder.inspector.general")}>
       <div className="flex min-w-0 flex-col gap-2">
         <Label htmlFor={`${idPrefix}-label`}>{t("dialog.label")}</Label>
-        <Input id={`${idPrefix}-label`} value={label} readOnly className="bg-muted/60" />
+        <Input id={`${idPrefix}-label`} value={label} readOnly className="bg-well" />
         <p className="text-muted-foreground flex items-start gap-1.5 text-xs">
           <Lock aria-hidden className="mt-px size-3.5 shrink-0" />
           {t("builder.native.fixed")}

@@ -6,7 +6,7 @@ import { FileTextIcon, InfoCircleIcon } from "@louez/ui/icons";
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { SettingsSection } from "@/components/dashboard/settings-section";
 import { formatDay, formatMinor, formatPeriod } from "@/lib/billing/billing-format";
 import { BILLING_SETTINGS_PATH, BILLING_STATEMENTS_PATH } from "@/lib/billing/billing-routes";
 import { requireBillingPages } from "@/lib/billing/require-billing-pages";
@@ -58,12 +58,15 @@ export default async function BillingStatementsPage() {
         </Alert>
       )}
 
-      <DashboardSectionCard title={t("statements.title")} contentClassName="space-y-1">
+      {/* No card title: it would repeat the page's. */}
+      <SettingsSection contentClassName="space-y-1 p-2 sm:p-3">
         {statements.value.statements.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("statements.empty")}</p>
+          <p className="text-muted-foreground p-2 text-sm sm:p-3">{t("statements.empty")}</p>
         ) : (
           <>
-            <p className="text-muted-foreground pb-2 text-sm">{t("statements.notFinal")}</p>
+            <p className="text-muted-foreground px-2 pt-2 pb-2 text-sm sm:px-3 sm:pt-3">
+              {t("statements.notFinal")}
+            </p>
             {statements.value.statements.map((statement) => (
               <DashboardListRow
                 key={statement.id}
@@ -90,7 +93,7 @@ export default async function BillingStatementsPage() {
             ))}
           </>
         )}
-      </DashboardSectionCard>
+      </SettingsSection>
     </SettingsPageShell>
   );
 }

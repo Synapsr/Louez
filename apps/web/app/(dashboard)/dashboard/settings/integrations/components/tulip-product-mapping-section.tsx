@@ -8,11 +8,6 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Tabs,
   TabsList,
   TabsTab,
@@ -35,12 +30,12 @@ import {
   SheetTitle,
 } from "@louez/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@louez/ui";
-import { LinkIcon } from "@louez/ui/icons";
 
 import type {
   TulipCatalogItem,
   TulipProductDraft,
 } from "@/lib/integrations/tulip/product-form-utils";
+import { SettingsSection } from "@/components/dashboard/settings-section";
 import { SearchInput } from "@/components/ui/search-input";
 import {
   buildActionInput,
@@ -105,6 +100,7 @@ export function TulipProductMappingSection({
   onRefresh,
 }: TulipProductMappingSectionProps) {
   const t = useTranslations("dashboard.settings.integrationsPage.assurance.mapping");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
 
   // Filter state
@@ -241,44 +237,39 @@ export function TulipProductMappingSection({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2">
-              <LinkIcon className="h-5 w-5 shrink-0" />
-              {t("title")}
-            </CardTitle>
-            <CardDescription>{t("description")}</CardDescription>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void onRefresh()}
-            isPending={isRefreshing}
-            pendingContent={t("refreshingButton")}
-            disabled={disabled}
-          >
-            <RefreshCw data-slot="icon" />
-            {t("refreshButton")}
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <SettingsSection
+      title={t("title")}
+      description={t("description")}
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-full @lg/section:w-auto"
+          onClick={() => void onRefresh()}
+          isPending={isRefreshing}
+          pendingContent={t("refreshingButton")}
+          disabled={disabled}
+        >
+          <RefreshCw data-slot="icon" />
+          {t("refreshButton")}
+        </Button>
+      }
+      contentClassName="divide-y-0 space-y-4 *:py-0"
+    >
         {disabled && (
-          <p className="text-muted-foreground rounded-md border border-dashed p-3 text-sm">
+          <p className="bg-well text-muted-foreground rounded-lg px-3 py-2 text-sm">
             {t("disabledMessage")}
           </p>
         )}
 
         {/* Filter bar */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 @xl/section:flex-row @xl/section:items-center @xl/section:justify-between">
           <Tabs
             value={statusFilter}
             onValueChange={(value) => setStatusFilter(value as "all" | "mapped" | "unmapped")}
           >
-            <TabsList variant="underline">
+            <TabsList variant="underline" className="max-w-full justify-start overflow-x-auto">
               {(["all", "mapped", "unmapped"] as const).map((status) => (
                 <TabsTab key={status} value={status}>
                   {t(`filters.${status}`)}
@@ -292,7 +283,7 @@ export function TulipProductMappingSection({
           <SearchInput
             placeholder={t("searchPlaceholder")}
             clearLabel={t("searchPlaceholder")}
-            groupClassName="w-full sm:w-[250px]"
+            groupClassName="w-full @xl/section:w-[250px]"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onClear={() => setSearchQuery("")}
@@ -300,7 +291,8 @@ export function TulipProductMappingSection({
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+        {/* A subtle zone, not a box inside the card. */}
+        <div className="bg-well flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2">
           <p className="text-muted-foreground text-sm">
             {t("coverageSummary", {
               insured: statusCounts.mapped,
@@ -319,21 +311,22 @@ export function TulipProductMappingSection({
           )}
         </div>
 
-        {/* Product table */}
-        <div className="rounded-md border">
+        {/* Product table: straight on the card, its rows already split by hairlines. */}
+        <div className="-mx-1">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("columns.product")}</TableHead>
                 <TableHead>{t("columns.tulipProduct")}</TableHead>
-                <TableHead>{t("statusBadge.label")}</TableHead>
+                {/* The mapping cell already says "Non mappé" on phones. */}
+                <TableHead className="hidden sm:table-cell">{t("statusBadge.label")}</TableHead>
                 <TableHead className="w-[80px] text-right">{t("columns.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {products.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground py-8 text-center">
+                  <TableCell colSpan={4} className="text-muted-foreground py-8 text-center whitespace-normal">
                     {t("emptyState")}
                   </TableCell>
                 </TableRow>
@@ -341,7 +334,7 @@ export function TulipProductMappingSection({
 
               {products.length > 0 && filteredProducts.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground py-8 text-center">
+                  <TableCell colSpan={4} className="text-muted-foreground py-8 text-center whitespace-normal">
                     {t("noFilterResults")}
                   </TableCell>
                 </TableRow>
@@ -349,7 +342,9 @@ export function TulipProductMappingSection({
 
               {filteredProducts.map((product) => (
                 <TableRow key={product.id}>
-                  <TableCell className="font-medium">{product.name}</TableCell>
+                  <TableCell className="min-w-32 font-medium whitespace-normal">
+                    {product.name}
+                  </TableCell>
                   <TableCell>
                     {(() => {
                       const hasMappedStatus = hasValidMapping(product.tulipProductId);
@@ -358,7 +353,7 @@ export function TulipProductMappingSection({
                         : null;
 
                       return (
-                        <div className="min-w-[220px]">
+                        <div className="min-w-48 sm:min-w-56">
                           <Combobox
                             items={tulipItems}
                             value={selectedTulipItem}
@@ -370,6 +365,7 @@ export function TulipProductMappingSection({
                               showTrigger
                               showClear={!!product.tulipProductId}
                               placeholder={t("notMapped")}
+                              aria-label={`${t("columns.tulipProduct")} – ${product.name}`}
                               size="sm"
                               disabled={
                                 disabled ||
@@ -403,7 +399,7 @@ export function TulipProductMappingSection({
                       );
                     })()}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <Badge
                       variant={hasValidMapping(product.tulipProductId) ? "success" : "expired"}
                       size="sm"
@@ -418,10 +414,11 @@ export function TulipProductMappingSection({
                       type="button"
                       variant="ghost"
                       size="icon"
+                      aria-label={`${tCommon("edit")} – ${product.name}`}
                       onClick={() => handleEditClick(product.id)}
                       disabled={disabled || isRefreshing}
                     >
-                      <Pencil className="h-4 w-4" />
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -441,7 +438,7 @@ export function TulipProductMappingSection({
               {editingProduct && sheetDraft && (
                 <div className="space-y-4">
                   {/* Current mapping status */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Badge
                       variant={editingProductHasValidMapping ? "success" : "expired"}
                       size="sm"
@@ -495,7 +492,6 @@ export function TulipProductMappingSection({
             </SheetFooter>
           </SheetPopup>
         </Sheet>
-      </CardContent>
-    </Card>
+    </SettingsSection>
   );
 }

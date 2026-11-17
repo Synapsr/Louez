@@ -14,11 +14,6 @@ import {
   AlertTitle,
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogFooter,
   DialogHeader,
@@ -54,6 +49,7 @@ import {
 import { cn } from "@louez/utils";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { RootError } from "@/components/form/root-error";
 import type { CompanySearchResult } from "@louez/api/adapters/company-registry";
 import type { LegalProfileView } from "@louez/api/contracts/legal-profile";
@@ -105,10 +101,11 @@ const stepIcons = {
   transmission: SendIcon,
 } as const;
 
+// What every company must do (receive) first, then what emission adds.
 const introBullets = [
+  { icon: MailIcon, key: "receive" },
   { icon: FileCheckIcon, key: "generate" },
   { icon: SendIcon, key: "transmit" },
-  { icon: MailIcon, key: "receive" },
 ] as const;
 
 /**
@@ -322,7 +319,7 @@ export const InvoicingFlow = ({
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @lg/section:grid-cols-2">
         <form.AppField name="legalName">
           {(field) => (
             <field.Input
@@ -422,7 +419,7 @@ export const InvoicingFlow = ({
             <field.Input label={`${t("identity.addressComplement")} (${tCommon("optional")})`} />
           )}
         </form.AppField>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 @lg/section:grid-cols-2">
           <form.AppField name="registeredPostalCode">
             {(field) => <field.Input label={t("identity.postalCode")} />}
           </form.AppField>
@@ -434,6 +431,8 @@ export const InvoicingFlow = ({
     </>
   );
 
+  // The activation settings as rows; the manage view puts them in a card,
+  // the wizard in a bare column with the same hairlines.
   const renderActivationFields = () => (
     <>
       {!isIdentityComplete && (
@@ -446,53 +445,62 @@ export const InvoicingFlow = ({
 
       <form.Field name="invoicingEnabled">
         {(field) => (
-          <div className="grid gap-3">
-            <Label>{t("louezInvoicing.choiceLabel")}</Label>
-            <RadioGroup
-              value={invoicingChoice ?? ""}
-              disabled={!isIdentityComplete}
-              onValueChange={(value) => {
-                if (value !== "emissionAndReception" && value !== "receptionOnly") return;
-                setInvoicingChoice(value);
-                field.handleChange(value === "emissionAndReception");
-              }}
-            >
-              <Label className="hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50 flex items-start gap-3 rounded-lg border p-4">
-                <Radio value="emissionAndReception" />
-                <span className="space-y-1">
-                  <span className="block text-sm font-semibold">
-                    {t("louezInvoicing.emissionAndReception")}
-                  </span>
-                  <span className="text-muted-foreground block text-sm font-normal">
-                    {t("louezInvoicing.emissionAndReceptionDescription")}
-                  </span>
-                </span>
-              </Label>
-              <Label className="hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50 flex items-start gap-3 rounded-lg border p-4">
-                <Radio value="receptionOnly" />
-                <span className="space-y-1">
-                  <span className="block text-sm font-semibold">
-                    {t("louezInvoicing.receptionOnly")}
-                  </span>
-                  <span className="text-muted-foreground block text-sm font-normal">
-                    {t("louezInvoicing.receptionOnlyDescription")}
-                  </span>
-                </span>
-              </Label>
-            </RadioGroup>
-            <p className="text-muted-foreground text-sm">{t("louezInvoicing.reformTimeline")}</p>
-          </div>
+          <SettingsRow
+            layout="stack"
+            label={t("louezInvoicing.choiceLabel")}
+            labelId="invoicing-choice-label"
+            control={
+              <RadioGroup
+                aria-labelledby="invoicing-choice-label"
+                value={invoicingChoice ?? ""}
+                disabled={!isIdentityComplete}
+                className="grid gap-3 @lg/section:grid-cols-2"
+                onValueChange={(value) => {
+                  if (value !== "emissionAndReception" && value !== "receptionOnly") return;
+                  setInvoicingChoice(value);
+                  field.handleChange(value === "emissionAndReception");
+                }}
+              >
+                {(
+                  [
+                    ["emissionAndReception", "emissionAndReceptionDescription"],
+                    ["receptionOnly", "receptionOnlyDescription"],
+                  ] as const
+                ).map(([value, description]) => (
+                  <Label
+                    key={value}
+                    className="hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50 flex cursor-pointer items-start gap-3 rounded-lg border p-4 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-64"
+                  >
+                    <Radio value={value} />
+                    <span className="space-y-1">
+                      <span className="block text-sm font-semibold">
+                        {t(`louezInvoicing.${value}`)}
+                      </span>
+                      <span className="text-muted-foreground block text-sm font-normal">
+                        {t(`louezInvoicing.${description}`)}
+                      </span>
+                    </span>
+                  </Label>
+                ))}
+              </RadioGroup>
+            }
+          >
+            <p className="text-muted-foreground max-w-prose text-sm">
+              {t("louezInvoicing.reformTimeline")}
+            </p>
+          </SettingsRow>
         )}
       </form.Field>
 
+      {/* Only relevant when Louez issues the invoices. */}
       {invoicingEnabled && (
-        <div className="space-y-6 border-t pt-6">
-          <form.Field name="vatRegime">
-            {(field) => (
-              <div className="grid gap-2">
-                <Label htmlFor={field.name} data-error={field.state.meta.errors.length > 0}>
-                  {t("louezInvoicing.vatRegime")}
-                </Label>
+        <form.Field name="vatRegime">
+          {(field) => (
+            <SettingsRow
+              label={t("louezInvoicing.vatRegime")}
+              description={t("louezInvoicing.vatRegimeDescription")}
+              htmlFor={field.name}
+              control={
                 <Select
                   items={vatRegimeValues.map((regime) => ({
                     value: regime,
@@ -501,11 +509,7 @@ export const InvoicingFlow = ({
                   value={field.state.value}
                   onValueChange={(value) => field.handleChange(value)}
                 >
-                  <SelectTrigger
-                    id={field.name}
-                    aria-invalid={field.state.meta.errors.length > 0}
-                    className="sm:max-w-sm"
-                  >
+                  <SelectTrigger id={field.name} aria-invalid={field.state.meta.errors.length > 0}>
                     <SelectValue placeholder={t("louezInvoicing.vatRegimePlaceholder")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -516,27 +520,28 @@ export const InvoicingFlow = ({
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-muted-foreground text-sm">
-                  {t("louezInvoicing.vatRegimeDescription")}
+              }
+            >
+              {field.state.meta.errors.length > 0 && (
+                <p className="text-destructive text-sm">
+                  {getFieldError(field.state.meta.errors[0])}
                 </p>
-                {field.state.meta.errors.length > 0 && (
-                  <p className="text-destructive text-sm">
-                    {getFieldError(field.state.meta.errors[0])}
-                  </p>
-                )}
-              </div>
-            )}
-          </form.Field>
+              )}
+            </SettingsRow>
+          )}
+        </form.Field>
+      )}
 
-          <form.AppField name="hasVatOnDebits">
-            {(field) => (
-              <field.Switch
-                label={t("louezInvoicing.hasVatOnDebits")}
-                description={t("louezInvoicing.hasVatOnDebitsDescription")}
-              />
-            )}
-          </form.AppField>
-        </div>
+      {invoicingEnabled && (
+        <form.AppField name="hasVatOnDebits">
+          {(field) => (
+            <field.Switch
+              variant="row"
+              label={t("louezInvoicing.hasVatOnDebits")}
+              description={t("louezInvoicing.hasVatOnDebitsDescription")}
+            />
+          )}
+        </form.AppField>
       )}
     </>
   );
@@ -565,23 +570,28 @@ export const InvoicingFlow = ({
 
     return (
       <>
-        <Card>
-          <CardContent className="space-y-6">
-            <div className="space-y-1.5">
-              <h3 className="text-base font-semibold sm:text-lg">{t("setup.intro.title")}</h3>
-              <p className="text-muted-foreground text-sm">{t("setup.intro.description")}</p>
+        <SettingsSection
+          title={t("setup.intro.title")}
+          description={t("setup.intro.description")}
+        >
+          {/* The deadline, as a line of the card rather than a box inside it. */}
+          <div className="flex items-start gap-3">
+            <span className="bg-well text-primary-ink flex size-8 shrink-0 items-center justify-center rounded-lg">
+              <CalendarCheckIcon className="size-4" />
+            </span>
+            <div className="min-w-0 space-y-0.5 pt-1">
+              <p className="text-sm font-medium">{t("transmission.deadlineTitle")}</p>
+              <p className="text-muted-foreground max-w-prose text-sm">
+                {t("transmission.deadlineDescription")}
+              </p>
             </div>
+          </div>
 
-            <Alert variant="info">
-              <CalendarCheckIcon />
-              <AlertTitle>{t("transmission.deadlineTitle")}</AlertTitle>
-              <AlertDescription>{t("transmission.deadlineDescription")}</AlertDescription>
-            </Alert>
-
+          <div className="space-y-4">
             <ul className="space-y-3">
               {introBullets.map(({ icon: Icon, key }) => (
                 <li key={key} className="flex items-start gap-3">
-                  <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
+                  <span className="bg-well text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
                     <Icon className="size-4" />
                   </span>
                   <span className="text-muted-foreground pt-1.5 text-sm">
@@ -592,7 +602,11 @@ export const InvoicingFlow = ({
             </ul>
 
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="button" onClick={() => setWizardOpen(true)}>
+              <Button
+                type="button"
+                className="w-full sm:w-auto"
+                onClick={() => setWizardOpen(true)}
+              >
                 {hasStarted ? t("setup.intro.resume") : t("setup.intro.start")}
               </Button>
               {hasStarted && (
@@ -604,8 +618,8 @@ export const InvoicingFlow = ({
                 </span>
               )}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </SettingsSection>
 
         <Dialog open={isWizardOpen} onOpenChange={(open) => setWizardOpen(open)}>
           <DialogPopup className="sm:max-w-4xl">
@@ -636,12 +650,16 @@ export const InvoicingFlow = ({
                   </div>
                 </DialogHeader>
                 <DialogPanel>
-                  <StepContent key={step} direction={direction} className="space-y-6">
+                  <StepContent
+                    key={step}
+                    direction={direction}
+                    className="@container/section space-y-6"
+                  >
                     <div className="space-y-1">
-                      <p className="flex flex-wrap items-center gap-2 font-medium">
+                      <h3 className="flex flex-wrap items-center gap-2 font-medium">
                         {stepHeader.title}
                         {stepHeader.badge}
-                      </p>
+                      </h3>
                       <p className="text-muted-foreground text-sm">{stepHeader.description}</p>
                     </div>
 
@@ -652,7 +670,7 @@ export const InvoicingFlow = ({
                     {stepId === "activation" && (
                       <>
                         {legalName.trim().length > 0 && (
-                          <div className="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3">
+                          <div className="bg-well flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3">
                             <div className="min-w-0 text-sm">
                               <p className="truncate font-medium">{legalName}</p>
                               <p className="text-muted-foreground">
@@ -669,7 +687,9 @@ export const InvoicingFlow = ({
                             </Button>
                           </div>
                         )}
-                        {renderActivationFields()}
+                        <div className="divide-border/70 space-y-0 divide-y *:py-4 *:first:pt-0 *:last:pb-0">
+                          {renderActivationFields()}
+                        </div>
                       </>
                     )}
 
@@ -732,13 +752,13 @@ export const InvoicingFlow = ({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <Card>
-        <CardContent className="grid gap-4 sm:grid-cols-3">
+      <SettingsSection>
+        <div className="grid gap-4 @lg/section:grid-cols-3">
           {overviewTiles.map(({ badge, id }) => {
             const Icon = stepIcons[id];
             return (
               <div key={id} className="flex items-center gap-3">
-                <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+                <span className="bg-well text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
                   <Icon className="size-4" />
                 </span>
                 <div className="min-w-0 space-y-1">
@@ -748,82 +768,81 @@ export const InvoicingFlow = ({
               </div>
             );
           })}
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
 
       {/* Only shown when something is left to do: connect, resume or reconnect. */}
       {!isTransmissionConnected && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex flex-wrap items-center gap-2">
+        <SettingsSection
+          title={
+            <span className="flex flex-wrap items-center gap-2">
               {t("transmission.title")}
               {transmissionBadge}
-            </CardTitle>
-            <CardDescription>{t("transmission.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>{transmissionPanel}</CardContent>
-        </Card>
+            </span>
+          }
+          description={t("transmission.description")}
+        >
+          {transmissionPanel}
+        </SettingsSection>
       )}
 
       <form.AppForm>
         <form.Form className="space-y-4 sm:space-y-6">
           <RootError error={rootError} />
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex flex-wrap items-center gap-2">
+          <SettingsSection
+            title={
+              <span className="flex flex-wrap items-center gap-2">
                 {t("louezInvoicing.title")}
                 {activationBadge}
-              </CardTitle>
-              <CardDescription>{t("louezInvoicing.description")}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">{renderActivationFields()}</CardContent>
-          </Card>
+              </span>
+            }
+            description={t("louezInvoicing.description")}
+          >
+            {renderActivationFields()}
+          </SettingsSection>
 
-          <Card>
-            <CardHeader>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 space-y-1.5">
-                  <CardTitle className="flex flex-wrap items-center gap-2">
-                    {t("identity.title")}
-                    {identityBadge}
-                  </CardTitle>
-                  <CardDescription>{t("identity.description")}</CardDescription>
-                </div>
-                {isIdentityComplete && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setIsEditingIdentity((editing) => !editing)}
-                  >
-                    {showsIdentityForm ? tCommon("close") : tCommon("edit")}
-                  </Button>
-                )}
+          <SettingsSection
+            title={
+              <span className="flex flex-wrap items-center gap-2">
+                {t("identity.title")}
+                {identityBadge}
+              </span>
+            }
+            description={t("identity.description")}
+            action={
+              isIdentityComplete && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsEditingIdentity((editing) => !editing)}
+                >
+                  {showsIdentityForm ? tCommon("close") : tCommon("edit")}
+                </Button>
+              )
+            }
+          >
+            {showsIdentityForm ? (
+              <div className="space-y-6">{renderIdentityFields()}</div>
+            ) : (
+              <div className="space-y-1 text-sm break-words">
+                <p className="font-medium">
+                  {legalName}
+                  {legalForm.trim().length > 0 && (
+                    <span className="text-muted-foreground font-normal"> · {legalForm}</span>
+                  )}
+                </p>
+                <p className="text-muted-foreground">
+                  {companyNumberLabel} {companyNumber}
+                  {vatNumber.trim().length > 0 && ` · ${t("identity.vatNumber")} ${vatNumber}`}
+                </p>
+                <p className="text-muted-foreground">
+                  {registeredAddress}, {registeredPostalCode} {registeredCity}
+                </p>
               </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {showsIdentityForm ? (
-                renderIdentityFields()
-              ) : (
-                <div className="space-y-1 text-sm">
-                  <p className="font-medium">
-                    {legalName}
-                    {legalForm.trim().length > 0 && (
-                      <span className="text-muted-foreground font-normal"> · {legalForm}</span>
-                    )}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {companyNumberLabel} {companyNumber}
-                    {vatNumber.trim().length > 0 && ` · ${t("identity.vatNumber")} ${vatNumber}`}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {registeredAddress}, {registeredPostalCode} {registeredCity}
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            )}
+          </SettingsSection>
 
           <FloatingSaveBar
             isDirty={isDirty}

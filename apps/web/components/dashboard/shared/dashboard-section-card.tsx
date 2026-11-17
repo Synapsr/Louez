@@ -39,7 +39,7 @@ export const DashboardSectionCard = ({
         {/* Wraps rather than truncates: section titles get long once translated. */}
         <CardTitle className="line-clamp-2 text-base leading-snug">{title}</CardTitle>
         {description && (
-          <CardDescription className="mt-0.5 line-clamp-1">{description}</CardDescription>
+          <CardDescription className="mt-0.5 line-clamp-2 sm:line-clamp-1">{description}</CardDescription>
         )}
       </div>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}

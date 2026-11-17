@@ -7,38 +7,36 @@ interface FlowStepProps {
   isActive?: boolean;
 }
 
+/**
+ * One step of the booking walkthrough: a numbered line, not a box of its own,
+ * so the steps read as one list inside the card. The step being told lights
+ * up in turn.
+ */
 export const FlowStep = ({ number, icon: Icon, text, isActive }: FlowStepProps) => {
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 rounded-lg border p-3 transition-all duration-300 ease-in-out",
-        isActive ? "border-primary/40 bg-primary/5" : "border-transparent bg-muted/50",
-      )}
-    >
-      <div
+    <li className="flex items-center gap-3 py-1.5">
+      <span
         className={cn(
-          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium transition-all duration-300",
-          isActive
-            ? "bg-primary text-primary-foreground"
-            : "bg-muted-foreground/20 text-muted-foreground",
+          "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium transition-colors duration-300",
+          isActive ? "bg-primary text-primary-foreground" : "bg-well text-muted-foreground",
         )}
       >
         {number}
-      </div>
+      </span>
       <Icon
         className={cn(
-          "h-4 w-4 shrink-0 transition-all duration-300",
-          isActive ? "text-primary" : "text-muted-foreground",
+          "size-4 shrink-0 transition-colors duration-300",
+          isActive ? "text-primary-ink" : "text-muted-foreground",
         )}
       />
       <span
         className={cn(
-          "text-sm transition-all duration-300",
-          isActive && "font-medium text-foreground",
+          "min-w-0 text-sm transition-colors duration-300",
+          isActive ? "text-foreground font-medium" : "text-muted-foreground",
         )}
       >
         {text}
       </span>
-    </div>
+    </li>
   );
 };

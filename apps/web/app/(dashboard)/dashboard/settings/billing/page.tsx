@@ -2,12 +2,12 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 
-import { BuildingIcon, FileTextIcon } from "@louez/ui/icons";
+import { FileTextIcon } from "@louez/ui/icons";
 
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { SettingsSection } from "@/components/dashboard/settings-section";
 import { describeBillingOverview } from "@/lib/billing/billing-overview";
 import { withBillingReturnOutcome } from "@/lib/billing/billing-return";
 import { BILLING_SETTINGS_PATH, BILLING_STATEMENTS_PATH } from "@/lib/billing/billing-routes";
@@ -80,11 +80,7 @@ export default async function BillingSettingsPage({
         <BillingNotLoaded failure={overview} />
       )}
 
-      <DashboardSectionCard
-        title={t("details.title")}
-        description={t("details.description")}
-        icon={BuildingIcon}
-      >
+      <SettingsSection title={t("details.title")} description={t("details.description")}>
         {details.ok && details.value.kind === "ready" ? (
           <BillingDetailsFormView details={details.value} readOnly={readOnly} />
         ) : details.ok ? (
@@ -94,16 +90,17 @@ export default async function BillingSettingsPage({
         ) : (
           <BillingNotLoaded failure={details} />
         )}
-      </DashboardSectionCard>
+      </SettingsSection>
 
-      <DashboardSectionCard title={t("statements.title")} contentClassName="space-y-1">
+      {/* One link, so no card title repeating it. */}
+      <SettingsSection contentClassName="p-2 sm:p-3">
         <DashboardListRow
           href={BILLING_STATEMENTS_PATH}
           leading={<DashboardIconTile icon={FileTextIcon} size="sm" />}
           title={<span className="font-medium">{t("statements.title")}</span>}
           subtitle={t("statements.description")}
         />
-      </DashboardSectionCard>
+      </SettingsSection>
     </SettingsPageShell>
   );
 }

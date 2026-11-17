@@ -73,7 +73,7 @@ export const StripePayoutsDrawer = ({ initialPage }: StripePayoutsDrawerProps) =
   return (
     <DisabledControlsProvider disabled={false}>
       <Drawer position={isMobile ? "bottom" : "right"} open={open} onOpenChange={setOpen}>
-        <DrawerTrigger render={<Button size="sm" variant="ghost" />}>
+        <DrawerTrigger render={<Button size="sm" variant="outline" className="w-fit" />}>
           {t("viewMore")}
           <ArrowRightIcon />
         </DrawerTrigger>

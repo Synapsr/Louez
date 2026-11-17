@@ -14,10 +14,10 @@ import {
   DEFAULT_CONTRACT_SIGNATURE_MODE,
   type StoreSettings,
 } from "@louez/types";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, toastManager } from "@louez/ui";
-import { FileCheckIcon } from "@louez/ui/icons";
+import { toastManager } from "@louez/ui";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
@@ -112,10 +112,11 @@ export const ReservationRulesForm = ({
             units={units}
           />
 
-          <section className="space-y-4 rounded-xl border bg-card p-6">
+          <SettingsSection>
             <form.AppField name="automaticExtensions">
               {(field) => (
                 <field.Switch
+                  variant="row"
                   label={t("extensions.title")}
                   description={t("extensions.description")}
                 />
@@ -126,37 +127,40 @@ export const ReservationRulesForm = ({
             {automaticExtensions && (
               <form.AppField name="maxExtensionDays">
                 {(field) => (
-                  <field.Input
-                    type="number"
-                    min={1}
-                    max={365}
-                    value={field.state.value ?? ""}
-                    onChange={(event) =>
-                      field.handleChange(
-                        event.target.value === "" ? null : Number(event.target.value),
-                      )
-                    }
+                  <SettingsRow
                     label={t("extensions.maxDays")}
+                    htmlFor={field.name}
+                    control={
+                      <field.Input
+                        type="number"
+                        min={1}
+                        max={365}
+                        value={field.state.value ?? ""}
+                        onChange={(event) =>
+                          field.handleChange(
+                            event.target.value === "" ? null : Number(event.target.value),
+                          )
+                        }
+                      />
+                    }
                   />
                 )}
               </form.AppField>
             )}
-          </section>
+          </SettingsSection>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileCheckIcon className="h-5 w-5 shrink-0" />
-                {t("contractSignature.title")}
-              </CardTitle>
-              <CardDescription>{t("contractSignature.description")}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form.Field name="contractSignatureMode">
-                {(field) => (
+          <SettingsSection
+            title={t("contractSignature.title")}
+            titleId="contract-signature-title"
+            description={t("contractSignature.description")}
+          >
+            <form.Field name="contractSignatureMode">
+              {(field) => (
+                <div>
                   <FormRadioCardGroup
                     value={field.state.value}
                     onChange={field.handleChange}
+                    labelledBy="contract-signature-title"
                     options={CONTRACT_SIGNATURE_MODES.map((mode) => ({
                       value: mode,
                       label: t(`contractSignature.${mode}`),
@@ -165,10 +169,10 @@ export const ReservationRulesForm = ({
                     columns={1}
                     errors={field.state.meta.errors}
                   />
-                )}
-              </form.Field>
-            </CardContent>
-          </Card>
+                </div>
+              )}
+            </form.Field>
+          </SettingsSection>
 
           <FloatingSaveBar
             isDirty={isDirty}
