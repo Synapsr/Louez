@@ -602,7 +602,18 @@
       "upgradeForMore": "Добавить еще",
       "invitationLinkCopied": "Ссылка для приглашения скопирована — адрес электронной почты не настроен, поделитесь им напрямую",
       "googleAccessReminder": "Когда участник уходит, также проверьте его доступ к Google Search Console. Удаление их из Louez не лишает их доступа к Google.",
-      "reviewGoogleAccess": "Проверьте доступ Google"
+      "reviewGoogleAccess": "Проверьте доступ Google",
+      "listLabel": "Участники команды",
+      "you": "вы",
+      "seatsUsage": "{current} / {limit} мест",
+      "pendingBadge": "Ожидает",
+      "expiredBadge": "Истекло",
+      "expiredOn": "Ссылка истекла {date}",
+      "resendInvitation": "Отправить приглашение снова",
+      "cancelInvitation": "Отменить приглашение",
+      "actionsFor": "Действия для {name}",
+      "removeConfirmTitle": "Удалить {name} из команды?",
+      "removeConfirmDescription": "Этот человек сразу теряет доступ к магазину: клиентам, бронированиям и платежам. Позже вы сможете пригласить его снова."
     },
     "referrals": {
       "title": "Рефералы",

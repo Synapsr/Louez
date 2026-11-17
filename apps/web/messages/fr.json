@@ -602,7 +602,18 @@
       "limitReachedTitle": "Limite atteinte",
       "limitReachedDescription": "Vous utilisez {current} collaborateurs sur {limit}. Passez à un plan supérieur pour en ajouter davantage.",
       "upgradeForMore": "Ajouter plus",
-      "invitationLinkCopied": "Lien d'invitation copié — l'e-mail n'est pas configuré, partagez-le directement"
+      "invitationLinkCopied": "Lien d'invitation copié — l'e-mail n'est pas configuré, partagez-le directement",
+      "listLabel": "Membres de l'équipe",
+      "you": "vous",
+      "seatsUsage": "{current} / {limit} places",
+      "pendingBadge": "En attente",
+      "expiredBadge": "Expirée",
+      "expiredOn": "Lien expiré le {date}",
+      "resendInvitation": "Renvoyer l'invitation",
+      "cancelInvitation": "Annuler l'invitation",
+      "actionsFor": "Actions pour {name}",
+      "removeConfirmTitle": "Retirer {name} de l'équipe ?",
+      "removeConfirmDescription": "Cette personne perd tout de suite l'accès à la boutique : clients, réservations et paiements. Vous pourrez l'inviter à nouveau plus tard."
     },
     "referrals": {
       "title": "Parrainage",

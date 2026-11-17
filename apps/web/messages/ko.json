@@ -602,7 +602,18 @@
       "upgradeForMore": "더 추가",
       "invitationLinkCopied": "초대 링크가 복사되었습니다. 이메일이 구성되지 않았습니다. 직접 공유하세요.",
       "googleAccessReminder": "회원이 탈퇴하면 Google Search Console 액세스 권한도 검토하세요. Louez에서 삭제해도 Google 액세스 권한은 취소되지 않습니다.",
-      "reviewGoogleAccess": "Google 액세스 검토"
+      "reviewGoogleAccess": "Google 액세스 검토",
+      "listLabel": "팀 구성원",
+      "you": "나",
+      "seatsUsage": "{current} / {limit}석",
+      "pendingBadge": "대기 중",
+      "expiredBadge": "만료됨",
+      "expiredOn": "{date}에 링크 만료",
+      "resendInvitation": "초대 다시 보내기",
+      "cancelInvitation": "초대 취소",
+      "actionsFor": "{name} 작업",
+      "removeConfirmTitle": "{name}님을 팀에서 제거할까요?",
+      "removeConfirmDescription": "이 사람은 즉시 스토어(고객, 예약, 결제)에 접근할 수 없게 됩니다. 나중에 다시 초대할 수 있습니다."
     },
     "referrals": {
       "title": "추천",

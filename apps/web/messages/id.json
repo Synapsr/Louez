@@ -602,7 +602,18 @@
       "upgradeForMore": "Tambahkan lebih banyak",
       "invitationLinkCopied": "Tautan undangan disalin — email tidak dikonfigurasi, bagikan secara langsung",
       "googleAccessReminder": "Saat anggota keluar, tinjau juga akses Google Search Console mereka. Menghapusnya dari Louez tidak mencabut akses Google-nya.",
-      "reviewGoogleAccess": "Tinjau akses Google"
+      "reviewGoogleAccess": "Tinjau akses Google",
+      "listLabel": "Anggota tim",
+      "you": "Anda",
+      "seatsUsage": "{current} / {limit} kursi",
+      "pendingBadge": "Menunggu",
+      "expiredBadge": "Kedaluwarsa",
+      "expiredOn": "Tautan kedaluwarsa pada {date}",
+      "resendInvitation": "Kirim ulang undangan",
+      "cancelInvitation": "Batalkan undangan",
+      "actionsFor": "Tindakan untuk {name}",
+      "removeConfirmTitle": "Keluarkan {name} dari tim?",
+      "removeConfirmDescription": "Orang ini langsung kehilangan akses ke toko: pelanggan, reservasi, dan pembayaran. Anda dapat mengundangnya lagi nanti."
     },
     "referrals": {
       "title": "Referensi",

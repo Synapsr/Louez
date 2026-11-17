@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { serverApi } from "@/lib/api/server-api";
+import { auth } from "@/lib/auth";
 import { currentUserHasPermission, getCurrentStore } from "@/lib/store-context";
 
 import { TeamPageContent } from "./team-page-content";
@@ -19,7 +20,8 @@ export default async function TeamPage() {
   }
 
   const { team } = await serverApi();
-  const [canManageMembers, members, invitations] = await Promise.all([
+  const [session, canManageMembers, members, invitations] = await Promise.all([
+    auth(),
     currentUserHasPermission("manage_members"),
     readMembers(team),
     readInvitations(team),
@@ -31,6 +33,7 @@ export default async function TeamPage() {
       invitations={invitations}
       limits={members.memberLimit}
       canManageMembers={canManageMembers}
+      currentUserId={session?.user?.id}
     />
   );
 }

@@ -602,7 +602,18 @@
       "limitReachedTitle": "Limit reached",
       "limitReachedDescription": "You are using {current} out of {limit} team members. Upgrade to add more.",
       "upgradeForMore": "Add more",
-      "invitationLinkCopied": "Invitation link copied — email is not configured, share it directly"
+      "invitationLinkCopied": "Invitation link copied — email is not configured, share it directly",
+      "listLabel": "Team members",
+      "you": "you",
+      "seatsUsage": "{current} / {limit} seats",
+      "pendingBadge": "Pending",
+      "expiredBadge": "Expired",
+      "expiredOn": "Link expired on {date}",
+      "resendInvitation": "Resend invitation",
+      "cancelInvitation": "Cancel invitation",
+      "actionsFor": "Actions for {name}",
+      "removeConfirmTitle": "Remove {name} from the team?",
+      "removeConfirmDescription": "They lose access to the store right away: customers, reservations and payments. You can invite them again later."
     },
     "referrals": {
       "title": "Referrals",

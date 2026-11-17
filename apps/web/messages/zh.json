@@ -602,7 +602,18 @@
       "upgradeForMore": "添加更多",
       "invitationLinkCopied": "邀请链接已复制——电子邮件未配置，直接分享",
       "googleAccessReminder": "当成员离开时，还要检查他们的 Google Search Console 访问权限。将他们从 Louez 中删除并不会撤销他们的 Google 访问权限。",
-      "reviewGoogleAccess": "查看 Google 访问权限"
+      "reviewGoogleAccess": "查看 Google 访问权限",
+      "listLabel": "团队成员",
+      "you": "你",
+      "seatsUsage": "{current} / {limit} 个席位",
+      "pendingBadge": "待接受",
+      "expiredBadge": "已过期",
+      "expiredOn": "链接已于 {date} 过期",
+      "resendInvitation": "重新发送邀请",
+      "cancelInvitation": "取消邀请",
+      "actionsFor": "{name} 的操作",
+      "removeConfirmTitle": "将 {name} 移出团队？",
+      "removeConfirmDescription": "此人将立即失去对店铺的访问权限：客户、预订和付款。之后您可以再次邀请。"
     },
     "referrals": {
       "title": "推荐人",

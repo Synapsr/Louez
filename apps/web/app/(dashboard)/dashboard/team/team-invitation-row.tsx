@@ -2,15 +2,24 @@
 
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
+import { MoreHorizontal } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { TeamInvitation } from "@louez/api/contracts/team";
-import { Button, toastManager } from "@louez/ui";
-import { MailIcon, SubmittedSolidIcon, XCircleSolidIcon } from "@louez/ui/icons";
+import {
+  Badge,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  toastManager,
+} from "@louez/ui";
 
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { orpcClient } from "@/lib/orpc/client";
 import { orpc } from "@/lib/orpc/react";
+
+import { TeamRow } from "./team-row";
 
 interface TeamInvitationRowProps {
   invitation: TeamInvitation;
@@ -18,7 +27,13 @@ interface TeamInvitationRowProps {
   readOnly?: boolean;
 }
 
-export const TeamInvitationRow = ({ invitation, canManageMembers, readOnly = false }: TeamInvitationRowProps) => {
+const dateFormat = { day: "2-digit", month: "short", year: "numeric" } as const;
+
+export const TeamInvitationRow = ({
+  invitation,
+  canManageMembers,
+  readOnly = false,
+}: TeamInvitationRowProps) => {
   const t = useTranslations("dashboard.team");
   const tErrors = useTranslations("errors");
   const format = useFormatter();
@@ -54,50 +69,66 @@ export const TeamInvitationRow = ({ invitation, canManageMembers, readOnly = fal
     }),
   );
   const isPending = resendMutation.isPending || cancelMutation.isPending;
+  const resend = () => !readOnly && resendMutation.mutate({ id: invitation.id });
+  const cancel = () => !readOnly && cancelMutation.mutate({ id: invitation.id });
+
+  const meta = invitation.expired
+    ? t("expiredOn", { date: format.dateTime(new Date(invitation.expiresAt), dateFormat) })
+    : t("invitedOn", { date: format.dateTime(new Date(invitation.invitedAt), dateFormat) });
 
   return (
-    <div data-demo-target="team-pending-invitation" className="bg-muted/40 flex flex-col gap-3 rounded-xl p-3 sm:flex-row sm:items-center sm:gap-4">
-      <DashboardIconTile
-        icon={MailIcon}
-        accent="pending"
-        className="border-badge-pending-foreground/30 bg-transparent border border-dashed"
-      />
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{invitation.email}</p>
-        <p className="text-muted-foreground text-sm">
-          {t("invitedOn", {
-            date: format.dateTime(new Date(invitation.invitedAt), {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            }),
-          })}
-        </p>
-      </div>
-      {canManageMembers && (
-        <div className="flex items-center gap-2 max-sm:w-full">
-          <Button
-            variant="outline"
-            size="sm"
-            className="max-sm:flex-1"
-            disabled={readOnly || isPending}
-            onClick={() => !readOnly && resendMutation.mutate({ id: invitation.id })}
-          >
-            <SubmittedSolidIcon />
+    <TeamRow
+      data-demo-target="team-pending-invitation"
+      avatar={
+        <span
+          aria-hidden
+          className="border-muted-foreground/40 text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed text-sm font-medium uppercase"
+        >
+          {invitation.email.charAt(0)}
+        </span>
+      }
+      title={<span className="text-foreground/80">{invitation.email}</span>}
+      meta={<span>{meta}</span>}
+      status={
+        invitation.expired ? (
+          <Badge variant="failed" className="text-xs">{t("expiredBadge")}</Badge>
+        ) : (
+          <Badge variant="pending" className="text-xs">{t("pendingBadge")}</Badge>
+        )
+      }
+      // An expired link is useless: resending is the one thing to do, so it is in view.
+      action={
+        canManageMembers &&
+        invitation.expired && (
+          <Button variant="outline" size="sm" disabled={readOnly || isPending} onClick={resend}>
             {t("resend")}
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="max-sm:flex-1"
-            disabled={readOnly || isPending}
-            onClick={() => !readOnly && cancelMutation.mutate({ id: invitation.id })}
-          >
-            <XCircleSolidIcon />
-            {t("cancel")}
-          </Button>
-        </div>
-      )}
-    </div>
+        )
+      }
+      menu={
+        canManageMembers && (
+          <DropdownMenu modal={readOnly ? false : undefined}>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={readOnly || isPending}
+                  aria-label={t("actionsFor", { name: invitation.email })}
+                />
+              }
+            >
+              <MoreHorizontal />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={resend}>{t("resendInvitation")}</DropdownMenuItem>
+              <DropdownMenuItem className="text-destructive" onClick={cancel}>
+                {t("cancelInvitation")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
+      }
+    />
   );
 };

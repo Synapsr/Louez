@@ -7,10 +7,9 @@ import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
 import type { MemberLimit } from "@louez/api/contracts/team";
-import { Badge, toastManager } from "@louez/ui";
-import { MailIcon, ShieldSolidIcon, TeamIcon, UserPlusSolidIcon } from "@louez/ui/icons";
+import { toastManager } from "@louez/ui";
+import { cn } from "@louez/utils";
 
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import { useAppForm } from "@/hooks/form/form";
 import { orpcClient } from "@/lib/orpc/client";
 import { orpc } from "@/lib/orpc/react";
@@ -18,13 +17,13 @@ import { orpc } from "@/lib/orpc/react";
 import { TeamLimitNotice } from "./team-limit-notice";
 import { teamErrorKey } from "./util.team-errors";
 
-interface TeamInviteCardProps {
+interface TeamInviteFormProps {
   limits: MemberLimit;
   readOnly?: boolean;
   onInvite?: (email: string) => void | Promise<void>;
 }
 
-export const TeamInviteCard = ({ limits, readOnly = false, onInvite }: TeamInviteCardProps) => {
+export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInviteFormProps) => {
   const t = useTranslations("dashboard.team");
   const tErrors = useTranslations("errors");
   const tValidation = useTranslations("validation");
@@ -99,45 +98,48 @@ export const TeamInviteCard = ({ limits, readOnly = false, onInvite }: TeamInvit
     },
   });
 
-  return (
-    <DashboardSectionCard
-      title={t("addMember")}
-      description={t("addMemberDescription")}
-      icon={UserPlusSolidIcon}
-      accent="primary"
-      action={
-        showUsageBadge && (
-          <Badge variant={limits.canAddMember ? "progress" : "review"} className="tabular-nums">
-            {t("limitBadge", { current: limits.current, limit: limits.limit ?? 0 })}
-          </Badge>
-        )
-      }
+  const seatsUsage = showUsageBadge && (
+    <span
+      className={cn(
+        "shrink-0 text-xs tabular-nums",
+        limits.canAddMember ? "text-muted-foreground" : "text-badge-pending-foreground font-medium",
+      )}
     >
+      {t("seatsUsage", { current: limits.current, limit: limits.limit ?? 0 })}
+    </span>
+  );
+
+  return (
+    <section
+      aria-labelledby="team-invite-title"
+      className="bg-muted/40 border-border/70 space-y-3 border-b p-4 sm:p-5"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="team-invite-title" className="text-sm font-semibold">
+          {t("addMember")}
+        </h2>
+        {seatsUsage}
+      </div>
+
       {hasNoCollaboratorAccess ? (
         <TeamLimitNotice
-          icon={ShieldSolidIcon}
-          accent="primary"
           title={t("featureNotAvailable")}
           description={t("featureNotAvailableDescription")}
           actionLabel={t("upgradeToPro")}
-          className="bg-muted/40"
         />
       ) : isAtLimit ? (
         <TeamLimitNotice
-          icon={TeamIcon}
-          accent="pending"
           title={t("limitReachedTitle")}
           description={t("limitReachedDescription", {
             current: limits.current,
             limit: limits.limit ?? 0,
           })}
           actionLabel={t("upgradeForMore")}
-          className="bg-badge-pending-background/60 ring-badge-pending-foreground/15 ring-1 ring-inset"
         />
       ) : (
         <form.AppForm>
           <form.Form
-            className="space-y-3"
+            className="space-y-2"
             formName="team-invite"
             {...(readOnly
               ? {
@@ -150,17 +152,20 @@ export const TeamInviteCard = ({ limits, readOnly = false, onInvite }: TeamInvit
                 }
               : {})}
           >
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+            <div className="flex flex-col gap-2 @md/team:flex-row @md/team:items-start">
               <div className="min-w-0 flex-1">
                 <form.AppField name="email">
                   {(field) => (
                     <field.Input
                       data-demo-target="team-invite-email"
                       type="email"
+                      autoComplete="off"
                       autoFocus={false}
                       disabled={readOnly && !onInvite}
                       placeholder={t("emailPlaceholder")}
-                      aria-label={t("addMember")}
+                      aria-labelledby="team-invite-title"
+                      aria-describedby="team-invite-hint"
+                      className="bg-background"
                     />
                   )}
                 </form.AppField>
@@ -168,16 +173,17 @@ export const TeamInviteCard = ({ limits, readOnly = false, onInvite }: TeamInvit
               <form.SubscribeButton
                 data-demo-target="team-invite-submit"
                 disabled={readOnly && !onInvite}
-                className="w-full sm:w-auto"
+                className="w-full @md/team:w-auto"
               >
-                <MailIcon />
                 {t("invite")}
               </form.SubscribeButton>
             </div>
-            <p className="text-muted-foreground text-sm">{t("addMemberHint")}</p>
+            <p id="team-invite-hint" className="text-muted-foreground text-xs">
+              {t("addMemberHint")}
+            </p>
           </form.Form>
         </form.AppForm>
       )}
-    </DashboardSectionCard>
+    </section>
   );
 };

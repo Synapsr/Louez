@@ -602,7 +602,18 @@
       "limitReachedTitle": "Limit erreicht",
       "limitReachedDescription": "Sie nutzen {current} von {limit} Teammitgliedern. Upgraden Sie, um mehr hinzuzufügen.",
       "upgradeForMore": "Mehr hinzufügen",
-      "invitationLinkCopied": "Einladungslink kopiert — E-Mail ist nicht konfiguriert, teilen Sie ihn direkt"
+      "invitationLinkCopied": "Einladungslink kopiert — E-Mail ist nicht konfiguriert, teilen Sie ihn direkt",
+      "listLabel": "Teammitglieder",
+      "you": "Sie",
+      "seatsUsage": "{current} / {limit} Plätze",
+      "pendingBadge": "Ausstehend",
+      "expiredBadge": "Abgelaufen",
+      "expiredOn": "Link abgelaufen am {date}",
+      "resendInvitation": "Einladung erneut senden",
+      "cancelInvitation": "Einladung zurückziehen",
+      "actionsFor": "Aktionen für {name}",
+      "removeConfirmTitle": "{name} aus dem Team entfernen?",
+      "removeConfirmDescription": "Diese Person verliert sofort den Zugriff auf den Shop: Kunden, Reservierungen und Zahlungen. Sie können sie später erneut einladen."
     },
     "referrals": {
       "title": "Empfehlungen",

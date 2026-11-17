@@ -602,7 +602,18 @@
       "limitReachedTitle": "Limiet bereikt",
       "limitReachedDescription": "Je gebruikt {current} van {limit} teamleden. Upgrade om meer toe te voegen.",
       "upgradeForMore": "Meer toevoegen",
-      "invitationLinkCopied": "Uitnodigingslink gekopieerd — e-mail is niet geconfigureerd, deel hem direct"
+      "invitationLinkCopied": "Uitnodigingslink gekopieerd — e-mail is niet geconfigureerd, deel hem direct",
+      "listLabel": "Teamleden",
+      "you": "jij",
+      "seatsUsage": "{current} / {limit} plaatsen",
+      "pendingBadge": "In afwachting",
+      "expiredBadge": "Verlopen",
+      "expiredOn": "Link verlopen op {date}",
+      "resendInvitation": "Uitnodiging opnieuw sturen",
+      "cancelInvitation": "Uitnodiging intrekken",
+      "actionsFor": "Acties voor {name}",
+      "removeConfirmTitle": "{name} uit het team verwijderen?",
+      "removeConfirmDescription": "Deze persoon verliest direct de toegang tot de winkel: klanten, reserveringen en betalingen. Je kunt deze persoon later opnieuw uitnodigen."
     },
     "referrals": {
       "title": "Verwijzingen",

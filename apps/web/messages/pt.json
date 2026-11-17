@@ -602,7 +602,18 @@
       "limitReachedTitle": "Limite atingido",
       "limitReachedDescription": "Você está usando {current} de {limit} membros. Faça upgrade para adicionar mais.",
       "upgradeForMore": "Adicionar mais",
-      "invitationLinkCopied": "Link de convite copiado — o e-mail não está configurado, partilhe-o diretamente"
+      "invitationLinkCopied": "Link de convite copiado — o e-mail não está configurado, partilhe-o diretamente",
+      "listLabel": "Membros da equipa",
+      "you": "você",
+      "seatsUsage": "{current} / {limit} lugares",
+      "pendingBadge": "Pendente",
+      "expiredBadge": "Expirado",
+      "expiredOn": "Link expirado em {date}",
+      "resendInvitation": "Reenviar convite",
+      "cancelInvitation": "Cancelar convite",
+      "actionsFor": "Ações para {name}",
+      "removeConfirmTitle": "Remover {name} da equipa?",
+      "removeConfirmDescription": "Esta pessoa perde imediatamente o acesso à loja: clientes, reservas e pagamentos. Pode convidá-la novamente mais tarde."
     },
     "referrals": {
       "title": "Referências",

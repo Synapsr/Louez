@@ -602,7 +602,18 @@
       "upgradeForMore": "さらに追加",
       "invitationLinkCopied": "招待リンクがコピーされました - 電子メールが設定されていません。直接共有してください",
       "googleAccessReminder": "メンバーが退会した場合は、Google Search Console アクセスも確認してください。 Louez からユーザーを削除しても、Google アクセスは取り消されません。",
-      "reviewGoogleAccess": "Google アクセスを確認する"
+      "reviewGoogleAccess": "Google アクセスを確認する",
+      "listLabel": "チームメンバー",
+      "you": "あなた",
+      "seatsUsage": "{current} / {limit} 席",
+      "pendingBadge": "保留中",
+      "expiredBadge": "期限切れ",
+      "expiredOn": "リンクの期限切れ：{date}",
+      "resendInvitation": "招待を再送信",
+      "cancelInvitation": "招待を取り消す",
+      "actionsFor": "{name} の操作",
+      "removeConfirmTitle": "{name} をチームから削除しますか？",
+      "removeConfirmDescription": "このメンバーはすぐにショップ（顧客、予約、支払い）にアクセスできなくなります。後で再度招待できます。"
     },
     "referrals": {
       "title": "紹介",

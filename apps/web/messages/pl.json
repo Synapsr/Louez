@@ -602,7 +602,18 @@
       "limitReachedTitle": "Osiągnięto limit",
       "limitReachedDescription": "Używasz {current} z {limit} członków. Ulepsz, aby dodać więcej.",
       "upgradeForMore": "Dodaj więcej",
-      "invitationLinkCopied": "Link z zaproszeniem skopiowany — e-mail nie jest skonfigurowany, udostępnij go bezpośrednio"
+      "invitationLinkCopied": "Link z zaproszeniem skopiowany — e-mail nie jest skonfigurowany, udostępnij go bezpośrednio",
+      "listLabel": "Członkowie zespołu",
+      "you": "ty",
+      "seatsUsage": "{current} / {limit} miejsc",
+      "pendingBadge": "Oczekuje",
+      "expiredBadge": "Wygasło",
+      "expiredOn": "Link wygasł {date}",
+      "resendInvitation": "Wyślij zaproszenie ponownie",
+      "cancelInvitation": "Anuluj zaproszenie",
+      "actionsFor": "Działania dla {name}",
+      "removeConfirmTitle": "Usunąć {name} z zespołu?",
+      "removeConfirmDescription": "Ta osoba od razu traci dostęp do sklepu: klientów, rezerwacji i płatności. Możesz zaprosić ją ponownie później."
     },
     "referrals": {
       "title": "Polecenia",
