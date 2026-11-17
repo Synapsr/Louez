@@ -40,7 +40,7 @@
     "title": "Reservasi dikonfirmasi!",
     "body": "Reservasi Anda #{number} telah dikonfirmasi. Berikut ringkasannya:",
     "summary": "Ringkasan",
-    "contractSignature": "Kontrak Anda terlampir dan siap ditandatangani secara online.",
+    "contractSignature": "Kontrak sewa Anda sudah siap. Tanda tangani secara online sebelum mengambil peralatan.",
     "signContract": "Tandatangani kontrak"
   },
   "requestReceived": {
@@ -86,7 +86,9 @@
     "dontForget": "Jangan lupa:",
     "bringId": "Identitas yang sah",
     "bringConfirmation": "Konfirmasi reservasi Anda",
-    "seeTomorrow": "Sampai jumpa besok!"
+    "seeTomorrow": "Sampai jumpa besok!",
+    "contractSignature": "Kontrak sewa Anda belum ditandatangani. Silakan tanda tangani secara online sebelum mengambil peralatan.",
+    "signContract": "Tanda tangani kontrak"
   },
   "reminderReturn": {
     "subject": "Pengingat: pengembalian peralatan pada {date}",
@@ -149,6 +151,55 @@
     "notes": "Pesan pelanggan",
     "viewRequest": "Lihat permintaan",
     "connectToManage": "Masuk ke dasbor Anda untuk menerima atau menolak permintaan ini."
+  },
+  "paymentAdmin": {
+    "customer": "Pelanggan",
+    "email": "Email",
+    "period": "Periode",
+    "total": "Total reservasi",
+    "viewReservation": "Lihat reservasi",
+    "connectToManage": "Masuk ke dasbor Anda untuk mengelola reservasi ini.",
+    "received": {
+      "subject": "Pembayaran diterima untuk reservasi #{number}",
+      "title": "Pembayaran diterima",
+      "body": "Seorang pelanggan telah membayar reservasi #{number} di {storeName}.",
+      "amount": "Jumlah dibayar"
+    },
+    "failed": {
+      "subject": "Pembayaran gagal untuk reservasi #{number}",
+      "title": "Pembayaran gagal",
+      "body": "Pembayaran untuk reservasi #{number} di {storeName} tidak berhasil.",
+      "amount": "Jumlah"
+    },
+    "disputed": {
+      "subject": "Pembayaran untuk reservasi #{number} disengketakan",
+      "title": "Pembayaran disengketakan",
+      "body": "Pelanggan telah menyengketakan pembayaran untuk reservasi #{number} di {storeName} ke banknya. Tanggapi sengketa dari dasbor Stripe Anda sebelum batas waktu yang tertera.",
+      "amount": "Jumlah yang disengketakan"
+    }
+  },
+  "statusChangeAdmin": {
+    "customer": "Pelanggan",
+    "email": "Email",
+    "period": "Periode",
+    "total": "Total reservasi",
+    "viewReservation": "Lihat reservasi",
+    "connectToManage": "Masuk ke dasbor Anda untuk mengelola reservasi ini.",
+    "confirmed": {
+      "subject": "Reservasi #{number} dikonfirmasi oleh pelanggan",
+      "title": "Dikonfirmasi oleh pelanggan",
+      "body": "Pelanggan telah mengonfirmasi reservasi #{number} di {storeName}."
+    },
+    "cancelled": {
+      "subject": "Permintaan #{number} dibatalkan oleh pelanggan",
+      "title": "Dibatalkan oleh pelanggan",
+      "body": "Pelanggan telah membatalkan reservasi #{number} di {storeName}."
+    },
+    "quote_declined": {
+      "subject": "Penawaran #{number} ditolak oleh pelanggan",
+      "title": "Penawaran ditolak oleh pelanggan",
+      "body": "Pelanggan telah menolak penawaran #{number} di {storeName}."
+    }
   },
   "supplierInvoiceReceived": {
     "subject": "Faktur pemasok baru",
@@ -247,7 +298,7 @@
     "title": "Reservasi dibatalkan",
     "body": "Reservasi Anda #{number} telah dibatalkan.",
     "cancelledPeriod": "Periode dibatalkan",
-    "reasonLabel": "Alasan",
+    "itemsLabel": "Barang",
     "contactForQuestions": "Jika Anda memiliki pertanyaan, jangan ragu untuk menghubungi kami.",
     "browseEquipment": "Telusuri katalog kami",
     "thankYou": "Terima kasih atas pengertian Anda."
@@ -329,7 +380,9 @@
     "subject": "Kontrak sewa Anda #{number}",
     "title": "Kontrak sewa Anda",
     "body": "Berikut adalah kontrak sewa untuk reservasi Anda #{number}.",
-    "downloadContract": "Unduh kontraknya"
+    "downloadContract": "Unduh kontraknya",
+    "signBody": "Berikut kontrak sewa untuk reservasi Anda #{number}. Silakan baca dan tanda tangani secara online sebelum mengambil peralatan.",
+    "signContract": "Tanda tangani kontrak"
   },
   "customMessage": {
     "subject": "Tentang reservasi Anda #{number}"

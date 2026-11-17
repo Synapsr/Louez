@@ -1,3 +1,4 @@
+import type { CustomerFormLayout, CustomerProfileSettings } from "./customer";
 import type { AppliedProductPromotion } from "./product-promotion";
 export interface TimeRange {
   openTime: string; // "HH:mm" e.g. "09:00"
@@ -186,6 +187,22 @@ export const DEFAULT_INSPECTION_SETTINGS: InspectionSettings = {
 };
 
 // ============================================================================
+// Contract signature
+// ============================================================================
+
+/**
+ * What marking a reservation picked up does while the customer has not signed the contract:
+ * - 'optional': nothing, the badge on the reservation is enough
+ * - 'recommended': a warning, staff can have it signed in store or hand over anyway
+ * - 'required': refused until the contract is signed
+ */
+export type ContractSignatureMode = "optional" | "recommended" | "required";
+
+export const CONTRACT_SIGNATURE_MODES = ["optional", "recommended", "required"] as const;
+
+export const DEFAULT_CONTRACT_SIGNATURE_MODE: ContractSignatureMode = "recommended";
+
+// ============================================================================
 // Integrations Settings
 // ============================================================================
 
@@ -320,6 +337,8 @@ export interface StoreSettings {
   billingAddress?: BillingAddress; // Separate billing address for contracts
   delivery?: DeliverySettings; // Delivery configuration
   inspection?: InspectionSettings; // Inventory inspection (etat des lieux)
+  /** Whether the contract must be signed before pickup. Absent: 'recommended'. */
+  contractSignatureMode?: ContractSignatureMode;
   integrationData?: IntegrationData;
   /** Storefront contact page: channels offered and form forwarding. */
   contact?: StoreContactSettings;
@@ -327,6 +346,10 @@ export interface StoreSettings {
   social?: StoreSocialLinks;
   /** Free text at the bottom of the storefront footer (SIRET, accreditation, affiliation). */
   footerNote?: string | null;
+  /** Visibility of the optional native blocks of the customer record. */
+  customerProfile?: CustomerProfileSettings;
+  /** Order and width of the Louez fields in the customer form layout. */
+  customerFormLayout?: CustomerFormLayout;
 }
 
 // ============================================================================
@@ -526,6 +549,13 @@ export interface PricingBreakdown {
   subtotalInclTax: number | null;
   // Manual price override fields
   isManualOverride?: boolean;
+  /**
+   * Written only to record the facts its pricing used (slice 9): an
+   * unpromoted line from the checkout, which kept no breakdown before. The
+   * dashboard's edit reads its pricing basis from a breakdown; it reads none
+   * from this one, as it read none before (`pricingBasisOf`).
+   */
+  factsOnly?: true;
   originalPrice?: number; // Price before manual override
   // Seasonal pricing breakdown
   seasonalSegments?: Array<{
@@ -768,7 +798,8 @@ export type NotificationEventType =
   | "reservation_reminder_pickup"
   | "reservation_reminder_return"
   | "payment_received"
-  | "payment_failed";
+  | "payment_failed"
+  | "payment_disputed";
 
 export const NOTIFICATION_EVENT_TYPES: NotificationEventType[] = [
   "reservation_new",
@@ -781,6 +812,23 @@ export const NOTIFICATION_EVENT_TYPES: NotificationEventType[] = [
   "reservation_reminder_return",
   "payment_received",
   "payment_failed",
+  "payment_disputed",
+];
+
+/**
+ * The events whose email channel reaches the store owner. A confirmation or a
+ * cancellation is emailed only when the customer made it; a rejection, a pickup
+ * and a completion are always the owner's own actions, so they have no email.
+ */
+export const NOTIFICATION_EVENTS_WITH_OWNER_EMAIL: readonly NotificationEventType[] = [
+  "reservation_new",
+  "reservation_confirmed",
+  "reservation_cancelled",
+  "reservation_reminder_pickup",
+  "reservation_reminder_return",
+  "payment_received",
+  "payment_failed",
+  "payment_disputed",
 ];
 
 export interface NotificationChannelConfig {
@@ -801,6 +849,7 @@ export interface NotificationSettings {
   reservation_reminder_return: NotificationChannelConfig;
   payment_received: NotificationChannelConfig;
   payment_failed: NotificationChannelConfig;
+  payment_disputed: NotificationChannelConfig;
 
   // Automatic admin reminder timing (independent of customer reminder timing)
   reminderSettings?: {
@@ -834,6 +883,8 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   reservation_reminder_return: { email: false, sms: false, discord: false, push: false },
   payment_received: { email: true, sms: false, discord: false, push: false },
   payment_failed: { email: true, sms: false, discord: false, push: false },
+  // A chargeback has a response deadline: the owner hears of it by email.
+  payment_disputed: { email: true, sms: false, discord: false, push: false },
 
   // Default admin reminder timing: 24 hours before event, per-reservation mode
   reminderSettings: {
@@ -853,6 +904,7 @@ export type CustomerNotificationEventType =
   | "customer_request_accepted"
   | "customer_request_rejected"
   | "customer_reservation_confirmed"
+  | "customer_reservation_cancelled"
   | "customer_reminder_pickup"
   | "customer_reminder_return"
   | "customer_payment_requested"
@@ -865,6 +917,7 @@ export const CUSTOMER_NOTIFICATION_EVENT_TYPES: CustomerNotificationEventType[] 
   "customer_request_accepted",
   "customer_request_rejected",
   "customer_reservation_confirmed",
+  "customer_reservation_cancelled",
   "customer_reminder_pickup",
   "customer_reminder_return",
   "customer_payment_requested",
@@ -891,6 +944,8 @@ export interface CustomerNotificationSettings {
   customer_request_accepted: CustomerNotificationChannelConfig;
   customer_request_rejected: CustomerNotificationChannelConfig;
   customer_reservation_confirmed: CustomerNotificationChannelConfig;
+  /** The store cancelled the reservation (never sent when the customer cancels it). */
+  customer_reservation_cancelled: CustomerNotificationChannelConfig;
   customer_reminder_pickup: CustomerNotificationChannelConfig;
   customer_reminder_return: CustomerNotificationChannelConfig;
   customer_payment_requested: CustomerNotificationChannelConfig;
@@ -904,6 +959,7 @@ export interface CustomerNotificationSettings {
     customer_request_accepted?: CustomerNotificationTemplate;
     customer_request_rejected?: CustomerNotificationTemplate;
     customer_reservation_confirmed?: CustomerNotificationTemplate;
+    customer_reservation_cancelled?: CustomerNotificationTemplate;
     customer_reminder_pickup?: CustomerNotificationTemplate;
     customer_reminder_return?: CustomerNotificationTemplate;
     customer_payment_requested?: CustomerNotificationTemplate;
@@ -927,6 +983,7 @@ export const DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS: CustomerNotificationSetting
   customer_request_accepted: { enabled: true, email: true, sms: false },
   customer_request_rejected: { enabled: true, email: true, sms: false },
   customer_reservation_confirmed: { enabled: true, email: true, sms: false },
+  customer_reservation_cancelled: { enabled: true, email: true, sms: false },
 
   // Reminders - email enabled by default (SMS disabled due to cost)
   customer_reminder_pickup: { enabled: true, email: true, sms: false },
@@ -953,3 +1010,18 @@ export const DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS: CustomerNotificationSetting
     returnReminderHours: 24,
   },
 };
+
+/**
+ * A store's customer notification settings, with the default of every event
+ * its saved settings do not list: a store saved them before the event existed.
+ */
+export function withCustomerNotificationDefaults(
+  settings: CustomerNotificationSettings | null | undefined,
+): CustomerNotificationSettings {
+  if (!settings) return DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS;
+  const merged: CustomerNotificationSettings = { ...settings, templates: settings.templates ?? {} };
+  for (const event of CUSTOMER_NOTIFICATION_EVENT_TYPES) {
+    merged[event] = settings[event] ?? DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS[event];
+  }
+  return merged;
+}

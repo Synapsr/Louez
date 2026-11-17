@@ -1,11 +1,13 @@
 import { auth } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
 import { getMarketplaceChannelState, getMarketplaceCohortStatus } from "@louez/api/services";
+import { storeHasAgentConnection } from "@louez/api/services/agent-grants";
+import { salesStore, type SalesStore } from "@louez/api/services/sales-analytics";
 import { db, reservations, users } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
 import { env } from "@/env";
-import { parseDismissedNotices, type DismissibleNoticeId } from "@/lib/dashboard/dismissed-notices";
+import { parseDismissedNotices, type DismissibleNoticeId } from "@louez/api/contracts/dismissed-notices";
 import {
   awaitsOwnerDecisionSql,
   getStoreMetrics,
@@ -23,12 +25,14 @@ import {
   getStoreDayStart,
   type StoreDay,
 } from "@/lib/dashboard/util.store-day";
+import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { getStorePlan } from "@/lib/plan-limits";
 import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
 import {
   HomeView,
   ReservationsCalendarPrefetch,
+  shouldOfferAgentAssistant,
   type HomeCalendarDay,
   type HomeCohortNotice,
   type HomeNextActivity,
@@ -320,6 +324,8 @@ async function getRequestsTip({
 
 interface DashboardContentProps {
   storeId: string;
+  /** The store and its current currency, the one its revenue is counted in. */
+  sales: SalesStore;
   storeSlug: string;
   storeName: string;
   firstName: string;
@@ -334,6 +340,7 @@ interface DashboardContentProps {
 
 async function DashboardContent({
   storeId,
+  sales,
   storeSlug,
   storeName,
   firstName,
@@ -345,8 +352,9 @@ async function DashboardContent({
   stripeOnboardingComplete,
   reviewBoosterEnabled,
 }: DashboardContentProps) {
-  const [metrics, departures, returns, overdue, pending, user] = await Promise.all([
-    getStoreMetrics(storeId, day),
+  const [metrics, departures, returns, overdue, pending, user, hasAgentConnection] =
+    await Promise.all([
+    getStoreMetrics(sales, day),
     getTodaysDeparturesList(storeId, day),
     getTodaysReturnsList(storeId, day),
     getOverdueList(storeId, day),
@@ -357,6 +365,7 @@ async function DashboardContent({
           where: eq(users.id, userId),
         })
       : null,
+    storeHasAgentConnection(storeId),
   ]);
   const dismissed = parseDismissedNotices(user?.dismissedNotices);
 
@@ -423,6 +432,11 @@ async function DashboardContent({
         tip={tip}
         paymentsSetup={paymentsSetup}
         cohortNotice={cohortNotice}
+        agentAssistant={
+          shouldOfferAgentAssistant({ dismissedNoticeIds: dismissed, hasAgentConnection })
+            ? getMcpEndpoint()
+            : null
+        }
         isFromReeent={isFromReeent}
         reeentUrl={env.MARKETPLACE_URL ?? null}
         today={day.todayStart}
@@ -455,6 +469,7 @@ export default async function DashboardHomePage() {
   return (
     <DashboardContent
       storeId={store.id}
+      sales={salesStore(store)}
       storeSlug={store.slug}
       storeName={store.name}
       firstName={firstName}

@@ -113,48 +113,61 @@ const tx = {
     },
   }),
 };
+const transaction = async <T>(fn: (transaction: typeof tx) => Promise<T>) => {
+  const before = serial;
+  let release = () => {};
+  serial = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await before;
+  const snapshot = structuredClone(reservation);
+  const oldPayments = structuredClone(paymentRows);
+  try {
+    return await fn(tx);
+  } catch (error) {
+    reservation = snapshot;
+    paymentRows = oldPayments;
+    throw error;
+  } finally {
+    release();
+  }
+};
+const loadExtensionReservation = async (
+  _tx: unknown,
+  storeId: string,
+  reservationId: string,
+  customerId?: string,
+) => {
+  if (
+    storeId !== reservation.storeId ||
+    reservationId !== reservation.id ||
+    (customerId && customerId !== reservation.customerId)
+  )
+    throw new ExtensionError("notFound");
+  return reservation;
+};
 const dependencies = {
   ...schema,
   env: { NEXT_PUBLIC_APP_URL: "https://example.invalid" },
   db: {
-    transaction: async <T>(fn: (transaction: typeof tx) => Promise<T>) => {
-      const before = serial;
-      let release = () => {};
-      serial = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      await before;
-      const snapshot = structuredClone(reservation);
-      const oldPayments = structuredClone(paymentRows);
-      try {
-        return await fn(tx);
-      } catch (error) {
-        reservation = snapshot;
-        paymentRows = oldPayments;
-        throw error;
-      } finally {
-        release();
-      }
-    },
+    transaction,
     query: { stores: { findFirst: async () => reservation.store } },
   },
   ExtensionError,
   cents: (amount: number) => Math.round(amount * 100),
   extensionFingerprint: fingerprint,
-  loadExtensionReservation: async (
-    _tx: unknown,
-    storeId: string,
-    reservationId: string,
-    customerId?: string,
-  ) => {
-    if (
-      storeId !== reservation.storeId ||
-      reservationId !== reservation.id ||
-      (customerId && customerId !== reservation.customerId)
-    )
-      throw new ExtensionError("notFound");
-    return reservation;
-  },
+  loadExtensionReservation,
+  // The quote's transaction, run once, as `transaction` runs the others.
+  runExtensionQuote: <T>(
+    scope: { storeId: string; reservationId: string; customerId?: string },
+    work: (transaction: typeof tx, row: typeof reservation) => Promise<T>,
+  ) =>
+    transaction(async (inner) =>
+      work(
+        inner,
+        await loadExtensionReservation(inner, scope.storeId, scope.reservationId, scope.customerId),
+      ),
+    ),
   parseExtensionEnd: () => requestedEnd,
   quoteExtension: async () => {
     if (unavailable) throw new ExtensionError("unavailable");
@@ -169,6 +182,8 @@ const dependencies = {
   markReservation: async (_tx: unknown, row: { id: string }) => {
     marks.push(row.id);
   },
+  // From @louez/db too: no deadlock here, the operation runs once.
+  retryOnceOnDeadlock: <T>(operation: () => Promise<T>) => operation(),
   getStorefrontUrl: (_slug: string, path = "") => `https://example.invalid${path}`,
   generateContract: async () => {
     contractCalls++;
@@ -221,7 +236,7 @@ const intercepted = new Set([
   "@/lib/email/send",
   "@/lib/email/i18n",
   "@/lib/evlog",
-  "./date-change-request.server",
+  "@louez/api/services/date-change-requests",
   "./extension-quote",
 ]);
 Reflect.get(
@@ -553,4 +568,37 @@ test("cancelling an unpaid checkout releases the hold, while a completed payment
   makePaid();
   await service.cancelExtension("store", "reservation", "customer", reservation.activity[0].id);
   assert.equal(reservation.activity[0].metadata.status, "confirmed");
+});
+
+test("a checkout opened before the release, with the store's setting in lower case, completes", async () => {
+  reset();
+  const service = await load();
+  await service.startExtension(input);
+  // The previous release stored the store's setting as written.
+  reservation.activity[0].metadata.currency = "eur";
+  const session = makePaid();
+  assert.equal(await service.completeExtensionPayment(session, "acct_test"), "confirmed");
+  assert.equal(refundCalls, 0);
+  assert.equal(reservation.endDate.getTime(), requestedEnd.getTime());
+  assert.equal(paymentRows[0]?.currency, "EUR");
+});
+
+test("a live checkout is reused only in the reservation's currency", async () => {
+  const service = await load();
+  const reopen = async (currency: string) => {
+    reset();
+    await service.startExtension(input);
+    reservation.activity[0].metadata.currency = currency;
+    makePaid();
+    paidSession = { ...paidSession, status: "open", url: "https://checkout.stripe.com/test" };
+    return service.startExtension(input);
+  };
+  // The same currency, as an older release wrote it: the open checkout is reused.
+  assert.deepEqual(await reopen("eur"), {
+    status: "checkout",
+    url: "https://checkout.stripe.com/test",
+  });
+  // Opened in the store's dollars while the reservation is in euros: not this price.
+  await assert.rejects(reopen("USD"), /priceChanged/);
+  assert.equal(sessionCreates, 1);
 });

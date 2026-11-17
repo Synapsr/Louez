@@ -40,7 +40,7 @@
     "title": "予約確定しました！",
     "body": "ご予約#{number}が確認されました。概要は次のとおりです。",
     "summary": "概要",
-    "contractSignature": "契約書は添付されており、オンラインで署名する準備ができています。",
+    "contractSignature": "レンタル契約書の準備ができました。受け取り前にオンラインで署名してください。",
     "signContract": "契約書に署名します"
   },
   "requestReceived": {
@@ -86,7 +86,9 @@
     "dontForget": "忘れないでください:",
     "bringId": "有効なID",
     "bringConfirmation": "ご予約確認書",
-    "seeTomorrow": "また明日！"
+    "seeTomorrow": "また明日！",
+    "contractSignature": "賃貸契約書にまだご署名いただいていません。お受け取りの前にオンラインでご署名ください。",
+    "signContract": "契約書に署名する"
   },
   "reminderReturn": {
     "subject": "リマインダー: {date} での機器の返却",
@@ -149,6 +151,55 @@
     "notes": "お客様からのメッセージ",
     "viewRequest": "リクエストの表示",
     "connectToManage": "このリクエストを承認または拒否するには、ダッシュボードにログインしてください。"
+  },
+  "paymentAdmin": {
+    "customer": "顧客",
+    "email": "メール",
+    "period": "期間",
+    "total": "予約合計",
+    "viewReservation": "予約を見る",
+    "connectToManage": "この予約を管理するには、ダッシュボードにログインしてください。",
+    "received": {
+      "subject": "予約 #{number} の支払いを受け取りました",
+      "title": "支払いを受け取りました",
+      "body": "お客様が {storeName} の予約 #{number} を支払いました。",
+      "amount": "支払額"
+    },
+    "failed": {
+      "subject": "予約 #{number} の支払いに失敗しました",
+      "title": "支払いに失敗しました",
+      "body": "{storeName} の予約 #{number} の支払いが完了しませんでした。",
+      "amount": "金額"
+    },
+    "disputed": {
+      "subject": "予約 #{number} の支払いに異議申し立てがありました",
+      "title": "支払いの異議申し立て",
+      "body": "お客様が {storeName} の予約 #{number} の支払いについて、カード会社に異議を申し立てました。Stripe ダッシュボードに表示される期限までに対応してください。",
+      "amount": "異議の対象金額"
+    }
+  },
+  "statusChangeAdmin": {
+    "customer": "顧客",
+    "email": "メール",
+    "period": "期間",
+    "total": "予約合計",
+    "viewReservation": "予約を見る",
+    "connectToManage": "この予約を管理するには、ダッシュボードにログインしてください。",
+    "confirmed": {
+      "subject": "お客様が予約 #{number} を確定しました",
+      "title": "お客様が確定しました",
+      "body": "お客様が {storeName} の予約 #{number} を確定しました。"
+    },
+    "cancelled": {
+      "subject": "リクエスト #{number} が顧客によってキャンセルされました",
+      "title": "お客様がキャンセルしました",
+      "body": "お客様が {storeName} の予約 #{number} をキャンセルしました。"
+    },
+    "quote_declined": {
+      "subject": "お客様が見積 #{number} を却下しました",
+      "title": "お客様が見積を却下しました",
+      "body": "お客様が {storeName} の見積 #{number} を却下しました。"
+    }
   },
   "supplierInvoiceReceived": {
     "subject": "新しいサプライヤー請求書",
@@ -247,7 +298,7 @@
     "title": "予約がキャンセルされました",
     "body": "ご予約 #{number} はキャンセルされました。",
     "cancelledPeriod": "中止期間",
-    "reasonLabel": "理由",
+    "itemsLabel": "アイテム",
     "contactForQuestions": "ご不明な点がございましたら、お気軽にお問い合わせください。",
     "browseEquipment": "カタログを閲覧する",
     "thankYou": "ご理解いただきありがとうございます。"
@@ -329,7 +380,9 @@
     "subject": "レンタル契約書 #{number}",
     "title": "レンタル契約書",
     "body": "こちらがご予約#{number}のレンタル契約書です。",
-    "downloadContract": "契約書をダウンロードする"
+    "downloadContract": "契約書をダウンロードする",
+    "signBody": "ご予約 #{number} の賃貸契約書です。お受け取りの前にオンラインでお読みいただき、ご署名ください。",
+    "signContract": "契約書に署名する"
   },
   "customMessage": {
     "subject": "ご予約について #{number}"

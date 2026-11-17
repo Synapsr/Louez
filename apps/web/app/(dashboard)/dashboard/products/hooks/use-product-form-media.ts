@@ -5,6 +5,14 @@ import { useTranslations } from "next-intl";
 
 import type { ProductImageHistory, ProductImageVersionKind } from "@louez/types";
 import { toastManager } from "@louez/ui";
+import {
+  addProductImageHistory,
+  appendProductImageVersion,
+  collectProductImageUrls,
+  findProductImageHistory,
+  removeProductImageHistory,
+  removeProductImageVersion,
+} from "@louez/utils";
 
 import { useImageUpload } from "@/hooks/use-image-upload";
 import { getImageUploadIssue } from "@/lib/uploads/image-upload";
@@ -23,14 +31,6 @@ import {
   readFileAsDataUrl,
 } from "../utils/product-image-crop";
 import {
-  addProductImageHistory,
-  appendProductImageVersion,
-  collectProductImageUrls,
-  findProductImageHistory,
-  removeProductImageHistory,
-  removeProductImageVersion,
-} from "../utils/util.product-image-history";
-import {
   useProductImageEnhance,
   type ProductImageOperation,
   type ProductImageOperationTarget,
@@ -39,6 +39,7 @@ import {
 interface UseProductFormMediaParams {
   form: ProductFormComponentApi;
   productId?: string;
+  productName?: string;
   imagesPreviews: string[];
   imageHistory: ProductImageHistory[];
   imageEnhanceEnabled?: boolean;
@@ -124,6 +125,7 @@ const dataUrlToFile = (dataUrl: string, filename: string) => {
 export function useProductFormMedia({
   form,
   productId,
+  productName,
   imagesPreviews,
   imageHistory,
   imageEnhanceEnabled = false,
@@ -577,6 +579,7 @@ export function useProductFormMedia({
     enabled: imageEnhanceEnabled,
     backgroundRemovalEnabled: imageBackgroundRemovalEnabled,
     productId,
+    productName,
     imagesPreviews,
     replaceImage: replaceImageWithEnhanced,
     keepGeneratedImage: keepGeneratedImageInHistory,

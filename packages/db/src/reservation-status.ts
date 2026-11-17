@@ -4,12 +4,12 @@ import { nanoid } from "nanoid";
 import {
   canTransitionReservationStatus,
   consumeReservationStock,
-  getAllowedReservationStatusTransitions,
   restoreReservationStock,
 } from "./consumable-stock";
 import { markReservation } from "./billing-queue";
 import type { Transaction } from "./index";
 import { assertStoreCanTakeReservations } from "./reservation-gate";
+import { assertReservationLock, type ReservationStatusLock } from "./reservation-lock";
 import { reservationActivity, reservations } from "./schema";
 
 export type ReservationStatus = (typeof reservations.$inferSelect)["status"];
@@ -36,6 +36,8 @@ export const RESERVATION_ACTORS = [
   "system",
   "ai_chat",
   "mcp",
+  /** A script or an integration, through the OpenAPI endpoint. */
+  "api",
   "marketplace",
 ] as const;
 export type ReservationActor = (typeof RESERVATION_ACTORS)[number];
@@ -59,6 +61,12 @@ export type ReservationEffectRunner = (
 ) => Promise<void>;
 
 export interface ChangeReservationStatusInput {
+  /**
+   * The reservation's lock, from `runReservationChange` (or
+   * `lockReservationInTransaction`), in this transaction. A reservation-only
+   * lock allows only a change that moves no stock and has no `beforeWrite`.
+   */
+  lock: ReservationStatusLock;
   reservationId: string;
   storeId: string;
   to: ReservationStatus;
@@ -67,11 +75,18 @@ export interface ChangeReservationStatusInput {
   actorUserId: string | null;
   /** Refuse unless the locked status is one of these (stale-read and compare-and-set guards). */
   expectedFrom?: ReservationStatus | readonly ReservationStatus[];
-  /** Runs after the lock and the checks, before stock and the update. Errors propagate. */
+  /**
+   * Runs after the lock and the checks, before stock and the update. Errors
+   * propagate. What it returns in `activityMetadata` is added to the
+   * activity row's metadata. `activityAt` dates that row, and that row only:
+   * a capacity verdict is dated after every earlier row of its reservation
+   * (`nextCapacityVerdictDate`, packages/api), while the status's own dates
+   * stay the change's.
+   */
   beforeWrite?: (
     tx: Transaction,
     change: { from: ReservationStatus; to: ReservationStatus },
-  ) => Promise<void>;
+  ) => Promise<void | { activityMetadata?: Record<string, unknown>; activityAt?: Date }>;
   /** The activity row, written in the same transaction. */
   activity?: {
     type?: ReservationActivityType;
@@ -94,15 +109,6 @@ export type ChangeReservationStatusResult =
   | { changed: false; from: null; reason: "not_found" }
   | { changed: false; from: ReservationStatus; reason: ReservationStatusRefusal };
 
-/** What the assistant and MCP tools answer when a change is refused. */
-export function invalidReservationTransitionMessage(
-  from: ReservationStatus,
-  to: ReservationStatus,
-): string {
-  const allowed = getAllowedReservationStatusTransitions(from);
-  return `Invalid transition: ${from} → ${to}. Allowed: ${allowed.length > 0 ? allowed.join(", ") : "none"}`;
-}
-
 /** The locked reservation, as the plan reads it. */
 export interface LockedReservation {
   status: ReservationStatus;
@@ -112,7 +118,7 @@ export interface LockedReservation {
 
 export type PlanReservationStatusChangeInput = Omit<
   ChangeReservationStatusInput,
-  "beforeWrite" | "now"
+  "lock" | "beforeWrite" | "now"
 > & { now: Date };
 
 export type ReservationStatusChangePlan =
@@ -181,7 +187,23 @@ export function toWholeSeconds(date: Date): Date {
   return new Date(Math.floor(date.getTime() / 1000) * 1000);
 }
 
-function stockAction(from: ReservationStatus, to: ReservationStatus): "consume" | "restore" | null {
+/**
+ * Whether a change from `from` to `to` takes or gives back consumable stock:
+ * such a change needs the products' lock (`runReservationChange`), any other
+ * can take the reservation's alone.
+ */
+export function reservationStatusChangeMovesStock(
+  from: ReservationStatus,
+  to: ReservationStatus,
+): boolean {
+  return reservationStatusStockAction(from, to) !== null;
+}
+
+/** What a change from `from` to `to` does to the consumable stock: takes it, gives it back, or nothing. */
+export function reservationStatusStockAction(
+  from: ReservationStatus,
+  to: ReservationStatus,
+): "consume" | "restore" | null {
   if (to === "confirmed" && (from === "pending" || from === "quote")) return "consume";
   if ((to === "cancelled" || to === "rejected") && (from === "confirmed" || from === "ongoing")) {
     return "restore";
@@ -235,7 +257,7 @@ export function planReservationStatusChange(
 
   return {
     changed: true,
-    stock: stockAction(from, to),
+    stock: reservationStatusStockAction(from, to),
     update: {
       status: to,
       updatedAt: input.now,
@@ -262,6 +284,12 @@ export function planReservationStatusChange(
  * activity, all in the caller's transaction. It returns the fee effects; the
  * caller runs them after commit.
  *
+ * It runs only under the lock `input.lock`, taken in this transaction by the
+ * owner entry (`runReservationChange`, packages/db `reservation-change.ts`):
+ * the reservation's products, then the reservation. A reservation-only lock
+ * throws `ReservationLockError` on a change that moves stock or runs
+ * `beforeWrite`, before anything is written.
+ *
  * A change into the billable set throws StoreNotAcceptingReservationsError when the
  * store's card gate is closed (requiresReservationGate), before anything is written.
  */
@@ -269,6 +297,7 @@ export async function changeReservationStatus(
   tx: Transaction,
   input: ChangeReservationStatusInput,
 ): Promise<ChangeReservationStatusResult> {
+  const grant = assertReservationLock(tx, input.lock, ["products", "reservation"], input);
   const scope = and(
     eq(reservations.id, input.reservationId),
     eq(reservations.storeId, input.storeId),
@@ -287,17 +316,21 @@ export async function changeReservationStatus(
   const now = input.now ?? new Date();
   const plan = planReservationStatusChange(locked, { ...input, now });
   if (!plan.changed) return { changed: false, from: locked.status, reason: plan.reason };
+  if (plan.stock !== null || input.beforeWrite) {
+    assertReservationLock(tx, input.lock, ["products"], input);
+  }
   if (requiresReservationGate(locked.status, input.to, input.actor)) {
     await assertStoreCanTakeReservations(tx, input.storeId, now);
   }
 
   const change = { from: locked.status, to: input.to };
-  await input.beforeWrite?.(tx, change);
+  const checked = await input.beforeWrite?.(tx, change);
 
-  if (plan.stock === "consume") {
-    await consumeReservationStock(tx, input.reservationId, input.storeId);
-  } else if (plan.stock === "restore") {
-    await restoreReservationStock(tx, input.reservationId, input.storeId);
+  // A stock move with any other lock was refused above, before the gate. The
+  // grant is what was checked; the frozen token's kind only narrows its type.
+  if (grant.kind === "products" && input.lock.kind === "products") {
+    if (plan.stock === "consume") await consumeReservationStock(tx, input.lock);
+    else if (plan.stock === "restore") await restoreReservationStock(tx, input.lock);
   }
 
   // drizzle leaves out undefined keys, so absent dates stay as they are.
@@ -306,6 +339,8 @@ export async function changeReservationStatus(
     .set({
       status: plan.update.status,
       updatedAt: plan.update.updatedAt,
+      // The last change of its schedule: the inbox dates late pickups and returns with it.
+      scheduleChangedAt: plan.update.updatedAt,
       billableAt: plan.update.billableAt,
       withdrawnAt: plan.update.withdrawnAt,
       pickedUpAt: plan.update.pickedUpAt,
@@ -317,6 +352,8 @@ export async function changeReservationStatus(
     id: nanoid(),
     reservationId: input.reservationId,
     ...plan.activity,
+    metadata: { ...plan.activity.metadata, ...checked?.activityMetadata },
+    ...(checked?.activityAt ? { createdAt: toWholeSeconds(checked.activityAt) } : {}),
   });
   await markReservation(tx, { id: input.reservationId, storeId: input.storeId });
 

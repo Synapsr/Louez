@@ -324,7 +324,8 @@
       "invalid": "Deze uitnodiging is niet meer geldig.",
       "expired": "Deze uitnodiging is verlopen.",
       "emailMismatch": "Deze uitnodiging is voor een ander e-mailadres.",
-      "alreadyMember": "U bent al lid van deze winkel."
+      "alreadyMember": "U bent al lid van deze winkel.",
+      "limitReached": "Deze winkel heeft geen plek meer voor een nieuw lid. Vraag het de eigenaar."
     }
   },
   "dashboard": {
@@ -582,6 +583,7 @@
       "invitationCancelled": "Uitnodiging geannuleerd",
       "invitationResent": "Uitnodiging opnieuw verzonden",
       "invitationAlreadySent": "Er is al een uitnodiging naar dit e-mailadres verzonden",
+      "invitationEmailLimit": "Deze winkel heeft de afgelopen 24 uur {max} uitnodigingsmails aangevraagd, of ze nu verzonden konden worden of niet: meer kan niet. Probeer het later opnieuw.",
       "resend": "Opnieuw verzenden",
       "cancel": "Annuleren",
       "invitedOn": "Uitgenodigd op {date}",
@@ -1663,7 +1665,8 @@
             "basePricing": "Basistarieven",
             "title": "Prijssimulatie",
             "subtitle": "Totale prijs per huurperiode"
-          }
+          },
+          "limitReached": "Een product heeft maximaal {max} tarieven."
         },
         "unitTracking": {
           "toggle": "Individuele eenheden volgen",
@@ -1804,7 +1807,8 @@
           "addValuePlaceholder": "Nieuwe waarde…",
           "noVariants": "Geen varianten",
           "variantsCount": "{count, plural, one {# variant} other {# varianten}}",
-          "unitImages": "Foto's van de eenheid"
+          "unitImages": "Foto's van de eenheid",
+          "limitReached": "Een product heeft maximaal {max} eenheden. Verwijder er een om een andere toe te voegen."
         },
         "previewTitle": "Voorbeeld",
         "previewDescription": "Zo verschijnt uw product in de catalogus",
@@ -2095,6 +2099,20 @@
             "unassigned": "Losgekoppeld van een reservering",
             "updated": "Eenheid bijgewerkt"
           }
+        },
+        "customerFields": {
+          "title": "Gegevens gevraagd aan de klant",
+          "description": "Online gevraagd of per gehuurd artikel genoteerd.",
+          "scope": {
+            "customer": "Klantgegevens",
+            "item": "Per artikel"
+          },
+          "collect": {
+            "never": "Alleen team",
+            "optional": "Online · Optioneel",
+            "required": "Online · Verplicht"
+          },
+          "manage": "Beheren in Klantgegevens"
         }
       },
       "emptyState": {
@@ -2351,7 +2369,16 @@
         "confirmRelease": "Borg vrijgeven",
         "invalidCaptureAmount": "Ongeldig bedrag",
         "captureExceedsDeposit": "Bedrag overschrijdt borg",
-        "reasonRequired": "Geef een reden op"
+        "reasonRequired": "Geef een reden op",
+        "unconfirmed": {
+          "open": "Oplossen met Stripe",
+          "title": "Onbevestigde autorisatie",
+          "description": "Stripe heeft dit autorisatieverzoek nooit bevestigd. Controleer Betalingen in het Stripe-dashboard van het account waarop het is aangevraagd.",
+          "explanation": "Het verzoek sluiten annuleert niets bij Stripe. Louez zoekt eerst zelf naar de autorisatie en registreert die als ze overeenkomt met het verzoek. Vindt Louez er een die niet overeenkomt (bedrag, kaart of referentie gewijzigd), dan blijft het verzoek open en meldt Louez u dat: annuleer die autorisatie in Stripe, waardoor het geblokkeerde bedrag vrijkomt, en sluit daarna het verzoek opnieuw. Int u ze in plaats daarvan in Stripe, dan registreert Louez dat bedrag niet en blijft het verzoek open: neem contact op met Louez-support. Verschijnt er later een autorisatie, dan registreert Louez die zodra Stripe ze meldt, als ze overeenkomt met het verzoek: ze wordt de borg van deze reservering als die er nog geen heeft, en wordt vrijgegeven als een andere borgreservering de reservering al dekt. Het verzoek sluiten terwijl er een borgreservering bestaat, kan dus een tijdlang een extra borgreservering op de kaart van de klant laten staan. Een autorisatie die u in Stripe ziet maar die Louez niet heeft geregistreerd, handelt u af in Stripe: annuleer ze daar.",
+          "confirm": "Verzoek sluiten",
+          "closed": "Verzoek gesloten. U kunt een nieuwe autorisatie aanmaken.",
+          "recorded": "Louez heeft de autorisatie bij Stripe gevonden en geregistreerd."
+        }
       },
       "subtotal": "Subtotaal",
       "source": "Bron",
@@ -2567,10 +2594,31 @@
       },
       "contract": {
         "title": "Contract",
-        "signed": "Ondertekend op {date}",
-        "notSigned": "Niet ondertekend",
         "generate": "Contract genereren",
-        "download": "Downloaden"
+        "download": "Downloaden",
+        "signedBadge": "Contract ondertekend",
+        "unsignedBadge": "Contract niet ondertekend",
+        "signedOn": "Op {date}",
+        "unsignedTooltip": "De klant heeft het contract nog niet geaccepteerd. Hij kan het ondertekenen via de link in zijn e-mail of in de winkel bij het ophalen.",
+        "methods": {
+          "checkout": "Geaccepteerd bij de online boeking",
+          "payment_page": "Ondertekend op de betaalpagina",
+          "account": "Ondertekend via het klantaccount",
+          "in_store": "Ter plaatse ondertekend"
+        },
+        "signInStore": "Ter plaatse laten ondertekenen",
+        "sendSignatureLink": "Ter ondertekening sturen",
+        "signatureLinkSent": "Ondertekeningslink naar de klant gestuurd",
+        "signDialog": {
+          "title": "Contract ter plaatse ondertekenen",
+          "description": "Laat de klant het contract lezen en op dit apparaat ondertekenen. Zijn handtekening en naam komen op het contract.",
+          "viewContract": "Contract openen",
+          "signerName": "Naam van de ondertekenaar",
+          "acceptance": "De klant heeft het contract en de huurvoorwaarden gelezen en gaat ermee akkoord.",
+          "confirm": "Handtekening bevestigen",
+          "success": "Contract ondertekend",
+          "alreadySigned": "Dit contract is al ondertekend."
+        }
       },
       "notes": {
         "title": "Interne notities",
@@ -2627,6 +2675,7 @@
         "subtotal": "Subtotaal",
         "deposit": "Borg",
         "total": "Totaal",
+        "taxLine": "Belasting",
         "tulipInsurance": {
           "title": "Tulip verzekering",
           "appliesMappedProducts": "Geldt alleen voor producten die aan Tulip zijn gekoppeld.",
@@ -2787,7 +2836,15 @@
           "description": "Sommige producten zijn niet meer beschikbaar voor de geselecteerde periode. Je kunt de reservering toch aanmaken; de override wordt zichtbaar in de tijdlijn.",
           "combination": "Combinatie: {combination}",
           "shortfall": "Gevraagd: {requested} · Beschikbaar: {available}",
-          "createAnyway": "Toch aanmaken"
+          "createAnyway": "Toch aanmaken",
+          "editDescription": "Sommige producten zijn voor de periode niet in voldoende aantal beschikbaar. Je kunt de wijziging toch opslaan; de override wordt zichtbaar in de tijdlijn.",
+          "saveAnyway": "Toch opslaan",
+          "confirmDescription": "De voorraad dekt deze reservering niet voor haar periode. Je kunt haar toch bevestigen boven de beschikbare voorraad; deze keuze wordt zichtbaar in de tijdlijn.",
+          "confirmAnyway": "Toch bevestigen",
+          "bufferTitle": "Omlooptijdbuffer te kort",
+          "bufferDescription": "Deze regels passen in je voorraad, maar niet met de omlooptijdbuffer die je tussen twee verhuringen aanhoudt. Je kunt de reservering toch bevestigen met minder tijd tussen de verhuringen; deze keuze wordt zichtbaar in de tijdlijn.",
+          "bufferShortfall": "Gevraagd: {requested} · Vrij met buffer: {available}",
+          "confirmPastBuffer": "Toch bevestigen"
         },
         "addUnavailable": {
           "title": "Product niet beschikbaar",
@@ -2839,6 +2896,10 @@
         "quote_accepted": "Offerte geaccepteerd",
         "quote_declined": "Offerte afgewezen",
         "overbooked": "Overboekt",
+        "turnoverBufferOverridden": "Buffer ingekort",
+        "contract_signed": "Contract ondertekend",
+        "contractUnsigned": "Zonder ondertekend contract",
+        "signedBy": "Ondertekend door {name}",
         "showAll": "Alles tonen ({count} gebeurtenissen)",
         "showLess": "Minder tonen",
         "paymentFailure": {
@@ -2862,7 +2923,8 @@
             "incorrectCvc": "De beveiligingscode (CVC) is ongeldig voor deze borgautorisatie.",
             "processingError": "De borgautorisatie is mislukt door een tijdelijk verwerkingsprobleem. Probeer het over enkele minuten opnieuw.",
             "doNotHonor": "De bank heeft de borgautorisatie zonder details geweigerd. Vraag de klant contact op te nemen met de bank of een andere kaart te gebruiken.",
-            "generic": "Borgautorisatie mislukt. Vraag de klant het opnieuw te proberen of een andere kaart te gebruiken."
+            "generic": "Borgautorisatie mislukt. Vraag de klant het opnieuw te proberen of een andere kaart te gebruiken.",
+            "closedByStore": "Verzoek gesloten door de winkel: geen autorisatie gevonden in Stripe."
           }
         }
       },
@@ -2900,6 +2962,11 @@
         "warningDepositTitle": "Borg niet geïnd",
         "warningDepositDescription": "De borg van {amount} is nog niet geïnd. Zorg ervoor dat u deze int voor overdracht.",
         "acknowledgePickupWarnings": "Ik begrijp het en wil ondanks deze waarschuwingen doorgaan",
+        "contractUnsigned": "Contract niet ondertekend",
+        "warningContractTitle": "Contract niet ondertekend",
+        "warningContractDescription": "De klant heeft zijn contract nog niet ondertekend. Laat het ter plaatse ondertekenen of ga verder zonder handtekening: dit wordt in de geschiedenis vermeld.",
+        "acknowledgePickupWithoutSignature": "Ik begrijp het en wil doorgaan, ook zonder ondertekend contract",
+        "warningContractRequiredDescription": "Uw winkel vereist dat het contract vóór het ophalen wordt ondertekend. Laat de klant ter plaatse ondertekenen om verder te gaan.",
         "confirmPickup": "Afhaling bevestigen",
         "returnConfirmTitle": "Retour bevestigen",
         "returnConfirmDescription": "Controleer de staat van het materiaal en het financieel overzicht voor bevestiging.",
@@ -2977,6 +3044,8 @@
         "damageRecorded": "Schade geregistreerd",
         "invalidAmount": "Ongeldig bedrag",
         "amountExceedsDeposit": "Bedrag overschrijdt geïnde borg",
+        "amountTooPrecise": "{decimals, plural, =0 {Een bedrag in {currency} heeft geen decimalen: voer hele eenheden in.} other {Een bedrag in {currency} heeft hoogstens # decimalen.}}",
+        "currencyNotSupported": "Betalingen in {currency} kunnen niet worden geregistreerd: Louez ondersteunt geen valuta met drie decimalen.",
         "deleteConfirmTitle": "Deze betaling verwijderen?",
         "deleteConfirmDescription": "Deze actie is onomkeerbaar. De betaling wordt permanent uit de geschiedenis verwijderd.",
         "unpaidWarning": "Er moet nog {formattedAmount} worden geïnd voor deze reservering",
@@ -3019,6 +3088,8 @@
         "statusAuthorized": "Geautoriseerd",
         "statusRefunded": "Terugbetaald",
         "statusCancelled": "Geannuleerd",
+        "statusFailed": "Mislukt",
+        "statusReleasePending": "Wordt vrijgegeven",
         "requestPayment": "Betaling aanvragen",
         "invoiceGenerated": "Factuur {number} aangemaakt"
       },
@@ -3053,9 +3124,13 @@
         "send": "Verzoek versturen",
         "success": "Betalingsverzoek verzonden",
         "successTitle": "Verzoek verzonden!",
-        "successDescription": "Klant ontvangt een betalingslink via {channel}",
+        "notSentTitle": "Betalingslink aangemaakt",
+        "sentBy": "Verzonden per {channels, select, email {e-mail} sms {sms} other {e-mail en sms}}.",
+        "partlySent": "Verzonden per {sent, select, email {e-mail} other {sms}}, maar niet per {failed, select, email {e-mail} other {sms}}: kopieer de link indien nodig.",
+        "notSent": "{channels, select, email {De e-mail kon niet worden verzonden} sms {De sms kon niet worden verzonden} other {De e-mail en de sms konden niet worden verzonden}}: kopieer de link om hem zelf te versturen.",
         "error": "Fout bij verzenden",
         "paymentLink": "Betalingslink",
+        "copyLink": "Link kopiëren",
         "linkCopied": "Link gekopieerd",
         "copyFailed": "Kopiëren mislukt",
         "stripeNotConfigured": "Stripe niet geconfigureerd",
@@ -3273,15 +3348,28 @@
       },
       "filter": {
         "type": "Klanttype",
-        "all": "Alle klanten"
+        "all": "Alle klanten",
+        "created": "Aanmaakdatum",
+        "anyDate": "Alle datums",
+        "source": "Herkomst",
+        "allSources": "Elke herkomst",
+        "channel": "Kanaal",
+        "allChannels": "Alle kanalen",
+        "reset": "Filters resetten",
+        "importRun": "Uit een import",
+        "noResults": "Geen klant komt overeen met deze filters.",
+        "from": "Vanaf {date}",
+        "to": "t/m {date}",
+        "more": "Filters",
+        "createdFrom": "Aangemaakt vanaf",
+        "createdTo": "Aangemaakt t/m",
+        "remove": "Filter verwijderen"
       },
       "deleteConfirm": {
         "title": "Deze klant verwijderen?",
         "description": "Deze actie is onomkeerbaar. De klant wordt permanent verwijderd."
       },
       "form": {
-        "personalInfo": "Persoonlijke gegevens",
-        "personalInfoDescription": "Basisinformatie van de klant",
         "businessCustomer": "Zakelijke klant",
         "businessCustomerDescription": "Vink aan als deze klant een bedrijf vertegenwoordigt",
         "companyName": "Bedrijfsnaam",
@@ -3301,8 +3389,6 @@
         "emailPlaceholder": "jan.jansen@voorbeeld.nl",
         "phone": "Telefoon",
         "phonePlaceholder": "06 12 34 56 78",
-        "addressSection": "Adres",
-        "addressDescription": "Adres van de klant (optioneel)",
         "address": "Adres",
         "addressPlaceholder": "Keizersgracht 123",
         "postalCode": "Postcode",
@@ -3315,7 +3401,17 @@
         "internalNotesDescription": "Privénotities over deze klant (niet zichtbaar voor klant)",
         "notesPlaceholder": "Voeg notities toe over deze klant...",
         "save": "Opslaan",
-        "createCustomer": "Klant aanmaken"
+        "createCustomer": "Klant aanmaken",
+        "customerKind": "Klanttype",
+        "birthDate": "Geboortedatum",
+        "ageYears": "{age, plural, one {# jaar} other {# jaar}}",
+        "acquisitionSource": "Hoe heeft de klant u leren kennen?",
+        "acquisitionSourcePlaceholder": "Selecteren",
+        "acquisitionSourceDetail": "Toelichting",
+        "acquisitionSourceDetailPlaceholder": "Toeristenbureau, beurs, partnerhotel…",
+        "socialSection": "Sociale media en links",
+        "customizeFields": "Velden aanpassen",
+        "fieldsTitle": "Gegevens van de klant"
       },
       "countries": {
         "FR": "Frankrijk",
@@ -3334,6 +3430,80 @@
       "emptyState": {
         "title": "Hier komen je toekomstige vaste klanten",
         "description": "Iedereen die bij je reserveert krijgt een profiel: contactgegevens, verhuurgeschiedenis en borg. Het wordt automatisch aangemaakt bij de eerste reservering."
+      },
+      "sources": {
+        "word_of_mouth": "Mond-tot-mondreclame",
+        "search_engine": "Zoeken op Google",
+        "social_media": "Sociale media",
+        "walk_in": "Langs de winkel gelopen",
+        "partner": "Partner of toeristenbureau",
+        "ads": "Reclame",
+        "returning": "Was al klant",
+        "other": "Overig"
+      },
+      "channels": {
+        "dashboard": "Aangemaakt door het team",
+        "storefront": "Online winkel",
+        "marketplace": "reeent",
+        "import": "Import",
+        "api": "API",
+        "ai": "AI-assistent"
+      },
+      "social": {
+        "add": "Link toevoegen",
+        "remove": "{network} verwijderen",
+        "open": "{network} openen",
+        "placeholderHandle": "@gebruikersnaam of profiellink",
+        "placeholderWebsite": "https://…",
+        "placeholderWhatsapp": "+31 6 12345678",
+        "whatsapp": "WhatsApp",
+        "empty": "Geen links"
+      },
+      "fields": {
+        "yes": "Ja",
+        "no": "Nee",
+        "reveal": "Tonen",
+        "hide": "Verbergen",
+        "copy": "Kopiëren",
+        "copied": "Gekopieerd",
+        "selectPlaceholder": "Selecteren",
+        "suspicious": "Dit nummer lijkt ongeldig. Controleer het: het wordt toch opgeslagen.",
+        "duplicate": "Al in gebruik bij {name}.",
+        "viewCustomer": "Klant bekijken",
+        "complete": "{count, plural, one {# veld invullen} other {# velden invullen}}",
+        "issues": {
+          "required": "Dit veld is verplicht.",
+          "invalidNumber": "Voer een getal in.",
+          "invalidDate": "Ongeldige datum.",
+          "invalidOption": "Kies een waarde uit de lijst.",
+          "invalidEmail": "Ongeldig e-mailadres.",
+          "invalidPhone": "Ongeldig telefoonnummer.",
+          "invalidUrl": "Ongeldige link."
+        }
+      },
+      "detail": {
+        "newReservation": "Nieuwe reservering",
+        "edit": "Bewerken",
+        "moreActions": "Meer acties",
+        "createdVia": "Aangemaakt via: {channel}",
+        "bornOn": "Geboren op {date}",
+        "source": "Herkomst",
+        "lastRental": "Laatste verhuur",
+        "never": "Nooit",
+        "editSection": "Bewerken: {section}",
+        "editSectionDescription": "Alleen deze gegevens worden gewijzigd.",
+        "sectionSaved": "Wijzigingen opgeslagen",
+        "save": "Opslaan",
+        "cancel": "Annuleren",
+        "infoCard": "Gegevens",
+        "emptyInfo": "Nog niets ingevuld."
+      },
+      "pagination": {
+        "showing": "{from}–{to} van {total}",
+        "perPage": "Per pagina",
+        "previous": "Vorige pagina",
+        "next": "Volgende pagina",
+        "pageOf": "Pagina {page} van {pages}"
       }
     },
     "calendar": {
@@ -3982,6 +4152,7 @@
         "countryTimezone": "Tijdzone",
         "currency": "Valuta",
         "currencyDescription": "De valuta die wordt gebruikt om prijzen weer te geven en uw klanten te factureren",
+        "currencyLegacy": "{code} (niet meer aangeboden)",
         "locale": "Terugvaltaal",
         "localeDescription": "Taal die wordt gebruikt als de browser van de bezoeker geen taal vraagt die de winkel aanbiedt, en waarin Google je winkel indexeert. Een bezoeker ziet altijd eerst zijn browsertaal.",
         "localeAuto": "Platformtaal (Frans)",
@@ -4311,6 +4482,10 @@
             "payment_failed": {
               "label": "Betaling mislukt",
               "description": "Wanneer een betaling mislukt"
+            },
+            "payment_disputed": {
+              "label": "Betaling betwist",
+              "description": "Wanneer een klant een betaling bij zijn bank betwist"
             }
           },
           "reminder": {
@@ -4365,6 +4540,10 @@
           "customer_reservation_confirmed": {
             "label": "Reservering bevestigd",
             "description": "Na succesvolle betaling"
+          },
+          "customer_reservation_cancelled": {
+            "label": "Reservering geannuleerd",
+            "description": "Wanneer u een reservering annuleert"
           },
           "customer_reminder_pickup": {
             "label": "Ophaalherinnering",
@@ -4491,7 +4670,6 @@
       },
       "integrationsHub": {
         "recommended": "Aanbevolen",
-        "comingSoon": "Binnenkort",
         "noIntegrations": "Nog geen integraties beschikbaar.",
         "sections": {
           "byLouez": "Door Louez.io",
@@ -4510,7 +4688,10 @@
           "api": {
             "name": "API REST",
             "description": "Verbind uw winkel met uw bestaande tools en automatiseer uw dagelijkse taken.",
-            "comingSoonDescription": "De REST-API is in ontwikkeling. U kunt uw winkel binnenkort met elke tool of service verbinden."
+            "betaTitle": "Beschikbaar in bèta",
+            "betaDescription": "Met de REST-API kunnen uw scripts en tools de gegevens van uw winkel lezen en wijzigen. De referentie laat zien wat ermee kan. Elke tool maakt verbinding met een API-sleutel, die u aanmaakt op de MCP-pagina, in het gedeelte API-sleutels.",
+            "openReference": "API-referentie openen",
+            "createKey": "API-sleutel aanmaken"
           }
         },
         "title": "Integraties",
@@ -4593,6 +4774,39 @@
             },
             "resources": {
               "help": "Google Calendar hulp"
+            },
+            "panel": {
+              "loading": "Verbinding laden...",
+              "connectTitle": "Google Calendar verbinden",
+              "connectDescription": "Louez maakt een aparte agenda aan en synchroniseert uw reserveringen daarnaartoe.",
+              "oauthNotConfigured": "Google Calendar OAuth is niet geconfigureerd. Voeg GOOGLE_CALENDAR_CLIENT_ID en GOOGLE_CALENDAR_CLIENT_SECRET toe aan apps/web/.env en herstart daarna de ontwikkelserver.",
+              "connectAction": "Google Calendar verbinden",
+              "connectionTitle": "Verbinding met Google Calendar",
+              "accountFallback": "Verbonden Google-account",
+              "calendarLabel": "Agenda",
+              "calendarFallback": "Louez-agenda",
+              "lastSyncLabel": "Laatste synchronisatie",
+              "neverSynced": "Nog niet gesynchroniseerd",
+              "resyncAction": "Opnieuw synchroniseren",
+              "disconnectAction": "Verbinding verbreken",
+              "syncRulesTitle": "Synchronisatieregels",
+              "syncRulesDescription": "Gesynchroniseerde afspraken zijn privé en blokkeren uw beschikbaarheid in Google niet.",
+              "syncPendingLabel": "Openstaande aanvragen synchroniseren",
+              "syncPendingDescription": "Openstaande aanvragen verschijnen met een voorlopige status.",
+              "showCancelledLabel": "Geannuleerde reserveringen in de agenda tonen",
+              "showCancelledDescription": "Geannuleerde reserveringen blijven zichtbaar met hun annuleringsstatus.",
+              "status": {
+                "disabled": "Uitgeschakeld",
+                "active": "Actief",
+                "needs_reconnect": "Opnieuw verbinden vereist",
+                "error": "Fout",
+                "syncing": "Bezig met synchroniseren"
+              },
+              "toasts": {
+                "settingsSaved": "Instellingen opgeslagen",
+                "resyncStarted": "Opnieuw synchroniseren gestart",
+                "disconnected": "Verbinding met Google Calendar verbroken"
+              }
             }
           },
           "icsCalendar": {
@@ -4605,6 +4819,17 @@
             },
             "resources": {
               "help": "iCalendar-referentie"
+            },
+            "panel": {
+              "description": "Werkt met Apple Calendar, Outlook en andere agenda's met een abonnement.",
+              "urlLabel": "Agendalink",
+              "loading": "Laden...",
+              "copyAction": "Link kopiëren",
+              "refreshNote": "Louez publiceert wijzigingen direct, maar hoe vaak ze verschijnen hangt af van de geabonneerde agenda-app.",
+              "regenerateAction": "Link opnieuw genereren",
+              "toasts": {
+                "regenerated": "ICS-link opnieuw gegenereerd"
+              }
             }
           },
           "superpdp": {
@@ -4701,6 +4926,14 @@
           "statusRequired": "Selecteer ten minste één status.",
           "noContracts": "Geen reserveringen komen overeen met deze periode en statussen.",
           "exportFailed": "Export mislukt. Probeer het opnieuw."
+        },
+        "customers": {
+          "title": "Klanten",
+          "description": "Exporteer je klantfiches: contactgegevens, geboortedatum, herkomst, aanmaakkanaal en je aangepaste velden.",
+          "button": "Klanten exporteren",
+          "dateRangeHint": "De periode heeft betrekking op de aanmaakdatum van de fiches. Laat ze leeg om al je klanten te exporteren.",
+          "includeSensitive": "Gevoelige gegevens opnemen",
+          "includeSensitiveWarning": "Velden die als gevoelig zijn gemarkeerd, staan leesbaar in het bestand: bewaar het op een veilige plek."
         }
       },
       "embed": {
@@ -4722,11 +4955,13 @@
         "description": "Beheer API-sleutels om externe tools, AI-assistenten of aangepaste integraties met uw winkel te verbinden.",
         "backToIntegrations": "Integraties",
         "keysTitle": "API-sleutels",
-        "keysDescription": "Maak en beheer sleutels voor de MCP-server en toekomstige REST-API.",
+        "keysDescription": "Maak en beheer sleutels voor de MCP-server en de REST-API.",
         "createKey": "Sleutel aanmaken",
         "noKeys": "Nog geen API-sleutels. Maak er een aan om te beginnen.",
         "keyRevoked": "API-sleutel ingetrokken.",
         "lastUsed": "Laatst gebruikt",
+        "confirmSensitive": "Optionele bevestigingen (verplichte goedkeuring blijft nodig)",
+        "confirmSensitiveSaved": "Instelling opgeslagen",
         "endpointsTitle": "Eindpunten",
         "endpointsDescription": "Gebruik deze endpoints om toegang te krijgen tot uw winkelgegevens.",
         "mcpServerTitle": "MCP-server (HTTP)",
@@ -4761,7 +4996,11 @@
           "categories": "Categorieën",
           "payments": "Betalingen",
           "analytics": "Analyses",
-          "settings": "Instellingen"
+          "settings": "Instellingen",
+          "online_store": "Online winkel",
+          "team": "Team",
+          "billing": "Abonnement",
+          "integrations": "Integraties"
         },
         "levels": {
           "none": "Geen toegang",
@@ -5725,6 +5964,7 @@
           "membershipsLeft": "U verlaat ook {count, plural, one {# andere winkel} other {# andere winkels}} waarvan u lid bent.",
           "businessDocumentsDeleted": "{count, plural, one {# bedrijfsfactuur van uw winkel wordt uit Louez verwijderd} other {# bedrijfsfacturen van uw winkels worden uit Louez verwijderd}}. Exporteer ze eerst als u ze moet bewaren.",
           "legalRetention": "{count, plural, one {# Louez-facturatiebewijs wordt} other {# Louez-facturatiebewijzen worden}} 10 jaar na afsluiting van het boekjaar bewaard in een afzonderlijk archief met beperkte toegang.",
+          "googleCalendarNotice": "Louez verwijdert de agenda die het in uw Google Agenda heeft aangemaakt. Geeft Google Louez daar geen toegang meer toe, dan blijft die agenda in uw Google-account staan en kunt u hem zelf verwijderen in Google Agenda.",
           "confirmationLabel": "Voer {email} in om te bevestigen",
           "passwordLabel": "Huidig wachtwoord",
           "passwordRequired": "Voer uw huidige wachtwoord in.",
@@ -6347,6 +6587,470 @@
         "title": "Automatische huurverlengingen",
         "description": "Klanten kunnen verlengen bij beschikbaarheid en een berekenbare meerprijs. Bijzondere gevallen vereisen uw goedkeuring.",
         "maxDays": "Maximum extra dagen (leeg: geen limiet)"
+      },
+      "contractSignature": {
+        "title": "Ondertekening van het contract",
+        "description": "Wat er gebeurt als u een reservering als opgehaald markeert terwijl de klant zijn contract niet heeft ondertekend.",
+        "optional": "Optioneel",
+        "optionalDescription": "Geen waarschuwing bij het ophalen. Het label \"Contract niet ondertekend\" blijft zichtbaar op de reservering.",
+        "recommended": "Aanbevolen",
+        "recommendedDescription": "Een waarschuwing stelt voor om ter plaatse te laten ondertekenen. U kunt het materiaal zonder handtekening meegeven; dit wordt in de geschiedenis vermeld.",
+        "required": "Verplicht",
+        "requiredDescription": "Ophalen wordt geweigerd zolang het contract niet is ondertekend, online door de klant of ter plaatse."
+      },
+      "customerFields": {
+        "title": "Klantgegevens",
+        "native": {
+          "birthDate": "Geboortedatum",
+          "acquisitionSource": "Herkomst van de klant",
+          "socialLinks": "Sociale media en links"
+        },
+        "field": {
+          "add": "Veld toevoegen",
+          "delete": "Definitief verwijderen",
+          "drag": "Volgorde wijzigen"
+        },
+        "badges": {
+          "required": "Verplicht",
+          "sensitive": "Gevoelig",
+          "online": {
+            "optional": "Online · Optioneel",
+            "required": "Online · Verplicht"
+          },
+          "noTarget": "Geen product gekozen",
+          "hidden": "Verborgen",
+          "louez": "Louez-veld"
+        },
+        "dialog": {
+          "label": "Label",
+          "labelPlaceholder": "Rijbewijsnummer",
+          "options": "Keuzemogelijkheden",
+          "optionsPlaceholder": "Typ een keuze en druk op Enter",
+          "unit": "Eenheid",
+          "unitPlaceholder": "cm, kg, km…",
+          "helpText": "Hulptekst",
+          "helpTextPlaceholder": "Aanwijzing die onder het veld staat",
+          "appliesTo": "Geldt voor",
+          "appliesToAll": "Iedereen",
+          "appliesToIndividual": "Particulier",
+          "appliesToBusiness": "Zakelijk",
+          "types": {
+            "text": "Tekst",
+            "textarea": "Lange tekst",
+            "number": "Getal",
+            "date": "Datum",
+            "select": "Keuzelijst",
+            "checkbox": "Ja / Nee",
+            "phone": "Telefoon",
+            "email": "E-mail",
+            "url": "Link"
+          },
+          "flags": {
+            "requiredHelp": "Zonder dit veld kan de klant niet worden opgeslagen.",
+            "sensitive": "Gevoelig gegeven",
+            "sensitiveHelp": "Standaard verborgen bij de klant en niet opgenomen in exports.",
+            "contract": "Tonen op het contract",
+            "contractHelp": "Wordt toegevoegd onder de contactgegevens van de klant.",
+            "search": "Opnemen in de zoekfunctie",
+            "searchHelp": "Typ de waarde om de klant terug te vinden. Signaleert ook dubbelen.",
+            "list": "Tonen in de lijst",
+            "listHelp": "Voegt een kolom toe aan de klantenlijst.",
+            "requiredTeam": "Verplicht voor uw team",
+            "sensitiveItemHelp": "Standaard verborgen op de reservering.",
+            "contractItemHelp": "Wordt toegevoegd onder de regel van het gehuurde artikel."
+          },
+          "labelPlaceholderItem": "Schoenmaat",
+          "scopes": {
+            "customerDescription": "Eén waarde per klant: rijbewijs, identiteitsbewijs…",
+            "item": "Per gehuurd artikel",
+            "itemDescription": "Eén waarde per persoon of per stuk materiaal: lengte, schoenmaat…"
+          },
+          "online": {
+            "title": "Online reserveren",
+            "description": "Wat de klant invult bij het reserveren in uw winkel."
+          }
+        },
+        "templates": {
+          "dialogTitle": "Veldsjablonen",
+          "dialogDescription": "Voeg met één klik een set velden toe. Daarna kunt u ze hernoemen, anders ordenen of archiveren.",
+          "privacyNote": "Verzamel alleen wat u echt nodig hebt: u bent verantwoordelijk voor de gegevens van uw klanten.",
+          "groups": {
+            "country": "Per land",
+            "activity": "Per activiteit",
+            "general": "Algemeen"
+          },
+          "adopt": "Toevoegen",
+          "adopted": "Toegevoegd",
+          "fieldsCount": "{count, plural, one {# veld} other {# velden}}",
+          "adoptedToast": "{count, plural, one {# veld toegevoegd} other {# velden toegevoegd}}",
+          "identityDocument": {
+            "name": "Identiteitsbewijs",
+            "description": "Het bewijs dat bij de overdracht van het materiaal wordt gevraagd.",
+            "fields": {
+              "id_document_type": {
+                "label": "Type document",
+                "options": {
+                  "idCard": "Identiteitskaart",
+                  "passport": "Paspoort",
+                  "residencePermit": "Verblijfsvergunning",
+                  "drivingLicense": "Rijbewijs",
+                  "other": "Overig"
+                }
+              },
+              "id_document_number": {
+                "label": "Documentnummer"
+              },
+              "id_document_expiry": {
+                "label": "Vervaldatum"
+              }
+            }
+          },
+          "emergencyContact": {
+            "name": "Noodcontact",
+            "description": "De persoon die gewaarschuwd moet worden bij problemen tijdens de verhuur.",
+            "fields": {
+              "emergency_contact_name": {
+                "label": "Naam"
+              },
+              "emergency_contact_phone": {
+                "label": "Telefoon"
+              },
+              "emergency_contact_relation": {
+                "label": "Relatie tot de klant",
+                "options": {
+                  "partner": "Partner",
+                  "parent": "Ouder",
+                  "friend": "Vriend(in)",
+                  "colleague": "Collega",
+                  "other": "Overig"
+                }
+              }
+            }
+          },
+          "businessContacts": {
+            "name": "Zakelijke klanten",
+            "description": "De contactpersoon van de boekhouding en de referentie die op uw documenten moet staan.",
+            "fields": {
+              "accounting_contact_name": {
+                "label": "Contactpersoon boekhouding"
+              },
+              "accounting_email": {
+                "label": "E-mail boekhouding"
+              },
+              "purchase_order_reference": {
+                "label": "Referentie inkooporder"
+              }
+            }
+          },
+          "brazil": {
+            "name": "Brazilië",
+            "description": "CPF of CNPJ, met controle van het nummer, en RG.",
+            "fields": {
+              "br_cpf_cnpj": {
+                "label": "CPF / CNPJ"
+              },
+              "br_rg": {
+                "label": "RG"
+              },
+              "br_rg_issuer": {
+                "label": "Uitgevende instantie"
+              }
+            }
+          },
+          "spain": {
+            "name": "Spanje",
+            "description": "DNI of NIE, met controle van de controleletter.",
+            "fields": {
+              "es_dni_nie": {
+                "label": "DNI / NIE"
+              }
+            }
+          },
+          "italy": {
+            "name": "Italië",
+            "description": "Codice fiscale, met controle van het controleteken.",
+            "fields": {
+              "it_codice_fiscale": {
+                "label": "Codice fiscale"
+              }
+            }
+          },
+          "portugal": {
+            "name": "Portugal",
+            "description": "NIF, met controle van het controlecijfer.",
+            "fields": {
+              "pt_nif": {
+                "label": "NIF"
+              }
+            }
+          },
+          "vehicles": {
+            "name": "Voertuigen en tweewielers",
+            "description": "Het rijbewijs, overgenomen op het contract.",
+            "fields": {
+              "driving_license_number": {
+                "label": "Rijbewijsnummer"
+              },
+              "driving_license_date": {
+                "label": "Behaald op"
+              },
+              "driving_license_categories": {
+                "label": "Categorieën"
+              }
+            }
+          },
+          "ski": {
+            "name": "Ski en bergsport",
+            "description": "De lichaamsmaten om het materiaal klaar te zetten voordat de klant aankomt.",
+            "fields": {
+              "height_cm": {
+                "label": "Lengte"
+              },
+              "weight_kg": {
+                "label": "Gewicht"
+              },
+              "shoe_size": {
+                "label": "Schoenmaat"
+              },
+              "ski_level": {
+                "label": "Niveau",
+                "options": {
+                  "beginner": "Beginner",
+                  "intermediate": "Gemiddeld",
+                  "advanced": "Gevorderd",
+                  "expert": "Expert"
+                }
+              }
+            }
+          },
+          "bikes": {
+            "name": "Fietsen",
+            "description": "Wat u nodig hebt om de fiets af te stellen voordat de klant aankomt.",
+            "fields": {
+              "height_cm": {
+                "label": "Lengte"
+              },
+              "bike_saddle_height": {
+                "label": "Zadelhoogte"
+              },
+              "bike_preferences": {
+                "label": "Voorkeuren"
+              }
+            }
+          },
+          "boating": {
+            "name": "Watersport",
+            "description": "Het vaarbewijs, overgenomen op het contract.",
+            "fields": {
+              "boat_license_number": {
+                "label": "Nummer vaarbewijs"
+              },
+              "boat_license_type": {
+                "label": "Type vaarbewijs",
+                "options": {
+                  "coastal": "Kustwateren",
+                  "offshore": "Open zee",
+                  "inland": "Binnenwateren",
+                  "none": "Zonder vaarbewijs"
+                }
+              }
+            }
+          },
+          "perItem": "Per gehuurd artikel"
+        },
+        "deleteDialog": {
+          "title": "“{label}” verwijderen?",
+          "description": "Het veld verdwijnt bij alle klanten. Deze actie is onomkeerbaar.",
+          "withValues": "{count, plural, one {# klant heeft een waarde in dit veld: die wordt gewist.} other {# klanten hebben een waarde in dit veld: die worden gewist.}}",
+          "confirm": "Definitief verwijderen",
+          "cancel": "Annuleren",
+          "descriptionItem": "Het veld verdwijnt uit alle reserveringen. Deze actie is onomkeerbaar.",
+          "withItemValues": "{count, plural, one {# gehuurd artikel heeft een waarde in dit veld: die wordt gewist.} other {# gehuurde artikelen hebben een waarde in dit veld: die worden gewist.}}",
+          "hideInstead": "Liever verbergen"
+        },
+        "preview": {
+          "client": {
+            "previewFor": "Voorbeeld voor",
+            "noProduct": "Geen product gevonden",
+            "sampleProduct": "Gehuurd artikel",
+            "oneCardPerUnit": "Eén kaart per gehuurd artikel: twee fietsen, twee kaarten.",
+            "emptyProduct": "Voor dit product wordt de klant niets gevraagd.",
+            "emptyAll": "De klant wordt nog niets gevraagd.",
+            "emptyHint": "Zet “Vragen aan de klant” bij een veld op Optioneel of Verplicht om het hier te zien."
+          }
+        },
+        "toasts": {
+          "created": "Veld toegevoegd",
+          "deleted": "Veld verwijderd",
+          "hidden": "Veld verborgen"
+        },
+        "online": {
+          "collect": "Vragen aan de klant",
+          "collectModes": {
+            "never": "Nee",
+            "optional": "Optioneel",
+            "required": "Verplicht"
+          },
+          "collectHelp": {
+            "never": "Nee: alleen uw team ziet het.",
+            "customer": {
+              "optional": "Wordt aan de klant voorgesteld bij een online reservering.",
+              "required": "De klant moet het invullen om online te reserveren."
+            },
+            "item": {
+              "optional": "Wordt bij een online reservering voor elk gehuurd artikel voorgesteld.",
+              "required": "Moet voor elk gehuurd artikel worden ingevuld om online te reserveren."
+            }
+          },
+          "target": "Voor",
+          "targetModes": {
+            "all": "Alle reserveringen",
+            "products": "Bepaalde producten"
+          },
+          "targetHelp": {
+            "customer": {
+              "all": "Gevraagd bij elke online reservering.",
+              "products": "Alleen gevraagd als de winkelwagen een van deze producten bevat."
+            },
+            "item": {
+              "all": "Elk gehuurd artikel heeft dit veld, ongeacht het product.",
+              "products": "Alleen artikelen uit deze categorieën en producten hebben dit veld."
+            }
+          },
+          "targetsNone": "Geen product gekozen: dit veld geldt voor geen enkele reservering.",
+          "targetsPlaceholder": "Categorie of product…",
+          "targetsEmpty": "Geen resultaten",
+          "groups": {
+            "categories": "Categorieën",
+            "products": "Producten"
+          },
+          "productCount": "{count, plural, =0 {Geen producten} one {# product} other {# producten}}",
+          "productStatus": {
+            "draft": "Concept",
+            "archived": "Gearchiveerd"
+          },
+          "customerEditable": "De klant kan het wijzigen via het klantaccount",
+          "customerEditableHint": "Het veld staat in het klantaccount en kan daar worden bijgewerkt.",
+          "customerEditableNeverHint": "Beschikbaar zodra het veld aan de klant wordt gevraagd."
+        },
+        "sectionOnline": {
+          "adoptedTitle": "Voor welke producten?",
+          "adoptedDescription": "De velden “{section}” worden per gehuurd artikel vastgelegd. Kies de betreffende producten en vraag ze zo nodig aan de klant.",
+          "apply": "Toepassen",
+          "later": "Later"
+        },
+        "builder": {
+          "templates": {
+            "all": "Alle sjablonen bekijken"
+          },
+          "locked": {
+            "addressPlaceholder": "Straat, postcode, stad, land",
+            "label": "Onmisbaar veld",
+            "sheetNote": "Onmisbaar veld: altijd aanwezig in de klantgegevens. Alleen de plaats en de breedte zijn aan te passen."
+          },
+          "field": {
+            "select": "“{label}” bewerken",
+            "actions": "Acties voor het veld “{label}”",
+            "draftBadge": "Nieuw",
+            "draftPlaceholder": "Nieuw veld"
+          },
+          "item": {
+            "empty": "Lengte, schoenmaat, niveau… Voeg toe wat u moet weten om elk artikel klaar te zetten."
+          },
+          "inspector": {
+            "newTitle": "Nieuw veld",
+            "add": "Toevoegen",
+            "cancel": "Annuleren",
+            "close": "Sluiten",
+            "general": "Algemeen",
+            "advanced": "Geavanceerde opties",
+            "saving": "Opslaan…",
+            "saved": "Opgeslagen",
+            "format": "Formaat",
+            "formatHelp": "Louez controleert het ingevoerde nummer en zet het in het juiste formaat.",
+            "formatFreeHelp": "Elke tekst wordt geaccepteerd.",
+            "formats": {
+              "free": "Vrije tekst",
+              "br_cpf_cnpj": "CPF / CNPJ (Brazilië)",
+              "es_dni_nie": "DNI / NIE (Spanje)",
+              "it_codice_fiscale": "Codice fiscale (Italië)",
+              "pt_nif": "NIF (Portugal)"
+            }
+          },
+          "picker": {
+            "title": "Veld toevoegen",
+            "suggested": "Voorgestelde sjablonen",
+            "templates": "Sjablonen",
+            "examples": {
+              "customer": {
+                "text": "Rijbewijsnummer",
+                "textarea": "Opmerkingen over de klant",
+                "number": "Jaren ervaring",
+                "date": "Vervaldatum van het rijbewijs",
+                "select": "Type identiteitsbewijs",
+                "checkbox": "Afstandsverklaring ondertekend",
+                "phone": "Noodcontact",
+                "email": "E-mail voor facturatie",
+                "url": "Link naar een document"
+              },
+              "item": {
+                "text": "Kluisjesnummer",
+                "textarea": "Afstelvoorkeuren",
+                "number": "Lengte (cm)",
+                "date": "Geboortedatum van de fietser",
+                "select": "Niveau: beginner, gevorderd…",
+                "checkbox": "Kinderzitje",
+                "phone": "Telefoon van de deelnemer",
+                "email": "E-mail van de deelnemer",
+                "url": "Link naar de route"
+              }
+            }
+          },
+          "native": {
+            "fixed": "Louez-veld: de naam en het type liggen vast."
+          },
+          "visibility": {
+            "shown": {
+              "customer": "Tonen in de klantgegevens",
+              "item": "Tonen op de reservering"
+            },
+            "shownHint": {
+              "customer": "Uw team ziet het en vult het in bij elke klant.",
+              "item": "Uw team vult het in voor elk gehuurd artikel."
+            },
+            "hiddenHint": {
+              "customer": "Verborgen: niet meer zichtbaar in de klantgegevens. De waarden blijven bewaard.",
+              "item": "Verborgen: niet meer zichtbaar op de reserveringen. De waarden blijven bewaard."
+            }
+          },
+          "online": {
+            "hiddenNote": "Verborgen: het wordt niet aan de klant gevraagd. Toon het om het bij het reserveren voor te stellen."
+          },
+          "pageDescription": "De velden van uw klantgegevens, ingedeeld zoals uw formulieren ze tonen.",
+          "preview": {
+            "open": "Voorbeeld voor de klant",
+            "description": "Wat uw klanten invullen wanneer ze online reserveren."
+          },
+          "layout": {
+            "title": "Indeling"
+          },
+          "width": {
+            "label": "Breedte",
+            "full": "Volledig",
+            "half": "Half",
+            "fullLabel": "Volle breedte",
+            "halfLabel": "Halve breedte",
+            "hint": "Twee velden met halve breedte delen een rij.",
+            "fixed": "Dit veld beslaat altijd de hele rij."
+          },
+          "record": {
+            "customer": "In de klantgegevens",
+            "item": "Op de reservering"
+          },
+          "toasts": {
+            "applied": "Instellingen toegepast"
+          }
+        }
       }
     },
     "commandPalette": {
@@ -6379,6 +7083,7 @@
       "disclaimer": "De AI-assistent kan fouten maken. Controleer belangrijke informatie.",
       "newConversation": "Nieuw gesprek",
       "openFullPage": "Openen als volledige pagina",
+      "opensInNewTab": "opent in een nieuw tabblad",
       "history": {
         "title": "Geschiedenis",
         "empty": "Geen gesprekken",
@@ -6402,6 +7107,28 @@
         "customers": "Hoeveel nieuwe klanten deze maand?",
         "overdue": "Zijn er retouren te laat?",
         "pending": "Toon me de reserveringen die wachten op bevestiging"
+      },
+      "approval": {
+        "title": {
+          "record_payment": "Deze betaling registreren?",
+          "delete_payment": "Deze betaling verwijderen?",
+          "return_deposit": "Deze terugbetaling van de borg registreren?"
+        },
+        "amount": "Bedrag",
+        "booking": "Boeking",
+        "open": "Bekijken en beslissen",
+        "expires": "Beslis vóór {when}",
+        "status": {
+          "pending": "Wacht op je beslissing",
+          "approved": "Goedgekeurd. De assistent voert het uit.",
+          "completed": "Klaar",
+          "declined": "Geweigerd. Er is niets gedaan.",
+          "expired": "Verlopen. Er is niets gedaan.",
+          "ended": "Niet uitgevoerd. Er is niets gedaan.",
+          "unavailable": "Deze aanvraag kan hier niet meer worden gelezen."
+        },
+        "continue": "Doorgaan",
+        "followUp": "Goedgekeurd, we gaan verder"
       }
     },
     "breadcrumbs": {
@@ -6449,7 +7176,9 @@
       "settingsReviewBooster": "Reviewbooster",
       "settingsTaxes": "Belastingen",
       "productsEdit": "Bewerken",
-      "reservationsEdit": "Bewerken"
+      "reservationsEdit": "Bewerken",
+      "settingsCustomerFields": "Klantgegevens",
+      "needsALook": "Te controleren"
     },
     "notificationsCenter": {
       "title": "Meldingen",
@@ -6458,7 +7187,13 @@
       "pendingSupplierInvoices": "{count, plural, one {# leveranciersfactuur te verwerken} other {# leveranciersfacturen te verwerken}}",
       "emptyTitle": "Niets te controleren",
       "emptyDescription": "Nieuwe aanvragen verschijnen hier.",
-      "viewAllPending": "Alle openstaande aanvragen bekijken"
+      "viewAllPending": "Alle openstaande aanvragen bekijken",
+      "tabs": {
+        "all": "Alles",
+        "pending": "In afwachting",
+        "toCheck": "Te controleren"
+      },
+      "pendingEmptyTitle": "Geen openstaande aanvragen"
     },
     "whatsNew": {
       "title": "Wat is er nieuw",
@@ -6540,6 +7275,10 @@
         "optional-password": {
           "title": "Een wachtwoord, als u dat wilt",
           "description": "Voeg een wachtwoord toe aan uw account om in te loggen zonder op de code per e-mail te wachten. De code blijft altijd beschikbaar."
+        },
+        "customer-custom-fields": {
+          "title": "Klantgegevens op uw maat",
+          "description": "Voeg uw eigen velden toe of begin met een sjabloon per land en per activiteit: rijbewijs, identiteitsbewijs, lichaamsmaten, CPF…"
         }
       }
     },
@@ -6670,6 +7409,122 @@
       "newProduct": "Nieuw product",
       "newCustomer": "Nieuwe klant",
       "shareStore": "Mijn winkel delen"
+    },
+    "reservationDetails": {
+      "itemDetails": {
+        "title": "Huurgegevens",
+        "incomplete": "Aan te vullen",
+        "empty": "Nog niets ingevuld",
+        "sheetDescription": "Wie elk artikel gebruikt en wat er klaargezet moet worden.",
+        "participantName": "Voor wie?",
+        "participantNamePlaceholder": "Voornaam",
+        "saved": "Huurgegevens opgeslagen"
+      }
+    },
+    "needsALook": {
+      "title": "Te controleren",
+      "description": "Wat Louez niet zelf kon oplossen.",
+      "empty": {
+        "title": "Niets te controleren",
+        "description": "Terugbetalingen, borgen, creditnota's of berichten die jou nodig hebben verschijnen hier."
+      },
+      "incomplete": "Sommige items konden niet worden geladen. Herlaad de pagina zo meteen.",
+      "urgent": "Dringend",
+      "details": "Details",
+      "markHandled": "Markeren als afgehandeld",
+      "confirm": {
+        "title": "Markeren als afgehandeld?",
+        "description": "Het wordt verborgen voor je hele team. Het komt terug als het probleem opnieuw optreedt.",
+        "heldBack": "Het terugbetaalde bedrag blijft ingehouden tot Stripe antwoordt.",
+        "cancel": "Annuleren",
+        "confirm": "Markeren als afgehandeld"
+      },
+      "handled": "Gemarkeerd als afgehandeld",
+      "changed": "Dit item is intussen gewijzigd: de lijst is bijgewerkt.",
+      "actions": {
+        "viewPayment": "Betaling bekijken",
+        "viewBooking": "Reservering bekijken",
+        "viewProduct": "Product bekijken",
+        "invoicingSettings": "Factuurinstellingen",
+        "notificationSettings": "Meldingsinstellingen",
+        "openTeam": "Team openen"
+      },
+      "facts": {
+        "stripeCharge": "Stripe-betaling",
+        "stripeRefund": "Stripe-terugbetaling",
+        "stripePayment": "Stripe-betaling",
+        "stripeDispute": "Stripe-geschil",
+        "creditNote": "Creditnota",
+        "invoice": "Factuur",
+        "channel": "Kanaal",
+        "reference": "Referentie"
+      },
+      "refundUnconfirmed": {
+        "title": "Terugbetaling niet bevestigd",
+        "summary": "Stripe heeft de terugbetaling van {amount} van {day} voor reservering #{number} niet bevestigd. Controleer die in Stripe voordat je opnieuw terugbetaalt.",
+        "heldBack": "Tot Stripe antwoordt, houdt Louez dit bedrag in op wat de betaling nog kan terugbetalen."
+      },
+      "refundUndone": {
+        "title": "Terugbetaling mislukt",
+        "summary": "De terugbetaling van {amount} voor reservering #{number} is niet gelukt: de klant is niet terugbetaald. Controleer die in Stripe en betaal zo nodig opnieuw terug.",
+        "summaryListed": "De meldingen van Stripe over de terugbetaling van {amount} voor reservering #{number} spreken elkaar tegen. Controleer in Stripe of de klant is terugbetaald en betaal zo nodig opnieuw terug.",
+        "creditNote": "Creditnota {creditNote} blijft staan: corrigeer die in je boekhouding."
+      },
+      "creditNoteNotIssued": {
+        "title": "Creditnota ontbreekt",
+        "summary": "De terugbetaling van {amount} voor reservering #{number} heeft nog geen creditnota. Controleer je factuurinstellingen.",
+        "reasons": {
+          "mismatch": "De geregistreerde terugbetaling komt niet overeen met het verzoek, dus Louez kan die niet zelf uitgeven: neem contact op met Louez-support.",
+          "pending": "De terugbetaling was nog niet afgerond toen Louez het probeerde; Louez probeert het elke dag opnieuw.",
+          "unknown": "Die kon niet worden uitgegeven; Louez probeert het elke dag opnieuw."
+        }
+      },
+      "depositUnconfirmed": {
+        "title": "Borg niet bevestigd",
+        "summary": "Stripe heeft de borgreservering van {amount} aangevraagd op {day} voor reservering #{number} niet bevestigd. Controleer die in Stripe; opnieuw aanvragen in Louez maakt nooit een tweede reservering.",
+        "summaryUnmatched": "Stripe houdt voor reservering #{number} een borg vast die niet overeenkomt met de {amount} aangevraagd op {day}, dus Louez heeft die niet geregistreerd. Annuleer die in Stripe en sluit daarna het verzoek in het borggedeelte van de reservering."
+      },
+      "depositReleaseFailed": {
+        "title": "Borg mogelijk nog geblokkeerd",
+        "summary": "Stripe heeft de vrijgave van een tweede borgreservering van {amount} voor reservering #{number} niet bevestigd: de kaart van de klant kan die nog dragen. Louez blijft het vragen; staat die in Stripe nog vast, annuleer die daar."
+      },
+      "disputeOpen": {
+        "title": "Betaling betwist",
+        "summaryAnswer": "De klant heeft een betaling van {amount} voor reservering #{number} betwist. Beantwoord het geschil in Stripe vóór de deadline.",
+        "summaryReview": "Een geschil van {amount} voor reservering #{number} is open: Stripe beoordeelt het."
+      },
+      "einvoiceRejected": {
+        "titleRejected": "E-factuur geweigerd",
+        "titleNotSent": "E-factuur niet verzonden",
+        "summaryRejected": "Factuur {invoice} voor reservering #{number} is geweigerd door het e-factuurnetwerk. Controleer die bij de reservering.",
+        "summaryNotSent": "Factuur {invoice} voor reservering #{number} kon niet naar het e-factuurnetwerk worden verzonden. Controleer die bij de reservering."
+      },
+      "messageNotSent": {
+        "title": "Bericht niet verzonden",
+        "titleWhy": "Bericht niet verzonden: {why, select, email {geen e-maildienst} sms {geen sms-dienst} recipient {adres gewijzigd} other {verkeerd opgesteld}}",
+        "toCustomer": "De klant heeft {message, select, customer_request_accepted {het acceptatiebericht} customer_request_rejected {het weigeringsbericht} customer_reservation_cancelled {het annuleringsbericht} customer_reservation_modified {het wijzigingsbericht} customer_quote_sent {de offerte} customer_reservation_confirmed {het bevestigingsbericht} other {het bericht}} voor reservering #{number} niet ontvangen. Neem zelf contact op.",
+        "toCustomerNoBooking": "Een bericht heeft een klant niet bereikt. Neem zelf contact op.",
+        "toStore": "Een melding aan je team over reservering #{number} is niet verzonden.",
+        "toStoreNoBooking": "Een melding aan je team is niet verzonden.",
+        "reasons": {
+          "recipientChanged": "Het e-mailadres van de klant is gewijzigd nadat het bericht was geschreven.",
+          "emailNotConfigured": "Er is geen e-maildienst ingesteld voor verzending.",
+          "writtenWrong": "Het was verkeerd opgesteld en kon niet worden verzonden.",
+          "smsNotConfigured": "Er is geen sms-dienst ingesteld voor verzending."
+        }
+      },
+      "invitationNotSent": {
+        "title": "Uitnodiging niet verzonden",
+        "summary": "De uitnodigingsmail aan {email} is niet verzonden. Stuur die opnieuw, of deel de link, vanaf de teampagina."
+      },
+      "operationUnknown": {
+        "title": "Actie te controleren",
+        "summary": "Een actie van {day} is mogelijk niet opgeslagen. Controleer het record voordat je die herhaalt.",
+        "summaryBy": "Een actie van {client} op {day} is mogelijk niet opgeslagen. Controleer het record voordat je die herhaalt."
+      },
+      "unknownTitle": "Iets te controleren",
+      "neutral": "Louez kon dit niet zelf oplossen. Open het om te zien wat er is gebeurd.",
+      "viewAll": "Alles bekijken"
     }
   },
   "storefront": {
@@ -7199,7 +8054,8 @@
         "contact": "Contact",
         "delivery": "Bezorging",
         "address": "Adres",
-        "confirm": "Bevestiging"
+        "confirm": "Bevestiging",
+        "details": "Huurgegevens"
       },
       "deliveryDescription": "Kies hoe u uw apparatuur wilt ontvangen en retourneren",
       "deliveryRequiredDescription": "Bezorging is verplicht voor deze bestelling",
@@ -7469,6 +8325,10 @@
           "unavailable": "Online betalen is niet beschikbaar voor deze winkel.",
           "sessionFailed": "De betaling kon niet opnieuw worden gestart. Probeer het zo meteen opnieuw."
         }
+      },
+      "customFields": {
+        "savedSummary": "Gegevens al opgeslagen",
+        "detailsIntro": "Zo kan {store} uw materiaal klaarzetten."
       }
     },
     "confirmation": {
@@ -7512,16 +8372,23 @@
     "pay": {
       "subtitle": "Reservering #{number}",
       "amountDue": "Te betalen bedrag",
+      "requestKind": {
+        "rental": "Huur",
+        "custom": "Betaling"
+      },
       "greeting": "Hallo {name}, {store} vraagt een betaling aan.",
       "payButton": "{amount} betalen",
       "redirecting": "Doorverwijzen naar betaling...",
       "securePayment": "Veilige betaling via Stripe",
       "backToStore": "Terug naar winkel",
+      "acceptContractRich": "Ik heb de <terms>algemene huurvoorwaarden</terms> gelezen en ga ermee akkoord",
+      "acceptContractRequired": "Ga akkoord met de algemene huurvoorwaarden om verder te gaan.",
       "errors": {
         "expiredTitle": "Link verlopen",
         "expiredDescription": "Deze betalingslink is verlopen. Neem contact op met de verhuurder voor een nieuwe link.",
         "alreadyPaidTitle": "Reeds betaald",
         "alreadyPaidDescription": "Deze betaling is al voltooid.",
+        "noLongerCurrentDescription": "Dit betalingsverzoek komt niet meer overeen met wat er voor de reservering nog verschuldigd is. Neem contact op met de winkel.",
         "cancelledTitle": "Betaling geannuleerd",
         "cancelledDescription": "Dit betalingsverzoek is geannuleerd door de verhuurder.",
         "unavailableTitle": "Betaling niet beschikbaar",
@@ -7681,7 +8548,7 @@
       "signContract": "Contract ondertekenen",
       "contractSigned": "Contract ondertekend",
       "downloadContract": "Contract downloaden",
-      "signContractConfirmation": "Door verder te gaan bevestigt u dat u deze huurovereenkomst hebt gelezen en aanvaard.",
+      "signContractConfirmation": "U gaat akkoord met het <contract>huurcontract</contract> en de algemene huurvoorwaarden. De datum en uw IP-adres worden vastgelegd.",
       "signContractError": "Het contract kon niet worden ondertekend. Probeer het opnieuw.",
       "invoiceDocuments": {
         "title": "Facturen en creditnota’s",
@@ -8014,9 +8881,18 @@
         "confirm": "Aanvraag annuleren",
         "cancelled": "Aanvraag geannuleerd",
         "done": "Je hebt deze aanvraag geannuleerd.",
-        "paymentDescription": "De winkel wordt op de hoogte gebracht. Heb je al betaald of een borg verstrekt, neem dan contact op met de winkel voor terugbetaling of vrijgave. Deze actie leidt niet tot een automatische terugbetaling.",
-        "adminSubject": "Aanvraag #{number} geannuleerd door de klant",
-        "adminBody": "{name} heeft reserveringsaanvraag #{number} geannuleerd voordat je deze bevestigde. Je kunt de geschiedenis in je dashboard bekijken."
+        "paymentDescription": "De winkel wordt op de hoogte gebracht. Heb je al betaald of een borg verstrekt, neem dan contact op met de winkel voor terugbetaling of vrijgave. Deze actie leidt niet tot een automatische terugbetaling."
+      },
+      "customerFields": {
+        "title": "Aanvullende gegevens",
+        "description": "Gevraagd door {store} bij uw reserveringen. Houd ze up-to-date, dan hoeft u ze niet opnieuw in te vullen."
+      },
+      "rentalDetails": {
+        "title": "Huurgegevens",
+        "editableHint": "U kunt ze wijzigen tot het begin van de huur.",
+        "toComplete": "Aan te vullen",
+        "saved": "Gegevens opgeslagen",
+        "saveError": "De gegevens konden niet worden opgeslagen. Controleer de velden en probeer het opnieuw."
       }
     },
     "marketplaceShell": {
@@ -8214,6 +9090,23 @@
       "breakdownTitle": "Prijs per seizoen",
       "from": "Vanaf",
       "averageRate": "Gemiddeld over je periode"
+    },
+    "customerFields": {
+      "optionalLabel": "{label} (optioneel)",
+      "sensitiveNote": "Alleen zichtbaar voor {store}, voor het afhandelen van de reservering.",
+      "suspicious": "Dit nummer lijkt ongeldig. Controleer het of ga toch verder.",
+      "participantLabel": "Voor wie?",
+      "participantPlaceholder": "Voornaam (optioneel)",
+      "unitCounter": "{index} / {count}",
+      "unitEmpty": "Niets ingevuld",
+      "recapValue": "{label}: {value}",
+      "profile": {
+        "title": "Profiel",
+        "birthDate": "Geboortedatum",
+        "acquisitionSource": "Hoe heeft u ons leren kennen?",
+        "acquisitionSourceDetail": "Toelichting",
+        "socialLinks": "Sociale media en links"
+      }
     }
   },
   "onboarding": {
@@ -8572,10 +9465,10 @@
       "customerText": "Ik erken dat ik de algemene huurvoorwaarden heb gelezen en ga zonder voorbehoud akkoord.",
       "dateLabel": "Datum:",
       "ipLabel": "IP:",
-      "automatic": "Automatisch bevestigd",
-      "automaticText": "Deze overeenkomst is automatisch bevestigd volgens de huurvoorwaarden.",
       "atBooking": "Ondertekend bij reservering",
       "atBookingText": "Algemene huurvoorwaarden geaccepteerd bij de online reservering, wat geldt als ondertekening van deze overeenkomst.",
+      "inStore": "Ter plaatse ondertekend",
+      "signerLabel": "Ondertekenaar:",
       "signedOnLabel": "Ondertekend op:",
       "validatedOnLabel": "Bevestigd op:"
     },
@@ -8698,6 +9591,8 @@
   "errors": {
     "storeNotAcceptingReservations": "Deze winkel neemt op dit moment geen online reserveringen aan. {hasContact, select, yes {Neem contact op met de winkel: {contact}} other {Neem rechtstreeks contact op met de winkel.}}",
     "generic": "Er is een fout opgetreden",
+    "contractNotSignable": "Dit contract kan niet meer worden ondertekend.",
+    "contractSignatureRequired": "Deze winkel vereist dat de klant zijn contract ondertekent vóór het ophalen.",
     "pageLoadError": "We konden deze pagina niet laden. Probeer het opnieuw.",
     "notFound": "Pagina niet gevonden",
     "notFoundDescription": "De pagina die u zoekt bestaat niet of is verplaatst.",
@@ -8706,6 +9601,7 @@
     "unauthenticated": "Niet geauthenticeerd",
     "invalidData": "Ongeldige gegevens",
     "slugTaken": "Dit adres is al in gebruik",
+    "storeNotReady": "Je winkel mist het land of de valuta: vul de gegevens aan voordat je hem online zet.",
     "storeNotFound": "Winkel niet gevonden",
     "productNotFound": "Product niet gevonden",
     "categoryNotFound": "Categorie niet gevonden",
@@ -8725,9 +9621,11 @@
     "emailAlreadyExists": "Er bestaat al een klant met dit e-mailadres",
     "customerHasReservations": "Kan een klant met reserveringen niet verwijderen",
     "cannotCancelReservation": "Deze reservering kan niet worden geannuleerd",
-    "cannotEditCompletedReservation": "Voltooide reserveringen kunnen niet worden bewerkt",
     "reservationStatusChanged": "De reserveringsstatus is gewijzigd tijdens het bewerken. Laad de pagina opnieuw en probeer het nogmaals.",
-    "endDateBeforeStart": "Einddatum moet na of gelijk aan startdatum zijn",
+    "reservationChangedMeanwhile": "De reservering is in de tussentijd gewijzigd. Laad de pagina opnieuw en probeer het nogmaals.",
+    "editTaxAdded": "Het totaal is nu inclusief belasting: eerst {previousTotal}, nu {newTotal}.",
+    "editProductGonePriceUnknown": "Het product van een regel is verwijderd, dus de prijs kan niet worden berekend voor andere data. Vul de prijs handmatig in en wijzig daarna de data.",
+    "endDateBeforeStart": "Einddatum moet na de startdatum liggen",
     "negativeAmountOnlyForAdjustment": "Negatieve bedragen zijn alleen toegestaan voor aanpassingen",
     "productRequired": "Product vereist",
     "customerRequired": "Klant vereist",
@@ -8740,6 +9638,7 @@
     "assignedUnitsConflict": "Toegewezen eenheden zijn niet beschikbaar voor de nieuwe datums: {identifiers}",
     "invalidUnits": "Een of meer geselecteerde eenheden zijn ongeldig",
     "turnoverBufferConflict": "De geselecteerde eenheid wordt alleen geblokkeerd door de omlooptijdbuffer",
+    "turnoverBufferShortfall": "De omlooptijdbuffer tussen twee verhuringen verhindert dat sommige regels van deze reservering worden bevestigd. Maak voorraad vrij rond deze data, verplaats ze of bevestig toch met minder tijd tussen de verhuringen.",
     "unitProductMismatch": "Geselecteerde eenheden behoren niet tot dit product",
     "unitCombinationMismatch": "Geselecteerde eenheden komen niet overeen met de gereserveerde combinatie voor dit regelitem",
     "cannotDisableUnitTrackingWithCombinations": "Kan eenheidtracering niet uitschakelen terwijl actieve reserveringen gevolgde combinaties gebruiken voor dit product.",
@@ -8752,10 +9651,9 @@
     "updateCustomerError": "Fout bij bijwerken klant",
     "deleteCustomerError": "Fout bij verwijderen klant",
     "updateNotesError": "Fout bij bijwerken notities",
-    "updateSettingsError": "Fout bij bijwerken instellingen",
     "createReservationError": "Fout bij aanmaken reservering",
     "businessHoursViolation": "Geselecteerde tijden vallen buiten de openingstijden van de winkel",
-    "returnAddressInvalid": "Ongeldige coordinaten retouradres",
+    "returnAddressInvalid": "Ongeldige coördinaten retouradres",
     "returnAddressRequired": "Voer een geldig retouradres in",
     "returnAddressTooFar": "Retouradres is te ver weg ({maxKm} km maximum)",
     "advanceNoticeViolation": "Reserveringen moeten minimaal {duration} van tevoren worden gemaakt",
@@ -8786,22 +9684,26 @@
       "syncFailed": "Fout bij synchronisatie",
       "dashboardLinkFailed": "Fout bij openen van Stripe-dashboard",
       "alreadyConnected": "Stripe-account al verbonden",
-      "noChargeToRefund": "Geen Stripe-betaling om terug te betalen",
-      "alreadyRefunded": "Deze betaling is al terugbetaald",
-      "refundExceedsCharge": "Het terugbetalingsbedrag overschrijdt het betalingsbedrag",
-      "refundFailed": "Fout bij terugbetaling",
       "noSavedCard": "Geen kaart opgeslagen voor deze klant",
       "invalidDepositStatus": "De borgstatus staat deze bewerking niet toe",
       "noDepositRequired": "Geen borg vereist voor deze reservering",
       "authorizationFailed": "Kan autorisatie niet aanmaken",
+      "authorizationInProgress": "Er wordt al een borgreservering aangemaakt voor deze reservering. Probeer het zo opnieuw.",
+      "authorizationUnconfirmed": "Stripe heeft de borgreservering niet bevestigd. Probeer het opnieuw: dezelfde reservering wordt aangevraagd, nooit een tweede.",
       "noActiveAuthorization": "Geen actieve autorisatie voor deze reservering",
       "captureFailed": "Kan borg niet innen",
       "releaseFailed": "Kan borg niet vrijgeven"
     },
     "reasonRequired": "Geef een reden op",
     "invalidAmount": "Ongeldig bedrag",
+    "amountExceedsDeposit": "Bedrag overschrijdt geïnde borg",
+    "amountExceedsDue": "Het bedrag is hoger dan wat nog openstaat",
+    "paymentNotFound": "Deze betaling bestaat niet meer. Laad de pagina opnieuw.",
+    "amountTooPrecise": "Dit bedrag heeft meer decimalen dan de valuta toestaat.",
+    "currencyNotSupportedForPayments": "Betalingen in deze valuta kunnen niet worden geregistreerd: Louez ondersteunt geen valuta met drie decimalen.",
     "invalidOrExpiredToken": "Deze link is ongeldig of verlopen. Vraag een nieuwe toegangslink aan.",
     "alreadyPaid": "Deze reservering is al betaald.",
+    "invalidStatus": "Deze reservering kan niet meer online worden betaald of gewijzigd. Neem contact op met de winkel.",
     "paymentNotAvailable": "Online betaling is niet beschikbaar voor deze winkel.",
     "paymentSessionError": "Fout bij aanmaken betalingssessie",
     "accessLinkSendFailed": "Fout bij verzenden toegangslink",
@@ -8864,6 +9766,9 @@
     "tulipProductTypeDisabled": "Deze Tulip productcategorie is niet ingeschakeld voor deze winkel.",
     "unitAlreadyRetired": "Deze eenheid is al uitgefaseerd",
     "unitNotRetired": "Deze eenheid is niet uitgefaseerd",
+    "variantLimitReached": "Deze winkel heeft al het maximale aantal varianten (100).",
+    "variantValueLimitReached": "Deze variant heeft al het maximale aantal waarden (200).",
+    "downtimeCloseExtends": "Deze onbeschikbaarheid eindigt al eerder. Wijzig de data om haar te verlengen.",
     "advisorValidationRequired": "Deze winkel vereist een korte verificatie met de adviseur voordat u kunt reserveren",
     "conversationNotFound": "Gesprek niet gevonden",
     "featureNotAvailable": "Deze functie is niet beschikbaar in uw plan",
@@ -8887,7 +9792,30 @@
     "requestCancellationPaymentChanged": "De betalingsinformatie is gewijzigd. Controleer deze voordat je de annulering opnieuw bevestigt.",
     "promoCodeProductsAlreadyDiscounted": "Deze code geldt niet voor producten die al in de aanbieding zijn.",
     "paymentAmountTooSmall": "Kaartbetalingen vereisen minimaal {minimumAmount, number} {currency}. Pas uw winkelwagen aan of neem contact op met de winkel.",
-    "checkoutPaymentFailed": "De betaling kon niet worden gestart. Uw reservering is niet bevestigd. Probeer het opnieuw of neem contact op met de winkel."
+    "checkoutPaymentFailed": "De betaling kon niet worden gestart. Uw reservering is niet bevestigd. Probeer het opnieuw of neem contact op met de winkel.",
+    "customFieldsInvalid": "Sommige aanvullende velden zijn ongeldig.",
+    "optionsRequired": "Voeg minstens één keuze toe.",
+    "customerFields": {
+      "tooManyFields": "U hebt het maximale aantal actieve velden bereikt. Archiveer er een om een nieuw veld toe te voegen.",
+      "tooManySearchable": "Er kunnen maximaal vijf velden in de zoekfunctie worden opgenomen.",
+      "tooManyListFields": "Er kunnen maximaal twee velden in de lijst worden getoond."
+    },
+    "customFieldRequired": "Vul „{field}” in.",
+    "customFieldInvalid": "„{field}” is ongeldig.",
+    "itemDetailRequired": "Vul „{field}” in voor {product} (nr. {unit}).",
+    "itemDetailInvalid": "„{field}” is ongeldig voor {product} (nr. {unit}).",
+    "reservationDetailsLocked": "Deze gegevens kunnen niet meer worden gewijzigd: de huur is begonnen of afgelopen.",
+    "customerNotAuthenticated": "Log in op uw klantaccount om verder te gaan.",
+    "profileFieldRequired": "Vul „{field}” in.",
+    "profileFieldInvalid": "„{field}” is ongeldig.",
+    "agentConnectionNotFound": "Deze gekoppelde agent bestaat niet meer.",
+    "oauthRequestInvalid": "Dit koppelverzoek is niet meer geldig. Start het opnieuw vanuit uw agent.",
+    "stripeRequiredForPaymentMode": "Online betalen vereist een gekoppeld Stripe-account. Koppel Stripe via Instellingen > Betalingen.",
+    "locationLimitReached": "Een winkel kan maximaal 50 afhaalpunten hebben. Deactiveer er een of gebruik er een opnieuw.",
+    "depositAttempt": {
+      "needsStripe": "Louez heeft bij Stripe een autorisatie voor dit verzoek gevonden, maar die komt niet overeen met wat werd gevraagd (bedrag, kaart of referentie gewijzigd): Louez heeft ze niet geregistreerd en het verzoek blijft open. Annuleer ze via het Stripe-dashboard en klik daarna op ‘Verzoek sluiten’. Int u ze in plaats daarvan in Stripe, dan registreert Louez dat bedrag niet en blijft het verzoek open: neem contact op met Louez-support.",
+      "none": "Deze reservering heeft geen onbevestigde autorisatie meer."
+    }
   },
   "welcome": {
     "hello": "Welkom bij Louez, {name}",
@@ -8984,6 +9912,481 @@
     "backToDashboard": "Terug naar dashboard",
     "nav": {
       "finance": "Financiën"
+    }
+  },
+  "agentConnections": {
+    "presetsTitle": "Rechten",
+    "presets": {
+      "read": {
+        "label": "Alleen lezen",
+        "description": "De agent bekijkt uw reserveringen, producten, klanten en cijfers en wijzigt niets."
+      },
+      "write": {
+        "label": "Lezen en bewerken",
+        "description": "De agent kan ook aanmaken en wijzigen, binnen uw rol. Statistieken blijven alleen-lezen."
+      }
+    },
+    "storesTitle": "Winkels",
+    "storesAll": "Al mijn winkels, ook toekomstige",
+    "storesAllHint": "Een winkel die u later aanmaakt of waaraan u deelneemt, hoort er ook bij.",
+    "storesNone": "Kies minstens één winkel.",
+    "roles": {
+      "owner": "Eigenaar",
+      "member": "Lid"
+    },
+    "confirm": {
+      "label": "Om bevestiging vragen vóór gevoelige acties",
+      "description": "Vóór een verwijdering of een bericht aan een klant krijgt de agent eerst een voorbeeld en moet hij bevestigen; hij is gevraagd het u eerst te tonen. Een betaling of een al uitgevoerde terugbetaling van de borg registreren, een betaling verwijderen, een reservering bevestigen boven de beschikbare voorraad of binnen de omlooptijdbuffer, een lid verwijderen en een uitnodiging intrekken vereisen uw goedkeuring, ook als deze instelling uit staat: de agent geeft u een link, en u keurt de actie goed of wijst deze af op een Louez-pagina, ingelogd op uw account. AI-tegoed uitgeven vraagt altijd om bevestiging, ook als dit uit staat."
+    },
+    "bundlesTitle": "Getoonde tools",
+    "bundlesHint": "De agent ziet deze toolpakketten. U kunt er later meer toevoegen.",
+    "bundlesNone": "Kies minstens één toolpakket.",
+    "recommended": "Aanbevolen",
+    "bundles": {
+      "daily": {
+        "label": "Dagelijkse operaties",
+        "description": "Reserveringen, agenda, klanten, betalingen en cijfers."
+      },
+      "catalog": {
+        "label": "Catalogus",
+        "description": "Producten, categorieën en voorraad."
+      },
+      "settings": {
+        "label": "Instellingen",
+        "description": "Winkelinstellingen en webwinkel."
+      },
+      "integrations": {
+        "label": "Integraties",
+        "description": "Diensten gekoppeld aan Louez."
+      },
+      "team": {
+        "label": "Team",
+        "description": "Teamleden."
+      },
+      "billing": {
+        "label": "Abonnement",
+        "description": "Louez-abonnement en facturen."
+      }
+    },
+    "verified": "Geverifieerd",
+    "unverified": "Naam niet geverifieerd",
+    "unknownClient": "Een app",
+    "consent": {
+      "metaTitle": "Een agent koppelen",
+      "title": "{client} koppelen aan Louez",
+      "description": "{client} kan voor u handelen in de gekozen winkels, binnen de grenzen hieronder en die van uw rol.",
+      "accept": "Toestaan",
+      "refuse": "Weigeren",
+      "invalidTitle": "Verzoek verlopen",
+      "invalidDescription": "Dit koppelverzoek is niet meer geldig. Start de koppeling opnieuw vanuit uw agent.",
+      "noStoreTitle": "Nog geen winkel",
+      "noStoreDescription": "{client} kan uw winkel voor u aanmaken als u het de rechten ‘Lezen en bewerken’ geeft. De winkel blijft offline tot u hem lanceert. Deze toegang geldt ook voor winkels die u later aanmaakt.",
+      "noStoreDescriptionNoCreate": "{client} kan geen winkel aanmaken. Maak eerst uw winkel aan in Louez; daarna kan {client} de rest doen met de toegang die u het hier geeft.",
+      "redirectNotice": "Na uw toestemming wordt de toegang naar {host} gestuurd.",
+      "footer": "U kunt deze toegang altijd wijzigen of intrekken via Instellingen, Integraties, MCP.",
+      "loopbackWarning": "De toegang wordt naar een lokaal adres op deze computer gestuurd: elk programma dat erop draait kan zich voordoen als deze app. Sta het alleen toe als u de koppeling net zelf hebt gestart."
+    },
+    "list": {
+      "title": "Gekoppelde agents",
+      "description": "De assistenten die u toestemming gaf om in uw winkels te handelen.",
+      "empty": "Geen gekoppelde agent",
+      "emptyDescription": "Voeg Louez toe als connector in Claude of ChatGPT: hier kiest u wat hij mag doen.",
+      "allStores": "Al mijn winkels",
+      "connectedOn": "Gekoppeld op {date}",
+      "lastAction": "Laatste actie op {date}",
+      "noAction": "Nog geen actie",
+      "edit": "Bewerken",
+      "revoke": "Ontkoppelen",
+      "saved": "Instellingen opgeslagen",
+      "revoked": "Agent ontkoppeld",
+      "editTitle": "Toegang van {client}",
+      "editDescription": "Wijzigingen gelden vanaf zijn volgende actie.",
+      "save": "Opslaan",
+      "cancel": "Annuleren",
+      "revokeTitle": "{client} ontkoppelen?",
+      "revokeDescription": "De agent verliest meteen de toegang. Om hem opnieuw te koppelen, moet u hem opnieuw toestemming geven.",
+      "revokeConfirm": "Ontkoppelen"
+    },
+    "guide": {
+      "title": "Verbind je AI-assistent",
+      "description": "Je assistent kan je winkel beheren: producten, reserveringen, instellingen. Jij kiest wat hij mag doen.",
+      "addTo": "Toevoegen aan {name}",
+      "chooseAssistant": "Welke assistent gebruik je?",
+      "changeAssistant": "Andere assistent kiezen",
+      "addressLabel": "Verbindingsadres",
+      "copy": "Kopiëren",
+      "copied": "Gekopieerd",
+      "whatHappens": "Daarna vraagt Louez je om in te loggen en te kiezen wat de assistent mag doen.",
+      "oauthUnavailable": "Assistenten hebben een beveiligd adres (HTTPS) nodig om te verbinden, en deze Louez heeft er geen. Een ontwikkelaar kan hem wel koppelen met een API-sleutel.",
+      "assistants": {
+        "claude": {
+          "step1": "Klik op ‘Toevoegen aan Claude’: Louez is al ingevuld.",
+          "step2": "Klik op Doorgaan en daarna op Toevoegen.",
+          "step3": "Log in bij Louez als Claude daarom vraagt.",
+          "note": "Bij een Claude Team- of Enterprise-account kan alleen een eigenaar hem toevoegen."
+        },
+        "chatgpt": {
+          "step1": "Open de <link>Plug-ins van ChatGPT</link>, dan + → Aangepaste MCP-server toevoegen.",
+          "step2": "Noem hem Louez en plak het adres bij Server-URL.",
+          "step3": "Accepteer de waarschuwing, klik op Maken als plug-in en log in bij Louez.",
+          "note": "Met ChatGPT Business, Enterprise of Edu, op de website. In een teamwerkruimte vraagt u een beheerder om hem toe te voegen. Met ChatGPT Pro kan de assistent alleen meekijken."
+        },
+        "grok": {
+          "step1": "Open de <link>connectors van Grok</link>, dan Nieuwe connector → Aangepast.",
+          "step2": "Plak het adres.",
+          "step3": "Log in bij Louez en bevestig.",
+          "note": "Voor alle Grok-accounts. In een bedrijf voegt een beheerder hem eerst toe."
+        },
+        "mistral": {
+          "step1": "Open in <link>Vibe</link>, in de Work-modus, Connectors, dan + Add Connector → Custom MCP Connector.",
+          "step2": "Noem hem Louez en plak het adres.",
+          "step3": "Klik op Verbinden en log in bij Louez.",
+          "note": "Vroeger Le Chat. Bij een teamaccount voegt een beheerder hem toe."
+        }
+      },
+      "developers": {
+        "toggle": "Voor ontwikkelaars",
+        "server": "Dit is het adres van de MCP-server van Louez (streamable HTTP). Assistenten verbinden via OAuth: iedereen logt in bij Louez, zonder sleutel om te kopiëren.",
+        "serverWithoutOAuth": "Dit is het adres van de MCP-server van Louez (streamable HTTP). Zonder HTTPS biedt deze instantie geen OAuth: gebruik een API-sleutel.",
+        "apiKeyTitle": "Scripts, n8n en clients zonder OAuth",
+        "apiKeyDescription": "Maak een API-sleutel en stuur hem mee in de header Authorization: Bearer.",
+        "apiKeyLink": "API-sleutels beheren",
+        "editorsTitle": "Code-editors"
+      }
+    },
+    "assistantCard": {
+      "title": "Laat je AI-assistent je winkel inrichten.",
+      "info": "Claude, ChatGPT, Grok of Mistral Vibe kan je producten toevoegen, je prijzen instellen en je winkel voor je inrichten. Jij kiest de rechten en wat die eerst door jou moet laten bevestigen.",
+      "infoLabel": "Meer informatie",
+      "action": "Koppelen",
+      "dismiss": "Verbergen"
+    },
+    "declaredBy": "Naam opgegeven door {origin}",
+    "declaredByItself": "Naam opgegeven door de app (dynamisch geregistreerd)",
+    "verifiedDestination": "Geverifieerd: stuurt terug naar {domain}",
+    "declaredNameBy": "Naam opgegeven door {origin}: {name}",
+    "declaredNameByItself": "Naam opgegeven door de app: {name}"
+  },
+  "activeStoreSwitch": {
+    "metaTitle": "Van winkel wisselen",
+    "title": "Van winkel wisselen?",
+    "description": "Deze link opent de winkel “{target}”. U bent nu in “{current}”.",
+    "open": "Openen in {target}",
+    "stay": "Blijven in {current}"
+  },
+  "handoff": {
+    "metaTitle": "Doorgaan in Louez",
+    "kinds": {
+      "stripe_connect_onboarding": {
+        "title": "Stripe koppelen",
+        "description": "Uw AI-agent vraagt u “{store}” aan Stripe te koppelen, zodat de winkel online betalingen kan ontvangen. Stripe vraagt naar uw identiteit en uw bankgegevens.",
+        "continue": "Verder naar Stripe"
+      },
+      "stripe_dashboard": {
+        "title": "Uw Stripe-dashboard openen",
+        "description": "Uw AI-agent vraagt u het Stripe-dashboard van “{store}” te openen.",
+        "continue": "Stripe openen"
+      },
+      "billing_card_setup": {
+        "title": "Uw factuurkaart toevoegen",
+        "description": "Uw AI-agent vraagt u de kaart toe te voegen waarop Louez zijn kosten voor “{store}” afschrijft. U voert die in op de beveiligde pagina van Stripe.",
+        "continue": "Verder naar Stripe"
+      }
+    },
+    "retry": "Stripe heeft niet geantwoord. Probeer het zo meteen opnieuw.",
+    "refused": {
+      "invalid": {
+        "title": "Deze link werkt niet meer",
+        "description": "Hij is onvolledig, of een nieuwere link heeft hem vervangen. Vraag uw AI-agent om een nieuwe."
+      },
+      "expired": {
+        "title": "Deze link is verlopen",
+        "description": "Vraag uw AI-agent om een nieuwe link."
+      },
+      "finished": {
+        "title": "Deze stap is al afgerond",
+        "description": "Hier valt niets meer te doen. U kunt teruggaan naar uw AI-agent."
+      },
+      "other_user": {
+        "title": "Deze link is voor een ander account",
+        "description": "U bent ingelogd met een ander account dan het account waarvoor uw AI-agent werkt. Log in met dat account en open de link opnieuw."
+      },
+      "not_allowed": {
+        "title": "Dit kunt u niet doen voor deze winkel",
+        "description": "Uw rol in deze winkel staat deze stap niet toe. Vraag het aan de eigenaar van de winkel."
+      },
+      "changed": {
+        "title": "Dit verzoek is gewijzigd terwijl u las",
+        "description": "Er is niets gedaan: uw agent heeft het opnieuw gevraagd sinds deze pagina openging. Lees het hieronder opnieuw en antwoord dan."
+      }
+    },
+    "done": {
+      "completed": {
+        "title": "Klaar",
+        "description": "U kunt deze pagina sluiten en teruggaan naar uw AI-agent: die ziet dat deze stap klaar is."
+      },
+      "opened": {
+        "title": "Nog niet afgerond",
+        "description": "De stap is niet afgerond bij Stripe. Open de link opnieuw om hem af te ronden, of ga terug naar uw AI-agent."
+      },
+      "confirming": {
+        "title": "Bijna klaar",
+        "description": "Stripe heeft de kaart nog niet bevestigd. U kunt teruggaan naar uw AI-agent: die ziet de kaart zodra Stripe hem bevestigt."
+      },
+      "expired": {
+        "title": "Deze link is verlopen",
+        "description": "Ga terug naar uw AI-agent: die kan u een nieuwe link geven."
+      },
+      "failed": {
+        "title": "Deze stap is mislukt",
+        "description": "Ga terug naar uw AI-agent: die kan u een nieuwe link geven."
+      }
+    },
+    "team_invitation": {
+      "title": "Deze uitnodiging goedkeuren",
+      "description": "Je AI-agent vraagt om {email} toe te voegen aan het team van ‘{store}’.",
+      "role": "Diegene komt erbij als lid, nooit als eigenaar.",
+      "joinsAtOnce": "{email} heeft al een Louez-account: diegene komt bij de winkel zodra je goedkeurt.",
+      "byEmail": "{email} krijgt een e-mail om bij de winkel te komen, 7 dagen geldig.",
+      "access": "Een lid ziet de klanten, reserveringen en betalingen van de winkel en kan producten en reserveringen wijzigen.",
+      "approve": "Uitnodiging goedkeuren",
+      "decline": "Weigeren",
+      "reason": {
+        "label": "Een woord voor je agent (optioneel)",
+        "hint": "Je AI-agent leest het bij je antwoord. Hoogstens {max} tekens."
+      },
+      "error": {
+        "failed": "De uitnodiging kon niet worden verstuurd. Laad de pagina opnieuw om te zien hoe het ervoor staat."
+      },
+      "done": {
+        "completed": {
+          "title": "Uitnodiging goedgekeurd",
+          "description": "Je kunt teruggaan naar je AI-agent: die ziet dat de uitnodiging is verstuurd."
+        },
+        "declined": {
+          "title": "Uitnodiging geweigerd",
+          "description": "Er is niets verstuurd. Je kunt teruggaan naar je AI-agent."
+        },
+        "failed": {
+          "title": "De uitnodiging kon niet worden verstuurd",
+          "description": "Er is iets veranderd sinds je agent het vroeg (de plekken in het team, het adres of de e-maillimiet van vandaag). Ga terug naar je AI-agent."
+        },
+        "expired": {
+          "title": "Deze link is verlopen",
+          "description": "Ga terug naar je AI-agent: die kan het opnieuw vragen."
+        },
+        "pending": {
+          "title": "Nog niet beantwoord",
+          "description": "Open de link opnieuw om de uitnodiging goed te keuren of te weigeren."
+        },
+        "changed": {
+          "title": "Er is iets veranderd sinds je agent het vroeg",
+          "description": "Het adres heeft nu een Louez-account, een uitnodiging of een plek in het team. Vraag je agent het opnieuw aan te vragen."
+        }
+      }
+    },
+    "operation_approval": {
+      "title": {
+        "access_removed": "Intrekken van toegang goedkeuren?",
+        "money": "Betaling goedkeuren?",
+        "stock_override": "Boeking boven je voorraad goedkeuren?",
+        "deletion": "Verwijdering goedkeuren?",
+        "customer_message": "Bericht aan een klant goedkeuren?",
+        "credits": "Besteden van tegoed goedkeuren?",
+        "change": "Deze wijziging goedkeuren?",
+        "unknown": "Dit verzoek goedkeuren?"
+      },
+      "provenance": "<place>{store}</place> · gevraagd door ‘<who>{agent}</who>’",
+      "provenanceKey": "<place>{store}</place> · gevraagd door een API-sleutel",
+      "provenanceAssistant": "<place>{store}</place> · gevraagd door een AI-assistent",
+      "provenanceInApp": "<place>{store}</place> · gevraagd via de Louez-assistent",
+      "trustShort": "Alleen de samenvatting van Louez telt.",
+      "stake": {
+        "access_removed": "Trekt een toegang tot je winkel in.",
+        "money": "Wijzigt het geld dat voor je winkel is geregistreerd.",
+        "stock_override": "Staat een boeking toe boven je beschikbare voorraad of zonder de ingestelde tijd tussen twee verhuren aan te houden.",
+        "deletion": "Verwijdert definitief: dit is niet terug te draaien.",
+        "customer_message": "Stuurt een bericht naar een klant: dit is niet terug te halen.",
+        "credits": "Besteedt tegoed: je krijgt het niet terug."
+      },
+      "lapsesSoon": "Vervalt {when}.",
+      "acknowledge": "Ik heb gelezen wat Louez gaat doen",
+      "approve": "Goedkeuren",
+      "refuse": "Weigeren",
+      "details": "Details",
+      "askedBy": "Gevraagd door",
+      "forAccount": "Voor je account {email}, in ‘{store}’.",
+      "apiKey": "API-sleutel ‘{name}’",
+      "apiKeyUnnamed": "Een API-sleutel",
+      "unnamedAgent": "Een AI-assistent",
+      "inAppAssistant": "De Louez-assistent, vanuit de chat in je dashboard",
+      "checked": "Wat Louez heeft gecontroleerd",
+      "messageDestinationOnFile": "Berichten gaan naar de opgeslagen contactgegevens van de klant.",
+      "values": {
+        "yes": "Ja",
+        "no": "Nee",
+        "none": "Geen"
+      },
+      "computedAt": "Louez heeft dit {when} berekend uit de gegevens van je winkel.",
+      "expires": "Als je niet antwoordt, vervalt het verzoek {when}.",
+      "trust": "Alleen deze samenvatting van Louez telt, wat je assistent in de chat ook zei. Komen ze niet overeen, weiger dan.",
+      "reason": {
+        "toggle": "Een notitie voor je assistent toevoegen",
+        "label": "Je notitie (optioneel)",
+        "hint": "Je assistent leest het met je antwoord. Hoogstens {max} tekens."
+      },
+      "error": {
+        "failed": "Je antwoord kon niet worden opgeslagen. Lees het verzoek opnieuw en antwoord dan.",
+        "acknowledge": "Vink het vakje aan en keur dan goed. Er is niets besloten."
+      },
+      "unreadable": {
+        "title": "Dit verzoek kan niet worden getoond",
+        "description": "Het kan hier dus niet worden goedgekeurd. Er is niets gedaan."
+      },
+      "tooLong": {
+        "title": "Dit verzoek is te lang om te tonen",
+        "description": "Het kan hier dus niet worden goedgekeurd. Er is niets gedaan."
+      },
+      "done": {
+        "request": "Het verzoek",
+        "yourWords": "Je woorden",
+        "approved": {
+          "title": "Goedgekeurd",
+          "description": "Je assistent kan het nu uitvoeren. Doet hij dat niet, dan vervalt je goedkeuring {when} en gebeurt er niets."
+        },
+        "completed": {
+          "title": "Klaar",
+          "description": "Je assistent heeft het {when} uitgevoerd. Je kunt terug naar de chat."
+        },
+        "approved_expired": {
+          "title": "Je goedkeuring is vervallen",
+          "description": "Je goedkeuring is na een uur vervallen zonder dat Louez heeft vastgelegd dat het is uitgevoerd. Heeft je assistent het op het allerlaatste moment uitgevoerd, dan toont deze pagina dat na opnieuw laden; anders gebeurt er niets."
+        },
+        "refused": {
+          "title": "Geweigerd",
+          "description": "Er is niets gedaan. Je assistent ziet je antwoord en moet het je opnieuw vragen om het nog eens te proberen."
+        },
+        "state_changed": {
+          "title": "Niet uitgevoerd: het verzoek klopte niet meer",
+          "description": "Wat je assistent vroeg, of je winkel, kwam niet meer overeen met wat je goedkeurde, dus er is niets gedaan. Hij vraagt het opnieuw als hij het nog nodig heeft."
+        },
+        "approver_not_allowed": {
+          "title": "Niet uitgevoerd: je rol is veranderd",
+          "description": "Toen je assistent het probeerde, stond je rol in de winkel dit niet meer toe, dus er is niets gedaan."
+        },
+        "connection_revoked": {
+          "title": "Beëindigd: de assistent is losgekoppeld",
+          "description": "De koppeling van de assistent met Louez is verwijderd, dus dit verzoek kan niet meer worden beantwoord of uitgevoerd. Heeft je assistent het op het allerlaatste moment daarvoor uitgevoerd, dan toont deze pagina dat na opnieuw laden; anders gebeurt er niets."
+        },
+        "expired": {
+          "title": "Dit verzoek is vervallen",
+          "description": "Niemand heeft binnen een dag geantwoord, dus het verzoek is vervallen. Werd er op precies dat moment een antwoord opgeslagen, dan toont deze pagina het na opnieuw laden; anders gebeurt er niets, en je assistent vraagt het opnieuw als hij het nog nodig heeft."
+        },
+        "ended": {
+          "title": "Dit verzoek is beëindigd",
+          "description": "Hier valt niets meer te doen, en er is niets gedaan. Heeft je assistent het nog nodig, dan vraagt hij het opnieuw."
+        },
+        "shortened": "De samenvatting was te lang om volledig te tonen."
+      },
+      "display": {
+        "told": "Wat je assistent te horen kreeg",
+        "headline": {
+          "recordPayment": "Een ontvangen betaling registreren?",
+          "paidBack": "Een terugbetaling aan de klant registreren?",
+          "returnDeposit": "Een teruggegeven borg registreren?",
+          "recordRefund": "Een terugbetaling registreren die je zelf hebt gedaan?",
+          "refundOnline": "Een online betaling terugbetalen?",
+          "deletePayment": "Een geregistreerde betaling verwijderen?",
+          "removeMember": "Iemand uit je team verwijderen?",
+          "cancelInvitation": "Een uitnodiging voor je team intrekken?",
+          "confirmWithinRules": "De boeking bevestigen?",
+          "confirmPastBuffer": "De boeking bevestigen ondanks je tijd tussen twee verhuren?",
+          "confirmBeyondStock": "De boeking bevestigen boven je voorraad?",
+          "confirmBeyondStockAndBuffer": "De boeking bevestigen boven je voorraad en je tijd tussen twee verhuren?",
+          "recordDeposit": "Een ontvangen borg registreren?",
+          "createQuote": "De offerte maken?",
+          "createQuotePastBuffer": "De offerte maken ondanks je tijd tussen twee verhuren?",
+          "createQuoteBeyondStock": "De offerte maken boven je voorraad?",
+          "createQuoteBeyondStockAndBuffer": "De offerte maken boven je voorraad en je tijd tussen twee verhuren?",
+          "createBooking": "De boeking maken?",
+          "createBookingPastBuffer": "De boeking maken ondanks je tijd tussen twee verhuren?",
+          "createBookingBeyondStock": "De boeking maken boven je voorraad?",
+          "createBookingBeyondStockAndBuffer": "De boeking maken boven je voorraad en je tijd tussen twee verhuren?",
+          "moveDatesWithinRules": "De data van de boeking verplaatsen?",
+          "moveDatesPastBuffer": "De data van de boeking verplaatsen ondanks je tijd tussen twee verhuren?",
+          "moveDatesBeyondStock": "De data van de boeking verplaatsen boven je voorraad?",
+          "moveDatesBeyondStockAndBuffer": "De data van de boeking verplaatsen boven je voorraad en je tijd tussen twee verhuren?"
+        },
+        "facts": {
+          "booking": "Boeking #<v>{number}</v> · <v>{customer}</v>",
+          "bookingNumber": "Boeking #<v>{number}</v>",
+          "received": "<v>{type}</v>: <v>{amount}</v> ontvangen · <v>{method}</v>",
+          "paidBack": "<v>{type}</v>: <v>{amount}</v>, terugbetaald aan de klant · <v>{method}</v>",
+          "returned": "Borg teruggegeven: <v>{amount}</v> · <v>{method}</v>",
+          "depositHeld": "Borg die je hiervoor nog had: <v>{held}</v>",
+          "recordOnly": "Louez registreert het alleen: er wordt geen geld afgeschreven of terugbetaald.",
+          "refundToCard": "Terugbetaling: <v>{amount}</v>, naar de <v>{brand}</v>-kaart eindigend op <v>{last4}</v>",
+          "refundToPayer": "Terugbetaling: <v>{amount}</v>, naar het betaalmiddel waarmee is betaald",
+          "leavesStripeBalance": "Het geld gaat van je Stripe-saldo af; de platformkosten over dat deel worden teruggegeven.",
+          "refundGiven": "Terugbetaling: <v>{amount}</v>, teruggegeven aan de klant · <v>{method}</v>",
+          "refundOf": "Terugbetaalde betaling: <v>{type}</v>, <v>{amount}</v> op <v>{atDate}</v> · <v>{method}</v>",
+          "refundBalance": "Al terugbetaald: <v>{refunded}</v> · Hierna nog terug te betalen: <v>{left}</v>",
+          "deleted": "<v>{type}</v>: <v>{amount}</v> · <v>{method}</v>",
+          "recordedOn": "Geregistreerd op <v>{atDate}</v> om <v>{atTime}</v>",
+          "leavesBalance": "Het verdwijnt uit het saldo van de boeking en uit je cijfers.",
+          "member": "<v>{name}</v> · <v>{email}</v>",
+          "memberEmail": "<v>{email}</v>",
+          "memberSince": "Lid sinds <v>{sinceDate}</v>",
+          "losesAccess": "Verliest meteen de toegang tot je klanten, boekingen en betalingen.",
+          "invited": "Uitnodiging verstuurd naar <v>{email}</v>",
+          "invitedOn": "Verstuurd op <v>{atDate}</v>",
+          "linkStops": "De link werkt niet meer: die persoon komt niet in je team.",
+          "period": "{periodSameDay, select, yes {Op <v>{periodStartDate}</v>, van <v>{periodStartTime}</v> tot <v>{periodEndTime}</v>} other {Van <v>{periodStartDate}</v> om <v>{periodStartTime}</v> tot <v>{periodEndDate}</v> om <v>{periodEndTime}</v>}} · <v>{total}</v>",
+          "pastBuffer": "<v>{product}</v>: {requested} gevraagd, {available, plural, =0 {geen vrij} other {maar # vrij}} met je tijd van <v>{buffer}</v> tussen twee verhuren",
+          "beyondStock": "<v>{product}</v>: {requested} gevraagd, {available, plural, =0 {geen op voorraad} other {maar # op voorraad}}: {missing} te weinig",
+          "moreLines": "{count, plural, one {En nog # regel buiten je regels} other {En nog # regels buiten je regels}}: zie de details",
+          "withinRules": "Je voorraad en je tijd tussen twee verhuren dekken het: niets gaat erover.",
+          "message": "<v>{customer}</v> krijgt {channels, select, sms {de sms} other {de e-mail}} ‘<v>{message}</v>’ op <v>{to}</v>",
+          "messageEmailAndText": "<v>{customer}</v> krijgt de e-mail ‘<v>{message}</v>’ op <v>{email}</v> en de sms op <v>{phone}</v>",
+          "messageToCustomer": "De klant krijgt {channels, select, email {de e-mail} sms {de sms} other {de e-mail en de sms}} ‘<v>{message}</v>’",
+          "noMessage": "De klant krijgt geen bericht.",
+          "depositCollected": "<v>{type}</v>: <v>{amount}</v> ontvangen · <v>{method}</v>",
+          "depositGivenBack": "<v>{type}</v>: <v>{amount}</v>, teruggegeven aan de klant · <v>{method}</v>",
+          "bookingFor": "Voor <v>{customer}</v> · <v>{email}</v>",
+          "bookingForNewCustomer": "Voor <v>{customer}</v> · <v>{email}</v>, nieuwe klant",
+          "bookingLine": "{quantity} × <v>{product}</v>",
+          "bookingLines": "{quantity} × <v>{product}</v> en {others, plural, one {nog # regel} other {nog # regels}}",
+          "datesMoved": "Data: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
+          "newTotal": "Nieuw totaal: <v>{total}</v> (verschil: <v>{difference}</v>). Er wordt niets afgeschreven of terugbetaald."
+        },
+        "choices": {
+          "paymentType": {
+            "rental": "Huur",
+            "deposit": "Borg",
+            "deposit_hold": "Borgreservering",
+            "deposit_capture": "Ingehouden borg",
+            "deposit_return": "Teruggave borg",
+            "damage": "Schade",
+            "adjustment": "Aanpassing"
+          },
+          "paymentMethod": {
+            "stripe": "Stripe",
+            "cash": "Contant",
+            "card": "Kaart",
+            "transfer": "Overboeking",
+            "check": "Cheque",
+            "other": "Anders"
+          },
+          "customerMessage": {
+            "request_accepted": "aanvraag geaccepteerd",
+            "request_rejected": "aanvraag afgewezen",
+            "reservation_cancelled": "boeking geannuleerd",
+            "quote_sent": "offerte",
+            "booking_confirmed": "boeking bevestigd",
+            "reservation_modified": "boeking gewijzigd"
+          }
+        }
+      }
     }
   }
 }

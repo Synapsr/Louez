@@ -1,4 +1,4 @@
-import type { ReservationCalendarPeriodEntry } from "@louez/validations";
+import type { CalendarEntry } from "@louez/api/contracts/reservations";
 
 import type { HomeReservation } from "./home-types";
 
@@ -16,7 +16,7 @@ export interface WeekReservation extends HomeReservation {
  * reservation once, even when it spans two chunks.
  */
 export const toWeekReservations = (
-  chunks: Array<ReservationCalendarPeriodEntry[] | undefined>,
+  chunks: Array<CalendarEntry[] | undefined>,
 ): WeekReservation[] => {
   const byId = new Map<string, WeekReservation>();
   for (const chunk of chunks) {

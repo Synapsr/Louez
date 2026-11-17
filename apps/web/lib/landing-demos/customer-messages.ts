@@ -26,7 +26,14 @@ export const createDemoNotificationSettings = (locale: Locale) =>
     customerSettings: structuredClone(DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS),
     discordWebhookUrl: null,
     ownerPhone: store.phone,
-    smsQuota: { current: 24, limit: 100, prepaidBalance: 0, allowed: true, totalAvailable: 100 },
+    smsQuota: {
+      planUsed: 24,
+      limit: 100,
+      prepaidBalance: 0,
+      allowed: true,
+      remaining: 76,
+      totalAvailable: 100,
+    },
     storeLocale: locale,
     storeLanguageName: localeNames[locale],
     storeInfo: store,
@@ -59,6 +66,7 @@ export const createDemoEmailContext = (
     logoUrl: null,
     reservationUrl: "https://maisonduvelo.example/account/reservations/demo-reservation-0",
     showPaymentCta: false,
+    contractSigned: true,
   };
 };
 

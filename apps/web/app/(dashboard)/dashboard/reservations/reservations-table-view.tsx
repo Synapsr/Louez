@@ -28,6 +28,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@louez/ui";
+import {
+  ContractSignatureBadge,
+  showsContractSignature,
+} from "@/components/dashboard/contract-signature-badge";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getCurrencySymbol } from "@louez/utils";
@@ -50,6 +54,7 @@ import type {
   SortField,
   SortDirection,
 } from "./reservations-types";
+import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 import { PAYMENT_STATUS_VARIANTS, STATUS_CONFIG, getPaymentStatus } from "./reservations-utils";
 import {
   getReservationDetailHref,
@@ -83,7 +88,7 @@ interface ReservationsTableViewProps {
   handleStatusChange: (
     e: React.MouseEvent,
     reservation: Reservation,
-    newStatus: ReservationStatus,
+    newStatus: StoreTargetStatus,
   ) => Promise<void>;
   openRejectDialog: (e: React.MouseEvent, reservation: Reservation) => void;
 }
@@ -176,13 +181,14 @@ export function ReservationsTableView({
                 {t("paymentStatusLabel")}
               </SortableHead>
               <TableHead className="hidden lg:table-cell">{t("payments")}</TableHead>
+              <TableHead className="hidden lg:table-cell">{t("contract.title")}</TableHead>
               <TableHead className="w-[50px]" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {reservations.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                   {t("noReservations")}
                 </TableCell>
               </TableRow>
@@ -242,7 +248,7 @@ export function ReservationsTableView({
 
                     {/* Customer */}
                     <TableCell>
-                      {reservation.customer.firstName} {reservation.customer.lastName}
+                      {reservation.customer?.firstName} {reservation.customer?.lastName}
                     </TableCell>
 
                     {/* Items (hidden on mobile) */}
@@ -354,6 +360,16 @@ export function ReservationsTableView({
                             </div>
                           </TooltipContent>
                         </Tooltip>
+                      )}
+                    </TableCell>
+
+                    {/* Contract (hidden on small screens) */}
+                    <TableCell className="hidden lg:table-cell">
+                      {showsContractSignature(status, reservation.signedAt) && (
+                        <ContractSignatureBadge
+                          signedAt={reservation.signedAt}
+                          signatureMethod={reservation.signatureMethod}
+                        />
                       )}
                     </TableCell>
 

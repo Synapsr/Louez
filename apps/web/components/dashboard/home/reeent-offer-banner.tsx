@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 
+import { useMutation } from "@tanstack/react-query";
+
 import Link from "next/link";
 
 import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { dismissNotice } from "@/app/(dashboard)/dashboard/actions";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { useStoreHasPermission } from "@/contexts/store-context";
-import type { DismissibleNoticeId } from "@/lib/dashboard/dismissed-notices";
+import { accountMutations } from "@/lib/queries/account.queries";
+import type { DismissibleNoticeId } from "@louez/api/contracts/dismissed-notices";
 
 import type { HomeCohortNotice } from "./home-types";
 import { ReeentBannerAction } from "./reeent-banner-action";
@@ -37,6 +39,7 @@ export const ReeentOfferBanner = ({ notice, reeentUrl }: ReeentOfferBannerProps)
   const canManage = useStoreHasPermission("manage_settings");
   const { billingEnabled } = useInstanceConfig();
   const [closedNow, setClosedNow] = useState(false);
+  const dismissal = useMutation(accountMutations.dismissNotice());
 
   const isMember = notice.lifetimeFeeWaiverAt !== null;
   const noticeId: DismissibleNoticeId = isMember ? "reeent-cohort-member" : "reeent-cohort-seats";
@@ -50,7 +53,7 @@ export const ReeentOfferBanner = ({ notice, reeentUrl }: ReeentOfferBannerProps)
       onDismiss={() => {
         // Hidden at once; a failed save only means it shows again next visit.
         setClosedNow(true);
-        void dismissNotice(noticeId);
+        dismissal.mutate({ noticeId: noticeId });
       }}
     />
   );

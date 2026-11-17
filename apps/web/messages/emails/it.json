@@ -36,23 +36,25 @@
     "expiry": "Questo codice scade tra 10 minuti. Se non hai richiesto questo codice, puoi ignorare tranquillamente questa email."
   },
   "confirmReservation": {
-    "subject": "La tua prenotazione #{number} e confermata",
+    "subject": "La tua prenotazione #{number} è confermata",
     "title": "Prenotazione confermata!",
-    "body": "La tua prenotazione #{number} e confermata. Ecco il riepilogo:",
-    "summary": "Riepilogo"
+    "body": "La tua prenotazione #{number} è confermata. Ecco il riepilogo:",
+    "summary": "Riepilogo",
+    "contractSignature": "Il tuo contratto di noleggio è pronto. Firmalo online prima di ritirare l'attrezzatura.",
+    "signContract": "Firma il contratto"
   },
   "requestReceived": {
     "subject": "Richiesta prenotazione #{number} ricevuta",
     "title": "Richiesta ricevuta",
     "body": "Abbiamo ricevuto la tua richiesta di prenotazione.",
-    "review": "Il nostro team sta esaminando la tua richiesta e ti rispondera a breve.",
-    "confirmation": "Riceverai un'email di conferma una volta che la tua prenotazione sara convalidata.",
+    "review": "Il nostro team sta esaminando la tua richiesta e ti risponderà a breve.",
+    "confirmation": "Riceverai un'email di conferma una volta che la tua prenotazione sarà convalidata.",
     "seeYouSoon": "A presto,"
   },
   "requestAccepted": {
-    "subject": "La tua richiesta #{number} e stata accettata!",
+    "subject": "La tua richiesta #{number} è stata accettata!",
     "title": "Richiesta accettata!",
-    "body": "Buone notizie! La tua richiesta di prenotazione #{number} e stata accettata.",
+    "body": "Buone notizie! La tua richiesta di prenotazione #{number} è stata accettata.",
     "rentalPeriod": "Periodo di noleggio",
     "yourReservation": "La tua prenotazione",
     "proceedPayment": "Procedi al pagamento",
@@ -70,19 +72,21 @@
   "reminderPickup": {
     "subject": "Promemoria: il tuo noleggio inizia domani!",
     "title": "Il tuo noleggio inizia domani!",
-    "body": "Questo e un promemoria per la tua prenotazione #{number}.",
+    "body": "Questo è un promemoria per la tua prenotazione #{number}.",
     "scheduledPickup": "Ritiro programmato",
     "dontForget": "Non dimenticare:",
-    "bringId": "Un documento d'identita valido",
+    "bringId": "Un documento d'identità valido",
     "bringConfirmation": "La tua conferma di prenotazione",
-    "seeTomorrow": "Ci vediamo domani!"
+    "seeTomorrow": "Ci vediamo domani!",
+    "contractSignature": "Il tuo contratto di noleggio non è ancora firmato. Firmalo online prima di ritirare l'attrezzatura.",
+    "signContract": "Firma il contratto"
   },
   "reminderReturn": {
     "subject": "Promemoria: ritorno attrezzatura il {date}",
     "title": "Ricordati di restituire la tua attrezzatura",
-    "body": "Questo e un promemoria per la tua prenotazione #{number}. Il ritorno dell'attrezzatura e previsto per il {date}.",
+    "body": "Questo è un promemoria per la tua prenotazione #{number}. Il ritorno dell'attrezzatura è previsto per il {date}.",
     "scheduledReturn": "Ritorno programmato",
-    "returnInfo": "Restituisci l'attrezzatura in buone condizioni. Il deposito sara restituito dopo la verifica.",
+    "returnInfo": "Restituisci l'attrezzatura in buone condizioni. Il deposito sarà restituito dopo la verifica.",
     "thanks": "Grazie per la tua fiducia!"
   },
   "reminderPickupAdmin": {
@@ -138,6 +142,55 @@
     "notes": "Messaggio del cliente",
     "viewRequest": "Vedi richiesta",
     "connectToManage": "Accedi alla tua dashboard per accettare o rifiutare questa richiesta."
+  },
+  "paymentAdmin": {
+    "customer": "Cliente",
+    "email": "Email",
+    "period": "Periodo",
+    "total": "Totale della prenotazione",
+    "viewReservation": "Visualizza prenotazione",
+    "connectToManage": "Accedi alla tua dashboard per gestire questa prenotazione.",
+    "received": {
+      "subject": "Pagamento ricevuto per la prenotazione #{number}",
+      "title": "Pagamento ricevuto",
+      "body": "Un cliente ha pagato la prenotazione #{number} su {storeName}.",
+      "amount": "Importo pagato"
+    },
+    "failed": {
+      "subject": "Pagamento non riuscito per la prenotazione #{number}",
+      "title": "Pagamento non riuscito",
+      "body": "Un pagamento per la prenotazione #{number} su {storeName} non è andato a buon fine.",
+      "amount": "Importo"
+    },
+    "disputed": {
+      "subject": "Pagamento contestato per la prenotazione #{number}",
+      "title": "Pagamento contestato",
+      "body": "Il cliente ha contestato presso la sua banca un pagamento della prenotazione #{number} su {storeName}. Rispondi alla contestazione dalla dashboard di Stripe entro la scadenza indicata.",
+      "amount": "Importo contestato"
+    }
+  },
+  "statusChangeAdmin": {
+    "customer": "Cliente",
+    "email": "Email",
+    "period": "Periodo",
+    "total": "Totale della prenotazione",
+    "viewReservation": "Visualizza prenotazione",
+    "connectToManage": "Accedi alla tua dashboard per gestire questa prenotazione.",
+    "confirmed": {
+      "subject": "Prenotazione #{number} confermata dal cliente",
+      "title": "Confermata dal cliente",
+      "body": "Il cliente ha confermato la prenotazione #{number} su {storeName}."
+    },
+    "cancelled": {
+      "subject": "Richiesta #{number} annullata dal cliente",
+      "title": "Annullata dal cliente",
+      "body": "Il cliente ha annullato la prenotazione #{number} su {storeName}."
+    },
+    "quote_declined": {
+      "subject": "Preventivo #{number} rifiutato dal cliente",
+      "title": "Preventivo rifiutato dal cliente",
+      "body": "Il cliente ha rifiutato il preventivo #{number} su {storeName}."
+    }
   },
   "contactMessage": {
     "subject": "Nuovo messaggio da {name} — {store}",
@@ -209,7 +262,7 @@
     "expiry": "Questo invito scade tra 7 giorni. Se non hai richiesto di unirti a questo team, puoi ignorare tranquillamente questa email."
   },
   "baseLayout": {
-    "sentBy": "Questa email e stata inviata da {storeName}",
+    "sentBy": "Questa email è stata inviata da {storeName}",
     "ignoreIfNotYou": "Se non hai avviato questa azione, ignora questa email.",
     "poweredBy": "Powered by"
   },
@@ -217,16 +270,16 @@
     "subject": "Accedi alla tua prenotazione #{number}",
     "title": "Accedi alla tua prenotazione",
     "body": "Clicca per accedere alla tua prenotazione #{number}.",
-    "paymentPending": "Il pagamento di questa prenotazione e in sospeso.",
+    "paymentPending": "Il pagamento di questa prenotazione è in sospeso.",
     "viewAndPay": "Visualizza e paga",
-    "linkValid": "Questo link e valido per 30 giorni."
+    "linkValid": "Questo link è valido per 30 giorni."
   },
   "reservationCancelled": {
     "subject": "Prenotazione #{number} annullata",
     "title": "Prenotazione annullata",
     "body": "La tua prenotazione #{number} è stata annullata.",
     "cancelledPeriod": "Periodo annullato",
-    "reasonLabel": "Motivo",
+    "itemsLabel": "Articoli",
     "contactForQuestions": "Per qualsiasi domanda, non esitare a contattarci.",
     "browseEquipment": "Sfoglia il nostro catalogo",
     "thankYou": "Grazie per la comprensione."
@@ -252,7 +305,9 @@
     "method": "Metodo",
     "reservation": "Prenotazione",
     "confirmation": "Il tuo pagamento è stato elaborato con successo.",
-    "keepEmail": "Conserva questa email come ricevuta di pagamento."
+    "keepEmail": "Conserva questa email come ricevuta di pagamento.",
+    "contractSignature": "Il tuo contratto è allegato e pronto per essere firmato online.",
+    "signContract": "Firma il contratto"
   },
   "paymentFailed": {
     "subject": "Pagamento fallito - Prenotazione #{number}",
@@ -315,7 +370,9 @@
     "subject": "Il tuo contratto di noleggio #{number}",
     "title": "Il tuo contratto di noleggio",
     "body": "Ecco il contratto di noleggio per la tua prenotazione #{number}.",
-    "downloadContract": "Scarica il contratto"
+    "downloadContract": "Scarica il contratto",
+    "signBody": "Ecco il contratto di noleggio per la tua prenotazione #{number}. Leggilo e firmalo online prima di ritirare l'attrezzatura.",
+    "signContract": "Firma il contratto"
   },
   "customMessage": {
     "subject": "Riguardo alla tua prenotazione #{number}"

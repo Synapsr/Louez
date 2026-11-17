@@ -5,6 +5,11 @@ export * from "./booking";
 export * from "./business-hours";
 export * from "./catalog";
 export * from "./customer";
+export * from "./customer-fields";
+export * from "./customer-fields-online";
+export * from "./customer-form-layout";
+export * from "./customer-profile-fields";
+export * from "./identity-formats";
 export * from "./image";
 export * from "./inspection";
 export * from "./inventory";
@@ -18,3 +23,4 @@ export * from "./reservation";
 export * from "./review-booster";
 
 export * from "./product-promotion";
+export * from "./date-change-request";

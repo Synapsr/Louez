@@ -1,22 +1,7 @@
-import type { MissingRequiredAccessory } from "@louez/api/services";
+import type { ReservationFailure } from "@louez/api/services/reservation-failure";
 import type { CreateReservationInput } from "@louez/validations";
 
 export type ReservationSource = "online" | "phone" | "marketplace";
-
-export type ReservationErrorParams = Record<string, string | number>;
-
-export type ReservationFailureDetails = {
-  code: "required_accessories_missing";
-  missingAccessories: MissingRequiredAccessory[];
-};
-
-/** Every non-success outcome of the reservation pipeline (translation key + params). */
-export type ReservationFailure = {
-  ok: false;
-  error: string;
-  params?: ReservationErrorParams;
-  details?: ReservationFailureDetails;
-};
 
 export type CreateReservationSuccess = {
   ok: true;
@@ -61,6 +46,17 @@ export type CreateReservationRequest = CreateReservationInput & {
   reservationId?: string;
   /** Server-only capability required for marketplace reservations. */
   marketplaceSecret?: string;
+  /**
+   * Server-only: the buyer holds a storefront session for the checkout's
+   * e-mail. Their custom field and native profile values then overwrite what
+   * is on file; otherwise they only fill what is missing.
+   */
+  customerSignedIn?: boolean;
+  /**
+   * Server-only: the web checkout's IP address. Its checkout requires accepting the
+   * rental terms, which signs the contract; the IP is recorded with it.
+   */
+  termsAcceptedFromIp?: string;
 };
 
 /** A quote prices the same cart without a customer, amounts or notes. */
@@ -74,17 +70,11 @@ export type QuoteReservationRequest = Omit<
   | "advisorConversationId"
   | "reservationId"
   | "marketplaceSecret"
+  | "customerSignedIn"
+  | "termsAcceptedFromIp"
+  | "customerFields"
+  | "itemDetails"
+  | "profileFields"
 > & {
   customer?: CreateReservationInput["customer"];
 };
-
-export const failReservation = (
-  error: string,
-  params?: ReservationErrorParams,
-  details?: ReservationFailureDetails,
-): ReservationFailure => ({
-  ok: false,
-  error,
-  ...(params ? { params } : {}),
-  ...(details ? { details } : {}),
-});

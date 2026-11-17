@@ -30,6 +30,12 @@ const pool =
     // Docker Swarm's ingress, a client that comes through a published port shows the
     // ingress's address, not its own.
     connectAttributes: { program_name: `louez@${hostname()}` },
+    // A `Date` bound to a raw SQL expression has no column to encode it, so mysql2
+    // writes it itself, by default in the process's local time. Drizzle writes every
+    // timestamp column in UTC: on a server whose TZ is not UTC, a comparison between
+    // the two was off by the offset (the overlap predicate compares a booking's end
+    // with such a `Date`). "Z" makes mysql2 write and read dates in UTC too.
+    timezone: "Z",
   });
 
 // In development, cache the pool to avoid "Too many connections" errors
@@ -51,7 +57,6 @@ export function databaseOnConnection(connection: mysql.PoolConnection) {
 }
 
 export type DatabaseOnConnection = ReturnType<typeof databaseOnConnection>;
-export { cancelFailedCheckoutReservation } from "./failed-checkout";
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // Re-export schema for convenience
@@ -80,6 +85,8 @@ export type { BlockingReservationStatus, BusyUnitReason } from "./unit-availabil
 export {
   ConsumableStockError,
   canTransitionReservationStatus,
+  checkReservationConsumables,
+  readReservationStockDemand,
   consumeReservationStock,
   getAllowedReservationStatusTransitions,
   getProductStockKindChangeBlockers,
@@ -94,23 +101,61 @@ export type {
   ConsumableStockItem,
   ConsumableStockMutationMode,
   ConsumableStockMutationPlan,
+  ReservationDemandLine,
   StockKindChangeBlocker,
 } from "./consumable-stock";
 export {
   BILLABLE_RESERVATION_STATUSES,
   changeReservationStatus,
-  invalidReservationTransitionMessage,
   isBillableReservationStatus,
   isFeeVoidingReservationStatus,
   requiresReservationGate,
+  reservationStatusChangeMovesStock,
+  reservationStatusStockAction,
   toWholeSeconds,
 } from "./reservation-status";
+export { lockCustomerRow } from "./customer-lock";
+export { lockProductRows, lockStoreProductRows } from "./product-lock";
+export {
+  checkoutSessionRowIn,
+  isCheckoutSessionRow,
+  isUnsettledCheckoutSession,
+  markCheckoutSessionSettled,
+  unsettledCheckoutSession,
+  unsettledCheckoutSessionIn,
+} from "./checkout-session";
+export {
+  ReservationLockError,
+  ReservationProductsChangedError,
+  isReservationProductsChangedError,
+  lockReservationInTransaction,
+  lockReservationOnlyInTransaction,
+} from "./reservation-lock";
+export type {
+  InsertedReservationLock,
+  ReservationLock,
+  ReservationOnlyLock,
+  ReservationProductsLock,
+  ReservationScope,
+  ReservationStatusLock,
+  ReservationStockLock,
+  ReservationTransaction,
+} from "./reservation-lock";
+export {
+  ReservationChangeBusyError,
+  isReservationChangeBusyError,
+  runReservationChange,
+  runReservationChangeByStatus,
+  runReservationOnlyChange,
+  runReservationTransaction,
+} from "./reservation-change";
 export {
   STORE_NOT_ACCEPTING_RESERVATIONS,
   StoreNotAcceptingReservationsError,
   assertStoreCanTakeReservations,
   isStoreNotAcceptingReservationsError,
   readReservationGate,
+  readReservationGateSince,
   readStoresNotAcceptingReservations,
 } from "./reservation-gate";
 export type { ReservationGate, ReservationGateReason } from "./reservation-gate";
@@ -128,6 +173,20 @@ export { initialBillableAt, insertReservation } from "./reservation-insert";
 export type { ReservationInsertValues } from "./reservation-insert";
 export { countBillableReservationsWithoutBillableAt } from "./reservation-invariants";
 export { isDuplicateKeyError } from "./duplicate-key";
+export { lockStoreRow, mergeStoreRow, type StoreJson, type StoreRowUpdate } from "./store-row";
+export {
+  currentApiOperation,
+  markSetupWrite,
+  runInApiOperation,
+  unmarkSetupWrite,
+  type ApiOperationScope,
+} from "./api-operation-scope";
+export {
+  isDatabaseDeadlock,
+  isTransactionInterrupted,
+  retryOnceOnDeadlock,
+  retryTransactionOnDeadlock,
+} from "./deadlock";
 
 export { SLUG_MAX_LENGTH, isSlug, pickUniqueSlug, slugify } from "./slug";
 export { nextCategorySlug, nextProductSlug } from "./slugs";

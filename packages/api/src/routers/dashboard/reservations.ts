@@ -7,7 +7,6 @@ import type { ReservationBillingSnapshot } from "@louez/types";
 import { INDIVIDUAL_BILLING } from "@louez/utils";
 import {
   dashboardReservationAssignUnitsInputSchema,
-  dashboardReservationCancelInputSchema,
   dashboardReservationCaptureDepositHoldInputSchema,
   dashboardReservationCreateDepositHoldInputSchema,
   dashboardReservationCreateManualReservationInputSchema,
@@ -15,7 +14,6 @@ import {
   dashboardReservationGetAvailableUnitsInputSchema,
   dashboardReservationGetByIdInputSchema,
   dashboardReservationGetPaymentMethodInputSchema,
-  dashboardReservationPollInputSchema,
   dashboardReservationPreviewManualTulipQuoteInputSchema,
   dashboardReservationGetEmailRenderContextInputSchema,
   dashboardReservationPreviewTulipQuoteInputSchema,
@@ -29,15 +27,10 @@ import {
   dashboardReservationSendAccessLinkSmsInputSchema,
   dashboardReservationSendModificationEmailInputSchema,
   dashboardReservationSendReservationEmailInputSchema,
-  dashboardReservationCalendarPeriodEntrySchema,
-  dashboardReservationPlanningTimelineEntrySchema,
-  dashboardReservationTimelinePeriodInputSchema,
   dashboardReservationUpdateBillingInputSchema,
-  dashboardReservationUpdateNotesInputSchema,
   dashboardReservationUpdateReservationInputSchema,
-  dashboardReservationUpdateStatusInputSchema,
-  dashboardReservationsListInputSchema,
-  reservationSignInputSchema,
+  dashboardReservationSignInStoreInputSchema,
+  reservationSignOutputSchema,
   digitsOnly,
   isPlausibleVatNumber,
   isValidCompanyNumber,
@@ -45,16 +38,23 @@ import {
 } from "@louez/validations";
 
 import { dashboardProcedure, requirePermission } from "../../procedures";
-import {
-  getDashboardReservationById,
-  getDashboardReservationEditContext,
-  getDashboardReservationsList,
-  getReservationsForCalendarPeriod,
-  getReservationPollData,
-  getStorePlanningTimeline,
-  signReservationAsAdmin,
-} from "../../services";
+import { resolveDepositAttempt } from "./deposit-attempts";
+import { getDashboardReservationEditContext, signReservationInStore } from "../../services";
 import { toORPCError } from "../../utils/orpc-error";
+import {
+  cancel,
+  get,
+  getPlanningTimeline,
+  list,
+  listCalendarPeriod,
+  listOverdue,
+  listUpcoming,
+  poll,
+  update,
+  updateNotes,
+  updateStatus,
+} from "./reservation-follow-up";
+import { create } from "./reservation-create";
 
 function toDate(value: string | Date | undefined): Date | undefined {
   if (!value) return undefined;
@@ -70,91 +70,6 @@ function toOptionalPeriod(payload?: {
   if (!startDate || !endDate) return undefined;
   return { startDate, endDate };
 }
-
-const poll = dashboardProcedure
-  .input(dashboardReservationPollInputSchema)
-  .handler(async ({ context }) => {
-    try {
-      return await getReservationPollData({
-        storeId: context.store.id,
-      });
-    } catch (error) {
-      throw toORPCError(error);
-    }
-  });
-
-const list = dashboardProcedure
-  .input(dashboardReservationsListInputSchema)
-  .handler(async ({ context, input }) => {
-    try {
-      return await getDashboardReservationsList({
-        storeId: context.store.id,
-        status: input.status,
-        period: input.period,
-        operation: input.operation,
-        paymentMethod: input.paymentMethod,
-        limit: input.limit ?? 100,
-        search: input.search,
-        sort: input.sort,
-        sortDirection: input.sortDirection,
-        page: input.page,
-        pageSize: input.pageSize,
-      });
-    } catch (error) {
-      throw toORPCError(error);
-    }
-  });
-
-const calendarPeriod = dashboardProcedure
-  .input(dashboardReservationTimelinePeriodInputSchema)
-  .output(z.array(dashboardReservationCalendarPeriodEntrySchema))
-  .handler(async ({ context, input }) => {
-    if (input.storeId !== context.store.id) {
-      throw new ORPCError("FORBIDDEN", { message: "errors.unauthorized" });
-    }
-
-    try {
-      return await getReservationsForCalendarPeriod({
-        storeId: context.store.id,
-        startDate: new Date(input.startDate),
-        endDate: new Date(input.endDate),
-      });
-    } catch (error) {
-      throw toORPCError(error);
-    }
-  });
-
-const planningTimeline = dashboardProcedure
-  .input(dashboardReservationTimelinePeriodInputSchema)
-  .output(z.array(dashboardReservationPlanningTimelineEntrySchema))
-  .handler(async ({ context, input }) => {
-    if (input.storeId !== context.store.id) {
-      throw new ORPCError("FORBIDDEN", { message: "errors.unauthorized" });
-    }
-
-    try {
-      return await getStorePlanningTimeline({
-        storeId: context.store.id,
-        startDate: new Date(input.startDate),
-        endDate: new Date(input.endDate),
-      });
-    } catch (error) {
-      throw toORPCError(error);
-    }
-  });
-
-const getById = dashboardProcedure
-  .input(dashboardReservationGetByIdInputSchema)
-  .handler(async ({ context, input }) => {
-    try {
-      return await getDashboardReservationById({
-        reservationId: input.reservationId,
-        storeId: context.store.id,
-      });
-    } catch (error) {
-      throw toORPCError(error);
-    }
-  });
 
 const getEditContext = dashboardProcedure
   .input(dashboardReservationGetByIdInputSchema)
@@ -266,6 +181,7 @@ const updateReservation = requirePermission("write")
             ? { failedUnitIds: result.failedUnitIds }
             : {}),
           ...("conflicts" in result && result.conflicts ? { conflicts: result.conflicts } : {}),
+          ...("shortfalls" in result && result.shortfalls ? { shortfalls: result.shortfalls } : {}),
           ...("reservationItemId" in result && result.reservationItemId
             ? { reservationItemId: result.reservationItemId }
             : {}),
@@ -319,26 +235,6 @@ const previewManualTulipQuote = requirePermission("write")
         startDate: toDate(payload.startDate)!,
         endDate: toDate(payload.endDate)!,
       });
-    } catch (error) {
-      throw toORPCError(error);
-    }
-  });
-
-const updateNotes = requirePermission("write")
-  .input(dashboardReservationUpdateNotesInputSchema)
-  .handler(async ({ context, input }) => {
-    try {
-      const updatedAt = new Date();
-      const result = await db
-        .update(reservations)
-        .set({ internalNotes: input.notes, updatedAt })
-        .where(
-          and(eq(reservations.id, input.reservationId), eq(reservations.storeId, context.store.id)),
-        );
-
-      // Drizzle update() return type varies; existence is validated by follow-up read in UI invalidation.
-      void result;
-      return { success: true as const };
     } catch (error) {
       throw toORPCError(error);
     }
@@ -413,49 +309,6 @@ const updateBilling = requirePermission("write")
         );
 
       return { success: true as const, billingSnapshot };
-    } catch (error) {
-      throw toORPCError(error);
-    }
-  });
-
-const updateStatus = requirePermission("write")
-  .input(dashboardReservationUpdateStatusInputSchema)
-  .handler(async ({ context, input }) => {
-    try {
-      const fn = context.dashboardReservationActions?.updateReservationStatus;
-      if (!fn) {
-        throw new ORPCError("INTERNAL_SERVER_ERROR", {
-          message: "dashboardReservationActions.updateReservationStatus not provided",
-        });
-      }
-      const result = await fn(input.reservationId, input.status, input.rejectionReason);
-      if ("error" in result && result.error) {
-        throw new ORPCError("BAD_REQUEST", { message: result.error });
-      }
-      return result;
-    } catch (error) {
-      throw toORPCError(error);
-    }
-  });
-
-const cancel = requirePermission("write")
-  .input(dashboardReservationCancelInputSchema)
-  .handler(async ({ context, input }) => {
-    try {
-      const fn = context.dashboardReservationActions?.cancelReservation;
-      if (!fn) {
-        throw new ORPCError("INTERNAL_SERVER_ERROR", {
-          message: "dashboardReservationActions.cancelReservation not provided",
-        });
-      }
-      const result = await fn(input.reservationId);
-      if (result.error) {
-        throw new ORPCError("BAD_REQUEST", {
-          message: result.error,
-          data: result.errorDetails ? { details: result.errorDetails } : undefined,
-        });
-      }
-      return { success: true as const };
     } catch (error) {
       throw toORPCError(error);
     }
@@ -724,6 +577,9 @@ const getEmailRenderContextOutputSchema = z.object({
     endDate: z.string(),
     totalAmount: z.string(),
     depositAmount: z.string(),
+    // The reservation's own currency; null or absent for one older than it, which
+    // states the store's.
+    currency: z.string().nullish(),
     items: z.array(
       z.object({
         name: z.string(),
@@ -735,6 +591,7 @@ const getEmailRenderContextOutputSchema = z.object({
   reservationUrl: z.string(),
   logoUrl: z.string().nullable(),
   showPaymentCta: z.boolean(),
+  contractSigned: z.boolean(),
 });
 
 const getEmailRenderContext = requirePermission("write")
@@ -834,19 +691,28 @@ const requestPayment = requirePermission("write")
       if (result.error) {
         throw new ORPCError("BAD_REQUEST", { message: result.error });
       }
-      return { success: true as const, paymentUrl: result.paymentUrl || null };
+      return {
+        success: true as const,
+        paymentUrl: result.paymentUrl || null,
+        notificationResults: result.notificationResults ?? {},
+      };
     } catch (error) {
       throw toORPCError(error);
     }
   });
 
-const sign = dashboardProcedure
-  .input(reservationSignInputSchema)
+// The customer signs on the renter's device, usually at pickup.
+const signInStore = requirePermission("write")
+  .input(dashboardReservationSignInStoreInputSchema)
+  .output(reservationSignOutputSchema)
   .handler(async ({ context, input }) => {
     try {
-      return await signReservationAsAdmin({
+      return await signReservationInStore({
         reservationId: input.reservationId,
         storeId: context.store.id,
+        userId: context.session.user.id,
+        signerName: input.signerName,
+        image: input.signature,
         headers: context.headers,
         regenerateContract: context.regenerateContract,
       });
@@ -856,11 +722,20 @@ const sign = dashboardProcedure
   });
 
 export const dashboardReservationsRouter = {
-  poll,
+  // Follow-up (reservation-follow-up.ts): on every transport.
   list,
-  calendarPeriod,
-  planningTimeline,
-  getById,
+  get,
+  poll,
+  listCalendarPeriod,
+  getPlanningTimeline,
+  listUpcoming,
+  listOverdue,
+  updateStatus,
+  update,
+  cancel,
+  updateNotes,
+  // The store's creation (reservation-create.ts): on every transport.
+  create,
   getEditContext,
   getPaymentMethod,
   getAvailableUnitsForItem,
@@ -868,10 +743,7 @@ export const dashboardReservationsRouter = {
   updateReservation,
   previewTulipQuote,
   previewManualTulipQuote,
-  updateNotes,
   updateBilling,
-  updateStatus,
-  cancel,
   recordPayment,
   refundManualPayment,
   deletePayment,
@@ -880,6 +752,8 @@ export const dashboardReservationsRouter = {
   createDepositHold,
   captureDepositHold,
   releaseDepositHold,
+  // A deposit hold Stripe has not confirmed (deposit-attempts.ts): the dashboard only.
+  resolveDepositAttempt,
   assignUnitsToItem,
   sendReservationEmail,
   getEmailRenderContext,
@@ -887,5 +761,5 @@ export const dashboardReservationsRouter = {
   sendAccessLink,
   sendAccessLinkBySms,
   requestPayment,
-  sign,
+  signInStore,
 };

@@ -15,7 +15,7 @@ failed deletion is not counted.
 
 Platform accounts receive a single-use email link. Opening the link is not destructive: the signed-in owner must confirm once more on the Louez page. The token stays in the URL fragment, is moved to session storage, and is never sent in a referrer or server log. Standalone accounts confirm with their current password.
 
-Before sending a platform email, Louez checks that the legal archive and the configured processor-erasure credentials are available. The final deletion starts a database transaction, locks and rechecks the owned Stores and their memberships, then removes external resources before archiving the legally required records and purging the active database. If the locked check finds a shared Store, no external cleanup starts.
+Before sending a platform email, Louez checks that the legal archive and the configured processor-erasure credentials are available. The final deletion starts a database transaction, locks and rechecks the owned Stores and their memberships, then removes external resources, locks the Stores' products and then their reservations, each by id, before any of their rows is deleted, archives the legally required records and purges the active database. If the locked check finds a shared Store, no external cleanup starts.
 
 ## What is retained
 
@@ -31,9 +31,28 @@ Access to the archive must be restricted to authorised legal or accounting opera
 
 This policy follows the French ten-year accounting retention period measured from the financial-year closing date. Recheck it with Louez's accountant or counsel if Louez's role, billing model, or fiscal year changes.
 
+## Customer profile data and custom fields
+
+Beyond contact and billing details, a Customer record can hold:
+
+- a birth date, the origin declared by the merchant (how the Customer heard about the Store, with an optional free-text precision) and social links;
+- the creation channel (`dashboard`, `storefront`, `marketplace`, `import`, `api`, `ai`), written by the code path that created the record and never typed by anyone;
+- Custom fields defined by each Store: identity or tax numbers, driving licence, emergency contact, sizes and the like. Louez does not know in advance what a Store collects; the Store remains the controller of that choice. Field templates deliberately leave out national identifiers whose collection is restricted for this purpose (French social security number, Belgian national register number, Dutch BSN).
+
+A Store flags a Custom field as **sensitive** when its value should not circulate. The flag changes four things:
+
+- the value is masked on the Customer record (last four characters, revealed on demand) and its input is obscured in OpenReplay session recordings;
+- the customers export leaves the column out unless the Store owner ticks an explicit opt-in for that download;
+- the AI assistant and the MCP server never read the value back: they report that it is on file and withheld. They may still write it when the merchant dictates it;
+- it does not hide the value from the contract: a field flagged "show on contract" is printed in full on the PDF, which is the merchant's explicit choice. A generated contract keeps the values it was printed with.
+
+Custom field values are searchable only through a normalised copy (`search_value`) scoped to the Store, and only for fields the Store made searchable.
+
+All of it is erased with its owner. Deleting a Customer removes their custom field values, sessions and communication preferences in the same transaction as the record itself (a Customer with reservations cannot be deleted). Deleting an account purges `customer_field_values`, `customer_field_targets`, `customer_field_definitions` and `reservation_item_details` (item-scope values and participant names recorded per rented unit) with every Store it solely owns; a reservation line removed from a reservation takes its unit details with it. Archiving a Custom field hides it and keeps the values already collected; deleting it permanently removes every value held for it, on Customer records and on reservation units alike.
+
 ## External processors
 
-Deletion is fail-closed. If Louez knows about a provider-side resource and cannot remove or revoke it, the local database remains intact so the owner can retry safely.
+Deletion is fail-closed. If Louez knows about a provider-side resource and cannot remove or revoke it, the local database remains intact so the owner can retry safely. One exception: a Louez-created Google calendar that Google no longer lets Louez reach (the owner revoked access, or the token expired for good) lives in the owner's own Google account, so deletion goes on, the deletion dialog tells the owner they can remove it from Google Calendar, and the server logs it.
 
 | Processor             | Deletion action                                                                                                             | Required private configuration                                                |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -41,13 +60,13 @@ Deletion is fail-closed. If Louez knows about a provider-side resource and canno
 | Stripe Billing        | Cancel subscriptions immediately, then delete customers                                                                     | `STRIPE_SECRET_KEY`                                                           |
 | Stripe Connect        | Delete the connected account when Stripe permits it; a live Standard account must first be disconnected in Stripe Dashboard | `STRIPE_SECRET_KEY`                                                           |
 | Twilio                | Release provisioned numbers before deleting bindings                                                                        | Existing Twilio credentials                                                   |
-| Google Calendar       | Delete Louez-created calendars and revoke OAuth tokens                                                                      | Existing Google Calendar OAuth credentials and `INTEGRATION_ENCRYPTION_KEY`   |
+| Google Calendar       | Delete Louez-created calendars and revoke OAuth tokens; a calendar Google no longer lets Louez reach stays with its owner   | Existing Google Calendar OAuth credentials and `INTEGRATION_ENCRYPTION_KEY`   |
 | Google sign-in        | Revoke access and refresh tokens                                                                                            | Stored Better Auth credentials                                                |
 | SuperPDP              | Revoke OAuth tokens; statutory invoice retention still applies at each regulated party                                      | Existing SuperPDP OAuth credentials and `INTEGRATION_ENCRYPTION_KEY`          |
 | Tulip                 | Delete products created and mapped by Louez; existing insurance contracts follow Tulip's contractual retention rules        | `TULIP_API_KEY`                                                               |
 | PostHog               | Delete the person and queue deletion of associated events                                                                   | `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, optional `POSTHOG_API_HOST` |
-| Gleap                 | Delete the identified project user                                                                                          | `GLEAP_API_TOKEN`                                                             |
-| OpenReplay            | Schedule deletion of the identified user, sessions, events, metadata, and recordings                                        | `OPENREPLAY_API_URL`, `OPENREPLAY_ORGANIZATION_API_KEY`                       |
+| Gleap                 | Delete the identified contact and their conversations                                                                       | `GLEAP_API_TOKEN`                                                             |
+| OpenReplay            | Schedule deletion of the identified user, sessions, events, metadata, and recordings                                        | `OPENREPLAY_API_URL` (public API base), `OPENREPLAY_ORGANIZATION_API_KEY`     |
 
 When Louez reports to the billing service (`LOUEZ_BILLING=cloud` with `BILLING_SERVICE_URL`), it leaves Stripe Billing customers to that service, which bills the final statement and then closes or anonymises the customer after its retention period. Louez still cancels the customer's plan subscription and removes the Stripe Connect accounts.
 

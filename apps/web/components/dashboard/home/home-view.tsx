@@ -4,6 +4,9 @@ import type { PaymentsSetupState } from "@/lib/dashboard/util.payments-setup";
 import type { TimeOfDay } from "@/lib/dashboard/util.store-day";
 import { cn } from "@louez/utils";
 
+import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
+
+import { AgentAssistantNotice } from "./agent-assistant-notice";
 import { HomeHeader } from "./home-header";
 import { HomeShopLine } from "./home-shop-line";
 import type {
@@ -48,6 +51,8 @@ export interface HomeViewProps {
   /** The reeent launch offer, when the reeent banner does not carry it. */
   cohortNotice: HomeCohortNotice | null;
   isFromReeent: boolean;
+  /** The offer to connect an AI assistant, as main shows it; null once closed or connected. */
+  agentAssistant: McpEndpoint | null;
   /** reeent's home, linked from its name in the banners; null without a marketplace. */
   reeentUrl: string | null;
   /** Start of the store's today and "now", both server-side. */
@@ -78,6 +83,7 @@ export const HomeView = ({
   paymentsSetup,
   cohortNotice,
   isFromReeent,
+  agentAssistant,
   reeentUrl,
   today,
   now,
@@ -100,6 +106,10 @@ export const HomeView = ({
           {/* The first-day path has its own "share" step. */}
           {firstDay === null && <HomeShopLine />}
         </div>
+
+        {/* The offer to let an AI assistant set up and run the store, as on
+            main: on top of the notices, until closed or an agent is connected. */}
+        {agentAssistant && <AgentAssistantNotice {...agentAssistant} />}
 
         {/* One banner at most: a reeent store waiting on Stripe is not listed
             there yet, and that banner carries the offer; otherwise the offer. */}

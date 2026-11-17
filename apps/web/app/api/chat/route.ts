@@ -1,4 +1,5 @@
 import { stepCountIs, streamText } from "ai";
+import { isTrustedAuthOrigin } from "@louez/auth";
 import { db, aiChats, aiChatMessages } from "@louez/db";
 import type { ApiKeyPermissions } from "@louez/db/schema";
 import { and, eq } from "drizzle-orm";
@@ -7,12 +8,18 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
 
+import { apiPorts } from "@/lib/api/ports";
+import { createAssistantApi } from "@/lib/ai/assistant-api";
+import { chatRequestRefusal, refusalLogLine } from "@/lib/ai/chat-request";
+import { log } from "@/lib/evlog";
 import { getAIModel, isAIChatConfigured } from "@/lib/ai/provider";
 import { checkRateLimit, validateMessageLength } from "@/lib/ai/rate-limit";
 import { buildSystemPrompt } from "@/lib/ai/system-prompt";
 import { createAITools } from "@/lib/ai/tools";
 import type { AIChatContext } from "@/lib/ai/tools";
 import { notifyAiChatStarted } from "@/lib/discord/platform-notifications";
+
+import { env } from "@/env";
 
 const chatRequestSchema = z.object({
   messages: z
@@ -55,6 +62,18 @@ function roleToPermissions(role: string): ApiKeyPermissions {
 }
 
 export async function POST(req: Request) {
+  // Only this app's own pages, with the chat's JSON: first, before the session.
+  const refusal = await chatRequestRefusal(req, {
+    appUrl: env.NEXT_PUBLIC_APP_URL,
+    isTrusted: isTrustedAuthOrigin,
+  });
+  if (refusal) {
+    // One line per origin now and then, for an operator: never a header or the body.
+    const line = refusalLogLine(refusal);
+    if (line) log.warn("chat", line);
+    return refusal.response;
+  }
+
   // Auth check
   const session = await auth();
   if (!session?.user?.id) {
@@ -163,6 +182,10 @@ export async function POST(req: Request) {
     userId: session.user.id,
     storeName: store.name,
     permissions: roleToPermissions(store.role),
+    urls: apiPorts.urls,
+    // The procedures, as this signed-in user, on this chat's store, marked
+    // as the assistant's: money it prepares waits for the person's approval.
+    api: createAssistantApi({ headers: req.headers, storeId: store.id, ports: apiPorts }),
   };
 
   const tools = createAITools(aiCtx);

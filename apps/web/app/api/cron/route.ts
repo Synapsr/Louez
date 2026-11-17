@@ -5,6 +5,7 @@ import { runMarketplaceDefaultPublication } from "@louez/api/services";
 
 import { aggregateDailyAnalytics, cleanupOldAnalyticsData } from "@/lib/analytics/aggregation";
 import { purgeExpiredLegalRetentionRecords } from "@/lib/account-deletion/retention-cleanup";
+import { reportServerError } from "@/lib/error-tracking";
 import { createError, log, useLogger, withEvlog } from "@/lib/evlog";
 import { cleanExpiredCache, refreshAllStoresCache } from "@/lib/google-places/cache";
 import { reconcileVoiceSessions } from "@/lib/ai/phone/live-reconciliation";
@@ -23,6 +24,7 @@ import { processReviewRequests } from "@/lib/review-booster/automation";
 
 import { env } from "@/env";
 
+import { apiTasks } from "./api-tasks";
 import { billingSyncTasks } from "./billing-sync-tasks";
 import { runIsolatedTasks } from "./isolated-tasks";
 
@@ -33,6 +35,24 @@ import { runIsolatedTasks } from "./isolated-tasks";
  * - Review requests: every minute (checks for eligible reservations)
  * - Automatic reminders: every minute (checks for upcoming pickups/returns)
  * - Calendar sync: every minute (pushes reservation updates to calendar providers)
+ * - Deposit release debts: every minute, before the API effects. A release of a second
+ *   deposit authorization Louez still owes (payments.release_owed_at) whose outbox row
+ *   was abandoned or deleted gets a new one, a day at most after the last
+ *   (lib/reservations/deposit-hold-debts.ts)
+ * - API effects: every minute, alongside the other tasks so none of them holds it back
+ *   (retries the outbox rows of committed writes: customer messages, notifications,
+ *   analytics events; deletes done rows after 30 days; packages/api platform/effects.ts)
+ * - Abandoned checkouts: every minute, after the API effects and the agent-ready
+ *   API's tasks (api-tasks.ts). An online checkout still pending with an unsettled
+ *   session past its lifetime and under 48 hours old: each such session is read at
+ *   Stripe (5 seconds at most, no retry), one over marked, a paid one recorded, and
+ *   the checkout cancelled when nothing of it can still be paid; at most 20 a run,
+ *   drawn at random, and none taken after 20 seconds (lib/reservations/abandoned-checkouts.ts)
+ * - Agent-ready API: every minute, with the API effects (api-tasks.ts). The background
+ *   jobs the first dispatch left, such as AI photos, run in the background, never in
+ *   this request. Retention, each bounded per run: inbox acknowledgements, handoffs and
+ *   jobs after 90 days, write records after 12 months, OAuth tokens 7 days after they
+ *   expire or are revoked
  * - Marketplace default publication: daily at 1:00 AM UTC when explicitly enabled
  * - Invoice transmission: every minute (converts, validates, and sends due invoices)
  * - Super PDP lifecycle polling: every minute (outgoing statuses and received invoices)
@@ -88,6 +108,12 @@ async function handleCron(request: Request) {
     },
   });
 
+  const taskLogs = {
+    request: logger,
+    event: log,
+    report: (error: Error, task: string) => reportServerError(error, { source: "cron", task }),
+  };
+
   // Pay-as-you-go billing, on an instance that bills its stores (LOUEZ_BILLING=cloud),
   // and the billing service sync: started first and awaited last, so a long run never
   // delays the other tasks and a failing task never stops them.
@@ -100,12 +126,18 @@ async function handleCron(request: Request) {
             run: () => runMonthlyBillingCatchUp(now),
           },
         ],
-        { request: logger, event: log },
+        taskLogs,
       )
     : null;
   const billingSync = isBillingSyncEnabled()
-    ? runIsolatedTasks(billingSyncTasks(now), { request: logger, event: log })
+    ? runIsolatedTasks(billingSyncTasks(now), taskLogs)
     : null;
+  // The agent-ready API's outbox: started with the billing tasks and awaited
+  // last, so a task that keeps failing before it never holds back the
+  // customer messages, notifications and analytics events it retries. The
+  // background jobs and the purges past their retention go with it, each on
+  // its own (api-tasks.ts).
+  const apiEffects = runIsolatedTasks(apiTasks(), taskLogs);
 
   try {
     // Legacy fee report and billable_at check: daily at 4:45 AM UTC, only on an
@@ -117,7 +149,7 @@ async function handleCron(request: Request) {
           { task: "legacy-fee-report", key: "legacyFeeReport", run: () => reportLegacyFees(now) },
           { task: "billable-at-check", key: "billableAtCheck", run: () => checkBillableAt() },
         ],
-        { request: logger, event: log },
+        taskLogs,
       );
       tasks.push(...nightly.tasks);
       Object.assign(results, nightly.results);
@@ -216,7 +248,7 @@ async function handleCron(request: Request) {
       results.voiceNumberRenewals = await processVoiceNumberRenewals(now);
     }
 
-    for (const background of [payAsYouGoBilling, billingSync]) {
+    for (const background of [payAsYouGoBilling, billingSync, apiEffects]) {
       if (!background) continue;
       const finished = await background;
       tasks.push(...finished.tasks);
@@ -236,12 +268,13 @@ async function handleCron(request: Request) {
       ...results,
     });
   } catch (error) {
-    // runIsolatedTasks never throws; let the billing and the sync finish before the
-    // response.
-    await Promise.all([payAsYouGoBilling, billingSync]);
+    // runIsolatedTasks never throws; let the billing, the sync and the outbox finish
+    // before the response.
+    await Promise.all([payAsYouGoBilling, billingSync, apiEffects]);
     const cronError = error instanceof Error ? error : new Error("Unknown cron error");
 
     logger.error(cronError, { tasks });
+    reportServerError(cronError, { source: "cron" });
     logger.set({
       cron: {
         tasks,

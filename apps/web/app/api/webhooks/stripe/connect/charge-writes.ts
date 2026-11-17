@@ -1,10 +1,9 @@
 import { type SQL, and, eq, isNull, ne, or, sql } from "drizzle-orm";
 
-import { db, isPaymentReceiptSql, markReservation, markReservationIds } from "@louez/db";
+import { db, isPaymentReceiptSql, markReservation } from "@louez/db";
 import { paymentDisputes, payments, reservations, stores } from "@louez/db";
 
 import { log } from "@/lib/evlog";
-import { fromStripeCents } from "@/lib/stripe";
 
 import {
   type DisputeEventType,
@@ -13,38 +12,9 @@ import {
   readDisputeFacts,
 } from "./dispute-facts";
 
-// The Connect webhook's writes to a charge's payment and its disputes, each in one
-// transaction with the reservation's billing mark (louez-billing docs/api, §5.2).
-
-/**
- * Brings the payment down to what the store keeps, `netMinor`: the charge's captured
- * amount less its refunds, read from Stripe, never from the event (Stripe does not
- * order events). Only `amount` is netted: `gross_minor` keeps the charge amount
- * (README Q7). A payment found through its PaymentIntent gets the charge id it lacked
- * (README Q36).
- */
-export async function netRefundedChargePayment(input: {
-  readonly paymentId: string;
-  readonly reservationId: string;
-  readonly chargeId: string;
-  /** Upper case. */
-  readonly currency: string;
-  readonly netMinor: number;
-}): Promise<void> {
-  const netAmount = fromStripeCents(input.netMinor, input.currency);
-  await db.transaction(async (tx) => {
-    await tx
-      .update(payments)
-      .set({
-        amount: netAmount.toFixed(2),
-        status: input.netMinor > 0 ? "completed" : "refunded",
-        stripeChargeId: sql`COALESCE(${payments.stripeChargeId}, ${input.chargeId})`,
-        updatedAt: new Date(),
-      })
-      .where(eq(payments.id, input.paymentId));
-    await markReservationIds(tx, [input.reservationId]);
-  });
-}
+// The Connect webhook's reads of a charge's payment, and its writes of the charge's
+// disputes, in one transaction with the reservation's billing mark (louez-billing
+// docs/api, §5.2). A charge's refunds are written by lib/reservations/stripe-refund-writes.ts.
 
 /**
  * The payment was taken on this connected account, or, for rows written before
@@ -145,7 +115,13 @@ export async function isKnownPaymentIntent(input: {
 }
 
 export type RecordDisputeResult =
-  | { readonly recorded: true; readonly paymentId: string; readonly reservationId: string }
+  | {
+      readonly recorded: true;
+      readonly paymentId: string;
+      readonly reservationId: string;
+      /** This event is the first Louez records of the dispute. */
+      readonly opened: boolean;
+    }
   | { readonly recorded: false; readonly reason: "missing_account" | "payment_not_found" };
 
 /** Upserts the `payment_disputes` row of a `charge.dispute.*` event (README Q15). */
@@ -171,11 +147,13 @@ export async function recordChargeDispute(input: {
   });
   if (!payment) return { recorded: false, reason: "payment_not_found" };
 
-  await db.transaction(async (tx) => {
+  const opened = await db.transaction(async (tx) => {
     const first = mergeDispute(null, facts);
     // Insert first, so two events of one dispute delivered together queue on the
-    // row lock instead of both inserting.
-    await tx
+    // row lock instead of both inserting. On a known dispute the insert moves
+    // updated_at, which the update below sets again: MySQL then counts 2 rows, and
+    // 1 for a new dispute (the driver's FOUND_ROWS would count an unchanged row 1).
+    const [inserted] = await tx
       .insert(paymentDisputes)
       .values({
         id: facts.disputeId,
@@ -183,7 +161,9 @@ export async function recordChargeDispute(input: {
         reservationId: payment.reservationId,
         ...first,
       })
-      .onDuplicateKeyUpdate({ set: { id: facts.disputeId } });
+      .onDuplicateKeyUpdate({
+        set: { updatedAt: sql`${paymentDisputes.updatedAt} - INTERVAL 1 SECOND` },
+      });
     const [stored] = await tx
       .select({
         status: paymentDisputes.status,
@@ -199,6 +179,12 @@ export async function recordChargeDispute(input: {
       .set({ ...mergeDispute(stored ?? null, facts), updatedAt: new Date() })
       .where(eq(paymentDisputes.id, facts.disputeId));
     await markReservation(tx, { id: payment.reservationId, storeId: payment.storeId });
+    return inserted.affectedRows === 1;
   });
-  return { recorded: true, paymentId: payment.paymentId, reservationId: payment.reservationId };
+  return {
+    recorded: true,
+    paymentId: payment.paymentId,
+    reservationId: payment.reservationId,
+    opened,
+  };
 }

@@ -27,12 +27,16 @@ services:
       # Self-hosted instances bill nobody: no Louez fee, subscription row or invoice,
       # whatever LOUEZ_MODE is. See .env.example.
       LOUEZ_BILLING: ${LOUEZ_BILLING:-off}
+      # Stores stay indexable by search engines; off only for a staging instance.
+      LOUEZ_SEARCH_INDEXING: ${LOUEZ_SEARCH_INDEXING:-on}
       DATABASE_URL: mysql://louez:${DB_PASSWORD:-louez}@db:3306/louez
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
       NEXT_PUBLIC_APP_DOMAIN: ${NEXT_PUBLIC_APP_DOMAIN:-localhost:3000}
       NEXT_PUBLIC_DASHBOARD_SUBDOMAIN: ${NEXT_PUBLIC_DASHBOARD_SUBDOMAIN:-app}
       AUTH_URL: ${AUTH_URL:-http://localhost:3000}
       AUTH_TRUST_HOST: "true"
+      # Unset: no ingress is trusted to name the visitor. See .env.example.
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-}
       # Leave empty to let the container generate and persist a secret in the
       # louez_data volume (sessions then survive container recreation).
       AUTH_SECRET: ${AUTH_SECRET:-}
@@ -65,6 +69,7 @@ services:
       AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:-}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_CONNECT_WEBHOOK_SECRET: ${STRIPE_CONNECT_WEBHOOK_SECRET:-}
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
       # Browser configuration is validated and injected by the server at
       # runtime. Keep the explicit list aligned with apps/web's public env

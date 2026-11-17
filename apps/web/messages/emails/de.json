@@ -39,7 +39,9 @@
     "subject": "Ihre Reservierung #{number} ist bestätigt",
     "title": "Reservierung bestätigt!",
     "body": "Ihre Reservierung #{number} ist bestätigt. Hier ist die Zusammenfassung:",
-    "summary": "Zusammenfassung"
+    "summary": "Zusammenfassung",
+    "contractSignature": "Ihr Mietvertrag ist bereit. Unterschreiben Sie ihn online, bevor Sie die Ausrüstung abholen.",
+    "signContract": "Vertrag unterschreiben"
   },
   "requestReceived": {
     "subject": "Reservierungsanfrage #{number} erhalten",
@@ -75,7 +77,9 @@
     "dontForget": "Vergessen Sie nicht:",
     "bringId": "Einen gültigen Ausweis",
     "bringConfirmation": "Ihre Reservierungsbestätigung",
-    "seeTomorrow": "Bis morgen!"
+    "seeTomorrow": "Bis morgen!",
+    "contractSignature": "Ihr Mietvertrag ist noch nicht unterschrieben. Bitte unterschreiben Sie ihn online, bevor Sie die Ausrüstung abholen.",
+    "signContract": "Vertrag unterschreiben"
   },
   "reminderReturn": {
     "subject": "Erinnerung: Ausrüstungsrückgabe am {date}",
@@ -124,7 +128,7 @@
     "body": "Wir hoffen, dass Ihre Miete gut verlaufen ist. Ihre Bewertung hilft uns, uns zu verbessern und anderen Kunden bei ihrer Entscheidung.",
     "cta": "Bewertung abgeben",
     "disclaimer": "Es dauert nur eine Minute und wäre uns eine große Hilfe!",
-    "smsThankYou": "Danke fur Ihre Miete!",
+    "smsThankYou": "Danke für Ihre Miete!",
     "smsReview": "Ihre Bewertung zahlt:"
   },
   "newRequestLandlord": {
@@ -138,6 +142,55 @@
     "notes": "Nachricht des Kunden",
     "viewRequest": "Anfrage ansehen",
     "connectToManage": "Melden Sie sich in Ihrem Dashboard an, um diese Anfrage anzunehmen oder abzulehnen."
+  },
+  "paymentAdmin": {
+    "customer": "Kunde",
+    "email": "E-Mail",
+    "period": "Zeitraum",
+    "total": "Gesamtbetrag der Reservierung",
+    "viewReservation": "Reservierung ansehen",
+    "connectToManage": "Melden Sie sich in Ihrem Dashboard an, um diese Reservierung zu verwalten.",
+    "received": {
+      "subject": "Zahlung für Reservierung #{number} erhalten",
+      "title": "Zahlung erhalten",
+      "body": "Ein Kunde hat die Reservierung #{number} bei {storeName} bezahlt.",
+      "amount": "Bezahlter Betrag"
+    },
+    "failed": {
+      "subject": "Zahlung für Reservierung #{number} fehlgeschlagen",
+      "title": "Zahlung fehlgeschlagen",
+      "body": "Eine Zahlung für die Reservierung #{number} bei {storeName} ist nicht durchgegangen.",
+      "amount": "Betrag"
+    },
+    "disputed": {
+      "subject": "Zahlung für Reservierung #{number} angefochten",
+      "title": "Zahlung angefochten",
+      "body": "Der Kunde hat bei seiner Bank eine Zahlung für die Reservierung #{number} bei {storeName} angefochten. Antworten Sie in Ihrem Stripe-Dashboard vor der dort angegebenen Frist.",
+      "amount": "Angefochtener Betrag"
+    }
+  },
+  "statusChangeAdmin": {
+    "customer": "Kunde",
+    "email": "E-Mail",
+    "period": "Zeitraum",
+    "total": "Gesamtbetrag der Reservierung",
+    "viewReservation": "Reservierung ansehen",
+    "connectToManage": "Melden Sie sich in Ihrem Dashboard an, um diese Reservierung zu verwalten.",
+    "confirmed": {
+      "subject": "Reservierung #{number} vom Kunden bestätigt",
+      "title": "Vom Kunden bestätigt",
+      "body": "Der Kunde hat die Reservierung #{number} bei {storeName} bestätigt."
+    },
+    "cancelled": {
+      "subject": "Anfrage #{number} vom Kunden storniert",
+      "title": "Vom Kunden storniert",
+      "body": "Der Kunde hat die Reservierung #{number} bei {storeName} storniert."
+    },
+    "quote_declined": {
+      "subject": "Angebot #{number} vom Kunden abgelehnt",
+      "title": "Angebot vom Kunden abgelehnt",
+      "body": "Der Kunde hat das Angebot #{number} bei {storeName} abgelehnt."
+    }
   },
   "contactMessage": {
     "subject": "Neue Nachricht von {name} — {store}",
@@ -226,7 +279,7 @@
     "title": "Reservierung storniert",
     "body": "Ihre Reservierung #{number} wurde storniert.",
     "cancelledPeriod": "Stornierter Zeitraum",
-    "reasonLabel": "Grund",
+    "itemsLabel": "Artikel",
     "contactForQuestions": "Bei Fragen kontaktieren Sie uns gerne.",
     "browseEquipment": "Katalog durchsuchen",
     "thankYou": "Vielen Dank für Ihr Verständnis."
@@ -252,7 +305,9 @@
     "method": "Methode",
     "reservation": "Reservierung",
     "confirmation": "Ihre Zahlung wurde erfolgreich verarbeitet.",
-    "keepEmail": "Bewahren Sie diese E-Mail als Zahlungsbeleg auf."
+    "keepEmail": "Bewahren Sie diese E-Mail als Zahlungsbeleg auf.",
+    "contractSignature": "Ihr Vertrag ist beigefügt und kann online unterschrieben werden.",
+    "signContract": "Vertrag unterschreiben"
   },
   "paymentFailed": {
     "subject": "Zahlung fehlgeschlagen - Reservierung #{number}",
@@ -315,7 +370,9 @@
     "subject": "Ihr Mietvertrag #{number}",
     "title": "Ihr Mietvertrag",
     "body": "Hier ist der Mietvertrag für Ihre Reservierung #{number}.",
-    "downloadContract": "Vertrag herunterladen"
+    "downloadContract": "Vertrag herunterladen",
+    "signBody": "Hier ist der Mietvertrag für Ihre Reservierung #{number}. Bitte lesen und unterschreiben Sie ihn online, bevor Sie die Ausrüstung abholen.",
+    "signContract": "Vertrag unterschreiben"
   },
   "customMessage": {
     "subject": "Zu Ihrer Reservierung #{number}"

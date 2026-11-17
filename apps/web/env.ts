@@ -9,6 +9,7 @@ import { env as validationsEnv } from "@louez/validations/env";
 
 import { louezBillingSchema } from "@/lib/billing/mode";
 import { louezHostedBySchema } from "@/lib/hosting";
+import { louezSearchIndexingSchema } from "@/lib/search-indexing";
 import {
   publicEnvSchema,
   readPublicEnvRuntimeValues,
@@ -159,6 +160,12 @@ export const env = createEnv({
       .default("https://eu.posthog.com"),
     POSTHOG_PROJECT_ID: z.string().optional(),
     POSTHOG_PERSONAL_API_KEY: z.string().optional(),
+    // Server errors to PostHog error tracking (lib/error-tracking.ts), with
+    // NEXT_PUBLIC_POSTHOG_KEY and NEXT_PUBLIC_POSTHOG_HOST. On only for "true"
+    // or "1", which lib/error-tracking.ts parses: kept raw here, as
+    // SKIP_ENV_VALIDATION would hand over the raw string anyway.
+    POSTHOG_ERROR_TRACKING_ENABLED: z.string().optional(),
+    POSTHOG_ERROR_TRACKING_SAMPLE_RATE: z.coerce.number().min(0).max(1).optional(),
     GLEAP_API_TOKEN: z.string().optional(),
     OPENREPLAY_API_URL: z.url("OPENREPLAY_API_URL must be a valid URL").optional(),
     OPENREPLAY_ORGANIZATION_API_KEY: z.string().optional(),
@@ -180,6 +187,12 @@ export const env = createEnv({
     // shared product taxonomy. When unset (or unreachable) the sales-channel
     // category mapping editor degrades to free slug input.
     MARKETPLACE_URL: z.url("MARKETPLACE_URL must be a valid URL").optional(),
+
+    // ===== OpenAI plugin directory (Optional) =====
+    // The domain-check token OpenAI's plugin portal shows, served as plain text
+    // at /.well-known/openai-apps-challenge. Public, not a secret; the route
+    // answers 404 while it is unset.
+    OPENAI_APPS_CHALLENGE: z.string().optional(),
 
     // ===== AI Chat Assistant (Optional) =====
     AI_PROVIDER: z.enum(["anthropic", "openai", "google"]).optional(),
@@ -292,7 +305,7 @@ export const env = createEnv({
     // background-removal service above is configured. The dedicated key takes
     // precedence over AI_API_KEY when AI_PROVIDER === 'openai'.
     AI_IMAGE_OPENAI_API_KEY: z.string().optional(),
-    // Image-edit model (defaults to gpt-image-2). Overrides must support the
+    // Image-edit model (defaults to gpt-image-2.6-sunburst). Overrides must support the
     // flexible 1600x1200 size and opaque output contract.
     AI_IMAGE_MODEL: z.string().optional(),
     // Render quality asked of GPT Image. Higher = slower and more expensive.
@@ -304,7 +317,7 @@ export const env = createEnv({
     // step). Defaults to 0 = free, so metering it is an explicit operator
     // decision rather than an accident of the shared credit layer.
     AI_IMAGE_BG_REMOVAL_CREDITS: z.coerce.number().min(0).default(0),
-    // GPT Image token prices in USD per 1M tokens. Defaults match GPT Image 2
+    // GPT Image token prices in USD per 1M tokens. Defaults match GPT Image 2.6
     // standard pricing; override all three when using another model or tariff.
     AI_IMAGE_TEXT_INPUT_USD_PER_MTOK: z.coerce.number().min(0).default(5),
     AI_IMAGE_INPUT_USD_PER_MTOK: z.coerce.number().min(0).default(8),
@@ -325,21 +338,17 @@ export const env = createEnv({
     FROMHELLO_API_URL: z.url().optional(),
     FROMHELLO_API_KEY: z.string().optional(),
 
+    // ===== Klibon affiliate program (LOUEZ_BILLING=cloud only) =====
+    // The program id from the Klibon dashboard. Set, the sign-in, onboarding and dashboard
+    // pages load its tag, and plan Checkouts carry the affiliate's code. Unset: no tag.
+    KLIBON_PROGRAM_ID: z.uuid().optional(),
+
     // ===== Pay-as-you-go offer for new stores (LOUEZ_BILLING=cloud only) =====
-    // PAYG_DEFAULT_PRICING and PAYG_FREE_RESERVATIONS are written onto a NEW store's
-    // subscription row when the store is created, and only when platform billing is on
-    // (LOUEZ_BILLING=cloud). Existing stores pay what their own row says, so changing them
-    // only affects stores created afterwards.
-    // PAYG_DEFAULT_PRICING: JSON per-rental pricing. Omitted/empty → the built-in ladder.
-    // Read as a plain string here; with LOUEZ_BILLING=cloud the server refuses to start
-    // when it is malformed (lib/billing/startup-check.ts), so a bad offer fails the deploy
-    // instead of silently mispricing. A self-hosted instance never reads it. Examples:
-    //   {"flatRateCents":25}                                  → 0.25€ per rental, flat
-    //   {"tiers":[{"upToCount":50,"priceCents":25},{"upToCount":null,"priceCents":100}]}
-    // PAYG_FREE_RESERVATIONS: free reservations gifted at creation (the welcome
-    // allowance). While credits remain, a rental's pay-as-you-go commission is waived.
-    // Editable per store in admin. Default 15.
-    PAYG_DEFAULT_PRICING: z.string().optional(),
+    // PAYG_FREE_RESERVATIONS is written onto a NEW store's subscription row when Louez's
+    // own billing creates it, with the built-in per-rental ladder. Existing stores pay
+    // what their own row says, so changing it only affects stores created afterwards.
+    // It is the welcome allowance: while credits remain, a rental's pay-as-you-go
+    // commission is waived. Editable per store in admin. Default 15.
     PAYG_FREE_RESERVATIONS: z.coerce.number().int().min(0).max(100_000).default(15),
 
     // First stores published on reeent receive a lifetime marketplace-fee waiver.
@@ -379,6 +388,10 @@ export const env = createEnv({
     // (lib/billing/startup-check.ts). Consumed through lib/hosting.ts at call time, like
     // LOUEZ_MODE.
     LOUEZ_HOSTED_BY: louezHostedBySchema,
+    // Search indexing: on (default) or off, for a staging instance that must stay out of
+    // search results. Consumed through lib/search-indexing.ts at call time, like
+    // LOUEZ_MODE.
+    LOUEZ_SEARCH_INDEXING: louezSearchIndexingSchema,
     // The private billing service (louez-billing docs/api, README §4.3 and §12). Ignored
     // unless LOUEZ_BILLING=cloud and BILLING_SERVICE_URL are both set; then
     // lib/billing-sync/config.ts checks them and the server refuses to start when one is
@@ -442,6 +455,8 @@ export const env = createEnv({
     POSTHOG_API_HOST: process.env.POSTHOG_API_HOST,
     POSTHOG_PROJECT_ID: process.env.POSTHOG_PROJECT_ID,
     POSTHOG_PERSONAL_API_KEY: process.env.POSTHOG_PERSONAL_API_KEY,
+    POSTHOG_ERROR_TRACKING_ENABLED: process.env.POSTHOG_ERROR_TRACKING_ENABLED,
+    POSTHOG_ERROR_TRACKING_SAMPLE_RATE: process.env.POSTHOG_ERROR_TRACKING_SAMPLE_RATE,
     GLEAP_API_TOKEN: process.env.GLEAP_API_TOKEN,
     OPENREPLAY_API_URL: process.env.OPENREPLAY_API_URL,
     OPENREPLAY_ORGANIZATION_API_KEY: process.env.OPENREPLAY_ORGANIZATION_API_KEY,
@@ -454,6 +469,7 @@ export const env = createEnv({
     CRON_SECRET: process.env.CRON_SECRET,
     MARKETPLACE_CATALOG_SECRET: process.env.MARKETPLACE_CATALOG_SECRET,
     MARKETPLACE_URL: process.env.MARKETPLACE_URL,
+    OPENAI_APPS_CHALLENGE: process.env.OPENAI_APPS_CHALLENGE,
     AI_PROVIDER: process.env.AI_PROVIDER,
     AI_MODEL: process.env.AI_MODEL,
     AI_API_KEY: process.env.AI_API_KEY,
@@ -502,9 +518,11 @@ export const env = createEnv({
     AI_IMAGE_DEBUG_ENABLED: process.env.AI_IMAGE_DEBUG_ENABLED,
     FROMHELLO_API_URL: process.env.FROMHELLO_API_URL,
     FROMHELLO_API_KEY: process.env.FROMHELLO_API_KEY,
+    KLIBON_PROGRAM_ID: process.env.KLIBON_PROGRAM_ID,
     LOUEZ_MODE: process.env.LOUEZ_MODE,
     LOUEZ_BILLING: process.env.LOUEZ_BILLING,
     LOUEZ_HOSTED_BY: process.env.LOUEZ_HOSTED_BY,
+    LOUEZ_SEARCH_INDEXING: process.env.LOUEZ_SEARCH_INDEXING,
     BILLING_SERVICE_URL: process.env.BILLING_SERVICE_URL,
     BILLING_OUTBOUND_KEYS: process.env.BILLING_OUTBOUND_KEYS,
     BILLING_OUTBOUND_ACTIVE_KID: process.env.BILLING_OUTBOUND_ACTIVE_KID,
@@ -512,7 +530,6 @@ export const env = createEnv({
     BILLING_NEW_STORES_FROM: process.env.BILLING_NEW_STORES_FROM,
     AUTO_DB_SETUP: process.env.AUTO_DB_SETUP,
     PREVIEW_STORE_SLUG: process.env.PREVIEW_STORE_SLUG,
-    PAYG_DEFAULT_PRICING: process.env.PAYG_DEFAULT_PRICING,
     PAYG_FREE_RESERVATIONS: process.env.PAYG_FREE_RESERVATIONS,
     REEENT_LAUNCH_COHORT_SIZE: process.env.REEENT_LAUNCH_COHORT_SIZE,
     MARKETPLACE_DEFAULT_PUBLICATION_ENABLED: process.env.MARKETPLACE_DEFAULT_PUBLICATION_ENABLED,

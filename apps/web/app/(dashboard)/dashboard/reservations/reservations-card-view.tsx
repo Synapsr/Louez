@@ -39,7 +39,13 @@ import {
   TooltipTrigger,
 } from "@louez/ui";
 
+import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
+
 import type { Reservation, ReservationStatus } from "./reservations-types";
+import {
+  ContractSignatureBadge,
+  showsContractSignature,
+} from "@/components/dashboard/contract-signature-badge";
 import { PAYMENT_STATUS_VARIANTS, STATUS_CONFIG, getPaymentStatus } from "./reservations-utils";
 import {
   getReservationDetailHref,
@@ -67,7 +73,7 @@ interface ReservationsCardViewProps {
   handleStatusChange: (
     e: React.MouseEvent,
     reservation: Reservation,
-    newStatus: ReservationStatus,
+    newStatus: StoreTargetStatus,
   ) => Promise<void>;
   openRejectDialog: (e: React.MouseEvent, reservation: Reservation) => void;
 }
@@ -186,13 +192,19 @@ export function ReservationsCardView({
                             </TooltipContent>
                           </Tooltip>
                         )}
+                        {showsContractSignature(status, reservation.signedAt) && (
+                          <ContractSignatureBadge
+                            signedAt={reservation.signedAt}
+                            signatureMethod={reservation.signatureMethod}
+                          />
+                        )}
                       </div>
 
                       {/* Customer & Items */}
                       <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-sm">
                         <span className="flex items-center gap-1.5 text-foreground">
                           <User className="h-3.5 w-3.5 text-muted-foreground" />
-                          {reservation.customer.firstName} {reservation.customer.lastName}
+                          {reservation.customer?.firstName} {reservation.customer?.lastName}
                         </span>
                         <span className="text-muted-foreground truncate">{itemsText}</span>
                       </div>

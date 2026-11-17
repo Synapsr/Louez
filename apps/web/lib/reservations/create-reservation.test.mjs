@@ -45,7 +45,7 @@ for (const mode of ["request", "payment", "payment-unavailable"]) {
       getEffectiveReservationMode: () => (mode === "request" ? "request" : "payment"),
       getCheckoutChargeAmount,
       validateStripePaymentAmount,
-      cancelFailedCheckoutReservation: async () => true,
+      changeSystemReservationStatus: async () => true,
       runReservationEffects: async () => {},
       runPostCreationEffects: async () => {},
       notifyRequestReceived: async () => {},
@@ -87,6 +87,8 @@ const checkoutFixture = ({
   paymentUrl = "https://stripe.example.test/pay",
   gate = { accepts: true },
   contact = { phone: "+33 6 12 34 56 78", email: "shop@example.test" },
+  // What the write says it stored: a reused pending checkout keeps its own.
+  writtenCurrency = "EUR",
 } = {}) => {
   const writes = [];
   const cancellations = [];
@@ -129,14 +131,15 @@ const checkoutFixture = ({
         reservationId: "booking",
         reservationNumber: "TEST",
         customerId: "customer",
+        currency: writtenCurrency,
       };
     },
     runPostCreationEffects: async () => {},
-    notifyRequestReceived: async () => {
-      notifications.push(true);
+    notifyRequestReceived: async (input) => {
+      notifications.push(input);
     },
     startCheckoutPayment: async () => paymentUrl,
-    cancelFailedCheckoutReservation: async (input, runner) => {
+    changeSystemReservationStatus: async (input, runner) => {
       cancellations.push({ input, runner });
       return true;
     },
@@ -194,6 +197,14 @@ for (const options of [{ mode: "request" }, { source: "phone" }]) {
   });
 }
 
+test("a request's messages get the currency written on the reservation, not the store's", async () => {
+  // The store is on euros now; the pending checkout this one reuses was written in francs.
+  const fixture = checkoutFixture({ mode: "request", writtenCurrency: "CHF" });
+  assert.equal((await fixture.submit()).ok, true);
+  assert.equal(fixture.notifications.length, 1);
+  assert.equal(fixture.notifications[0].reservation.currency, "CHF");
+});
+
 for (const source of ["online", "marketplace", "phone"]) {
   test(`${source}: a closed card gate refuses the booking before anything is written`, async () => {
     const fixture = checkoutFixture({
@@ -247,21 +258,24 @@ const writeFixture = ({ supersede }) => {
   const events = [];
   const tx = { insert: () => ({ values: async () => {} }) };
   const write = runInNewContext(`${writeSource}; writeReservation`, {
-    db: {
-      transaction: async (work) => {
-        const result = await work(tx);
-        events.push("commit");
-        return result;
-      },
+    // The owner entry: one run, then its commit.
+    runReservationTransaction: async (work) => {
+      const result = await work(tx, {});
+      events.push("commit");
+      return result;
     },
     getBlockingReservationStatuses: () => [],
     lockReservationProducts: async () => new Map(),
-    lockResumableCheckout: async (_tx, _storeId, resumable) => resumable,
+    lockResumableCheckout: async (_tx, _owner, _storeId, resumable) => resumable,
     reserveInventory: async () => ({
       ok: true,
       inventory: { resolvedCombinationByLineKey: new Map() },
     }),
     upsertCustomer: async () => ({ id: "customer", email: "guest@example.test" }),
+    saveCustomerFieldValues: async () => {},
+    saveCustomerProfileValues: async () => {},
+    saveCheckoutItemDetails: async () => {},
+    matchPendingCheckoutItems: () => [],
     buildReservationValues: () => ({ status: "pending" }),
     buildReservationItemValues: () => [],
     isSamePendingCheckout: () => false,
@@ -297,6 +311,12 @@ const writeFixture = ({ supersede }) => {
           window: {},
           insurance: { appliedOptIn: false, amount: 0 },
           advisorConversation: null,
+          checkoutFields: {
+            customerDefinitions: [],
+            customerValues: {},
+            profileValues: {},
+            itemDetails: [],
+          },
         },
         { id: "earlier", number: "TEST-1" },
       ),

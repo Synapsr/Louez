@@ -1,5 +1,11 @@
 import { composeConfirmationPreview } from "@/lib/document-previews/compose-confirmation-preview";
-import { DeleteAccountEmail, getDeleteAccountEmailSubject } from "@louez/email/templates";
+import {
+  DeleteAccountEmail,
+  getDeleteAccountEmailSubject,
+  getOtpEmailSubject,
+  getPasswordChangedEmailSubject,
+  PasswordChangedEmail,
+} from "@louez/email/templates";
 
 import {
   composeContractEmail,
@@ -17,6 +23,7 @@ import {
   MagicLinkEmail,
   NewRequestLandlordEmail,
   OTPEmail,
+  PaymentAdminEmail,
   PaymentConfirmationEmail,
   PaymentFailedEmail,
   PaymentRequestEmail,
@@ -37,7 +44,12 @@ import {
   ThankYouReviewEmail,
   VerificationCodeEmail,
   VoiceNumberBillingEmail,
+  StatusChangeAdminEmail,
+  getPaymentAdminEmailSubject,
   getReservationModifiedEmailSubject,
+  getStatusChangeAdminEmailSubject,
+  type PaymentAdminEmailKind,
+  type StatusChangeAdminEmailKind,
 } from "@/lib/email/templates";
 import type { BalanceLimitVariant } from "@/lib/email/templates/balance-limit";
 import type { VoiceNumberBillingVariant } from "@/lib/email/templates/voice-number-billing";
@@ -172,6 +184,63 @@ const balanceLimit = (
     }),
   });
 
+/** The store owner's email about a reservation's payment. */
+const paymentAdminPreview = (kind: PaymentAdminEmailKind, title: string, description: string) =>
+  storeEmail({
+    id: `payment-${kind}-admin`,
+    title,
+    description,
+    compose: ({ store, locale }) => ({
+      subject: getPaymentAdminEmailSubject(kind, number, locale),
+      element: PaymentAdminEmail({
+        kind,
+        storeName: store.name,
+        primaryColor: store.primaryColor,
+        customer: previewCustomer,
+        reservationNumber: number,
+        startDate,
+        endDate,
+        amount: total,
+        reservationTotal: total,
+        dashboardUrl: url,
+        locale,
+        currency: store.currency,
+        storeTimezone: store.timezone,
+        storeCountryCode: store.country,
+      }),
+    }),
+  });
+
+/** The store owner's email about a change the customer made. */
+const statusChangeAdminPreview = (
+  kind: StatusChangeAdminEmailKind,
+  title: string,
+  description: string,
+) =>
+  storeEmail({
+    id: `reservation-${kind}-admin`,
+    title,
+    description,
+    compose: ({ store, locale }) => ({
+      subject: getStatusChangeAdminEmailSubject(kind, number, locale),
+      element: StatusChangeAdminEmail({
+        kind,
+        storeName: store.name,
+        primaryColor: store.primaryColor,
+        customer: previewCustomer,
+        reservationNumber: number,
+        startDate,
+        endDate,
+        reservationTotal: total,
+        dashboardUrl: url,
+        locale,
+        currency: store.currency,
+        storeTimezone: store.timezone,
+        storeCountryCode: store.country,
+      }),
+    }),
+  });
+
 export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
   // ----- Customer-facing -----
   customerEmail({
@@ -277,7 +346,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
   customerEmail({
     id: "reservation-cancelled",
     title: "Réservation annulée",
-    description: "Annulation par le client ou le loueur, avec un motif.",
+    description: "Le loueur annule la réservation : dates, matériel et contact.",
     compose: (context) => ({
       subject: fromStore(
         withNumber(getEmailTranslations(context.locale).reservationCancelled.subject),
@@ -287,7 +356,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         ...baseProps(context),
         startDate,
         endDate,
-        reason: "Annulation demandée par le client.",
+        items,
         storefrontUrl: url,
       }),
     }),
@@ -526,6 +595,36 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
       }),
     }),
   }),
+  statusChangeAdminPreview(
+    "confirmed",
+    "Réservation confirmée par le client (loueur)",
+    "Le loueur est prévenu que le client a confirmé la réservation, en acceptant le devis.",
+  ),
+  statusChangeAdminPreview(
+    "cancelled",
+    "Demande annulée par le client (loueur)",
+    "Le loueur est prévenu que le client a annulé sa demande de réservation.",
+  ),
+  statusChangeAdminPreview(
+    "quote_declined",
+    "Devis refusé par le client (loueur)",
+    "Le loueur est prévenu que le client a refusé son devis.",
+  ),
+  paymentAdminPreview(
+    "received",
+    "Paiement reçu (loueur)",
+    "Le loueur est prévenu qu'un client a payé sa réservation.",
+  ),
+  paymentAdminPreview(
+    "failed",
+    "Échec de paiement (loueur)",
+    "Le loueur est prévenu qu'un paiement n'a pas abouti.",
+  ),
+  paymentAdminPreview(
+    "disputed",
+    "Paiement contesté (loueur)",
+    "Le loueur est prévenu qu'un client conteste un paiement auprès de sa banque.",
+  ),
   storeEmail({
     id: "reminder-pickup-admin",
     title: "Retrait à venir (loueur)",
@@ -686,6 +785,25 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
     compose: ({ locale }) => ({
       subject: null,
       element: MagicLinkEmail({ url, locale }),
+    }),
+  }),
+  platformEmail({
+    id: "otp-forget-password",
+    title: "Code de réinitialisation du mot de passe",
+    description: "Code à usage unique pour choisir un nouveau mot de passe.",
+    compose: ({ locale }) => ({
+      subject: `${getOtpEmailSubject(locale, "forget-password")}: 482913`,
+      element: OTPEmail({ otp: "482913", locale, purpose: "forget-password" }),
+    }),
+  }),
+  platformEmail({
+    id: "password-changed",
+    title: "Mot de passe ajouté, modifié ou retiré",
+    description:
+      "E-mail d'information envoyé à chaque changement de mot de passe, avec le lien « Ce n'était pas moi ».",
+    compose: ({ locale }) => ({
+      subject: getPasswordChangedEmailSubject(locale, "added"),
+      element: PasswordChangedEmail({ event: "added", url, locale }),
     }),
   }),
   platformEmail({

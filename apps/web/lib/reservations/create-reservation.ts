@@ -2,24 +2,31 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import { validateRequiredAccessoryLines } from "@louez/api/services";
+import { saveCustomerFieldValues } from "@louez/api/services/customer-fields";
+import { saveReservationItemDetails } from "@louez/api/services/customer-fields-online";
+import { saveCustomerProfileValues } from "@louez/api/services/customer-profile-fields";
 import { loadPricingCatalog, type PricingCatalog } from "@louez/api/services/pricing-catalog";
+import { changeSystemReservationStatus } from "@louez/api/services/system-reservation-status";
 import {
   aiAdvisorConversations,
-  cancelFailedCheckoutReservation,
   changeReservationStatus,
   db,
   getBlockingReservationStatuses,
   insertReservation,
+  lockReservationOnlyInTransaction,
   payments,
   productAccessories,
   products,
   reservationActivity,
   reservationItems,
   reservations,
+  runReservationTransaction,
   stores,
   toWholeSeconds,
   type ReservationBillingEffect,
   type ReservationInsertValues,
+  type ReservationOnlyLock,
+  type ReservationTransaction,
   type Transaction,
 } from "@louez/db";
 import {
@@ -27,19 +34,26 @@ import {
   type ProductSnapshot,
   type StoreSettings,
 } from "@louez/types";
-import type { CreateReservationCustomerInput } from "@louez/validations";
-import { advisorValidationCovers, validateStripePaymentAmount } from "@louez/utils";
+import {
+  resolveCustomerProfileSettings,
+  type CreateReservationCustomerInput,
+} from "@louez/validations";
+import {
+  advisorValidationCovers,
+  normalizeCurrency,
+  validateStripePaymentAmount,
+} from "@louez/utils";
 
 import { env } from "@/env";
 import { isAdvisorReachableForStore } from "@/lib/ai/advisor/eligibility";
 import { runReservationEffects } from "@/lib/billing/reservation-effects";
 import { checkReservationGate } from "@/lib/billing/reservation-gate";
 import { renterGateRefusalParams } from "@/lib/billing/reservation-gate-error";
-import { normalizeCurrency } from "@/lib/billing-sync/money";
 import { timingSafeEqualStrings } from "@/lib/catalog-auth";
 import { log } from "@/lib/evlog";
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import { normalizePhoneNumber } from "@/lib/sms/phone";
+import { getStorefrontUrl } from "@/lib/storefront-url";
 import { getStripe } from "@/lib/stripe/client";
 
 import { applyPromoCode, consumePromoCode, type AppliedPromoCode } from "./apply-promo-code";
@@ -49,22 +63,23 @@ import {
   runPostCreationEffects,
 } from "./post-creation-effects";
 import {
+  checkoutLineBreakdown,
   computeReservationTotals,
   getReservationItemTaxFields,
   INSURANCE_TAX_LINE_ID,
   priceCart,
   type PricedCart,
   type ReservationTotals,
-} from "./price-cart";
-import { generateUniqueReservationNumber } from "./reservation-number";
-import {
-  failReservation,
-  type CreateReservationRequest,
-  type CreateReservationResult,
-  type QuoteReservationRequest,
-  type QuoteReservationResult,
-  type ReservationFailure,
-  type ReservationSource,
+} from "@louez/api/services/price-cart";
+import { generateUniqueReservationNumber } from "@louez/api/services/reservation-number";
+import { failReservation, type ReservationFailure } from "@louez/api/services/reservation-failure";
+
+import type {
+  CreateReservationRequest,
+  CreateReservationResult,
+  QuoteReservationRequest,
+  QuoteReservationResult,
+  ReservationSource,
 } from "./reservation.types";
 import {
   getReservationLineKey,
@@ -72,7 +87,7 @@ import {
   preflightStock,
   reserveInventory,
   type ResolvedLineCombination,
-} from "./reserve-inventory";
+} from "@louez/api/services/reservation-inventory";
 import {
   resolveDelivery,
   validateDeliveryMinimumOrder,
@@ -87,9 +102,15 @@ import {
   resolveCustomerCompanyIdentity,
   type CustomerCompanyIdentity,
 } from "./billing-snapshot";
+import {
+  NO_CHECKOUT_CUSTOMER_FIELDS,
+  prepareCheckoutCustomerFields,
+  type CheckoutCustomerFields,
+} from "./checkout-customer-fields";
 import { upsertCustomer } from "./upsert-customer";
 import {
   isSamePendingCheckout,
+  matchPendingCheckoutItems,
   type PendingCheckoutItem,
   type PendingCheckoutReservation,
 } from "./util.pending-checkout";
@@ -124,12 +145,17 @@ interface PreparedReservation {
   customerPhone: string | null;
   companyIdentity: CustomerCompanyIdentity;
   advisorConversation: AdvisorConversation | null;
+  /** Custom field values the web checkout asked, validated; nothing for trusted callers. */
+  checkoutFields: CheckoutCustomerFields;
 }
 
 type PrepareInput = QuoteReservationRequest & {
   customer: CreateReservationCustomerInput;
   advisorConversationId?: string;
   clientAmounts: { subtotal: number; deposit: number; total: number } | null;
+  customerFields?: CreateReservationRequest["customerFields"];
+  itemDetails?: CreateReservationRequest["itemDetails"];
+  profileFields?: CreateReservationRequest["profileFields"];
 };
 
 const getErrorKey = (error: unknown, fallback: string): string =>
@@ -365,6 +391,23 @@ const prepareReservation = async (
   }
   const cart = priced.cart;
 
+  // What the checkout asks is re-resolved here, never trusted from the client.
+  // Trusted callers (marketplace, phone) are asked nothing.
+  const checkoutFields =
+    input.source === "online"
+      ? await prepareCheckoutCustomerFields({
+          storeId: store.id,
+          customer: input.customer,
+          items: input.items,
+          customerFields: input.customerFields,
+          itemDetails: input.itemDetails,
+          profileFields: input.profileFields,
+          profileSettings: resolveCustomerProfileSettings(settings?.customerProfile),
+          productNameOf: (productId) => catalog.get(productId)?.name ?? "",
+        })
+      : { ok: true as const, fields: NO_CHECKOUT_CUSTOMER_FIELDS };
+  if (!checkoutFields.ok) return checkoutFields;
+
   const deliveryResult = await resolveDelivery({
     store,
     settings: settings?.delivery,
@@ -439,6 +482,8 @@ const prepareReservation = async (
     deliveryFee: delivery.fee,
     totalDeposit: cart.totalDeposit,
     taxSettings: settings?.tax,
+    // The currency the reservation is written in: the tax and totals in its minor unit.
+    currency: normalizeCurrency(settings?.currency),
   });
 
   return {
@@ -456,6 +501,7 @@ const prepareReservation = async (
       customerPhone,
       companyIdentity,
       advisorConversation: advisor.conversation,
+      checkoutFields: checkoutFields.fields,
     },
   };
 };
@@ -503,6 +549,8 @@ type WriteResult =
       reservationNumber: string;
       customerId: string;
       customerEmail: string;
+      /** The currency written on the reservation: a reused one keeps its own. */
+      currency: string | null;
     }
   | {
       ok: true;
@@ -529,8 +577,10 @@ type ReservationItemValues = Omit<typeof reservationItems.$inferInsert, "reserva
 interface ResumableCheckout {
   id: string;
   number: string;
+  /** Frozen when the pending reservation was first written. */
+  currency: string | null;
   reservation: PendingCheckoutReservation;
-  items: PendingCheckoutItem[];
+  items: (PendingCheckoutItem & { id: string })[];
 }
 
 const findResumableCheckout = async (
@@ -560,7 +610,13 @@ const findResumableCheckout = async (
   ) {
     return null;
   }
-  return { id: existing.id, number: existing.number, reservation: existing, items: existing.items };
+  return {
+    id: existing.id,
+    number: existing.number,
+    currency: existing.currency,
+    reservation: existing,
+    items: existing.items,
+  };
 };
 
 /** Marketplace replay: the same id already written by a previous attempt. */
@@ -630,8 +686,18 @@ const buildReservationValues = (
     subtotalExclTax: totals.subtotalExclTax?.toFixed(2) ?? null,
     taxAmount: totals.taxAmount?.toFixed(2) ?? null,
     taxRate: totals.taxRate?.toFixed(2) ?? null,
+    // The facts it was priced with (slice 9).
+    taxDisplayMode: totals.displayMode,
     customerNotes: request.customerNotes || null,
     source: request.source,
+    // The web checkout requires accepting the rental terms: the customer signs here.
+    ...(request.source === "online"
+      ? {
+          signedAt: new Date(),
+          signatureIp: request.termsAcceptedFromIp ?? null,
+          signatureMethod: "checkout" as const,
+        }
+      : {}),
     // Frozen at creation: the store can change its currency later (billing contract Q4).
     currency: normalizeCurrency(store.settings?.currency),
     billingSnapshot: buildReservationBillingSnapshot(request.customer, prepared.companyIdentity),
@@ -695,28 +761,8 @@ const buildReservationItemValues = (
       unitPrice: line.unitPrice.toFixed(2),
       depositPerUnit: line.depositPerUnit.toFixed(2),
       totalPrice: line.subtotal.toFixed(2),
-      ...(line.promotion
-        ? {
-            pricingBreakdown: {
-              basePrice: prepared.catalog.get(line.productId)?.price ?? line.unitPrice,
-              effectivePrice: line.unitPrice,
-              duration: line.duration,
-              pricingMode: prepared.catalog.get(line.productId)?.pricingMode ?? "day",
-              pricingKind: line.pricingKind,
-              discountPercent: line.promotion.percentage,
-              discountAmount: line.promotion.discountAmount,
-              tierApplied: null,
-              promotion: line.promotion,
-              taxRate: tax.taxRate,
-              taxAmount: tax.taxAmount,
-              subtotalExclTax: tax.totalExclTax,
-              subtotalInclTax:
-                tax.totalExclTax !== null && tax.taxAmount !== null
-                  ? tax.totalExclTax + tax.taxAmount
-                  : line.subtotal,
-            },
-          }
-        : {}),
+      // What its pricing used, the promotion included, on every line (slice 9).
+      pricingBreakdown: checkoutLineBreakdown(prepared.catalog.get(line.productId), line, tax),
       productSnapshot: buildProductSnapshot(prepared.catalog, item, resolved),
       combinationKey: resolved?.combinationKey || item.resolvedCombinationKey || null,
       selectedAttributes:
@@ -725,6 +771,7 @@ const buildReservationItemValues = (
       taxAmount: tax.taxAmount?.toFixed(2) ?? null,
       priceExclTax: tax.priceExclTax?.toFixed(2) ?? null,
       totalExclTax: tax.totalExclTax?.toFixed(2) ?? null,
+      taxExempt: false,
     };
   });
 
@@ -743,6 +790,8 @@ const buildReservationItemValues = (
       taxAmount: insuranceTax?.taxAmount.toFixed(2) ?? null,
       priceExclTax: insuranceTax?.amountExclTax.toFixed(2) ?? null,
       totalExclTax: insuranceTax?.amountExclTax.toFixed(2) ?? null,
+      // Insurance carries no VAT, whatever the store's settings.
+      taxExempt: true,
       productSnapshot: {
         name: INSURANCE_ITEM_NAME,
         description: null,
@@ -758,14 +807,22 @@ const buildReservationItemValues = (
  * Locks the checkout being resumed and checks it again: still pending, nothing
  * paid. It was read before the transaction, and the webhook may have paid it
  * since. Then this is a fresh booking, and the stock check counts the paid one.
- * A payment claimed later waits for this write. Exported for its database test.
+ * A payment claimed later waits for this write. The checkout's products are
+ * locked already: the resumed reservation takes the reservation-only lock,
+ * which allows no stock move, and none of its own products. Exported for its
+ * database test.
  */
 export const lockResumableCheckout = async <Checkout extends { id: string }>(
   tx: Transaction,
+  owner: ReservationTransaction,
   storeId: string,
   resumable: Checkout | null,
-): Promise<Checkout | null> => {
+): Promise<(Checkout & { lock: ReservationOnlyLock }) | null> => {
   if (!resumable) return null;
+  const lock = await lockReservationOnlyInTransaction(owner, {
+    reservationId: resumable.id,
+    storeId,
+  });
   const [locked] = await tx
     .select({ status: reservations.status })
     .from(reservations)
@@ -785,7 +842,7 @@ export const lockResumableCheckout = async <Checkout extends { id: string }>(
     )
     .limit(1)
     .for("share");
-  return paid ? null : resumable;
+  return paid ? null : { ...resumable, lock };
 };
 
 /**
@@ -799,13 +856,13 @@ export const lockResumableCheckout = async <Checkout extends { id: string }>(
  */
 export const supersedePendingCheckout = async (
   tx: Transaction,
-  storeId: string,
-  superseded: Pick<ResumableCheckout, "id">,
+  lock: ReservationOnlyLock,
   replacementId: string,
 ): Promise<{ sessionIds: string[]; effects: ReservationBillingEffect[] }> => {
   const change = await changeReservationStatus(tx, {
-    reservationId: superseded.id,
-    storeId,
+    lock,
+    reservationId: lock.reservationId,
+    storeId: lock.storeId,
     to: "cancelled",
     actor: "customer",
     actorUserId: null,
@@ -815,7 +872,7 @@ export const supersedePendingCheckout = async (
     },
   });
   if (!change.changed) {
-    throw new Error(`Could not supersede checkout ${superseded.id}: ${change.reason}`);
+    throw new Error(`Could not supersede checkout ${lock.reservationId}: ${change.reason}`);
   }
 
   const openPayments = await tx
@@ -823,7 +880,7 @@ export const supersedePendingCheckout = async (
     .from(payments)
     .where(
       and(
-        eq(payments.reservationId, superseded.id),
+        eq(payments.reservationId, lock.reservationId),
         eq(payments.type, "rental"),
         eq(payments.status, "pending"),
       ),
@@ -849,6 +906,36 @@ export const supersedePendingCheckout = async (
   };
 };
 
+/** The checkout's per-unit details, written onto the rows of their cart lines. */
+const saveCheckoutItemDetails = async (
+  tx: Transaction,
+  params: {
+    storeId: string;
+    reservationId: string;
+    /** Reservation item id of each cart line, in cart order. */
+    itemIdByLine: readonly (string | null)[];
+    itemDetails: CheckoutCustomerFields["itemDetails"];
+  },
+): Promise<void> => {
+  await saveReservationItemDetails(tx, {
+    storeId: params.storeId,
+    reservationId: params.reservationId,
+    items: params.itemDetails.flatMap((line) => {
+      const reservationItemId = params.itemIdByLine[line.lineIndex];
+      return reservationItemId
+        ? [
+            {
+              reservationItemId,
+              managedDefinitionIds: line.managedDefinitionIds,
+              managesParticipantName: true,
+              units: line.units,
+            },
+          ]
+        : [];
+    }),
+  });
+};
+
 /** Best effort: a superseded session the customer could still pay is closed. */
 const expireCheckoutSessions = (stripeAccountId: string | null, sessionIds: string[]): void => {
   if (!stripeAccountId || sessionIds.length === 0) return;
@@ -868,7 +955,7 @@ const writeReservation = async (
   prepared: PreparedReservation,
   resumable: ResumableCheckout | null,
 ): Promise<WriteResult> => {
-  const { store, promo, window } = prepared;
+  const { store, promo, window, checkoutFields } = prepared;
   const settings: StoreSettings | null = store.settings;
   const blockingStatuses = getBlockingReservationStatuses(
     settings?.pendingBlocksAvailability ?? true,
@@ -877,7 +964,13 @@ const writeReservation = async (
   const supersededSessions: string[] = [];
   const effects: ReservationBillingEffect[] = [];
 
-  const written = await db.transaction(async (tx): Promise<WriteResult> => {
+  // The owner entry: READ COMMITTED, and the whole write again on a lost
+  // deadlock. It holds no effect: the fees run and the superseded sessions
+  // expire after it, once.
+  const written = await runReservationTransaction(async (tx, owner): Promise<WriteResult> => {
+    // A run that rolled back keeps nothing of what it gathered.
+    supersededSessions.length = 0;
+    effects.length = 0;
     // Product locks first: a marketplace retry then waits for the attempt it
     // races with, and reads its reservation as a replay instead of colliding.
     const lockedProductsById = await lockReservationProducts(
@@ -893,7 +986,7 @@ const writeReservation = async (
 
     // Locked before the stock check: the resumed reservation is either reused
     // or replaced below, so its own hold must not count against this checkout.
-    const resumed = await lockResumableCheckout(tx, store.id, resumable);
+    const resumed = await lockResumableCheckout(tx, owner, store.id, resumable);
     const inventoryResult = await reserveInventory({
       tx,
       storeId: store.id,
@@ -911,6 +1004,7 @@ const writeReservation = async (
       tx,
       storeId: store.id,
       storeCountry: prepared.storeCountry,
+      source: request.source,
       customer: request.customer,
       phone: prepared.customerPhone,
       companyIdentity: prepared.companyIdentity,
@@ -919,15 +1013,44 @@ const writeReservation = async (
       return failReservation("errors.createCustomerError");
     }
 
+    // A signed-in buyer updates their own values; anyone else typing this
+    // e-mail only fills what the customer does not hold yet.
+    if (checkoutFields.customerDefinitions.length > 0) {
+      await saveCustomerFieldValues(tx, {
+        storeId: store.id,
+        customerId: customer.id,
+        values: checkoutFields.customerValues,
+        definitions: checkoutFields.customerDefinitions,
+        mode: request.customerSignedIn ? "overwrite" : "fillEmpty",
+      });
+    }
+    // Same rule for the native profile fields (birth date, source, links).
+    await saveCustomerProfileValues(tx, {
+      storeId: store.id,
+      customerId: customer.id,
+      values: checkoutFields.profileValues,
+      mode: request.customerSignedIn ? "overwrite" : "fillEmpty",
+    });
+
     const reservationValues = buildReservationValues(request, prepared, customer.id);
     const itemValues = buildReservationItemValues(request, prepared, resolvedCombinationByLineKey);
 
     // Same cart, same customer, same options: the earlier reservation is the
-    // booking. Nothing is written; the caller sends the customer back to pay it.
+    // booking. Only what this attempt recorded per unit is written onto it;
+    // the caller sends the customer back to pay it.
     if (
       resumed &&
       isSamePendingCheckout(resumed, { reservation: reservationValues, items: itemValues })
     ) {
+      await saveCheckoutItemDetails(tx, {
+        storeId: store.id,
+        reservationId: resumed.id,
+        itemIdByLine: matchPendingCheckoutItems(
+          resumed.items,
+          itemValues.slice(0, request.items.length),
+        ),
+        itemDetails: checkoutFields.itemDetails,
+      });
       return {
         ok: true,
         replay: false,
@@ -936,6 +1059,7 @@ const writeReservation = async (
         reservationNumber: resumed.number,
         customerId: customer.id,
         customerEmail: customer.email,
+        currency: resumed.currency,
       };
     }
 
@@ -956,9 +1080,17 @@ const writeReservation = async (
     });
     effects.push(...inserted.effects);
 
-    for (const item of itemValues) {
+    // Ids are set here so each cart line's unit details can point at its row.
+    const itemRows = itemValues.map((item) => ({ ...item, id: nanoid() }));
+    for (const item of itemRows) {
       await tx.insert(reservationItems).values({ reservationId, ...item });
     }
+    await saveCheckoutItemDetails(tx, {
+      storeId: store.id,
+      reservationId,
+      itemIdByLine: itemRows.slice(0, request.items.length).map((item) => item.id),
+      itemDetails: checkoutFields.itemDetails,
+    });
 
     await tx.insert(reservationActivity).values({
       id: nanoid(),
@@ -989,7 +1121,7 @@ const writeReservation = async (
     });
 
     if (resumed) {
-      const replaced = await supersedePendingCheckout(tx, store.id, resumed, reservationId);
+      const replaced = await supersedePendingCheckout(tx, resumed.lock, reservationId);
       supersededSessions.push(...replaced.sessionIds);
       effects.push(...replaced.effects);
     }
@@ -1016,6 +1148,7 @@ const writeReservation = async (
       reservationNumber,
       customerId: customer.id,
       customerEmail: customer.email,
+      currency: reservationValues.currency ?? null,
     };
   });
 
@@ -1057,7 +1190,10 @@ export const createReservation = async (
     // confirmation after payment is never refused, so the start of the booking is.
     // The renter gets the store's contact, never the reason (design §4.7).
     if (!(await checkReservationGate(store.id, request.source)).accepts) {
-      return failReservation(STORE_NOT_ACCEPTING_RESERVATIONS_ERROR, renterGateRefusalParams(store));
+      return failReservation(
+        STORE_NOT_ACCEPTING_RESERVATIONS_ERROR,
+        renterGateRefusalParams(store),
+      );
     }
 
     const effectiveReservationMode =
@@ -1109,6 +1245,7 @@ export const createReservation = async (
       startDate: prepared.window.start,
       endDate: prepared.window.end,
       customerNotes: request.customerNotes || null,
+      currency: written.currency,
     };
     const customerSummary = {
       id: written.customerId,
@@ -1144,7 +1281,12 @@ export const createReservation = async (
           store,
           reservationId: written.reservationId,
         });
-        paymentUrl = resumed.ok ? resumed.url : null;
+        // Found paid: the customer goes to the reservation, as the return sends them.
+        paymentUrl = resumed.ok
+          ? resumed.url
+          : resumed.error === "already_paid"
+            ? getStorefrontUrl(store.slug, `/account/reservations/${written.reservationId}`)
+            : null;
       } else {
         paymentUrl = await startCheckoutPayment({
           store,
@@ -1164,11 +1306,12 @@ export const createReservation = async (
     }
 
     if (effectiveReservationMode === "payment" && paymentUrl === null) {
-      await cancelFailedCheckoutReservation(
+      await changeSystemReservationStatus(
         {
+          reason: "checkout_failed",
           storeId: store.id,
           reservationId: written.reservationId,
-          reason: "session_creation_failed",
+          failure: "session_creation_failed",
         },
         runReservationEffects,
       );

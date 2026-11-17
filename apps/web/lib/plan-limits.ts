@@ -11,6 +11,7 @@ import {
 import { eq, count, and, gte, sql } from 'drizzle-orm'
 import { isBillingEnabled } from '@/lib/billing/mode'
 import { getPlan, getDefaultPlan, getPayAsYouGoPlan, SMS_TOPUP_PRICING, type Plan } from '@/lib/plans'
+import { owesPrepaidCredit, paidByPlan } from '@/lib/sms/credit-source'
 
 // ============================================================================
 // Types
@@ -127,12 +128,16 @@ export function storePlanOfRow(
 /**
  * Get the current plan for a store. Without platform billing (LOUEZ_BILLING off) a store
  * has no plan to buy, so every store gets the unlimited pay-as-you-go plan, whatever row
- * an earlier version left: no limit, no blur and no upgrade prompt.
+ * an earlier version left: no limit, no blur and no upgrade prompt. `executor`: the
+ * transaction to read it in, for a caller that holds locks.
  */
-export async function getStorePlan(storeId: string): Promise<Plan> {
+export async function getStorePlan(
+  storeId: string,
+  executor: Transaction | typeof db = db,
+): Promise<Plan> {
   if (!isBillingEnabled()) return getPayAsYouGoPlan()
 
-  const subscription = await db.query.subscriptions.findFirst({
+  const subscription = await executor.query.subscriptions.findFirst({
     where: eq(subscriptions.storeId, storeId),
     columns: { planSlug: true, status: true, billingMode: true },
   })
@@ -326,9 +331,11 @@ export async function canAddTeamMember(storeId: string): Promise<{
 }
 
 /**
- * Get the number of SMS sent this month for a store
+ * The SMS a store sent this month that count against its plan's monthly quota:
+ * those the plan paid for. A prepaid SMS counts only in the prepaid balance
+ * (getSmsPrepaidBalance), never here as well.
  */
-export async function getSmsUsageThisMonth(storeId: string): Promise<number> {
+export async function getPlanSmsUsageThisMonth(storeId: string): Promise<number> {
   const now = new Date()
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
 
@@ -340,7 +347,8 @@ export async function getSmsUsageThisMonth(storeId: string): Promise<number> {
         eq(smsLogs.storeId, storeId),
         gte(smsLogs.sentAt, startOfMonth),
         // Only count successfully sent SMS
-        sql`${smsLogs.status} = 'sent'`
+        sql`${smsLogs.status} = 'sent'`,
+        paidByPlan()
       )
     )
 
@@ -348,31 +356,21 @@ export async function getSmsUsageThisMonth(storeId: string): Promise<number> {
 }
 
 /**
- * Get the prepaid SMS credit balance for a store
+ * The prepaid SMS credits a store can still spend: its balance less the
+ * credits SMS already sent still owe (a credit not taken yet, or one the
+ * empty balance could not give: lib/sms/credit-source.ts).
  */
 export async function getSmsPrepaidBalance(storeId: string): Promise<number> {
-  const credits = await db.query.smsCredits.findFirst({
-    where: eq(smsCredits.storeId, storeId),
-  })
-  return credits?.balance ?? 0
-}
-
-/**
- * Get full SMS credits info for a store
- */
-export async function getSmsCreditsInfo(storeId: string): Promise<{
-  balance: number
-  totalPurchased: number
-  totalUsed: number
-}> {
-  const credits = await db.query.smsCredits.findFirst({
-    where: eq(smsCredits.storeId, storeId),
-  })
-  return {
-    balance: credits?.balance ?? 0,
-    totalPurchased: credits?.totalPurchased ?? 0,
-    totalUsed: credits?.totalUsed ?? 0,
-  }
+  const [credits, [owed]] = await Promise.all([
+    db.query.smsCredits.findFirst({
+      where: eq(smsCredits.storeId, storeId),
+    }),
+    db
+      .select({ count: count() })
+      .from(smsLogs)
+      .where(and(eq(smsLogs.storeId, storeId), owesPrepaidCredit())),
+  ])
+  return Math.max(0, (credits?.balance ?? 0) - (owed?.count ?? 0))
 }
 
 /**
@@ -380,9 +378,10 @@ export async function getSmsCreditsInfo(storeId: string): Promise<{
  */
 export interface SmsQuotaStatus {
   allowed: boolean
-  current: number // SMS sent this month
+  planUsed: number // Plan SMS sent this month: what counts against planLimit (prepaid SMS do not)
   planLimit: number | null // Monthly limit from plan
   prepaidBalance: number // Available prepaid credits
+  remaining: number // SMS the store can still send: plan SMS left this month + prepaidBalance
   totalAvailable: number // planLimit + prepaidBalance
   planSlug: string
   canTopup: boolean // Whether the plan allows top-ups
@@ -403,7 +402,7 @@ export async function canSendSms(storeId: string): Promise<{
 
   return {
     allowed: status.allowed,
-    current: status.current,
+    current: status.planUsed,
     limit: status.planLimit,
     planSlug: status.planSlug,
   }
@@ -414,9 +413,9 @@ export async function canSendSms(storeId: string): Promise<{
  * This is the main function to use for the SMS page UI
  */
 export async function getSmsQuotaStatus(storeId: string): Promise<SmsQuotaStatus> {
-  const [plan, smsCount, prepaidBalance] = await Promise.all([
+  const [plan, planUsed, prepaidBalance] = await Promise.all([
     getStorePlan(storeId),
-    getSmsUsageThisMonth(storeId),
+    getPlanSmsUsageThisMonth(storeId),
     getSmsPrepaidBalance(storeId),
   ])
 
@@ -425,9 +424,10 @@ export async function getSmsQuotaStatus(storeId: string): Promise<SmsQuotaStatus
   if (!isBillingEnabled()) {
     return {
       allowed: true,
-      current: smsCount,
+      planUsed,
       planLimit: null,
       prepaidBalance,
+      remaining: Infinity,
       totalAvailable: Infinity,
       planSlug: plan.slug,
       canTopup: false,
@@ -444,9 +444,10 @@ export async function getSmsQuotaStatus(storeId: string): Promise<SmsQuotaStatus
   if (planLimit === null) {
     return {
       allowed: true,
-      current: smsCount,
+      planUsed,
       planLimit: null,
       prepaidBalance,
+      remaining: Infinity,
       totalAvailable: Infinity,
       planSlug: plan.slug,
       canTopup,
@@ -454,16 +455,16 @@ export async function getSmsQuotaStatus(storeId: string): Promise<SmsQuotaStatus
     }
   }
 
-  // Total available = plan monthly limit + prepaid balance
-  const totalAvailable = planLimit + prepaidBalance
-  const allowed = smsCount < totalAvailable
+  // The plan's SMS left this month, then the prepaid balance: each SMS counts in one of them.
+  const remaining = Math.max(0, planLimit - planUsed) + prepaidBalance
 
   return {
-    allowed,
-    current: smsCount,
+    allowed: remaining > 0,
+    planUsed,
     planLimit,
     prepaidBalance,
-    totalAvailable,
+    remaining,
+    totalAvailable: planLimit + prepaidBalance,
     planSlug: plan.slug,
     canTopup,
     topupPriceCents,
@@ -478,45 +479,20 @@ export async function determineSmsSource(storeId: string): Promise<'plan' | 'top
   // No quota without platform billing, so prepaid credits are never drawn.
   if (!isBillingEnabled()) return 'plan'
 
-  const [plan, smsCount] = await Promise.all([
+  const [plan, planUsed] = await Promise.all([
     getStorePlan(storeId),
-    getSmsUsageThisMonth(storeId),
+    getPlanSmsUsageThisMonth(storeId),
   ])
 
   const planLimit = plan.features.maxSmsPerMonth
 
   // If unlimited plan or still within plan limit, use plan
-  if (planLimit === null || smsCount < planLimit) {
+  if (planLimit === null || planUsed < planLimit) {
     return 'plan'
   }
 
   // Otherwise, use prepaid credits
   return 'topup'
-}
-
-/**
- * Deduct one SMS credit from prepaid balance
- * Call this after successfully sending an SMS that used prepaid credits
- */
-export async function deductPrepaidSmsCredit(storeId: string): Promise<boolean> {
-  const credits = await db.query.smsCredits.findFirst({
-    where: eq(smsCredits.storeId, storeId),
-  })
-
-  if (!credits || credits.balance <= 0) {
-    return false
-  }
-
-  await db
-    .update(smsCredits)
-    .set({
-      balance: sql`${smsCredits.balance} - 1`,
-      totalUsed: sql`${smsCredits.totalUsed} + 1`,
-      updatedAt: new Date(),
-    })
-    .where(eq(smsCredits.storeId, storeId))
-
-  return true
 }
 
 // ============================================================================

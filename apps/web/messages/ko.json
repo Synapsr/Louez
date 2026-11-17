@@ -324,7 +324,8 @@
       "invalid": "이 초대는 더 이상 유효하지 않습니다.",
       "expired": "이 초대는 만료되었습니다.",
       "emailMismatch": "이 초대는 다른 이메일 주소를 위한 것입니다.",
-      "alreadyMember": "귀하는 이미 이 매장의 회원입니다."
+      "alreadyMember": "귀하는 이미 이 매장의 회원입니다.",
+      "limitReached": "이 스토어에는 새 멤버를 위한 자리가 없습니다. 소유자에게 문의하세요."
     }
   },
   "dashboard": {
@@ -580,6 +581,7 @@
       "invitationCancelled": "초대가 취소되었습니다.",
       "invitationResent": "초대를 다시 보냈습니다.",
       "invitationAlreadySent": "이 이메일로 초대장이 이미 전송되었습니다.",
+      "invitationEmailLimit": "이 스토어는 지난 24시간 동안 발송 여부와 관계없이 초대 이메일 {max}건을 요청했습니다. 이것이 최대치입니다. 나중에 다시 시도해 주세요.",
       "resend": "Resend",
       "cancel": "취소",
       "invitedOn": "{date}에 초대됨",
@@ -1702,7 +1704,8 @@
             "basePricing": "기본 가격",
             "title": "가격 시뮬레이션",
             "subtitle": "대여 기간별로 청구되는 총 가격"
-          }
+          },
+          "limitReached": "상품 하나에 요금은 최대 {max}개까지입니다."
         },
         "unitTracking": {
           "toggle": "개별 단위 추적",
@@ -1843,7 +1846,8 @@
           "addValuePlaceholder": "새로운 가치…",
           "noVariants": "변형 없음",
           "variantsCount": "{count,plural,one{# 변형} other{# 변형}}",
-          "unitImages": "유닛 사진"
+          "unitImages": "유닛 사진",
+          "limitReached": "상품 하나에 유닛은 최대 {max}개까지입니다. 추가하려면 하나를 삭제하세요."
         },
         "previewTitle": "미리보기",
         "previewDescription": "귀하의 제품이 카탈로그에 표시되는 방식은 다음과 같습니다.",
@@ -1914,38 +1918,38 @@
         "savingPeriod": "저장 중...",
         "periodSaved": "가격이 저장되었습니다.",
         "assurance": {
-          "title": "튤립 보험",
+          "title": "Tulip 보험",
           "description": "편집 페이지를 떠나지 않고 이 상품에 대한 보험 매핑을 관리하세요.",
           "retry": "재시도",
-          "setupSuccess": "튤립 계정이 저장되고 확인되었습니다.",
+          "setupSuccess": "Tulip 계정이 저장되고 확인되었습니다.",
           "mappingSaved": "제품 매핑이 저장되었습니다.",
-          "productUpdated": "튤립 상품이 업데이트 되었습니다.",
-          "productCreated": "튤립 제품이 생성되고 매핑되었습니다.",
+          "productUpdated": "Tulip 상품이 업데이트 되었습니다.",
+          "productCreated": "Tulip 제품이 생성되고 매핑되었습니다.",
           "statusConnected": "연결됨",
           "statusNotConnected": "연결되지 않음",
-          "connectedWith": "튤립 계정: {renterUid}",
+          "connectedWith": "Tulip 계정: {renterUid}",
           "connectedAt": "{date}에 연결됨",
-          "apiKeyLabel": "튤립 계정 식별자",
+          "apiKeyLabel": "Tulip 계정 식별자",
           "apiKeyPlaceholder": "계정 식별자를 입력하세요",
           "validateButton": "검증",
           "validatingButton": "검증 중...",
-          "bookAppointmentButton": "약속을 예약하세요",
+          "bookAppointmentButton": "상담 예약",
           "statusMapped": "매핑됨",
           "statusNotMapped": "매핑되지 않음",
           "mappedTo": "{title}에 매핑됨",
-          "linkOrCreateHelper": "기존 튤립 상품을 연결하거나 새로운 튤립 상품을 추가하여 연결해보세요.",
+          "linkOrCreateHelper": "기존 Tulip 상품을 연결하거나 새로운 Tulip 상품을 추가하여 연결해보세요.",
           "addNewProductButton": "새 제품 추가",
           "editMappedProductButton": "제품 수정",
-          "mappingLabel": "튤립 제품",
+          "mappingLabel": "Tulip 제품",
           "mappingPlaceholder": "매핑되지 않음",
           "mappingSaving": "저장 중...",
           "dropdownValueExclTax": "{value} 제외. 세금",
-          "noResults": "튤립 상품이 없습니다.",
-          "noRenterProducts": "이 임차인에게는 튤립 제품이 없습니다.",
+          "noResults": "Tulip 상품이 없습니다.",
+          "noRenterProducts": "이 임차인에게는 Tulip 제품이 없습니다.",
           "dialog": {
-            "description": "튤립 제품 세부 정보를 구성하고 업데이트를 푸시하세요.",
+            "description": "Tulip 제품 세부 정보를 구성하고 업데이트를 푸시하세요.",
             "cancel": "취소",
-            "createButton": "튤립에서 만들기",
+            "createButton": "Tulip에서 만들기",
             "creatingButton": "만드는 중...",
             "updateButton": "푸시 업데이트",
             "updatingButton": "업데이트 중...",
@@ -1958,15 +1962,15 @@
             "noResults": "결과 없음",
             "noBrandResults": "브랜드 제안 없음",
             "noModelResults": "모델 제안 없음",
-            "categoryRequired": "튤립 카테고리를 선택하세요.",
-            "productSubtypeRequired": "튤립 하위 유형을 선택합니다.",
+            "categoryRequired": "Tulip 카테고리를 선택하세요.",
+            "productSubtypeRequired": "Tulip 하위 유형을 선택합니다.",
             "brandRequired": "브랜드를 입력하세요.",
             "modelRequired": "모델을 입력하세요.",
             "purchasePriceRequired": "세금 전 구매 가격을 입력하세요.",
             "invalidPurchasePrice": "유효한 구매 가격을 입력하세요.",
             "invalidMargin": "유효한 여백을 입력하세요.",
             "marginTooltip": "보험 평가를 위해 구매 가격에 추가 일일 마진이 추가됩니다.",
-            "marginLockedTooltip": "이 마진은 튤립 상품 생성 시 설정되며 이후에는 변경할 수 없습니다.",
+            "marginLockedTooltip": "이 마진은 Tulip 상품 생성 시 설정되며 이후에는 변경할 수 없습니다.",
             "invalidPurchasedDate": "유효한 구매 날짜를 선택하세요.",
             "fields": {
               "productTitle": "제품명(선택사항)",
@@ -2134,6 +2138,20 @@
             "unassigned": "예약에서 할당 해제됨",
             "updated": "단위가 업데이트되었습니다."
           }
+        },
+        "customerFields": {
+          "title": "고객에게 요청하는 정보",
+          "description": "온라인으로 요청하거나 물품별로 기록합니다.",
+          "scope": {
+            "customer": "고객 정보",
+            "item": "물품별"
+          },
+          "collect": {
+            "never": "팀 전용",
+            "optional": "온라인 · 선택사항",
+            "required": "온라인 · 필수"
+          },
+          "manage": "‘고객 정보’에서 관리"
         }
       },
       "emptyState": {
@@ -2390,7 +2408,16 @@
         "confirmRelease": "보증금 해제",
         "invalidCaptureAmount": "잘못된 금액",
         "captureExceedsDeposit": "금액이 입금액을 초과합니다.",
-        "reasonRequired": "이유를 입력하세요."
+        "reasonRequired": "이유를 입력하세요.",
+        "unconfirmed": {
+          "open": "Stripe에서 해결",
+          "title": "확인되지 않은 승인",
+          "description": "Stripe가 이 승인 요청을 확인한 적이 없습니다. 요청한 계정의 Stripe 대시보드에서 결제 항목을 확인하세요.",
+          "explanation": "요청을 닫아도 Stripe에서는 아무것도 취소되지 않습니다. Louez는 먼저 직접 승인을 찾고, 요청과 일치하면 기록합니다. 일치하지 않는 승인(금액, 카드 또는 참조가 변경됨)을 찾으면 요청은 열린 상태로 유지되고 Louez가 이를 알려 드립니다. Stripe에서 해당 승인을 취소하여 보류된 금액을 해제한 다음 요청을 다시 닫으세요. 대신 Stripe에서 회수하면 Louez는 그 금액을 기록하지 않으며 요청은 열린 상태로 유지됩니다. Louez 지원팀에 문의하세요. 나중에 승인이 나타나면 요청과 일치하는 경우 Stripe가 알려 오는 즉시 Louez가 기록합니다. 이 예약에 보증금이 없으면 그 승인이 보증금이 되고, 다른 보류가 이미 예약을 보장하고 있으면 해제됩니다. 따라서 보류가 있는 상태에서 요청을 닫으면 고객 카드에 추가 보류가 한동안 남을 수 있습니다. Stripe에서는 보이지만 Louez가 기록하지 않은 승인은 Stripe에서 처리하세요. 그곳에서 취소하면 됩니다.",
+          "confirm": "요청 닫기",
+          "closed": "요청을 닫았습니다. 새 승인을 만들 수 있습니다.",
+          "recorded": "Louez가 Stripe에서 승인을 찾아 기록했습니다."
+        }
       },
       "subtotal": "소계",
       "source": "소스",
@@ -2490,8 +2517,8 @@
       "deliveryFeeLabel": "배송비",
       "promoDiscount": "프로모션 할인",
       "pickupAtStore": "매장픽업",
-      "tulipInsuredBadge": "튤립 보험",
-      "tulipPastStartWarning": "이 예약은 이미 시작되었습니다. 튤립 계약이 생성되지 않았습니다. 여전히 보험 보장이 필요한 경우 임대 기간을 조정하세요.",
+      "tulipInsuredBadge": "Tulip 보험",
+      "tulipPastStartWarning": "이 예약은 이미 시작되었습니다. Tulip 계약이 생성되지 않았습니다. 여전히 보험 보장이 필요한 경우 임대 기간을 조정하세요.",
       "tulipContractCardTitle": "보험계약",
       "tulipContractCardDescription": "Colibri에서 계약을 엽니다.",
       "manageStatus": "예약현황 관리",
@@ -2606,10 +2633,31 @@
       },
       "contract": {
         "title": "계약",
-        "signed": "{date}에 서명됨",
-        "notSigned": "서명되지 않음",
         "generate": "계약 생성",
-        "download": "다운로드"
+        "download": "다운로드",
+        "signedBadge": "계약 서명 완료",
+        "unsignedBadge": "계약 미서명",
+        "signedOn": "{date}",
+        "unsignedTooltip": "고객이 아직 계약에 동의하지 않았습니다. 이메일 링크로 또는 수령 시 매장에서 서명할 수 있습니다.",
+        "methods": {
+          "checkout": "온라인 예약 시 동의",
+          "payment_page": "결제 페이지에서 서명",
+          "account": "고객 계정에서 서명",
+          "in_store": "매장에서 서명"
+        },
+        "signInStore": "매장에서 서명 받기",
+        "sendSignatureLink": "서명 요청 보내기",
+        "signatureLinkSent": "서명 링크를 고객에게 보냈습니다",
+        "signDialog": {
+          "title": "매장에서 계약 서명",
+          "description": "고객이 계약서를 읽고 이 기기에서 서명하도록 하세요. 서명과 이름이 계약서에 표시됩니다.",
+          "viewContract": "계약서 열기",
+          "signerName": "서명자 이름",
+          "acceptance": "고객이 계약서와 대여 약관을 읽고 동의합니다.",
+          "confirm": "서명 확인",
+          "success": "계약이 서명되었습니다",
+          "alreadySigned": "이미 서명된 계약입니다."
+        }
       },
       "notes": {
         "title": "내부 메모",
@@ -2666,19 +2714,20 @@
         "subtotal": "소계",
         "deposit": "보증금",
         "total": "합계",
+        "taxLine": "세금",
         "tulipInsurance": {
-          "title": "튤립 보험",
-          "appliesMappedProducts": "튤립에 매핑된 상품에만 적용됩니다.",
+          "title": "Tulip 보험",
+          "appliesMappedProducts": "Tulip에 매핑된 상품에만 적용됩니다.",
           "required": "파손/도난 보장은 이 예약에 포함되어 있으며 자동으로 적용됩니다.",
-          "optionalLabel": "튤립으로 이 예약을 보호하세요",
-          "optionalHelp": "튤립 커버리지로 파손 및 도난으로부터 장비를 보호하세요.",
+          "optionalLabel": "Tulip으로 이 예약을 보호하세요",
+          "optionalHelp": "Tulip 커버리지로 파손 및 도난으로부터 장비를 보호하세요.",
           "insurableProduct": "보험 가능",
           "assuredProduct": "피보험자",
-          "pastStartWarning": "이 기간은 과거에 시작됩니다. 튤립은 이 날짜에 보험을 생성하거나 업데이트할 수 없으므로 이 변경으로 인해 보호가 제거됩니다.",
-          "disabledPastStart": "지난 기간 동안 튤립 보호가 비활성화되었습니다.",
+          "pastStartWarning": "이 기간은 과거에 시작됩니다. Tulip은 이 날짜에 보험을 생성하거나 업데이트할 수 없으므로 이 변경으로 인해 보호가 제거됩니다.",
+          "disabledPastStart": "지난 기간 동안 Tulip 보호가 비활성화되었습니다.",
           "calculating": "적용 범위 계산 중...",
           "estimatedAmount": "예상 적용 범위: {amount}",
-          "previewUnavailable": "튤립 금액을 다시 계산할 수 없습니다."
+          "previewUnavailable": "Tulip 금액을 다시 계산할 수 없습니다."
         },
         "duration": "기간",
         "exact": "정확한",
@@ -2826,7 +2875,15 @@
           "description": "선택한 기간 동안 일부 제품을 더 이상 구매할 수 없습니다. 예약을 생성하고 타임라인에서 재정의를 추적할 수 있습니다.",
           "combination": "조합: {combination}",
           "shortfall": "요청됨: {requested} · 사용 가능: {available}",
-          "createAnyway": "무시하고 만들기"
+          "createAnyway": "무시하고 만들기",
+          "editDescription": "일부 제품은 해당 기간에 수량이 충분하지 않습니다. 변경 사항을 저장하고 타임라인에서 재정의를 추적할 수 있습니다.",
+          "saveAnyway": "무시하고 저장",
+          "confirmDescription": "이 예약 기간에는 재고가 부족합니다. 그래도 가용 재고를 초과하여 확정할 수 있으며, 이 선택은 기록에 남습니다.",
+          "confirmAnyway": "무시하고 확정",
+          "bufferTitle": "턴오버 버퍼 부족",
+          "bufferDescription": "이 항목들은 재고에는 맞지만, 대여 사이에 두는 턴오버 버퍼까지 포함하면 맞지 않습니다. 그래도 대여 사이 시간을 줄여 예약을 확정할 수 있으며, 이 선택은 기록에 남습니다.",
+          "bufferShortfall": "요청됨: {requested} · 버퍼 포함 가용: {available}",
+          "confirmPastBuffer": "무시하고 확정"
         },
         "addUnavailable": {
           "title": "제품을 사용할 수 없음",
@@ -2878,6 +2935,10 @@
         "quote_accepted": "견적이 승인되었습니다.",
         "quote_declined": "견적이 거부되었습니다.",
         "overbooked": "초과 예약됨",
+        "turnoverBufferOverridden": "버퍼 단축",
+        "contract_signed": "계약 서명",
+        "contractUnsigned": "계약 미서명",
+        "signedBy": "서명자: {name}",
         "showAll": "모두 표시 ({count} 이벤트)",
         "showLess": "간략히 보기",
         "paymentFailure": {
@@ -2901,7 +2962,8 @@
             "incorrectCvc": "이 입금 승인에 카드 보안 코드(CVC)가 유효하지 않습니다.",
             "processingError": "일시적인 처리 문제로 인해 입금 승인이 실패했습니다. 몇 분 후에 다시 시도하세요.",
             "doNotHonor": "은행은 세부사항 없이 입금 승인을 거부했습니다. 고객에게 은행에 문의하거나 다른 카드를 사용하도록 요청하세요.",
-            "generic": "입금 승인에 실패했습니다. 고객에게 다시 시도하거나 다른 카드를 사용하도록 요청하세요."
+            "generic": "입금 승인에 실패했습니다. 고객에게 다시 시도하거나 다른 카드를 사용하도록 요청하세요.",
+            "closedByStore": "매장에서 요청을 닫음: Stripe에서 승인을 찾지 못했습니다."
           }
         }
       },
@@ -2939,6 +3001,11 @@
         "warningDepositTitle": "보증금 미수령",
         "warningDepositDescription": "{amount} 보증금이 아직 징수되지 않았습니다. 장비를 양도하기 전에 반드시 수집하십시오.",
         "acknowledgePickupWarnings": "이러한 경고에도 불구하고 이해했으며 계속 진행하고 싶습니다.",
+        "contractUnsigned": "계약 미서명",
+        "warningContractTitle": "계약 미서명",
+        "warningContractDescription": "고객이 아직 계약서에 서명하지 않았습니다. 매장에서 서명을 받거나 서명 없이 계속하세요. 이력에 기록됩니다.",
+        "acknowledgePickupWithoutSignature": "이해했으며 계약이 서명되지 않았더라도 계속하겠습니다",
+        "warningContractRequiredDescription": "이 매장은 수령 전에 계약서 서명을 요구합니다. 계속하려면 매장에서 고객의 서명을 받으세요.",
         "confirmPickup": "수령 확인",
         "returnConfirmTitle": "반납 확인",
         "returnConfirmDescription": "반품을 확정하기 전에 장비 상태와 재무 요약을 확인하세요.",
@@ -3016,6 +3083,8 @@
         "damageRecorded": "기록된 피해",
         "invalidAmount": "잘못된 금액",
         "amountExceedsDeposit": "금액이 징수된 입금액을 초과했습니다.",
+        "amountTooPrecise": "{decimals, plural, =0 {{currency} 금액에는 소수점이 없습니다. 정수로 입력하세요.} other {{currency} 금액은 소수점 이하 최대 #자리입니다.}}",
+        "currencyNotSupported": "{currency} 결제는 기록할 수 없습니다. Louez는 소수점 세 자리 통화를 지원하지 않습니다.",
         "deleteConfirmTitle": "이 결제를 삭제하시겠습니까?",
         "deleteConfirmDescription": "이 작업은 되돌릴 수 없습니다. 결제 내역에서 영구적으로 삭제됩니다.",
         "unpaidWarning": "이 예약에는 아직 징수할 {formattedAmount}가 있습니다.",
@@ -3058,6 +3127,8 @@
         "statusAuthorized": "승인됨",
         "statusRefunded": "환불됨",
         "statusCancelled": "취소됨",
+        "statusFailed": "실패",
+        "statusReleasePending": "해제 중",
         "requestPayment": "결제 요청",
         "invoiceGenerated": "송장 {number}가 생성되었습니다."
       },
@@ -3092,9 +3163,13 @@
         "send": "요청 보내기",
         "success": "결제 요청이 전송되었습니다.",
         "successTitle": "요청이 전송되었습니다!",
-        "successDescription": "고객은 {channel}를 통해 결제 링크를 받게 됩니다.",
+        "notSentTitle": "결제 링크가 생성되었습니다",
+        "sentBy": "{channels, select, email {이메일} sms {SMS} other {이메일과 SMS}}로 보냈습니다.",
+        "partlySent": "{sent, select, email {이메일} other {SMS}}로는 보냈지만 {failed, select, email {이메일} other {SMS}}로는 보내지 못했으니 필요하면 링크를 복사하세요.",
+        "notSent": "{channels, select, email {이메일을 보내지 못했으니} sms {SMS를 보내지 못했으니} other {이메일과 SMS를 모두 보내지 못했으니}} 링크를 복사해 직접 보내세요.",
         "error": "요청을 보내는 중 오류가 발생했습니다.",
         "paymentLink": "결제 링크",
+        "copyLink": "링크 복사",
         "linkCopied": "링크가 복사되었습니다",
         "copyFailed": "복사하지 못했습니다.",
         "stripeNotConfigured": "Stripe가 구성되지 않았습니다.",
@@ -3312,15 +3387,28 @@
       },
       "filter": {
         "type": "고객 유형",
-        "all": "모든 고객"
+        "all": "모든 고객",
+        "created": "생성일",
+        "anyDate": "모든 날짜",
+        "source": "유입 경로",
+        "allSources": "모든 유입 경로",
+        "channel": "채널",
+        "allChannels": "모든 채널",
+        "reset": "필터 초기화",
+        "importRun": "가져오기로 추가됨",
+        "noResults": "이 필터와 일치하는 고객이 없습니다.",
+        "from": "{date}부터",
+        "to": "{date}까지",
+        "more": "필터",
+        "createdFrom": "생성일 (시작)",
+        "createdTo": "생성일 (종료)",
+        "remove": "필터 제거"
       },
       "deleteConfirm": {
         "title": "이 고객을 삭제하시겠습니까?",
         "description": "이 작업은 되돌릴 수 없습니다. 고객이 영구적으로 삭제됩니다."
       },
       "form": {
-        "personalInfo": "개인정보",
-        "personalInfoDescription": "고객의 기본정보",
         "businessCustomer": "비즈니스 고객",
         "businessCustomerDescription": "이 고객이 회사를 대표하는지 확인하세요.",
         "companyName": "회사명",
@@ -3340,8 +3428,6 @@
         "emailPlaceholder": "john.doe@example.com",
         "phone": "전화",
         "phonePlaceholder": "+1 234 567 8900",
-        "addressSection": "주소",
-        "addressDescription": "고객 주소(선택사항)",
         "address": "주소",
         "addressPlaceholder": "123 메인 스트리트",
         "postalCode": "우편번호",
@@ -3354,7 +3440,17 @@
         "internalNotesDescription": "이 고객에 대한 비공개 메모(고객에게 표시되지 않음)",
         "notesPlaceholder": "이 고객에 대한 메모를 추가하세요...",
         "save": "저장",
-        "createCustomer": "고객 생성"
+        "createCustomer": "고객 생성",
+        "customerKind": "고객 유형",
+        "birthDate": "생년월일",
+        "ageYears": "{age, plural, other {#세}}",
+        "acquisitionSource": "매장을 어떻게 알게 되었나요?",
+        "acquisitionSourcePlaceholder": "선택",
+        "acquisitionSourceDetail": "세부 내용",
+        "acquisitionSourceDetailPlaceholder": "관광 안내소, 박람회, 제휴 호텔…",
+        "socialSection": "소셜 및 링크",
+        "customizeFields": "필드 맞춤설정",
+        "fieldsTitle": "고객 정보"
       },
       "countries": {
         "FR": "프랑스",
@@ -3373,6 +3469,80 @@
       "emptyState": {
         "title": "미래의 단골 고객이 여기에 모입니다",
         "description": "예약한 모든 분에게 프로필이 생깁니다: 연락처, 대여 기록, 보증금. 첫 예약 시 자동으로 생성됩니다."
+      },
+      "sources": {
+        "word_of_mouth": "입소문",
+        "search_engine": "Google 검색",
+        "social_media": "소셜 미디어",
+        "walk_in": "매장 앞을 지나가다가",
+        "partner": "제휴처 또는 관광 안내소",
+        "ads": "광고",
+        "returning": "기존 고객",
+        "other": "기타"
+      },
+      "channels": {
+        "dashboard": "팀에서 생성",
+        "storefront": "온라인 상점",
+        "marketplace": "reeent",
+        "import": "가져오기",
+        "api": "API",
+        "ai": "AI 어시스턴트"
+      },
+      "social": {
+        "add": "링크 추가",
+        "remove": "{network} 제거",
+        "open": "{network} 열기",
+        "placeholderHandle": "@handle 또는 프로필 링크",
+        "placeholderWebsite": "https://…",
+        "placeholderWhatsapp": "+82 10 1234 5678",
+        "whatsapp": "WhatsApp",
+        "empty": "링크 없음"
+      },
+      "fields": {
+        "yes": "예",
+        "no": "아니요",
+        "reveal": "표시",
+        "hide": "숨기기",
+        "copy": "복사",
+        "copied": "복사됨",
+        "selectPlaceholder": "선택",
+        "suspicious": "이 번호가 올바르지 않은 것 같습니다. 다시 확인하세요. 그래도 저장은 됩니다.",
+        "duplicate": "{name} 고객이 이미 사용 중입니다.",
+        "viewCustomer": "고객 정보 보기",
+        "complete": "{count, plural, other {필드 #개 입력하기}}",
+        "issues": {
+          "required": "이 필드는 필수입니다.",
+          "invalidNumber": "숫자를 입력하세요.",
+          "invalidDate": "잘못된 날짜입니다.",
+          "invalidOption": "목록에서 값을 선택하세요.",
+          "invalidEmail": "잘못된 이메일 주소입니다.",
+          "invalidPhone": "잘못된 전화번호입니다.",
+          "invalidUrl": "잘못된 링크입니다."
+        }
+      },
+      "detail": {
+        "newReservation": "신규 예약",
+        "edit": "편집",
+        "moreActions": "추가 작업",
+        "createdVia": "생성 경로: {channel}",
+        "bornOn": "{date} 출생",
+        "source": "유입 경로",
+        "lastRental": "마지막 대여",
+        "never": "없음",
+        "editSection": "편집: {section}",
+        "editSectionDescription": "이 정보만 변경됩니다.",
+        "sectionSaved": "변경사항이 저장되었습니다",
+        "save": "저장",
+        "cancel": "취소",
+        "infoCard": "정보",
+        "emptyInfo": "아직 입력된 내용이 없습니다."
+      },
+      "pagination": {
+        "showing": "{total}명 중 {from}–{to}",
+        "perPage": "페이지당",
+        "previous": "이전 페이지",
+        "next": "다음 페이지",
+        "pageOf": "{pages}페이지 중 {page}페이지"
       }
     },
     "calendar": {
@@ -3645,52 +3815,52 @@
       "seo": "검색 엔진",
       "legal": "법률 페이지",
       "account": "계정",
-      "integrations": "통합",
+      "integrations": "연동",
       "integrationsTabs": {
         "assurance": "보증"
       },
       "integrationsPage": {
         "description": "외부 공급자를 연결하고 보험 동작을 구성합니다.",
         "assurance": {
-          "title": "튤립 보험",
-          "description": "예약 보험을 위한 튤립 통합을 구성하세요.",
-          "helper": "튤립 계정 식별자를 입력하고, 보험이 고객에게 표시되는 방식을 정의하고, 제품을 매핑하세요.",
-          "loading": "튤립 통합 로드 중...",
-          "loadError": "튤립 통합 데이터를 로드할 수 없습니다.",
+          "title": "Tulip 보험",
+          "description": "예약 보험을 위한 Tulip 연동을 구성하세요.",
+          "helper": "Tulip 계정 식별자를 입력하고, 보험이 고객에게 표시되는 방식을 정의하고, 제품을 매핑하세요.",
+          "loading": "Tulip 연동 로드 중...",
+          "loadError": "Tulip 연동 데이터를 로드할 수 없습니다.",
           "retry": "재시도",
-          "setupSuccess": "튤립 계정이 저장되고 확인되었습니다.",
-          "configurationSaved": "튤립 구성이 저장되었습니다.",
+          "setupSuccess": "Tulip 계정이 저장되고 확인되었습니다.",
+          "configurationSaved": "Tulip 구성이 저장되었습니다.",
           "mappingSaved": "제품 매핑이 저장되었습니다.",
-          "productUpdated": "튤립 상품이 업데이트 되었습니다.",
-          "productCreated": "튤립 제품이 생성되고 매핑되었습니다.",
-          "disconnectSuccess": "튤립 통합 연결이 끊어졌습니다.",
+          "productUpdated": "Tulip 상품이 업데이트 되었습니다.",
+          "productCreated": "Tulip 제품이 생성되고 매핑되었습니다.",
+          "disconnectSuccess": "Tulip 연동 연결이 끊어졌습니다.",
           "disconnect": {
-            "title": "통합 제거",
-            "description": "매장에서 튤립 통합을 분리하세요. 제품 매핑이 손실됩니다.",
-            "button": "통합 제거",
-            "confirmTitle": "튤립 통합을 삭제하시겠습니까?",
-            "confirmDescription": "이렇게 하면 연결된 튤립 계정과 모든 제품 매핑이 제거됩니다. 나중에 다시 연결할 수 있습니다.",
+            "title": "연동 제거",
+            "description": "매장에서 Tulip 연동을 분리하세요. 제품 매핑이 손실됩니다.",
+            "button": "연동 제거",
+            "confirmTitle": "Tulip 연동을 삭제하시겠습니까?",
+            "confirmDescription": "이렇게 하면 연결된 Tulip 계정과 모든 제품 매핑이 제거됩니다. 나중에 다시 연결할 수 있습니다.",
             "cancelButton": "취소",
             "confirmButton": "제거",
             "disconnectingButton": "삭제 중..."
           },
           "setup": {
             "title": "연결",
-            "description": "연결을 확인하려면 튤립 계정 식별자를 입력하세요.",
-            "apiKeyLabel": "튤립 계정 식별자",
+            "description": "연결을 확인하려면 Tulip 계정 식별자를 입력하세요.",
+            "apiKeyLabel": "Tulip 계정 식별자",
             "apiKeyPlaceholder": "계정 식별자를 입력하세요",
             "validateButton": "검증",
             "validatingButton": "검증 중...",
             "statusConnected": "연결됨",
             "statusNotConnected": "연결되지 않음",
-            "connectedWith": "튤립 계정: {renterUid}",
+            "connectedWith": "Tulip 계정: {renterUid}",
             "connectedAt": "{date}에 연결됨",
-            "bookAppointmentButton": "약속을 예약하세요"
+            "bookAppointmentButton": "상담 예약"
           },
           "configuration": {
             "title": "보험 규칙",
             "description": "보험이 적용되고 고객에게 표시되는 방식을 선택합니다.",
-            "disabledMessage": "먼저 튤립 계정 식별자를 입력하고 확인하세요.",
+            "disabledMessage": "먼저 Tulip 계정 식별자를 입력하고 확인하세요.",
             "modeLabel": "보험 모드",
             "modeRequired": "자동으로 포함됨",
             "modeOptional": "결제 시 선택사항",
@@ -3700,28 +3870,28 @@
             "modeRequiredHelp": "보장은 적격 제품에 자동으로 적용됩니다. Checkout에는 포함 여부 또는 별도로 청구되는지가 표시됩니다.",
             "includePriceLabel": "최종 가격에 보험 포함",
             "includePriceHelp": "활성화되면 고객에게 표시되는 최종 가격에 보험이 포함됩니다.",
-            "renterLabel": "튤립 임대인",
+            "renterLabel": "Tulip 임대인",
             "renterPlaceholder": "먼저 계정 식별자를 입력하고 확인하세요.",
             "renterNone": "선택한 임차인이 없습니다.",
-            "renterDisabled": "장애인",
+            "renterDisabled": "비활성화됨",
             "saveButton": "구성 저장",
             "savingButton": "저장 중..."
           },
           "mapping": {
             "title": "제품 매핑",
             "description": "Louez 제품을 Tulip 제품과 연결하고 업데이트를 관리하세요.",
-            "disabledMessage": "제품을 매핑하기 전에 튤립 계정 식별자를 입력하고 확인하세요.",
+            "disabledMessage": "제품을 매핑하기 전에 Tulip 계정 식별자를 입력하고 확인하세요.",
             "columns": {
               "product": "제품",
-              "tulipProduct": "튤립 제품",
+              "tulipProduct": "Tulip 제품",
               "category": "카테고리",
               "brand": "브랜드",
               "model": "모델",
               "purchasePriceHt": "구입 가격(세금 별도)",
               "actions": "작업"
             },
-            "emptyState": "아직 제품 매핑이 없습니다. 이 섹션의 튤립과 지도 제품을 연결하세요.",
-            "noTulipProduct": "튤립 제품을 선택하세요",
+            "emptyState": "아직 제품 매핑이 없습니다. Tulip을 연결한 다음 이 섹션에서 제품을 매핑하세요.",
+            "noTulipProduct": "Tulip 제품을 선택하세요",
             "notMapped": "매핑되지 않음",
             "categoryPlaceholder": "카테고리 선택",
             "productSubtypePlaceholder": "제품 하위 유형 선택",
@@ -3731,29 +3901,29 @@
             "createOption": "\"{value}\"를 사용하세요",
             "noBrandResults": "브랜드 제안 없음",
             "noModelResults": "모델 제안 없음",
-            "categoryRequired": "튤립 카테고리를 선택하세요.",
-            "productSubtypeRequired": "튤립 하위 유형을 선택합니다.",
+            "categoryRequired": "Tulip 카테고리를 선택하세요.",
+            "productSubtypeRequired": "Tulip 하위 유형을 선택합니다.",
             "brandRequired": "브랜드를 입력하세요.",
             "modelRequired": "모델을 입력하세요.",
             "purchasePriceRequired": "세금 전 구매 가격을 입력하세요.",
             "invalidPurchasePrice": "유효한 구매 가격을 입력하세요.",
             "invalidMargin": "유효한 여백을 입력하세요.",
             "marginTooltip": "보험 평가를 위해 구매 가격에 추가 일일 마진이 추가됩니다.",
-            "marginLockedTooltip": "이 마진은 튤립 상품 생성 시 설정되며 이후에는 변경할 수 없습니다.",
+            "marginLockedTooltip": "이 마진은 Tulip 상품 생성 시 설정되며 이후에는 변경할 수 없습니다.",
             "invalidPurchasedDate": "유효한 구매 날짜를 선택하세요.",
-            "createButton": "튤립에서 만들기",
+            "createButton": "Tulip에서 만들기",
             "creatingButton": "만드는 중...",
             "updateButton": "푸시 업데이트",
             "updatingButton": "업데이트 중...",
             "savingMapping": "저장 중...",
-            "refreshButton": "튤립 제품 새로 고침",
+            "refreshButton": "Tulip 제품 새로 고침",
             "refreshingButton": "상쾌하다...",
             "filters": {
               "all": "모두",
               "mapped": "매핑됨",
               "unmapped": "매핑되지 않음"
             },
-            "coverageSummary": "{insured}/{total} 상품은 튤립보험에 가입되어 있습니다.",
+            "coverageSummary": "{insured}/{total}개 제품이 Tulip 보험 대상입니다.",
             "viewUnmappedCta": "매핑되지 않은 보기({count})",
             "searchPlaceholder": "제품 검색...",
             "statusBadge": {
@@ -3762,14 +3932,14 @@
               "notMapped": "매핑되지 않음"
             },
             "dropdownValueExclTax": "{value} 제외. 세금",
-            "noResults": "튤립 상품이 없습니다.",
+            "noResults": "Tulip 상품이 없습니다.",
             "noFilterResults": "현재 필터와 일치하는 제품이 없습니다.",
             "sheet": {
-              "description": "튤립 제품 세부 정보를 구성하고 업데이트를 푸시하세요.",
+              "description": "Tulip 제품 세부 정보를 구성하고 업데이트를 푸시하세요.",
               "cancel": "취소"
             },
             "fields": {
-              "tulipProduct": "튤립 제품",
+              "tulipProduct": "Tulip 제품",
               "category": "카테고리",
               "productTitle": "제품명(선택사항)",
               "productSubtype": "제품 하위 유형",
@@ -3783,42 +3953,42 @@
         }
       },
       "integrationsHub": {
-        "title": "통합",
-        "loading": "통합 로드 중...",
-        "loadError": "통합을 로드할 수 없습니다.",
-        "catalogDescription": "카테고리별로 통합을 찾아보고, 필요한 것을 활성화하고, 각 제공자를 구성하세요.",
-        "searchPlaceholder": "검색 통합",
-        "fallbackDescription": "통합 세부정보는 세부정보 페이지에서 확인할 수 있습니다.",
+        "title": "연동",
+        "loading": "연동 로드 중...",
+        "loadError": "연동을 로드할 수 없습니다.",
+        "catalogDescription": "카테고리별로 연동을 찾아보고, 필요한 것을 활성화하고, 각 제공자를 구성하세요.",
+        "searchPlaceholder": "연동 검색",
+        "fallbackDescription": "연동 세부정보는 세부정보 페이지에서 확인할 수 있습니다.",
         "statusFilters": {
           "all": "모두",
           "enabled": "활성화됨",
-          "disabled": "장애인"
+          "disabled": "비활성화됨"
         },
         "categoriesTitle": "카테고리",
-        "categoryCount": "{count} 통합",
+        "categoryCount": "연동 {count}개",
         "backToCatalog": "카탈로그로 돌아가기",
-        "emptyCategory": "필터와 일치하는 통합이 없습니다.",
+        "emptyCategory": "필터와 일치하는 연동이 없습니다.",
         "viewAll": "모두 보기",
         "statusLabels": {
           "enabled": "활성화됨",
-          "disabled": "장애인",
+          "disabled": "비활성화됨",
           "connected": "연결됨",
           "notConnected": "연결되지 않음"
         },
         "lifecycle": {
-          "stable": "안정적",
+          "stable": "안정 버전",
           "beta": "베타",
           "coming_soon": "곧 출시 예정"
         },
         "toasts": {
-          "enabled": "통합이 활성화되었습니다.",
-          "disabled": "통합이 비활성화되었습니다."
+          "enabled": "연동이 활성화되었습니다.",
+          "disabled": "연동이 비활성화되었습니다."
         },
-        "detailNotFoundTitle": "통합을 찾을 수 없습니다.",
-        "detailNotFoundDescription": "이 통합을 로드할 수 없습니다.",
-        "disableAction": "통합 비활성화",
+        "detailNotFoundTitle": "연동을 찾을 수 없습니다.",
+        "detailNotFoundDescription": "이 연동을 로드할 수 없습니다.",
+        "disableAction": "연동 비활성화",
         "openConfigurationAction": "구성 열기",
-        "enableAction": "통합 활성화",
+        "enableAction": "연동 활성화",
         "visitWebsite": "웹사이트 방문",
         "tabs": {
           "features": "특징",
@@ -3828,13 +3998,13 @@
         "featuresTitle": "기능",
         "galleryTitle": "갤러리",
         "configurationLockedTitle": "구성 가능",
-        "configurationLockedDescription": "구성 페이지에 액세스하려면 먼저 이 통합을 활성화하세요.",
+        "configurationLockedDescription": "구성 페이지에 액세스하려면 먼저 이 연동을 활성화하세요.",
         "configurationUnavailableTitle": "구성을 사용할 수 없음",
-        "configurationUnavailableDescription": "이 통합은 아직 구성 패널을 노출하지 않습니다.",
+        "configurationUnavailableDescription": "이 연동은 아직 구성 패널을 노출하지 않습니다.",
         "dangerZoneTitle": "위험지대",
-        "dangerZoneDescription": "동기화를 중지하고 관련 결제 동작을 숨기려면 이 통합을 비활성화하세요.",
+        "dangerZoneDescription": "동기화를 중지하고 관련 결제 동작을 숨기려면 이 연동을 비활성화하세요.",
         "aboutTitle": "소개",
-        "metadataTitle": "통합 세부정보",
+        "metadataTitle": "연동 세부정보",
         "metadata": {
           "provider": "공급자",
           "pricing": "가격",
@@ -3853,7 +4023,7 @@
         },
         "providers": {
           "googleCalendar": {
-            "name": "구글캘린더",
+            "name": "Google 캘린더",
             "description": "Google 캘린더를 OAuth와 연결하여 예약을 전용 캘린더에 동기화하세요.",
             "about": "Louez는 매장 전용 Google 캘린더를 생성한 다음 예약 생성, 업데이트 및 취소를 비동기적으로 푸시합니다.",
             "features": {
@@ -3863,6 +4033,39 @@
             },
             "resources": {
               "help": "Google 캘린더 도움말"
+            },
+            "panel": {
+              "loading": "연결 정보를 불러오는 중...",
+              "connectTitle": "Google 캘린더 연결",
+              "connectDescription": "Louez가 전용 캘린더를 만들고 예약을 해당 캘린더에 동기화합니다.",
+              "oauthNotConfigured": "Google 캘린더 OAuth가 설정되지 않았습니다. apps/web/.env에 GOOGLE_CALENDAR_CLIENT_ID와 GOOGLE_CALENDAR_CLIENT_SECRET을 추가한 다음 개발 서버를 다시 시작하세요.",
+              "connectAction": "Google 캘린더 연결",
+              "connectionTitle": "Google 캘린더 연결 상태",
+              "accountFallback": "연결된 Google 계정",
+              "calendarLabel": "캘린더",
+              "calendarFallback": "Louez 캘린더",
+              "lastSyncLabel": "마지막 동기화",
+              "neverSynced": "아직 동기화되지 않음",
+              "resyncAction": "다시 동기화",
+              "disconnectAction": "연결 해제",
+              "syncRulesTitle": "동기화 규칙",
+              "syncRulesDescription": "동기화된 일정은 비공개이며 Google의 일정 가능 여부에 영향을 주지 않습니다.",
+              "syncPendingLabel": "대기 중인 요청 동기화",
+              "syncPendingDescription": "대기 중인 요청은 임시 상태로 표시됩니다.",
+              "showCancelledLabel": "취소된 예약을 캘린더에 표시",
+              "showCancelledDescription": "취소된 예약은 취소 상태와 함께 계속 표시됩니다.",
+              "status": {
+                "disabled": "비활성화됨",
+                "active": "활성",
+                "needs_reconnect": "다시 연결 필요",
+                "error": "오류",
+                "syncing": "동기화 중"
+              },
+              "toasts": {
+                "settingsSaved": "설정이 저장되었습니다",
+                "resyncStarted": "다시 동기화를 시작했습니다",
+                "disconnected": "Google 캘린더 연결이 해제되었습니다"
+              }
             }
           },
           "icsCalendar": {
@@ -3875,6 +4078,17 @@
             },
             "resources": {
               "help": "iCalendar 참조"
+            },
+            "panel": {
+              "description": "Apple 캘린더, Outlook 및 기타 구독형 캘린더와 호환됩니다.",
+              "urlLabel": "캘린더 링크",
+              "loading": "불러오는 중...",
+              "copyAction": "링크 복사",
+              "refreshNote": "Louez는 변경 사항을 즉시 게시하지만, 반영 주기는 구독 중인 캘린더 앱에 따라 다릅니다.",
+              "regenerateAction": "링크 다시 생성",
+              "toasts": {
+                "regenerated": "ICS 링크가 다시 생성되었습니다"
+              }
             }
           },
           "superpdp": {
@@ -3891,9 +4105,9 @@
             }
           },
           "tulip": {
-            "name": "튤립 보험",
-            "description": "튤립을 연결하여 임대 차량에 대한 파손, 도난, 기물 파손 보험을 제공하세요.",
-            "about": "적용 방식: 예약 시 또는 임대 계약 체결 시 보장이 제공됩니다. 임차인은 선택한 보증에 따라 몇 번의 클릭만으로 가입할 수 있습니다. 청구가 있는 경우 렌탈 회사는 이를 Tulip 플랫폼에 보고합니다. 구성 방법: 튤립과 계약하고 렌탈에 보험이 포함되는지, 예약 시 옵션으로 제공되는지 여부를 정의하세요. Tulip의 액세스 키를 사용하여 Louez.io에서 Tulip 통합을 활성화합니다. 계정을 구성하고 서비스 제공을 시작하세요. 소개: Tulip은 전문 장비 대여를 전문으로 하며 500개 이상의 렌탈 회사와 협력하고 있습니다. 튤립은 2019년(19001215)부터 Orias에 등록된 프랑스 회사입니다.",
+            "name": "Tulip 보험",
+            "description": "Tulip을 연결해 렌탈에 파손, 도난, 기물 파손 보험을 제공하세요.",
+            "about": "적용 방식: 예약 시 또는 임대 계약 체결 시 보장이 제공됩니다. 임차인은 선택한 보증에 따라 몇 번의 클릭만으로 가입할 수 있습니다. 청구가 있는 경우 렌탈 회사는 이를 Tulip 플랫폼에 보고합니다. 구성 방법: Tulip과 계약하고 렌탈에 보험이 포함되는지, 예약 시 옵션으로 제공되는지 여부를 정의하세요. Tulip의 액세스 키를 사용하여 Louez.io에서 Tulip 연동을 활성화합니다. 계정을 구성하고 서비스 제공을 시작하세요. 소개: Tulip은 전문 장비 대여를 전문으로 하며 500개 이상의 렌탈 회사와 협력하고 있습니다. Tulip은 2019년(19001215)부터 Orias에 등록된 프랑스 회사입니다.",
             "aboutSections": {
               "howItWorks": {
                 "title": "작동 원리",
@@ -3903,14 +4117,14 @@
               },
               "configure": {
                 "title": "구성 방법",
-                "contract": "튤립과 계약하고 보험이 렌트에 포함되는지 아니면 예약 시 옵션으로 제공되는지 정의하세요.",
-                "enable": "Tulip의 액세스 키를 사용하여 Louez.io에서 Tulip 통합을 활성화합니다.",
+                "contract": "Tulip과 계약하고 보험이 렌트에 포함되는지 아니면 예약 시 옵션으로 제공되는지 정의하세요.",
+                "enable": "Tulip의 액세스 키를 사용하여 Louez.io에서 Tulip 연동을 활성화합니다.",
                 "start": "계정을 구성하고 서비스 제공을 시작하세요."
               },
               "about": {
                 "title": "소개",
                 "market": "Tulip은 전문 장비 렌탈을 전문으로 하며 500개 이상의 렌탈 회사와 협력하고 있습니다.",
-                "orias": "튤립은 2019년(19001215)부터 Orias에 등록된 프랑스 회사입니다."
+                "orias": "Tulip은 2019년(19001215)부터 Orias에 등록된 프랑스 회사입니다."
               }
             },
             "features": {
@@ -3925,8 +4139,7 @@
           }
         },
         "recommended": "추천",
-        "comingSoon": "곧 출시 예정",
-        "noIntegrations": "아직 사용할 수 있는 통합이 없습니다.",
+        "noIntegrations": "아직 사용할 수 있는 연동이 없습니다.",
         "sections": {
           "byLouez": "작성자: Louez.io",
           "calendar": "달력",
@@ -3944,7 +4157,10 @@
           "api": {
             "name": "API REST",
             "description": "매장을 기존 도구에 연결하고 일상적인 작업을 자동화하세요.",
-            "comingSoonDescription": "REST API는 개발 중입니다. 곧 귀하의 매장을 모든 도구나 서비스에 연결할 수 있게 될 것입니다."
+            "betaTitle": "베타로 이용 가능",
+            "betaDescription": "REST API를 사용하면 스크립트와 도구가 매장 데이터를 읽고 변경할 수 있습니다. 할 수 있는 작업은 레퍼런스에서 확인하세요. 각 도구는 API 키로 연결하며, API 키는 MCP 페이지의 API 키 섹션에서 만듭니다.",
+            "openReference": "API 레퍼런스 열기",
+            "createKey": "API 키 만들기"
           }
         }
       },
@@ -4284,6 +4500,7 @@
         "countryTimezone": "시간대",
         "currency": "통화",
         "currencyDescription": "가격을 표시하고 고객에게 청구하는 데 사용되는 통화",
+        "currencyLegacy": "{code} (더 이상 제공되지 않음)",
         "locale": "대체 언어",
         "localeDescription": "방문자의 브라우저가 매장에서 제공하는 것을 요청할 때 사용되는 언어 및 Google에서 매장을 색인화하는 언어입니다. 방문자는 항상 자신의 브라우저 언어를 먼저 확인합니다.",
         "localeAuto": "플랫폼 언어(프랑스어)",
@@ -4613,6 +4830,10 @@
             "payment_failed": {
               "label": "결제 실패",
               "description": "결제 실패 시"
+            },
+            "payment_disputed": {
+              "label": "결제 이의 제기",
+              "description": "고객이 카드사에 결제 이의를 제기한 경우"
             }
           },
           "reminder": {
@@ -4667,6 +4888,10 @@
           "customer_reservation_confirmed": {
             "label": "예약이 확인되었습니다",
             "description": "성공적으로 결제한 후"
+          },
+          "customer_reservation_cancelled": {
+            "label": "예약 취소됨",
+            "description": "예약을 취소할 때"
           },
           "customer_reminder_pickup": {
             "label": "픽업 알림",
@@ -4837,6 +5062,14 @@
           "statusRequired": "상태를 하나 이상 선택하세요.",
           "noContracts": "이 날짜 범위 및 상태와 일치하는 예약이 없습니다.",
           "exportFailed": "내보내기에 실패했습니다. 다시 시도해 주세요."
+        },
+        "customers": {
+          "title": "고객",
+          "description": "연락처 정보, 생년월일, 유입 경로, 생성 채널, 맞춤 필드를 포함한 고객 정보를 내보냅니다.",
+          "button": "고객 내보내기",
+          "dateRangeHint": "기간은 각 고객 정보가 생성된 날짜를 기준으로 적용됩니다. 모든 고객을 내보내려면 비워 두세요.",
+          "includeSensitive": "민감한 데이터 포함",
+          "includeSensitiveWarning": "민감 정보로 표시된 필드가 가려지지 않은 채 파일에 표시됩니다. 파일을 안전한 곳에 보관하세요."
         }
       },
       "embed": {
@@ -4851,18 +5084,20 @@
         "copied": "복사되었습니다!",
         "directLink": "직접 링크:",
         "iframeTitle": "{storeName}에서 예약하세요",
-        "backToIntegrations": "통합"
+        "backToIntegrations": "연동"
       },
       "api": {
         "title": "API",
-        "description": "API 키를 관리하여 외부 도구, AI 보조자 또는 맞춤형 통합을 매장에 연결하세요.",
-        "backToIntegrations": "통합",
+        "description": "API 키를 관리하여 외부 도구, AI 보조자 또는 맞춤형 연동을 매장에 연결하세요.",
+        "backToIntegrations": "연동",
         "keysTitle": "API 키",
-        "keysDescription": "MCP 서버 및 향후 REST API에 대한 키를 생성하고 관리합니다.",
+        "keysDescription": "MCP 서버 및 REST API에 대한 키를 생성하고 관리합니다.",
         "createKey": "키 생성",
         "noKeys": "아직 API 키가 없습니다. 시작하려면 계정을 만드세요.",
         "keyRevoked": "API 키가 취소되었습니다.",
         "lastUsed": "마지막으로 사용됨",
+        "confirmSensitive": "선택적 확인(필수 승인은 계속 필요)",
+        "confirmSensitiveSaved": "설정이 저장되었습니다",
         "endpointsTitle": "엔드포인트",
         "endpointsDescription": "이러한 엔드포인트를 사용하여 매장 데이터에 연결하세요.",
         "mcpServerTitle": "MCP 서버(HTTP)",
@@ -4897,7 +5132,11 @@
           "categories": "카테고리",
           "payments": "결제",
           "analytics": "해석학",
-          "settings": "설정"
+          "settings": "설정",
+          "online_store": "온라인 상점",
+          "team": "팀",
+          "billing": "구독",
+          "integrations": "연동"
         },
         "levels": {
           "none": "접근 불가",
@@ -4910,7 +5149,7 @@
         "description": "매장 영업시간 설정",
         "navDescription": "영업시간 및 휴무일",
         "enabled": "활성화됨",
-        "disabled": "장애인",
+        "disabled": "비활성화됨",
         "enabledDescription": "픽업/반납 시간대를 영업 시간으로 제한",
         "weeklySchedule": "주간 일정",
         "weeklyScheduleDescription": "각 요일의 시간을 설정하세요.",
@@ -5238,13 +5477,13 @@
         "louezInvoicing": {
           "title": "송장 발행",
           "description": "Louez가 지금 송장을 발행할지 여부를 선택하세요. 이 선택 사항은 언제든지 변경할 수 있습니다.",
-          "statusActive": "발급 가능",
-          "statusReceptionOnly": "리셉션 전용",
-          "statusInactive": "장애인",
+          "statusActive": "발행 활성화됨",
+          "statusReceptionOnly": "수신 전용",
+          "statusInactive": "비활성화됨",
           "lockedTitle": "먼저 법적 신원을 작성하세요.",
           "lockedDescription": "법적 송장에는 귀하의 법적 이름, 법적 양식, 회사 번호 및 등록된 주소가 포함되어야 합니다. 송장 발행 모드를 선택하기 전에 1단계를 작성하세요.",
           "choiceLabel": "전자송장을 어떻게 활용하고 싶으신가요?",
-          "emissionAndReception": "발급+접수(권장)",
+          "emissionAndReception": "발행 + 수신(권장)",
           "emissionAndReceptionDescription": "Louez는 결제할 때마다 송장을 생성하고 번호를 매기고 전송합니다. 귀하의 회사는 공급업체 송장도 받습니다.",
           "receptionOnly": "수신 전용 — 아직 Louez를 통해 송장을 발행하고 있지 않습니다.",
           "receptionOnlyDescription": "Louez는 송장을 발행하지 않습니다. 귀하의 회사는 공급업체 송장을 받을 수 있도록 연결 상태를 유지합니다.",
@@ -5861,6 +6100,7 @@
           "membershipsLeft": "너도 떠날 거야 {count,plural,one{# 다른 매장} other{# 다른 매장}} 당신이 회원인 곳.",
           "businessDocumentsDeleted": "{count,plural,one{# 매장의 비즈니스 송장이 Louez에서 삭제됩니다.} other{# 매장의 비즈니스 송장은 Louez에서 삭제됩니다.}}. 보관해야 하는 경우 계속하기 전에 내보내기하세요.",
           "legalRetention": "{count,plural,one{# Louez 청구 기록이 보관됩니다.} other{# Louez 청구 기록이 보관됩니다.}} 회계연도 종료 후 10년 동안 별도의 접근이 제한된 아카이브에 보관됩니다.",
+          "googleCalendarNotice": "Louez가 Google 캘린더에 만든 캘린더는 삭제됩니다. Google이 더 이상 Louez의 접근을 허용하지 않으면 해당 캘린더는 Google 계정에 남으며, Google 캘린더에서 직접 삭제할 수 있습니다.",
           "confirmationLabel": "확인하려면 {email}를 입력하세요.",
           "passwordLabel": "현재 비밀번호",
           "passwordRequired": "현재 비밀번호를 입력하세요.",
@@ -6261,7 +6501,7 @@
             "pending": "출판을 기다리는 중",
             "published": "게시됨",
             "paused": "일시중지됨",
-            "disabled": "장애인"
+            "disabled": "비활성화됨"
           },
           "publishedAt": "{date}에 게시됨",
           "reason": {
@@ -6347,7 +6587,471 @@
         "description": "고객은 장비를 사용할 수 있을 때 연장할 수 있으며 추가 비용을 계산할 수 있습니다. 특별한 경우에는 귀하의 승인이 필요합니다.",
         "maxDays": "최대 추가 일수(제한이 없으면 비워두세요)"
       },
-      "readOnlyNotice": "읽기 전용: 소유자와 관리자만 이 스토어의 설정을 변경할 수 있습니다."
+      "contractSignature": {
+        "title": "계약 서명",
+        "description": "고객이 계약서에 서명하지 않은 상태에서 예약을 수령 완료로 표시할 때의 동작입니다.",
+        "optional": "선택",
+        "optionalDescription": "수령 시 경고가 없습니다. 예약에 '계약 미서명' 배지가 계속 표시됩니다.",
+        "recommended": "권장",
+        "recommendedDescription": "매장에서 서명을 받도록 안내하는 경고가 표시됩니다. 서명 없이 장비를 넘길 수 있으며 이력에 기록됩니다.",
+        "required": "필수",
+        "requiredDescription": "고객이 온라인 또는 매장에서 계약서에 서명할 때까지 수령이 거부됩니다."
+      },
+      "readOnlyNotice": "읽기 전용: 소유자와 관리자만 이 스토어의 설정을 변경할 수 있습니다.",
+      "customerFields": {
+        "title": "고객 정보",
+        "native": {
+          "birthDate": "생년월일",
+          "acquisitionSource": "고객 유입 경로",
+          "socialLinks": "소셜 및 링크"
+        },
+        "field": {
+          "add": "필드 추가",
+          "delete": "영구 삭제",
+          "drag": "순서 변경"
+        },
+        "badges": {
+          "required": "필수",
+          "sensitive": "민감 정보",
+          "online": {
+            "optional": "온라인 · 선택사항",
+            "required": "온라인 · 필수"
+          },
+          "noTarget": "선택된 제품 없음",
+          "hidden": "숨김",
+          "louez": "Louez 필드"
+        },
+        "dialog": {
+          "label": "레이블",
+          "labelPlaceholder": "면허 번호",
+          "options": "선택 항목",
+          "optionsPlaceholder": "선택 항목을 입력한 후 Enter",
+          "unit": "단위",
+          "unitPlaceholder": "cm, kg, km…",
+          "helpText": "입력 도움말",
+          "helpTextPlaceholder": "필드 아래에 표시됩니다",
+          "appliesTo": "적용 대상",
+          "appliesToAll": "모두",
+          "appliesToIndividual": "개인",
+          "appliesToBusiness": "비즈니스",
+          "types": {
+            "text": "텍스트",
+            "textarea": "긴 텍스트",
+            "number": "숫자",
+            "date": "날짜",
+            "select": "선택 목록",
+            "checkbox": "예 / 아니요",
+            "phone": "전화",
+            "email": "이메일",
+            "url": "링크"
+          },
+          "flags": {
+            "requiredHelp": "이 필드를 입력하지 않으면 고객 정보를 저장할 수 없습니다.",
+            "sensitive": "민감한 데이터",
+            "sensitiveHelp": "고객 정보에서 기본적으로 숨겨지며 내보내기에서 제외됩니다.",
+            "contract": "계약서에 표시",
+            "contractHelp": "고객 연락처 정보 아래에 추가됩니다.",
+            "search": "검색에 포함",
+            "searchHelp": "값을 입력하여 고객을 찾을 수 있습니다. 중복 여부도 알려 줍니다.",
+            "list": "목록에 표시",
+            "listHelp": "고객 목록에 열을 추가합니다.",
+            "requiredTeam": "팀 입력 시 필수",
+            "sensitiveItemHelp": "예약에서 기본적으로 숨겨집니다.",
+            "contractItemHelp": "대여 물품 행 아래에 표시됩니다."
+          },
+          "labelPlaceholderItem": "신발 사이즈",
+          "scopes": {
+            "customerDescription": "고객당 하나의 값: 면허, 신분증…",
+            "item": "대여 물품별",
+            "itemDescription": "사람 또는 장비당 하나의 값: 키, 신발 사이즈…"
+          },
+          "online": {
+            "title": "온라인 예약",
+            "description": "고객이 매장에서 예약할 때 입력하는 내용입니다."
+          }
+        },
+        "templates": {
+          "dialogTitle": "필드 템플릿",
+          "dialogDescription": "클릭 한 번으로 필드 묶음을 추가하세요. 추가한 후 이름 변경, 순서 변경, 보관이 가능합니다.",
+          "privacyNote": "꼭 필요한 정보만 수집하세요. 고객 데이터에 대한 책임은 귀하에게 있습니다.",
+          "groups": {
+            "country": "국가별",
+            "activity": "업종별",
+            "general": "일반"
+          },
+          "adopt": "추가",
+          "adopted": "추가됨",
+          "fieldsCount": "{count, plural, other {필드 #개}}",
+          "adoptedToast": "{count, plural, other {필드 #개가 추가되었습니다}}",
+          "identityDocument": {
+            "name": "신분증",
+            "description": "장비 인도 시 요청하는 신원 증빙 서류입니다.",
+            "fields": {
+              "id_document_type": {
+                "label": "서류 유형",
+                "options": {
+                  "idCard": "신분증",
+                  "passport": "여권",
+                  "residencePermit": "체류 허가증",
+                  "drivingLicense": "운전면허증",
+                  "other": "기타"
+                }
+              },
+              "id_document_number": {
+                "label": "서류 번호"
+              },
+              "id_document_expiry": {
+                "label": "만료일"
+              }
+            }
+          },
+          "emergencyContact": {
+            "name": "비상 연락처",
+            "description": "대여 중 문제가 생겼을 때 연락할 사람입니다.",
+            "fields": {
+              "emergency_contact_name": {
+                "label": "이름"
+              },
+              "emergency_contact_phone": {
+                "label": "전화"
+              },
+              "emergency_contact_relation": {
+                "label": "관계",
+                "options": {
+                  "partner": "배우자",
+                  "parent": "부모",
+                  "friend": "친구",
+                  "colleague": "동료",
+                  "other": "기타"
+                }
+              }
+            }
+          },
+          "businessContacts": {
+            "name": "비즈니스 고객",
+            "description": "회계 담당자와 문서에 기재할 참조 번호입니다.",
+            "fields": {
+              "accounting_contact_name": {
+                "label": "회계 담당자"
+              },
+              "accounting_email": {
+                "label": "회계 담당 이메일"
+              },
+              "purchase_order_reference": {
+                "label": "발주서 참조 번호"
+              }
+            }
+          },
+          "brazil": {
+            "name": "브라질",
+            "description": "번호 검증이 포함된 CPF 또는 CNPJ, 그리고 RG.",
+            "fields": {
+              "br_cpf_cnpj": {
+                "label": "CPF / CNPJ"
+              },
+              "br_rg": {
+                "label": "RG"
+              },
+              "br_rg_issuer": {
+                "label": "발급 기관"
+              }
+            }
+          },
+          "spain": {
+            "name": "스페인",
+            "description": "확인 문자 검증이 포함된 DNI 또는 NIE.",
+            "fields": {
+              "es_dni_nie": {
+                "label": "DNI / NIE"
+              }
+            }
+          },
+          "italy": {
+            "name": "이탈리아",
+            "description": "확인 문자 검증이 포함된 Codice fiscale.",
+            "fields": {
+              "it_codice_fiscale": {
+                "label": "Codice fiscale"
+              }
+            }
+          },
+          "portugal": {
+            "name": "포르투갈",
+            "description": "확인 숫자 검증이 포함된 NIF.",
+            "fields": {
+              "pt_nif": {
+                "label": "NIF"
+              }
+            }
+          },
+          "vehicles": {
+            "name": "차량 및 스쿠터",
+            "description": "계약서에 기재되는 운전면허 정보입니다.",
+            "fields": {
+              "driving_license_number": {
+                "label": "면허 번호"
+              },
+              "driving_license_date": {
+                "label": "취득일"
+              },
+              "driving_license_categories": {
+                "label": "면허 종류"
+              }
+            }
+          },
+          "ski": {
+            "name": "스키 및 산악",
+            "description": "고객이 도착하기 전에 장비를 준비하기 위한 신체 치수입니다.",
+            "fields": {
+              "height_cm": {
+                "label": "키"
+              },
+              "weight_kg": {
+                "label": "체중"
+              },
+              "shoe_size": {
+                "label": "신발 사이즈"
+              },
+              "ski_level": {
+                "label": "실력",
+                "options": {
+                  "beginner": "초급",
+                  "intermediate": "중급",
+                  "advanced": "상급",
+                  "expert": "전문가"
+                }
+              }
+            }
+          },
+          "bikes": {
+            "name": "자전거",
+            "description": "고객이 도착하기 전에 자전거를 세팅하는 데 필요한 정보입니다.",
+            "fields": {
+              "height_cm": {
+                "label": "키"
+              },
+              "bike_saddle_height": {
+                "label": "안장 높이"
+              },
+              "bike_preferences": {
+                "label": "선호 사항"
+              }
+            }
+          },
+          "boating": {
+            "name": "보트",
+            "description": "계약서에 기재되는 보트 면허 정보입니다.",
+            "fields": {
+              "boat_license_number": {
+                "label": "보트 면허 번호"
+              },
+              "boat_license_type": {
+                "label": "면허 종류",
+                "options": {
+                  "coastal": "연안",
+                  "offshore": "원양",
+                  "inland": "내수면",
+                  "none": "면허 없음"
+                }
+              }
+            }
+          },
+          "perItem": "대여 물품별"
+        },
+        "deleteDialog": {
+          "title": "“{label}” 필드를 삭제하시겠습니까?",
+          "description": "이 필드는 모든 고객 정보에서 사라집니다. 이 작업은 되돌릴 수 없습니다.",
+          "withValues": "{count, plural, other {고객 #명이 이 필드에 값을 가지고 있습니다. 해당 값은 삭제됩니다.}}",
+          "confirm": "영구 삭제",
+          "cancel": "취소",
+          "descriptionItem": "이 필드는 모든 예약에서 사라집니다. 이 작업은 되돌릴 수 없습니다.",
+          "withItemValues": "{count, plural, other {대여 물품 #개가 이 필드에 값을 가지고 있습니다. 해당 값은 삭제됩니다.}}",
+          "hideInstead": "대신 숨기기"
+        },
+        "preview": {
+          "client": {
+            "previewFor": "미리보기 대상",
+            "noProduct": "제품을 찾을 수 없습니다",
+            "sampleProduct": "대여 물품",
+            "oneCardPerUnit": "대여 물품마다 카드 한 장: 자전거 두 대면 카드도 두 장입니다.",
+            "emptyProduct": "이 제품에 대해 고객에게 요청하는 정보가 없습니다.",
+            "emptyAll": "아직 고객에게 요청하는 정보가 없습니다.",
+            "emptyHint": "필드의 ‘고객에게 요청’을 ‘선택사항’ 또는 ‘필수’로 설정하면 여기에 표시됩니다."
+          }
+        },
+        "toasts": {
+          "created": "필드가 추가되었습니다",
+          "deleted": "필드가 삭제되었습니다",
+          "hidden": "필드가 숨겨졌습니다"
+        },
+        "online": {
+          "collect": "고객에게 요청",
+          "collectModes": {
+            "never": "아니요",
+            "optional": "선택사항",
+            "required": "필수"
+          },
+          "collectHelp": {
+            "never": "아니요: 팀만 볼 수 있습니다.",
+            "customer": {
+              "optional": "온라인 예약 시 고객이 선택적으로 입력할 수 있습니다.",
+              "required": "온라인으로 예약하려면 고객이 반드시 입력해야 합니다."
+            },
+            "item": {
+              "optional": "온라인 예약 시 대여 물품마다 선택적으로 입력할 수 있습니다.",
+              "required": "온라인으로 예약하려면 대여 물품마다 반드시 입력해야 합니다."
+            }
+          },
+          "target": "적용 범위",
+          "targetModes": {
+            "all": "모든 예약",
+            "products": "특정 제품"
+          },
+          "targetHelp": {
+            "customer": {
+              "all": "모든 온라인 예약에서 요청합니다.",
+              "products": "장바구니에 이 제품 중 하나가 담겨 있을 때만 요청합니다."
+            },
+            "item": {
+              "all": "제품과 관계없이 모든 대여 물품에 이 필드가 적용됩니다.",
+              "products": "이 카테고리와 제품의 물품에만 이 필드가 적용됩니다."
+            }
+          },
+          "targetsNone": "선택된 제품이 없습니다. 이 필드는 어떤 예약에도 적용되지 않습니다.",
+          "targetsPlaceholder": "카테고리 또는 제품…",
+          "targetsEmpty": "결과 없음",
+          "groups": {
+            "categories": "카테고리",
+            "products": "제품"
+          },
+          "productCount": "{count, plural, =0 {제품 없음} other {제품 #개}}",
+          "productStatus": {
+            "draft": "초안",
+            "archived": "보관됨"
+          },
+          "customerEditable": "고객이 계정에서 수정 가능",
+          "customerEditableHint": "고객이 고객 계정에서 확인하고 수정할 수 있습니다.",
+          "customerEditableNeverHint": "필드를 고객에게 요청하도록 설정하면 사용할 수 있습니다."
+        },
+        "sectionOnline": {
+          "adoptedTitle": "어떤 제품에 적용할까요?",
+          "adoptedDescription": "‘{section}’ 필드는 대여 물품마다 기록됩니다. 해당 제품을 선택하고, 필요하면 고객에게 입력을 요청하세요.",
+          "apply": "적용",
+          "later": "나중에"
+        },
+        "builder": {
+          "templates": {
+            "all": "모든 템플릿 보기"
+          },
+          "locked": {
+            "addressPlaceholder": "도로명, 우편번호, 도시, 국가",
+            "label": "기본 필드",
+            "sheetNote": "기본 필드: 항상 고객 정보에 표시됩니다. 위치와 너비만 변경할 수 있습니다."
+          },
+          "field": {
+            "select": "‘{label}’ 편집",
+            "actions": "‘{label}’ 필드 작업",
+            "draftBadge": "신규",
+            "draftPlaceholder": "새 필드"
+          },
+          "item": {
+            "empty": "키, 신발 사이즈, 실력… 각 물품을 준비하는 데 필요한 정보를 추가하세요."
+          },
+          "inspector": {
+            "newTitle": "새 필드",
+            "add": "추가",
+            "cancel": "취소",
+            "close": "닫기",
+            "general": "일반",
+            "advanced": "고급 옵션",
+            "saving": "저장 중…",
+            "saved": "저장됨",
+            "format": "형식",
+            "formatHelp": "Louez가 입력된 번호를 검증하고 형식을 맞춥니다.",
+            "formatFreeHelp": "모든 텍스트를 입력할 수 있습니다.",
+            "formats": {
+              "free": "자유 입력",
+              "br_cpf_cnpj": "CPF / CNPJ(브라질)",
+              "es_dni_nie": "DNI / NIE(스페인)",
+              "it_codice_fiscale": "Codice fiscale(이탈리아)",
+              "pt_nif": "NIF(포르투갈)"
+            }
+          },
+          "picker": {
+            "title": "필드 추가",
+            "suggested": "추천 템플릿",
+            "templates": "템플릿",
+            "examples": {
+              "customer": {
+                "text": "면허 번호",
+                "textarea": "고객 관련 메모",
+                "number": "경력 연수",
+                "date": "면허 만료일",
+                "select": "신분증 유형",
+                "checkbox": "면책 동의서 서명 완료",
+                "phone": "비상 연락처",
+                "email": "청구용 이메일",
+                "url": "증빙 서류 링크"
+              },
+              "item": {
+                "text": "사물함 번호",
+                "textarea": "세팅 선호 사항",
+                "number": "키(cm)",
+                "date": "라이더 생년월일",
+                "select": "실력: 초급, 상급…",
+                "checkbox": "어린이용 시트",
+                "phone": "이용자 전화번호",
+                "email": "이용자 이메일",
+                "url": "코스 링크"
+              }
+            }
+          },
+          "native": {
+            "fixed": "Louez 필드: 이름과 유형은 고정되어 있습니다."
+          },
+          "visibility": {
+            "shown": {
+              "customer": "고객 정보에 표시",
+              "item": "예약에 표시"
+            },
+            "shownHint": {
+              "customer": "팀이 모든 고객 정보에서 이 필드를 확인하고 입력합니다.",
+              "item": "팀이 대여 물품마다 이 필드를 입력합니다."
+            },
+            "hiddenHint": {
+              "customer": "숨김: 더 이상 고객 정보에 표시되지 않습니다. 값은 유지됩니다.",
+              "item": "숨김: 더 이상 예약에 표시되지 않습니다. 값은 유지됩니다."
+            }
+          },
+          "online": {
+            "hiddenNote": "숨김: 고객에게 요청하지 않습니다. 표시하면 예약 시 고객에게 요청할 수 있습니다."
+          },
+          "pageDescription": "고객 정보의 필드가 양식에 표시되는 그대로 배치되어 있습니다.",
+          "preview": {
+            "open": "고객 화면 미리보기",
+            "description": "고객이 온라인으로 예약할 때 입력하는 내용입니다."
+          },
+          "layout": {
+            "title": "레이아웃"
+          },
+          "width": {
+            "label": "너비",
+            "full": "전체",
+            "half": "절반",
+            "fullLabel": "전체 너비",
+            "halfLabel": "절반 너비",
+            "hint": "절반 너비 필드 두 개가 한 줄을 나눠 씁니다.",
+            "fixed": "이 필드는 항상 한 줄 전체를 차지합니다."
+          },
+          "record": {
+            "customer": "고객 정보",
+            "item": "예약"
+          },
+          "toasts": {
+            "applied": "설정이 적용되었습니다"
+          }
+        }
+      }
     },
     "commandPalette": {
       "title": "명령 팔레트",
@@ -6379,6 +7083,7 @@
       "disclaimer": "AI 비서는 실수를 할 수 있다. 중요한 정보를 확인하세요.",
       "newConversation": "새로운 대화",
       "openFullPage": "전체 페이지 열기",
+      "opensInNewTab": "새 탭에서 열림",
       "history": {
         "title": "역사",
         "empty": "아직 대화가 없습니다.",
@@ -6402,6 +7107,28 @@
         "customers": "이번 달 신규 고객은 몇 명인가요?",
         "overdue": "반품 기한이 지난 것이 있나요?",
         "pending": "확인 대기 중인 예약 표시"
+      },
+      "approval": {
+        "title": {
+          "record_payment": "이 결제를 기록할까요?",
+          "delete_payment": "이 결제를 삭제할까요?",
+          "return_deposit": "이 보증금 반환을 기록할까요?"
+        },
+        "amount": "금액",
+        "booking": "예약",
+        "open": "확인하고 결정하기",
+        "expires": "{when}까지 결정하세요",
+        "status": {
+          "pending": "결정을 기다리는 중",
+          "approved": "승인됨. 어시스턴트가 실행하고 있습니다.",
+          "completed": "완료",
+          "declined": "거절됨. 아무것도 실행되지 않았습니다.",
+          "expired": "만료됨. 아무것도 실행되지 않았습니다.",
+          "ended": "실행되지 않음. 아무것도 실행되지 않았습니다.",
+          "unavailable": "이 요청은 여기에서 더 이상 읽을 수 없습니다."
+        },
+        "continue": "계속",
+        "followUp": "승인됨, 계속 진행"
       }
     },
     "breadcrumbs": {
@@ -6439,7 +7166,7 @@
       "settingsExport": "데이터 내보내기",
       "settingsHours": "시간",
       "settingsInspections": "검사",
-      "settingsIntegrations": "통합",
+      "settingsIntegrations": "연동",
       "settingsInvoicing": "전자 송장",
       "settingsLegal": "법률 페이지",
       "settingsNotifications": "알림",
@@ -6449,7 +7176,9 @@
       "settingsReviewBooster": "리뷰 부스터",
       "settingsTaxes": "세금",
       "productsEdit": "편집",
-      "reservationsEdit": "편집"
+      "reservationsEdit": "편집",
+      "settingsCustomerFields": "고객 정보",
+      "needsALook": "확인 필요"
     },
     "notificationsCenter": {
       "title": "알림",
@@ -6458,7 +7187,13 @@
       "pendingSupplierInvoices": "{count,plural,one{# 처리할 공급업체 송장} other{# 처리할 공급자 송장}}",
       "emptyTitle": "검토할 내용 없음",
       "emptyDescription": "여기에 새 요청이 표시됩니다.",
-      "viewAllPending": "대기 중인 요청 모두 보기"
+      "viewAllPending": "대기 중인 요청 모두 보기",
+      "tabs": {
+        "all": "전체",
+        "pending": "대기 중",
+        "toCheck": "확인 필요"
+      },
+      "pendingEmptyTitle": "대기 중인 요청이 없습니다"
     },
     "whatsNew": {
       "title": "새로운 소식",
@@ -6540,6 +7275,10 @@
         "optional-password": {
           "title": "원할 때 비밀번호 설정",
           "description": "계정에 비밀번호를 추가하면 이메일 코드를 기다리지 않고 로그인할 수 있습니다. 코드 로그인은 계속 사용할 수 있습니다."
+        },
+        "customer-custom-fields": {
+          "title": "원하는 대로 구성하는 고객 정보",
+          "description": "직접 필드를 추가하거나 국가별, 업종별 템플릿으로 시작하세요. 면허, 신분증, 신체 치수, CPF…"
         }
       }
     },
@@ -6670,6 +7409,122 @@
       "newProduct": "새 상품",
       "newCustomer": "새 고객",
       "shareStore": "내 스토어 공유"
+    },
+    "reservationDetails": {
+      "itemDetails": {
+        "title": "대여 세부 정보",
+        "incomplete": "입력 필요",
+        "empty": "아직 입력된 내용이 없습니다",
+        "sheetDescription": "각 물품을 누가 사용하는지, 무엇을 준비해야 하는지 확인하세요.",
+        "participantName": "누가 사용하나요?",
+        "participantNamePlaceholder": "이름",
+        "saved": "대여 세부 정보가 저장되었습니다"
+      }
+    },
+    "needsALook": {
+      "title": "확인 필요",
+      "description": "Louez가 스스로 해결하지 못한 항목입니다.",
+      "empty": {
+        "title": "확인할 항목이 없습니다",
+        "description": "확인이 필요한 환불, 보증금, 신용 메모 또는 메시지가 여기에 표시됩니다."
+      },
+      "incomplete": "일부 항목을 불러오지 못했습니다. 잠시 후 페이지를 새로 고치세요.",
+      "urgent": "긴급",
+      "details": "세부 정보",
+      "markHandled": "처리됨으로 표시",
+      "confirm": {
+        "title": "처리됨으로 표시할까요?",
+        "description": "팀 전체에서 숨겨집니다. 문제가 다시 발생하면 다시 표시됩니다.",
+        "heldBack": "Stripe가 응답할 때까지 환불 금액은 계속 보류됩니다.",
+        "cancel": "취소",
+        "confirm": "처리됨으로 표시"
+      },
+      "handled": "처리됨으로 표시했습니다",
+      "changed": "그 사이 이 항목이 변경되었습니다. 목록이 최신 상태입니다.",
+      "actions": {
+        "viewPayment": "결제 보기",
+        "viewBooking": "예약 보기",
+        "viewProduct": "상품 보기",
+        "invoicingSettings": "청구 설정",
+        "notificationSettings": "알림 설정",
+        "openTeam": "팀 열기"
+      },
+      "facts": {
+        "stripeCharge": "Stripe 청구",
+        "stripeRefund": "Stripe 환불",
+        "stripePayment": "Stripe 결제",
+        "stripeDispute": "Stripe 분쟁",
+        "creditNote": "신용 메모",
+        "invoice": "청구서",
+        "channel": "채널",
+        "reference": "참조 번호"
+      },
+      "refundUnconfirmed": {
+        "title": "환불 미확인",
+        "summary": "Stripe가 {day}에 예약 #{number}에 대해 진행한 {amount} 환불을 아직 확인하지 않았습니다. 다시 환불하기 전에 Stripe에서 확인하세요.",
+        "heldBack": "Stripe가 응답할 때까지 Louez는 이 결제에서 아직 환불할 수 있는 금액에서 이 금액을 보류합니다."
+      },
+      "refundUndone": {
+        "title": "환불 실패",
+        "summary": "예약 #{number}의 {amount} 환불이 처리되지 않았습니다. 고객은 환불받지 못했습니다. Stripe에서 확인하고 필요하면 다시 환불하세요.",
+        "summaryListed": "예약 #{number}의 {amount} 환불에 대한 Stripe의 보고가 서로 맞지 않습니다. 고객이 환불받았는지 Stripe에서 확인하고 필요하면 다시 환불하세요.",
+        "creditNote": "신용 메모 {creditNote}는 발행된 상태로 남아 있습니다. 회계에서 수정하세요."
+      },
+      "creditNoteNotIssued": {
+        "title": "신용 메모 미발행",
+        "summary": "예약 #{number}의 {amount} 환불에 아직 신용 메모가 없습니다. 청구 설정을 확인하세요.",
+        "reasons": {
+          "mismatch": "기록된 환불이 요청과 일치하지 않아 Louez가 스스로 발행할 수 없습니다. Louez 지원팀에 문의하세요.",
+          "pending": "Louez가 시도했을 때 환불이 아직 완료되지 않았습니다. Louez는 매일 다시 시도합니다.",
+          "unknown": "발행하지 못했습니다. Louez는 매일 다시 시도합니다."
+        }
+      },
+      "depositUnconfirmed": {
+        "title": "보증금 미확인",
+        "summary": "Stripe가 {day}에 예약 #{number}에 대해 요청한 {amount} 보증금 승인 보류를 아직 확인하지 않았습니다. Stripe에서 확인하세요. Louez에서 다시 요청해도 두 번째 보류는 생기지 않습니다.",
+        "summaryUnmatched": "Stripe가 예약 #{number}에 대해 {day}에 요청한 {amount}와 일치하지 않는 보증금을 보유하고 있어 Louez가 기록하지 않았습니다. Stripe에서 취소한 뒤 예약의 보증금 섹션에서 요청을 닫으세요."
+      },
+      "depositReleaseFailed": {
+        "title": "보증금이 아직 보류 중일 수 있음",
+        "summary": "Stripe가 예약 #{number}의 두 번째 {amount} 보증금 보류 해제를 아직 확인하지 않았습니다. 고객 카드에 아직 남아 있을 수 있습니다. Louez는 계속 요청합니다. Stripe에서 아직 보류 중이면 그곳에서 취소하세요."
+      },
+      "disputeOpen": {
+        "title": "결제 이의 제기",
+        "summaryAnswer": "고객이 예약 #{number}의 {amount} 결제에 이의를 제기했습니다. 기한 전에 Stripe에서 답변하세요.",
+        "summaryReview": "예약 #{number}의 {amount} 분쟁이 진행 중입니다. Stripe가 검토하고 있습니다."
+      },
+      "einvoiceRejected": {
+        "titleRejected": "전자 청구서 거부됨",
+        "titleNotSent": "전자 청구서 미전송",
+        "summaryRejected": "예약 #{number}의 청구서 {invoice}가 전자 청구 네트워크에서 거부되었습니다. 예약에서 확인하세요.",
+        "summaryNotSent": "예약 #{number}의 청구서 {invoice}를 전자 청구 네트워크로 보내지 못했습니다. 예약에서 확인하세요."
+      },
+      "messageNotSent": {
+        "title": "메시지 미전송",
+        "titleWhy": "메시지 미전송: {why, select, email {이메일 서비스 없음} sms {SMS 서비스 없음} recipient {주소 변경됨} other {잘못 작성됨}}",
+        "toCustomer": "예약 #{number}의 {message, select, customer_request_accepted {수락 메시지} customer_request_rejected {거절 메시지} customer_reservation_cancelled {취소 메시지} customer_reservation_modified {변경 메시지} customer_quote_sent {견적} customer_reservation_confirmed {확인 메시지} other {메시지}}가 고객에게 전달되지 않았습니다. 직접 연락하세요.",
+        "toCustomerNoBooking": "메시지가 고객에게 전달되지 않았습니다. 직접 연락하세요.",
+        "toStore": "예약 #{number}에 대한 팀 알림이 전송되지 않았습니다.",
+        "toStoreNoBooking": "팀 알림이 전송되지 않았습니다.",
+        "reasons": {
+          "recipientChanged": "메시지를 작성한 뒤 고객의 이메일 주소가 변경되었습니다.",
+          "emailNotConfigured": "이메일 발송 서비스가 설정되어 있지 않습니다.",
+          "writtenWrong": "잘못 작성되어 보낼 수 없었습니다.",
+          "smsNotConfigured": "SMS 발송 서비스가 설정되어 있지 않습니다."
+        }
+      },
+      "invitationNotSent": {
+        "title": "초대 미전송",
+        "summary": "{email}에게 보낸 초대 이메일이 전송되지 않았습니다. 팀 페이지에서 다시 보내거나 링크를 공유하세요."
+      },
+      "operationUnknown": {
+        "title": "확인이 필요한 작업",
+        "summary": "{day}의 작업이 저장되지 않았을 수 있습니다. 다시 하기 전에 기록을 확인하세요.",
+        "summaryBy": "{day}에 {client}의 작업이 저장되지 않았을 수 있습니다. 다시 하기 전에 기록을 확인하세요."
+      },
+      "unknownTitle": "확인할 항목",
+      "neutral": "Louez가 스스로 해결하지 못했습니다. 열어서 무슨 일이 있었는지 확인하세요.",
+      "viewAll": "모두 보기"
     }
   },
   "storefront": {
@@ -7199,7 +8054,8 @@
         "contact": "연락처",
         "delivery": "배송",
         "address": "주소",
-        "confirm": "확인"
+        "confirm": "확인",
+        "details": "대여 세부 정보"
       },
       "deliveryDescription": "장비 수령 및 반납 방법을 선택하세요.",
       "deliveryRequiredDescription": "이 주문에는 배송이 필요합니다.",
@@ -7271,7 +8127,7 @@
       },
       "insuranceRequiredNotice": "파손/도난 보장은 예약에 포함되어 있으며 자동으로 적용됩니다.",
       "insuranceOptionalLabel": "파손/도난 보장 추가",
-      "insuranceOptionalHelp": "튤립 커버리지로 파손 및 도난으로부터 장비를 보호하세요.",
+      "insuranceOptionalHelp": "Tulip 커버리지로 파손 및 도난으로부터 장비를 보호하세요.",
       "insuranceLineLabel": "파손/도난 보장",
       "insuranceRequiredBadge": "필수",
       "insuranceOptionalEnabled": "선택됨",
@@ -7469,6 +8325,10 @@
           "unavailable": "이 매장에서는 온라인 결제가 불가능합니다.",
           "sessionFailed": "결제를 다시 시작할 수 없습니다. 잠시 후에 다시 시도해 보세요."
         }
+      },
+      "customFields": {
+        "savedSummary": "이미 등록된 정보",
+        "detailsIntro": "이 정보는 {store}에서 장비를 준비하는 데 도움이 됩니다."
       }
     },
     "confirmation": {
@@ -7512,16 +8372,23 @@
     "pay": {
       "subtitle": "예약 #{number}",
       "amountDue": "미결제 금액",
+      "requestKind": {
+        "rental": "대여",
+        "custom": "결제"
+      },
       "greeting": "안녕하세요, {name}님, {store}님이 결제를 요청하고 있습니다.",
       "payButton": "{amount} 지불",
       "redirecting": "결제로 리디렉션 중...",
       "securePayment": "Stripe를 통한 안전한 결제",
       "backToStore": "매장으로 돌아가기",
+      "acceptContractRich": "<terms>대여 이용약관</terms>을 읽었으며 이에 동의합니다",
+      "acceptContractRequired": "계속하려면 대여 이용약관에 동의해 주세요.",
       "errors": {
         "expiredTitle": "링크가 만료되었습니다",
         "expiredDescription": "이 결제 링크는 만료되었습니다. 새 제품을 요청하려면 매장에 문의하세요.",
         "alreadyPaidTitle": "이미 지불함",
         "alreadyPaidDescription": "이 결제는 이미 완료되었습니다.",
+        "noLongerCurrentDescription": "이 결제 요청은 더 이상 예약의 남은 금액과 일치하지 않습니다. 매장에 문의하세요.",
         "cancelledTitle": "결제가 취소되었습니다.",
         "cancelledDescription": "해당 결제 요청은 매장에서 취소되었습니다.",
         "unavailableTitle": "결제 불가",
@@ -7670,7 +8537,7 @@
       "signContract": "계약서 서명",
       "contractSigned": "계약 체결",
       "downloadContract": "계약서 다운로드",
-      "signContractConfirmation": "계속 진행하시면 본 임대 계약을 읽고 동의하신 것으로 간주됩니다.",
+      "signContractConfirmation": "<contract>대여 계약서</contract>와 대여 이용약관에 동의합니다. 날짜와 IP 주소가 기록됩니다.",
       "signContractError": "계약서에 서명할 수 없습니다. 다시 시도해 주세요.",
       "invoiceDocuments": {
         "title": "송장 및 신용 전표",
@@ -8014,9 +8881,18 @@
         "confirm": "요청 취소",
         "cancelled": "요청이 취소되었습니다.",
         "done": "이 요청을 취소했습니다.",
-        "paymentDescription": "매장으로 알려드립니다. 이미 입금 또는 입금을 하신 경우, 환불 또는 출고를 위해 매장으로 연락주시기 바랍니다. 이 조치는 자동 환불을 발행하지 않습니다.",
-        "adminSubject": "고객이 요청 #{number}를 취소했습니다.",
-        "adminBody": "{name}는 귀하가 확인하기 전에 예약 요청 #{number}을 취소했습니다. 대시보드에서 해당 기록을 볼 수 있습니다."
+        "paymentDescription": "매장으로 알려드립니다. 이미 입금 또는 입금을 하신 경우, 환불 또는 출고를 위해 매장으로 연락주시기 바랍니다. 이 조치는 자동 환불을 발행하지 않습니다."
+      },
+      "customerFields": {
+        "title": "추가 정보",
+        "description": "예약 시 {store}에서 요청하는 정보입니다. 최신 상태로 유지하면 다시 입력하지 않아도 됩니다."
+      },
+      "rentalDetails": {
+        "title": "대여 세부 정보",
+        "editableHint": "대여가 시작되기 전까지 변경할 수 있습니다.",
+        "toComplete": "입력 필요",
+        "saved": "세부 정보가 저장되었습니다",
+        "saveError": "세부 정보를 저장하지 못했습니다. 입력 항목을 확인하고 다시 시도해 주세요."
       }
     },
     "marketplaceShell": {
@@ -8214,6 +9090,23 @@
       "breakdownTitle": "계절별 가격",
       "from": "에서",
       "averageRate": "선택한 날짜 전체의 평균"
+    },
+    "customerFields": {
+      "optionalLabel": "{label} (선택사항)",
+      "sensitiveNote": "{store}만 볼 수 있으며 예약 처리에만 사용됩니다.",
+      "suspicious": "번호가 올바르지 않은 것 같습니다. 확인하거나 그대로 계속하세요.",
+      "participantLabel": "누가 사용하나요?",
+      "participantPlaceholder": "이름 (선택사항)",
+      "unitCounter": "{index} / {count}",
+      "unitEmpty": "입력된 내용 없음",
+      "recapValue": "{label}: {value}",
+      "profile": {
+        "title": "프로필",
+        "birthDate": "생년월일",
+        "acquisitionSource": "저희 매장을 어떻게 알게 되셨나요?",
+        "acquisitionSourceDetail": "자세히 적어 주세요",
+        "socialLinks": "소셜 및 링크"
+      }
     }
   },
   "onboarding": {
@@ -8572,10 +9465,10 @@
       "customerText": "나는 예약 없이 일반 임대 이용 약관을 읽고 동의했음을 인정합니다.",
       "dateLabel": "날짜:",
       "ipLabel": "IP:",
-      "automatic": "자동으로 검증됨",
-      "automaticText": "예약이 확정되거나 결제되면 계약이 자동으로 유효해집니다.",
       "atBooking": "예약 시 서명 완료",
       "atBookingText": "온라인 예약 시 대여 약관에 동의하면 이 계약에 서명한 것으로 간주됩니다.",
+      "inStore": "매장에서 서명",
+      "signerLabel": "서명자:",
       "signedOnLabel": "서명 일시:",
       "validatedOnLabel": "승인 일시:"
     },
@@ -8698,6 +9591,8 @@
   "errors": {
     "storeNotAcceptingReservations": "이 매장은 현재 온라인 예약을 받지 않습니다. {hasContact, select, yes {매장 연락처: {contact}} other {매장에 직접 문의해 주세요.}}",
     "generic": "오류가 발생했습니다",
+    "contractNotSignable": "이 계약서는 더 이상 서명할 수 없습니다.",
+    "contractSignatureRequired": "이 매장은 수령 전에 고객이 계약서에 서명해야 합니다.",
     "pageLoadError": "이 페이지를 로드할 수 없습니다. 다시 시도해 주세요.",
     "notFound": "페이지를 찾을 수 없습니다",
     "notFoundDescription": "찾으시는 페이지가 존재하지 않거나 이동되었습니다.",
@@ -8706,12 +9601,13 @@
     "unauthenticated": "인증되지 않음",
     "invalidData": "잘못된 데이터",
     "slugTaken": "이 주소는 이미 사용 중입니다.",
+    "storeNotReady": "스토어의 국가 또는 통화가 없습니다. 공개하기 전에 스토어 정보를 입력하세요.",
     "storeNotFound": "매장을 찾을 수 없습니다",
     "productNotFound": "제품을 찾을 수 없습니다",
     "categoryNotFound": "카테고리를 찾을 수 없습니다",
-    "integrationNotFound": "통합을 찾을 수 없습니다.",
-    "integrationCategoryNotFound": "통합 카테고리를 찾을 수 없습니다.",
-    "integrationNotConnected": "통합이 연결되지 않았습니다.",
+    "integrationNotFound": "연동을 찾을 수 없습니다.",
+    "integrationCategoryNotFound": "연동 카테고리를 찾을 수 없습니다.",
+    "integrationNotConnected": "연동이 연결되지 않았습니다.",
     "unsupportedOperation": "지원되지 않는 작업",
     "planPaymentFailed": "카드가 거절되어 차액을 결제하지 못했습니다. 요금제는 변경되지 않았습니다. '내 청구서 보기'에서 카드를 업데이트한 후 다시 시도하세요.",
     "planPaymentConfirmationRequired": "은행에서 차액 결제 확인을 요청하고 있지만, 이 페이지에서는 확인할 수 없습니다. 요금제는 변경되지 않았습니다. '내 청구서 보기'에서 다른 카드를 추가한 후 다시 시도하거나 지원팀에 문의하세요.",
@@ -8725,9 +9621,11 @@
     "emailAlreadyExists": "이 이메일을 받은 고객이 이미 존재합니다.",
     "customerHasReservations": "예약 고객은 삭제할 수 없습니다",
     "cannotCancelReservation": "이 예약은 취소할 수 없습니다",
-    "cannotEditCompletedReservation": "완료된 예약은 편집할 수 없습니다.",
     "reservationStatusChanged": "수정하는 동안 예약 상태가 변경되었습니다. 페이지를 새로고침하고 다시 시도하세요.",
-    "endDateBeforeStart": "종료일은 시작일 이후여야 합니다.",
+    "reservationChangedMeanwhile": "수정하는 동안 예약이 변경되었습니다. 페이지를 새로고침하고 다시 시도하세요.",
+    "editTaxAdded": "이제 합계에 세금이 포함됩니다. 이전 {previousTotal}, 현재 {newTotal}.",
+    "editProductGonePriceUnknown": "항목의 상품이 삭제되어 다른 날짜의 가격을 계산할 수 없습니다. 가격을 직접 입력한 뒤 날짜를 변경하세요.",
+    "endDateBeforeStart": "종료 일시는 시작 일시보다 뒤여야 합니다.",
     "negativeAmountOnlyForAdjustment": "마이너스 금액은 조정에만 허용됩니다.",
     "productRequired": "필요한 제품",
     "customerRequired": "고객이 필요함",
@@ -8740,6 +9638,7 @@
     "assignedUnitsConflict": "새 날짜에는 할당된 장치를 사용할 수 없습니다: {identifiers}",
     "invalidUnits": "선택한 단위 중 하나 이상이 잘못되었습니다.",
     "turnoverBufferConflict": "선택한 유닛은 턴오버 버퍼에 의해서만 차단됩니다.",
+    "turnoverBufferShortfall": "대여 사이의 턴오버 버퍼 때문에 이 예약의 일부 항목을 확정할 수 없습니다. 이 날짜 전후의 재고를 확보하거나, 날짜를 옮기거나, 대여 사이 시간을 줄여 그대로 확정하세요.",
     "unitProductMismatch": "선택한 장치는 이 제품에 속하지 않습니다.",
     "unitCombinationMismatch": "선택한 단위가 이 광고 항목에 대해 예약된 조합과 일치하지 않습니다.",
     "cannotDisableUnitTrackingWithCombinations": "활성 예약이 이 제품에 대해 추적된 조합을 사용하는 동안에는 단위 추적을 비활성화할 수 없습니다.",
@@ -8752,7 +9651,6 @@
     "updateCustomerError": "고객을 업데이트하는 중에 오류가 발생했습니다.",
     "deleteCustomerError": "고객을 삭제하는 중에 오류가 발생했습니다.",
     "updateNotesError": "메모를 업데이트하는 중에 오류가 발생했습니다.",
-    "updateSettingsError": "설정을 업데이트하는 중에 오류가 발생했습니다.",
     "createReservationError": "예약 생성 오류",
     "businessHoursViolation": "선택한 시간은 매장 영업시간 외입니다.",
     "returnAddressInvalid": "반송 주소 좌표가 잘못되었습니다.",
@@ -8786,22 +9684,26 @@
       "syncFailed": "상태 동기화 오류",
       "dashboardLinkFailed": "Stripe 대시보드를 여는 중 오류가 발생했습니다.",
       "alreadyConnected": "Stripe 계정이 이미 연결되어 있습니다",
-      "noChargeToRefund": "환불할 Stripe 결제가 없습니다.",
-      "alreadyRefunded": "이 결제 금액은 이미 환불되었습니다.",
-      "refundExceedsCharge": "환불 금액이 결제 금액을 초과합니다.",
-      "refundFailed": "환불 처리 중 오류가 발생했습니다.",
       "noSavedCard": "이 고객에 대해 저장된 카드가 없습니다.",
       "invalidDepositStatus": "입금 상태가 해당 작업을 허용하지 않습니다.",
       "noDepositRequired": "이 예약에는 보증금이 필요하지 않습니다.",
       "authorizationFailed": "승인 보류를 생성할 수 없습니다.",
+      "authorizationInProgress": "이 예약의 보증금 승인 보류가 이미 생성되는 중입니다. 잠시 후 다시 시도하세요.",
+      "authorizationUnconfirmed": "Stripe가 보증금 승인 보류를 확인하지 않았습니다. 다시 시도하세요. 같은 보류가 요청되며 두 번째 보류는 생성되지 않습니다.",
       "noActiveAuthorization": "이 예약에 대한 활성 승인이 없습니다.",
       "captureFailed": "보증금을 회수할 수 없습니다.",
       "releaseFailed": "보증금을 해제할 수 없습니다."
     },
     "reasonRequired": "이유를 입력하세요.",
     "invalidAmount": "잘못된 금액",
+    "amountExceedsDeposit": "금액이 징수된 입금액을 초과했습니다.",
+    "amountExceedsDue": "금액이 남은 미지급액을 초과합니다",
+    "paymentNotFound": "이 결제는 더 이상 존재하지 않습니다. 페이지를 새로고침하세요.",
+    "amountTooPrecise": "이 금액은 통화에서 허용하는 소수 자릿수를 초과합니다.",
+    "currencyNotSupportedForPayments": "이 통화의 결제는 기록할 수 없습니다. Louez는 소수점 세 자리 통화를 지원하지 않습니다.",
     "invalidOrExpiredToken": "이 링크는 유효하지 않거나 만료되었습니다. 새로운 액세스 링크를 요청하세요.",
     "alreadyPaid": "이 예약은 이미 결제되었습니다.",
+    "invalidStatus": "이 예약은 더 이상 온라인으로 결제하거나 변경할 수 없습니다. 매장에 문의해 주세요.",
     "paymentNotAvailable": "이 매장에서는 온라인 결제가 불가능합니다.",
     "paymentSessionError": "결제 세션 생성 오류",
     "accessLinkSendFailed": "액세스 링크를 보내는 중에 오류가 발생했습니다.",
@@ -8827,43 +9729,46 @@
     "locationInvalid": "잘못된 위치",
     "locationNotFound": "위치를 찾을 수 없습니다",
     "locationInactive": "이 위치는 더 이상 사용할 수 없습니다.",
-    "tulipApiKeyInvalid": "튤립 API 키가 잘못되었습니다.",
+    "tulipApiKeyInvalid": "Tulip API 키가 잘못되었습니다.",
     "tulipActionForbidden": "Tulip은 현재 계정 구성에 대해 이 작업을 거부했습니다.",
-    "tulipApiUnavailable": "튤립은 현재 이용할 수 없습니다. 나중에 다시 시도해 주세요.",
-    "tulipRenterNotFound": "이 계정 식별자에 대한 튤립 계정을 찾을 수 없습니다.",
-    "tulipRenterAttachFailed": "이 튤립 계정을 구성된 API 키에 연결할 수 없습니다. 임차인 식별자와 주요 권한을 확인하세요.",
-    "tulipProductSubtypeInvalid": "이 하위 유형은 선택한 튤립 카테고리에 유효하지 않습니다.",
-    "tulipProductRequiredFieldsMissing": "튤립 상품을 생성하려면 카테고리, 하위 유형, 브랜드, 모델, 세금 전 구매 가격이 필요합니다.",
-    "tulipProductPayloadInvalid": "튤립이 제품 데이터를 거부했습니다. 카테고리/하위유형 및 필수항목을 확인하세요.",
-    "tulipProductNotFound": "튤립 상품을 찾을 수 없습니다. 튤립 제품을 새로 고치고 이 항목을 다시 매핑하세요.",
-    "tulipProductCatalogUnavailable": "이 계정에서는 튤립 제품 카탈로그를 사용할 수 없습니다. 새로운 Tulip 제품을 만들거나 Tulip에 카탈로그 액세스를 활성화하도록 요청할 수 있습니다.",
-    "tulipNotConfigured": "튤립이 아직 구성되지 않았습니다.",
-    "tulipProductNotMapped": "일부 상품은 튤립 상품과 매핑되지 않습니다.",
-    "tulipProductAlreadyMapped": "이 제품은 이미 튤립 제품에 매핑되어 있습니다.",
-    "tulipInvalidProductResponse": "튤립이 잘못된 제품 응답을 반환했습니다.",
+    "tulipApiUnavailable": "Tulip은 현재 이용할 수 없습니다. 나중에 다시 시도해 주세요.",
+    "tulipRenterNotFound": "이 계정 식별자에 대한 Tulip 계정을 찾을 수 없습니다.",
+    "tulipRenterAttachFailed": "이 Tulip 계정을 구성된 API 키에 연결할 수 없습니다. 임차인 식별자와 주요 권한을 확인하세요.",
+    "tulipProductSubtypeInvalid": "이 하위 유형은 선택한 Tulip 카테고리에 유효하지 않습니다.",
+    "tulipProductRequiredFieldsMissing": "Tulip 상품을 생성하려면 카테고리, 하위 유형, 브랜드, 모델, 세금 전 구매 가격이 필요합니다.",
+    "tulipProductPayloadInvalid": "Tulip이 제품 데이터를 거부했습니다. 카테고리/하위유형 및 필수항목을 확인하세요.",
+    "tulipProductNotFound": "Tulip 상품을 찾을 수 없습니다. Tulip 제품을 새로 고치고 이 항목을 다시 매핑하세요.",
+    "tulipProductCatalogUnavailable": "이 계정에서는 Tulip 제품 카탈로그를 사용할 수 없습니다. 새로운 Tulip 제품을 만들거나 Tulip에 카탈로그 액세스를 활성화하도록 요청할 수 있습니다.",
+    "tulipNotConfigured": "Tulip이 아직 구성되지 않았습니다.",
+    "tulipProductNotMapped": "일부 상품은 Tulip 상품과 매핑되지 않습니다.",
+    "tulipProductAlreadyMapped": "이 제품은 이미 Tulip 제품에 매핑되어 있습니다.",
+    "tulipInvalidProductResponse": "Tulip이 잘못된 제품 응답을 반환했습니다.",
     "tulipCustomerDataIncomplete": "Tulip에서 요구하는 고객 정보가 불완전합니다.",
-    "tulipInvalidContractResponse": "튤립이 잘못된 계약 응답을 반환했습니다.",
-    "tulipContractCreationFailed": "예약은 확정됐으나 튤립 계약 생성에 실패했습니다.",
-    "tulipContractUpdateFailed": "예약이 업데이트되었지만 튤립 계약 동기화에 실패했습니다.",
-    "tulipContractCancellationFailed": "예약이 취소되었으나 튤립 계약 해지가 실패했습니다.",
+    "tulipInvalidContractResponse": "Tulip이 잘못된 계약 응답을 반환했습니다.",
+    "tulipContractCreationFailed": "예약은 확정됐으나 Tulip 계약 생성에 실패했습니다.",
+    "tulipContractUpdateFailed": "예약이 업데이트되었지만 Tulip 계약 동기화에 실패했습니다.",
+    "tulipContractCancellationFailed": "예약이 취소되었으나 Tulip 계약 해지가 실패했습니다.",
     "tulipQuoteFailed": "이 예약에 대한 파손/도난 보장을 계산할 수 없습니다.",
-    "tulipInsuranceDisabledPastDate": "예약이 업데이트되었지만 날짜가 과거이기 때문에 튤립 보호가 비활성화되었습니다.",
-    "tulipContractPastDate": "튤립이 계약 생성을 거부했습니다. 계약 날짜는 과거일 수 없습니다.",
-    "tulipContractDatesInvalid": "튤립은 계약을 거부했습니다. 이 계약 유형의 시작 날짜와 종료 날짜가 일치하지 않습니다.",
+    "tulipInsuranceDisabledPastDate": "예약이 업데이트되었지만 날짜가 과거이기 때문에 Tulip 보호가 비활성화되었습니다.",
+    "tulipContractPastDate": "Tulip이 계약 생성을 거부했습니다. 계약 날짜는 과거일 수 없습니다.",
+    "tulipContractDatesInvalid": "Tulip은 계약을 거부했습니다. 이 계약 유형의 시작 날짜와 종료 날짜가 일치하지 않습니다.",
     "tulipContractActionForbidden": "Tulip은 현재 계정 구성에 대해 이 작업을 거부했습니다.",
-    "tulipContractOptionsInvalid": "튤립은 계약 옵션을 거부했습니다. 파손/도난 옵션과 보험 종류를 확인하세요.",
+    "tulipContractOptionsInvalid": "Tulip은 계약 옵션을 거부했습니다. 파손/도난 옵션과 보험 종류를 확인하세요.",
     "tulipContractUpdateWindowExpired": "Tulip이 업데이트를 거부했습니다. 계약이 4시간 이상 전에 시작되었으므로 날짜를 더 이상 변경할 수 없습니다.",
-    "tulipContractNotFound": "튤립은 이 계약서를 찾을 수 없습니다. 다시 시도하기 전에 동기화를 확인하세요.",
-    "tulipContractNotOpen": "튤립은 업데이트를 거부했습니다. 공개 계약만 수정할 수 있습니다.",
+    "tulipContractNotFound": "Tulip은 이 계약서를 찾을 수 없습니다. 다시 시도하기 전에 동기화를 확인하세요.",
+    "tulipContractNotOpen": "Tulip은 업데이트를 거부했습니다. 공개 계약만 수정할 수 있습니다.",
     "tulipContractIdentityFrozen": "Tulip이 업데이트를 거부했습니다. 이제 이 계약에 대한 고객 신원 데이터가 동결되었습니다.",
-    "tulipContractProductMarkedMissing": "튤립에는 각 보험 품목의 실제 식별자가 필요합니다. 계약을 생성하거나 동기화하기 전에 모든 보험 제품에 단위 또는 물리적 식별자를 할당하십시오.",
-    "tulipContractPayloadInvalid": "튤립은 계약 페이로드를 거부했습니다. 발송되는 보험상품과 필수항목을 확인하세요.",
-    "tulipContractValidationFailed": "튤립은 계약 유효성 검사 오류로 인해 이 작업을 거부했습니다.",
-    "tulipContractTypeDisabled": "이 기간 동안 필요한 튤립 계약 유형이 이 상점에 활성화되어 있지 않습니다.",
-    "tulipContractProductsIncompatible": "본 예약의 튤립 보험 상품은 모두 이 계약 유형과 호환되지 않습니다.",
-    "tulipProductTypeDisabled": "이 튤립 제품 카테고리는 이 매장에서 활성화되지 않습니다.",
+    "tulipContractProductMarkedMissing": "Tulip에는 각 보험 품목의 실제 식별자가 필요합니다. 계약을 생성하거나 동기화하기 전에 모든 보험 제품에 단위 또는 물리적 식별자를 할당하십시오.",
+    "tulipContractPayloadInvalid": "Tulip은 계약 페이로드를 거부했습니다. 발송되는 보험상품과 필수항목을 확인하세요.",
+    "tulipContractValidationFailed": "Tulip은 계약 유효성 검사 오류로 인해 이 작업을 거부했습니다.",
+    "tulipContractTypeDisabled": "이 기간 동안 필요한 Tulip 계약 유형이 이 상점에 활성화되어 있지 않습니다.",
+    "tulipContractProductsIncompatible": "본 예약의 Tulip 보험 상품은 모두 이 계약 유형과 호환되지 않습니다.",
+    "tulipProductTypeDisabled": "이 Tulip 제품 카테고리는 이 매장에서 활성화되지 않습니다.",
     "unitAlreadyRetired": "이 장치는 이미 폐기되었습니다.",
     "unitNotRetired": "이 장치는 폐기되지 않았습니다.",
+    "variantLimitReached": "이 스토어의 옵션 수가 이미 최대치(100개)입니다.",
+    "variantValueLimitReached": "이 옵션의 값 수가 이미 최대치(200개)입니다.",
+    "downtimeCloseExtends": "이 사용 중지는 이미 더 일찍 끝납니다. 연장하려면 날짜를 변경하세요.",
     "advisorValidationRequired": "이 매장은 예약 전 상담사와 간단한 확인이 필요합니다.",
     "conversationNotFound": "대화를 찾을 수 없습니다.",
     "featureNotAvailable": "이 기능은 귀하의 요금제에서 사용할 수 없습니다",
@@ -8887,7 +9792,30 @@
     "requestCancellationPaymentChanged": "결제정보가 변경되었습니다. 취소를 다시 확인하기 전에 검토해 보세요.",
     "promoCodeProductsAlreadyDiscounted": "이 코드는 이미 프로모션 중인 제품에는 적용되지 않습니다.",
     "paymentAmountTooSmall": "카드 결제 최소 금액은 {minimumAmount, number} {currency}입니다. 장바구니를 수정하거나 매장에 문의하세요.",
-    "checkoutPaymentFailed": "결제를 시작할 수 없습니다. 예약이 확정되지 않았습니다. 다시 시도하거나 매장에 문의하세요."
+    "checkoutPaymentFailed": "결제를 시작할 수 없습니다. 예약이 확정되지 않았습니다. 다시 시도하거나 매장에 문의하세요.",
+    "customFieldsInvalid": "일부 추가 필드가 올바르지 않습니다.",
+    "optionsRequired": "선택 항목을 하나 이상 추가하세요.",
+    "customerFields": {
+      "tooManyFields": "활성 필드 수가 최대치에 도달했습니다. 새 필드를 추가하려면 기존 필드 하나를 보관하세요.",
+      "tooManySearchable": "검색에는 최대 5개의 필드까지 포함할 수 있습니다.",
+      "tooManyListFields": "목록에는 최대 2개의 필드까지 표시할 수 있습니다."
+    },
+    "customFieldRequired": "‘{field}’ 항목을 입력해 주세요.",
+    "customFieldInvalid": "‘{field}’ 항목이 올바르지 않습니다.",
+    "itemDetailRequired": "{product}({unit}번)의 ‘{field}’ 항목을 입력해 주세요.",
+    "itemDetailInvalid": "{product}({unit}번)의 ‘{field}’ 항목이 올바르지 않습니다.",
+    "reservationDetailsLocked": "대여가 시작되었거나 종료되어 이 정보는 더 이상 수정할 수 없습니다.",
+    "customerNotAuthenticated": "계속하려면 고객 계정에 로그인해 주세요.",
+    "profileFieldRequired": "‘{field}’ 항목을 입력해 주세요.",
+    "profileFieldInvalid": "‘{field}’ 항목이 올바르지 않습니다.",
+    "agentConnectionNotFound": "이 연결된 에이전트는 더 이상 존재하지 않습니다.",
+    "oauthRequestInvalid": "이 연결 요청은 더 이상 유효하지 않습니다. 에이전트에서 다시 시작하세요.",
+    "stripeRequiredForPaymentMode": "온라인 결제 모드를 사용하려면 Stripe 계정을 연결해야 합니다. 설정 > 결제에서 Stripe를 연결하세요.",
+    "locationLimitReached": "매장 한 곳에는 픽업 장소를 최대 50개까지 둘 수 있습니다. 하나를 비활성화하거나 다시 사용하세요.",
+    "depositAttempt": {
+      "needsStripe": "Louez가 Stripe에서 이 요청에 대한 승인을 찾았지만 요청한 내용과 일치하지 않습니다(금액, 카드 또는 참조가 변경됨). Louez는 이를 기록하지 않았으며 요청은 열린 상태로 유지됩니다. Stripe 대시보드에서 취소한 다음 '요청 닫기'를 클릭하세요. 대신 Stripe에서 회수하면 Louez는 그 금액을 기록하지 않으며 요청은 열린 상태로 유지됩니다. Louez 지원팀에 문의하세요.",
+      "none": "이 예약에는 더 이상 확인되지 않은 승인이 없습니다."
+    }
   },
   "welcome": {
     "hello": "Louez에 오신 것을 환영합니다, {name}님",
@@ -8984,6 +9912,481 @@
     "backToDashboard": "대시보드로 돌아가기",
     "nav": {
       "finance": "금융"
+    }
+  },
+  "agentConnections": {
+    "presetsTitle": "권한",
+    "presets": {
+      "read": {
+        "label": "읽기 전용",
+        "description": "에이전트가 예약, 상품, 고객, 수치를 조회만 하고 아무것도 변경하지 않습니다."
+      },
+      "write": {
+        "label": "읽기 및 수정",
+        "description": "에이전트가 역할 범위 안에서 생성과 수정도 할 수 있습니다. 통계는 읽기 전용으로 유지됩니다."
+      }
+    },
+    "storesTitle": "스토어",
+    "storesAll": "내 모든 스토어(향후 스토어 포함)",
+    "storesAllHint": "나중에 만들거나 참여하는 스토어도 포함됩니다.",
+    "storesNone": "스토어를 하나 이상 선택하세요.",
+    "roles": {
+      "owner": "소유자",
+      "member": "멤버"
+    },
+    "confirm": {
+      "label": "민감한 작업 전에 확인 요청",
+      "description": "삭제나 고객에게 보내는 메시지 전에 에이전트는 먼저 미리보기를 받고 확인해야 하며, 먼저 보여 드리도록 안내받습니다. 결제 내역이나 이미 완료된 보증금 반환 내역의 기록, 결제 내역 삭제, 가용 재고를 초과하거나 대여 사이의 간격이 턴오버 버퍼보다 짧은 예약 확정, 멤버 제거, 초대 취소는 이 설정이 꺼져 있어도 승인이 필요합니다. 에이전트가 링크를 드리면 내 계정으로 로그인한 Louez 페이지에서 승인하거나 거절합니다. AI 크레딧 사용은 이 설정이 꺼져 있어도 항상 확인을 요청합니다."
+    },
+    "bundlesTitle": "표시되는 도구",
+    "bundlesHint": "에이전트에게 이 도구 묶음이 표시됩니다. 나중에 더 추가할 수 있습니다.",
+    "bundlesNone": "도구 묶음을 하나 이상 선택하세요.",
+    "recommended": "추천",
+    "bundles": {
+      "daily": {
+        "label": "일일 운영",
+        "description": "예약, 캘린더, 고객, 결제 및 수치."
+      },
+      "catalog": {
+        "label": "카탈로그",
+        "description": "상품, 카테고리 및 재고."
+      },
+      "settings": {
+        "label": "설정",
+        "description": "스토어 설정 및 온라인 스토어."
+      },
+      "integrations": {
+        "label": "연동",
+        "description": "Louez에 연결된 서비스."
+      },
+      "team": {
+        "label": "팀",
+        "description": "팀 멤버."
+      },
+      "billing": {
+        "label": "구독",
+        "description": "Louez 구독 및 청구서."
+      }
+    },
+    "verified": "확인됨",
+    "unverified": "이름 확인되지 않음",
+    "unknownClient": "앱",
+    "consent": {
+      "metaTitle": "에이전트 연결",
+      "title": "{client}을(를) Louez에 연결",
+      "description": "{client}은(는) 선택한 스토어에서 아래 범위와 내 역할의 범위 안에서 나를 대신해 작업할 수 있습니다.",
+      "accept": "허용",
+      "refuse": "거부",
+      "invalidTitle": "요청 만료",
+      "invalidDescription": "이 연결 요청은 더 이상 유효하지 않습니다. 에이전트에서 연결을 다시 시작하세요.",
+      "noStoreTitle": "아직 스토어가 없습니다",
+      "noStoreDescription": "‘읽기 및 수정’ 권한을 주면 {client}이(가) 스토어를 대신 만들 수 있습니다. 스토어는 직접 공개하기 전까지 오프라인 상태로 유지됩니다. 이 접근 권한은 나중에 만드는 스토어에도 적용됩니다.",
+      "noStoreDescriptionNoCreate": "{client}은(는) 스토어를 만들 수 없습니다. 먼저 Louez에서 스토어를 만드세요. 그러면 여기서 주는 접근 권한으로 {client}이(가) 나머지를 처리할 수 있습니다.",
+      "redirectNotice": "허용하면 접근 권한이 {host}(으)로 전송됩니다.",
+      "footer": "이 접근 권한은 설정, 연동, MCP에서 언제든지 변경하거나 해제할 수 있습니다.",
+      "loopbackWarning": "접근 권한이 이 컴퓨터의 로컬 주소로 전송됩니다. 이 컴퓨터에서 실행되는 어떤 프로그램이든 이 앱을 사칭할 수 있습니다. 방금 직접 연결을 시작한 경우에만 허용하세요."
+    },
+    "list": {
+      "title": "연결된 에이전트",
+      "description": "스토어에서 작업하도록 허용한 어시스턴트입니다.",
+      "empty": "연결된 에이전트 없음",
+      "emptyDescription": "Claude 또는 ChatGPT에서 Louez를 커넥터로 추가하면 여기에서 허용할 작업을 선택합니다.",
+      "allStores": "내 모든 스토어",
+      "connectedOn": "{date}에 연결됨",
+      "lastAction": "마지막 작업 {date}",
+      "noAction": "아직 작업 없음",
+      "edit": "수정",
+      "revoke": "연결 해제",
+      "saved": "설정이 저장되었습니다",
+      "revoked": "에이전트 연결이 해제되었습니다",
+      "editTitle": "{client}의 접근 권한",
+      "editDescription": "변경 사항은 다음 작업부터 적용됩니다.",
+      "save": "저장",
+      "cancel": "취소",
+      "revokeTitle": "{client} 연결을 해제할까요?",
+      "revokeDescription": "에이전트가 즉시 접근 권한을 잃습니다. 다시 연결하려면 다시 허용해야 합니다.",
+      "revokeConfirm": "연결 해제"
+    },
+    "guide": {
+      "title": "AI 어시스턴트 연결하기",
+      "description": "어시스턴트가 상품, 예약, 설정 등 매장을 관리할 수 있습니다. 무엇을 허용할지는 직접 정합니다.",
+      "addTo": "{name}에 추가",
+      "chooseAssistant": "어떤 어시스턴트를 사용하시나요?",
+      "changeAssistant": "다른 어시스턴트 선택",
+      "addressLabel": "연결 주소",
+      "copy": "복사",
+      "copied": "복사됨",
+      "whatHappens": "그다음 Louez가 로그인을 요청하고, 어시스턴트가 할 수 있는 일을 고르게 합니다.",
+      "oauthUnavailable": "어시스턴트를 연결하려면 보안 주소(HTTPS)가 필요하지만 이 Louez에는 없습니다. 개발자는 API 키로 연결할 수 있습니다.",
+      "assistants": {
+        "claude": {
+          "step1": "‘Claude에 추가’를 클릭하세요. Louez가 이미 입력되어 있습니다.",
+          "step2": "‘계속’을 클릭한 뒤 ‘추가’를 클릭하세요.",
+          "step3": "Claude가 요청하면 Louez에 로그인하세요.",
+          "note": "Claude Team 또는 Enterprise 계정에서는 소유자만 추가할 수 있습니다."
+        },
+        "chatgpt": {
+          "step1": "<link>ChatGPT 플러그인</link>을 열고 + → ‘사용자 지정 MCP 서버 추가’를 선택하세요.",
+          "step2": "이름을 Louez로 하고 ‘서버 URL’에 주소를 붙여 넣으세요.",
+          "step3": "경고를 수락하고 ‘플러그인으로 만들기’를 클릭한 뒤 Louez에 로그인하세요.",
+          "note": "ChatGPT Business, Enterprise 또는 Edu의 웹사이트에서 가능합니다. 팀 워크스페이스에서는 관리자에게 추가를 요청하세요. ChatGPT Pro에서는 조회만 할 수 있습니다."
+        },
+        "grok": {
+          "step1": "<link>Grok 커넥터</link>를 열고 ‘새 커넥터’ → ‘사용자 지정’을 선택하세요.",
+          "step2": "주소를 붙여 넣으세요.",
+          "step3": "Louez에 로그인하고 승인하세요.",
+          "note": "모든 Grok 계정에서 사용할 수 있습니다. 회사에서는 관리자가 먼저 추가합니다."
+        },
+        "mistral": {
+          "step1": "<link>Vibe</link>의 Work 모드에서 ‘Connectors’를 열고 ‘+ Add Connector’ → ‘Custom MCP Connector’를 선택하세요.",
+          "step2": "이름을 Louez로 하고 주소를 붙여 넣으세요.",
+          "step3": "‘연결’을 클릭한 뒤 Louez에 로그인하세요.",
+          "note": "예전 이름은 Le Chat입니다. 팀 계정에서는 관리자가 추가합니다."
+        }
+      },
+      "developers": {
+        "toggle": "개발자용",
+        "server": "이 주소는 Louez의 MCP 서버(Streamable HTTP)입니다. 어시스턴트는 OAuth로 연결하며, 각자 Louez에 로그인하므로 키를 복사할 필요가 없습니다.",
+        "serverWithoutOAuth": "이 주소는 Louez의 MCP 서버(Streamable HTTP)입니다. HTTPS가 없어 이 인스턴스에서는 OAuth를 쓸 수 없으니 API 키를 사용하세요.",
+        "apiKeyTitle": "스크립트, n8n, OAuth 미지원 클라이언트",
+        "apiKeyDescription": "API 키를 만들어 Authorization: Bearer 헤더로 보내세요.",
+        "apiKeyLink": "API 키 관리",
+        "editorsTitle": "코드 에디터"
+      }
+    },
+    "assistantCard": {
+      "title": "AI 어시스턴트에게 스토어 설정을 맡겨 보세요.",
+      "info": "Claude, ChatGPT, Grok, Mistral Vibe이 상품 추가, 가격 설정, 스토어 설정을 대신해 드립니다. 권한과 확인받아야 할 작업은 직접 정합니다.",
+      "infoLabel": "자세히 보기",
+      "action": "연결",
+      "dismiss": "숨기기"
+    },
+    "declaredBy": "{origin}에서 선언한 이름",
+    "declaredByItself": "앱이 직접 선언한 이름(동적 등록)",
+    "verifiedDestination": "확인됨: {domain}(으)로 돌아갑니다",
+    "declaredNameBy": "{origin}에서 선언한 이름: {name}",
+    "declaredNameByItself": "앱이 직접 선언한 이름: {name}"
+  },
+  "activeStoreSwitch": {
+    "metaTitle": "매장 전환",
+    "title": "매장을 전환할까요?",
+    "description": "이 링크는 매장 “{target}”을(를) 엽니다. 현재 “{current}”에 있습니다.",
+    "open": "{target}에서 열기",
+    "stay": "{current}에 머무르기"
+  },
+  "handoff": {
+    "metaTitle": "Louez에서 계속하기",
+    "kinds": {
+      "stripe_connect_onboarding": {
+        "title": "Stripe 연결",
+        "description": "AI 에이전트가 온라인 결제를 받을 수 있도록 “{store}”을(를) Stripe에 연결해 달라고 요청했습니다. Stripe에서 신원 정보와 은행 정보를 요청합니다.",
+        "continue": "Stripe로 계속"
+      },
+      "stripe_dashboard": {
+        "title": "Stripe 대시보드 열기",
+        "description": "AI 에이전트가 “{store}”의 Stripe 대시보드를 열어 달라고 요청했습니다.",
+        "continue": "Stripe 열기"
+      },
+      "billing_card_setup": {
+        "title": "청구 카드 추가",
+        "description": "AI 에이전트가 Louez가 “{store}”의 수수료를 청구할 카드를 추가해 달라고 요청했습니다. 카드는 Stripe의 보안 페이지에서 입력합니다.",
+        "continue": "Stripe로 계속"
+      }
+    },
+    "retry": "Stripe가 응답하지 않았습니다. 잠시 후 다시 시도하세요.",
+    "refused": {
+      "invalid": {
+        "title": "이 링크는 더 이상 작동하지 않습니다",
+        "description": "링크가 불완전하거나 더 최근 링크로 대체되었습니다. AI 에이전트에게 새 링크를 요청하세요."
+      },
+      "expired": {
+        "title": "이 링크는 만료되었습니다",
+        "description": "AI 에이전트에게 새 링크를 요청하세요."
+      },
+      "finished": {
+        "title": "이 단계는 이미 끝났습니다",
+        "description": "여기서 더 할 일이 없습니다. AI 에이전트로 돌아가셔도 됩니다."
+      },
+      "other_user": {
+        "title": "이 링크는 다른 계정용입니다",
+        "description": "AI 에이전트가 작업하는 계정이 아닌 다른 계정으로 로그인되어 있습니다. 해당 계정으로 로그인한 뒤 링크를 다시 여세요."
+      },
+      "not_allowed": {
+        "title": "이 매장에서는 이 작업을 할 수 없습니다",
+        "description": "이 매장에서의 역할로는 이 단계를 진행할 수 없습니다. 매장 소유자에게 요청하세요."
+      },
+      "changed": {
+        "title": "읽는 동안 이 요청이 변경되었습니다",
+        "description": "아무것도 실행되지 않았습니다. 이 페이지를 연 뒤 에이전트가 다시 요청했습니다. 아래 내용을 다시 읽은 다음 답해 주세요."
+      }
+    },
+    "done": {
+      "completed": {
+        "title": "완료되었습니다",
+        "description": "이 페이지를 닫고 AI 에이전트로 돌아가세요. 에이전트가 이 단계가 완료된 것을 확인합니다."
+      },
+      "opened": {
+        "title": "아직 끝나지 않았습니다",
+        "description": "Stripe에서 단계가 완료되지 않았습니다. 링크를 다시 열어 마치거나 AI 에이전트로 돌아가세요."
+      },
+      "confirming": {
+        "title": "거의 끝났습니다",
+        "description": "Stripe가 아직 카드를 확인하지 않았습니다. AI 에이전트로 돌아가셔도 됩니다. Stripe가 확인하면 에이전트가 카드를 확인합니다."
+      },
+      "expired": {
+        "title": "이 링크는 만료되었습니다",
+        "description": "AI 에이전트로 돌아가세요. 새 링크를 받을 수 있습니다."
+      },
+      "failed": {
+        "title": "이 단계가 실패했습니다",
+        "description": "AI 에이전트로 돌아가세요. 새 링크를 받을 수 있습니다."
+      }
+    },
+    "team_invitation": {
+      "title": "이 초대 승인",
+      "description": "AI 에이전트가 {email}님을 “{store}” 팀에 추가하도록 요청했습니다.",
+      "role": "멤버로 참여하며, 소유자가 되지는 않습니다.",
+      "joinsAtOnce": "{email}님은 이미 Louez 계정이 있습니다. 승인하면 바로 스토어에 참여합니다.",
+      "byEmail": "{email}님에게 스토어 참여 이메일이 발송됩니다(7일간 유효).",
+      "access": "멤버는 스토어의 고객, 예약, 결제를 볼 수 있고 상품과 예약을 변경할 수 있습니다.",
+      "approve": "초대 승인",
+      "decline": "거절",
+      "reason": {
+        "label": "에이전트에게 남길 말 (선택)",
+        "hint": "AI 에이전트가 답변과 함께 읽습니다. 최대 {max}자."
+      },
+      "error": {
+        "failed": "초대를 보내지 못했습니다. 페이지를 새로고침해 상태를 확인하세요."
+      },
+      "done": {
+        "completed": {
+          "title": "초대를 승인했습니다",
+          "description": "AI 에이전트로 돌아가도 됩니다. 초대가 발송된 것을 에이전트가 확인합니다."
+        },
+        "declined": {
+          "title": "초대를 거절했습니다",
+          "description": "아무것도 발송되지 않았습니다. AI 에이전트로 돌아가도 됩니다."
+        },
+        "failed": {
+          "title": "초대를 보내지 못했습니다",
+          "description": "에이전트가 요청한 뒤 변경 사항이 있습니다(팀 자리, 주소 또는 오늘의 이메일 한도). AI 에이전트로 돌아가세요."
+        },
+        "expired": {
+          "title": "이 링크는 만료되었습니다",
+          "description": "AI 에이전트로 돌아가세요. 다시 요청할 수 있습니다."
+        },
+        "pending": {
+          "title": "아직 응답하지 않았습니다",
+          "description": "링크를 다시 열어 초대를 승인하거나 거절하세요."
+        },
+        "changed": {
+          "title": "에이전트가 요청한 뒤 상황이 바뀌었습니다",
+          "description": "이 주소에 이제 Louez 계정, 초대 또는 팀 자리가 있습니다. 에이전트에게 다시 요청하도록 하세요."
+        }
+      }
+    },
+    "operation_approval": {
+      "title": {
+        "access_removed": "접근 권한 제거를 승인할까요?",
+        "money": "결제를 승인할까요?",
+        "stock_override": "재고를 초과하는 예약을 승인할까요?",
+        "deletion": "삭제를 승인할까요?",
+        "customer_message": "고객에게 보내는 메시지를 승인할까요?",
+        "credits": "크레딧 사용을 승인할까요?",
+        "change": "이 변경을 승인할까요?",
+        "unknown": "이 요청을 승인할까요?"
+      },
+      "provenance": "<place>{store}</place> · “<who>{agent}</who>”의 요청",
+      "provenanceKey": "<place>{store}</place> · API 키의 요청",
+      "provenanceAssistant": "<place>{store}</place> · AI 어시스턴트의 요청",
+      "provenanceInApp": "<place>{store}</place> · Louez 어시스턴트를 통한 요청",
+      "trustShort": "유효한 것은 Louez의 요약뿐입니다.",
+      "stake": {
+        "access_removed": "스토어 접근 권한을 회수합니다.",
+        "money": "스토어에 기록된 금액이 변경됩니다.",
+        "stock_override": "이용 가능한 재고를 초과하거나 대여 사이 간격을 지키지 않는 예약을 허용합니다.",
+        "deletion": "완전히 삭제합니다. 되돌릴 수 없습니다.",
+        "customer_message": "고객에게 메시지를 보냅니다. 취소할 수 없습니다.",
+        "credits": "크레딧을 사용합니다. 돌려받을 수 없습니다."
+      },
+      "lapsesSoon": "{when} 만료됩니다.",
+      "acknowledge": "Louez가 할 일을 읽었습니다",
+      "approve": "승인",
+      "refuse": "거절",
+      "details": "자세히",
+      "askedBy": "요청한 곳",
+      "forAccount": "회원님의 계정({email}), “{store}”에서의 요청입니다.",
+      "apiKey": "API 키 “{name}”",
+      "apiKeyUnnamed": "API 키",
+      "unnamedAgent": "AI 어시스턴트",
+      "inAppAssistant": "Louez 어시스턴트, 대시보드 채팅에서",
+      "checked": "Louez가 확인한 내용",
+      "messageDestinationOnFile": "메시지는 고객의 등록된 연락처로 발송됩니다.",
+      "values": {
+        "yes": "예",
+        "no": "아니요",
+        "none": "없음"
+      },
+      "computedAt": "Louez가 스토어 데이터를 바탕으로 {when} 계산했습니다.",
+      "expires": "답하지 않으면 이 요청은 {when} 만료됩니다.",
+      "trust": "채팅에서 어시스턴트가 뭐라고 했든, 유효한 것은 Louez의 이 요약뿐입니다. 서로 다르면 거절하세요.",
+      "reason": {
+        "toggle": "어시스턴트에게 메모 남기기",
+        "label": "메모 (선택)",
+        "hint": "어시스턴트가 답변과 함께 읽습니다. 최대 {max}자입니다."
+      },
+      "error": {
+        "failed": "답변을 저장하지 못했습니다. 요청을 다시 읽은 뒤 답해 주세요.",
+        "acknowledge": "체크한 뒤 승인하세요. 아직 아무것도 결정되지 않았습니다."
+      },
+      "unreadable": {
+        "title": "이 요청을 표시할 수 없습니다",
+        "description": "그래서 여기서 승인할 수 없습니다. 아무 작업도 하지 않았습니다."
+      },
+      "tooLong": {
+        "title": "이 요청은 너무 길어 표시할 수 없습니다",
+        "description": "그래서 여기서 승인할 수 없습니다. 아무 작업도 하지 않았습니다."
+      },
+      "done": {
+        "request": "요청 내용",
+        "yourWords": "남긴 말",
+        "approved": {
+          "title": "승인됨",
+          "description": "이제 어시스턴트가 실행할 수 있습니다. 실행하지 않으면 승인은 {when} 만료되고 아무 일도 일어나지 않습니다."
+        },
+        "completed": {
+          "title": "완료됨",
+          "description": "어시스턴트가 {when} 실행했습니다. 채팅으로 돌아가셔도 됩니다."
+        },
+        "approved_expired": {
+          "title": "승인이 만료되었습니다",
+          "description": "Louez에 실행 기록이 남지 않은 채 승인이 1시간 후 만료되었습니다. 어시스턴트가 마지막 순간에 실행했다면 새로 고친 뒤 이 페이지에 표시되고, 그렇지 않다면 아무 작업도 하지 않습니다."
+        },
+        "refused": {
+          "title": "거절됨",
+          "description": "아무 작업도 하지 않았습니다. 어시스턴트는 답변을 볼 수 있으며, 다시 시도하려면 다시 요청해야 합니다."
+        },
+        "state_changed": {
+          "title": "실행되지 않음: 요청이 더 이상 일치하지 않았습니다",
+          "description": "어시스턴트가 요청한 내용이나 스토어가 승인한 내용과 더 이상 일치하지 않아 아무 작업도 하지 않았습니다. 아직 필요하면 다시 요청합니다."
+        },
+        "approver_not_allowed": {
+          "title": "실행되지 않음: 역할이 바뀌었습니다",
+          "description": "어시스턴트가 실행하려 할 때 스토어에서의 역할로는 더 이상 허용되지 않아 아무 작업도 하지 않았습니다."
+        },
+        "connection_revoked": {
+          "title": "종료됨: 어시스턴트 연결이 해제되었습니다",
+          "description": "어시스턴트와 Louez의 연결이 삭제되어 이 요청은 더 이상 답하거나 실행할 수 없습니다. 어시스턴트가 그 직전 마지막 순간에 실행했다면 새로 고친 뒤 이 페이지에 표시되고, 그렇지 않다면 아무 작업도 하지 않습니다."
+        },
+        "expired": {
+          "title": "이 요청은 만료되었습니다",
+          "description": "하루 안에 아무도 답하지 않아 요청이 만료되었습니다. 바로 그 순간 답변이 기록되고 있었다면 새로 고친 뒤 이 페이지에 표시되고, 그렇지 않다면 아무 작업도 하지 않으며 어시스턴트가 아직 필요하면 다시 요청합니다."
+        },
+        "ended": {
+          "title": "이 요청은 종료되었습니다",
+          "description": "여기서 더 할 수 있는 일은 없으며, 아무 작업도 하지 않았습니다. 어시스턴트가 아직 필요하면 다시 요청합니다."
+        },
+        "shortened": "요약이 너무 길어 전부 표시하지 못했습니다."
+      },
+      "display": {
+        "told": "어시스턴트에게 전달된 내용",
+        "headline": {
+          "recordPayment": "받은 결제를 기록할까요?",
+          "paidBack": "고객에게 돌려준 금액을 기록할까요?",
+          "returnDeposit": "돌려준 보증금을 기록할까요?",
+          "recordRefund": "직접 처리한 환불을 기록할까요?",
+          "refundOnline": "온라인 결제를 환불할까요?",
+          "deletePayment": "기록된 결제를 삭제할까요?",
+          "removeMember": "팀에서 멤버를 내보낼까요?",
+          "cancelInvitation": "팀 초대를 취소할까요?",
+          "confirmWithinRules": "예약을 확정할까요?",
+          "confirmPastBuffer": "대여 사이 간격을 지키지 않고 예약을 확정할까요?",
+          "confirmBeyondStock": "재고를 넘겨 예약을 확정할까요?",
+          "confirmBeyondStockAndBuffer": "재고와 대여 사이 간격을 넘겨 예약을 확정할까요?",
+          "recordDeposit": "받은 보증금을 기록할까요?",
+          "createQuote": "견적을 만들까요?",
+          "createQuotePastBuffer": "대여 사이 간격을 지키지 않고 견적을 만들까요?",
+          "createQuoteBeyondStock": "재고를 넘겨 견적을 만들까요?",
+          "createQuoteBeyondStockAndBuffer": "재고와 대여 사이 간격을 넘겨 견적을 만들까요?",
+          "createBooking": "예약을 만들까요?",
+          "createBookingPastBuffer": "대여 사이 간격을 지키지 않고 예약을 만들까요?",
+          "createBookingBeyondStock": "재고를 넘겨 예약을 만들까요?",
+          "createBookingBeyondStockAndBuffer": "재고와 대여 사이 간격을 넘겨 예약을 만들까요?",
+          "moveDatesWithinRules": "예약 날짜를 변경할까요?",
+          "moveDatesPastBuffer": "대여 사이 간격을 지키지 않고 예약 날짜를 변경할까요?",
+          "moveDatesBeyondStock": "재고를 넘겨 예약 날짜를 변경할까요?",
+          "moveDatesBeyondStockAndBuffer": "재고와 대여 사이 간격을 넘겨 예약 날짜를 변경할까요?"
+        },
+        "facts": {
+          "booking": "예약 #<v>{number}</v> · <v>{customer}</v>",
+          "bookingNumber": "예약 #<v>{number}</v>",
+          "received": "<v>{type}</v>: <v>{amount}</v> 받음 · <v>{method}</v>",
+          "paidBack": "<v>{type}</v>: <v>{amount}</v>, 고객에게 돌려줌 · <v>{method}</v>",
+          "returned": "보증금 반환: <v>{amount}</v> · <v>{method}</v>",
+          "depositHeld": "이전까지 보관 중인 보증금: <v>{held}</v>",
+          "recordOnly": "Louez는 기록만 합니다. 청구도 환불도 하지 않습니다.",
+          "refundToCard": "환불: <v>{amount}</v>, 끝자리 <v>{last4}</v>인 <v>{brand}</v> 카드로",
+          "refundToPayer": "환불: <v>{amount}</v>, 결제에 사용된 수단으로",
+          "leavesStripeBalance": "돈이 Stripe 잔액에서 나갑니다. 해당 부분의 플랫폼 수수료는 반환됩니다.",
+          "refundGiven": "환불: <v>{amount}</v>, 고객에게 돌려줌 · <v>{method}</v>",
+          "refundOf": "환불 대상 결제: <v>{type}</v>, <v>{amount}</v> (<v>{atDate}</v>) · <v>{method}</v>",
+          "refundBalance": "이미 환불됨: <v>{refunded}</v> · 이후에도 환불 가능: <v>{left}</v>",
+          "deleted": "<v>{type}</v>: <v>{amount}</v> · <v>{method}</v> 결제",
+          "recordedOn": "<v>{atDate}</v> <v>{atTime}</v>에 기록됨",
+          "leavesBalance": "예약 잔액과 매장 수치에서 빠집니다.",
+          "member": "<v>{name}</v> · <v>{email}</v>",
+          "memberEmail": "<v>{email}</v>",
+          "memberSince": "<v>{sinceDate}</v>부터 멤버",
+          "losesAccess": "고객, 예약, 결제에 대한 접근 권한을 즉시 잃습니다.",
+          "invited": "<v>{email}</v>에게 보낸 초대",
+          "invitedOn": "<v>{atDate}</v>에 보냄",
+          "linkStops": "초대 링크가 더 이상 작동하지 않아 팀에 합류하지 않습니다.",
+          "period": "{periodSameDay, select, yes {<v>{periodStartDate}</v> <v>{periodStartTime}</v>~<v>{periodEndTime}</v>} other {<v>{periodStartDate}</v> <v>{periodStartTime}</v>부터 <v>{periodEndDate}</v> <v>{periodEndTime}</v>까지}} · <v>{total}</v>",
+          "pastBuffer": "<v>{product}</v>: {requested}개 요청, <v>{buffer}</v> 간격을 지키면 {available, plural, =0 {남는 것 없음} other {#개만 남음}}",
+          "beyondStock": "<v>{product}</v>: {requested}개 요청, {available, plural, =0 {재고 없음} other {재고 #개뿐}}: {missing}개 부족",
+          "moreLines": "{count, plural, other {규칙을 넘는 항목이 #개 더 있습니다}}: 세부 정보를 확인하세요",
+          "withinRules": "재고와 대여 사이 간격 안에서 처리됩니다: 넘는 것이 없습니다.",
+          "message": "<v>{customer}</v> 님(<v>{to}</v>)에게 ‘<v>{message}</v>’ {channels, select, sms {문자가} other {이메일이}} 갑니다",
+          "messageEmailAndText": "<v>{customer}</v> 님에게 ‘<v>{message}</v>’ 이메일(<v>{email}</v>)과 문자(<v>{phone}</v>)가 갑니다",
+          "messageToCustomer": "고객에게 ‘<v>{message}</v>’ {channels, select, email {이메일이} sms {문자가} other {이메일과 문자가}} 갑니다",
+          "noMessage": "고객에게 메시지가 가지 않습니다.",
+          "depositCollected": "<v>{type}</v>: <v>{amount}</v> 받음 · <v>{method}</v>",
+          "depositGivenBack": "<v>{type}</v>: <v>{amount}</v>, 고객에게 돌려줌 · <v>{method}</v>",
+          "bookingFor": "<v>{customer}</v> 님 · <v>{email}</v>",
+          "bookingForNewCustomer": "<v>{customer}</v> 님 · <v>{email}</v>, 새 고객",
+          "bookingLine": "<v>{product}</v> × {quantity}",
+          "bookingLines": "<v>{product}</v> × {quantity} 외 {others, plural, other {#개 항목}}",
+          "datesMoved": "날짜: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
+          "newTotal": "새 합계: <v>{total}</v> (차액: <v>{difference}</v>). 청구도 환불도 하지 않습니다."
+        },
+        "choices": {
+          "paymentType": {
+            "rental": "대여료",
+            "deposit": "보증금",
+            "deposit_hold": "보증금 가승인",
+            "deposit_capture": "보증금 청구",
+            "deposit_return": "보증금 반환",
+            "damage": "손해",
+            "adjustment": "조정"
+          },
+          "paymentMethod": {
+            "stripe": "Stripe",
+            "cash": "현금",
+            "card": "카드",
+            "transfer": "계좌이체",
+            "check": "수표",
+            "other": "기타"
+          },
+          "customerMessage": {
+            "request_accepted": "요청 수락",
+            "request_rejected": "요청 거절",
+            "reservation_cancelled": "예약 취소",
+            "quote_sent": "견적",
+            "booking_confirmed": "예약 확정",
+            "reservation_modified": "예약 변경"
+          }
+        }
+      }
     }
   }
 }

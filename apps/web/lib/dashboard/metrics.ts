@@ -1,6 +1,8 @@
 import { and, count, eq, gte, lt, notExists, sql } from 'drizzle-orm';
 
-import { customers, db, isPaymentReceiptSql, payments, products, reservations } from '@louez/db';
+import { customers, db, payments, products, reservations } from '@louez/db';
+
+import { getReceiptTotals, type SalesStore } from '@louez/api/services/sales-analytics';
 
 import type { StoreDay } from './util.store-day';
 
@@ -72,33 +74,11 @@ export const awaitsOwnerDecisionSql = () =>
   );
 
 /**
- * Completed rental payments, every method included (Stripe and manual alike).
- * Deposits stay out through the `rental` type filter; refunds are stored as
- * `rental` rows too, so they are excluded explicitly.
+ * Rental payments received, as the sales pages count them: completed rental
+ * receipts in the store's current currency only (getReceiptTotals).
  */
-async function getRentalRevenue(params: {
-  storeId: string;
-  startDate: Date;
-  endDate: Date;
-}): Promise<number> {
-  const { storeId, startDate, endDate } = params;
-
-  const result = await db
-    .select({ revenue: sql<string>`COALESCE(SUM(${payments.amount}), 0)` })
-    .from(payments)
-    .innerJoin(reservations, eq(payments.reservationId, reservations.id))
-    .where(
-      and(
-        eq(reservations.storeId, storeId),
-        eq(payments.status, 'completed'),
-        eq(payments.type, 'rental'),
-        isPaymentReceiptSql(),
-        sql`COALESCE(${payments.paidAt}, ${payments.createdAt}) >= ${startDate}`,
-        sql`COALESCE(${payments.paidAt}, ${payments.createdAt}) <= ${endDate}`,
-      ),
-    );
-
-  return parseFloat(result[0]?.revenue || '0');
+async function getRentalRevenue(store: SalesStore, start: Date, end: Date): Promise<number> {
+  return (await getReceiptTotals(store, { start, end })).revenue;
 }
 
 /**
@@ -131,7 +111,8 @@ export function determineStoreState(metrics: StoreMetrics): StoreState {
 /**
  * Get all metrics for a store, on the store's own calendar.
  */
-export async function getStoreMetrics(storeId: string, day: StoreDay): Promise<StoreMetrics> {
+export async function getStoreMetrics(store: SalesStore, day: StoreDay): Promise<StoreMetrics> {
+  const storeId = store.id;
   const { todayStart, tomorrowStart, monthStart } = day;
 
   // Execute all queries in parallel for performance
@@ -203,12 +184,8 @@ export async function getStoreMetrics(storeId: string, day: StoreDay): Promise<S
         ),
     ]),
 
-    getRentalRevenue({ storeId, startDate: monthStart, endDate: day.now }),
-    getRentalRevenue({
-      storeId,
-      startDate: day.previousMonthStart,
-      endDate: day.previousMonthNow,
-    }),
+    getRentalRevenue(store, monthStart, day.now),
+    getRentalRevenue(store, day.previousMonthStart, day.previousMonthNow),
     db
       .select({ count: count() })
       .from(reservations)

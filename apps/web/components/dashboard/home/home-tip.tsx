@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { useMutation } from "@tanstack/react-query";
+
 import Link from "next/link";
 
 import { ArrowRight, Lightbulb, X } from "lucide-react";
@@ -9,8 +11,8 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
 
-import { dismissNotice } from "@/app/(dashboard)/dashboard/actions";
 import { HOME_TIP_NOTICE_ID, type HomeTipKey } from "@/lib/dashboard/util.home-tip";
+import { accountMutations } from "@/lib/queries/account.queries";
 
 const TIP_HREF: Record<HomeTipKey, string> = {
   onlinePayments: "/dashboard/settings/payments",
@@ -27,12 +29,14 @@ const TIP_HREF: Record<HomeTipKey, string> = {
 export const HomeTip = ({ tip }: { tip: HomeTipKey }) => {
   const t = useTranslations("dashboard.home.tips");
   const [closed, setClosed] = useState(false);
+  // Hidden at once; a failed save only means it shows again next visit.
+  const dismissal = useMutation(accountMutations.dismissNotice());
 
   if (closed) return null;
 
   const close = () => {
     setClosed(true);
-    void dismissNotice(HOME_TIP_NOTICE_ID[tip]);
+    dismissal.mutate({ noticeId: HOME_TIP_NOTICE_ID[tip] });
   };
 
   return (

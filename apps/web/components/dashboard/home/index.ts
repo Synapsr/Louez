@@ -15,3 +15,5 @@ export type {
   StoreMetrics,
   StoreState,
 } from "./home-types";
+export { AgentAssistantNotice } from "./agent-assistant-notice";
+export { shouldOfferAgentAssistant } from "./util.agent-assistant";

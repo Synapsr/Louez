@@ -97,7 +97,7 @@ export const TodayCard = ({
 }: TodayCardProps) => {
   const t = useTranslations("dashboard.home");
   const format = useFormatter();
-  const { storeId, timezone } = useStore();
+  const { timezone } = useStore();
   const timeZone = resolveStoreTimezone(timezone);
   const isNew = storeState === "virgin" || storeState === "building";
 
@@ -113,7 +113,7 @@ export const TodayCard = ({
   // 28-day chunks — sharing their cache — only once the owner reaches for them.
   const weekQueries = useQueries({
     queries: reservationCalendarQueries
-      .forWindow(storeId, weekStart, WEEK_DAYS + NEXT_ACTIVITY_HORIZON_DAYS)
+      .forWindow(weekStart, WEEK_DAYS + NEXT_ACTIVITY_HORIZON_DAYS)
       .map((query) => ({ ...query, enabled: weekOffset !== 0 || isOtherDay || wantsPreview })),
   });
   const otherWeek = {

@@ -40,7 +40,7 @@
     "title": "Reservation confirmed!",
     "body": "Your reservation #{number} is confirmed. Here is the summary:",
     "summary": "Summary",
-    "contractSignature": "Your contract is attached and ready to sign online.",
+    "contractSignature": "Your rental contract is ready. Sign it online before you pick up the equipment.",
     "signContract": "Sign the contract"
   },
   "requestReceived": {
@@ -86,7 +86,9 @@
     "dontForget": "Don't forget:",
     "bringId": "A valid ID",
     "bringConfirmation": "Your reservation confirmation",
-    "seeTomorrow": "See you tomorrow!"
+    "seeTomorrow": "See you tomorrow!",
+    "contractSignature": "Your rental contract is not signed yet. Please sign it online before you pick up the equipment.",
+    "signContract": "Sign the contract"
   },
   "reminderReturn": {
     "subject": "Reminder: equipment return on {date}",
@@ -149,6 +151,55 @@
     "notes": "Customer message",
     "viewRequest": "View request",
     "connectToManage": "Log in to your dashboard to accept or reject this request."
+  },
+  "paymentAdmin": {
+    "customer": "Customer",
+    "email": "Email",
+    "period": "Period",
+    "total": "Reservation total",
+    "viewReservation": "View reservation",
+    "connectToManage": "Log in to your dashboard to manage this reservation.",
+    "received": {
+      "subject": "Payment received for reservation #{number}",
+      "title": "Payment received",
+      "body": "A customer paid for reservation #{number} on {storeName}.",
+      "amount": "Amount paid"
+    },
+    "failed": {
+      "subject": "Payment failed for reservation #{number}",
+      "title": "Payment failed",
+      "body": "A payment for reservation #{number} on {storeName} did not go through.",
+      "amount": "Amount"
+    },
+    "disputed": {
+      "subject": "Payment disputed for reservation #{number}",
+      "title": "Payment disputed",
+      "body": "The customer disputed a payment for reservation #{number} on {storeName} with their bank. Respond to the dispute from your Stripe dashboard before the deadline it shows.",
+      "amount": "Disputed amount"
+    }
+  },
+  "statusChangeAdmin": {
+    "customer": "Customer",
+    "email": "Email",
+    "period": "Period",
+    "total": "Reservation total",
+    "viewReservation": "View reservation",
+    "connectToManage": "Log in to your dashboard to manage this reservation.",
+    "confirmed": {
+      "subject": "Reservation #{number} confirmed by the customer",
+      "title": "Confirmed by the customer",
+      "body": "The customer confirmed reservation #{number} on {storeName}."
+    },
+    "cancelled": {
+      "subject": "Request #{number} cancelled by the customer",
+      "title": "Cancelled by the customer",
+      "body": "The customer cancelled reservation #{number} on {storeName}."
+    },
+    "quote_declined": {
+      "subject": "Quote #{number} declined by the customer",
+      "title": "Quote declined by the customer",
+      "body": "The customer declined quote #{number} on {storeName}."
+    }
   },
   "supplierInvoiceReceived": {
     "subject": "New supplier invoice",
@@ -247,7 +298,7 @@
     "title": "Reservation cancelled",
     "body": "Your reservation #{number} has been cancelled.",
     "cancelledPeriod": "Cancelled period",
-    "reasonLabel": "Reason",
+    "itemsLabel": "Items",
     "contactForQuestions": "If you have any questions, please don't hesitate to contact us.",
     "browseEquipment": "Browse our catalog",
     "thankYou": "Thank you for your understanding."
@@ -329,7 +380,9 @@
     "subject": "Your rental contract #{number}",
     "title": "Your rental contract",
     "body": "Here is the rental contract for your reservation #{number}.",
-    "downloadContract": "Download the contract"
+    "downloadContract": "Download the contract",
+    "signBody": "Here is the rental contract for your reservation #{number}. Please read and sign it online before you pick up the equipment.",
+    "signContract": "Sign the contract"
   },
   "customMessage": {
     "subject": "About your reservation #{number}"

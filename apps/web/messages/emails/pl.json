@@ -39,7 +39,9 @@
     "subject": "Twoja rezerwacja #{number} jest potwierdzona",
     "title": "Rezerwacja potwierdzona!",
     "body": "Twoja rezerwacja #{number} jest potwierdzona. Oto podsumowanie:",
-    "summary": "Podsumowanie"
+    "summary": "Podsumowanie",
+    "contractSignature": "Twoja umowa najmu jest gotowa. Podpisz ją online przed odbiorem sprzętu.",
+    "signContract": "Podpisz umowę"
   },
   "requestReceived": {
     "subject": "Żądanie rezerwacji #{number} otrzymane",
@@ -75,7 +77,9 @@
     "dontForget": "Nie zapomnij:",
     "bringId": "Ważny dokument tożsamości",
     "bringConfirmation": "Potwierdzenie rezerwacji",
-    "seeTomorrow": "Do zobaczenia jutro!"
+    "seeTomorrow": "Do zobaczenia jutro!",
+    "contractSignature": "Twoja umowa najmu nie została jeszcze podpisana. Podpisz ją online przed odbiorem sprzętu.",
+    "signContract": "Podpisz umowę"
   },
   "reminderReturn": {
     "subject": "Przypomnienie: zwrot sprzętu — {date}",
@@ -124,8 +128,8 @@
     "body": "Mamy nadzieję, że wynajem przebiegł pomyślnie. Twoja opinia pomaga nam się rozwijać i pomaga innym klientom w wyborze.",
     "cta": "Zostaw opinię",
     "disclaimer": "Zajmie to tylko minutę i będzie dla nas wielką pomocą!",
-    "smsThankYou": "Dziekujemy za wynajem!",
-    "smsReview": "Twoja opinia sie liczy:"
+    "smsThankYou": "Dziękujemy za wynajem!",
+    "smsReview": "Twoja opinia się liczy:"
   },
   "newRequestLandlord": {
     "subject": "Nowe żądanie rezerwacji #{number}",
@@ -138,6 +142,55 @@
     "notes": "Wiadomość od klienta",
     "viewRequest": "Zobacz żądanie",
     "connectToManage": "Zaloguj się do panelu, aby zaakceptować lub odrzucić to żądanie."
+  },
+  "paymentAdmin": {
+    "customer": "Klient",
+    "email": "E-mail",
+    "period": "Okres",
+    "total": "Łączna kwota rezerwacji",
+    "viewReservation": "Zobacz rezerwację",
+    "connectToManage": "Zaloguj się do panelu, aby zarządzać tą rezerwacją.",
+    "received": {
+      "subject": "Otrzymano płatność za rezerwację #{number}",
+      "title": "Płatność otrzymana",
+      "body": "Klient opłacił rezerwację #{number} w {storeName}.",
+      "amount": "Zapłacona kwota"
+    },
+    "failed": {
+      "subject": "Płatność za rezerwację #{number} nie powiodła się",
+      "title": "Płatność nieudana",
+      "body": "Płatność za rezerwację #{number} w {storeName} nie została zrealizowana.",
+      "amount": "Kwota"
+    },
+    "disputed": {
+      "subject": "Płatność za rezerwację #{number} została zakwestionowana",
+      "title": "Płatność zakwestionowana",
+      "body": "Klient zakwestionował w swoim banku płatność za rezerwację #{number} w {storeName}. Odpowiedz na spór w panelu Stripe przed wskazanym tam terminem.",
+      "amount": "Kwota sporna"
+    }
+  },
+  "statusChangeAdmin": {
+    "customer": "Klient",
+    "email": "E-mail",
+    "period": "Okres",
+    "total": "Łączna kwota rezerwacji",
+    "viewReservation": "Zobacz rezerwację",
+    "connectToManage": "Zaloguj się do panelu, aby zarządzać tą rezerwacją.",
+    "confirmed": {
+      "subject": "Rezerwacja #{number} potwierdzona przez klienta",
+      "title": "Potwierdzona przez klienta",
+      "body": "Klient potwierdził rezerwację #{number} w {storeName}."
+    },
+    "cancelled": {
+      "subject": "Prośba #{number} anulowana przez klienta",
+      "title": "Anulowana przez klienta",
+      "body": "Klient anulował rezerwację #{number} w {storeName}."
+    },
+    "quote_declined": {
+      "subject": "Wycena #{number} odrzucona przez klienta",
+      "title": "Wycena odrzucona przez klienta",
+      "body": "Klient odrzucił wycenę #{number} w {storeName}."
+    }
   },
   "contactMessage": {
     "subject": "Nowa wiadomość od {name} — {store}",
@@ -226,7 +279,7 @@
     "title": "Rezerwacja anulowana",
     "body": "Twoja rezerwacja #{number} została anulowana.",
     "cancelledPeriod": "Anulowany okres",
-    "reasonLabel": "Powód",
+    "itemsLabel": "Pozycje",
     "contactForQuestions": "Jeśli masz pytania, skontaktuj się z nami.",
     "browseEquipment": "Przeglądaj nasz katalog",
     "thankYou": "Dziękujemy za zrozumienie."
@@ -252,7 +305,9 @@
     "method": "Metoda",
     "reservation": "Rezerwacja",
     "confirmation": "Twoja płatność została pomyślnie przetworzona.",
-    "keepEmail": "Zachowaj ten e-mail jako potwierdzenie płatności."
+    "keepEmail": "Zachowaj ten e-mail jako potwierdzenie płatności.",
+    "contractSignature": "Twoja umowa jest w załączniku i gotowa do podpisania online.",
+    "signContract": "Podpisz umowę"
   },
   "paymentFailed": {
     "subject": "Płatność nieudana - Rezerwacja #{number}",
@@ -315,7 +370,9 @@
     "subject": "Twoja umowa najmu #{number}",
     "title": "Twoja umowa najmu",
     "body": "Oto umowa najmu dla Twojej rezerwacji #{number}.",
-    "downloadContract": "Pobierz umowę"
+    "downloadContract": "Pobierz umowę",
+    "signBody": "Oto umowa najmu dla Twojej rezerwacji #{number}. Przeczytaj ją i podpisz online przed odbiorem sprzętu.",
+    "signContract": "Podpisz umowę"
   },
   "customMessage": {
     "subject": "W sprawie Twojej rezerwacji #{number}"

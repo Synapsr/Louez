@@ -40,7 +40,7 @@
     "title": "Réservation confirmée !",
     "body": "Votre réservation #{number} est confirmée. Voici le récapitulatif :",
     "summary": "Récapitulatif",
-    "contractSignature": "Votre contrat est joint et prêt à être signé en ligne.",
+    "contractSignature": "Votre contrat de location est prêt. Signez-le en ligne avant de récupérer le matériel.",
     "signContract": "Signer le contrat"
   },
   "requestReceived": {
@@ -86,7 +86,9 @@
     "dontForget": "N'oubliez pas :",
     "bringId": "Une pièce d'identité",
     "bringConfirmation": "Votre confirmation de réservation",
-    "seeTomorrow": "À demain !"
+    "seeTomorrow": "À demain !",
+    "contractSignature": "Votre contrat de location n'est pas encore signé. Merci de le signer en ligne avant de récupérer le matériel.",
+    "signContract": "Signer le contrat"
   },
   "reminderReturn": {
     "subject": "Rappel : retour de votre matériel le {date}",
@@ -149,6 +151,55 @@
     "notes": "Message du client",
     "viewRequest": "Voir la demande",
     "connectToManage": "Connectez-vous à votre tableau de bord pour accepter ou refuser cette demande."
+  },
+  "paymentAdmin": {
+    "customer": "Client",
+    "email": "E-mail",
+    "period": "Période",
+    "total": "Total de la réservation",
+    "viewReservation": "Voir la réservation",
+    "connectToManage": "Connectez-vous à votre tableau de bord pour gérer cette réservation.",
+    "received": {
+      "subject": "Paiement reçu pour la réservation #{number}",
+      "title": "Paiement reçu",
+      "body": "Un client a payé la réservation #{number} sur {storeName}.",
+      "amount": "Montant payé"
+    },
+    "failed": {
+      "subject": "Échec du paiement pour la réservation #{number}",
+      "title": "Échec du paiement",
+      "body": "Un paiement pour la réservation #{number} sur {storeName} n'a pas abouti.",
+      "amount": "Montant"
+    },
+    "disputed": {
+      "subject": "Paiement contesté pour la réservation #{number}",
+      "title": "Paiement contesté",
+      "body": "Le client a contesté auprès de sa banque un paiement de la réservation #{number} sur {storeName}. Répondez à la contestation depuis votre tableau de bord Stripe avant la date limite qu'il indique.",
+      "amount": "Montant contesté"
+    }
+  },
+  "statusChangeAdmin": {
+    "customer": "Client",
+    "email": "E-mail",
+    "period": "Période",
+    "total": "Total de la réservation",
+    "viewReservation": "Voir la réservation",
+    "connectToManage": "Connectez-vous à votre tableau de bord pour gérer cette réservation.",
+    "confirmed": {
+      "subject": "Réservation #{number} confirmée par le client",
+      "title": "Confirmée par le client",
+      "body": "Le client a confirmé la réservation #{number} sur {storeName}."
+    },
+    "cancelled": {
+      "subject": "Demande #{number} annulée par le client",
+      "title": "Annulée par le client",
+      "body": "Le client a annulé la réservation #{number} sur {storeName}."
+    },
+    "quote_declined": {
+      "subject": "Devis #{number} refusé par le client",
+      "title": "Devis refusé par le client",
+      "body": "Le client a refusé le devis #{number} sur {storeName}."
+    }
   },
   "supplierInvoiceReceived": {
     "subject": "Nouvelle facture fournisseur",
@@ -242,7 +293,7 @@
     "title": "Réservation annulée",
     "body": "Votre réservation #{number} a été annulée.",
     "cancelledPeriod": "Période annulée",
-    "reasonLabel": "Motif",
+    "itemsLabel": "Matériel",
     "contactForQuestions": "Si vous avez des questions, n'hésitez pas à nous contacter.",
     "browseEquipment": "Voir notre catalogue",
     "thankYou": "Merci de votre compréhension."
@@ -329,7 +380,9 @@
     "subject": "Votre contrat de location #{number}",
     "title": "Votre contrat de location",
     "body": "Voici le contrat de location pour votre réservation #{number}.",
-    "downloadContract": "Télécharger le contrat"
+    "downloadContract": "Télécharger le contrat",
+    "signBody": "Voici le contrat de location de votre réservation #{number}. Merci de le lire et de le signer en ligne avant de récupérer le matériel.",
+    "signContract": "Signer le contrat"
   },
   "customMessage": {
     "subject": "À propos de votre réservation #{number}"

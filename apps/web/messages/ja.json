@@ -324,7 +324,8 @@
       "invalid": "この招待状はもう無効です。",
       "expired": "この招待状の有効期限は切れています。",
       "emailMismatch": "この招待状は別の電子メール アドレスに対するものです。",
-      "alreadyMember": "あなたはすでにこのストアの会員です。"
+      "alreadyMember": "あなたはすでにこのストアの会員です。",
+      "limitReached": "このストアには新しいメンバーの空きがありません。オーナーにお問い合わせください。"
     }
   },
   "dashboard": {
@@ -580,6 +581,7 @@
       "invitationCancelled": "招待がキャンセルされました",
       "invitationResent": "招待状を再送信しました",
       "invitationAlreadySent": "招待状はすでにこのメールに送信されています",
+      "invitationEmailLimit": "このストアは過去24時間に{max}件の招待メールを依頼しました（送信できたかどうかにかかわらず）。これが上限です。しばらくしてからもう一度お試しください。",
       "resend": "Resend",
       "cancel": "キャンセル",
       "invitedOn": "{date} に招待されました",
@@ -1702,7 +1704,8 @@
             "basePricing": "基本料金",
             "title": "価格シミュレーション",
             "subtitle": "レンタル期間ごとに請求される合計料金"
-          }
+          },
+          "limitReached": "1つの商品に設定できる料金は最大{max}件です。"
         },
         "unitTracking": {
           "toggle": "個々のユニットを追跡する",
@@ -1843,7 +1846,8 @@
           "addValuePlaceholder": "新しい価値観…",
           "noVariants": "バリエーションなし",
           "variantsCount": "{count,plural,one{# 異形} other{# バリエーション}}",
-          "unitImages": "ユニット写真"
+          "unitImages": "ユニット写真",
+          "limitReached": "1つの商品に登録できるユニットは最大{max}件です。追加するには1件削除してください。"
         },
         "previewTitle": "プレビュー",
         "previewDescription": "あなたの商品がカタログにどのように表示されるか",
@@ -1914,34 +1918,34 @@
         "savingPeriod": "保存中...",
         "periodSaved": "価格設定が保存されました",
         "assurance": {
-          "title": "チューリップ保険",
+          "title": "Tulip 保険",
           "description": "編集ページを離れることなく、この商品の保険マッピングを管理します。",
           "retry": "再試行",
           "setupSuccess": "Tulip アカウントが保存され、検証されました。",
           "mappingSaved": "製品マッピングが保存されました。",
-          "productUpdated": "チューリップ商品を更新しました。",
+          "productUpdated": "Tulip 商品を更新しました。",
           "productCreated": "Tulip 製品が作成され、マッピングされました。",
           "statusConnected": "接続済み",
           "statusNotConnected": "接続されていません",
-          "connectedWith": "チューリップアカウント: {renterUid}",
+          "connectedWith": "Tulip アカウント: {renterUid}",
           "connectedAt": "{date} に接続されています",
-          "apiKeyLabel": "チューリップアカウント識別子",
+          "apiKeyLabel": "Tulip アカウント識別子",
           "apiKeyPlaceholder": "アカウント識別子を入力してください",
           "validateButton": "検証する",
           "validatingButton": "検証中...",
-          "bookAppointmentButton": "予約をする",
+          "bookAppointmentButton": "打ち合わせを予約",
           "statusMapped": "マッピング済み",
           "statusNotMapped": "マッピングされていません",
           "mappedTo": "{title} にマッピング",
           "linkOrCreateHelper": "既存の Tulip 製品をリンクするか、新しい Tulip 製品を追加してリンクします。",
           "addNewProductButton": "新しい製品を追加する",
           "editMappedProductButton": "製品の編集",
-          "mappingLabel": "チューリップ製品",
+          "mappingLabel": "Tulip 製品",
           "mappingPlaceholder": "マッピングされていません",
           "mappingSaving": "保存中...",
           "dropdownValueExclTax": "{value} 除く税金",
-          "noResults": "チューリップ製品は見つかりませんでした",
-          "noRenterProducts": "このレンタル者にはチューリップ製品が見つかりませんでした",
+          "noResults": "Tulip 製品は見つかりませんでした",
+          "noRenterProducts": "このレンタル者には Tulip 製品が見つかりませんでした",
           "dialog": {
             "description": "Tulip 製品の詳細を設定し、更新をプッシュします。",
             "cancel": "キャンセル",
@@ -1958,8 +1962,8 @@
             "noResults": "結果はありません",
             "noBrandResults": "ブランドの提案はありません",
             "noModelResults": "モデルの提案はありません",
-            "categoryRequired": "チューリップのカテゴリを選択します。",
-            "productSubtypeRequired": "チューリップのサブタイプを選択します。",
+            "categoryRequired": "Tulipのカテゴリを選択します。",
+            "productSubtypeRequired": "Tulipのサブタイプを選択します。",
             "brandRequired": "ブランドを入力します。",
             "modelRequired": "モデルを入力します。",
             "purchasePriceRequired": "税抜きの購入価格を入力します。",
@@ -2134,6 +2138,20 @@
             "unassigned": "予約からの割り当てが解除されました",
             "updated": "ユニットが更新されました"
           }
+        },
+        "customerFields": {
+          "title": "顧客に求める情報",
+          "description": "オンラインで入力を求めるか、レンタル品ごとに記録します。",
+          "scope": {
+            "customer": "顧客情報",
+            "item": "レンタル品ごと"
+          },
+          "collect": {
+            "never": "チームのみ",
+            "optional": "オンライン · 任意",
+            "required": "オンライン · 必須"
+          },
+          "manage": "「顧客情報」で管理"
         }
       },
       "emptyState": {
@@ -2390,7 +2408,16 @@
         "confirmRelease": "デポジットのリリース",
         "invalidCaptureAmount": "無効な金額です",
         "captureExceedsDeposit": "金額がデポジットを超えています",
-        "reasonRequired": "理由を教えてください"
+        "reasonRequired": "理由を教えてください",
+        "unconfirmed": {
+          "open": "Stripe で解決",
+          "title": "未確認のオーソリ",
+          "description": "Stripe はこのオーソリ要求を一度も確認していません。要求先アカウントの Stripe ダッシュボードの「支払い」を確認してください。",
+          "explanation": "要求を閉じても Stripe 側では何も取り消されません。Louez はまず自らオーソリを探し、要求と一致すれば記録します。一致しないオーソリ（金額、カード、または参照が変更されたもの）が見つかった場合、要求は開いたままとなり、Louez がその旨をお知らせします。Stripe でそのオーソリをキャンセルして（確保された金額が解放されます）から、もう一度要求を閉じてください。代わりに Stripe で回収した場合、Louez はその金額を記録せず、要求は開いたままになります。Louez サポートにお問い合わせください。後からオーソリが現れた場合、要求と一致していれば、Stripe から通知があった時点で Louez が記録します。この予約にデポジットがなければそれがデポジットになり、別のオーソリですでに確保されていれば解放されます。そのため、オーソリが存在する状態で要求を閉じると、お客様のカードに余分なオーソリがしばらく残ることがあります。Stripe で確認できても Louez が記録していないオーソリは、Stripe 側でキャンセルしてください。",
+          "confirm": "要求を閉じる",
+          "closed": "要求を閉じました。新しいオーソリを作成できます。",
+          "recorded": "Louez が Stripe でオーソリを見つけ、記録しました。"
+        }
       },
       "subtotal": "小計",
       "source": "ソース",
@@ -2490,7 +2517,7 @@
       "deliveryFeeLabel": "配送料",
       "promoDiscount": "プロモーション割引",
       "pickupAtStore": "店頭受け取り",
-      "tulipInsuredBadge": "チューリップ保険付",
+      "tulipInsuredBadge": "Tulip 保険付き",
       "tulipPastStartWarning": "この予約はすでに開始されています。Tulip 契約は作成されていません。保険補償を作成する必要がある場合は、レンタル期間を調整します。",
       "tulipContractCardTitle": "保険契約",
       "tulipContractCardDescription": "Colibri で契約書を開きます。",
@@ -2606,10 +2633,31 @@
       },
       "contract": {
         "title": "契約書",
-        "signed": "{date} で署名されました",
-        "notSigned": "署名されていません",
         "generate": "契約書の生成",
-        "download": "ダウンロード"
+        "download": "ダウンロード",
+        "signedBadge": "契約署名済み",
+        "unsignedBadge": "契約未署名",
+        "signedOn": "{date}",
+        "unsignedTooltip": "お客様はまだ契約に同意していません。メールのリンクから、または受け取り時に店頭で署名できます。",
+        "methods": {
+          "checkout": "オンライン予約時に同意",
+          "payment_page": "支払いページで署名",
+          "account": "顧客アカウントから署名",
+          "in_store": "店頭で署名"
+        },
+        "signInStore": "店頭で署名してもらう",
+        "sendSignatureLink": "署名用に送信",
+        "signatureLinkSent": "署名用リンクをお客様に送信しました",
+        "signDialog": {
+          "title": "店頭での契約署名",
+          "description": "お客様に契約書を確認してもらい、この端末で署名してもらいます。署名と氏名が契約書に記載されます。",
+          "viewContract": "契約書を開く",
+          "signerName": "署名者の氏名",
+          "acceptance": "お客様は契約書とレンタル規約を確認し、同意しました。",
+          "confirm": "署名を確定",
+          "success": "契約に署名しました",
+          "alreadySigned": "この契約はすでに署名済みです。"
+        }
       },
       "notes": {
         "title": "内部メモ",
@@ -2666,19 +2714,20 @@
         "subtotal": "小計",
         "deposit": "保証金",
         "total": "合計",
+        "taxLine": "税金",
         "tulipInsurance": {
-          "title": "チューリップ保険",
+          "title": "Tulip 保険",
           "appliesMappedProducts": "Tulip にマッピングされた製品にのみ適用されます。",
           "required": "破損/盗難補償はこの予約に含まれており、自動的に適用されます。",
           "optionalLabel": "Tulip でこの予約を保護してください",
           "optionalHelp": "Tulip のカバーで機器を破損や盗難から守ります。",
           "insurableProduct": "保険対象",
           "assuredProduct": "保険加入済み",
-          "pastStartWarning": "この期間は過去に始まります。チューリップはこれらの日付に保険を作成または更新できないため、この変更から保護が削除されます。",
-          "disabledPastStart": "過去の期間、チューリップ保護が無効になりました。",
+          "pastStartWarning": "この期間は過去に始まります。Tulipはこれらの日付に保険を作成または更新できないため、この変更から保護が削除されます。",
+          "disabledPastStart": "過去の期間のため、Tulip の補償は無効になりました。",
           "calculating": "カバレッジを計算しています...",
           "estimatedAmount": "推定カバー範囲: {amount}",
-          "previewUnavailable": "チューリップの量を再計算できませんでした。"
+          "previewUnavailable": "Tulip の金額を再計算できませんでした。"
         },
         "duration": "期間",
         "exact": "正確な",
@@ -2826,7 +2875,15 @@
           "description": "一部の製品は、選択した期間では利用できなくなります。予約を作成し、タイムラインでオーバーライドを追跡することもできます。",
           "combination": "組み合わせ：{combination}",
           "shortfall": "リクエスト済み: {requested} · 入手可能: {available}",
-          "createAnyway": "とにかく作成する"
+          "createAnyway": "とにかく作成する",
+          "editDescription": "一部の製品は、この期間に十分な数量を確保できません。変更を保存し、タイムラインでオーバーライドを追跡することもできます。",
+          "saveAnyway": "とにかく保存する",
+          "confirmDescription": "この予約の期間は在庫でまかなえません。在庫を超えてでも確定できます。この選択は履歴に記録されます。",
+          "confirmAnyway": "それでも確定する",
+          "bufferTitle": "ターンオーバーバッファーが不足しています",
+          "bufferDescription": "これらの明細は在庫には収まりますが、レンタル間に確保しているターンオーバーバッファーを含めると収まりません。レンタル間の時間を短くしてでも予約を確定できます。この選択は履歴に記録されます。",
+          "bufferShortfall": "リクエスト済み: {requested} · バッファー込みの空き: {available}",
+          "confirmPastBuffer": "それでも確定する"
         },
         "addUnavailable": {
           "title": "製品が利用できません",
@@ -2878,6 +2935,10 @@
         "quote_accepted": "見積もりが受け入れられました",
         "quote_declined": "見積は却下されました",
         "overbooked": "オーバーブッキング",
+        "turnoverBufferOverridden": "バッファー短縮",
+        "contract_signed": "契約署名",
+        "contractUnsigned": "契約未署名",
+        "signedBy": "署名者：{name}",
         "showAll": "すべて表示 ({count} イベント)",
         "showLess": "表示を少なくする",
         "paymentFailure": {
@@ -2901,7 +2962,8 @@
             "incorrectCvc": "カード セキュリティ コード (CVC) は、この入金承認には無効です。",
             "processingError": "一時的な処理の問題により、入金の承認が失敗しました。数分後に再試行してください。",
             "doNotHonor": "銀行は詳細を示さずに預金承認を拒否した。銀行に連絡するか、別のカードを使用するようお客様に依頼します。",
-            "generic": "入金の承認に失敗しました。再試行するか、別のカードを使用するようお客様に依頼します。"
+            "generic": "入金の承認に失敗しました。再試行するか、別のカードを使用するようお客様に依頼します。",
+            "closedByStore": "ストアが要求を閉じました：Stripe にオーソリは見つかりませんでした。"
           }
         }
       },
@@ -2939,6 +3001,11 @@
         "warningDepositTitle": "保証金未受領",
         "warningDepositDescription": "{amount} デポジットはまだ回収されていません。機器を引き渡す前に必ず回収してください。",
         "acknowledgePickupWarnings": "これらの警告を理解した上で続行したいと考えています",
+        "contractUnsigned": "契約未署名",
+        "warningContractTitle": "契約未署名",
+        "warningContractDescription": "お客様はまだ契約に署名していません。店頭で署名してもらうか、署名なしで続行してください（履歴に記録されます）。",
+        "acknowledgePickupWithoutSignature": "理解した上で、契約が未署名でも続行します",
+        "warningContractRequiredDescription": "このストアでは受け取り前に契約の署名が必要です。続行するには、店頭でお客様に署名してもらってください。",
         "confirmPickup": "受け取りを確認",
         "returnConfirmTitle": "返却を確認",
         "returnConfirmDescription": "返却を確認する前に、機器の状態と財務概要を確認してください。",
@@ -3016,6 +3083,8 @@
         "damageRecorded": "記録された損害",
         "invalidAmount": "無効な金額です",
         "amountExceedsDeposit": "徴収されたデポジットを超える金額",
+        "amountTooPrecise": "{decimals, plural, =0 {{currency} の金額に小数はありません。整数で入力してください。} other {{currency} の金額は小数点以下 # 桁までです。}}",
+        "currencyNotSupported": "{currency} の支払いは記録できません。Louez は小数点以下 3 桁の通貨に対応していません。",
         "deleteConfirmTitle": "この支払いを削除しますか?",
         "deleteConfirmDescription": "この操作は元に戻せません。支払いは履歴から完全に削除されます。",
         "unpaidWarning": "この予約ではまだ {formattedAmount} を集める必要があります",
@@ -3058,6 +3127,8 @@
         "statusAuthorized": "認可された",
         "statusRefunded": "返金されました",
         "statusCancelled": "キャンセルされました",
+        "statusFailed": "失敗",
+        "statusReleasePending": "解除中",
         "requestPayment": "支払いを要求する",
         "invoiceGenerated": "請求書 {number} が生成されました"
       },
@@ -3092,9 +3163,13 @@
         "send": "リクエストの送信",
         "success": "支払いリクエストが送信されました",
         "successTitle": "リクエストを送信しました！",
-        "successDescription": "お客様は {channel} 経由で支払いリンクを受け取ります",
+        "notSentTitle": "支払いリンクを作成しました",
+        "sentBy": "{channels, select, email {メール} sms {SMS} other {メールとSMS}}で送信しました。",
+        "partlySent": "{sent, select, email {メール} other {SMS}}では送信しましたが、{failed, select, email {メール} other {SMS}}では送信できなかったため、必要に応じてリンクをコピーしてください。",
+        "notSent": "{channels, select, email {メールを送信できなかった} sms {SMSを送信できなかった} other {メールもSMSも送信できなかった}}ため、リンクをコピーしてご自身で送ってください。",
         "error": "リクエスト送信エラー",
         "paymentLink": "支払いリンク",
+        "copyLink": "リンクをコピー",
         "linkCopied": "リンクがコピーされました",
         "copyFailed": "コピーに失敗しました",
         "stripeNotConfigured": "Stripe が構成されていません",
@@ -3312,15 +3387,28 @@
       },
       "filter": {
         "type": "顧客タイプ",
-        "all": "すべてのお客様"
+        "all": "すべてのお客様",
+        "created": "作成日",
+        "anyDate": "すべての日付",
+        "source": "流入経路",
+        "allSources": "すべての流入経路",
+        "channel": "チャネル",
+        "allChannels": "すべてのチャネル",
+        "reset": "フィルターをリセット",
+        "importRun": "インポートから",
+        "noResults": "これらのフィルターに一致する顧客はいません。",
+        "from": "{date}から",
+        "to": "{date}まで",
+        "more": "フィルター",
+        "createdFrom": "作成日（開始）",
+        "createdTo": "作成日（終了）",
+        "remove": "フィルターを解除"
       },
       "deleteConfirm": {
         "title": "この顧客を削除しますか?",
         "description": "この操作は元に戻せません。顧客は完全に削除されます。"
       },
       "form": {
-        "personalInfo": "個人情報",
-        "personalInfoDescription": "お客様の基本情報",
         "businessCustomer": "法人のお客様",
         "businessCustomerDescription": "この顧客が会社を代表しているかどうかを確認する",
         "companyName": "会社名",
@@ -3340,8 +3428,6 @@
         "emailPlaceholder": "john.doe@example.com",
         "phone": "電話",
         "phonePlaceholder": "+1 234 567 8900",
-        "addressSection": "住所",
-        "addressDescription": "顧客の住所 (オプション)",
         "address": "住所",
         "addressPlaceholder": "123 メインストリート",
         "postalCode": "郵便番号",
@@ -3354,7 +3440,17 @@
         "internalNotesDescription": "この顧客に関する個人的なメモ (顧客には表示されません)",
         "notesPlaceholder": "この顧客に関するメモを追加...",
         "save": "保存",
-        "createCustomer": "顧客の作成"
+        "createCustomer": "顧客の作成",
+        "customerKind": "顧客タイプ",
+        "birthDate": "生年月日",
+        "ageYears": "{age, plural, other {#歳}}",
+        "acquisitionSource": "当店を知ったきっかけ",
+        "acquisitionSourcePlaceholder": "選択",
+        "acquisitionSourceDetail": "詳細",
+        "acquisitionSourceDetailPlaceholder": "観光案内所、展示会、提携ホテル…",
+        "socialSection": "SNS・リンク",
+        "customizeFields": "フィールドをカスタマイズ",
+        "fieldsTitle": "顧客情報"
       },
       "countries": {
         "FR": "フランス",
@@ -3373,6 +3469,80 @@
       "emptyState": {
         "title": "未来の常連客がここに集まります",
         "description": "予約したすべての方にプロフィールが作られます：連絡先、レンタル履歴、保証金。最初の予約で自動的に作成されます。"
+      },
+      "sources": {
+        "word_of_mouth": "口コミ",
+        "search_engine": "Google検索",
+        "social_media": "SNS",
+        "walk_in": "店頭で見かけた",
+        "partner": "提携先・観光案内所",
+        "ads": "広告",
+        "returning": "リピーター",
+        "other": "その他"
+      },
+      "channels": {
+        "dashboard": "スタッフが作成",
+        "storefront": "オンラインストア",
+        "marketplace": "reeent",
+        "import": "インポート",
+        "api": "API",
+        "ai": "AIアシスタント"
+      },
+      "social": {
+        "add": "リンクを追加",
+        "remove": "{network}を削除",
+        "open": "{network}を開く",
+        "placeholderHandle": "@handle またはプロフィールのリンク",
+        "placeholderWebsite": "https://…",
+        "placeholderWhatsapp": "+81 90 1234 5678",
+        "whatsapp": "WhatsApp",
+        "empty": "リンクなし"
+      },
+      "fields": {
+        "yes": "はい",
+        "no": "いいえ",
+        "reveal": "表示",
+        "hide": "非表示",
+        "copy": "コピー",
+        "copied": "コピーしました",
+        "selectPlaceholder": "選択",
+        "suspicious": "この番号は正しくない可能性があります。ご確認ください。このままでも保存されます。",
+        "duplicate": "すでに{name}で使用されています。",
+        "viewCustomer": "顧客情報を見る",
+        "complete": "{count, plural, other {#件のフィールドを入力}}",
+        "issues": {
+          "required": "このフィールドは必須です。",
+          "invalidNumber": "数値を入力してください。",
+          "invalidDate": "日付が無効です。",
+          "invalidOption": "リストから値を選択してください。",
+          "invalidEmail": "メールアドレスが無効です。",
+          "invalidPhone": "電話番号が無効です。",
+          "invalidUrl": "リンクが無効です。"
+        }
+      },
+      "detail": {
+        "newReservation": "新規予約",
+        "edit": "編集",
+        "moreActions": "その他の操作",
+        "createdVia": "作成経路: {channel}",
+        "bornOn": "{date}生まれ",
+        "source": "流入経路",
+        "lastRental": "最終レンタル",
+        "never": "なし",
+        "editSection": "編集: {section}",
+        "editSectionDescription": "この情報のみが変更されます。",
+        "sectionSaved": "変更を保存しました",
+        "save": "保存",
+        "cancel": "キャンセル",
+        "infoCard": "情報",
+        "emptyInfo": "まだ何も入力されていません。"
+      },
+      "pagination": {
+        "showing": "{from}–{to}件 / 全{total}件",
+        "perPage": "表示件数",
+        "previous": "前のページ",
+        "next": "次のページ",
+        "pageOf": "{page} / {pages}ページ"
       }
     },
     "calendar": {
@@ -3645,30 +3815,30 @@
       "seo": "検索エンジン",
       "legal": "法的ページ",
       "account": "アカウント",
-      "integrations": "統合",
+      "integrations": "連携",
       "integrationsTabs": {
         "assurance": "保証"
       },
       "integrationsPage": {
         "description": "外部プロバイダーに接続し、保険の動作を構成します。",
         "assurance": {
-          "title": "チューリップ保険",
-          "description": "予約保険用に Tulip 統合を構成します。",
+          "title": "Tulip 保険",
+          "description": "予約保険用に Tulip 連携を構成します。",
           "helper": "Tulip アカウント ID を入力し、保険を顧客に表示する方法を定義し、商品をマッピングします。",
-          "loading": "Tulip 統合を読み込み中...",
-          "loadError": "Tulip 統合データをロードできません。",
+          "loading": "Tulip 連携を読み込み中...",
+          "loadError": "Tulip 連携データをロードできません。",
           "retry": "再試行",
           "setupSuccess": "Tulip アカウントが保存され、検証されました。",
-          "configurationSaved": "チューリップ設定が保存されました。",
+          "configurationSaved": "Tulip 設定が保存されました。",
           "mappingSaved": "製品マッピングが保存されました。",
-          "productUpdated": "チューリップ商品を更新しました。",
+          "productUpdated": "Tulip 商品を更新しました。",
           "productCreated": "Tulip 製品が作成され、マッピングされました。",
-          "disconnectSuccess": "Tulip 統合が切断されました。",
+          "disconnectSuccess": "Tulip 連携が切断されました。",
           "disconnect": {
-            "title": "統合の削除",
-            "description": "Tulip 統合をストアから切断します。製品のマッピングは失われます。",
-            "button": "統合の削除",
-            "confirmTitle": "Tulip 統合を削除しますか?",
+            "title": "連携の削除",
+            "description": "Tulip 連携をストアから切断します。製品のマッピングは失われます。",
+            "button": "連携の削除",
+            "confirmTitle": "Tulip 連携を削除しますか?",
             "confirmDescription": "これにより、接続されている Tulip アカウントとすべての製品マッピングが削除されます。後で再接続できます。",
             "cancelButton": "キャンセル",
             "confirmButton": "削除",
@@ -3677,15 +3847,15 @@
           "setup": {
             "title": "接続",
             "description": "Tulip アカウント ID を入力して接続を確認します。",
-            "apiKeyLabel": "チューリップアカウント識別子",
+            "apiKeyLabel": "Tulip アカウント識別子",
             "apiKeyPlaceholder": "アカウント識別子を入力してください",
             "validateButton": "検証する",
             "validatingButton": "検証中...",
             "statusConnected": "接続済み",
             "statusNotConnected": "接続されていません",
-            "connectedWith": "チューリップアカウント: {renterUid}",
+            "connectedWith": "Tulip アカウント: {renterUid}",
             "connectedAt": "{date} に接続されています",
-            "bookAppointmentButton": "予約をする"
+            "bookAppointmentButton": "打ち合わせを予約"
           },
           "configuration": {
             "title": "保険規定",
@@ -3700,7 +3870,7 @@
             "modeRequiredHelp": "補償は対象製品に自動的に適用されます。チェックアウトには、それが含まれているか、別途請求されるかが表示されます。",
             "includePriceLabel": "最終価格には保険料が含まれます",
             "includePriceHelp": "有効にすると、保険は顧客に表示される最終価格に組み込まれます。",
-            "renterLabel": "チューリップのレンタル者",
+            "renterLabel": "Tulip のレンタル事業者",
             "renterPlaceholder": "最初にアカウント識別子を入力して検証します",
             "renterNone": "レンタル者が選択されていません",
             "renterDisabled": "無効化された",
@@ -3713,7 +3883,7 @@
             "disabledMessage": "製品をマッピングする前に、Tulip アカウント ID を入力して検証します。",
             "columns": {
               "product": "製品",
-              "tulipProduct": "チューリップ製品",
+              "tulipProduct": "Tulip 製品",
               "category": "カテゴリ",
               "brand": "ブランド",
               "model": "モデル",
@@ -3721,7 +3891,7 @@
               "actions": "アクション"
             },
             "emptyState": "製品マッピングはまだありません。このセクションから Tulip とマップ製品を接続します。",
-            "noTulipProduct": "チューリップ製品を選択してください",
+            "noTulipProduct": "Tulip 製品を選択してください",
             "notMapped": "マッピングされていません",
             "categoryPlaceholder": "カテゴリを選択してください",
             "productSubtypePlaceholder": "製品のサブタイプを選択してください",
@@ -3731,8 +3901,8 @@
             "createOption": "「{value}」を使用してください",
             "noBrandResults": "ブランドの提案はありません",
             "noModelResults": "モデルの提案はありません",
-            "categoryRequired": "チューリップのカテゴリを選択します。",
-            "productSubtypeRequired": "チューリップのサブタイプを選択します。",
+            "categoryRequired": "Tulipのカテゴリを選択します。",
+            "productSubtypeRequired": "Tulipのサブタイプを選択します。",
             "brandRequired": "ブランドを入力します。",
             "modelRequired": "モデルを入力します。",
             "purchasePriceRequired": "税抜きの購入価格を入力します。",
@@ -3746,7 +3916,7 @@
             "updateButton": "プッシュアップデート",
             "updatingButton": "更新中...",
             "savingMapping": "保存中...",
-            "refreshButton": "チューリップ製品をリフレッシュ",
+            "refreshButton": "Tulip 製品をリフレッシュ",
             "refreshingButton": "爽やかな...",
             "filters": {
               "all": "すべて",
@@ -3762,14 +3932,14 @@
               "notMapped": "マッピングされていません"
             },
             "dropdownValueExclTax": "{value} 除く税金",
-            "noResults": "チューリップ製品は見つかりませんでした",
+            "noResults": "Tulip 製品は見つかりませんでした",
             "noFilterResults": "現在のフィルターに一致する製品はありません。",
             "sheet": {
               "description": "Tulip 製品の詳細を設定し、更新をプッシュします。",
               "cancel": "キャンセル"
             },
             "fields": {
-              "tulipProduct": "チューリップ製品",
+              "tulipProduct": "Tulip 製品",
               "category": "カテゴリ",
               "productTitle": "製品名（任意）",
               "productSubtype": "製品のサブタイプ",
@@ -3783,42 +3953,42 @@
         }
       },
       "integrationsHub": {
-        "title": "統合",
-        "loading": "統合を読み込んでいます...",
-        "loadError": "統合をロードできません。",
-        "catalogDescription": "カテゴリ別に統合を参照し、必要なものを有効にして、各プロバイダーを構成します。",
-        "searchPlaceholder": "検索の統合",
-        "fallbackDescription": "統合の詳細については、詳細ページをご覧ください。",
+        "title": "連携",
+        "loading": "連携を読み込んでいます...",
+        "loadError": "連携をロードできません。",
+        "catalogDescription": "カテゴリ別に連携を参照し、必要なものを有効にして、各プロバイダーを構成します。",
+        "searchPlaceholder": "連携を検索",
+        "fallbackDescription": "連携の詳細については、詳細ページをご覧ください。",
         "statusFilters": {
           "all": "すべて",
           "enabled": "有効",
-          "disabled": "障害者"
+          "disabled": "無効"
         },
         "categoriesTitle": "カテゴリー",
-        "categoryCount": "{count} の統合",
+        "categoryCount": "{count} 件の連携",
         "backToCatalog": "カタログに戻る",
-        "emptyCategory": "フィルタに一致する統合はありません。",
+        "emptyCategory": "フィルタに一致する連携はありません。",
         "viewAll": "すべて見る",
         "statusLabels": {
           "enabled": "有効",
-          "disabled": "障害者",
+          "disabled": "無効",
           "connected": "接続済み",
           "notConnected": "接続されていません"
         },
         "lifecycle": {
-          "stable": "安定した",
+          "stable": "安定版",
           "beta": "ベータ版",
           "coming_soon": "近日公開予定"
         },
         "toasts": {
-          "enabled": "統合が有効になりました。",
-          "disabled": "統合が無効になりました。"
+          "enabled": "連携が有効になりました。",
+          "disabled": "連携が無効になりました。"
         },
-        "detailNotFoundTitle": "統合が見つかりません",
-        "detailNotFoundDescription": "この統合をロードできませんでした。",
-        "disableAction": "統合を無効にする",
+        "detailNotFoundTitle": "連携が見つかりません",
+        "detailNotFoundDescription": "この連携をロードできませんでした。",
+        "disableAction": "連携を無効にする",
         "openConfigurationAction": "オープン構成",
-        "enableAction": "統合を有効にする",
+        "enableAction": "連携を有効にする",
         "visitWebsite": "ウェブサイトにアクセス",
         "tabs": {
           "features": "特長",
@@ -3828,13 +3998,13 @@
         "featuresTitle": "何をするのか",
         "galleryTitle": "ギャラリー",
         "configurationLockedTitle": "設定を有効にする",
-        "configurationLockedDescription": "まずこの統合を有効にして、その構成ページにアクセスします。",
+        "configurationLockedDescription": "まずこの連携を有効にして、その構成ページにアクセスします。",
         "configurationUnavailableTitle": "構成が利用できません",
-        "configurationUnavailableDescription": "この統合では、構成パネルはまだ公開されていません。",
+        "configurationUnavailableDescription": "この連携では、構成パネルはまだ公開されていません。",
         "dangerZoneTitle": "危険地帯",
-        "dangerZoneDescription": "この統合を無効にすると、同期が停止され、関連するチェックアウト動作が非表示になります。",
+        "dangerZoneDescription": "この連携を無効にすると、同期が停止され、関連するチェックアウト動作が非表示になります。",
         "aboutTitle": "について",
-        "metadataTitle": "統合の詳細",
+        "metadataTitle": "連携の詳細",
         "metadata": {
           "provider": "プロバイダー",
           "pricing": "価格設定",
@@ -3853,7 +4023,7 @@
         },
         "providers": {
           "googleCalendar": {
-            "name": "Googleカレンダー",
+            "name": "Google カレンダー",
             "description": "Google カレンダーを OAuth に接続して、予約を専用のカレンダーに同期します。",
             "about": "Louez はストア専用の Google カレンダーを作成し、予約の作成、更新、キャンセルを非同期にプッシュします。",
             "features": {
@@ -3863,6 +4033,39 @@
             },
             "resources": {
               "help": "Google カレンダーのヘルプ"
+            },
+            "panel": {
+              "loading": "接続を読み込んでいます...",
+              "connectTitle": "Google カレンダーを接続",
+              "connectDescription": "Louez が専用のカレンダーを作成し、予約を同期します。",
+              "oauthNotConfigured": "Google カレンダーの OAuth が設定されていません。apps/web/.env に GOOGLE_CALENDAR_CLIENT_ID と GOOGLE_CALENDAR_CLIENT_SECRET を追加し、開発サーバーを再起動してください。",
+              "connectAction": "Google カレンダーを接続",
+              "connectionTitle": "Google カレンダーとの接続",
+              "accountFallback": "接続済みの Google アカウント",
+              "calendarLabel": "カレンダー",
+              "calendarFallback": "Louez カレンダー",
+              "lastSyncLabel": "最終同期",
+              "neverSynced": "未同期",
+              "resyncAction": "再同期",
+              "disconnectAction": "接続を解除",
+              "syncRulesTitle": "同期ルール",
+              "syncRulesDescription": "同期された予定は非公開で、Google 上の空き時間には影響しません。",
+              "syncPendingLabel": "保留中のリクエストを同期",
+              "syncPendingDescription": "保留中のリクエストは仮の予定として表示されます。",
+              "showCancelledLabel": "キャンセルされた予約をカレンダーに表示",
+              "showCancelledDescription": "キャンセルされた予約は、キャンセル済みのステータスで表示されたままになります。",
+              "status": {
+                "disabled": "無効",
+                "active": "有効",
+                "needs_reconnect": "再接続が必要",
+                "error": "エラー",
+                "syncing": "同期中"
+              },
+              "toasts": {
+                "settingsSaved": "設定を保存しました",
+                "resyncStarted": "再同期を開始しました",
+                "disconnected": "Google カレンダーの接続を解除しました"
+              }
             }
           },
           "icsCalendar": {
@@ -3875,6 +4078,17 @@
             },
             "resources": {
               "help": "iCalendar リファレンス"
+            },
+            "panel": {
+              "description": "Apple カレンダー、Outlook などの購読型カレンダーに対応しています。",
+              "urlLabel": "カレンダーのリンク",
+              "loading": "読み込み中...",
+              "copyAction": "リンクをコピー",
+              "refreshNote": "Louez は変更をすぐに公開しますが、反映の頻度は購読しているカレンダーアプリによって異なります。",
+              "regenerateAction": "リンクを再生成",
+              "toasts": {
+                "regenerated": "ICS リンクを再生成しました"
+              }
             }
           },
           "superpdp": {
@@ -3891,9 +4105,9 @@
             }
           },
           "tulip": {
-            "name": "チューリップ保険",
+            "name": "Tulip 保険",
             "description": "Tulip に接続すると、レンタル品に破損、盗難、破壊行為の保険が適用されます。",
-            "about": "仕組み: 補償は予約時またはレンタル契約の締結時に提供されます。選択した保証に応じて、レンタル者は数回クリックするだけで加入できます。クレームが発生した場合、レンタル会社は Tulip プラットフォーム上で報告します。設定方法: Tulip と契約し、保険がレンタルに含まれるか、予約時にオプションとして提供されるかを定義します。 Tulip からのアクセス キーを使用して、Louez.io で Tulip 統合を有効にします。アカウントを設定してサービスの提供を開始します。概要: Tulip はプロ用機器のレンタルを専門とし、500 社以上のレンタル会社と提携しています。 Tulip は、2019 年に Orias に登録されたフランスの会社です (19001215)。",
+            "about": "仕組み: 補償は予約時またはレンタル契約の締結時に提供されます。選択した保証に応じて、レンタル者は数回クリックするだけで加入できます。クレームが発生した場合、レンタル会社は Tulip プラットフォーム上で報告します。設定方法: Tulip と契約し、保険がレンタルに含まれるか、予約時にオプションとして提供されるかを定義します。 Tulip からのアクセス キーを使用して、Louez.io で Tulip 連携を有効にします。アカウントを設定してサービスの提供を開始します。概要: Tulip はプロ用機器のレンタルを専門とし、500 社以上のレンタル会社と提携しています。 Tulip は、2019 年に Orias に登録されたフランスの会社です (19001215)。",
             "aboutSections": {
               "howItWorks": {
                 "title": "仕組み",
@@ -3903,8 +4117,8 @@
               },
               "configure": {
                 "title": "設定方法",
-                "contract": "チューリップと契約し、保険がレンタルに含まれるか、予約時にオプションとして提供されるかを定義します。",
-                "enable": "Tulip からのアクセス キーを使用して、Louez.io で Tulip 統合を有効にします。",
+                "contract": "Tulipと契約し、保険がレンタルに含まれるか、予約時にオプションとして提供されるかを定義します。",
+                "enable": "Tulip からのアクセス キーを使用して、Louez.io で Tulip 連携を有効にします。",
                 "start": "アカウントを設定してサービスの提供を開始します。"
               },
               "about": {
@@ -3925,8 +4139,7 @@
           }
         },
         "recommended": "おすすめ",
-        "comingSoon": "近日公開予定",
-        "noIntegrations": "利用可能な統合はまだありません。",
+        "noIntegrations": "利用可能な連携はまだありません。",
         "sections": {
           "byLouez": "作成者: Louez.io",
           "calendar": "カレンダー",
@@ -3944,7 +4157,10 @@
           "api": {
             "name": "API REST",
             "description": "ストアを既存のツールに接続し、日常のタスクを自動化します。",
-            "comingSoonDescription": "REST API は開発中です。間もなく、ストアをあらゆるツールやサービスに接続できるようになります。"
+            "betaTitle": "ベータ版で利用可能",
+            "betaDescription": "REST API を使うと、スクリプトやツールからストアのデータを読み取り、変更できます。できることはリファレンスで確認できます。各ツールは API キーで接続します。API キーは MCP ページの「API キー」セクションで作成します。",
+            "openReference": "API リファレンスを開く",
+            "createKey": "API キーを作成"
           }
         }
       },
@@ -4284,6 +4500,7 @@
         "countryTimezone": "タイムゾーン",
         "currency": "通貨",
         "currencyDescription": "価格の表示と顧客への請求に使用される通貨",
+        "currencyLegacy": "{code}（現在は提供されていません）",
         "locale": "フォールバック言語",
         "localeDescription": "訪問者のブラウザがストアで提供されていないものを要求するときに使用される言語、および Google がストアのインデックスを作成する言語。訪問者は常にブラウザの言語を最初に目にします。",
         "localeAuto": "プラットフォーム言語 (フランス語)",
@@ -4613,6 +4830,10 @@
             "payment_failed": {
               "label": "支払いに失敗しました",
               "description": "支払いが失敗した場合"
+            },
+            "payment_disputed": {
+              "label": "支払いの異議申し立て",
+              "description": "お客様がカード会社に支払いの異議を申し立てた場合"
             }
           },
           "reminder": {
@@ -4667,6 +4888,10 @@
           "customer_reservation_confirmed": {
             "label": "予約確認済み",
             "description": "支払いが成功した後"
+          },
+          "customer_reservation_cancelled": {
+            "label": "予約キャンセル",
+            "description": "予約をキャンセルしたとき"
           },
           "customer_reminder_pickup": {
             "label": "ピックアップリマインダー",
@@ -4837,6 +5062,14 @@
           "statusRequired": "少なくとも 1 つのステータスを選択します。",
           "noContracts": "この日付範囲およびこれらのステータスに一致する予約はありません。",
           "exportFailed": "エクスポートに失敗しました。もう一度試してください。"
+        },
+        "customers": {
+          "title": "顧客",
+          "description": "顧客情報をエクスポートします。連絡先、生年月日、流入経路、作成チャネル、カスタムフィールドが含まれます。",
+          "button": "顧客をエクスポート",
+          "dateRangeHint": "期間は各顧客情報の作成日に適用されます。空欄のままにすると、すべての顧客をエクスポートします。",
+          "includeSensitive": "機密データを含める",
+          "includeSensitiveWarning": "機密に設定されたフィールドは、マスクされずにファイルに記載されます。ファイルは安全な場所に保管してください。"
         }
       },
       "embed": {
@@ -4851,18 +5084,20 @@
         "copied": "コピーしました！",
         "directLink": "直接リンク:",
         "iframeTitle": "{storeName}で予約する",
-        "backToIntegrations": "統合"
+        "backToIntegrations": "連携"
       },
       "api": {
         "title": "API",
-        "description": "API キーを管理して、外部ツール、AI アシスタント、またはカスタム統合をストアに接続します。",
-        "backToIntegrations": "統合",
+        "description": "API キーを管理して、外部ツール、AI アシスタント、またはカスタム連携をストアに接続します。",
+        "backToIntegrations": "連携",
         "keysTitle": "API キー",
-        "keysDescription": "MCP サーバーと将来の REST API のキーを作成および管理します。",
+        "keysDescription": "MCP サーバーと REST API のキーを作成および管理します。",
         "createKey": "キーの作成",
         "noKeys": "API キーはまだありません。まずは作成してください。",
         "keyRevoked": "API キーが取り消されました。",
         "lastUsed": "最後に使用した",
+        "confirmSensitive": "任意の確認（必須の承認は解除されません）",
+        "confirmSensitiveSaved": "設定を保存しました",
         "endpointsTitle": "エンドポイント",
         "endpointsDescription": "これらのエンドポイントを使用してストア データに接続します。",
         "mcpServerTitle": "MCP サーバー (HTTP)",
@@ -4897,7 +5132,11 @@
           "categories": "カテゴリー",
           "payments": "支払い",
           "analytics": "分析",
-          "settings": "設定"
+          "settings": "設定",
+          "online_store": "オンラインストア",
+          "team": "チーム",
+          "billing": "サブスクリプション",
+          "integrations": "連携"
         },
         "levels": {
           "none": "アクセス不可",
@@ -4910,7 +5149,7 @@
         "description": "店舗の営業時間を設定する",
         "navDescription": "営業時間と定休日",
         "enabled": "有効",
-        "disabled": "障害者",
+        "disabled": "無効",
         "enabledDescription": "受け取り/返却枠を営業時間内に制限する",
         "weeklySchedule": "週間スケジュール",
         "weeklyScheduleDescription": "曜日ごとに時間を設定する",
@@ -5238,15 +5477,15 @@
         "louezInvoicing": {
           "title": "請求書の発行",
           "description": "Louez が今すぐ請求書を発行するかどうかを選択します。この選択はいつでも変更できます。",
-          "statusActive": "発行可能",
-          "statusReceptionOnly": "受付のみ",
-          "statusInactive": "障害者",
+          "statusActive": "発行が有効",
+          "statusReceptionOnly": "受信のみ",
+          "statusInactive": "無効",
           "lockedTitle": "まず法的身分証明書を記入してください",
           "lockedDescription": "法的な請求書には、お客様の法人名、法的形式、会社番号、登録住所が記載されている必要があります。請求書発行モードを選択する前に、ステップ 1 を入力してください。",
           "choiceLabel": "電子請求書発行をどのように使用したいですか?",
-          "emissionAndReception": "発行＋受付（推奨）",
+          "emissionAndReception": "発行＋受信（推奨）",
           "emissionAndReceptionDescription": "Louez は、支払いごとに請求書を生成、番号付け、送信します。あなたの会社はサプライヤーの請求書も受け取ります。",
-          "receptionOnly": "受付のみ — Louez を通じて請求書をまだ発行していません",
+          "receptionOnly": "受信のみ — Louez ではまだ請求書を発行しません",
           "receptionOnlyDescription": "Louez は請求書を発行しません。あなたの会社はサプライヤーの請求書を受け取るために常に接続されています。",
           "reformTimeline": "電子請求書の受信は 2026 年 9 月に必須になります。発行は 2027 年 9 月に必須になり、ここでいつでも有効にできます。",
           "vatRegime": "VAT制度",
@@ -5273,7 +5512,7 @@
             "receive": "すべてのサプライヤーの請求書を 1 か所で受け取ります。",
             "reporting": "消費者への売上の自動電子レポート。"
           },
-          "connectAction": "私の会社とつながる",
+          "connectAction": "会社を接続",
           "pendingTitle": "登録中です",
           "pendingDescription": "登録は開始されましたが、まだ完了していません。再開して、認定プラットフォームの ID チェックを完了します。",
           "pendingValidationDescription": "プラットフォームはあなたのアカウントを検証しています。アクションは必要ありません。チェックが完了すると、接続は自動的にアクティブになります。",
@@ -5861,6 +6100,7 @@
           "membershipsLeft": "あなたも去るでしょう {count,plural,one{# 他の店} other{# 他の店舗}} あなたが会員になっているところ。",
           "businessDocumentsDeleted": "{count,plural,one{# ストアからのビジネス請求書は Louez から削除されます} other{# ストアからのビジネス請求書は Louez から削除されます}}。保持する必要がある場合は、続行する前にエクスポートしてください。",
           "legalRetention": "{count,plural,one{# Louez の請求記録は保持されます} other{# Louez の請求記録は保存されます}} 会計年度終了後 10 年間、アクセスが制限された別のアーカイブに保管されます。",
+          "googleCalendarNotice": "Louez が Google カレンダーに作成したカレンダーは削除されます。Google が Louez へのアクセスを許可していない場合、そのカレンダーは Google アカウントに残るため、Google カレンダーから削除してください。",
           "confirmationLabel": "確認のために「{email}」と入力してください",
           "passwordLabel": "現在のパスワード",
           "passwordRequired": "現在のパスワードを入力してください。",
@@ -6261,7 +6501,7 @@
             "pending": "出版を待っています",
             "published": "発行済み",
             "paused": "一時停止中",
-            "disabled": "障害者"
+            "disabled": "無効"
           },
           "publishedAt": "{date} で公開",
           "reason": {
@@ -6347,7 +6587,471 @@
         "description": "お客様は機器が利用可能な場合に延長することができ、追加料金を計算できます。特別な場合にはあなたの承認が必要です。",
         "maxDays": "最大追加日数 (無制限の場合は空白のままにします)"
       },
-      "readOnlyNotice": "読み取り専用: 所有者と管理者のみがこのストアの設定を変更できます。"
+      "contractSignature": {
+        "title": "契約の署名",
+        "description": "お客様が契約に署名していない状態で予約を受け取り済みにしたときの動作です。",
+        "optional": "任意",
+        "optionalDescription": "受け取り時に警告は表示されません。予約には「契約未署名」バッジが表示されたままになります。",
+        "recommended": "推奨",
+        "recommendedDescription": "店頭での署名を促す警告が表示されます。署名なしで引き渡すこともでき、その場合は履歴に記録されます。",
+        "required": "必須",
+        "requiredDescription": "契約が署名されるまで（お客様のオンライン署名または店頭署名）、受け取りはできません。"
+      },
+      "readOnlyNotice": "読み取り専用: 所有者と管理者のみがこのストアの設定を変更できます。",
+      "customerFields": {
+        "title": "顧客情報",
+        "native": {
+          "birthDate": "生年月日",
+          "acquisitionSource": "顧客の流入経路",
+          "socialLinks": "SNS・リンク"
+        },
+        "field": {
+          "add": "フィールドを追加",
+          "delete": "完全に削除",
+          "drag": "並べ替え"
+        },
+        "badges": {
+          "required": "必須",
+          "sensitive": "機密",
+          "online": {
+            "optional": "オンライン · 任意",
+            "required": "オンライン · 必須"
+          },
+          "noTarget": "商品が未選択",
+          "hidden": "非表示",
+          "louez": "Louez 標準フィールド"
+        },
+        "dialog": {
+          "label": "ラベル",
+          "labelPlaceholder": "免許証番号",
+          "options": "選択肢",
+          "optionsPlaceholder": "選択肢を入力して Enter",
+          "unit": "単位",
+          "unitPlaceholder": "cm、kg、km…",
+          "helpText": "入力のヒント",
+          "helpTextPlaceholder": "フィールドの下に表示されます",
+          "appliesTo": "対象",
+          "appliesToAll": "全員",
+          "appliesToIndividual": "個人",
+          "appliesToBusiness": "法人",
+          "types": {
+            "text": "テキスト",
+            "textarea": "長文テキスト",
+            "number": "数値",
+            "date": "日付",
+            "select": "選択リスト",
+            "checkbox": "はい / いいえ",
+            "phone": "電話番号",
+            "email": "メールアドレス",
+            "url": "リンク"
+          },
+          "flags": {
+            "requiredHelp": "このフィールドが未入力の場合、顧客情報を保存できません。",
+            "sensitive": "機密データ",
+            "sensitiveHelp": "顧客情報では初期状態で非表示になり、エクスポートにも含まれません。",
+            "contract": "契約書に表示",
+            "contractHelp": "顧客の連絡先の下に追加されます。",
+            "search": "検索対象に含める",
+            "searchHelp": "値を入力して顧客を検索できます。重複の検出にも使われます。",
+            "list": "一覧に表示",
+            "listHelp": "顧客一覧に列を追加します。",
+            "requiredTeam": "チームの入力時は必須",
+            "sensitiveItemHelp": "予約では初期状態で非表示になります。",
+            "contractItemHelp": "レンタル品の行の下に記載されます。"
+          },
+          "labelPlaceholderItem": "靴のサイズ",
+          "scopes": {
+            "customerDescription": "顧客ごとに1つの値：免許証、身分証明書…",
+            "item": "レンタル品ごと",
+            "itemDescription": "人または機材ごとに1つの値：身長、靴のサイズ…"
+          },
+          "online": {
+            "title": "オンライン予約",
+            "description": "顧客がストアで予約する際に入力する内容です。"
+          }
+        },
+        "templates": {
+          "dialogTitle": "フィールドテンプレート",
+          "dialogDescription": "ワンクリックで複数のフィールドをまとめて追加できます。追加後に名前の変更、並べ替え、アーカイブが可能です。",
+          "privacyNote": "本当に必要な情報だけを収集してください。顧客データの管理責任はご自身にあります。",
+          "groups": {
+            "country": "国別",
+            "activity": "業種別",
+            "general": "一般"
+          },
+          "adopt": "追加",
+          "adopted": "追加済み",
+          "fieldsCount": "{count, plural, other {#件のフィールド}}",
+          "adoptedToast": "{count, plural, other {#件のフィールドを追加しました}}",
+          "identityDocument": {
+            "name": "身分証明書",
+            "description": "機材の引き渡し時に提示を求める本人確認書類。",
+            "fields": {
+              "id_document_type": {
+                "label": "書類の種類",
+                "options": {
+                  "idCard": "IDカード",
+                  "passport": "パスポート",
+                  "residencePermit": "在留カード",
+                  "drivingLicense": "運転免許証",
+                  "other": "その他"
+                }
+              },
+              "id_document_number": {
+                "label": "書類番号"
+              },
+              "id_document_expiry": {
+                "label": "有効期限"
+              }
+            }
+          },
+          "emergencyContact": {
+            "name": "緊急連絡先",
+            "description": "レンタル中に問題が起きた際の連絡先。",
+            "fields": {
+              "emergency_contact_name": {
+                "label": "氏名"
+              },
+              "emergency_contact_phone": {
+                "label": "電話番号"
+              },
+              "emergency_contact_relation": {
+                "label": "続柄",
+                "options": {
+                  "partner": "配偶者・パートナー",
+                  "parent": "親",
+                  "friend": "友人",
+                  "colleague": "同僚",
+                  "other": "その他"
+                }
+              }
+            }
+          },
+          "businessContacts": {
+            "name": "法人顧客",
+            "description": "経理担当者と、書類に記載する参照番号。",
+            "fields": {
+              "accounting_contact_name": {
+                "label": "経理担当者"
+              },
+              "accounting_email": {
+                "label": "経理用メールアドレス"
+              },
+              "purchase_order_reference": {
+                "label": "発注書番号"
+              }
+            }
+          },
+          "brazil": {
+            "name": "ブラジル",
+            "description": "CPF または CNPJ（番号の検証付き）と RG。",
+            "fields": {
+              "br_cpf_cnpj": {
+                "label": "CPF / CNPJ"
+              },
+              "br_rg": {
+                "label": "RG"
+              },
+              "br_rg_issuer": {
+                "label": "発行機関"
+              }
+            }
+          },
+          "spain": {
+            "name": "スペイン",
+            "description": "DNI または NIE（チェック文字の検証付き）。",
+            "fields": {
+              "es_dni_nie": {
+                "label": "DNI / NIE"
+              }
+            }
+          },
+          "italy": {
+            "name": "イタリア",
+            "description": "Codice fiscale（チェック文字の検証付き）。",
+            "fields": {
+              "it_codice_fiscale": {
+                "label": "Codice fiscale"
+              }
+            }
+          },
+          "portugal": {
+            "name": "ポルトガル",
+            "description": "NIF（チェックディジットの検証付き）。",
+            "fields": {
+              "pt_nif": {
+                "label": "NIF"
+              }
+            }
+          },
+          "vehicles": {
+            "name": "車両・スクーター",
+            "description": "運転免許証の情報を契約書に記載します。",
+            "fields": {
+              "driving_license_number": {
+                "label": "免許証番号"
+              },
+              "driving_license_date": {
+                "label": "取得日"
+              },
+              "driving_license_categories": {
+                "label": "免許の種類"
+              }
+            }
+          },
+          "ski": {
+            "name": "スキー・山岳",
+            "description": "顧客の来店前に用具を準備するための体格情報。",
+            "fields": {
+              "height_cm": {
+                "label": "身長"
+              },
+              "weight_kg": {
+                "label": "体重"
+              },
+              "shoe_size": {
+                "label": "靴のサイズ"
+              },
+              "ski_level": {
+                "label": "レベル",
+                "options": {
+                  "beginner": "初級",
+                  "intermediate": "中級",
+                  "advanced": "上級",
+                  "expert": "エキスパート"
+                }
+              }
+            }
+          },
+          "bikes": {
+            "name": "自転車",
+            "description": "顧客の来店前に自転車を調整するための情報。",
+            "fields": {
+              "height_cm": {
+                "label": "身長"
+              },
+              "bike_saddle_height": {
+                "label": "サドルの高さ"
+              },
+              "bike_preferences": {
+                "label": "好み"
+              }
+            }
+          },
+          "boating": {
+            "name": "ボート・マリン",
+            "description": "船舶免許の情報を契約書に記載します。",
+            "fields": {
+              "boat_license_number": {
+                "label": "船舶免許番号"
+              },
+              "boat_license_type": {
+                "label": "免許の種類",
+                "options": {
+                  "coastal": "沿岸",
+                  "offshore": "外洋",
+                  "inland": "内水面",
+                  "none": "免許なし"
+                }
+              }
+            }
+          },
+          "perItem": "レンタル品ごと"
+        },
+        "deleteDialog": {
+          "title": "「{label}」を削除しますか？",
+          "description": "このフィールドはすべての顧客情報から削除されます。この操作は元に戻せません。",
+          "withValues": "{count, plural, other {#人の顧客がこのフィールドに値を入力しています。これらの値は消去されます。}}",
+          "confirm": "完全に削除",
+          "cancel": "キャンセル",
+          "descriptionItem": "このフィールドはすべての予約から削除されます。この操作は元に戻せません。",
+          "withItemValues": "{count, plural, other {#点のレンタル品がこのフィールドに値を持っています。これらの値は消去されます。}}",
+          "hideInstead": "代わりに非表示にする"
+        },
+        "preview": {
+          "client": {
+            "previewFor": "プレビュー対象",
+            "noProduct": "商品が見つかりません",
+            "sampleProduct": "レンタル品",
+            "oneCardPerUnit": "レンタル品ごとにカードが1枚。自転車が2台ならカードも2枚です。",
+            "emptyProduct": "この商品では、顧客に入力を求める項目はありません。",
+            "emptyAll": "現在、顧客に入力を求める項目はありません。",
+            "emptyHint": "フィールドの「顧客に入力を求める」を「任意」または「必須」に設定すると、ここに表示されます。"
+          }
+        },
+        "toasts": {
+          "created": "フィールドを追加しました",
+          "deleted": "フィールドを削除しました",
+          "hidden": "フィールドを非表示にしました"
+        },
+        "online": {
+          "collect": "顧客に入力を求める",
+          "collectModes": {
+            "never": "いいえ",
+            "optional": "任意",
+            "required": "必須"
+          },
+          "collectHelp": {
+            "never": "いいえ：チームのみが閲覧できます。",
+            "customer": {
+              "optional": "オンライン予約の際に、顧客が任意で入力できます。",
+              "required": "オンラインで予約するには、顧客による入力が必須です。"
+            },
+            "item": {
+              "optional": "オンライン予約の際に、レンタル品ごとに任意で入力できます。",
+              "required": "オンラインで予約するには、レンタル品ごとの入力が必須です。"
+            }
+          },
+          "target": "適用範囲",
+          "targetModes": {
+            "all": "すべての予約",
+            "products": "特定の商品"
+          },
+          "targetHelp": {
+            "customer": {
+              "all": "すべてのオンライン予約で入力を求めます。",
+              "products": "カートにこれらの商品のいずれかが含まれる場合のみ入力を求めます。"
+            },
+            "item": {
+              "all": "商品を問わず、すべてのレンタル品にこのフィールドが付きます。",
+              "products": "これらのカテゴリーと商品のレンタル品にのみ、このフィールドが付きます。"
+            }
+          },
+          "targetsNone": "商品が選択されていません。このフィールドはどの予約にも適用されません。",
+          "targetsPlaceholder": "カテゴリーまたは商品…",
+          "targetsEmpty": "結果はありません",
+          "groups": {
+            "categories": "カテゴリー",
+            "products": "商品"
+          },
+          "productCount": "{count, plural, =0 {商品なし} other {#件の商品}}",
+          "productStatus": {
+            "draft": "下書き",
+            "archived": "アーカイブ済み"
+          },
+          "customerEditable": "顧客がアカウントから編集できる",
+          "customerEditableHint": "顧客は自分の顧客アカウントで確認し、更新できます。",
+          "customerEditableNeverHint": "フィールドで顧客に入力を求めると利用できます。"
+        },
+        "sectionOnline": {
+          "adoptedTitle": "どの商品が対象ですか？",
+          "adoptedDescription": "「{section}」のフィールドはレンタル品ごとに記録されます。対象の商品を選び、必要に応じて顧客に入力を求めてください。",
+          "apply": "適用",
+          "later": "後で"
+        },
+        "builder": {
+          "templates": {
+            "all": "すべてのテンプレートを見る"
+          },
+          "locked": {
+            "addressPlaceholder": "番地、郵便番号、市区町村、国",
+            "label": "基本フィールド",
+            "sheetNote": "基本フィールド：常に顧客情報に表示されます。変更できるのは位置と幅のみです。"
+          },
+          "field": {
+            "select": "「{label}」を編集",
+            "actions": "「{label}」フィールドの操作",
+            "draftBadge": "新規",
+            "draftPlaceholder": "新しいフィールド"
+          },
+          "item": {
+            "empty": "身長、靴のサイズ、レベル… 各レンタル品の準備に必要な情報を追加してください。"
+          },
+          "inspector": {
+            "newTitle": "新しいフィールド",
+            "add": "追加",
+            "cancel": "キャンセル",
+            "close": "閉じる",
+            "general": "一般",
+            "advanced": "詳細オプション",
+            "saving": "保存中…",
+            "saved": "保存済み",
+            "format": "形式",
+            "formatHelp": "Louez が入力された番号を検証し、書式を整えます。",
+            "formatFreeHelp": "どのようなテキストでも入力できます。",
+            "formats": {
+              "free": "自由入力",
+              "br_cpf_cnpj": "CPF / CNPJ（ブラジル）",
+              "es_dni_nie": "DNI / NIE（スペイン）",
+              "it_codice_fiscale": "Codice fiscale（イタリア）",
+              "pt_nif": "NIF（ポルトガル）"
+            }
+          },
+          "picker": {
+            "title": "フィールドを追加",
+            "suggested": "おすすめのテンプレート",
+            "templates": "テンプレート",
+            "examples": {
+              "customer": {
+                "text": "免許証番号",
+                "textarea": "顧客に関するメモ",
+                "number": "経験年数",
+                "date": "免許証の有効期限",
+                "select": "身分証明書の種類",
+                "checkbox": "免責同意書に署名済み",
+                "phone": "緊急連絡先",
+                "email": "請求先メールアドレス",
+                "url": "証明書類へのリンク"
+              },
+              "item": {
+                "text": "ロッカー番号",
+                "textarea": "調整の希望",
+                "number": "身長（cm）",
+                "date": "ライダーの生年月日",
+                "select": "レベル：初級、上級…",
+                "checkbox": "チャイルドシート",
+                "phone": "利用者の電話番号",
+                "email": "利用者のメールアドレス",
+                "url": "ルートへのリンク"
+              }
+            }
+          },
+          "native": {
+            "fixed": "Louez 標準フィールド：名前とタイプは変更できません。"
+          },
+          "visibility": {
+            "shown": {
+              "customer": "顧客情報に表示",
+              "item": "予約に表示"
+            },
+            "shownHint": {
+              "customer": "チームがすべての顧客情報でこのフィールドを確認し、入力します。",
+              "item": "チームがレンタル品ごとにこのフィールドを入力します。"
+            },
+            "hiddenHint": {
+              "customer": "非表示：顧客情報に表示されなくなります。値は保持されます。",
+              "item": "非表示：予約に表示されなくなります。値は保持されます。"
+            }
+          },
+          "online": {
+            "hiddenNote": "非表示：顧客には入力を求めません。表示すると、予約時に顧客へ入力を求めることができます。"
+          },
+          "pageDescription": "顧客情報のフィールドを、フォームでの表示どおりに配置しています。",
+          "preview": {
+            "open": "顧客向けプレビュー",
+            "description": "顧客がオンライン予約の際に入力する内容です。"
+          },
+          "layout": {
+            "title": "レイアウト"
+          },
+          "width": {
+            "label": "幅",
+            "full": "全幅",
+            "half": "半幅",
+            "fullLabel": "全幅",
+            "halfLabel": "半幅",
+            "hint": "半幅のフィールドは2つで1行を分け合います。",
+            "fixed": "このフィールドは常に1行全体を使います。"
+          },
+          "record": {
+            "customer": "顧客情報",
+            "item": "予約"
+          },
+          "toasts": {
+            "applied": "設定を適用しました"
+          }
+        }
+      }
     },
     "commandPalette": {
       "title": "コマンドパレット",
@@ -6379,6 +7083,7 @@
       "disclaimer": "AI アシスタントは間違いを犯す可能性があります。重要な情報を確認してください。",
       "newConversation": "新しい会話",
       "openFullPage": "全ページを開く",
+      "opensInNewTab": "新しいタブで開きます",
       "history": {
         "title": "歴史",
         "empty": "まだ会話はありません",
@@ -6402,6 +7107,28 @@
         "customers": "今月の新規顧客は何人ですか?",
         "overdue": "返却期限を過ぎたものはありますか?",
         "pending": "確認待ちの予約を表示"
+      },
+      "approval": {
+        "title": {
+          "record_payment": "この支払いを記録しますか？",
+          "delete_payment": "この支払いを削除しますか？",
+          "return_deposit": "この保証金の返却を記録しますか？"
+        },
+        "amount": "金額",
+        "booking": "予約",
+        "open": "確認して判断する",
+        "expires": "{when} までに判断してください",
+        "status": {
+          "pending": "あなたの判断を待っています",
+          "approved": "承認済み。アシスタントが実行しています。",
+          "completed": "完了",
+          "declined": "拒否しました。何も行われていません。",
+          "expired": "期限切れです。何も行われていません。",
+          "ended": "実行されませんでした。何も行われていません。",
+          "unavailable": "このリクエストはここでは読み込めなくなりました。"
+        },
+        "continue": "続ける",
+        "followUp": "承認済み、続行します"
       }
     },
     "breadcrumbs": {
@@ -6439,7 +7166,7 @@
       "settingsExport": "データのエクスポート",
       "settingsHours": "営業時間",
       "settingsInspections": "検査",
-      "settingsIntegrations": "統合",
+      "settingsIntegrations": "連携",
       "settingsInvoicing": "電子請求書発行",
       "settingsLegal": "法的ページ",
       "settingsNotifications": "通知",
@@ -6449,7 +7176,9 @@
       "settingsReviewBooster": "レビューブースター",
       "settingsTaxes": "税金",
       "productsEdit": "編集",
-      "reservationsEdit": "編集"
+      "reservationsEdit": "編集",
+      "settingsCustomerFields": "顧客情報",
+      "needsALook": "要確認"
     },
     "notificationsCenter": {
       "title": "通知",
@@ -6458,7 +7187,13 @@
       "pendingSupplierInvoices": "{count,plural,one{# 処理するサプライヤー請求書} other{# 処理するサプライヤーの請求書}}",
       "emptyTitle": "レビューするものはありません",
       "emptyDescription": "新しいリクエストがここに表示されます。",
-      "viewAllPending": "すべての保留中のリクエストを表示する"
+      "viewAllPending": "すべての保留中のリクエストを表示する",
+      "tabs": {
+        "all": "すべて",
+        "pending": "保留中",
+        "toCheck": "要確認"
+      },
+      "pendingEmptyTitle": "保留中のリクエストはありません"
     },
     "whatsNew": {
       "title": "新機能",
@@ -6540,6 +7275,10 @@
         "optional-password": {
           "title": "必要に応じてパスワードを設定",
           "description": "アカウントにパスワードを追加すると、メールのコードを待たずにログインできます。コードによるログインも引き続き利用できます。"
+        },
+        "customer-custom-fields": {
+          "title": "顧客情報を自由にカスタマイズ",
+          "description": "独自のフィールドを追加するか、国や業種別のテンプレートから始められます。免許証、身分証明書、体格、CPF…"
         }
       }
     },
@@ -6670,6 +7409,122 @@
       "newProduct": "新しい商品",
       "newCustomer": "新しい顧客",
       "shareStore": "ストアを共有"
+    },
+    "reservationDetails": {
+      "itemDetails": {
+        "title": "レンタルの詳細",
+        "incomplete": "要入力",
+        "empty": "まだ何も入力されていません",
+        "sheetDescription": "各レンタル品の利用者と、準備すべきものです。",
+        "participantName": "利用者",
+        "participantNamePlaceholder": "名",
+        "saved": "レンタルの詳細を保存しました"
+      }
+    },
+    "needsALook": {
+      "title": "要確認",
+      "description": "Louez が自動で解決できなかったもの。",
+      "empty": {
+        "title": "確認する項目はありません",
+        "description": "対応が必要な返金、デポジット、クレジットノート、メッセージがここに表示されます。"
+      },
+      "incomplete": "一部の項目を読み込めませんでした。しばらくしてからページを再読み込みしてください。",
+      "urgent": "緊急",
+      "details": "詳細",
+      "markHandled": "対応済みにする",
+      "confirm": {
+        "title": "対応済みにしますか？",
+        "description": "チーム全員に対して非表示になります。問題が再発すると再び表示されます。",
+        "heldBack": "Stripe から回答があるまで、返金額は保留されたままです。",
+        "cancel": "キャンセル",
+        "confirm": "対応済みにする"
+      },
+      "handled": "対応済みにしました",
+      "changed": "この項目はその間に変更されました。一覧は最新です。",
+      "actions": {
+        "viewPayment": "支払いを見る",
+        "viewBooking": "予約を見る",
+        "viewProduct": "商品を見る",
+        "invoicingSettings": "請求書の設定",
+        "notificationSettings": "通知の設定",
+        "openTeam": "チームを開く"
+      },
+      "facts": {
+        "stripeCharge": "Stripe の請求",
+        "stripeRefund": "Stripe の返金",
+        "stripePayment": "Stripe の支払い",
+        "stripeDispute": "Stripe の不審請求の申し立て",
+        "creditNote": "クレジットノート",
+        "invoice": "請求書",
+        "channel": "チャネル",
+        "reference": "参照番号"
+      },
+      "refundUnconfirmed": {
+        "title": "返金が未確認",
+        "summary": "{day} に予約 #{number} で行った {amount} の返金を Stripe がまだ確認していません。再度返金する前に Stripe で確認してください。",
+        "heldBack": "Stripe から回答があるまで、Louez はこの金額を支払いからまだ返金できる額から差し引いて保留します。"
+      },
+      "refundUndone": {
+        "title": "返金に失敗",
+        "summary": "予約 #{number} の {amount} の返金は完了しませんでした。お客様には返金されていません。Stripe で確認し、必要なら再度返金してください。",
+        "summaryListed": "予約 #{number} の {amount} の返金について、Stripe の報告が食い違っています。お客様に返金されたか Stripe で確認し、必要なら再度返金してください。",
+        "creditNote": "クレジットノート {creditNote} は発行されたままです。会計で修正してください。"
+      },
+      "creditNoteNotIssued": {
+        "title": "クレジットノート未発行",
+        "summary": "予約 #{number} の {amount} の返金にはまだクレジットノートがありません。請求書の設定を確認してください。",
+        "reasons": {
+          "mismatch": "記録された返金が依頼内容と一致しないため、Louez だけでは発行できません。Louez サポートにお問い合わせください。",
+          "pending": "Louez が試した時点で返金がまだ完了していませんでした。Louez は毎日再試行します。",
+          "unknown": "発行できませんでした。Louez は毎日再試行します。"
+        }
+      },
+      "depositUnconfirmed": {
+        "title": "デポジット未確認",
+        "summary": "{day} に予約 #{number} で依頼した {amount} のデポジットの仮押さえを Stripe がまだ確認していません。Stripe で確認してください。Louez で再依頼しても二重の仮押さえにはなりません。",
+        "summaryUnmatched": "Stripe は予約 #{number} のデポジットを保持していますが、{day} に依頼した {amount} と一致しないため、Louez は記録しませんでした。Stripe で取り消してから、予約のデポジット欄で依頼を閉じてください。"
+      },
+      "depositReleaseFailed": {
+        "title": "デポジットがまだ押さえられている可能性",
+        "summary": "予約 #{number} の 2 件目の {amount} のデポジット仮押さえの解除を Stripe がまだ確認していません。お客様のカードにまだ残っている可能性があります。Louez は依頼を続けます。Stripe でまだ押さえられていれば、そこで取り消してください。"
+      },
+      "disputeOpen": {
+        "title": "支払いに異議",
+        "summaryAnswer": "お客様が予約 #{number} の {amount} の支払いに異議を申し立てました。期限までに Stripe で対応してください。",
+        "summaryReview": "予約 #{number} の {amount} の異議申し立てが進行中です。Stripe が審査しています。"
+      },
+      "einvoiceRejected": {
+        "titleRejected": "電子請求書が却下されました",
+        "titleNotSent": "電子請求書が送信されていません",
+        "summaryRejected": "予約 #{number} の請求書 {invoice} が電子請求書ネットワークに却下されました。予約で確認してください。",
+        "summaryNotSent": "予約 #{number} の請求書 {invoice} を電子請求書ネットワークに送信できませんでした。予約で確認してください。"
+      },
+      "messageNotSent": {
+        "title": "メッセージ未送信",
+        "titleWhy": "メッセージ未送信：{why, select, email {メールサービス未設定} sms {SMSサービス未設定} recipient {宛先が変更されました} other {内容に誤り}}",
+        "toCustomer": "予約 #{number} の{message, select, customer_request_accepted {承認メッセージ} customer_request_rejected {お断りメッセージ} customer_reservation_cancelled {キャンセルメッセージ} customer_reservation_modified {変更メッセージ} customer_quote_sent {見積もり} customer_reservation_confirmed {確認メッセージ} other {メッセージ}}がお客様に届きませんでした。ご自身で連絡してください。",
+        "toCustomerNoBooking": "メッセージがお客様に届きませんでした。ご自身で連絡してください。",
+        "toStore": "予約 #{number} に関するチームへの通知が送信されませんでした。",
+        "toStoreNoBooking": "チームへの通知が送信されませんでした。",
+        "reasons": {
+          "recipientChanged": "作成後にお客様のメールアドレスが変更されました。",
+          "emailNotConfigured": "メール送信サービスが設定されていません。",
+          "writtenWrong": "内容に誤りがあり送信できませんでした。",
+          "smsNotConfigured": "SMS送信サービスが設定されていません。"
+        }
+      },
+      "invitationNotSent": {
+        "title": "招待未送信",
+        "summary": "{email} への招待メールが送信されませんでした。チームページから再送するか、リンクを共有してください。"
+      },
+      "operationUnknown": {
+        "title": "確認が必要な操作",
+        "summary": "{day} の操作が保存されていない可能性があります。やり直す前に記録を確認してください。",
+        "summaryBy": "{client} による {day} の操作が保存されていない可能性があります。やり直す前に記録を確認してください。"
+      },
+      "unknownTitle": "確認事項",
+      "neutral": "Louez が自動で解決できませんでした。開いて内容を確認してください。",
+      "viewAll": "すべて見る"
     }
   },
   "storefront": {
@@ -7199,7 +8054,8 @@
         "contact": "お問い合わせ",
         "delivery": "配送",
         "address": "住所",
-        "confirm": "確認"
+        "confirm": "確認",
+        "details": "レンタルの詳細"
       },
       "deliveryDescription": "機器の受け取りと返却方法を選択してください",
       "deliveryRequiredDescription": "この注文には配送が必要です",
@@ -7469,6 +8325,10 @@
           "unavailable": "このストアではオンライン決済はご利用いただけません。",
           "sessionFailed": "支払いを再開できませんでした。しばらくしてからもう一度試してください。"
         }
+      },
+      "customFields": {
+        "savedSummary": "入力済みの情報",
+        "detailsIntro": "この情報は、{store}が機材を準備する際に役立ちます。"
       }
     },
     "confirmation": {
@@ -7512,16 +8372,23 @@
     "pay": {
       "subtitle": "予約番号 #{number}",
       "amountDue": "未払い額",
+      "requestKind": {
+        "rental": "レンタル",
+        "custom": "お支払い"
+      },
       "greeting": "こんにちは、{name}。{store} が支払いを要求しています。",
       "payButton": "{amount}を支払う",
       "redirecting": "支払いにリダイレクトしています...",
       "securePayment": "Stripe による安全な支払い",
       "backToStore": "ストアに戻る",
+      "acceptContractRich": "<terms>レンタル利用規約</terms>を読み、同意します",
+      "acceptContractRequired": "続行するにはレンタル利用規約に同意してください。",
       "errors": {
         "expiredTitle": "リンクの有効期限が切れました",
         "expiredDescription": "この支払いリンクの有効期限が切れています。新規ご希望の場合は販売店までご連絡ください。",
         "alreadyPaidTitle": "すでに支払われています",
         "alreadyPaidDescription": "この支払いはすでに完了しています。",
+        "noLongerCurrentDescription": "この支払いリクエストは、予約の未払い額と一致しなくなりました。ストアにお問い合わせください。",
         "cancelledTitle": "支払いがキャンセルされました",
         "cancelledDescription": "この支払いリクエストはストアによってキャンセルされました。",
         "unavailableTitle": "支払いは利用できません",
@@ -7670,7 +8537,7 @@
       "signContract": "契約書に署名する",
       "contractSigned": "契約書に署名しました",
       "downloadContract": "ダウンロード契約書",
-      "signContractConfirmation": "続行すると、このレンタル契約を読んで同意したことになります。",
+      "signContractConfirmation": "<contract>レンタル契約</contract>とレンタル利用規約に同意します。日時とIPアドレスが記録されます。",
       "signContractError": "契約書に署名できませんでした。もう一度試してください。",
       "invoiceDocuments": {
         "title": "請求書とクレジットメモ",
@@ -8014,9 +8881,18 @@
         "confirm": "リクエストのキャンセル",
         "cancelled": "リクエストがキャンセルされました",
         "done": "このリクエストをキャンセルしました。",
-        "paymentDescription": "店舗に通知されます。すでに支払いまたはデポジットを提供した場合は、返金またはリリースについてストアにお問い合わせください。このアクションでは、自動返金は行われません。",
-        "adminSubject": "リクエスト #{number} が顧客によってキャンセルされました",
-        "adminBody": "{name} は確認前に予約リクエスト #{number} をキャンセルしました。ダッシュボードでその履歴を確認できます。"
+        "paymentDescription": "店舗に通知されます。すでに支払いまたはデポジットを提供した場合は、返金またはリリースについてストアにお問い合わせください。このアクションでは、自動返金は行われません。"
+      },
+      "customerFields": {
+        "title": "追加情報",
+        "description": "ご予約の際に{store}から求められる情報です。最新の状態にしておけば、再入力の手間が省けます。"
+      },
+      "rentalDetails": {
+        "title": "レンタルの詳細",
+        "editableHint": "レンタル開始まで変更できます。",
+        "toComplete": "要入力",
+        "saved": "詳細を保存しました",
+        "saveError": "詳細を保存できませんでした。入力内容を確認して、もう一度お試しください。"
       }
     },
     "marketplaceShell": {
@@ -8214,6 +9090,23 @@
       "breakdownTitle": "季節ごとの料金",
       "from": "から",
       "averageRate": "日付全体の平均"
+    },
+    "customerFields": {
+      "optionalLabel": "{label}（任意）",
+      "sensitiveNote": "{store}のみが閲覧でき、予約の手続きにのみ使用されます。",
+      "suspicious": "この番号は正しくない可能性があります。確認するか、このまま続けてください。",
+      "participantLabel": "ご利用者",
+      "participantPlaceholder": "名（任意）",
+      "unitCounter": "{index} / {count}",
+      "unitEmpty": "未入力",
+      "recapValue": "{label}：{value}",
+      "profile": {
+        "title": "プロフィール",
+        "birthDate": "生年月日",
+        "acquisitionSource": "当店を知ったきっかけは何ですか？",
+        "acquisitionSourceDetail": "具体的にご記入ください",
+        "socialLinks": "SNS・リンク"
+      }
     }
   },
   "onboarding": {
@@ -8572,10 +9465,10 @@
       "customerText": "私は、一般的なレンタル利用規約を読み、無条件で同意したことを認めます。",
       "dateLabel": "日付:",
       "ipLabel": "IP:",
-      "automatic": "自動的に検証される",
-      "automaticText": "予約が確認または支払われると、契約は自動的に有効になります。",
       "atBooking": "予約時に署名済み",
       "atBookingText": "オンライン予約時にレンタル規約に同意することで、本契約への署名とみなされます。",
+      "inStore": "店頭で署名",
+      "signerLabel": "署名者：",
       "signedOnLabel": "署名日時：",
       "validatedOnLabel": "承認日時："
     },
@@ -8698,6 +9591,8 @@
   "errors": {
     "storeNotAcceptingReservations": "このストアは現在オンライン予約を受け付けていません。{hasContact, select, yes {ストアの連絡先：{contact}} other {ストアに直接お問い合わせください。}}",
     "generic": "エラーが発生しました",
+    "contractNotSignable": "この契約はもう署名できません。",
+    "contractSignatureRequired": "このストアでは、受け取り前にお客様が契約に署名する必要があります。",
     "pageLoadError": "このページを読み込めませんでした。もう一度試してください。",
     "notFound": "ページが見つかりません",
     "notFoundDescription": "お探しのページは存在しないか、移動されました。",
@@ -8706,12 +9601,13 @@
     "unauthenticated": "認証されていません",
     "invalidData": "無効なデータ",
     "slugTaken": "このアドレスはすでに使用されています",
+    "storeNotReady": "ストアの国または通貨が設定されていません。公開する前にストア情報を入力してください。",
     "storeNotFound": "ストアが見つかりません",
     "productNotFound": "製品が見つかりません",
     "categoryNotFound": "カテゴリが見つかりません",
-    "integrationNotFound": "統合が見つかりません",
-    "integrationCategoryNotFound": "統合カテゴリが見つかりません",
-    "integrationNotConnected": "統合が接続されていません",
+    "integrationNotFound": "連携が見つかりません",
+    "integrationCategoryNotFound": "連携カテゴリが見つかりません",
+    "integrationNotConnected": "連携が接続されていません",
     "unsupportedOperation": "サポートされていない操作",
     "planPaymentFailed": "カードが拒否されたため、差額を請求できませんでした。プランは変更されていません。「請求書を表示する」からカードを更新して、もう一度お試しください。",
     "planPaymentConfirmationRequired": "カード会社が差額のお支払いの確認を求めていますが、このページでは確認できません。プランは変更されていません。「請求書を表示する」から別のカードを追加してもう一度お試しいただくか、サポートにお問い合わせください。",
@@ -8725,9 +9621,11 @@
     "emailAlreadyExists": "このメールを受け取った顧客はすでに存在します",
     "customerHasReservations": "予約済みの顧客は削除できません",
     "cannotCancelReservation": "この予約はキャンセルできません",
-    "cannotEditCompletedReservation": "完了した予約は編集できません",
     "reservationStatusChanged": "編集中に予約状況が変更されました。ページをリロードして、もう一度お試しください。",
-    "endDateBeforeStart": "終了日は開始日以降である必要があります",
+    "reservationChangedMeanwhile": "編集中に予約が変更されました。ページをリロードして、もう一度お試しください。",
+    "editTaxAdded": "合計に税金が含まれるようになりました：変更前 {previousTotal}、現在 {newTotal}。",
+    "editProductGonePriceUnknown": "明細の商品が削除されているため、別の日程の価格を計算できません。価格を手入力してから日程を変更してください。",
+    "endDateBeforeStart": "終了日時は開始日時より後である必要があります",
     "negativeAmountOnlyForAdjustment": "マイナスの金額は調整の場合にのみ許可されます",
     "productRequired": "必要な製品",
     "customerRequired": "お客様必須",
@@ -8740,6 +9638,7 @@
     "assignedUnitsConflict": "割り当てられたユニットは新しい日付では使用できません: {identifiers}",
     "invalidUnits": "選択した 1 つ以上のユニットが無効です",
     "turnoverBufferConflict": "選択したユニットはターンオーバー バッファーによってのみブロックされます",
+    "turnoverBufferShortfall": "レンタル間のターンオーバーバッファーにより、この予約の一部の明細を確定できません。この日程の前後の在庫を空けるか、日程を変更するか、レンタル間の時間を短くしてでも確定してください。",
     "unitProductMismatch": "選択したユニットはこの製品に属しません",
     "unitCombinationMismatch": "選択したユニットは、このラインアイテムの予約された組み合わせと一致しません",
     "cannotDisableUnitTrackingWithCombinations": "アクティブな予約でこの製品の追跡された組み合わせが使用されている間は、ユニット追跡を無効にすることはできません。",
@@ -8752,7 +9651,6 @@
     "updateCustomerError": "顧客の更新エラー",
     "deleteCustomerError": "顧客の削除エラー",
     "updateNotesError": "ノートの更新中にエラーが発生しました",
-    "updateSettingsError": "設定更新エラー",
     "createReservationError": "予約作成エラー",
     "businessHoursViolation": "選択された時間は店舗の営業時間外です",
     "returnAddressInvalid": "無効な戻り先アドレス座標",
@@ -8786,22 +9684,26 @@
       "syncFailed": "ステータス同期エラー",
       "dashboardLinkFailed": "Stripe ダッシュボードを開くときにエラーが発生しました",
       "alreadyConnected": "Stripe アカウントはすでに接続されています",
-      "noChargeToRefund": "Stripe の支払いによる返金はありません",
-      "alreadyRefunded": "この支払いはすでに返金されています",
-      "refundExceedsCharge": "払い戻し金額が支払金額を上回っている",
-      "refundFailed": "返金処理エラー",
       "noSavedCard": "この顧客にはカードが保存されていません",
       "invalidDepositStatus": "入金ステータスではこの操作は許可されていません",
       "noDepositRequired": "この予約にはデポジットは必要ありません",
       "authorizationFailed": "承認保留を作成できません",
+      "authorizationInProgress": "この予約のデポジットのオーソリはすでに作成中です。しばらくしてからもう一度お試しください。",
+      "authorizationUnconfirmed": "Stripe がデポジットのオーソリを確認しませんでした。もう一度お試しください。同じオーソリが要求され、2 件目が作成されることはありません。",
       "noActiveAuthorization": "この予約にはアクティブな承認がありません",
       "captureFailed": "デポジットを回収できません",
       "releaseFailed": "デポジットを解放できません"
     },
     "reasonRequired": "理由を教えてください",
     "invalidAmount": "無効な金額です",
+    "amountExceedsDeposit": "徴収されたデポジットを超える金額",
+    "amountExceedsDue": "金額が未払い残高を超えています",
+    "paymentNotFound": "この支払いはもう存在しません。ページを再読み込みしてください。",
+    "amountTooPrecise": "この金額は通貨で許可される小数桁数を超えています。",
+    "currencyNotSupportedForPayments": "この通貨の支払いは記録できません。Louez は小数点以下 3 桁の通貨に対応していません。",
     "invalidOrExpiredToken": "このリンクは無効であるか、有効期限が切れています。新しいアクセス リンクをリクエストしてください。",
     "alreadyPaid": "この予約はすでに支払われています。",
+    "invalidStatus": "この予約はオンラインでのお支払いや変更ができなくなりました。ストアにお問い合わせください。",
     "paymentNotAvailable": "この店舗ではオンライン決済はご利用いただけません。",
     "paymentSessionError": "支払いセッションの作成中にエラーが発生しました",
     "accessLinkSendFailed": "アクセスリンクの送信エラー",
@@ -8829,41 +9731,44 @@
     "locationInactive": "この場所はもう利用できません",
     "tulipApiKeyInvalid": "Tulip API キーは無効です。",
     "tulipActionForbidden": "Tulip は、現在のアカウント構成に対してこのアクションを拒否しました。",
-    "tulipApiUnavailable": "チューリップは現在取り扱いがありません。後でもう一度試してください。",
+    "tulipApiUnavailable": "Tulip は現在利用できません。しばらくしてからもう一度お試しください。",
     "tulipRenterNotFound": "このアカウント ID に対応する Tulip アカウントが見つかりませんでした。",
     "tulipRenterAttachFailed": "この Tulip アカウントを構成された API キーにアタッチできません。レンタル者の識別子とキーの権限を確認してください。",
-    "tulipProductSubtypeInvalid": "このサブタイプは、選択したチューリップ カテゴリに対して無効です。",
+    "tulipProductSubtypeInvalid": "このサブタイプは、選択した Tulip カテゴリに対して無効です。",
     "tulipProductRequiredFieldsMissing": "Tulip 製品を作成するには、カテゴリ、サブタイプ、ブランド、モデル、税抜購入価格が必要です。",
-    "tulipProductPayloadInvalid": "チューリップは製品データを拒否しました。カテゴリ/サブタイプと必須フィールドを確認してください。",
-    "tulipProductNotFound": "チューリップ製品は見つかりませんでした。 Tulip 製品を更新し、この項目を再マップします。",
+    "tulipProductPayloadInvalid": "Tulipは製品データを拒否しました。カテゴリ/サブタイプと必須フィールドを確認してください。",
+    "tulipProductNotFound": "Tulip 製品は見つかりませんでした。 Tulip 製品を更新し、この項目を再マップします。",
     "tulipProductCatalogUnavailable": "このアカウントでは、Tulip 製品カタログを利用できません。新しい Tulip 製品を作成するか、Tulip にカタログへのアクセスを有効にするよう依頼できます。",
-    "tulipNotConfigured": "チューリップはまだ設定されていません。",
+    "tulipNotConfigured": "Tulipはまだ設定されていません。",
     "tulipProductNotMapped": "一部の製品は Tulip 製品にマッピングされていません。",
     "tulipProductAlreadyMapped": "この製品はすでに Tulip 製品にマッピングされています。",
-    "tulipInvalidProductResponse": "チューリップは無効な製品応答を返しました。",
-    "tulipCustomerDataIncomplete": "チューリップが要求する顧客の詳細が不完全です。",
-    "tulipInvalidContractResponse": "チューリップは無効な契約応答を返しました。",
+    "tulipInvalidProductResponse": "Tulipは無効な製品応答を返しました。",
+    "tulipCustomerDataIncomplete": "Tulipが要求する顧客の詳細が不完全です。",
+    "tulipInvalidContractResponse": "Tulipは無効な契約応答を返しました。",
     "tulipContractCreationFailed": "予約は確認されましたが、Tulip 契約の作成に失敗しました。",
     "tulipContractUpdateFailed": "予約は更新されましたが、Tulip コントラクトの同期に失敗しました。",
-    "tulipContractCancellationFailed": "予約はキャンセルされましたが、チューリップの契約解除は失敗しました。",
+    "tulipContractCancellationFailed": "予約はキャンセルされましたが、Tulipの契約解除は失敗しました。",
     "tulipQuoteFailed": "この予約の破損/盗難補償を計算できません。",
-    "tulipInsuranceDisabledPastDate": "予約は更新されましたが、日付が過去のものであるため、チューリップ保護が無効になりました。",
-    "tulipContractPastDate": "チューリップは契約書の作成を拒否しました。契約日を過去にすることはできません。",
-    "tulipContractDatesInvalid": "チューリップは契約を拒否しました。この契約タイプでは開始日と終了日が一致していません。",
+    "tulipInsuranceDisabledPastDate": "予約は更新されましたが、日付が過去のものであるため、Tulip 保護が無効になりました。",
+    "tulipContractPastDate": "Tulipは契約書の作成を拒否しました。契約日を過去にすることはできません。",
+    "tulipContractDatesInvalid": "Tulipは契約を拒否しました。この契約タイプでは開始日と終了日が一致していません。",
     "tulipContractActionForbidden": "Tulip は、現在のアカウント構成に対してこのアクションを拒否しました。",
-    "tulipContractOptionsInvalid": "チューリップは契約オプションを拒否した。破損/盗難のオプションと保険の種類を確認してください。",
-    "tulipContractUpdateWindowExpired": "チューリップは更新を拒否しました。契約は 4 時間以上前に開始されており、日付はもう変更できません。",
-    "tulipContractNotFound": "チューリップはこの契約書を見つけることができませんでした。再試行する前に同期を確認してください。",
+    "tulipContractOptionsInvalid": "Tulipは契約オプションを拒否しました。破損/盗難のオプションと保険の種類を確認してください。",
+    "tulipContractUpdateWindowExpired": "Tulipは更新を拒否しました。契約は 4 時間以上前に開始されており、日付はもう変更できません。",
+    "tulipContractNotFound": "Tulipはこの契約書を見つけることができませんでした。再試行する前に同期を確認してください。",
     "tulipContractNotOpen": "Tulip は更新を拒否しました。変更できるのはオープンな契約のみです。",
-    "tulipContractIdentityFrozen": "チューリップは更新を拒否しました。現在、この契約の顧客 ID データは凍結されています。",
+    "tulipContractIdentityFrozen": "Tulipは更新を拒否しました。現在、この契約の顧客 ID データは凍結されています。",
     "tulipContractProductMarkedMissing": "Tulip では、各保険対象商品の実際の識別子が必要です。契約を作成または同期する前に、すべての保険対象商品にユニットまたは物理識別子を割り当てます。",
     "tulipContractPayloadInvalid": "Tulip は契約ペイロードを拒否しました。送付される保険商品と必須項目をご確認ください。",
-    "tulipContractValidationFailed": "チューリップは契約検証エラーのためこの措置を拒否しました。",
+    "tulipContractValidationFailed": "Tulipは契約検証エラーのためこの措置を拒否しました。",
     "tulipContractTypeDisabled": "この期間に必要な Tulip 契約タイプは、このストアでは有効になっていません。",
-    "tulipContractProductsIncompatible": "この予約の保険付きチューリップ製品は、すべてがこの契約タイプと互換性があるわけではありません。",
-    "tulipProductTypeDisabled": "このチューリップ製品カテゴリはこのストアでは有効になっていません。",
+    "tulipContractProductsIncompatible": "この予約の保険付き Tulip 製品は、すべてがこの契約タイプと互換性があるわけではありません。",
+    "tulipProductTypeDisabled": "この Tulip 製品カテゴリはこのストアでは有効になっていません。",
     "unitAlreadyRetired": "このユニットはすでに退役しています",
     "unitNotRetired": "このユニットは退役していません",
+    "variantLimitReached": "このストアのバリエーション数は上限（100）に達しています。",
+    "variantValueLimitReached": "このバリエーションの値の数は上限（200）に達しています。",
+    "downtimeCloseExtends": "この利用停止はすでにそれより早く終了します。延長するには日付を変更してください。",
     "advisorValidationRequired": "この店舗では、予約する前にアドバイザーに簡単な確認をする必要があります",
     "conversationNotFound": "会話が見つかりません",
     "featureNotAvailable": "この機能はご利用のプランでは利用できません",
@@ -8887,7 +9792,30 @@
     "requestCancellationPaymentChanged": "お支払い情報が変更になりました。再度キャンセルを確認する前に確認してください。",
     "promoCodeProductsAlreadyDiscounted": "このコードは、すでにプロモーション中の製品には適用されません。",
     "paymentAmountTooSmall": "カード払いの最低金額は{minimumAmount, number} {currency}です。カートを変更するか、店舗にお問い合わせください。",
-    "checkoutPaymentFailed": "支払いを開始できませんでした。予約は確定していません。再試行するか、店舗にお問い合わせください。"
+    "checkoutPaymentFailed": "支払いを開始できませんでした。予約は確定していません。再試行するか、店舗にお問い合わせください。",
+    "customFieldsInvalid": "一部の追加フィールドが無効です。",
+    "optionsRequired": "選択肢を1つ以上追加してください。",
+    "customerFields": {
+      "tooManyFields": "有効なフィールドの上限に達しました。新しく追加するには、いずれかをアーカイブしてください。",
+      "tooManySearchable": "検索対象にできるフィールドは最大5つです。",
+      "tooManyListFields": "一覧に表示できるフィールドは最大2つです。"
+    },
+    "customFieldRequired": "「{field}」を入力してください。",
+    "customFieldInvalid": "「{field}」が正しくありません。",
+    "itemDetailRequired": "{product}（{unit}点目）の「{field}」を入力してください。",
+    "itemDetailInvalid": "{product}（{unit}点目）の「{field}」が正しくありません。",
+    "reservationDetailsLocked": "レンタルが開始または終了したため、この情報は変更できません。",
+    "customerNotAuthenticated": "続行するにはお客様アカウントにログインしてください。",
+    "profileFieldRequired": "「{field}」を入力してください。",
+    "profileFieldInvalid": "「{field}」が正しくありません。",
+    "agentConnectionNotFound": "この接続済みのエージェントは存在しません。",
+    "oauthRequestInvalid": "この接続リクエストは無効になりました。エージェントからやり直してください。",
+    "stripeRequiredForPaymentMode": "オンライン決済モードには Stripe アカウントの接続が必要です。設定 > 支払いで Stripe を接続してください。",
+    "locationLimitReached": "1 つのストアに設定できる受け取り場所は最大 50 件です。いずれかを無効にするか、再利用してください。",
+    "depositAttempt": {
+      "needsStripe": "Louez はこの要求に対するオーソリを Stripe で見つけましたが、要求した内容と一致しません（金額、カード、または参照が変更されています）。Louez はこれを記録しておらず、要求は開いたままです。Stripe ダッシュボードでキャンセルしてから、「要求を閉じる」をクリックしてください。代わりに Stripe で回収した場合、Louez はその金額を記録せず、要求は開いたままになります。Louez サポートにお問い合わせください。",
+      "none": "この予約には未確認のオーソリはもうありません。"
+    }
   },
   "welcome": {
     "hello": "Louez へようこそ、{name}さん",
@@ -8984,6 +9912,481 @@
     "backToDashboard": "ダッシュボードに戻る",
     "nav": {
       "finance": "金融"
+    }
+  },
+  "agentConnections": {
+    "presetsTitle": "権限",
+    "presets": {
+      "read": {
+        "label": "閲覧のみ",
+        "description": "エージェントは予約、商品、顧客、数値を閲覧するだけで、何も変更しません。"
+      },
+      "write": {
+        "label": "閲覧と編集",
+        "description": "エージェントはあなたの役割の範囲内で作成や変更もできます。統計は閲覧のみのままです。"
+      }
+    },
+    "storesTitle": "ストア",
+    "storesAll": "すべてのストア（今後のストアを含む）",
+    "storesAllHint": "今後作成または参加するストアも含まれます。",
+    "storesNone": "ストアを1つ以上選択してください。",
+    "roles": {
+      "owner": "オーナー",
+      "member": "メンバー"
+    },
+    "confirm": {
+      "label": "重要な操作の前に確認を求める",
+      "description": "削除や顧客へのメッセージの前に、エージェントはまずプレビューを受け取り、確認する必要があります。エージェントには、まずそれをあなたに見せるよう指示しています。支払いの記録、返却済みのデポジットの記録、支払いの削除、在庫を超える予約やレンタル間の間隔がターンオーバーバッファーより短い予約の確定、メンバーの削除、招待の取り消しには、この設定がオフでもあなたの承認が必要です。エージェントがリンクを渡すので、Louez のページでご自身のアカウントにログインして承認または拒否します。AI クレジットの消費は、この設定がオフでも常に確認を求めます。"
+    },
+    "bundlesTitle": "表示するツール",
+    "bundlesHint": "エージェントにはこれらのツールセットが表示されます。後から追加できます。",
+    "bundlesNone": "ツールセットを1つ以上選択してください。",
+    "recommended": "おすすめ",
+    "bundles": {
+      "daily": {
+        "label": "日々の業務",
+        "description": "予約、カレンダー、顧客、支払い、数値。"
+      },
+      "catalog": {
+        "label": "カタログ",
+        "description": "商品、カテゴリ、在庫。"
+      },
+      "settings": {
+        "label": "設定",
+        "description": "ストアの設定とオンラインストア。"
+      },
+      "integrations": {
+        "label": "連携",
+        "description": "Louez に接続されたサービス。"
+      },
+      "team": {
+        "label": "チーム",
+        "description": "チームメンバー。"
+      },
+      "billing": {
+        "label": "サブスクリプション",
+        "description": "Louez のサブスクリプションと請求書。"
+      }
+    },
+    "verified": "確認済み",
+    "unverified": "名前は未確認",
+    "unknownClient": "アプリ",
+    "consent": {
+      "metaTitle": "エージェントを接続",
+      "title": "{client} を Louez に接続",
+      "description": "{client} は、選択したストアで、以下の範囲とあなたの役割の範囲内であなたの代わりに操作できます。",
+      "accept": "許可",
+      "refuse": "拒否",
+      "invalidTitle": "リクエストの期限切れ",
+      "invalidDescription": "この接続リクエストは無効になりました。エージェントから接続をやり直してください。",
+      "noStoreTitle": "まだストアがありません",
+      "noStoreDescription": "「閲覧と編集」の権限を与えると、{client} があなたの代わりにストアを作成できます。ストアは公開するまでオフラインのままです。このアクセスは、今後作成するストアにも適用されます。",
+      "noStoreDescriptionNoCreate": "{client} はストアを作成できません。まず Louez でストアを作成してください。その後、ここで与えるアクセス権で {client} が残りの作業を行えます。",
+      "redirectNotice": "許可すると、アクセス権は {host} に送られます。",
+      "footer": "このアクセスは、設定、連携、MCP からいつでも変更または取り消せます。",
+      "loopbackWarning": "アクセス権はこのコンピューター上のローカルアドレスに送られます。そこで動作するどのプログラムもこのアプリになりすませます。ご自身で接続を開始した直後の場合のみ許可してください。"
+    },
+    "list": {
+      "title": "接続済みのエージェント",
+      "description": "ストアでの操作を許可したアシスタントです。",
+      "empty": "接続済みのエージェントはありません",
+      "emptyDescription": "Claude または ChatGPT で Louez をコネクタとして追加すると、ここで許可する内容を選べます。",
+      "allStores": "すべてのストア",
+      "connectedOn": "{date} に接続",
+      "lastAction": "最後の操作 {date}",
+      "noAction": "まだ操作はありません",
+      "edit": "編集",
+      "revoke": "接続を解除",
+      "saved": "設定を保存しました",
+      "revoked": "エージェントの接続を解除しました",
+      "editTitle": "{client} のアクセス",
+      "editDescription": "変更は次の操作から適用されます。",
+      "save": "保存",
+      "cancel": "キャンセル",
+      "revokeTitle": "{client} の接続を解除しますか？",
+      "revokeDescription": "エージェントはすぐにアクセスを失います。再接続するには、もう一度許可が必要です。",
+      "revokeConfirm": "接続を解除"
+    },
+    "guide": {
+      "title": "AI アシスタントを接続",
+      "description": "アシスタントが商品、予約、設定などストアの管理を行えるようになります。何を許可するかはあなたが決めます。",
+      "addTo": "{name} に追加",
+      "chooseAssistant": "どのアシスタントを使っていますか？",
+      "changeAssistant": "別のアシスタントを選ぶ",
+      "addressLabel": "接続アドレス",
+      "copy": "コピー",
+      "copied": "コピーしました",
+      "whatHappens": "このあと Louez へのログインを求められ、アシスタントに許可する操作を選びます。",
+      "oauthUnavailable": "アシスタントの接続には安全なアドレス（HTTPS）が必要ですが、この Louez にはありません。開発者なら API キーで接続できます。",
+      "assistants": {
+        "claude": {
+          "step1": "「Claude に追加」をクリックします。Louez はすでに入力されています。",
+          "step2": "「続行」をクリックし、「追加」をクリックします。",
+          "step3": "Claude に求められたら Louez にログインします。",
+          "note": "Claude の Team または Enterprise アカウントでは、追加できるのはオーナーだけです。"
+        },
+        "chatgpt": {
+          "step1": "<link>ChatGPT のプラグイン</link>を開き、＋ →「カスタム MCP サーバーを追加」を選びます。",
+          "step2": "名前を Louez にして、「サーバー URL」にアドレスを貼り付けます。",
+          "step3": "警告を承認し、「プラグインとして作成」をクリックして、Louez にログインします。",
+          "note": "ChatGPT Business、Enterprise、Edu のウェブサイトで利用できます。チームのワークスペースでは、管理者に追加を依頼してください。ChatGPT Pro では閲覧のみです。"
+        },
+        "grok": {
+          "step1": "<link>Grok のコネクタ</link>を開き、「新しいコネクタ」→「カスタム」を選びます。",
+          "step2": "アドレスを貼り付けます。",
+          "step3": "Louez にログインして承認します。",
+          "note": "すべての Grok アカウントで利用できます。企業ではまず管理者が追加します。"
+        },
+        "mistral": {
+          "step1": "<link>Vibe</link> の Work モードで「Connectors」を開き、「+ Add Connector」→「Custom MCP Connector」を選びます。",
+          "step2": "名前を Louez にして、アドレスを貼り付けます。",
+          "step3": "「接続」をクリックし、Louez にログインします。",
+          "note": "旧 Le Chat です。チームアカウントでは管理者が追加します。"
+        }
+      },
+      "developers": {
+        "toggle": "開発者向け",
+        "server": "このアドレスは Louez の MCP サーバー（Streamable HTTP）です。アシスタントは OAuth で接続し、各自が Louez にログインするため、キーをコピーする必要はありません。",
+        "serverWithoutOAuth": "このアドレスは Louez の MCP サーバー（Streamable HTTP）です。HTTPS がないため、このインスタンスでは OAuth を使えません。API キーを使ってください。",
+        "apiKeyTitle": "スクリプト、n8n、OAuth 非対応のクライアント",
+        "apiKeyDescription": "API キーを作成し、Authorization: Bearer ヘッダーで送信します。",
+        "apiKeyLink": "API キーを管理",
+        "editorsTitle": "コードエディタ"
+      }
+    },
+    "assistantCard": {
+      "title": "AIアシスタントにストアの設定を任せましょう。",
+      "info": "Claude、ChatGPT、Grok、Mistral Vibe が商品の追加、料金の設定、ストアの設定を代わりに行います。権限と、あなたの確認が必要な操作はあなたが決めます。",
+      "infoLabel": "詳しく見る",
+      "action": "接続",
+      "dismiss": "非表示"
+    },
+    "declaredBy": "名前の申告元：{origin}",
+    "declaredByItself": "名前はアプリ自身による申告です（動的登録）",
+    "verifiedDestination": "確認済み：{domain} に戻ります",
+    "declaredNameBy": "{origin} が申告した名前：{name}",
+    "declaredNameByItself": "アプリが申告した名前：{name}"
+  },
+  "activeStoreSwitch": {
+    "metaTitle": "店舗を切り替える",
+    "title": "店舗を切り替えますか？",
+    "description": "このリンクは店舗「{target}」を開きます。現在は「{current}」を表示しています。",
+    "open": "{target}で開く",
+    "stay": "{current}のままにする"
+  },
+  "handoff": {
+    "metaTitle": "Louez で続行",
+    "kinds": {
+      "stripe_connect_onboarding": {
+        "title": "Stripe を接続",
+        "description": "AI エージェントが、オンライン決済を受け付けるために「{store}」を Stripe に接続するよう求めています。Stripe から本人確認情報と銀行口座情報の入力を求められます。",
+        "continue": "Stripe へ進む"
+      },
+      "stripe_dashboard": {
+        "title": "Stripe ダッシュボードを開く",
+        "description": "AI エージェントが、「{store}」の Stripe ダッシュボードを開くよう求めています。",
+        "continue": "Stripe を開く"
+      },
+      "billing_card_setup": {
+        "title": "請求用カードを追加",
+        "description": "AI エージェントが、Louez が「{store}」の手数料を請求するカードを追加するよう求めています。カード情報は Stripe の安全なページで入力します。",
+        "continue": "Stripe へ進む"
+      }
+    },
+    "retry": "Stripe から応答がありませんでした。しばらくしてからもう一度お試しください。",
+    "refused": {
+      "invalid": {
+        "title": "このリンクは使用できません",
+        "description": "リンクが不完全か、新しいリンクに置き換えられています。AI エージェントに新しいリンクを依頼してください。"
+      },
+      "expired": {
+        "title": "このリンクの有効期限が切れています",
+        "description": "AI エージェントに新しいリンクを依頼してください。"
+      },
+      "finished": {
+        "title": "この手順はすでに終了しています",
+        "description": "ここで行うことはありません。AI エージェントに戻ってください。"
+      },
+      "other_user": {
+        "title": "このリンクは別のアカウント用です",
+        "description": "AI エージェントが作業しているアカウントとは別のアカウントでログインしています。そのアカウントでログインしてから、もう一度リンクを開いてください。"
+      },
+      "not_allowed": {
+        "title": "このストアではこの操作を行えません",
+        "description": "このストアでのあなたの役割では、この手順を行えません。ストアのオーナーに依頼してください。"
+      },
+      "changed": {
+        "title": "確認中にこのリクエストが変更されました",
+        "description": "何も実行されていません。このページを開いた後にエージェントが再度リクエストしました。下の内容をもう一度確認してから回答してください。"
+      }
+    },
+    "done": {
+      "completed": {
+        "title": "完了しました",
+        "description": "このページを閉じて AI エージェントに戻ってください。この手順が完了したことはエージェントに伝わります。"
+      },
+      "opened": {
+        "title": "まだ完了していません",
+        "description": "Stripe での手順が完了していません。リンクをもう一度開いて完了するか、AI エージェントに戻ってください。"
+      },
+      "confirming": {
+        "title": "もう少しで完了です",
+        "description": "Stripe はまだカードを確認していません。AI エージェントに戻ってかまいません。Stripe が確認すると、エージェントにカードが表示されます。"
+      },
+      "expired": {
+        "title": "このリンクの有効期限が切れています",
+        "description": "AI エージェントに戻ってください。新しいリンクを受け取れます。"
+      },
+      "failed": {
+        "title": "この手順は失敗しました",
+        "description": "AI エージェントに戻ってください。新しいリンクを受け取れます。"
+      }
+    },
+    "team_invitation": {
+      "title": "この招待を承認",
+      "description": "AIエージェントが {email} を「{store}」のチームに追加するよう求めています。",
+      "role": "メンバーとして参加します。オーナーになることはありません。",
+      "joinsAtOnce": "{email} はすでにLouezアカウントを持っています。承認するとすぐにストアに参加します。",
+      "byEmail": "{email} にストアへの参加用メールが送られます（有効期限7日）。",
+      "access": "メンバーはストアの顧客、予約、支払いを閲覧でき、商品と予約を変更できます。",
+      "approve": "招待を承認",
+      "decline": "拒否",
+      "reason": {
+        "label": "エージェントへのひとこと（任意）",
+        "hint": "AI エージェントは回答と一緒にこれを読みます。最大 {max} 文字。"
+      },
+      "error": {
+        "failed": "招待を送信できませんでした。ページを再読み込みして状況を確認してください。"
+      },
+      "done": {
+        "completed": {
+          "title": "招待を承認しました",
+          "description": "AIエージェントに戻れます。招待が送られたことがエージェントに伝わります。"
+        },
+        "declined": {
+          "title": "招待を拒否しました",
+          "description": "何も送信されていません。AIエージェントに戻れます。"
+        },
+        "failed": {
+          "title": "招待を送信できませんでした",
+          "description": "エージェントの依頼後に変更がありました（チームの席、アドレス、または本日のメール上限）。AIエージェントに戻ってください。"
+        },
+        "expired": {
+          "title": "このリンクは期限切れです",
+          "description": "AIエージェントに戻ってください。もう一度依頼できます。"
+        },
+        "pending": {
+          "title": "まだ回答していません",
+          "description": "リンクをもう一度開いて、招待を承認または拒否してください。"
+        },
+        "changed": {
+          "title": "エージェントの依頼後に状況が変わりました",
+          "description": "このアドレスにはLouezアカウント、招待、またはチームでの席があります。エージェントにもう一度依頼してもらってください。"
+        }
+      }
+    },
+    "operation_approval": {
+      "title": {
+        "access_removed": "アクセスの取り消しを承認しますか？",
+        "money": "支払いを承認しますか？",
+        "stock_override": "在庫を超える予約を承認しますか？",
+        "deletion": "削除を承認しますか？",
+        "customer_message": "お客様へのメッセージを承認しますか？",
+        "credits": "クレジットの使用を承認しますか？",
+        "change": "この変更を承認しますか？",
+        "unknown": "この依頼を承認しますか？"
+      },
+      "provenance": "<place>{store}</place>・「<who>{agent}</who>」からの依頼",
+      "provenanceKey": "<place>{store}</place>・APIキーからの依頼",
+      "provenanceAssistant": "<place>{store}</place>・AIアシスタントからの依頼",
+      "provenanceInApp": "<place>{store}</place>・Louez アシスタント経由の依頼",
+      "trustShort": "有効なのはLouezの要約だけです。",
+      "stake": {
+        "access_removed": "ストアへのアクセス権を取り消します。",
+        "money": "ストアに記録されている金額が変わります。",
+        "stock_override": "利用可能な在庫を超える予約や、レンタル間の間隔を守らない予約を許可します。",
+        "deletion": "完全に削除します。取り消せません。",
+        "customer_message": "お客様にメッセージを送信します。取り消せません。",
+        "credits": "クレジットを使用します。返還されません。"
+      },
+      "lapsesSoon": "{when}に失効します。",
+      "acknowledge": "Louezが行うことを読みました",
+      "approve": "承認する",
+      "refuse": "拒否する",
+      "details": "詳細",
+      "askedBy": "依頼元",
+      "forAccount": "あなたのアカウント（{email}）、「{store}」での操作です。",
+      "apiKey": "APIキー「{name}」",
+      "apiKeyUnnamed": "APIキー",
+      "unnamedAgent": "AIアシスタント",
+      "inAppAssistant": "Louez アシスタント（ダッシュボードのチャットから）",
+      "checked": "Louezが確認した内容",
+      "messageDestinationOnFile": "メッセージは顧客の登録済みの連絡先に送られます。",
+      "values": {
+        "yes": "はい",
+        "no": "いいえ",
+        "none": "なし"
+      },
+      "computedAt": "Louezがストアのデータをもとに{when}算出しました。",
+      "expires": "回答がない場合、この依頼は{when}に失効します。",
+      "trust": "チャットでアシスタントが何と言っても、有効なのはLouezのこの要約だけです。内容が一致しない場合は拒否してください。",
+      "reason": {
+        "toggle": "アシスタントへのメモを追加",
+        "label": "メモ（任意）",
+        "hint": "アシスタントはあなたの回答と一緒に読みます。最大{max}文字です。"
+      },
+      "error": {
+        "failed": "回答を保存できませんでした。依頼をもう一度読んでから回答してください。",
+        "acknowledge": "チェックを入れてから承認してください。まだ何も決定されていません。"
+      },
+      "unreadable": {
+        "title": "この依頼を表示できません",
+        "description": "そのため、ここでは承認できません。何も行われていません。"
+      },
+      "tooLong": {
+        "title": "この依頼は長すぎて表示できません",
+        "description": "そのため、ここでは承認できません。何も行われていません。"
+      },
+      "done": {
+        "request": "依頼内容",
+        "yourWords": "あなたのひとこと",
+        "approved": {
+          "title": "承認しました",
+          "description": "アシスタントが実行できるようになりました。実行されない場合、承認は{when}に失効し、何も行われません。"
+        },
+        "completed": {
+          "title": "完了しました",
+          "description": "アシスタントが{when}実行しました。チャットに戻ってかまいません。"
+        },
+        "approved_expired": {
+          "title": "承認が失効しました",
+          "description": "Louezが実行を記録しないまま、承認は1時間で失効しました。アシスタントが最後の瞬間に実行していた場合は、再読み込みするとこのページに表示されます。そうでなければ何も行われません。"
+        },
+        "refused": {
+          "title": "拒否しました",
+          "description": "何も行われていません。アシスタントはあなたの回答を確認でき、もう一度試すには改めて依頼する必要があります。"
+        },
+        "state_changed": {
+          "title": "実行されませんでした：依頼内容が一致しなくなりました",
+          "description": "アシスタントの依頼内容、またはストアの状態が、あなたが承認した内容と一致しなくなったため、何も行われていません。まだ必要であれば、アシスタントが改めて依頼します。"
+        },
+        "approver_not_allowed": {
+          "title": "実行されませんでした：役割が変わりました",
+          "description": "アシスタントが実行しようとした時点で、ストアでのあなたの役割では許可されていなかったため、何も行われていません。"
+        },
+        "connection_revoked": {
+          "title": "終了：アシスタントの接続が解除されました",
+          "description": "アシスタントとLouezの接続が削除されたため、この依頼には回答も実行もできません。アシスタントがその直前の最後の瞬間に実行していた場合は、再読み込みするとこのページに表示されます。そうでなければ何も行われません。"
+        },
+        "expired": {
+          "title": "この依頼は失効しました",
+          "description": "1日以内に誰も回答しなかったため、この依頼は失効しました。ちょうどその時に回答が記録されていた場合は、再読み込みするとこのページに表示されます。そうでなければ何も行われず、アシスタントはまだ必要であれば改めて依頼します。"
+        },
+        "ended": {
+          "title": "この依頼は終了しました",
+          "description": "ここでできることはもうなく、何も行われていません。アシスタントがまだ必要であれば、改めて依頼します。"
+        },
+        "shortened": "要約が長すぎたため、全文を表示できませんでした。"
+      },
+      "display": {
+        "told": "アシスタントに伝えられた内容",
+        "headline": {
+          "recordPayment": "受け取った支払いを記録しますか？",
+          "paidBack": "お客様への返金を記録しますか？",
+          "returnDeposit": "返却した保証金を記録しますか？",
+          "recordRefund": "手作業で行った返金を記録しますか？",
+          "refundOnline": "オンライン決済を返金しますか？",
+          "deletePayment": "記録済みの支払いを削除しますか？",
+          "removeMember": "チームからメンバーを外しますか？",
+          "cancelInvitation": "チームへの招待を取り消しますか？",
+          "confirmWithinRules": "予約を確定しますか？",
+          "confirmPastBuffer": "レンタル間の間隔を守らずに予約を確定しますか？",
+          "confirmBeyondStock": "在庫を超えて予約を確定しますか？",
+          "confirmBeyondStockAndBuffer": "在庫とレンタル間の間隔を超えて予約を確定しますか？",
+          "recordDeposit": "受け取った保証金を記録しますか？",
+          "createQuote": "見積もりを作成しますか？",
+          "createQuotePastBuffer": "レンタル間の間隔を守らずに見積もりを作成しますか？",
+          "createQuoteBeyondStock": "在庫を超えて見積もりを作成しますか？",
+          "createQuoteBeyondStockAndBuffer": "在庫とレンタル間の間隔を超えて見積もりを作成しますか？",
+          "createBooking": "予約を作成しますか？",
+          "createBookingPastBuffer": "レンタル間の間隔を守らずに予約を作成しますか？",
+          "createBookingBeyondStock": "在庫を超えて予約を作成しますか？",
+          "createBookingBeyondStockAndBuffer": "在庫とレンタル間の間隔を超えて予約を作成しますか？",
+          "moveDatesWithinRules": "予約の日程を変更しますか？",
+          "moveDatesPastBuffer": "レンタル間の間隔を守らずに予約の日程を変更しますか？",
+          "moveDatesBeyondStock": "在庫を超えて予約の日程を変更しますか？",
+          "moveDatesBeyondStockAndBuffer": "在庫とレンタル間の間隔を超えて予約の日程を変更しますか？"
+        },
+        "facts": {
+          "booking": "予約 #<v>{number}</v> · <v>{customer}</v>",
+          "bookingNumber": "予約 #<v>{number}</v>",
+          "received": "<v>{type}</v>：<v>{amount}</v> を受領 · <v>{method}</v>",
+          "paidBack": "<v>{type}</v>：<v>{amount}</v>、お客様に返金 · <v>{method}</v>",
+          "returned": "保証金の返却：<v>{amount}</v> · <v>{method}</v>",
+          "depositHeld": "これまで預かっていた保証金：<v>{held}</v>",
+          "recordOnly": "Louez は記録するだけで、請求も返金も行いません。",
+          "refundToCard": "返金：<v>{amount}</v>、末尾 <v>{last4}</v> の <v>{brand}</v> カードへ",
+          "refundToPayer": "返金：<v>{amount}</v>、支払いに使われた手段へ",
+          "leavesStripeBalance": "お金は Stripe 残高から出ていきます。その分のプラットフォーム手数料は返還されます。",
+          "refundGiven": "返金：<v>{amount}</v>、お客様に返却 · <v>{method}</v>",
+          "refundOf": "返金対象の支払い：<v>{type}</v>、<v>{amount}</v>（<v>{atDate}</v>） · <v>{method}</v>",
+          "refundBalance": "返金済み：<v>{refunded}</v> · この後も返金可能：<v>{left}</v>",
+          "deleted": "<v>{type}</v>：<v>{amount}</v> · <v>{method}</v>",
+          "recordedOn": "<v>{atDate}</v> <v>{atTime}</v> に記録",
+          "leavesBalance": "予約の残高と集計から外れます。",
+          "member": "<v>{name}</v> · <v>{email}</v>",
+          "memberEmail": "<v>{email}</v>",
+          "memberSince": "<v>{sinceDate}</v> からのメンバー",
+          "losesAccess": "お客様、予約、支払いへのアクセスをすぐに失います。",
+          "invited": "<v>{email}</v> への招待",
+          "invitedOn": "<v>{atDate}</v> に送信",
+          "linkStops": "招待リンクは使えなくなり、チームには参加しません。",
+          "period": "{periodSameDay, select, yes {<v>{periodStartDate}</v> <v>{periodStartTime}</v>〜<v>{periodEndTime}</v>} other {<v>{periodStartDate}</v> <v>{periodStartTime}</v> から <v>{periodEndDate}</v> <v>{periodEndTime}</v> まで}} · <v>{total}</v>",
+          "pastBuffer": "<v>{product}</v>：{requested} 点の依頼、間隔 <v>{buffer}</v> を守ると{available, plural, =0 {空きなし} other {空きは # 点のみ}}",
+          "beyondStock": "<v>{product}</v>：{requested} 点の依頼、{available, plural, =0 {在庫なし} other {在庫は # 点のみ}}：{missing} 点不足",
+          "moreLines": "{count, plural, other {ほかにルールを超える明細が # 件あります}}：詳細をご覧ください",
+          "withinRules": "在庫とレンタル間の間隔の範囲内です：超えるものはありません。",
+          "message": "<v>{customer}</v> 様（<v>{to}</v>）に「<v>{message}</v>」の{channels, select, sms {SMS} other {メール}}が届きます",
+          "messageEmailAndText": "<v>{customer}</v> 様に「<v>{message}</v>」のメール（<v>{email}</v>）と SMS（<v>{phone}</v>）が届きます",
+          "messageToCustomer": "お客様に「<v>{message}</v>」の{channels, select, email {メール} sms {SMS} other {メールと SMS}}が届きます",
+          "noMessage": "お客様にメッセージは送られません。",
+          "depositCollected": "<v>{type}</v>：<v>{amount}</v> を受領 · <v>{method}</v>",
+          "depositGivenBack": "<v>{type}</v>：<v>{amount}</v>、お客様に返却 · <v>{method}</v>",
+          "bookingFor": "<v>{customer}</v> 様 · <v>{email}</v>",
+          "bookingForNewCustomer": "<v>{customer}</v> 様 · <v>{email}</v>（新規のお客様）",
+          "bookingLine": "<v>{product}</v> × {quantity}",
+          "bookingLines": "<v>{product}</v> × {quantity} ほか {others, plural, other {# 件の明細}}",
+          "datesMoved": "日程: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
+          "newTotal": "新しい合計: <v>{total}</v>（差額: <v>{difference}</v>）。請求も返金も行いません。"
+        },
+        "choices": {
+          "paymentType": {
+            "rental": "レンタル料",
+            "deposit": "保証金",
+            "deposit_hold": "保証金の仮押さえ",
+            "deposit_capture": "保証金の徴収",
+            "deposit_return": "保証金の返却",
+            "damage": "損害",
+            "adjustment": "調整"
+          },
+          "paymentMethod": {
+            "stripe": "Stripe",
+            "cash": "現金",
+            "card": "カード",
+            "transfer": "銀行振込",
+            "check": "小切手",
+            "other": "その他"
+          },
+          "customerMessage": {
+            "request_accepted": "リクエスト承認",
+            "request_rejected": "リクエスト不承認",
+            "reservation_cancelled": "予約キャンセル",
+            "quote_sent": "見積もり",
+            "booking_confirmed": "予約確定",
+            "reservation_modified": "予約変更"
+          }
+        }
+      }
     }
   }
 }

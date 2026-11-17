@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 
+import { isSearchIndexingEnabled } from "@/lib/search-indexing";
 import { isLoopbackHost } from "@/lib/util.host";
 import { getRequestHost, isStorefrontHost } from "@/lib/util.storefront-host";
 
@@ -31,13 +33,28 @@ const PRIVATE_PATHS = [
   "/admin",
 ];
 
+// The public REST API reference and its OpenAPI document
+// (app/api/v1/[[...path]]/route.ts). Indexed on the app's host only, never
+// once per storefront.
+const API_REFERENCE_PATHS = ["/api/v1/docs", "/api/v1/openapi.json"];
+
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  // Dashboard, www and apex hosts: private application surface, and on a
-  // platform deployment the dashboard also mirrors every storefront under
-  // /{slug}. Keep the whole host out of the index.
-  if (!(await isStorefrontHost())) {
+  // Read at request time, so the prebuilt image honors LOUEZ_SEARCH_INDEXING.
+  await connection();
+  // A staging instance: nothing to crawl, and no sitemap to point at.
+  if (!isSearchIndexingEnabled()) {
     return {
       rules: { userAgent: "*", disallow: "/" },
+    };
+  }
+
+  // Dashboard, www and apex hosts: private application surface, and on a
+  // platform deployment the dashboard also mirrors every storefront under
+  // /{slug}. Keep the whole host out of the index, but for the API reference
+  // (the longest matching rule wins).
+  if (!(await isStorefrontHost())) {
+    return {
+      rules: { userAgent: "*", allow: API_REFERENCE_PATHS, disallow: "/" },
     };
   }
 

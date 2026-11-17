@@ -1,4 +1,4 @@
-import type { DismissibleNoticeId } from "./dismissed-notices";
+import type { DismissibleNoticeId } from "@louez/api/contracts/dismissed-notices";
 
 /**
  * The "next step" tips of the home's requests card, one at a time, in this

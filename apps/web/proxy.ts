@@ -1,4 +1,5 @@
 import { isLocale, defaultLocale } from "@/i18n/config";
+import { HANDOFF_ROUTE_HEADER, isHandoffPath } from "@/lib/handoffs/handoff-privacy";
 import { DEMO_LOCALE_HEADER, DEMO_ROUTE_HEADER, isDemoPath } from "@/lib/landing-demos/policy";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
@@ -6,13 +7,16 @@ import type { NextRequest } from "next/server";
 import { LOUEZ_TERMS_PATH, isBillingOnlyPath } from "@/lib/billing/billing-routes";
 import { isBillingEnabled } from "@/lib/billing/mode";
 import { isStandaloneMode } from "@/lib/deployment";
+import { NO_INDEX_DIRECTIVE, isSearchIndexingEnabled } from "@/lib/search-indexing";
+import { activeStoreSwitchPath } from "@/lib/util.active-store-link";
 import { getSubdomain, isLoopbackHost } from "@/lib/util.host";
 import {
   buildDemoSecurityHeaders,
   buildEmbedSecurityHeaders,
+  buildHandoffSecurityHeaders,
   buildSecurityHeaders,
 } from "@/lib/util.security-headers";
-import { isValidReferralCode } from "@/lib/utils/referral";
+import { isValidReferralCode } from "@louez/utils/referral-code";
 import {
   isKnownSignupOrigin,
   SIGNUP_ORIGIN_COOKIE,
@@ -55,6 +59,17 @@ function isEmbedPath(pathname: string): boolean {
   );
 }
 
+/**
+ * The handoff page itself, `/handoffs/<token>`: the one document whose form leaves for a
+ * provider. With or without a trailing slash, as Next serves the page under both (no
+ * redirect between them, `skipTrailingSlashRedirect`). Not `done`, `return` or `refresh`
+ * pages, which sit one level deeper. The `resume` route matches too: it answers with a
+ * redirect, never a document.
+ */
+function isHandoffPagePath(pathname: string): boolean {
+  return /^\/handoffs\/[^/]+\/?$/.test(pathname);
+}
+
 function withRuntimeSecurityHeaders(
   response: NextResponse,
   pathname: string,
@@ -66,13 +81,17 @@ function withRuntimeSecurityHeaders(
     demoParentOrigins: publicEnv.NEXT_PUBLIC_LOUEZ_DEMO_PARENT_ORIGINS,
     fromHelloApiUrl: publicEnv.NEXT_PUBLIC_FROMHELLO_API_URL,
     isDevelopment: process.env.NODE_ENV === "development",
+    // The same condition that renders the tag (components/klibon-tag.tsx).
+    klibonEnabled: isBillingEnabled() && Boolean(readRuntimeEnv("KLIBON_PROGRAM_ID")),
     openReplayIngestPoint: publicEnv.NEXT_PUBLIC_OPENREPLAY_INGEST_POINT,
   };
   const securityHeaders = isDemoPath(pathname)
     ? buildDemoSecurityHeaders(options)
     : isEmbedPath(pathname)
       ? buildEmbedSecurityHeaders(options)
-      : buildSecurityHeaders(options);
+      : isHandoffPagePath(pathname)
+        ? buildHandoffSecurityHeaders(options)
+        : buildSecurityHeaders(options);
 
   for (const { key, value } of securityHeaders) {
     response.headers.set(key, value);
@@ -88,6 +107,8 @@ const MARKETPLACE_CHANNEL = "marketplace";
 const DASHBOARD_ROUTES = [
   "/login",
   "/register",
+  "/oauth", // the OAuth consent page of agent connections
+  "/active-store", // the confirmation of a dashboard link naming another store
   "/dashboard",
   "/onboarding",
   "/online-store",
@@ -119,6 +140,23 @@ function createInternalRewriteUrl(request: NextRequest, pathname: string) {
   }
 
   return url;
+}
+
+/**
+ * A dashboard link that names its store (`?store=<id>`): handed to the
+ * active-store route, which switches the store when the user may open it and
+ * redirects to the same URL without the parameter. Null for any other request.
+ */
+function createActiveStoreSwitch(request: NextRequest): NextResponse | null {
+  // Page loads only: a Server Action posts to the page's URL and must reach it.
+  if (request.method !== "GET") return null;
+  const target = activeStoreSwitchPath(request.nextUrl);
+  if (!target) return null;
+  const url = createInternalRewriteUrl(request, "/");
+  const [pathname, search] = target.split("?");
+  url.pathname = pathname;
+  url.search = search ? `?${search}` : "";
+  return NextResponse.rewrite(url);
 }
 
 function createDashboardResponse(request: NextRequest) {
@@ -368,11 +406,22 @@ function isAbsentLouezTerms(pathname: string): boolean {
   return pathname === LOUEZ_TERMS_PATH && !isBillingEnabled();
 }
 
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const response = await routeRequest(request);
+  // A staging instance (LOUEZ_SEARCH_INDEXING=off): every answer stays out of search.
+  if (!isSearchIndexingEnabled()) response.headers.set("X-Robots-Tag", NO_INDEX_DIRECTIVE);
+  return response;
+}
+
+async function routeRequest(request: NextRequest): Promise<NextResponse> {
   const host = request.headers.get("host") || "";
   const { pathname } = request.nextUrl;
-  // This internal marker only comes from this proxy, never from a visitor.
-  if (request.headers.has(DEMO_ROUTE_HEADER) || request.headers.has(DEMO_LOCALE_HEADER))
+  // These internal markers only come from this proxy, never from a visitor.
+  if (
+    request.headers.has(DEMO_ROUTE_HEADER) ||
+    request.headers.has(DEMO_LOCALE_HEADER) ||
+    request.headers.has(HANDOFF_ROUTE_HEADER)
+  )
     return new NextResponse(null, { status: 400 });
   if (isDemoPath(pathname)) {
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -385,6 +434,22 @@ export async function proxy(request: NextRequest) {
     const response = NextResponse.next({ request: { headers: requestHeaders } });
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return withRuntimeSecurityHeaders(response, pathname, getRuntimePublicEnv());
+  }
+
+  // A handoff's URL may hold a secret: the root layout loads no analytics for it, and
+  // no page or redirect of it tells another site where the user came from.
+  if (isHandoffPath(pathname)) {
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set(HANDOFF_ROUTE_HEADER, "1");
+    const response = withRuntimeSecurityHeaders(
+      NextResponse.next({ request: { headers: requestHeaders } }),
+      pathname,
+      getRuntimePublicEnv(),
+    );
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return response;
   }
 
   // -----------------------------------------------------------------------------
@@ -418,7 +483,11 @@ export async function proxy(request: NextRequest) {
   // deliberately absent here — the referral program is platform machinery.
   if (isStandaloneMode()) {
     if (isDashboardRoute(pathname)) {
-      return withRuntimeSecurityHeaders(NextResponse.next(), pathname, publicEnv);
+      return withRuntimeSecurityHeaders(
+        createActiveStoreSwitch(request) ?? NextResponse.next(),
+        pathname,
+        publicEnv,
+      );
     }
 
     const slug = await getStandaloneStoreSlug();
@@ -460,6 +529,8 @@ export async function proxy(request: NextRequest) {
   //   - localhost (when PREVIEW_STORE_SLUG is not set)
   if (subdomain === dashboardSubdomain || (isLocalhost && !subdomain)) {
     if (isAbsentLouezTerms(pathname)) return notFoundResponse(pathname, publicEnv);
+    const storeSwitch = createActiveStoreSwitch(request);
+    if (storeSwitch) return withRuntimeSecurityHeaders(storeSwitch, pathname, publicEnv);
     return withRuntimeSecurityHeaders(
       captureAcquisition(request, createDashboardResponse(request), host, appDomain),
       pathname,

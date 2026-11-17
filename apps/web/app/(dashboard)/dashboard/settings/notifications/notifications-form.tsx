@@ -32,13 +32,15 @@ import { NotificationTemplateSheet } from "@/components/dashboard/notification-t
 import { PushManageCard } from "@/components/dashboard/push-manage-card";
 import { orpc } from "@/lib/orpc/react";
 import { updateDiscordWebhook, updateOwnerPhone, testDiscordWebhook } from "./actions";
-import type {
-  NotificationSettings,
-  NotificationEventType,
-  CustomerNotificationSettings,
-  CustomerNotificationEventType,
-  CustomerNotificationTemplate,
-  AdminReminderMode,
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  NOTIFICATION_EVENTS_WITH_OWNER_EMAIL,
+  type NotificationSettings,
+  type NotificationEventType,
+  type CustomerNotificationSettings,
+  type CustomerNotificationEventType,
+  type CustomerNotificationTemplate,
+  type AdminReminderMode,
 } from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
 
@@ -53,11 +55,13 @@ interface NotificationsFormProps {
   settings: NotificationSettings;
   discordWebhookUrl: string | null;
   ownerPhone: string | null;
+  /** lib/plan-limits.ts SmsQuotaStatus, with `limit` its planLimit. */
   smsQuota: {
-    current: number;
+    planUsed: number;
     limit: number | null;
     prepaidBalance: number;
     allowed: boolean;
+    remaining: number;
     totalAvailable: number;
   };
   customerSettings: CustomerNotificationSettings;
@@ -96,6 +100,7 @@ const NOTIFICATION_EVENTS: NotificationEvent[] = [
   { type: "reservation_reminder_return", category: "reminder" },
   { type: "payment_received", category: "payment" },
   { type: "payment_failed", category: "payment" },
+  { type: "payment_disputed", category: "payment" },
 ];
 
 const CUSTOMER_NOTIFICATION_EVENTS: CustomerNotificationEvent[] = [
@@ -103,6 +108,7 @@ const CUSTOMER_NOTIFICATION_EVENTS: CustomerNotificationEvent[] = [
   { type: "customer_request_accepted", category: "reservation" },
   { type: "customer_request_rejected", category: "reservation" },
   { type: "customer_reservation_confirmed", category: "reservation" },
+  { type: "customer_reservation_cancelled", category: "reservation" },
   { type: "customer_reminder_pickup", category: "reminder" },
   { type: "customer_reminder_return", category: "reminder" },
 ];
@@ -185,14 +191,18 @@ export const NotificationsForm = ({
     initialSettings.reminderSettings?.digestHour ?? 8,
   );
   const smsLimitReached = !smsQuota.allowed;
-  const smsLow = smsQuota.limit !== null && smsQuota.current >= smsQuota.limit * 0.8;
+  // Most of the plan's SMS spent, and no prepaid credit behind them.
+  const smsLow =
+    smsQuota.limit !== null &&
+    smsQuota.prepaidBalance === 0 &&
+    smsQuota.planUsed >= smsQuota.limit * 0.8;
   const isTogglePending =
     updateSinglePreferenceMutation.isPending || updateCustomerPreferenceMutation.isPending;
 
   // Admin toggle handler
   const handleToggle = async (
     eventType: NotificationEventType,
-    channel: "email" | "sms" | "discord",
+    channel: AdminChannel,
     enabled: boolean,
   ) => {
     setSettings((prev) => ({
@@ -423,6 +433,11 @@ export const NotificationsForm = ({
     void persistAdminReminderSettings({ digestHour: hour });
   };
 
+  // A store saved before a channel existed inherits that channel's default.
+  const channelConfig = (eventType: NotificationEventType) => ({
+    ...DEFAULT_NOTIFICATION_SETTINGS[eventType],
+    ...settings[eventType],
+  });
   const reservationEvents = NOTIFICATION_EVENTS.filter((e) => e.category === "reservation");
   const adminReminderEvents = NOTIFICATION_EVENTS.filter((e) => e.category === "reminder");
   const paymentEvents = NOTIFICATION_EVENTS.filter((e) => e.category === "payment");
@@ -520,7 +535,7 @@ export const NotificationsForm = ({
                     <div className="rounded-lg border bg-muted/30 p-3">
                       <div className="flex items-baseline gap-1">
                         <span className="text-2xl font-bold">
-                          {smsQuota.totalAvailable - smsQuota.current}
+                          {smsQuota.remaining}
                         </span>
                         <span className="text-sm text-muted-foreground">
                           / {smsQuota.totalAvailable}
@@ -618,6 +633,7 @@ export const NotificationsForm = ({
                     <span className="w-10 text-center">Email</span>
                     <span className="w-10 text-center">SMS</span>
                     <span className="w-10 text-center">Discord</span>
+                    <span className="w-10 text-center">Push</span>
                   </div>
                 </div>
                 {reservationEvents.map((event) => (
@@ -626,7 +642,9 @@ export const NotificationsForm = ({
                     eventType={event.type}
                     label={t(`events.reservation.${event.type}.label`)}
                     description={t(`events.reservation.${event.type}.description`)}
-                    config={settings[event.type]}
+                    config={channelConfig(event.type)}
+                    showEmail={NOTIFICATION_EVENTS_WITH_OWNER_EMAIL.includes(event.type)}
+                    showPush
                     onToggle={handleToggle}
                     smsDisabled={!isSmsConfigured || smsLimitReached}
                     smsTooltip={
@@ -661,6 +679,7 @@ export const NotificationsForm = ({
                     <span className="w-10 text-center">Email</span>
                     <span className="w-10 text-center">SMS</span>
                     <span className="w-10 text-center">Discord</span>
+                    <span className="w-10 text-center">Push</span>
                   </div>
                 </div>
                 {paymentEvents.map((event) => (
@@ -669,7 +688,9 @@ export const NotificationsForm = ({
                     eventType={event.type}
                     label={t(`events.payment.${event.type}.label`)}
                     description={t(`events.payment.${event.type}.description`)}
-                    config={settings[event.type]}
+                    config={channelConfig(event.type)}
+                    showEmail={NOTIFICATION_EVENTS_WITH_OWNER_EMAIL.includes(event.type)}
+                    showPush
                     onToggle={handleToggle}
                     smsDisabled={!isSmsConfigured || smsLimitReached}
                     smsTooltip={
@@ -878,7 +899,7 @@ export const NotificationsForm = ({
                     eventType={event.type}
                     label={t(`events.reminder.${event.type}.label`)}
                     description={t(`events.reminder.${event.type}.description`)}
-                    config={settings[event.type]}
+                    config={channelConfig(event.type)}
                     onToggle={handleToggle}
                     smsDisabled={!isSmsConfigured || smsLimitReached}
                     smsTooltip={
@@ -1095,7 +1116,7 @@ export const NotificationsForm = ({
                 {smsLimitReached
                   ? t("sms.limitReachedMessage")
                   : t("sms.lowCredits", {
-                      current: smsQuota.current,
+                      current: smsQuota.remaining,
                       limit: smsQuota.limit ?? 0,
                     })}
               </span>
@@ -1130,16 +1151,18 @@ export const NotificationsForm = ({
 // Admin Notification Row
 // ============================================================================
 
+type AdminChannel = "email" | "sms" | "discord" | "push";
+
 interface NotificationRowProps {
   eventType: NotificationEventType;
   label: string;
   description: string;
-  config: { email: boolean; sms: boolean; discord: boolean };
-  onToggle: (
-    eventType: NotificationEventType,
-    channel: "email" | "sms" | "discord",
-    enabled: boolean,
-  ) => void;
+  config: { email: boolean; sms: boolean; discord: boolean; push: boolean };
+  onToggle: (eventType: NotificationEventType, channel: AdminChannel, enabled: boolean) => void;
+  /** False for an event whose email can never reach the owner: its cell stays empty. */
+  showEmail?: boolean;
+  /** Whether the row has a push column: every event but the reminders. */
+  showPush?: boolean;
   smsDisabled?: boolean;
   smsTooltip?: string;
   discordDisabled?: boolean;
@@ -1153,6 +1176,8 @@ const NotificationRow = ({
   description,
   config,
   onToggle,
+  showEmail = true,
+  showPush = false,
   smsDisabled,
   smsTooltip,
   discordDisabled,
@@ -1167,11 +1192,13 @@ const NotificationRow = ({
       </div>
       <div className="flex items-center gap-6 flex-shrink-0">
         <div className="w-10 flex justify-center">
-          <Switch
-            checked={config.email}
-            onCheckedChange={(checked) => onToggle(eventType, "email", checked)}
-            disabled={isPending}
-          />
+          {showEmail && (
+            <Switch
+              checked={config.email}
+              onCheckedChange={(checked) => onToggle(eventType, "email", checked)}
+              disabled={isPending}
+            />
+          )}
         </div>
         <div className="w-10 flex justify-center">
           {smsDisabled && smsTooltip ? (
@@ -1209,6 +1236,15 @@ const NotificationRow = ({
             />
           )}
         </div>
+        {showPush && (
+          <div className="w-10 flex justify-center">
+            <Switch
+              checked={config.push}
+              onCheckedChange={(checked) => onToggle(eventType, "push", checked)}
+              disabled={isPending}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

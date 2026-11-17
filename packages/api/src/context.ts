@@ -1,6 +1,11 @@
 import type { StoreSettings } from "@louez/types";
 
+import type { Transport } from "./platform/actor";
+import type { ErrorScope } from "./platform/error-reporting";
+import type { OperationReceipt } from "./platform/operations";
+import type { ApiPorts } from "./platform/ports";
 import type { AvailabilityMemo } from "./services/availability";
+import type { CapacityShortfall } from "./contracts/reservations";
 
 /**
  * Store-configured overrides of an email's wording ({name}/{number}
@@ -94,7 +99,7 @@ type CalendarIntegrationState = {
     enabled: boolean;
     connected: boolean;
     configured: boolean;
-    status: string;
+    status: "disabled" | "active" | "needs_reconnect" | "error" | "syncing";
     accountEmail: string | null;
     calendarName: string | null;
     lastSyncAt: string | null;
@@ -115,7 +120,31 @@ type CalendarIntegrationState = {
  */
 export interface BaseContext {
   headers: Headers;
-  invalidateStoreViewport?: (storeSlug: string) => void | Promise<void>;
+  /** Which way the call came in; the agent-ready procedures refuse a call without it. */
+  transport?: Transport;
+  /** What the app lends the agent-ready procedures (platform/ports.ts). */
+  ports?: ApiPorts;
+  /**
+   * The call is the in-app assistant's, acting for the signed-in user's
+   * session. Set only by the server code that builds the assistant's
+   * clients (apps/web/lib/ai/assistant-api.ts), never read from a request:
+   * no header, body or cookie sets it, and a transport handler never passes
+   * it on. A session marked so is asked a person's approval for a branch
+   * whose consequence is live (`levelOf`, platform/approval-rule.ts).
+   */
+  assistant?: true;
+  /** Filled with the operation id of a write, for the transport to hand out. */
+  receipt?: OperationReceipt;
+  /**
+   * Filled with who calls as the procedure learns it, for error tracking
+   * (`reportUnexpectedErrors` in platform/error-reporting.ts sets it).
+   */
+  errorScope?: ErrorScope;
+  /**
+   * The answer's headers, on the dashboard's RPC endpoint only (oRPC's
+   * response headers plugin): the onboarding's store step sets its cookies.
+   */
+  resHeaders?: Headers;
   getCurrentStore?: () => Promise<(StoreData & Record<string, unknown>) | null>;
   getCustomerSession?: (storeSlug: string) => Promise<{ customer: CustomerData } | null>;
   regenerateContract?: (reservationId: string) => Promise<void>;
@@ -132,33 +161,6 @@ export interface BaseContext {
     nextCursor: string | null;
   }>;
   dashboardReservationActions?: {
-    cancelReservation?: (reservationId: string) => Promise<{
-      success?: boolean;
-      error?: string;
-      errorDetails?: string | null;
-    }>;
-    updateReservationStatus?: (
-      reservationId: string,
-      status:
-        | "pending"
-        | "confirmed"
-        | "ongoing"
-        | "completed"
-        | "cancelled"
-        | "rejected"
-        | "quote"
-        | "declined",
-      rejectionReason?: string,
-    ) => Promise<
-      | { success?: boolean; error?: string }
-      | {
-          success?: boolean;
-          warnings?: Array<{
-            key: string;
-            params?: Record<string, string | number>;
-          }>;
-        }
-    >;
     updateReservation?: (
       reservationId: string,
       data: {
@@ -181,6 +183,11 @@ export interface BaseContext {
         notifyCustomerByEmail?: boolean;
         tulipInsuranceOptIn?: boolean;
         overrideTurnoverBuffer?: boolean;
+        allowOverbooking?: boolean;
+        /** The total the form showed: the edit refuses to write another one. */
+        expectedTotal?: number;
+        /** The reservation the form loaded: the edit refuses to apply to another one. */
+        loadedEditToken?: string;
         delivery?: {
           outbound: {
             method: "store" | "address";
@@ -312,13 +319,7 @@ export interface BaseContext {
       success?: boolean;
       reservationId?: string;
       error?: string;
-      shortfalls?: Array<{
-        productId: string;
-        productName: string;
-        combinationKey: string | null;
-        requested: number;
-        available: number;
-      }>;
+      shortfalls?: CapacityShortfall[];
     }>;
     getAvailableUnitsForReservationItem?: (reservationItemId: string) => Promise<{
       units?: Array<{ id: string; identifier: string; notes: string | null }>;
@@ -344,16 +345,24 @@ export interface BaseContext {
       reservationId: string,
       data: {
         type: "rental" | "deposit" | "custom";
-        amount?: number;
+        /** A custom request's amount, as typed: the action judges this text. */
+        amount?: string;
         channels: { email: boolean; sms: boolean };
         customMessage?: string;
       },
-    ) => Promise<{ success?: boolean; error?: string; paymentUrl?: string }>;
+    ) => Promise<{
+      success?: boolean;
+      error?: string;
+      paymentUrl?: string;
+      /** Each channel tried, and whether it went out; a channel not tried is absent. */
+      notificationResults?: { email?: boolean; sms?: boolean };
+    }>;
     recordPayment?: (
       reservationId: string,
       data: {
         type: "rental" | "deposit" | "deposit_return" | "damage" | "adjustment";
-        amount: number;
+        /** As typed: the action judges this text. */
+        amount: string;
         method: "cash" | "card" | "transfer" | "check" | "other";
         paidAt?: Date;
         notes?: string;
@@ -368,7 +377,8 @@ export interface BaseContext {
       reservationId: string,
       data: {
         paymentId: string;
-        amount: number;
+        /** As typed: the action judges this text. */
+        amount: string;
         method: "cash" | "card" | "transfer" | "check" | "other";
         notes?: string;
       },
@@ -382,7 +392,8 @@ export interface BaseContext {
     returnDeposit?: (
       reservationId: string,
       data: {
-        amount: number;
+        /** As typed: the action judges this text. */
+        amount: string;
         method: "cash" | "card" | "transfer" | "check" | "other";
         notes?: string;
       },
@@ -390,7 +401,8 @@ export interface BaseContext {
     recordDamage?: (
       reservationId: string,
       data: {
-        amount: number;
+        /** As typed: the action judges this text. */
+        amount: string;
         method: "cash" | "card" | "transfer" | "check" | "other";
         notes: string;
       },
@@ -400,7 +412,8 @@ export interface BaseContext {
     ) => Promise<{ success?: boolean; error?: string } & Record<string, unknown>>;
     captureDepositHold?: (
       reservationId: string,
-      data: { amount: number; reason: string },
+      /** `amount` as typed: the action judges this text. */
+      data: { amount: string; reason: string },
     ) => Promise<{ success?: boolean; error?: string } & Record<string, unknown>>;
     releaseDepositHold?: (
       reservationId: string,
@@ -440,11 +453,13 @@ export interface BaseContext {
             endDate: string;
             totalAmount: string;
             depositAmount: string;
+            currency?: string | null;
             items: { name: string; quantity: number; totalPrice: string }[];
           };
           reservationUrl: string;
           logoUrl: string | null;
           showPaymentCta: boolean;
+          contractSigned: boolean;
         }
       | { error: string }
     >;
@@ -627,13 +642,6 @@ export interface BaseContext {
       rewardKind: "free_reservations" | "invoice_credit";
     } | null>;
   };
-  notifyStoreCreated?: (store: {
-    id: string;
-    name: string;
-    slug: string;
-    userId?: string;
-    reservationMode?: "payment" | "request";
-  }) => Promise<void>;
 }
 
 /**

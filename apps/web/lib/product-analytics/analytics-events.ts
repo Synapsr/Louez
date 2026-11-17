@@ -8,6 +8,8 @@ export const productAnalyticsEvents = {
   dashboardReservationCapacityBlocked: 'dashboard_reservation_capacity_blocked',
   dashboardReservationOverbookingConfirmed:
     'dashboard_reservation_overbooking_confirmed',
+  dashboardReservationTurnoverBufferOverridden:
+    'dashboard_reservation_turnover_buffer_overridden',
   dashboardReservationCreationFailed: 'dashboard_reservation_creation_failed',
   reservationViewed: 'reservation_viewed',
   reservationActionStarted: 'reservation_action_started',
@@ -35,6 +37,7 @@ export const productAnalyticsEvents = {
   onboardingStripeConnectStarted: 'onboarding_stripe_connect_started',
   onboardingSourceSkipped: 'onboarding_source_skipped',
   onboardingErrorShown: 'onboarding_error_shown',
+  agentStoreSetupAction: 'agent_store_setup_action',
   acquisitionChannelReported: 'acquisition_channel_reported',
   whatsNewListViewed: 'whats_new_list_viewed',
   whatsNewAnnouncementViewed: 'whats_new_announcement_viewed',

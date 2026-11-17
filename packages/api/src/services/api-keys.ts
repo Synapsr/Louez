@@ -6,42 +6,6 @@ import { apiKeys, type ApiKeyPermissions } from '@louez/db/schema'
 import { ApiServiceError } from './errors'
 
 // ============================================================================
-// Permission presets for quick API key creation
-// ============================================================================
-
-export const API_KEY_PERMISSION_PRESETS = {
-  full: {
-    reservations: 'write',
-    products: 'write',
-    customers: 'write',
-    categories: 'write',
-    payments: 'write',
-    analytics: 'read',
-    settings: 'write',
-  },
-  readOnly: {
-    reservations: 'read',
-    products: 'read',
-    customers: 'read',
-    categories: 'read',
-    payments: 'read',
-    analytics: 'read',
-    settings: 'read',
-  },
-  operations: {
-    reservations: 'write',
-    products: 'read',
-    customers: 'write',
-    categories: 'read',
-    payments: 'write',
-    analytics: 'read',
-    settings: 'none',
-  },
-} as const satisfies Record<string, ApiKeyPermissions>
-
-export type ApiKeyPermissionPreset = keyof typeof API_KEY_PERMISSION_PRESETS
-
-// ============================================================================
 // Key generation & hashing
 // ============================================================================
 
@@ -127,6 +91,7 @@ export async function listApiKeys(params: {
       name: apiKeys.name,
       keyPrefix: apiKeys.keyPrefix,
       permissions: apiKeys.permissions,
+      confirmSensitive: apiKeys.confirmSensitive,
       lastUsedAt: apiKeys.lastUsedAt,
       expiresAt: apiKeys.expiresAt,
       createdAt: apiKeys.createdAt,
@@ -160,6 +125,29 @@ export async function revokeApiKey(params: {
   }
 }
 
+/** Whether the key's sensitive operations wait for a confirmation. */
+export async function setApiKeyConfirmation(params: {
+  db: Database
+  storeId: string
+  keyId: string
+  confirmSensitive: boolean
+}) {
+  const result = await params.db
+    .update(apiKeys)
+    .set({ confirmSensitive: params.confirmSensitive })
+    .where(
+      and(
+        eq(apiKeys.id, params.keyId),
+        eq(apiKeys.storeId, params.storeId),
+        isNull(apiKeys.revokedAt)
+      )
+    )
+
+  if (result[0].affectedRows === 0) {
+    throw new ApiServiceError('NOT_FOUND', 'errors.apiKeyNotFound')
+  }
+}
+
 /**
  * Validate an API key and return the associated store context.
  * Updates lastUsedAt on successful validation (non-blocking).
@@ -172,6 +160,8 @@ export async function validateApiKey(params: {
   userId: string
   permissions: ApiKeyPermissions
   apiKeyId: string
+  name: string
+  confirmSensitive: boolean
 } | null> {
   const keyHash = await hashApiKey(params.rawKey)
 
@@ -181,6 +171,8 @@ export async function validateApiKey(params: {
       storeId: apiKeys.storeId,
       userId: apiKeys.userId,
       permissions: apiKeys.permissions,
+      name: apiKeys.name,
+      confirmSensitive: apiKeys.confirmSensitive,
       expiresAt: apiKeys.expiresAt,
       revokedAt: apiKeys.revokedAt,
     })
@@ -205,5 +197,7 @@ export async function validateApiKey(params: {
     userId: row.userId,
     permissions: row.permissions,
     apiKeyId: row.id,
+    name: row.name,
+    confirmSensitive: row.confirmSensitive,
   }
 }

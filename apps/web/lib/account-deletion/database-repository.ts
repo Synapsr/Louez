@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac } from "node:crypto";
 
-import { db, isBillingSyncEnabled, markBillingDirty } from "@louez/db";
+import { db, isBillingSyncEnabled, lockStoreProductRows, markBillingDirty } from "@louez/db";
 import * as schema from "@louez/db";
 import type { BillingMark, Transaction } from "@louez/db";
 import { type Column, and, count, eq, gt, inArray, ne, notInArray, or, sql } from "drizzle-orm";
@@ -548,8 +548,30 @@ const purgeOwnedData = async (
     }
 
     await beforePurge();
+    // The purge's locks, in this order: the stores' products, then their
+    // reservations, then the reservations' rows as it deletes them. A status change
+    // that moves stock, the unit assignment, the move and the extension take a
+    // reservation's products, then the reservation (`lockReservationInTransaction`);
+    // the expired checkout, the reservation, its payment, then its history. Each
+    // store's products are taken by id, through the store's index, as those take
+    // them; with the billing service, before `lockFinalSnapshotFacts` runs.
+    for (const storeId of [...storeIds].sort()) {
+      await lockStoreProductRows(transaction, storeId);
+    }
     // Before the first plain read, which fixes what the closing snapshots see.
     await lockFinalSnapshotFacts(transaction, storeIds);
+    // The stores' reservations, by id, with the billing service or without; with it,
+    // `lockFinalSnapshotFacts` has locked them already.
+    const reservationRows =
+      storeIds.length > 0
+        ? await transaction
+            .select({ id: schema.reservations.id })
+            .from(schema.reservations)
+            .where(inArray(schema.reservations.storeId, storeIds))
+            .orderBy(schema.reservations.id)
+            .for("update")
+        : [];
+    const reservationIds = reservationRows.map((row) => row.id);
 
     // Read before the referral rows go; marked last, after the stores rows it updates.
     const otherMarks = await otherStoreBillingMarks(transaction, context.user.id, storeIds);
@@ -558,14 +580,6 @@ const purgeOwnedData = async (
 
     const legalRecordsRetained = await archiveLegalRecords(transaction, storeIds);
 
-    const reservationRows =
-      storeIds.length > 0
-        ? await transaction
-            .select({ id: schema.reservations.id })
-            .from(schema.reservations)
-            .where(inArray(schema.reservations.storeId, storeIds))
-        : [];
-    const reservationIds = reservationRows.map((row) => row.id);
     const customerRows =
       storeIds.length > 0
         ? await transaction
@@ -879,6 +893,9 @@ const purgeOwnedData = async (
           .where(inArray(schema.payments.reservationId, reservationIds));
       }
       await transaction
+        .delete(schema.paymentRefundOperations)
+        .where(inArray(schema.paymentRefundOperations.storeId, storeIds));
+      await transaction
         .delete(schema.paymentRequests)
         .where(inArray(schema.paymentRequests.storeId, storeIds));
       await transaction
@@ -889,6 +906,18 @@ const purgeOwnedData = async (
             : eq(schema.reservationActivity.userId, context.user.id),
         );
       await transaction.delete(schema.emailLogs).where(inArray(schema.emailLogs.storeId, storeIds));
+      // The SMS rows in their lock order (apps/web lib/sms/delivery-record.ts): the
+      // top-ups, then the credits, before the logs, as a top-up being credited takes them.
+      await transaction
+        .select({ id: schema.smsTopupTransactions.id })
+        .from(schema.smsTopupTransactions)
+        .where(inArray(schema.smsTopupTransactions.storeId, storeIds))
+        .for("update");
+      await transaction
+        .select({ id: schema.smsCredits.id })
+        .from(schema.smsCredits)
+        .where(inArray(schema.smsCredits.storeId, storeIds))
+        .for("update");
       await transaction.delete(schema.smsLogs).where(inArray(schema.smsLogs.storeId, storeIds));
       await transaction
         .delete(schema.discordLogs)
@@ -902,6 +931,10 @@ const purgeOwnedData = async (
       await transaction
         .delete(schema.inspections)
         .where(inArray(schema.inspections.storeId, storeIds));
+      // Who used each rented unit and their measurements: personal data too.
+      await transaction
+        .delete(schema.reservationItemDetails)
+        .where(inArray(schema.reservationItemDetails.storeId, storeIds));
       await transaction
         .delete(schema.reservationItems)
         .where(
@@ -915,6 +948,10 @@ const purgeOwnedData = async (
       await transaction
         .delete(schema.reservations)
         .where(inArray(schema.reservations.storeId, storeIds));
+      // Custom field values are customers' personal data too.
+      await transaction
+        .delete(schema.customerFieldValues)
+        .where(inArray(schema.customerFieldValues.storeId, storeIds));
       await transaction.delete(schema.customers).where(inArray(schema.customers.storeId, storeIds));
       await transaction
         .delete(schema.productUnitEvents)
@@ -945,6 +982,12 @@ const purgeOwnedData = async (
       await transaction
         .delete(schema.variantDefinitions)
         .where(inArray(schema.variantDefinitions.storeId, storeIds));
+      await transaction
+        .delete(schema.customerFieldTargets)
+        .where(inArray(schema.customerFieldTargets.storeId, storeIds));
+      await transaction
+        .delete(schema.customerFieldDefinitions)
+        .where(inArray(schema.customerFieldDefinitions.storeId, storeIds));
       await transaction
         .delete(schema.categories)
         .where(inArray(schema.categories.storeId, storeIds));
@@ -987,6 +1030,24 @@ const purgeOwnedData = async (
         .where(inArray(schema.aiAdvisorConversations.storeId, storeIds));
       await transaction.delete(schema.aiChats).where(inArray(schema.aiChats.storeId, storeIds));
       await transaction.delete(schema.apiKeys).where(inArray(schema.apiKeys.storeId, storeIds));
+      // The outbox's unsent and done rows hold customers' names, emails and
+      // phones; the API's records hold what agents changed and read back.
+      await transaction
+        .delete(schema.apiEffects)
+        .where(inArray(schema.apiEffects.storeId, storeIds));
+      await transaction
+        .delete(schema.apiConfirmations)
+        .where(inArray(schema.apiConfirmations.storeId, storeIds));
+      await transaction
+        .delete(schema.apiOperations)
+        .where(inArray(schema.apiOperations.storeId, storeIds));
+      await transaction
+        .delete(schema.inboxAcknowledgements)
+        .where(inArray(schema.inboxAcknowledgements.storeId, storeIds));
+      await transaction
+        .delete(schema.apiHandoffs)
+        .where(inArray(schema.apiHandoffs.storeId, storeIds));
+      await transaction.delete(schema.apiJobs).where(inArray(schema.apiJobs.storeId, storeIds));
       await transaction
         .delete(schema.pushSubscriptions)
         .where(inArray(schema.pushSubscriptions.storeId, storeIds));

@@ -12,7 +12,9 @@ import {
   reservations,
   stores,
   type Transaction,
+  retryOnceOnDeadlock,
 } from "@louez/db";
+import { normalizeCurrency } from "@louez/utils";
 import { readFeeMetadata } from "@/lib/billing-sync/fee-metadata";
 import { reservationTotalsMinor } from "@/lib/billing-sync/money";
 import { stripe } from "@/lib/stripe/client";
@@ -25,9 +27,8 @@ import { tryGenerateInvoiceForPayment } from "@/lib/invoicing/service";
 import { markReservationForCalendarSync } from "@/lib/integrations/calendar/sync";
 import { sendReservationModifiedEmail } from "@/lib/email/send";
 import { getLocaleFromCountry } from "@/lib/email/i18n";
-import { retryOnceOnDeadlock } from "@/lib/db/retry-once-on-deadlock";
 import { log } from "@/lib/evlog";
-import { resolveDateChangeRequests } from "./date-change-request.server";
+import { resolveDateChangeRequests } from "@louez/api/services/date-change-requests";
 import { getExtensionAttempt, type ExtensionAttempt } from "./extension.types";
 import {
   cents,
@@ -36,11 +37,12 @@ import {
   loadExtensionReservation,
   parseExtensionEnd,
   quoteExtension,
+  runExtensionQuote,
   type ExtensionReservation,
 } from "./extension-quote";
 
-// Retried once on deadlock, like the other reservation writers that take
-// several row locks.
+// The transactions that lock the reservation alone, without its products, are
+// retried once on deadlock. The quote and its write run in `runExtensionQuote`.
 const extensionTransaction = <T>(work: (tx: Transaction) => Promise<T>) =>
   retryOnceOnDeadlock(() => db.transaction(work, { isolationLevel: "read committed" }));
 
@@ -76,7 +78,7 @@ const applyExtension = async (
   const endDate = new Date(attempt.requestedEndMs);
   await tx
     .update(reservations)
-    .set({ ...totals, endDate, updatedAt: new Date() })
+    .set({ ...totals, endDate, updatedAt: new Date(), scheduleChangedAt: new Date() })
     .where(and(eq(reservations.id, reservation.id), eq(reservations.storeId, reservation.storeId)));
   await resolveDateChangeRequests(
     tx,
@@ -106,13 +108,7 @@ export const startExtension = async (input: {
   endDate: string;
   expectedSupplement: number;
 }) => {
-  const result = await extensionTransaction(async (tx) => {
-    const reservation = await loadExtensionReservation(
-      tx,
-      input.storeId,
-      input.reservationId,
-      input.customerId,
-    );
+  const result = await runExtensionQuote(input, async (tx, reservation) => {
     const end = parseExtensionEnd(input.endDate, reservation.store.settings?.timezone ?? "UTC");
     if (reservation.endDate.getTime() === end.getTime()) {
       const completed = reservation.activity.flatMap((row) => {
@@ -141,9 +137,14 @@ export const startExtension = async (input: {
       if (extensionFingerprint(reservation) !== existing.attempt.fingerprint)
         throw new ExtensionError("priceChanged");
       const refreshed = await quoteExtension(tx, reservation, end, existing.id);
+      // A checkout opened in another currency than the reservation's (by a release
+      // that read the store's) is not this price. Codes compare canonical: an older
+      // attempt stored the store's setting as written.
       if (
         refreshed.preview.mode !== "automatic" ||
-        cents(refreshed.preview.supplement) !== cents(existing.attempt.supplement)
+        cents(refreshed.preview.supplement) !== cents(existing.attempt.supplement) ||
+        normalizeCurrency(refreshed.preview.currency) !==
+          normalizeCurrency(existing.attempt.currency)
       )
         throw new ExtensionError("priceChanged");
       return { reservation, ...existing };
@@ -287,8 +288,8 @@ export const completeExtensionPayment = async (
   const charge = intent.latest_charge;
   // v3 fee keys were written on the PaymentIntent only; v4 is on both.
   const feeFacts = readFeeMetadata(intent.metadata) ?? readFeeMetadata(session.metadata);
-  const result = await extensionTransaction(async (tx) => {
-    const reservation = await loadExtensionReservation(tx, store.id, reservationId);
+  const scope = { storeId: store.id, reservationId };
+  const result = await runExtensionQuote(scope, async (tx, reservation) => {
     const attempt = getExtensionAttempt(
       reservation.activity.find((row) => row.id === id)?.metadata,
     );
@@ -309,7 +310,8 @@ export const completeExtensionPayment = async (
         valid =
           quote.preview.mode === "automatic" &&
           cents(quote.preview.supplement) === cents(attempt.supplement) &&
-          quote.preview.currency === attempt.currency &&
+          // Canonical codes: an older attempt stored the store's setting as written.
+          normalizeCurrency(quote.preview.currency) === normalizeCurrency(attempt.currency) &&
           JSON.stringify(quote.plan) === JSON.stringify(attempt.plan);
       } catch (error) {
         if (!(error instanceof ExtensionError)) throw error;
@@ -321,7 +323,7 @@ export const completeExtensionPayment = async (
       id: paymentId,
       reservationId,
       amount: attempt.supplement.toFixed(2),
-      currency: attempt.currency,
+      currency: normalizeCurrency(attempt.currency),
       type: "rental",
       method: "stripe",
       status: "completed",

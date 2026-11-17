@@ -74,6 +74,11 @@ function getTransporter(): Transporter {
       user: readSmtpSetting(env.SMTP_USER),
       pass: readSmtpSetting(env.SMTP_PASSWORD),
     },
+    // nodemailer takes no abort signal. These bound one email well below an
+    // outbox sender's timeout (nodemailer's defaults: 2 and 10 minutes).
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 45_000,
   });
   return transporter;
 }
@@ -91,7 +96,8 @@ export async function sendEmail({
   // (auth flows, notification dispatchers) degrade instead of throwing.
   // Blocking flows should pre-check isEmailConfigured() to show an honest UI.
   if (!isEmailConfigured()) {
-    console.log(`[email] SMTP not configured — skipped "${subject}" to ${to}`);
+    // Neither the recipient nor the subject: both can name a person.
+    console.log("[email] SMTP not configured: an e-mail was skipped");
     return { messageId: `email-disabled-${Date.now()}`, success: true };
   }
 

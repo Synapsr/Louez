@@ -39,7 +39,9 @@
     "subject": "Uw reservering #{number} is bevestigd",
     "title": "Reservering bevestigd!",
     "body": "Uw reservering #{number} is bevestigd. Hier is de samenvatting:",
-    "summary": "Samenvatting"
+    "summary": "Samenvatting",
+    "contractSignature": "Uw huurcontract is klaar. Onderteken het online voordat u het materiaal ophaalt.",
+    "signContract": "Contract ondertekenen"
   },
   "requestReceived": {
     "subject": "Reserveringsaanvraag #{number} ontvangen",
@@ -84,7 +86,9 @@
     "dontForget": "Vergeet niet:",
     "bringId": "Een geldig identiteitsbewijs",
     "bringConfirmation": "Uw reserveringsbevestiging",
-    "seeTomorrow": "Tot morgen!"
+    "seeTomorrow": "Tot morgen!",
+    "contractSignature": "Uw huurcontract is nog niet ondertekend. Onderteken het online voordat u het materiaal ophaalt.",
+    "signContract": "Contract ondertekenen"
   },
   "reminderReturn": {
     "subject": "Herinnering: materiaal retourneren op {date}",
@@ -147,6 +151,55 @@
     "notes": "Bericht van de klant",
     "viewRequest": "Aanvraag bekijken",
     "connectToManage": "Log in op uw dashboard om deze aanvraag te accepteren of af te wijzen."
+  },
+  "paymentAdmin": {
+    "customer": "Klant",
+    "email": "E-mail",
+    "period": "Periode",
+    "total": "Totaal van de reservering",
+    "viewReservation": "Reservering bekijken",
+    "connectToManage": "Log in op uw dashboard om deze reservering te beheren.",
+    "received": {
+      "subject": "Betaling ontvangen voor reservering #{number}",
+      "title": "Betaling ontvangen",
+      "body": "Een klant heeft reservering #{number} bij {storeName} betaald.",
+      "amount": "Betaald bedrag"
+    },
+    "failed": {
+      "subject": "Betaling mislukt voor reservering #{number}",
+      "title": "Betaling mislukt",
+      "body": "Een betaling voor reservering #{number} bij {storeName} is niet gelukt.",
+      "amount": "Bedrag"
+    },
+    "disputed": {
+      "subject": "Betaling betwist voor reservering #{number}",
+      "title": "Betaling betwist",
+      "body": "De klant heeft bij zijn bank een betaling voor reservering #{number} bij {storeName} betwist. Reageer op het geschil via uw Stripe-dashboard vóór de daar vermelde deadline.",
+      "amount": "Betwist bedrag"
+    }
+  },
+  "statusChangeAdmin": {
+    "customer": "Klant",
+    "email": "E-mail",
+    "period": "Periode",
+    "total": "Totaal van de reservering",
+    "viewReservation": "Reservering bekijken",
+    "connectToManage": "Log in op uw dashboard om deze reservering te beheren.",
+    "confirmed": {
+      "subject": "Reservering #{number} bevestigd door de klant",
+      "title": "Bevestigd door de klant",
+      "body": "De klant heeft reservering #{number} bij {storeName} bevestigd."
+    },
+    "cancelled": {
+      "subject": "Aanvraag #{number} geannuleerd door de klant",
+      "title": "Geannuleerd door de klant",
+      "body": "De klant heeft reservering #{number} bij {storeName} geannuleerd."
+    },
+    "quote_declined": {
+      "subject": "Offerte #{number} geweigerd door de klant",
+      "title": "Offerte geweigerd door de klant",
+      "body": "De klant heeft offerte #{number} bij {storeName} geweigerd."
+    }
   },
   "contactMessage": {
     "subject": "Nieuw bericht van {name} — {store}",
@@ -235,7 +288,7 @@
     "title": "Reservering geannuleerd",
     "body": "Uw reservering #{number} is geannuleerd.",
     "cancelledPeriod": "Geannuleerde periode",
-    "reasonLabel": "Reden",
+    "itemsLabel": "Artikelen",
     "contactForQuestions": "Als u vragen heeft, neem dan gerust contact met ons op.",
     "browseEquipment": "Bekijk onze catalogus",
     "thankYou": "Bedankt voor uw begrip."
@@ -261,7 +314,9 @@
     "method": "Methode",
     "reservation": "Reservering",
     "confirmation": "Uw betaling is succesvol verwerkt.",
-    "keepEmail": "Bewaar deze e-mail als betalingsbewijs."
+    "keepEmail": "Bewaar deze e-mail als betalingsbewijs.",
+    "contractSignature": "Uw contract is bijgevoegd en klaar om online te ondertekenen.",
+    "signContract": "Contract ondertekenen"
   },
   "paymentFailed": {
     "subject": "Betaling mislukt - Reservering #{number}",
@@ -315,7 +370,9 @@
     "subject": "Uw huurcontract #{number}",
     "title": "Uw huurcontract",
     "body": "Hier is het huurcontract voor uw reservering #{number}.",
-    "downloadContract": "Contract downloaden"
+    "downloadContract": "Contract downloaden",
+    "signBody": "Hier is het huurcontract voor uw reservering #{number}. Lees en onderteken het online voordat u het materiaal ophaalt.",
+    "signContract": "Contract ondertekenen"
   },
   "customMessage": {
     "subject": "Over uw reservering #{number}"

@@ -19,6 +19,7 @@ import {
   sendRequestAcceptedEmail,
   sendRequestRejectedEmail,
   sendReservationConfirmationEmail,
+  sendReservationCancelledEmail,
   sendReminderPickupEmail,
   sendReminderReturnEmail,
   sendPaymentRequestEmail,
@@ -32,15 +33,19 @@ import {
   sendRequestReceivedSms,
   sendRequestAcceptedSms,
   sendRequestRejectedSms,
+  sendReservationCancelledSms,
   sendPaymentRequestSms,
   sendDepositAuthorizationRequestSms,
 } from "@/lib/sms/send";
 import { getSmsQuotaStatus } from "@/lib/plan-limits";
+import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
+import { isSmsAccepted } from "@/lib/sms/delivery-record";
 import type { EmailAttachment } from "@/lib/email/client";
-import type {
-  CustomerNotificationEventType,
-  CustomerNotificationSettings,
-  CustomerNotificationTemplate,
+import {
+  withCustomerNotificationDefaults,
+  type CustomerNotificationEventType,
+  type CustomerNotificationSettings,
+  type CustomerNotificationTemplate,
 } from "@louez/types";
 
 export interface CustomerNotificationStore {
@@ -114,6 +119,16 @@ export interface CustomerNotificationReservation {
   taxRate?: number | null;
   subtotalExclTax?: number | null;
   taxAmount?: number | null;
+  /**
+   * The currency of these amounts, frozen when the reservation was created; null or
+   * absent for a reservation older than its own currency, which states the store's.
+   */
+  currency?: string | null;
+  /**
+   * The reservation's language, when the caller froze it with the message
+   * (an outbox row); otherwise it is read from the reservation.
+   */
+  locale?: string | null;
 }
 
 export interface CustomerNotificationContext {
@@ -122,6 +137,8 @@ export interface CustomerNotificationContext {
   reservation: CustomerNotificationReservation;
   items?: Array<{ name: string; quantity: number; unitPrice: number; totalPrice: number }>;
   reservationUrl?: string;
+  /** The online store's home page, linked from a cancellation. */
+  storefrontUrl?: string;
   contractUrl?: string;
   termsUrl?: string | null;
   paymentUrl?: string | null;
@@ -160,6 +177,7 @@ function mergeTemplateWithLegacy(
     customer_request_accepted: "requestAcceptedContent",
     customer_request_rejected: "rejectionContent",
     customer_reservation_confirmed: "confirmationContent",
+    customer_reservation_cancelled: null, // No legacy mapping
     customer_reminder_pickup: "pickupReminderContent",
     customer_reminder_return: "returnReminderContent",
     customer_payment_requested: null, // No legacy mapping
@@ -195,12 +213,9 @@ export async function dispatchCustomerNotification(
     sms: { sent: false },
   };
 
-  // Import defaults dynamically to avoid circular dependency
-  const { DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS } = await import("@louez/types");
-
-  // Get preferences (use defaults if not set, with per-key fallback for new event types)
-  const settings = ctx.store.customerNotificationSettings || DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS;
-  const prefs = settings[eventType] ?? DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS[eventType];
+  // Preferences, with the default of an event the saved settings predate
+  const settings = withCustomerNotificationDefaults(ctx.store.customerNotificationSettings);
+  const prefs = settings[eventType];
 
   // Skip if notification type is disabled
   if (!prefs?.enabled) {
@@ -209,11 +224,19 @@ export async function dispatchCustomerNotification(
     return result;
   }
 
-  const reservation = await db.query.reservations.findFirst({
-    where: and(eq(reservations.id, ctx.reservation.id), eq(reservations.storeId, ctx.store.id)),
-    columns: { locale: true },
-  });
-  const locale = resolveReservationEmailLocale(reservation?.locale, ctx.store.settings?.country);
+  const reservationLocale =
+    ctx.reservation.locale !== undefined
+      ? ctx.reservation.locale
+      : (
+          await db.query.reservations.findFirst({
+            where: and(
+              eq(reservations.id, ctx.reservation.id),
+              eq(reservations.storeId, ctx.store.id),
+            ),
+            columns: { locale: true },
+          })
+        )?.locale;
+  const locale = resolveReservationEmailLocale(reservationLocale, ctx.store.settings?.country);
 
   const customerPreferences = isCustomerReminder(eventType)
     ? await getCustomerReminderPreferences(ctx.store.id, ctx.customer.id)
@@ -246,7 +269,12 @@ export async function dispatchCustomerNotification(
       result.sms.error = "SMS limit reached";
     } else {
       try {
-        await sendCustomerSms(eventType, ctx, locale, customTemplate);
+        const sent: unknown = await sendCustomerSms(eventType, ctx, locale, customTemplate);
+        // The SMS senders answer a failure instead of throwing it.
+        if (sent && typeof sent === "object" && "success" in sent && sent.success === false) {
+          const error = "error" in sent && typeof sent.error === "string" ? sent.error : "";
+          throw new Error(error || "The SMS was not sent.");
+        }
         result.sms.sent = true;
       } catch (error) {
         result.sms.error = error instanceof Error ? error.message : "Unknown error";
@@ -261,6 +289,65 @@ export async function dispatchCustomerNotification(
 }
 
 /**
+ * One channel of a customer notification, for an outbox row whose channel the
+ * write already chose (packages/api platform/effects.ts). Unlike
+ * `dispatchCustomerNotification`, it throws when the message did not go out,
+ * so the row is retried, and answers `skipped` when it cannot go out at all
+ * (no address, the store's SMS quota spent). `beforeSend` runs right before
+ * the provider is called.
+ */
+export async function sendCustomerNotificationChannel(
+  eventType: CustomerNotificationEventType,
+  ctx: CustomerNotificationContext,
+  channel: "email" | "sms",
+  beforeSend: () => Promise<void>,
+  /**
+   * The outbox row's id: an SMS it already sent is not sent again
+   * (lib/sms/delivery.ts); a quote's or a confirmation's e-mail keys its
+   * `sent` log row on it (`isEmailDelivered`).
+   */
+  deliveryKey?: string,
+): Promise<{ skipped: string } | undefined> {
+  const settings = withCustomerNotificationDefaults(ctx.store.customerNotificationSettings);
+  const locale = resolveReservationEmailLocale(
+    ctx.reservation.locale ?? null,
+    ctx.store.settings?.country,
+  );
+  const customTemplate = settings.templates?.[eventType];
+
+  if (channel === "email") {
+    if (!ctx.customer.email) return { skipped: "the customer has no email" };
+    const mergedContent = mergeTemplateWithLegacy(
+      eventType,
+      customTemplate,
+      ctx.store.emailSettings,
+    );
+    await beforeSend();
+    await sendCustomerEmail(eventType, ctx, locale, mergedContent, deliveryKey);
+    return undefined;
+  }
+
+  if (!ctx.customer.phone) return { skipped: "the customer has no phone" };
+  // Sent by an earlier run of this row, which timed out after the provider accepted it.
+  if (deliveryKey && (await isSmsAccepted(deliveryKey))) return undefined;
+  const quota = await getSmsQuotaStatus(ctx.store.id);
+  if (!quota.allowed) return { skipped: "the store's SMS limit is reached" };
+  await beforeSend();
+  const result: unknown = await sendCustomerSms(
+    eventType,
+    ctx,
+    locale,
+    customTemplate,
+    deliveryKey,
+  );
+  if (result && typeof result === "object" && "success" in result && result.success === false) {
+    const error = "error" in result && typeof result.error === "string" ? result.error : "";
+    throw new Error(error || "The SMS was not sent.");
+  }
+  return undefined;
+}
+
+/**
  * Send customer email based on event type
  */
 async function sendCustomerEmail(
@@ -268,6 +355,8 @@ async function sendCustomerEmail(
   ctx: CustomerNotificationContext,
   locale: EmailLocale,
   customContent?: { subject?: string; greeting?: string; message?: string; signature?: string },
+  /** The id of the `sent` log row, for the e-mails an outbox row may send again. */
+  logId?: string,
 ) {
   const emailParams = {
     to: ctx.customer.email,
@@ -328,12 +417,22 @@ async function sendCustomerEmail(
         reservationUrl: ctx.reservationUrl || "",
         documentAttachments: ctx.documentAttachments,
         contractSignatureUrl: ctx.contractSignatureUrl,
+        logId,
+      });
+
+    case "customer_reservation_cancelled":
+      return sendReservationCancelledEmail({
+        ...emailParams,
+        items: ctx.items || [],
+        storefrontUrl: ctx.storefrontUrl,
+        customContent,
       });
 
     case "customer_reminder_pickup":
       return sendReminderPickupEmail({
         ...emailParams,
         reservationUrl: ctx.reservationUrl || "",
+        contractSignatureUrl: ctx.contractSignatureUrl,
       });
 
     case "customer_reminder_return":
@@ -381,6 +480,7 @@ async function sendCustomerEmail(
           startDate: ctx.reservation.startDate,
           endDate: ctx.reservation.endDate,
           totalAmount: ctx.reservation.totalAmount,
+          currency: ctx.reservation.currency,
         },
         items: (ctx.items || []).map((item) => ({
           name: item.name,
@@ -389,6 +489,7 @@ async function sendCustomerEmail(
         })),
         reservationUrl: ctx.reservationUrl || "",
         locale,
+        logId,
       });
 
     case "customer_quote_accepted":
@@ -413,10 +514,12 @@ async function sendCustomerEmail(
 async function sendCustomerSms(
   eventType: CustomerNotificationEventType,
   ctx: CustomerNotificationContext,
-  _locale: EmailLocale,
-  _customTemplate?: CustomerNotificationTemplate,
+  locale: EmailLocale,
+  customTemplate?: CustomerNotificationTemplate,
+  deliveryKey?: string,
 ) {
-  // Only certain event types have SMS implementations
+  // Only certain event types have SMS implementations. In the reservation's
+  // language, as the email; the store's own text when it saved one.
   const smsParams = {
     store: ctx.store,
     customer: {
@@ -426,6 +529,9 @@ async function sendCustomerSms(
       phone: ctx.customer.phone,
     },
     reservation: ctx.reservation,
+    locale,
+    customMessage: customTemplate?.smsMessage,
+    deliveryKey,
   };
 
   switch (eventType) {
@@ -441,6 +547,9 @@ async function sendCustomerSms(
     case "customer_reservation_confirmed":
       return sendReservationConfirmationSms(smsParams);
 
+    case "customer_reservation_cancelled":
+      return sendReservationCancelledSms(smsParams);
+
     case "customer_reminder_pickup":
       return sendReminderPickupSms(smsParams);
 
@@ -452,17 +561,10 @@ async function sendCustomerSms(
         throw new Error("Payment request context missing required fields");
       }
       return sendPaymentRequestSms({
-        store: ctx.store,
-        customer: {
-          id: ctx.customer.id,
-          firstName: ctx.customer.firstName,
-          lastName: ctx.customer.lastName,
-          phone: ctx.customer.phone,
-        },
-        reservation: ctx.reservation,
+        ...smsParams,
         amount: ctx.paymentRequestAmount,
         paymentUrl: ctx.paymentRequestUrl,
-        currency: ctx.store.settings?.currency,
+        currency: reservationCurrency(ctx.reservation.currency ?? null, ctx.store.settings ?? null),
       });
 
     case "customer_deposit_authorization_requested":
@@ -470,17 +572,10 @@ async function sendCustomerSms(
         throw new Error("Deposit authorization context missing required fields");
       }
       return sendDepositAuthorizationRequestSms({
-        store: ctx.store,
-        customer: {
-          id: ctx.customer.id,
-          firstName: ctx.customer.firstName,
-          lastName: ctx.customer.lastName,
-          phone: ctx.customer.phone,
-        },
-        reservation: ctx.reservation,
+        ...smsParams,
         depositAmount: ctx.depositAuthorizationAmount,
         authorizationUrl: ctx.depositAuthorizationUrl,
-        currency: ctx.store.settings?.currency,
+        currency: reservationCurrency(ctx.reservation.currency ?? null, ctx.store.settings ?? null),
       });
 
     case "customer_quote_sent":
@@ -508,6 +603,7 @@ export function shouldSendCustomerNotification(
     customer_request_accepted: { enabled: true, email: true, sms: false },
     customer_request_rejected: { enabled: true, email: true, sms: false },
     customer_reservation_confirmed: { enabled: true, email: true, sms: false },
+    customer_reservation_cancelled: { enabled: true, email: true, sms: false },
     customer_reminder_pickup: { enabled: true, email: true, sms: false },
     customer_reminder_return: { enabled: true, email: true, sms: false },
     customer_payment_requested: { enabled: true, email: true, sms: false },

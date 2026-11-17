@@ -128,33 +128,6 @@ const EXCLUDED_PREFIX = "packages/db/src/";
  */
 const ALLOWLIST = [
   {
-    file: "apps/web/app/(dashboard)/dashboard/settings/integrations/actions.ts",
-    writes: { stores: 1 },
-    reason: "the adapters return the stored settings with only integrationData changed",
-  },
-  {
-    file: "apps/web/app/(dashboard)/dashboard/team/actions.ts",
-    writes: { storeMembers: 2 },
-    reason: "adds members with role member and removes non-owners only; the snapshot lists owners",
-  },
-  {
-    file: "apps/web/lib/ai/tools.ts",
-    writes: { stores: 1 },
-    reason: "update_store_info: name, email, phone, address and description (zod schema)",
-  },
-  {
-    file: "packages/mcp/src/tools/settings.ts",
-    writes: { stores: 2 },
-    reason: "update_store_info and update_store_legal: contact and legal text columns only",
-  },
-  {
-    file: "packages/api/src/services/store-settings.ts",
-    writes: { stores: 3 },
-    reason:
-      "legal texts, appearance and the online store editor: other columns, and settings " +
-      "re-read with country, timezone, currency and tax kept",
-  },
-  {
     file: "apps/web/lib/reservations/create-reservation.ts",
     writes: { payments: 1, reservationItems: 1 },
     reason:
@@ -165,6 +138,13 @@ const ALLOWLIST = [
     file: "apps/web/scripts/seed/index.ts",
     writes: { subscriptions: 1, storeMembers: 1, reservationItems: 1, payments: 1 },
     reason: "development seed; `pnpm billing:mark --all` queues what it writes",
+  },
+  {
+    file: "apps/web/scripts/seed/needs-a-look-write.ts",
+    writes: { payments: 3 },
+    reason:
+      "local sample rows for the needs-a-look page, left unmarked on purpose: billing " +
+      "never syncs them, and their booking is never billable (no billableAt)",
   },
   {
     file: "apps/web/scripts/seed/demo/index.ts",

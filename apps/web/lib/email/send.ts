@@ -3,15 +3,17 @@ import { env } from '@/env'
 import { sendEmail, type EmailAttachment } from './client'
 import { db } from '@louez/db'
 import { emailLogs } from '@louez/db'
+import { and, eq } from 'drizzle-orm'
 import { getEmailTranslations, type EmailLocale } from './i18n'
 import { getLogoForLightBackground } from '@louez/utils'
 import { resolveEmailLogo } from './logo'
+import { reservationCurrency as currencyOfReservation } from '@/lib/reservations/payment-billing-facts'
 import {
   composeInstantAccessEmail,
   composeReminderPickupEmail,
   composeReminderReturnEmail,
 } from './compose'
-import type { ReservationLocationSnapshot } from '@louez/types'
+import type { EmailCustomContent, ReservationLocationSnapshot } from '@louez/types'
 import {
   VerificationCodeEmail,
   ReservationConfirmationEmail,
@@ -27,6 +29,12 @@ import {
   ReminderDigestAdminEmail,
   type DigestEntry,
   NewRequestLandlordEmail,
+  PaymentAdminEmail,
+  getPaymentAdminEmailSubject,
+  type PaymentAdminEmailKind,
+  StatusChangeAdminEmail,
+  getStatusChangeAdminEmailSubject,
+  type StatusChangeAdminEmailKind,
   PhoneCallbackLandlordEmail,
   ContactMessageEmail,
   VoiceNumberBillingEmail,
@@ -84,6 +92,13 @@ interface Customer {
   email: string
 }
 
+/**
+ * The currency of a reservation's amounts: its own, frozen when it was created, else
+ * the store's (contract Q4). A store may have changed currency since.
+ */
+const currencyOf = (store: Store, reservation: { currency?: string | null }) =>
+  currencyOfReservation(reservation.currency ?? null, store.settings ?? null)
+
 interface ReservationItem {
   name: string
   quantity: number
@@ -93,6 +108,7 @@ interface ReservationItem {
 
 // Log email in database
 export async function logEmail({
+  id,
   storeId,
   reservationId,
   customerId,
@@ -103,6 +119,12 @@ export async function logEmail({
   messageId,
   error,
 }: {
+  /**
+   * The row's id, when the caller keys its record of a delivery on it (an
+   * outbox row's id): a run after a lost outcome then finds it
+   * (`isEmailDelivered`). Random otherwise.
+   */
+  id?: string
   storeId: string
   reservationId?: string
   customerId?: string
@@ -115,6 +137,7 @@ export async function logEmail({
 }) {
   try {
     await db.insert(emailLogs).values({
+      ...(id && { id }),
       storeId,
       reservationId: reservationId || null,
       customerId: customerId || null,
@@ -128,6 +151,16 @@ export async function logEmail({
   } catch (e) {
     console.error('Failed to log email:', e)
   }
+}
+
+/** Whether the e-mail whose `sent` log row has this id went out (`logEmail`'s `id`). */
+export async function isEmailDelivered(id: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: emailLogs.id })
+    .from(emailLogs)
+    .where(and(eq(emailLogs.id, id), eq(emailLogs.status, 'sent')))
+    .limit(1)
+  return Boolean(row)
 }
 
 // Verification Code Email
@@ -192,11 +225,14 @@ export async function sendReservationConfirmationEmail({
   documentAttachments = [],
   contractSignatureUrl,
   locale = 'fr',
+  logId,
 }: {
   to: string
   store: Store
   customer: Customer
   reservation: {
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
     id: string
     number: string
     startDate: Date
@@ -217,6 +253,8 @@ export async function sendReservationConfirmationEmail({
   documentAttachments?: EmailAttachment[]
   contractSignatureUrl?: string
   locale?: EmailLocale
+  /** The id of the e-mail's `sent` log row (`logEmail`). */
+  logId?: string
 }) {
   const t = getEmailTranslations(locale)
   const customContent = store.emailSettings?.confirmationContent
@@ -249,7 +287,7 @@ export async function sendReservationConfirmationEmail({
       contractSignatureUrl,
       customContent,
       locale,
-      currency: store.settings?.currency || 'EUR',
+      currency: currencyOf(store, reservation),
       taxEnabled: reservation.taxEnabled,
       taxRate: reservation.taxRate,
       subtotalExclTax: reservation.subtotalExclTax,
@@ -266,6 +304,7 @@ export async function sendReservationConfirmationEmail({
       fromName: store.name,
     })
     await logEmail({
+      id: logId,
       storeId: store.id,
       reservationId: reservation.id,
       to,
@@ -298,6 +337,7 @@ export async function sendReservationModifiedEmail({
   reservationUrl,
   previousPeriod,
   locale = 'fr',
+  logId,
 }: {
   to: string
   store: Store
@@ -314,6 +354,8 @@ export async function sendReservationModifiedEmail({
     endDate: Date
   } | null
   locale?: EmailLocale
+  /** The id of the e-mail's `sent` log row (`logEmail`). */
+  logId?: string
 }) {
   const logo = await resolveEmailLogo(getLogoForLightBackground(store))
   const subject = `${getReservationModifiedEmailSubject(reservation.number, locale)} - ${store.name}`
@@ -347,6 +389,7 @@ export async function sendReservationModifiedEmail({
       fromName: store.name,
     })
     await logEmail({
+      id: logId,
       storeId: store.id,
       reservationId: reservation.id,
       to,
@@ -458,6 +501,8 @@ export async function sendRequestAcceptedEmail({
   store: Store
   customer: Customer
   reservation: {
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
     id: string
     number: string
     startDate: Date
@@ -504,7 +549,7 @@ export async function sendRequestAcceptedEmail({
       paymentUrl,
       customContent,
       locale,
-      currency: store.settings?.currency || 'EUR',
+      currency: currencyOf(store, reservation),
     })
   )
 
@@ -622,6 +667,8 @@ interface ReminderPickupEmailParams {
     startDate: Date
   }
   reservationUrl: string
+  /** Set while the customer has not signed the contract: the reminder asks them to. */
+  contractSignatureUrl?: string
   additionalMessage?: string | null
   locale?: EmailLocale
 }
@@ -631,6 +678,7 @@ export async function renderReminderPickupEmail({
   customer,
   reservation,
   reservationUrl,
+  contractSignatureUrl,
   additionalMessage,
   locale = 'fr',
 }: ReminderPickupEmailParams): Promise<RenderedEmail> {
@@ -640,6 +688,7 @@ export async function renderReminderPickupEmail({
     customer,
     reservation: { number: reservation.number, startDate: reservation.startDate },
     reservationUrl,
+    contractSignatureUrl,
     additionalMessage,
     locale,
     logoUrl: logo.url,
@@ -655,6 +704,7 @@ export async function sendReminderPickupEmail({
   customer,
   reservation,
   reservationUrl,
+  contractSignatureUrl,
   additionalMessage,
   locale = 'fr',
 }: ReminderPickupEmailParams & { to: string }) {
@@ -663,6 +713,7 @@ export async function sendReminderPickupEmail({
     customer,
     reservation,
     reservationUrl,
+    contractSignatureUrl,
     additionalMessage,
     locale,
   })
@@ -781,6 +832,8 @@ export async function sendReminderPickupAdminEmail({
   store: Store
   customer: { firstName: string; lastName: string; email: string; phone?: string | null }
   reservation: {
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
     id: string
     number: string
     startDate: Date
@@ -810,7 +863,7 @@ export async function sendReminderPickupAdminEmail({
       startDate: reservation.startDate,
       total: reservation.totalAmount,
       dashboardUrl,
-      currency: store.settings?.currency || 'EUR',
+      currency: currencyOf(store, reservation),
       locale,
     })
   )
@@ -854,6 +907,8 @@ export async function sendReminderReturnAdminEmail({
   store: Store
   customer: { firstName: string; lastName: string; email: string; phone?: string | null }
   reservation: {
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
     id: string
     number: string
     endDate: Date
@@ -883,7 +938,7 @@ export async function sendReminderReturnAdminEmail({
       endDate: reservation.endDate,
       total: reservation.totalAmount,
       dashboardUrl,
-      currency: store.settings?.currency || 'EUR',
+      currency: currencyOf(store, reservation),
       locale,
     })
   )
@@ -988,6 +1043,8 @@ export async function sendNewRequestLandlordEmail({
   store: StoreWithEmailDateSettings
   customer: Customer
   reservation: {
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
     id: string
     number: string
     startDate: Date
@@ -1016,7 +1073,7 @@ export async function sendNewRequestLandlordEmail({
       customerNotes: reservation.customerNotes,
       dashboardUrl,
       locale,
-      currency: store.settings?.currency || 'EUR',
+      currency: currencyOf(store, reservation),
       storeTimezone: store.settings?.timezone,
       storeCountryCode: store.settings?.country,
     })
@@ -1041,6 +1098,160 @@ export async function sendNewRequestLandlordEmail({
       to,
       subject,
       templateType: 'new_request_landlord',
+      status: 'failed',
+      error: String(error),
+    })
+    throw error
+  }
+}
+
+// A reservation's payment went through, failed or was disputed: to the store owner.
+export async function sendPaymentAdminEmail({
+  to,
+  kind,
+  store,
+  customer,
+  reservation,
+  amount,
+  amountCurrency,
+  reservationCurrency,
+  dashboardUrl,
+  locale = 'fr',
+}: {
+  to: string
+  kind: PaymentAdminEmailKind
+  store: StoreWithEmailDateSettings
+  customer?: Customer | null
+  reservation: {
+    id: string
+    number: string
+    startDate: Date
+    endDate: Date
+    totalAmount: number
+  }
+  amount: number
+  /** The payment's own currency; the reservation's when absent. */
+  amountCurrency?: string
+  /** The reservation's currency; the store's when absent. */
+  reservationCurrency?: string
+  dashboardUrl: string
+  locale?: EmailLocale
+}) {
+  const subject = getPaymentAdminEmailSubject(kind, reservation.number, locale)
+  const currency = reservationCurrency || store.settings?.currency || 'EUR'
+  const html = await render(
+    PaymentAdminEmail({
+      kind,
+      storeName: store.name,
+      primaryColor: store.theme?.primaryColor || '#0066FF',
+      customer,
+      reservationNumber: reservation.number,
+      startDate: reservation.startDate,
+      endDate: reservation.endDate,
+      amount,
+      reservationTotal: reservation.totalAmount,
+      dashboardUrl,
+      locale,
+      currency,
+      amountCurrency: amountCurrency || currency,
+      storeTimezone: store.settings?.timezone,
+      storeCountryCode: store.settings?.country,
+    })
+  )
+  const templateType = `payment_${kind}_admin`
+
+  try {
+    const result = await sendEmail({ to, subject, html, fromName: store.name })
+    await logEmail({
+      storeId: store.id,
+      reservationId: reservation.id,
+      to,
+      subject,
+      templateType,
+      status: 'sent',
+      messageId: result.messageId,
+    })
+    return { success: true }
+  } catch (error) {
+    await logEmail({
+      storeId: store.id,
+      reservationId: reservation.id,
+      to,
+      subject,
+      templateType,
+      status: 'failed',
+      error: String(error),
+    })
+    throw error
+  }
+}
+
+// The customer confirmed or cancelled a reservation: to the store owner.
+export async function sendStatusChangeAdminEmail({
+  to,
+  kind,
+  store,
+  customer,
+  reservation,
+  reservationCurrency,
+  dashboardUrl,
+  locale = 'fr',
+}: {
+  to: string
+  kind: StatusChangeAdminEmailKind
+  store: StoreWithEmailDateSettings
+  customer?: Customer | null
+  reservation: {
+    id: string
+    number: string
+    startDate: Date
+    endDate: Date
+    totalAmount: number
+  }
+  /** The reservation's currency; the store's when absent. */
+  reservationCurrency?: string
+  dashboardUrl: string
+  locale?: EmailLocale
+}) {
+  const subject = getStatusChangeAdminEmailSubject(kind, reservation.number, locale)
+  const html = await render(
+    StatusChangeAdminEmail({
+      kind,
+      storeName: store.name,
+      primaryColor: store.theme?.primaryColor || '#0066FF',
+      customer,
+      reservationNumber: reservation.number,
+      startDate: reservation.startDate,
+      endDate: reservation.endDate,
+      reservationTotal: reservation.totalAmount,
+      dashboardUrl,
+      locale,
+      currency: reservationCurrency || store.settings?.currency || 'EUR',
+      storeTimezone: store.settings?.timezone,
+      storeCountryCode: store.settings?.country,
+    })
+  )
+  const templateType = `reservation_${kind}_admin`
+
+  try {
+    const result = await sendEmail({ to, subject, html, fromName: store.name })
+    await logEmail({
+      storeId: store.id,
+      reservationId: reservation.id,
+      to,
+      subject,
+      templateType,
+      status: 'sent',
+      messageId: result.messageId,
+    })
+    return { success: true }
+  } catch (error) {
+    await logEmail({
+      storeId: store.id,
+      reservationId: reservation.id,
+      to,
+      subject,
+      templateType,
       status: 'failed',
       error: String(error),
     })
@@ -1399,6 +1610,8 @@ interface InstantAccessEmailParams {
     startDate: Date
     endDate: Date
     totalAmount: number
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
   }
   items: { name: string; quantity: number; totalPrice: number }[]
   accessUrl: string
@@ -1426,6 +1639,7 @@ export async function renderInstantAccessEmail({
       startDate: reservation.startDate,
       endDate: reservation.endDate,
       totalAmount: reservation.totalAmount,
+      currency: reservation.currency,
     },
     items,
     accessUrl,
@@ -1570,13 +1784,15 @@ export async function sendThankYouReviewEmail({
 }
 
 // Reservation Cancelled Email
+/** The store cancelled the reservation: the customer hears of it (never of a refund). */
 export async function sendReservationCancelledEmail({
   to,
   store,
   customer,
   reservation,
-  reason,
+  items,
   storefrontUrl,
+  customContent,
   locale = 'fr',
 }: {
   to: string
@@ -1588,12 +1804,16 @@ export async function sendReservationCancelledEmail({
     startDate: Date
     endDate: Date
   }
-  reason?: string | null
+  items: Array<{ name: string; quantity: number }>
   storefrontUrl?: string
+  /** The store's own subject, greeting and message (notification settings). */
+  customContent?: EmailCustomContent
   locale?: EmailLocale
 }) {
   const t = getEmailTranslations(locale)
-  const subject = `${t.reservationCancelled.subject.replace('{number}', reservation.number)} - ${store.name}`
+  const subject = customContent?.subject
+    ? customContent.subject.replace('{number}', reservation.number)
+    : `${t.reservationCancelled.subject.replace('{number}', reservation.number)} - ${store.name}`
 
   const logo = await resolveEmailLogo(getLogoForLightBackground(store))
   const html = await render(
@@ -1610,8 +1830,9 @@ export async function sendReservationCancelledEmail({
       reservationNumber: reservation.number,
       startDate: reservation.startDate,
       endDate: reservation.endDate,
-      reason,
+      items,
       storefrontUrl,
+      customContent,
       locale,
     })
   )
@@ -1657,6 +1878,8 @@ export async function sendReservationCompletedEmail({
   store: Store
   customer: Customer
   reservation: {
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
     id: string
     number: string
     startDate: Date
@@ -1689,7 +1912,7 @@ export async function sendReservationCompletedEmail({
       depositReturned,
       storefrontUrl,
       locale,
-      currency: store.settings?.currency || 'EUR',
+      currency: currencyOf(store, reservation),
     })
   )
 
@@ -1737,6 +1960,8 @@ export async function sendPaymentConfirmationEmail({
   store: Store
   customer: Customer
   reservation: {
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
     id: string
     number: string
   }
@@ -1770,7 +1995,7 @@ export async function sendPaymentConfirmationEmail({
       reservationUrl,
       contractSignatureUrl,
       locale,
-      currency: store.settings?.currency || 'EUR',
+      currency: currencyOf(store, reservation),
     })
   )
 
@@ -1806,7 +2031,7 @@ export async function sendPaymentConfirmationEmail({
   }
 }
 
-// Payment Failed Email
+// Payment Failed Email, to the customer. Not sent today: kept for future off-session charges.
 export async function sendPaymentFailedEmail({
   to,
   store,
@@ -1821,6 +2046,8 @@ export async function sendPaymentFailedEmail({
   store: Store
   customer: Customer
   reservation: {
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
     id: string
     number: string
   }
@@ -1847,7 +2074,7 @@ export async function sendPaymentFailedEmail({
       errorMessage,
       paymentUrl,
       locale,
-      currency: store.settings?.currency || 'EUR',
+      currency: currencyOf(store, reservation),
     })
   )
 
@@ -1893,6 +2120,8 @@ export async function sendPaymentRequestEmail({
   store: Store
   customer: Customer
   reservation: {
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
     id: string
     number: string
   }
@@ -1921,7 +2150,7 @@ export async function sendPaymentRequestEmail({
       paymentUrl,
       customMessage,
       locale,
-      currency: store.settings?.currency || 'EUR',
+      currency: currencyOf(store, reservation),
     })
   )
 
@@ -1966,6 +2195,8 @@ export async function sendDepositAuthorizationRequestEmail({
   store: Store
   customer: Customer
   reservation: {
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
     id: string
     number: string
   }
@@ -1992,7 +2223,7 @@ export async function sendDepositAuthorizationRequestEmail({
       authorizationUrl,
       customMessage,
       locale,
-      currency: store.settings?.currency || 'EUR',
+      currency: currencyOf(store, reservation),
     })
   )
 
@@ -2031,11 +2262,14 @@ export async function sendQuoteSentEmail({
   items,
   reservationUrl,
   locale = 'fr',
+  logId,
 }: {
   to: string
   store: Store
   customer: Customer
   reservation: {
+    /** Frozen at creation; null or absent for a reservation older than its own currency. */
+    currency?: string | null
     id: string
     number: string
     startDate: Date
@@ -2045,6 +2279,8 @@ export async function sendQuoteSentEmail({
   items: { name: string; quantity: number; totalPrice: number }[]
   reservationUrl: string
   locale?: EmailLocale
+  /** The id of the e-mail's `sent` log row (`logEmail`). */
+  logId?: string
 }) {
   const t = getEmailTranslations(locale)
   const subject = `${t.quoteSent.subject.replace('{number}', reservation.number)} - ${store.name}`
@@ -2068,13 +2304,14 @@ export async function sendQuoteSentEmail({
       total: reservation.totalAmount,
       reservationUrl,
       locale,
-      currency: store.settings?.currency || 'EUR',
+      currency: currencyOf(store, reservation),
     })
   )
 
   try {
     const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
     await logEmail({
+      id: logId,
       storeId: store.id,
       reservationId: reservation.id,
       to,

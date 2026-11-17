@@ -324,7 +324,8 @@
       "invalid": "Diese Einladung ist nicht mehr gültig.",
       "expired": "Diese Einladung ist abgelaufen.",
       "emailMismatch": "Diese Einladung ist für eine andere E-Mail-Adresse bestimmt.",
-      "alreadyMember": "Sie sind bereits Mitglied dieses Shops."
+      "alreadyMember": "Sie sind bereits Mitglied dieses Shops.",
+      "limitReached": "Dieser Shop hat keinen Platz mehr für ein neues Mitglied. Wenden Sie sich an den Inhaber."
     }
   },
   "dashboard": {
@@ -582,6 +583,7 @@
       "invitationCancelled": "Einladung storniert",
       "invitationResent": "Einladung erneut gesendet",
       "invitationAlreadySent": "Eine Einladung wurde bereits an diese E-Mail gesendet",
+      "invitationEmailLimit": "Dieser Shop hat in den letzten 24 Stunden {max} Einladungs-E-Mails angefordert, ob sie versendet werden konnten oder nicht: mehr sind nicht möglich. Versuchen Sie es später erneut.",
       "resend": "Erneut senden",
       "cancel": "Abbrechen",
       "invitedOn": "Eingeladen am {date}",
@@ -1702,7 +1704,8 @@
             "basePricing": "Basistarife",
             "title": "Preissimulation",
             "subtitle": "Gesamtpreis nach Mietdauer"
-          }
+          },
+          "limitReached": "Ein Produkt hat höchstens {max} Tarife."
         },
         "unitTracking": {
           "toggle": "Einzelne Einheiten verfolgen",
@@ -1843,7 +1846,8 @@
           "addValuePlaceholder": "Neuer Wert…",
           "noVariants": "Keine Varianten",
           "variantsCount": "{count, plural, one {# Variante} other {# Varianten}}",
-          "unitImages": "Fotos der Einheit"
+          "unitImages": "Fotos der Einheit",
+          "limitReached": "Ein Produkt hat höchstens {max} Einheiten. Entfernen Sie eine, um eine weitere hinzuzufügen."
         },
         "previewTitle": "Vorschau",
         "previewDescription": "So wird Ihr Produkt im Katalog erscheinen",
@@ -1941,7 +1945,7 @@
           "mappingSaving": "Wird gespeichert...",
           "dropdownValueExclTax": "{value} netto",
           "noResults": "Keine Tulip-Produkte gefunden",
-          "noRenterProducts": "Keine Tulip-Produkte fur diesen Vermieter gefunden",
+          "noRenterProducts": "Keine Tulip-Produkte für diesen Vermieter gefunden",
           "dialog": {
             "description": "Tulip-Produktdetails konfigurieren und Aktualisierungen übertragen.",
             "cancel": "Abbrechen",
@@ -2134,6 +2138,20 @@
             "unassigned": "Aus einer Reservierung entfernt",
             "updated": "Einheit aktualisiert"
           }
+        },
+        "customerFields": {
+          "title": "Beim Kunden abgefragte Angaben",
+          "description": "Online abgefragt oder pro gemieteten Artikel erfasst.",
+          "scope": {
+            "customer": "Kundendaten",
+            "item": "Pro Artikel"
+          },
+          "collect": {
+            "never": "Nur Team",
+            "optional": "Online · Optional",
+            "required": "Online · Pflichtfeld"
+          },
+          "manage": "In Kundendaten verwalten"
         }
       },
       "emptyState": {
@@ -2390,7 +2408,16 @@
         "confirmRelease": "Kaution freigeben",
         "invalidCaptureAmount": "Ungültiger Betrag",
         "captureExceedsDeposit": "Betrag übersteigt Kaution",
-        "reasonRequired": "Bitte geben Sie einen Grund an"
+        "reasonRequired": "Bitte geben Sie einen Grund an",
+        "unconfirmed": {
+          "open": "Mit Stripe klären",
+          "title": "Unbestätigte Autorisierung",
+          "description": "Stripe hat diese Autorisierungsanfrage nie bestätigt. Prüfen Sie den Bereich Zahlungen im Stripe-Dashboard des Kontos, auf dem sie angefragt wurde.",
+          "explanation": "Das Schließen der Anfrage storniert bei Stripe nichts. Louez sucht zuerst selbst nach der Autorisierung und erfasst sie, wenn sie der Anfrage entspricht. Findet Louez eine, die nicht entspricht (Betrag, Karte oder Referenz geändert), bleibt die Anfrage offen und Louez weist Sie darauf hin: Stornieren Sie diese Autorisierung in Stripe, wodurch der reservierte Betrag freigegeben wird, und schließen Sie die Anfrage dann erneut. Ziehen Sie sie stattdessen in Stripe ein, erfasst Louez diesen Betrag nicht und die Anfrage bleibt offen: Wenden Sie sich an den Louez-Support. Taucht später eine Autorisierung auf, erfasst Louez sie, sobald Stripe sie meldet, sofern sie der Anfrage entspricht: Sie wird zur Kaution dieser Reservierung, wenn diese noch keine hat, und wird freigegeben, wenn bereits eine andere Kautionsreservierung sie absichert. Wird die Anfrage geschlossen, obwohl eine Autorisierung besteht, kann deshalb eine Zeit lang eine zusätzliche Reservierung auf der Karte des Kunden bleiben. Eine Autorisierung, die Sie in Stripe sehen und die Louez nicht erfasst hat, wird in Stripe bearbeitet: Stornieren Sie sie dort.",
+          "confirm": "Anfrage schließen",
+          "closed": "Anfrage geschlossen. Sie können eine neue Autorisierung erstellen.",
+          "recorded": "Louez hat die Autorisierung bei Stripe gefunden und erfasst."
+        }
       },
       "subtotal": "Zwischensumme",
       "source": "Quelle",
@@ -2606,10 +2633,31 @@
       },
       "contract": {
         "title": "Vertrag",
-        "signed": "Unterschrieben am {date}",
-        "notSigned": "Nicht unterschrieben",
         "generate": "Vertrag erstellen",
-        "download": "Herunterladen"
+        "download": "Herunterladen",
+        "signedBadge": "Vertrag unterschrieben",
+        "unsignedBadge": "Vertrag nicht unterschrieben",
+        "signedOn": "Am {date}",
+        "unsignedTooltip": "Der Kunde hat den Vertrag noch nicht angenommen. Er kann ihn über den Link in seiner E-Mail oder bei der Abholung vor Ort unterschreiben.",
+        "methods": {
+          "checkout": "Bei der Online-Buchung akzeptiert",
+          "payment_page": "Auf der Zahlungsseite unterschrieben",
+          "account": "Im Kundenkonto unterschrieben",
+          "in_store": "Vor Ort unterschrieben"
+        },
+        "signInStore": "Vor Ort unterschreiben lassen",
+        "sendSignatureLink": "Zur Unterschrift senden",
+        "signatureLinkSent": "Unterschriftslink an den Kunden gesendet",
+        "signDialog": {
+          "title": "Vertrag vor Ort unterschreiben",
+          "description": "Lassen Sie den Kunden den Vertrag lesen und auf diesem Gerät unterschreiben. Unterschrift und Name erscheinen auf dem Vertrag.",
+          "viewContract": "Vertrag öffnen",
+          "signerName": "Name des Unterzeichners",
+          "acceptance": "Der Kunde hat den Vertrag und die Mietbedingungen gelesen und akzeptiert sie.",
+          "confirm": "Unterschrift bestätigen",
+          "success": "Vertrag unterschrieben",
+          "alreadySigned": "Dieser Vertrag ist bereits unterschrieben."
+        }
       },
       "notes": {
         "title": "Interne Notizen",
@@ -2666,6 +2714,7 @@
         "subtotal": "Zwischensumme",
         "deposit": "Kaution",
         "total": "Gesamt",
+        "taxLine": "Steuer",
         "tulipInsurance": {
           "title": "Tulip-Versicherung",
           "appliesMappedProducts": "Gilt nur für Produkte, die Tulip zugeordnet sind.",
@@ -2826,7 +2875,15 @@
           "description": "Einige Produkte sind für den gewählten Zeitraum nicht mehr verfügbar. Sie können die Reservierung trotzdem erstellen; die Überbuchung wird im Verlauf sichtbar.",
           "combination": "Kombination: {combination}",
           "shortfall": "Angefragt: {requested} · Verfügbar: {available}",
-          "createAnyway": "Trotzdem erstellen"
+          "createAnyway": "Trotzdem erstellen",
+          "editDescription": "Einige Produkte sind für den Zeitraum nicht in ausreichender Menge verfügbar. Sie können die Änderung trotzdem speichern; die Überbuchung wird im Verlauf sichtbar.",
+          "saveAnyway": "Trotzdem speichern",
+          "confirmDescription": "Der Bestand deckt diese Reservierung für ihren Zeitraum nicht ab. Sie können sie trotzdem über den verfügbaren Bestand hinaus bestätigen; die Überbuchung wird im Verlauf sichtbar.",
+          "confirmAnyway": "Trotzdem bestätigen",
+          "bufferTitle": "Umschlagspuffer zu kurz",
+          "bufferDescription": "Diese Positionen passen in Ihren Bestand, aber nicht mit dem Umschlagspuffer, den Sie zwischen zwei Vermietungen einhalten. Sie können die Reservierung trotzdem mit weniger Zeit zwischen den Vermietungen bestätigen; diese Entscheidung wird im Verlauf sichtbar.",
+          "bufferShortfall": "Angefragt: {requested} · Frei mit Puffer: {available}",
+          "confirmPastBuffer": "Trotzdem bestätigen"
         },
         "addUnavailable": {
           "title": "Produkt nicht verfügbar",
@@ -2878,6 +2935,10 @@
         "quote_accepted": "Angebot angenommen",
         "quote_declined": "Angebot abgelehnt",
         "overbooked": "Überbucht",
+        "turnoverBufferOverridden": "Puffer verkürzt",
+        "contract_signed": "Vertrag unterschrieben",
+        "contractUnsigned": "Ohne unterschriebenen Vertrag",
+        "signedBy": "Unterschrieben von {name}",
         "showAll": "Alle anzeigen ({count} Ereignisse)",
         "showLess": "Weniger anzeigen",
         "paymentFailure": {
@@ -2901,7 +2962,8 @@
             "incorrectCvc": "Der Sicherheitscode (CVC) der Karte ist für diese Kautionsautorisierung ungültig.",
             "processingError": "Die Kautionsautorisierung ist aufgrund eines vorübergehenden Verarbeitungsfehlers fehlgeschlagen. Versuchen Sie es in einigen Minuten erneut.",
             "doNotHonor": "Die Bank hat die Kautionsautorisierung ohne Angabe von Gründen abgelehnt. Bitten Sie den Kunden, seine Bank zu kontaktieren oder eine andere Karte zu verwenden.",
-            "generic": "Kautionsautorisierung fehlgeschlagen. Bitten Sie den Kunden, es erneut zu versuchen oder eine andere Karte zu verwenden."
+            "generic": "Kautionsautorisierung fehlgeschlagen. Bitten Sie den Kunden, es erneut zu versuchen oder eine andere Karte zu verwenden.",
+            "closedByStore": "Anfrage vom Shop geschlossen: keine Autorisierung in Stripe gefunden."
           }
         }
       },
@@ -2939,6 +3001,11 @@
         "warningDepositTitle": "Kaution nicht eingezogen",
         "warningDepositDescription": "Die Kaution von {amount} wurde noch nicht eingezogen. Stellen Sie sicher, dass sie vor der Übergabe eingezogen wird.",
         "acknowledgePickupWarnings": "Ich verstehe und möchte trotz dieser Warnungen fortfahren",
+        "contractUnsigned": "Vertrag nicht unterschrieben",
+        "warningContractTitle": "Vertrag nicht unterschrieben",
+        "warningContractDescription": "Der Kunde hat seinen Vertrag noch nicht unterschrieben. Lassen Sie ihn vor Ort unterschreiben oder fahren Sie ohne Unterschrift fort: Das wird im Verlauf vermerkt.",
+        "acknowledgePickupWithoutSignature": "Ich verstehe und möchte auch ohne unterschriebenen Vertrag fortfahren",
+        "warningContractRequiredDescription": "Ihr Geschäft verlangt die Vertragsunterschrift vor der Abholung. Lassen Sie den Kunden vor Ort unterschreiben, um fortzufahren.",
         "confirmPickup": "Abholung bestätigen",
         "returnConfirmTitle": "Rückgabe bestätigen",
         "returnConfirmDescription": "Prüfen Sie den Zustand des Equipments und die Finanzübersicht vor der Bestätigung.",
@@ -3016,6 +3083,8 @@
         "damageRecorded": "Schäden erfasst",
         "invalidAmount": "Ungültiger Betrag",
         "amountExceedsDeposit": "Betrag übersteigt eingezogene Kaution",
+        "amountTooPrecise": "{decimals, plural, =0 {Ein Betrag in {currency} hat keine Nachkommastellen: Geben Sie ganze Einheiten ein.} other {Ein Betrag in {currency} hat höchstens # Nachkommastellen.}}",
+        "currencyNotSupported": "Zahlungen in {currency} können nicht erfasst werden: Louez unterstützt keine Währungen mit drei Nachkommastellen.",
         "deleteConfirmTitle": "Diese Zahlung löschen?",
         "deleteConfirmDescription": "Diese Aktion ist unwiderruflich. Die Zahlung wird dauerhaft aus dem Verlauf gelöscht.",
         "unpaidWarning": "Es sind noch {formattedAmount} für diese Reservierung einzuziehen",
@@ -3058,6 +3127,8 @@
         "statusAuthorized": "Autorisiert",
         "statusRefunded": "Erstattet",
         "statusCancelled": "Storniert",
+        "statusFailed": "Fehlgeschlagen",
+        "statusReleasePending": "Wird freigegeben",
         "requestPayment": "Zahlung anfordern",
         "invoiceGenerated": "Rechnung {number} erstellt"
       },
@@ -3092,9 +3163,13 @@
         "send": "Anfrage senden",
         "success": "Zahlungsanforderung gesendet",
         "successTitle": "Anfrage gesendet!",
-        "successDescription": "Kunde erhält einen Zahlungslink per {channel}",
+        "notSentTitle": "Zahlungslink erstellt",
+        "sentBy": "Per {channels, select, email {E-Mail} sms {SMS} other {E-Mail und SMS}} gesendet.",
+        "partlySent": "Per {sent, select, email {E-Mail} other {SMS}} gesendet, aber nicht per {failed, select, email {E-Mail} other {SMS}}: Kopieren Sie bei Bedarf den Link.",
+        "notSent": "{channels, select, email {Die E-Mail konnte nicht gesendet werden} sms {Die SMS konnte nicht gesendet werden} other {Weder die E-Mail noch die SMS konnten gesendet werden}}: Kopieren Sie den Link und senden Sie ihn selbst.",
         "error": "Fehler beim Senden",
         "paymentLink": "Zahlungslink",
+        "copyLink": "Link kopieren",
         "linkCopied": "Link kopiert",
         "copyFailed": "Kopieren fehlgeschlagen",
         "stripeNotConfigured": "Stripe nicht konfiguriert",
@@ -3312,15 +3387,28 @@
       },
       "filter": {
         "type": "Kundentyp",
-        "all": "Alle Kunden"
+        "all": "Alle Kunden",
+        "created": "Erstellungsdatum",
+        "anyDate": "Beliebiges Datum",
+        "source": "Herkunft",
+        "allSources": "Jede Herkunft",
+        "channel": "Kanal",
+        "allChannels": "Alle Kanäle",
+        "reset": "Filter zurücksetzen",
+        "importRun": "Aus einem Import",
+        "noResults": "Kein Kunde entspricht diesen Filtern.",
+        "from": "Ab {date}",
+        "to": "bis {date}",
+        "more": "Filter",
+        "createdFrom": "Erstellt ab",
+        "createdTo": "Erstellt bis",
+        "remove": "Filter entfernen"
       },
       "deleteConfirm": {
         "title": "Diesen Kunden löschen?",
         "description": "Diese Aktion ist unwiderruflich. Der Kunde wird dauerhaft gelöscht."
       },
       "form": {
-        "personalInfo": "Persönliche Informationen",
-        "personalInfoDescription": "Grundlegende Kundeninformationen",
         "businessCustomer": "Geschäftskunde",
         "businessCustomerDescription": "Aktivieren, wenn dieser Kunde ein Unternehmen vertritt",
         "companyName": "Firmenname",
@@ -3340,8 +3428,6 @@
         "emailPlaceholder": "max.mustermann@beispiel.de",
         "phone": "Telefon",
         "phonePlaceholder": "+49 123 456 7890",
-        "addressSection": "Adresse",
-        "addressDescription": "Kundenadresse (optional)",
         "address": "Adresse",
         "addressPlaceholder": "Hauptstraße 123",
         "postalCode": "Postleitzahl",
@@ -3354,7 +3440,17 @@
         "internalNotesDescription": "Private Notizen zu diesem Kunden (nicht für Kunden sichtbar)",
         "notesPlaceholder": "Notizen zu diesem Kunden hinzufügen...",
         "save": "Speichern",
-        "createCustomer": "Kunde erstellen"
+        "createCustomer": "Kunde erstellen",
+        "customerKind": "Kundentyp",
+        "birthDate": "Geburtsdatum",
+        "ageYears": "{age, plural, one {# Jahr} other {# Jahre}}",
+        "acquisitionSource": "Wie wurde er auf Sie aufmerksam?",
+        "acquisitionSourcePlaceholder": "Auswählen",
+        "acquisitionSourceDetail": "Genauere Angabe",
+        "acquisitionSourceDetailPlaceholder": "Tourismusbüro, Messe, Partnerhotel…",
+        "socialSection": "Netzwerke und Links",
+        "customizeFields": "Felder anpassen",
+        "fieldsTitle": "Kundenangaben"
       },
       "countries": {
         "FR": "Frankreich",
@@ -3373,6 +3469,80 @@
       "emptyState": {
         "title": "Hier finden Ihre künftigen Stammkunden ihren Platz",
         "description": "Jede Person, die bei Ihnen bucht, erhält ein Profil: Kontaktdaten, Mietverlauf und Kautionen. Es wird bei der ersten Buchung automatisch angelegt."
+      },
+      "sources": {
+        "word_of_mouth": "Mundpropaganda",
+        "search_engine": "Google-Suche",
+        "social_media": "Soziale Netzwerke",
+        "walk_in": "Am Geschäft vorbeigekommen",
+        "partner": "Partner oder Tourismusbüro",
+        "ads": "Werbung",
+        "returning": "Bereits Kunde",
+        "other": "Sonstiges"
+      },
+      "channels": {
+        "dashboard": "Vom Team erstellt",
+        "storefront": "Online-Shop",
+        "marketplace": "reeent",
+        "import": "Import",
+        "api": "API",
+        "ai": "KI-Assistent"
+      },
+      "social": {
+        "add": "Link hinzufügen",
+        "remove": "{network} entfernen",
+        "open": "{network} öffnen",
+        "placeholderHandle": "@benutzername oder Profil-Link",
+        "placeholderWebsite": "https://…",
+        "placeholderWhatsapp": "+49 1512 3456789",
+        "whatsapp": "WhatsApp",
+        "empty": "Keine Links"
+      },
+      "fields": {
+        "yes": "Ja",
+        "no": "Nein",
+        "reveal": "Anzeigen",
+        "hide": "Verbergen",
+        "copy": "Kopieren",
+        "copied": "Kopiert",
+        "selectPlaceholder": "Auswählen",
+        "suspicious": "Diese Nummer scheint ungültig zu sein. Prüfen Sie sie: Gespeichert wird sie trotzdem.",
+        "duplicate": "Bereits verwendet von {name}.",
+        "viewCustomer": "Kunde ansehen",
+        "complete": "{count, plural, one {# Feld ausfüllen} other {# Felder ausfüllen}}",
+        "issues": {
+          "required": "Dieses Feld ist erforderlich.",
+          "invalidNumber": "Geben Sie eine Zahl ein.",
+          "invalidDate": "Ungültiges Datum.",
+          "invalidOption": "Wählen Sie einen Wert aus der Liste.",
+          "invalidEmail": "Ungültige E-Mail-Adresse.",
+          "invalidPhone": "Ungültige Telefonnummer.",
+          "invalidUrl": "Ungültiger Link."
+        }
+      },
+      "detail": {
+        "newReservation": "Neue Reservierung",
+        "edit": "Bearbeiten",
+        "moreActions": "Weitere Aktionen",
+        "createdVia": "Erstellt über: {channel}",
+        "bornOn": "Geboren am {date}",
+        "source": "Herkunft",
+        "lastRental": "Letzte Vermietung",
+        "never": "Nie",
+        "editSection": "Bearbeiten: {section}",
+        "editSectionDescription": "Nur diese Angaben werden geändert.",
+        "sectionSaved": "Änderungen gespeichert",
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "infoCard": "Angaben",
+        "emptyInfo": "Noch keine Angaben."
+      },
+      "pagination": {
+        "showing": "{from}–{to} von {total}",
+        "perPage": "Pro Seite",
+        "previous": "Vorherige Seite",
+        "next": "Nächste Seite",
+        "pageOf": "Seite {page} von {pages}"
       }
     },
     "calendar": {
@@ -3442,7 +3612,7 @@
         "unit": "Einheit",
         "available": "Verfügbar",
         "noProducts": "Keine Produkte anzuzeigen",
-        "resizeProductColumn": "Produktspalte vergrossern oder verkleinern",
+        "resizeProductColumn": "Produktspalte vergrößern oder verkleinern",
         "reservationsCount": "{count, plural, one {# Reservierung} other {# Reservierungen}}"
       },
       "timeline": {
@@ -3982,6 +4152,7 @@
         "countryTimezone": "Zeitzone",
         "currency": "Währung",
         "currencyDescription": "Die Währung für Preisanzeige und Kundenabrechnung",
+        "currencyLegacy": "{code} (nicht mehr angeboten)",
         "locale": "Ausweichsprache",
         "localeDescription": "Sprache, wenn der Browser des Besuchers keine vom Shop angebotene Sprache anfordert, und in der Google Ihren Shop indexiert. Besucher sehen immer zuerst ihre Browsersprache.",
         "localeAuto": "Plattformsprache (Französisch)",
@@ -4311,6 +4482,10 @@
             "payment_failed": {
               "label": "Zahlung fehlgeschlagen",
               "description": "Wenn eine Zahlung fehlschlägt"
+            },
+            "payment_disputed": {
+              "label": "Zahlung angefochten",
+              "description": "Wenn ein Kunde eine Zahlung bei seiner Bank anficht"
             }
           },
           "reminder": {
@@ -4352,7 +4527,7 @@
           "reminderTitle": "Automatische Erinnerungen",
           "customer_request_received": {
             "label": "Anfrage erhalten",
-            "description": "Bestatigung der Anfrage"
+            "description": "Bestätigung der Anfrage"
           },
           "customer_request_accepted": {
             "label": "Anfrage akzeptiert",
@@ -4363,29 +4538,33 @@
             "description": "Wenn Sie eine Anfrage ablehnen"
           },
           "customer_reservation_confirmed": {
-            "label": "Reservierung bestatigt",
+            "label": "Reservierung bestätigt",
             "description": "Nach erfolgreicher Zahlung"
+          },
+          "customer_reservation_cancelled": {
+            "label": "Reservierung storniert",
+            "description": "Wenn Sie eine Reservierung stornieren"
           },
           "customer_reminder_pickup": {
             "label": "Abholungserinnerung",
             "description": "Vor dem Abholdatum gesendet"
           },
           "customer_reminder_return": {
-            "label": "Ruckgabeerinnerung",
-            "description": "Vor dem Ruckgabedatum gesendet"
+            "label": "Rückgabeerinnerung",
+            "description": "Vor dem Rückgabedatum gesendet"
           },
           "reminderDescription": "Konfigurieren Sie wann und wie Ihre Kunden Erinnerungen erhalten"
         },
         "reminderTiming": {
           "pickupLabel": "Abholungserinnerung Vorlaufzeit",
-          "returnLabel": "Ruckgabeerinnerung Vorlaufzeit",
+          "returnLabel": "Rückgabeerinnerung Vorlaufzeit",
           "pickupDescription": "Zeit vor Mietbeginn",
           "returnDescription": "Zeit vor Mietende",
           "hours": "{count, plural, =1 {1 Stunde} other {# Stunden}}"
         },
         "adminReminderTiming": {
           "pickupLabel": "Abholungserinnerung Vorlaufzeit",
-          "returnLabel": "Ruckgabeerinnerung Vorlaufzeit",
+          "returnLabel": "Rückgabeerinnerung Vorlaufzeit",
           "pickupDescription": "Zeit vor einer Abholung, um Sie zu benachrichtigen",
           "returnDescription": "Zeit vor einer Rückgabe, um Sie zu benachrichtigen"
         },
@@ -4403,13 +4582,13 @@
           "emailSection": "E-Mail",
           "smsSection": "SMS",
           "subject": "E-Mail-Betreff",
-          "subjectHint": "Leer lassen fur Standardbetreff",
+          "subjectHint": "Leer lassen für Standardbetreff",
           "additionalMessage": "Benutzerdefinierte Nachricht",
-          "additionalMessagePlaceholder": "Fugen Sie eine Nachricht hinzu",
-          "additionalMessageHint": "Diese Nachricht wird zum Standardinhalt hinzugefugt",
+          "additionalMessagePlaceholder": "Fügen Sie eine Nachricht hinzu",
+          "additionalMessageHint": "Diese Nachricht wird zum Standardinhalt hinzugefügt",
           "smsMessage": "SMS-Nachricht",
           "smsVariables": "Variablen: {storeName}, {number}, {startDate}, {endDate}",
-          "reset": "Zurucksetzen",
+          "reset": "Zurücksetzen",
           "cancel": "Abbrechen",
           "save": "Speichern",
           "customized": "Angepasst",
@@ -4491,7 +4670,6 @@
       },
       "integrationsHub": {
         "recommended": "Empfohlen",
-        "comingSoon": "Demnächst",
         "noIntegrations": "Noch keine Integrationen verfügbar.",
         "sections": {
           "byLouez": "Von Louez.io",
@@ -4510,7 +4688,10 @@
           "api": {
             "name": "API REST",
             "description": "Verbinden Sie Ihren Shop mit Ihren bestehenden Tools und automatisieren Sie Ihre täglichen Aufgaben.",
-            "comingSoonDescription": "Die REST-API befindet sich in Entwicklung. Sie können Ihren Shop bald mit jedem Tool oder Service verbinden."
+            "betaTitle": "In der Beta verfügbar",
+            "betaDescription": "Mit der REST-API können Ihre Skripte und Tools die Daten Ihres Shops lesen und ändern. Die Referenz zeigt, was sie kann. Jedes Tool verbindet sich mit einem API-Schlüssel, den Sie auf der MCP-Seite im Bereich API-Schlüssel erstellen.",
+            "openReference": "API-Referenz öffnen",
+            "createKey": "API-Schlüssel erstellen"
           }
         },
         "title": "Integrationen",
@@ -4593,6 +4774,39 @@
             },
             "resources": {
               "help": "Google Calendar-Hilfe"
+            },
+            "panel": {
+              "loading": "Verbindung wird geladen...",
+              "connectTitle": "Google Calendar verbinden",
+              "connectDescription": "Louez erstellt einen eigenen Kalender und synchronisiert Ihre Reservierungen dorthin.",
+              "oauthNotConfigured": "Google Calendar OAuth ist nicht konfiguriert. Fügen Sie GOOGLE_CALENDAR_CLIENT_ID und GOOGLE_CALENDAR_CLIENT_SECRET in apps/web/.env hinzu und starten Sie anschließend den Entwicklungsserver neu.",
+              "connectAction": "Google Calendar verbinden",
+              "connectionTitle": "Verbindung zu Google Calendar",
+              "accountFallback": "Verbundenes Google-Konto",
+              "calendarLabel": "Kalender",
+              "calendarFallback": "Louez-Kalender",
+              "lastSyncLabel": "Letzte Synchronisierung",
+              "neverSynced": "Noch nicht synchronisiert",
+              "resyncAction": "Erneut synchronisieren",
+              "disconnectAction": "Trennen",
+              "syncRulesTitle": "Synchronisierungsregeln",
+              "syncRulesDescription": "Synchronisierte Termine sind privat und blockieren Ihre Verfügbarkeit in Google nicht.",
+              "syncPendingLabel": "Ausstehende Anfragen synchronisieren",
+              "syncPendingDescription": "Ausstehende Anfragen erscheinen mit einem vorläufigen Status.",
+              "showCancelledLabel": "Stornierte Reservierungen im Kalender anzeigen",
+              "showCancelledDescription": "Stornierte Reservierungen bleiben mit ihrem Stornierungsstatus sichtbar.",
+              "status": {
+                "disabled": "Deaktiviert",
+                "active": "Aktiv",
+                "needs_reconnect": "Erneute Verbindung erforderlich",
+                "error": "Fehler",
+                "syncing": "Wird synchronisiert"
+              },
+              "toasts": {
+                "settingsSaved": "Einstellungen gespeichert",
+                "resyncStarted": "Erneute Synchronisierung gestartet",
+                "disconnected": "Google Calendar getrennt"
+              }
             }
           },
           "icsCalendar": {
@@ -4605,6 +4819,17 @@
             },
             "resources": {
               "help": "iCalendar-Referenz"
+            },
+            "panel": {
+              "description": "Kompatibel mit Apple Calendar, Outlook und anderen Abo-Kalendern.",
+              "urlLabel": "Kalender-Link",
+              "loading": "Wird geladen...",
+              "copyAction": "Link kopieren",
+              "refreshNote": "Louez veröffentlicht Änderungen sofort, die Aktualisierungshäufigkeit hängt jedoch von der abonnierten Kalender-App ab.",
+              "regenerateAction": "Link neu generieren",
+              "toasts": {
+                "regenerated": "ICS-Link neu generiert"
+              }
             }
           },
           "superpdp": {
@@ -4701,6 +4926,14 @@
           "statusRequired": "Wählen Sie mindestens einen Status aus.",
           "noContracts": "Keine Reservierungen entsprechen diesem Zeitraum und diesen Status.",
           "exportFailed": "Export fehlgeschlagen. Bitte versuchen Sie es erneut."
+        },
+        "customers": {
+          "title": "Kunden",
+          "description": "Exportieren Sie Ihre Kundendaten: Kontaktdaten, Geburtsdatum, Herkunft, Erstellungskanal und Ihre benutzerdefinierten Felder.",
+          "button": "Kunden exportieren",
+          "dateRangeHint": "Der Zeitraum bezieht sich auf das Erstellungsdatum der Kundendaten. Lassen Sie ihn leer, um alle Kunden zu exportieren.",
+          "includeSensitive": "Sensible Daten einschließen",
+          "includeSensitiveWarning": "Als sensibel markierte Felder stehen im Klartext in der Datei: Bewahren Sie sie sicher auf."
         }
       },
       "embed": {
@@ -4722,11 +4955,13 @@
         "description": "Verwalten Sie API-Schlüssel, um externe Tools, KI-Assistenten oder benutzerdefinierte Integrationen mit Ihrem Shop zu verbinden.",
         "backToIntegrations": "Integrationen",
         "keysTitle": "API-Schlüssel",
-        "keysDescription": "Erstellen und verwalten Sie Schlüssel für den MCP-Server und die zukünftige REST-API.",
+        "keysDescription": "Erstellen und verwalten Sie Schlüssel für den MCP-Server und die REST-API.",
         "createKey": "Schlüssel erstellen",
         "noKeys": "Noch keine API-Schlüssel. Erstellen Sie einen, um zu beginnen.",
         "keyRevoked": "API-Schlüssel widerrufen.",
         "lastUsed": "Zuletzt verwendet",
+        "confirmSensitive": "Optionale Bestätigungen (Freigaben bleiben erforderlich)",
+        "confirmSensitiveSaved": "Einstellung gespeichert",
         "endpointsTitle": "Endpunkte",
         "endpointsDescription": "Verwenden Sie diese Endpunkte, um auf Ihre Shop-Daten zuzugreifen.",
         "mcpServerTitle": "MCP-Server (HTTP)",
@@ -4761,7 +4996,11 @@
           "categories": "Kategorien",
           "payments": "Zahlungen",
           "analytics": "Analysen",
-          "settings": "Einstellungen"
+          "settings": "Einstellungen",
+          "online_store": "Online-Shop",
+          "team": "Team",
+          "billing": "Abonnement",
+          "integrations": "Integrationen"
         },
         "levels": {
           "none": "Kein Zugriff",
@@ -5725,6 +5964,7 @@
           "membershipsLeft": "Sie verlassen außerdem {count, plural, one {# weiteren Shop} other {# weitere Shops}}, in denen Sie Mitglied sind.",
           "businessDocumentsDeleted": "{count, plural, one {# Geschäftsrechnung Ihres Shops wird aus Louez gelöscht} other {# Geschäftsrechnungen Ihrer Shops werden aus Louez gelöscht}}. Exportieren Sie sie vorab, wenn Sie sie aufbewahren müssen.",
           "legalRetention": "{count, plural, one {# Louez-Abrechnungsbeleg bleibt} other {# Louez-Abrechnungsbelege bleiben}} 10 Jahre nach Abschluss des Geschäftsjahres in einem getrennten Archiv mit eingeschränktem Zugriff.",
+          "googleCalendarNotice": "Louez löscht den Kalender, den es in Ihrem Google Kalender angelegt hat. Gewährt Google Louez keinen Zugriff mehr darauf, bleibt dieser Kalender in Ihrem Google-Konto, und Sie können ihn in Google Kalender löschen.",
           "confirmationLabel": "Geben Sie zur Bestätigung {email} ein",
           "passwordLabel": "Aktuelles Passwort",
           "passwordRequired": "Geben Sie Ihr aktuelles Passwort ein.",
@@ -6347,6 +6587,470 @@
         "title": "Automatische Mietverlängerungen",
         "description": "Kunden können bei Verfügbarkeit und berechenbarem Aufpreis verlängern. Sonderfälle erfordern Ihre Zustimmung.",
         "maxDays": "Maximale zusätzliche Tage (leer: unbegrenzt)"
+      },
+      "contractSignature": {
+        "title": "Vertragsunterschrift",
+        "description": "Was passiert, wenn Sie eine Reservierung als abgeholt markieren, obwohl der Kunde seinen Vertrag nicht unterschrieben hat.",
+        "optional": "Optional",
+        "optionalDescription": "Keine Warnung bei der Abholung. Das Badge „Vertrag nicht unterschrieben“ bleibt an der Reservierung sichtbar.",
+        "recommended": "Empfohlen",
+        "recommendedDescription": "Eine Warnung schlägt vor, vor Ort unterschreiben zu lassen. Sie können die Ausrüstung ohne Unterschrift übergeben; das wird im Verlauf vermerkt.",
+        "required": "Erforderlich",
+        "requiredDescription": "Die Abholung wird verweigert, bis der Vertrag unterschrieben ist, online durch den Kunden oder vor Ort."
+      },
+      "customerFields": {
+        "title": "Kundendaten",
+        "native": {
+          "birthDate": "Geburtsdatum",
+          "acquisitionSource": "Herkunft des Kunden",
+          "socialLinks": "Netzwerke und Links"
+        },
+        "field": {
+          "add": "Feld hinzufügen",
+          "delete": "Endgültig löschen",
+          "drag": "Neu anordnen"
+        },
+        "badges": {
+          "required": "Pflichtfeld",
+          "sensitive": "Sensibel",
+          "online": {
+            "optional": "Online · Optional",
+            "required": "Online · Pflichtfeld"
+          },
+          "noTarget": "Kein Produkt ausgewählt",
+          "hidden": "Ausgeblendet",
+          "louez": "Louez-Feld"
+        },
+        "dialog": {
+          "label": "Bezeichnung",
+          "labelPlaceholder": "Führerscheinnummer",
+          "options": "Auswahlmöglichkeiten",
+          "optionsPlaceholder": "Option eingeben, dann Enter",
+          "unit": "Einheit",
+          "unitPlaceholder": "cm, kg, km…",
+          "helpText": "Eingabehilfe",
+          "helpTextPlaceholder": "Hinweis, der unter dem Feld angezeigt wird",
+          "appliesTo": "Gilt für",
+          "appliesToAll": "Alle",
+          "appliesToIndividual": "Privatkunden",
+          "appliesToBusiness": "Geschäftskunden",
+          "types": {
+            "text": "Text",
+            "textarea": "Langer Text",
+            "number": "Zahl",
+            "date": "Datum",
+            "select": "Auswahlliste",
+            "checkbox": "Ja / Nein",
+            "phone": "Telefon",
+            "email": "E-Mail",
+            "url": "Link"
+          },
+          "flags": {
+            "requiredHelp": "Ohne dieses Feld lassen sich die Kundendaten nicht speichern.",
+            "sensitive": "Sensible Daten",
+            "sensitiveHelp": "Standardmäßig in den Kundendaten verborgen und von Exporten ausgeschlossen.",
+            "contract": "Im Vertrag anzeigen",
+            "contractHelp": "Wird unter den Kontaktdaten des Kunden eingefügt.",
+            "search": "In die Suche einbeziehen",
+            "searchHelp": "Geben Sie den Wert ein, um den Kunden zu finden. Weist auch auf Dubletten hin.",
+            "list": "In der Liste anzeigen",
+            "listHelp": "Fügt der Kundenliste eine Spalte hinzu.",
+            "requiredTeam": "Pflichtfeld für Ihr Team",
+            "sensitiveItemHelp": "Standardmäßig in der Reservierung verborgen.",
+            "contractItemHelp": "Wird unter der Zeile des gemieteten Artikels eingefügt."
+          },
+          "labelPlaceholderItem": "Schuhgröße",
+          "scopes": {
+            "customerDescription": "Ein Wert pro Kunde: Führerschein, Ausweisdokument…",
+            "item": "Pro gemieteten Artikel",
+            "itemDescription": "Ein Wert pro Person oder Ausrüstungsteil: Körpergröße, Schuhgröße…"
+          },
+          "online": {
+            "title": "Online-Reservierung",
+            "description": "Was der Kunde bei einer Reservierung in Ihrem Shop ausfüllt."
+          }
+        },
+        "templates": {
+          "dialogTitle": "Feldvorlagen",
+          "dialogDescription": "Fügen Sie mit einem Klick einen Satz Felder hinzu. Anschließend können Sie sie umbenennen, neu anordnen oder archivieren.",
+          "privacyNote": "Erheben Sie nur, was Sie wirklich brauchen: Sie sind für die Daten Ihrer Kunden verantwortlich.",
+          "groups": {
+            "country": "Nach Land",
+            "activity": "Nach Branche",
+            "general": "Allgemein"
+          },
+          "adopt": "Hinzufügen",
+          "adopted": "Hinzugefügt",
+          "fieldsCount": "{count, plural, one {# Feld} other {# Felder}}",
+          "adoptedToast": "{count, plural, one {# Feld hinzugefügt} other {# Felder hinzugefügt}}",
+          "identityDocument": {
+            "name": "Ausweisdokument",
+            "description": "Der Nachweis, der bei der Übergabe verlangt wird.",
+            "fields": {
+              "id_document_type": {
+                "label": "Dokumentart",
+                "options": {
+                  "idCard": "Personalausweis",
+                  "passport": "Reisepass",
+                  "residencePermit": "Aufenthaltstitel",
+                  "drivingLicense": "Führerschein",
+                  "other": "Sonstiges"
+                }
+              },
+              "id_document_number": {
+                "label": "Dokumentnummer"
+              },
+              "id_document_expiry": {
+                "label": "Ablaufdatum"
+              }
+            }
+          },
+          "emergencyContact": {
+            "name": "Notfallkontakt",
+            "description": "Die Person, die bei Problemen während der Miete zu benachrichtigen ist.",
+            "fields": {
+              "emergency_contact_name": {
+                "label": "Name"
+              },
+              "emergency_contact_phone": {
+                "label": "Telefon"
+              },
+              "emergency_contact_relation": {
+                "label": "Beziehung zum Kunden",
+                "options": {
+                  "partner": "Partner/in",
+                  "parent": "Elternteil",
+                  "friend": "Freund/in",
+                  "colleague": "Kollege/Kollegin",
+                  "other": "Sonstiges"
+                }
+              }
+            }
+          },
+          "businessContacts": {
+            "name": "Geschäftskunden",
+            "description": "Der Buchhaltungskontakt und die Referenz, die auf Ihren Dokumenten anzugeben ist.",
+            "fields": {
+              "accounting_contact_name": {
+                "label": "Kontakt Buchhaltung"
+              },
+              "accounting_email": {
+                "label": "E-Mail Buchhaltung"
+              },
+              "purchase_order_reference": {
+                "label": "Bestellreferenz"
+              }
+            }
+          },
+          "brazil": {
+            "name": "Brasilien",
+            "description": "CPF oder CNPJ mit Prüfung der Nummer sowie RG.",
+            "fields": {
+              "br_cpf_cnpj": {
+                "label": "CPF / CNPJ"
+              },
+              "br_rg": {
+                "label": "RG"
+              },
+              "br_rg_issuer": {
+                "label": "Ausstellende Behörde"
+              }
+            }
+          },
+          "spain": {
+            "name": "Spanien",
+            "description": "DNI oder NIE mit Prüfung des Kontrollbuchstabens.",
+            "fields": {
+              "es_dni_nie": {
+                "label": "DNI / NIE"
+              }
+            }
+          },
+          "italy": {
+            "name": "Italien",
+            "description": "Codice fiscale mit Prüfung des Kontrollzeichens.",
+            "fields": {
+              "it_codice_fiscale": {
+                "label": "Codice fiscale"
+              }
+            }
+          },
+          "portugal": {
+            "name": "Portugal",
+            "description": "NIF mit Prüfung der Prüfziffer.",
+            "fields": {
+              "pt_nif": {
+                "label": "NIF"
+              }
+            }
+          },
+          "vehicles": {
+            "name": "Fahrzeuge und Zweiräder",
+            "description": "Der Führerschein, der in den Vertrag übernommen wird.",
+            "fields": {
+              "driving_license_number": {
+                "label": "Führerscheinnummer"
+              },
+              "driving_license_date": {
+                "label": "Erteilungsdatum"
+              },
+              "driving_license_categories": {
+                "label": "Klassen"
+              }
+            }
+          },
+          "ski": {
+            "name": "Ski und Bergsport",
+            "description": "Die Körpermaße, um die Ausrüstung vor Ankunft des Kunden vorzubereiten.",
+            "fields": {
+              "height_cm": {
+                "label": "Körpergröße"
+              },
+              "weight_kg": {
+                "label": "Gewicht"
+              },
+              "shoe_size": {
+                "label": "Schuhgröße"
+              },
+              "ski_level": {
+                "label": "Niveau",
+                "options": {
+                  "beginner": "Anfänger",
+                  "intermediate": "Fortgeschritten",
+                  "advanced": "Könner",
+                  "expert": "Experte"
+                }
+              }
+            }
+          },
+          "bikes": {
+            "name": "Fahrräder",
+            "description": "Alles, um das Fahrrad vor Ankunft des Kunden einzustellen.",
+            "fields": {
+              "height_cm": {
+                "label": "Körpergröße"
+              },
+              "bike_saddle_height": {
+                "label": "Sattelhöhe"
+              },
+              "bike_preferences": {
+                "label": "Präferenzen"
+              }
+            }
+          },
+          "boating": {
+            "name": "Wassersport",
+            "description": "Der Bootsführerschein, der in den Vertrag übernommen wird.",
+            "fields": {
+              "boat_license_number": {
+                "label": "Nummer des Bootsführerscheins"
+              },
+              "boat_license_type": {
+                "label": "Führerscheinart",
+                "options": {
+                  "coastal": "Küste",
+                  "offshore": "Hochsee",
+                  "inland": "Binnengewässer",
+                  "none": "Ohne Führerschein"
+                }
+              }
+            }
+          },
+          "perItem": "Pro gemieteten Artikel"
+        },
+        "deleteDialog": {
+          "title": "„{label}“ löschen?",
+          "description": "Das Feld verschwindet bei allen Kunden. Diese Aktion ist unwiderruflich.",
+          "withValues": "{count, plural, one {# Kunde hat einen Wert in diesem Feld: Er wird gelöscht.} other {# Kunden haben einen Wert in diesem Feld: Diese Werte werden gelöscht.}}",
+          "confirm": "Endgültig löschen",
+          "cancel": "Abbrechen",
+          "descriptionItem": "Das Feld verschwindet aus allen Reservierungen. Diese Aktion ist unwiderruflich.",
+          "withItemValues": "{count, plural, one {# gemieteter Artikel hat einen Wert in diesem Feld: Er wird gelöscht.} other {# gemietete Artikel haben einen Wert in diesem Feld: Diese Werte werden gelöscht.}}",
+          "hideInstead": "Stattdessen ausblenden"
+        },
+        "preview": {
+          "client": {
+            "previewFor": "Vorschau für",
+            "noProduct": "Kein Produkt gefunden",
+            "sampleProduct": "Gemieteter Artikel",
+            "oneCardPerUnit": "Eine Karte pro gemieteten Artikel: zwei Fahrräder, zwei Karten.",
+            "emptyProduct": "Für dieses Produkt wird beim Kunden nichts abgefragt.",
+            "emptyAll": "Beim Kunden wird noch nichts abgefragt.",
+            "emptyHint": "Stellen Sie „Beim Kunden abfragen“ bei einem Feld auf Optional oder Pflichtfeld, damit es hier erscheint."
+          }
+        },
+        "toasts": {
+          "created": "Feld hinzugefügt",
+          "deleted": "Feld gelöscht",
+          "hidden": "Feld ausgeblendet"
+        },
+        "online": {
+          "collect": "Beim Kunden abfragen",
+          "collectModes": {
+            "never": "Nein",
+            "optional": "Optional",
+            "required": "Pflichtfeld"
+          },
+          "collectHelp": {
+            "never": "Nein: Nur Ihr Team sieht es.",
+            "customer": {
+              "optional": "Wird dem Kunden bei der Online-Reservierung angeboten.",
+              "required": "Der Kunde muss es ausfüllen, um online zu reservieren."
+            },
+            "item": {
+              "optional": "Wird bei der Online-Reservierung für jeden gemieteten Artikel angeboten.",
+              "required": "Muss für jeden gemieteten Artikel ausgefüllt werden, um online zu reservieren."
+            }
+          },
+          "target": "Für",
+          "targetModes": {
+            "all": "Alle Reservierungen",
+            "products": "Bestimmte Produkte"
+          },
+          "targetHelp": {
+            "customer": {
+              "all": "Wird bei jeder Online-Reservierung abgefragt.",
+              "products": "Wird nur abgefragt, wenn der Warenkorb eines dieser Produkte enthält."
+            },
+            "item": {
+              "all": "Jeder gemietete Artikel hat dieses Feld, unabhängig vom Produkt.",
+              "products": "Nur Artikel aus diesen Kategorien und Produkten haben dieses Feld."
+            }
+          },
+          "targetsNone": "Kein Produkt ausgewählt: Dieses Feld gilt für keine Reservierung.",
+          "targetsPlaceholder": "Kategorie oder Produkt…",
+          "targetsEmpty": "Keine Ergebnisse",
+          "groups": {
+            "categories": "Kategorien",
+            "products": "Produkte"
+          },
+          "productCount": "{count, plural, =0 {Keine Produkte} one {# Produkt} other {# Produkte}}",
+          "productStatus": {
+            "draft": "Entwurf",
+            "archived": "Archiviert"
+          },
+          "customerEditable": "Der Kunde kann es in seinem Konto ändern",
+          "customerEditableHint": "Das Feld erscheint im Kundenkonto und kann dort aktualisiert werden.",
+          "customerEditableNeverHint": "Verfügbar, sobald das Feld beim Kunden abgefragt wird."
+        },
+        "sectionOnline": {
+          "adoptedTitle": "Für welche Produkte?",
+          "adoptedDescription": "Die Felder „{section}“ werden für jeden gemieteten Artikel erfasst. Wählen Sie die betreffenden Produkte aus und fragen Sie die Felder bei Bedarf beim Kunden ab.",
+          "apply": "Anwenden",
+          "later": "Später"
+        },
+        "builder": {
+          "templates": {
+            "all": "Alle Vorlagen ansehen"
+          },
+          "locked": {
+            "addressPlaceholder": "Straße, Postleitzahl, Stadt, Land",
+            "label": "Unverzichtbares Feld",
+            "sheetNote": "Unverzichtbares Feld: immer in den Kundendaten. Nur Position und Breite lassen sich ändern."
+          },
+          "field": {
+            "select": "„{label}“ bearbeiten",
+            "actions": "Aktionen für das Feld „{label}“",
+            "draftBadge": "Neu",
+            "draftPlaceholder": "Neues Feld"
+          },
+          "item": {
+            "empty": "Körpergröße, Schuhgröße, Niveau… Fügen Sie hinzu, was Sie wissen müssen, um jeden Artikel vorzubereiten."
+          },
+          "inspector": {
+            "newTitle": "Neues Feld",
+            "add": "Hinzufügen",
+            "cancel": "Abbrechen",
+            "close": "Schließen",
+            "general": "Allgemein",
+            "advanced": "Erweiterte Optionen",
+            "saving": "Wird gespeichert…",
+            "saved": "Gespeichert",
+            "format": "Format",
+            "formatHelp": "Louez prüft die eingegebene Nummer und formatiert sie.",
+            "formatFreeHelp": "Jeder Text wird akzeptiert.",
+            "formats": {
+              "free": "Freitext",
+              "br_cpf_cnpj": "CPF / CNPJ (Brasilien)",
+              "es_dni_nie": "DNI / NIE (Spanien)",
+              "it_codice_fiscale": "Codice fiscale (Italien)",
+              "pt_nif": "NIF (Portugal)"
+            }
+          },
+          "picker": {
+            "title": "Feld hinzufügen",
+            "suggested": "Vorgeschlagene Vorlagen",
+            "templates": "Vorlagen",
+            "examples": {
+              "customer": {
+                "text": "Führerscheinnummer",
+                "textarea": "Anmerkungen zum Kunden",
+                "number": "Jahre Erfahrung",
+                "date": "Ablaufdatum des Führerscheins",
+                "select": "Art des Ausweisdokuments",
+                "checkbox": "Haftungsverzicht unterschrieben",
+                "phone": "Notfallkontakt",
+                "email": "E-Mail für Rechnungen",
+                "url": "Link zu einem Dokument"
+              },
+              "item": {
+                "text": "Schließfachnummer",
+                "textarea": "Einstellungswünsche",
+                "number": "Körpergröße (cm)",
+                "date": "Geburtsdatum des Radfahrers",
+                "select": "Niveau: Anfänger, Könner…",
+                "checkbox": "Kindersitz",
+                "phone": "Telefon des Teilnehmers",
+                "email": "E-Mail des Teilnehmers",
+                "url": "Link zur Strecke"
+              }
+            }
+          },
+          "native": {
+            "fixed": "Louez-Feld: Name und Typ sind festgelegt."
+          },
+          "visibility": {
+            "shown": {
+              "customer": "In den Kundendaten anzeigen",
+              "item": "In der Reservierung anzeigen"
+            },
+            "shownHint": {
+              "customer": "Ihr Team sieht es in den Kundendaten und füllt es für jeden Kunden aus.",
+              "item": "Ihr Team füllt es für jeden gemieteten Artikel aus."
+            },
+            "hiddenHint": {
+              "customer": "Ausgeblendet: Das Feld erscheint nicht mehr in den Kundendaten. Seine Werte bleiben erhalten.",
+              "item": "Ausgeblendet: Das Feld erscheint nicht mehr in den Reservierungen. Seine Werte bleiben erhalten."
+            }
+          },
+          "online": {
+            "hiddenNote": "Ausgeblendet: Das Feld wird beim Kunden nicht abgefragt. Blenden Sie es ein, um es bei der Reservierung anzubieten."
+          },
+          "pageDescription": "Die Felder Ihrer Kundendaten, so angeordnet, wie Ihre Formulare sie anzeigen.",
+          "preview": {
+            "open": "Kundenvorschau",
+            "description": "Was Ihre Kunden bei einer Online-Reservierung ausfüllen."
+          },
+          "layout": {
+            "title": "Layout"
+          },
+          "width": {
+            "label": "Breite",
+            "full": "Voll",
+            "half": "Halb",
+            "fullLabel": "Volle Breite",
+            "halfLabel": "Halbe Breite",
+            "hint": "Zwei Felder mit halber Breite teilen sich eine Zeile.",
+            "fixed": "Dieses Feld nimmt immer die ganze Zeile ein."
+          },
+          "record": {
+            "customer": "In den Kundendaten",
+            "item": "In der Reservierung"
+          },
+          "toasts": {
+            "applied": "Einstellungen angewendet"
+          }
+        }
       }
     },
     "commandPalette": {
@@ -6379,6 +7083,7 @@
       "disclaimer": "Der KI-Assistent kann Fehler machen. Überprüfen Sie wichtige Informationen.",
       "newConversation": "Neues Gespräch",
       "openFullPage": "Als ganze Seite öffnen",
+      "opensInNewTab": "öffnet sich in einem neuen Tab",
       "history": {
         "title": "Verlauf",
         "empty": "Keine Gespräche",
@@ -6402,6 +7107,28 @@
         "customers": "Wie viele neue Kunden diesen Monat?",
         "overdue": "Gibt es überfällige Rückgaben?",
         "pending": "Zeig mir Reservierungen, die auf Bestätigung warten"
+      },
+      "approval": {
+        "title": {
+          "record_payment": "Diese Zahlung erfassen?",
+          "delete_payment": "Diese Zahlung löschen?",
+          "return_deposit": "Diese Kautionsrückgabe erfassen?"
+        },
+        "amount": "Betrag",
+        "booking": "Buchung",
+        "open": "Prüfen und entscheiden",
+        "expires": "Entscheiden bis {when}",
+        "status": {
+          "pending": "Wartet auf Ihre Entscheidung",
+          "approved": "Genehmigt. Der Assistent führt es aus.",
+          "completed": "Erledigt",
+          "declined": "Abgelehnt. Es wurde nichts getan.",
+          "expired": "Abgelaufen. Es wurde nichts getan.",
+          "ended": "Nicht ausgeführt. Es wurde nichts getan.",
+          "unavailable": "Diese Anfrage kann hier nicht mehr gelesen werden."
+        },
+        "continue": "Weiter",
+        "followUp": "Genehmigt, es geht weiter"
       }
     },
     "breadcrumbs": {
@@ -6449,7 +7176,9 @@
       "settingsReviewBooster": "Bewertungs-Booster",
       "settingsTaxes": "Steuern",
       "productsEdit": "Bearbeiten",
-      "reservationsEdit": "Bearbeiten"
+      "reservationsEdit": "Bearbeiten",
+      "settingsCustomerFields": "Kundendaten",
+      "needsALook": "Zu prüfen"
     },
     "notificationsCenter": {
       "title": "Benachrichtigungen",
@@ -6458,7 +7187,13 @@
       "pendingSupplierInvoices": "{count, plural, one {# Lieferantenrechnung zu bearbeiten} other {# Lieferantenrechnungen zu bearbeiten}}",
       "emptyTitle": "Nichts zu prüfen",
       "emptyDescription": "Neue Anfragen erscheinen hier.",
-      "viewAllPending": "Alle offenen Anfragen ansehen"
+      "viewAllPending": "Alle offenen Anfragen ansehen",
+      "tabs": {
+        "all": "Alle",
+        "pending": "Offen",
+        "toCheck": "Zu prüfen"
+      },
+      "pendingEmptyTitle": "Keine offenen Anfragen"
     },
     "whatsNew": {
       "title": "Neuigkeiten",
@@ -6540,6 +7275,10 @@
         "optional-password": {
           "title": "Ein Passwort, wenn Sie möchten",
           "description": "Fügen Sie Ihrem Konto ein Passwort hinzu, um sich anzumelden, ohne auf den Code per E-Mail zu warten. Der Code bleibt immer verfügbar."
+        },
+        "customer-custom-fields": {
+          "title": "Kundendaten, wie Sie sie brauchen",
+          "description": "Fügen Sie eigene Felder hinzu oder starten Sie mit einer Vorlage nach Land und Branche: Führerschein, Ausweis, Körpermaße, CPF…"
         }
       }
     },
@@ -6670,6 +7409,122 @@
       "newProduct": "Neues Produkt",
       "newCustomer": "Neuer Kunde",
       "shareStore": "Meinen Shop teilen"
+    },
+    "reservationDetails": {
+      "itemDetails": {
+        "title": "Mietdetails",
+        "incomplete": "Zu ergänzen",
+        "empty": "Noch keine Angaben",
+        "sheetDescription": "Wer welchen Artikel nutzt und was vorzubereiten ist.",
+        "participantName": "Für wen?",
+        "participantNamePlaceholder": "Vorname",
+        "saved": "Mietdetails gespeichert"
+      }
+    },
+    "needsALook": {
+      "title": "Zu prüfen",
+      "description": "Was Louez nicht selbst klären konnte.",
+      "empty": {
+        "title": "Nichts zu prüfen",
+        "description": "Erstattungen, Kautionen, Gutschriften oder Nachrichten, die dich brauchen, erscheinen hier."
+      },
+      "incomplete": "Einige Einträge konnten nicht geladen werden. Lade die Seite gleich neu.",
+      "urgent": "Dringend",
+      "details": "Details",
+      "markHandled": "Als erledigt markieren",
+      "confirm": {
+        "title": "Als erledigt markieren?",
+        "description": "Er wird für dein ganzes Team ausgeblendet. Er erscheint wieder, wenn das Problem erneut auftritt.",
+        "heldBack": "Der erstattete Betrag bleibt zurückgehalten, bis Stripe antwortet.",
+        "cancel": "Abbrechen",
+        "confirm": "Als erledigt markieren"
+      },
+      "handled": "Als erledigt markiert",
+      "changed": "Dieser Eintrag hat sich inzwischen geändert: die Liste ist aktuell.",
+      "actions": {
+        "viewPayment": "Zahlung ansehen",
+        "viewBooking": "Buchung ansehen",
+        "viewProduct": "Produkt ansehen",
+        "invoicingSettings": "Rechnungseinstellungen",
+        "notificationSettings": "Benachrichtigungseinstellungen",
+        "openTeam": "Team öffnen"
+      },
+      "facts": {
+        "stripeCharge": "Stripe-Zahlung",
+        "stripeRefund": "Stripe-Erstattung",
+        "stripePayment": "Stripe-Zahlung",
+        "stripeDispute": "Stripe-Streitfall",
+        "creditNote": "Gutschrift",
+        "invoice": "Rechnung",
+        "channel": "Kanal",
+        "reference": "Referenz"
+      },
+      "refundUnconfirmed": {
+        "title": "Erstattung nicht bestätigt",
+        "summary": "Stripe hat die Erstattung von {amount} vom {day} für Buchung #{number} nicht bestätigt. Prüfe sie in Stripe, bevor du erneut erstattest.",
+        "heldBack": "Bis Stripe antwortet, hält Louez diesen Betrag von dem zurück, was die Zahlung noch erstatten kann."
+      },
+      "refundUndone": {
+        "title": "Erstattung fehlgeschlagen",
+        "summary": "Die Erstattung von {amount} für Buchung #{number} ist nicht durchgegangen: der Kunde wurde nicht erstattet. Prüfe sie in Stripe und erstatte bei Bedarf erneut.",
+        "summaryListed": "Die Angaben von Stripe zur Erstattung von {amount} für Buchung #{number} widersprechen sich. Prüfe in Stripe, ob der Kunde erstattet wurde, und erstatte bei Bedarf erneut.",
+        "creditNote": "Die Gutschrift {creditNote} bleibt bestehen: korrigiere sie in deiner Buchhaltung."
+      },
+      "creditNoteNotIssued": {
+        "title": "Gutschrift fehlt",
+        "summary": "Die Erstattung von {amount} für Buchung #{number} hat noch keine Gutschrift. Prüfe deine Rechnungseinstellungen.",
+        "reasons": {
+          "mismatch": "Die erfasste Erstattung passt nicht zur Anfrage, daher kann Louez sie nicht selbst ausstellen: kontaktiere den Louez-Support.",
+          "pending": "Die Erstattung war noch nicht abgeschlossen, als Louez es versuchte; Louez versucht es täglich erneut.",
+          "unknown": "Sie konnte nicht ausgestellt werden; Louez versucht es täglich erneut."
+        }
+      },
+      "depositUnconfirmed": {
+        "title": "Kaution nicht bestätigt",
+        "summary": "Stripe hat die Kautionsreservierung von {amount} vom {day} für Buchung #{number} nicht bestätigt. Prüfe sie in Stripe; eine erneute Anfrage in Louez nimmt nie eine zweite Reservierung vor.",
+        "summaryUnmatched": "Stripe hält für Buchung #{number} eine Kaution, die nicht zu den am {day} angefragten {amount} passt, daher hat Louez sie nicht erfasst. Storniere sie in Stripe und schließe dann die Anfrage im Kautionsbereich der Buchung."
+      },
+      "depositReleaseFailed": {
+        "title": "Kaution möglicherweise noch blockiert",
+        "summary": "Stripe hat die Freigabe einer zweiten Kautionsreservierung von {amount} für Buchung #{number} nicht bestätigt: die Karte des Kunden ist möglicherweise noch belastet. Louez fragt weiter nach; ist sie in Stripe noch blockiert, storniere sie dort."
+      },
+      "disputeOpen": {
+        "title": "Zahlung angefochten",
+        "summaryAnswer": "Der Kunde hat eine Zahlung von {amount} für Buchung #{number} angefochten. Beantworte den Streitfall in Stripe vor Ablauf der Frist.",
+        "summaryReview": "Ein Streitfall über {amount} für Buchung #{number} ist offen: Stripe prüft ihn."
+      },
+      "einvoiceRejected": {
+        "titleRejected": "E-Rechnung abgelehnt",
+        "titleNotSent": "E-Rechnung nicht gesendet",
+        "summaryRejected": "Die Rechnung {invoice} für Buchung #{number} wurde vom E-Rechnungsnetz abgelehnt. Prüfe sie in der Buchung.",
+        "summaryNotSent": "Die Rechnung {invoice} für Buchung #{number} konnte nicht an das E-Rechnungsnetz gesendet werden. Prüfe sie in der Buchung."
+      },
+      "messageNotSent": {
+        "title": "Nachricht nicht gesendet",
+        "titleWhy": "Nachricht nicht gesendet: {why, select, email {kein E-Mail-Dienst} sms {kein SMS-Dienst} recipient {Adresse geändert} other {fehlerhaft verfasst}}",
+        "toCustomer": "Der Kunde hat {message, select, customer_request_accepted {die Annahmenachricht} customer_request_rejected {die Ablehnungsnachricht} customer_reservation_cancelled {die Stornierungsnachricht} customer_reservation_modified {die Änderungsnachricht} customer_quote_sent {das Angebot} customer_reservation_confirmed {die Bestätigungsnachricht} other {die Nachricht}} zu Buchung #{number} nicht erhalten. Kontaktiere ihn selbst.",
+        "toCustomerNoBooking": "Eine Nachricht hat einen Kunden nicht erreicht. Kontaktiere ihn selbst.",
+        "toStore": "Eine Benachrichtigung an dein Team zu Buchung #{number} wurde nicht gesendet.",
+        "toStoreNoBooking": "Eine Benachrichtigung an dein Team wurde nicht gesendet.",
+        "reasons": {
+          "recipientChanged": "Die E-Mail-Adresse des Kunden hat sich nach dem Verfassen geändert.",
+          "emailNotConfigured": "Es ist kein E-Mail-Versanddienst eingerichtet.",
+          "writtenWrong": "Sie war fehlerhaft verfasst und konnte nicht gesendet werden.",
+          "smsNotConfigured": "Es ist kein SMS-Versanddienst eingerichtet."
+        }
+      },
+      "invitationNotSent": {
+        "title": "Einladung nicht gesendet",
+        "summary": "Die Einladungs-E-Mail an {email} wurde nicht gesendet. Sende sie erneut oder teile ihren Link über die Team-Seite."
+      },
+      "operationUnknown": {
+        "title": "Aktion zu prüfen",
+        "summary": "Eine Aktion vom {day} wurde möglicherweise nicht gespeichert. Prüfe den Eintrag, bevor du sie wiederholst.",
+        "summaryBy": "Eine Aktion von {client} am {day} wurde möglicherweise nicht gespeichert. Prüfe den Eintrag, bevor du sie wiederholst."
+      },
+      "unknownTitle": "Etwas zu prüfen",
+      "neutral": "Louez konnte das nicht selbst klären. Öffne es, um zu sehen, was passiert ist.",
+      "viewAll": "Alle ansehen"
     }
   },
   "storefront": {
@@ -7199,7 +8054,8 @@
         "contact": "Kontakt",
         "delivery": "Lieferung",
         "address": "Adresse",
-        "confirm": "Bestätigung"
+        "confirm": "Bestätigung",
+        "details": "Mietdetails"
       },
       "deliveryDescription": "Wählen Sie, wie Sie Ihre Ausrüstung erhalten und zurückgeben",
       "deliveryRequiredDescription": "Lieferung ist für diese Bestellung erforderlich",
@@ -7469,6 +8325,10 @@
           "unavailable": "Online-Zahlung ist für diesen Shop nicht verfügbar.",
           "sessionFailed": "Die Zahlung konnte nicht neu gestartet werden. Versuchen Sie es gleich noch einmal."
         }
+      },
+      "customFields": {
+        "savedSummary": "Bereits hinterlegte Angaben",
+        "detailsIntro": "So kann {store} Ihre Ausrüstung vorbereiten."
       }
     },
     "confirmation": {
@@ -7506,22 +8366,29 @@
       "pickupLabel": "Abholung im Geschäft",
       "deliveryFeeLabel": "Liefergebühr",
       "free": "Kostenlos",
-      "returnAddressLabel": "Ruckgabeadresse",
+      "returnAddressLabel": "Rückgabeadresse",
       "discountLabel": "Aktionsrabatt"
     },
     "pay": {
       "subtitle": "Reservierung #{number}",
       "amountDue": "Zu zahlender Betrag",
+      "requestKind": {
+        "rental": "Miete",
+        "custom": "Zahlung"
+      },
       "greeting": "Hallo {name}, {store} bittet um eine Zahlung.",
       "payButton": "{amount} bezahlen",
       "redirecting": "Weiterleitung zur Zahlung...",
       "securePayment": "Sichere Zahlung über Stripe",
       "backToStore": "Zurück zum Shop",
+      "acceptContractRich": "Ich habe die <terms>Allgemeinen Mietbedingungen</terms> gelesen und akzeptiere sie",
+      "acceptContractRequired": "Akzeptieren Sie die Allgemeinen Mietbedingungen, um fortzufahren.",
       "errors": {
         "expiredTitle": "Link abgelaufen",
         "expiredDescription": "Dieser Zahlungslink ist abgelaufen. Bitte kontaktieren Sie den Vermieter für einen neuen Link.",
         "alreadyPaidTitle": "Bereits bezahlt",
         "alreadyPaidDescription": "Diese Zahlung wurde bereits abgeschlossen.",
+        "noLongerCurrentDescription": "Diese Zahlungsanforderung entspricht nicht mehr dem, was für die Reservierung noch offen ist. Bitte kontaktieren Sie den Shop.",
         "cancelledTitle": "Zahlung storniert",
         "cancelledDescription": "Diese Zahlungsanfrage wurde vom Vermieter storniert.",
         "unavailableTitle": "Zahlung nicht verfügbar",
@@ -7670,7 +8537,7 @@
       "signContract": "Vertrag unterschreiben",
       "contractSigned": "Vertrag unterschrieben",
       "downloadContract": "Vertrag herunterladen",
-      "signContractConfirmation": "Mit dem Fortfahren bestätigen Sie, dass Sie diesen Mietvertrag gelesen haben und akzeptieren.",
+      "signContractConfirmation": "Sie akzeptieren den <contract>Mietvertrag</contract> und die Allgemeinen Mietbedingungen. Datum und Ihre IP-Adresse werden gespeichert.",
       "signContractError": "Der Vertrag konnte nicht unterzeichnet werden. Bitte versuchen Sie es erneut.",
       "invoiceDocuments": {
         "title": "Rechnungen und Gutschriften",
@@ -8014,9 +8881,18 @@
         "confirm": "Anfrage stornieren",
         "cancelled": "Anfrage storniert",
         "done": "Sie haben diese Anfrage storniert.",
-        "paymentDescription": "Das Geschäft wird benachrichtigt. Wenn Sie bereits bezahlt oder eine Kaution hinterlegt haben, wenden Sie sich wegen einer Erstattung oder Freigabe an das Geschäft. Es erfolgt keine automatische Erstattung.",
-        "adminSubject": "Anfrage #{number} vom Kunden storniert",
-        "adminBody": "{name} hat die Buchungsanfrage #{number} vor Ihrer Bestätigung storniert. Den Verlauf finden Sie in Ihrem Dashboard."
+        "paymentDescription": "Das Geschäft wird benachrichtigt. Wenn Sie bereits bezahlt oder eine Kaution hinterlegt haben, wenden Sie sich wegen einer Erstattung oder Freigabe an das Geschäft. Es erfolgt keine automatische Erstattung."
+      },
+      "customerFields": {
+        "title": "Weitere Angaben",
+        "description": "Von {store} bei Ihren Reservierungen abgefragt. Halten Sie sie aktuell, dann müssen Sie sie nicht erneut eingeben."
+      },
+      "rentalDetails": {
+        "title": "Mietdetails",
+        "editableHint": "Sie können sie bis zum Mietbeginn ändern.",
+        "toComplete": "Zu ergänzen",
+        "saved": "Angaben gespeichert",
+        "saveError": "Die Angaben konnten nicht gespeichert werden. Prüfen Sie die Felder und versuchen Sie es erneut."
       }
     },
     "marketplaceShell": {
@@ -8214,6 +9090,23 @@
       "breakdownTitle": "Preis nach Saison",
       "from": "Ab",
       "averageRate": "Im Schnitt über Ihren Zeitraum"
+    },
+    "customerFields": {
+      "optionalLabel": "{label} (optional)",
+      "sensitiveNote": "Nur für {store} sichtbar und nur für Ihre Buchung verwendet.",
+      "suspicious": "Diese Nummer scheint ungültig zu sein. Prüfen Sie sie oder fahren Sie trotzdem fort.",
+      "participantLabel": "Für wen?",
+      "participantPlaceholder": "Vorname (optional)",
+      "unitCounter": "{index} / {count}",
+      "unitEmpty": "Keine Angaben",
+      "recapValue": "{label}: {value}",
+      "profile": {
+        "title": "Profil",
+        "birthDate": "Geburtsdatum",
+        "acquisitionSource": "Wie sind Sie auf uns aufmerksam geworden?",
+        "acquisitionSourceDetail": "Bitte genauer angeben",
+        "socialLinks": "Netzwerke und Links"
+      }
     }
   },
   "onboarding": {
@@ -8572,10 +9465,10 @@
       "customerText": "Ich bestätige, dass ich die allgemeinen Mietbedingungen gelesen habe und ohne Vorbehalt akzeptiere.",
       "dateLabel": "Datum:",
       "ipLabel": "IP:",
-      "automatic": "Automatisch bestätigt",
-      "automaticText": "Dieser Vertrag wurde gemäß den Mietbedingungen automatisch bestätigt.",
       "atBooking": "Bei der Buchung unterschrieben",
       "atBookingText": "Allgemeine Mietbedingungen bei der Online-Buchung akzeptiert, was als Unterzeichnung dieses Vertrags gilt.",
+      "inStore": "Vor Ort unterschrieben",
+      "signerLabel": "Unterzeichner:",
       "signedOnLabel": "Unterschrieben:",
       "validatedOnLabel": "Bestätigt:"
     },
@@ -8698,6 +9591,8 @@
   "errors": {
     "storeNotAcceptingReservations": "Dieser Shop nimmt gerade keine Online-Reservierungen an. {hasContact, select, yes {Kontaktieren Sie den Shop: {contact}} other {Bitte kontaktieren Sie den Shop direkt.}}",
     "generic": "Ein Fehler ist aufgetreten",
+    "contractNotSignable": "Dieser Vertrag kann nicht mehr unterschrieben werden.",
+    "contractSignatureRequired": "Dieses Geschäft verlangt, dass der Kunde seinen Vertrag vor der Abholung unterschreibt.",
     "pageLoadError": "Wir konnten diese Seite nicht laden. Bitte versuchen Sie es erneut.",
     "notFound": "Seite nicht gefunden",
     "notFoundDescription": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
@@ -8706,6 +9601,7 @@
     "unauthenticated": "Nicht authentifiziert",
     "invalidData": "Ungültige Daten",
     "slugTaken": "Diese Adresse ist bereits vergeben",
+    "storeNotReady": "Bei Ihrem Shop fehlen Land oder Währung: Vervollständigen Sie die Angaben, bevor Sie ihn online stellen.",
     "storeNotFound": "Shop nicht gefunden",
     "productNotFound": "Produkt nicht gefunden",
     "categoryNotFound": "Kategorie nicht gefunden",
@@ -8725,9 +9621,11 @@
     "emailAlreadyExists": "Ein Kunde mit dieser E-Mail existiert bereits",
     "customerHasReservations": "Kunde mit Reservierungen kann nicht gelöscht werden",
     "cannotCancelReservation": "Diese Reservierung kann nicht storniert werden",
-    "cannotEditCompletedReservation": "Abgeschlossene Reservierungen können nicht bearbeitet werden",
     "reservationStatusChanged": "Der Reservierungsstatus hat sich während der Bearbeitung geändert. Laden Sie die Seite neu und versuchen Sie es erneut.",
-    "endDateBeforeStart": "Enddatum muss nach oder gleich dem Startdatum sein",
+    "reservationChangedMeanwhile": "Die Reservierung wurde in der Zwischenzeit geändert. Laden Sie die Seite neu und versuchen Sie es erneut.",
+    "editTaxAdded": "Der Gesamtbetrag enthält jetzt die Steuer: vorher {previousTotal}, jetzt {newTotal}.",
+    "editProductGonePriceUnknown": "Das Produkt einer Position wurde gelöscht, daher kann ihr Preis für andere Daten nicht berechnet werden. Geben Sie ihren Preis manuell ein und ändern Sie dann die Daten.",
+    "endDateBeforeStart": "Das Enddatum muss nach dem Startdatum liegen",
     "negativeAmountOnlyForAdjustment": "Negative Beträge sind nur für Anpassungen zulässig",
     "productRequired": "Produkt erforderlich",
     "customerRequired": "Kunde erforderlich",
@@ -8740,6 +9638,7 @@
     "assignedUnitsConflict": "Zugewiesene Einheiten sind für die neuen Daten nicht verfügbar: {identifiers}",
     "invalidUnits": "Eine oder mehrere ausgewählte Einheiten sind ungültig",
     "turnoverBufferConflict": "Die ausgewählte Einheit wird nur durch den Umschlagspuffer blockiert",
+    "turnoverBufferShortfall": "Der Umschlagspuffer zwischen zwei Vermietungen verhindert, dass einige Positionen dieser Reservierung bestätigt werden. Geben Sie Bestand um diese Daten frei, verschieben Sie sie oder bestätigen Sie trotzdem mit weniger Zeit zwischen den Vermietungen.",
     "unitProductMismatch": "Ausgewählte Einheiten gehören nicht zu diesem Produkt",
     "unitCombinationMismatch": "Ausgewählte Einheiten stimmen nicht mit der reservierten Kombination für diese Position überein",
     "cannotDisableUnitTrackingWithCombinations": "Einheitenverfolgung kann nicht deaktiviert werden, solange aktive Reservierungen verfolgte Kombinationen für dieses Produkt verwenden.",
@@ -8752,7 +9651,6 @@
     "updateCustomerError": "Fehler beim Aktualisieren des Kunden",
     "deleteCustomerError": "Fehler beim Löschen des Kunden",
     "updateNotesError": "Fehler beim Aktualisieren der Notizen",
-    "updateSettingsError": "Fehler beim Aktualisieren der Einstellungen",
     "createReservationError": "Fehler beim Erstellen der Reservierung",
     "businessHoursViolation": "Ausgewählte Zeiten liegen außerhalb der Öffnungszeiten des Shops",
     "returnAddressInvalid": "Ungültige Koordinaten der Rückgabeadresse",
@@ -8786,22 +9684,26 @@
       "syncFailed": "Fehler bei der Synchronisierung",
       "dashboardLinkFailed": "Fehler beim Öffnen des Stripe-Dashboards",
       "alreadyConnected": "Stripe-Konto bereits verbunden",
-      "noChargeToRefund": "Keine Stripe-Zahlung zum Erstatten",
-      "alreadyRefunded": "Diese Zahlung wurde bereits erstattet",
-      "refundExceedsCharge": "Der Erstattungsbetrag übersteigt den Zahlungsbetrag",
-      "refundFailed": "Fehler bei der Erstattung",
       "noSavedCard": "Keine Karte für diesen Kunden gespeichert",
       "invalidDepositStatus": "Der Kautionsstatus erlaubt diesen Vorgang nicht",
       "noDepositRequired": "Für diese Reservierung ist keine Kaution erforderlich",
       "authorizationFailed": "Autorisierung konnte nicht erstellt werden",
+      "authorizationInProgress": "Für diese Reservierung wird bereits eine Kautionsreservierung erstellt. Versuchen Sie es gleich noch einmal.",
+      "authorizationUnconfirmed": "Stripe hat die Kautionsreservierung nicht bestätigt. Versuchen Sie es erneut: Es wird dieselbe Reservierung angefragt, nie eine zweite.",
       "noActiveAuthorization": "Keine aktive Autorisierung für diese Reservierung",
       "captureFailed": "Kaution konnte nicht eingezogen werden",
       "releaseFailed": "Kaution konnte nicht freigegeben werden"
     },
     "reasonRequired": "Bitte geben Sie einen Grund an",
     "invalidAmount": "Ungültiger Betrag",
+    "amountExceedsDeposit": "Betrag übersteigt eingezogene Kaution",
+    "amountExceedsDue": "Der Betrag übersteigt den noch offenen Betrag",
+    "paymentNotFound": "Diese Zahlung existiert nicht mehr. Laden Sie die Seite neu.",
+    "amountTooPrecise": "Dieser Betrag hat mehr Nachkommastellen, als seine Währung zulässt.",
+    "currencyNotSupportedForPayments": "Zahlungen in dieser Währung können nicht erfasst werden: Louez unterstützt keine Währungen mit drei Nachkommastellen.",
     "invalidOrExpiredToken": "Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen Zugriffslink an.",
     "alreadyPaid": "Diese Reservierung ist bereits bezahlt.",
+    "invalidStatus": "Diese Reservierung kann online nicht mehr bezahlt oder geändert werden. Bitte kontaktieren Sie den Shop.",
     "paymentNotAvailable": "Online-Zahlung ist für diesen Shop nicht verfügbar.",
     "paymentSessionError": "Fehler beim Erstellen der Zahlungssitzung",
     "accessLinkSendFailed": "Fehler beim Senden des Zugriffslinks",
@@ -8864,6 +9766,9 @@
     "tulipProductTypeDisabled": "Diese Tulip-Produktkategorie ist für diesen Shop nicht aktiviert.",
     "unitAlreadyRetired": "Diese Einheit ist bereits ausgemustert",
     "unitNotRetired": "Diese Einheit ist nicht ausgemustert",
+    "variantLimitReached": "Dieser Shop hat bereits die maximale Anzahl an Varianten (100).",
+    "variantValueLimitReached": "Diese Variante hat bereits die maximale Anzahl an Werten (200).",
+    "downtimeCloseExtends": "Diese Ausfallzeit endet bereits früher. Um sie zu verlängern, ändern Sie ihre Daten.",
     "advisorValidationRequired": "Dieser Shop erfordert vor der Reservierung eine kurze Überprüfung mit dem Berater",
     "conversationNotFound": "Gespräch nicht gefunden",
     "featureNotAvailable": "Diese Funktion ist in Ihrem Plan nicht verfügbar",
@@ -8887,7 +9792,30 @@
     "requestCancellationPaymentChanged": "Die Zahlungsinformationen haben sich geändert. Prüfen Sie diese, bevor Sie die Stornierung erneut bestätigen.",
     "promoCodeProductsAlreadyDiscounted": "Dieser Code gilt nicht für bereits reduzierte Produkte.",
     "paymentAmountTooSmall": "Kartenzahlungen erfordern mindestens {minimumAmount, number} {currency}. Ändern Sie Ihren Warenkorb oder kontaktieren Sie das Geschäft.",
-    "checkoutPaymentFailed": "Die Zahlung konnte nicht gestartet werden. Ihre Reservierung wurde nicht bestätigt. Versuchen Sie es erneut oder kontaktieren Sie das Geschäft."
+    "checkoutPaymentFailed": "Die Zahlung konnte nicht gestartet werden. Ihre Reservierung wurde nicht bestätigt. Versuchen Sie es erneut oder kontaktieren Sie das Geschäft.",
+    "customFieldsInvalid": "Einige zusätzliche Felder sind ungültig.",
+    "optionsRequired": "Fügen Sie mindestens eine Auswahlmöglichkeit hinzu.",
+    "customerFields": {
+      "tooManyFields": "Sie haben die maximale Anzahl aktiver Felder erreicht. Archivieren Sie eines, um ein weiteres hinzuzufügen.",
+      "tooManySearchable": "Höchstens fünf Felder können in die Suche einbezogen werden.",
+      "tooManyListFields": "Höchstens zwei Felder können in der Liste angezeigt werden."
+    },
+    "customFieldRequired": "Bitte füllen Sie „{field}“ aus.",
+    "customFieldInvalid": "„{field}“ ist ungültig.",
+    "itemDetailRequired": "Bitte füllen Sie „{field}“ für {product} (Nr. {unit}) aus.",
+    "itemDetailInvalid": "„{field}“ ist für {product} (Nr. {unit}) ungültig.",
+    "reservationDetailsLocked": "Diese Angaben können nicht mehr geändert werden: Die Miete hat begonnen oder ist beendet.",
+    "customerNotAuthenticated": "Melden Sie sich in Ihrem Kundenkonto an, um fortzufahren.",
+    "profileFieldRequired": "Bitte füllen Sie „{field}“ aus.",
+    "profileFieldInvalid": "„{field}“ ist ungültig.",
+    "agentConnectionNotFound": "Dieser verbundene Agent existiert nicht mehr.",
+    "oauthRequestInvalid": "Diese Verbindungsanfrage ist nicht mehr gültig. Starten Sie sie erneut in Ihrem Agenten.",
+    "stripeRequiredForPaymentMode": "Der Online-Zahlungsmodus erfordert ein verbundenes Stripe-Konto. Verbinden Sie Stripe unter Einstellungen > Zahlungen.",
+    "locationLimitReached": "Ein Shop kann höchstens 50 Abholorte haben. Deaktivieren Sie einen oder verwenden Sie ihn erneut.",
+    "depositAttempt": {
+      "needsStripe": "Louez hat bei Stripe eine Autorisierung für diese Anfrage gefunden, die aber nicht dem Angefragten entspricht (Betrag, Karte oder Referenz geändert): Louez hat sie nicht erfasst, und die Anfrage bleibt offen. Stornieren Sie sie im Stripe-Dashboard und klicken Sie dann auf „Anfrage schließen“. Ziehen Sie sie stattdessen in Stripe ein, erfasst Louez diesen Betrag nicht und die Anfrage bleibt offen: Wenden Sie sich an den Louez-Support.",
+      "none": "Diese Reservierung hat keine unbestätigte Autorisierung mehr."
+    }
   },
   "welcome": {
     "hello": "Willkommen bei Louez, {name}",
@@ -8984,6 +9912,481 @@
     "backToDashboard": "Zurück zum Dashboard",
     "nav": {
       "finance": "Finanzen"
+    }
+  },
+  "agentConnections": {
+    "presetsTitle": "Rechte",
+    "presets": {
+      "read": {
+        "label": "Nur lesen",
+        "description": "Der Agent sieht Ihre Reservierungen, Produkte, Kunden und Zahlen und ändert nichts."
+      },
+      "write": {
+        "label": "Lesen und bearbeiten",
+        "description": "Der Agent kann auch erstellen und ändern, im Rahmen Ihrer Rolle. Statistiken bleiben schreibgeschützt."
+      }
+    },
+    "storesTitle": "Shops",
+    "storesAll": "Alle meine Shops, auch künftige",
+    "storesAllHint": "Ein Shop, den Sie später erstellen oder dem Sie beitreten, ist ebenfalls enthalten.",
+    "storesNone": "Wählen Sie mindestens einen Shop.",
+    "roles": {
+      "owner": "Inhaber",
+      "member": "Mitglied"
+    },
+    "confirm": {
+      "label": "Vor sensiblen Aktionen um Bestätigung bitten",
+      "description": "Vor einer Löschung oder einer Nachricht an einen Kunden erhält der Agent zuerst eine Vorschau und muss bestätigen; er ist angewiesen, sie Ihnen zuerst zu zeigen. Das Erfassen einer Zahlung oder einer bereits erfolgten Kautionsrückzahlung, das Löschen einer Zahlung, das Bestätigen einer Reservierung trotz unzureichenden Bestands oder mit unterschrittenem Umschlagspuffer, das Entfernen eines Mitglieds und das Zurückziehen einer Einladung erfordern Ihre Freigabe, auch wenn diese Einstellung deaktiviert ist: Der Agent gibt Ihnen einen Link, und Sie geben die Aktion auf einer Louez-Seite in Ihrem Konto frei oder lehnen sie ab. Das Ausgeben von KI-Guthaben verlangt immer eine Bestätigung, auch wenn dies aus ist."
+    },
+    "bundlesTitle": "Angezeigte Tools",
+    "bundlesHint": "Der Agent sieht diese Tool-Pakete. Sie können später weitere hinzufügen.",
+    "bundlesNone": "Wählen Sie mindestens ein Tool-Paket.",
+    "recommended": "Empfohlen",
+    "bundles": {
+      "daily": {
+        "label": "Tagesgeschäft",
+        "description": "Reservierungen, Kalender, Kunden, Zahlungen und Zahlen."
+      },
+      "catalog": {
+        "label": "Katalog",
+        "description": "Produkte, Kategorien und Bestand."
+      },
+      "settings": {
+        "label": "Einstellungen",
+        "description": "Shop-Einstellungen und Online-Shop."
+      },
+      "integrations": {
+        "label": "Integrationen",
+        "description": "Mit Louez verbundene Dienste."
+      },
+      "team": {
+        "label": "Team",
+        "description": "Teammitglieder."
+      },
+      "billing": {
+        "label": "Abonnement",
+        "description": "Louez-Abonnement und Rechnungen."
+      }
+    },
+    "verified": "Verifiziert",
+    "unverified": "Name nicht verifiziert",
+    "unknownClient": "Eine App",
+    "consent": {
+      "metaTitle": "Agent verbinden",
+      "title": "{client} mit Louez verbinden",
+      "description": "{client} kann für Sie in den gewählten Shops handeln, innerhalb der folgenden Grenzen und der Ihrer Rolle.",
+      "accept": "Erlauben",
+      "refuse": "Ablehnen",
+      "invalidTitle": "Anfrage abgelaufen",
+      "invalidDescription": "Diese Verbindungsanfrage ist nicht mehr gültig. Starten Sie die Verbindung erneut in Ihrem Agenten.",
+      "noStoreTitle": "Noch kein Shop",
+      "noStoreDescription": "{client} kann Ihren Shop für Sie erstellen, wenn Sie die Rechte „Lesen und bearbeiten“ erteilen. Der Shop bleibt offline, bis Sie ihn starten. Dieser Zugriff gilt auch für Shops, die Sie später erstellen.",
+      "noStoreDescriptionNoCreate": "{client} kann keinen Shop erstellen. Erstellen Sie Ihren Shop zuerst in Louez; {client} erledigt dann den Rest mit dem Zugriff, den Sie hier erteilen.",
+      "redirectNotice": "Nach Ihrer Zustimmung wird der Zugriff an {host} gesendet.",
+      "footer": "Sie können diesen Zugriff jederzeit unter Einstellungen, Integrationen, MCP ändern oder entfernen.",
+      "loopbackWarning": "Der Zugriff wird an eine lokale Adresse dieses Computers gesendet: Jedes dort laufende Programm kann sich als diese App ausgeben. Erlauben Sie ihn nur, wenn Sie die Verbindung gerade selbst gestartet haben."
+    },
+    "list": {
+      "title": "Verbundene Agenten",
+      "description": "Die Assistenten, die Sie für Ihre Shops zugelassen haben.",
+      "empty": "Kein verbundener Agent",
+      "emptyDescription": "Fügen Sie Louez als Connector in Claude oder ChatGPT hinzu: Hier legen Sie fest, was er darf.",
+      "allStores": "Alle meine Shops",
+      "connectedOn": "Verbunden am {date}",
+      "lastAction": "Letzte Aktion am {date}",
+      "noAction": "Noch keine Aktion",
+      "edit": "Bearbeiten",
+      "revoke": "Trennen",
+      "saved": "Einstellungen gespeichert",
+      "revoked": "Agent getrennt",
+      "editTitle": "Zugriff von {client}",
+      "editDescription": "Änderungen gelten ab seiner nächsten Aktion.",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "revokeTitle": "{client} trennen?",
+      "revokeDescription": "Der Agent verliert sofort den Zugriff. Um ihn wieder zu verbinden, müssen Sie ihn erneut zulassen.",
+      "revokeConfirm": "Trennen"
+    },
+    "guide": {
+      "title": "Ihren KI-Assistenten verbinden",
+      "description": "Ihr Assistent kann Ihren Shop verwalten: Produkte, Reservierungen, Einstellungen. Sie entscheiden, was er tun darf.",
+      "addTo": "Zu {name} hinzufügen",
+      "chooseAssistant": "Welchen Assistenten nutzen Sie?",
+      "changeAssistant": "Anderen Assistenten wählen",
+      "addressLabel": "Verbindungsadresse",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "whatHappens": "Danach bittet Louez Sie, sich anzumelden und festzulegen, was der Assistent tun darf.",
+      "oauthUnavailable": "Assistenten brauchen eine sichere Adresse (HTTPS), und dieses Louez hat keine. Ein Entwickler kann es trotzdem mit einem API-Schlüssel verbinden.",
+      "assistants": {
+        "claude": {
+          "step1": "Klicken Sie auf „Zu Claude hinzufügen“: Louez ist schon eingetragen.",
+          "step2": "Klicken Sie auf Weiter, dann auf Hinzufügen.",
+          "step3": "Melden Sie sich bei Louez an, wenn Claude Sie dazu auffordert.",
+          "note": "Bei einem Claude-Team- oder Enterprise-Konto kann nur ein Inhaber es hinzufügen."
+        },
+        "chatgpt": {
+          "step1": "Öffnen Sie die <link>Plugins von ChatGPT</link>, dann + → Eigenen MCP-Server hinzufügen.",
+          "step2": "Nennen Sie ihn Louez und fügen Sie die Adresse unter Server-URL ein.",
+          "step3": "Akzeptieren Sie den Hinweis, klicken Sie auf Als Plugin erstellen und melden Sie sich bei Louez an.",
+          "note": "Mit ChatGPT Business, Enterprise oder Edu, auf der Website. In einem Team-Arbeitsbereich bitten Sie einen Administrator, ihn hinzuzufügen. Mit ChatGPT Pro kann der Assistent nur nachsehen."
+        },
+        "grok": {
+          "step1": "Öffnen Sie die <link>Konnektoren von Grok</link>, dann Neuer Konnektor → Benutzerdefiniert.",
+          "step2": "Fügen Sie die Adresse ein.",
+          "step3": "Melden Sie sich bei Louez an und bestätigen Sie.",
+          "note": "Für alle Grok-Konten. In Unternehmen fügt ihn zuerst ein Administrator hinzu."
+        },
+        "mistral": {
+          "step1": "Öffnen Sie in <link>Vibe</link> im Work-Modus Connectors, dann + Add Connector → Custom MCP Connector.",
+          "step2": "Nennen Sie ihn Louez und fügen Sie die Adresse ein.",
+          "step3": "Klicken Sie auf Verbinden und melden Sie sich bei Louez an.",
+          "note": "Früher Le Chat. Bei einem Teamkonto fügt ihn ein Administrator hinzu."
+        }
+      },
+      "developers": {
+        "toggle": "Für Entwickler",
+        "server": "Dies ist die Adresse des MCP-Servers von Louez (Streamable HTTP). Assistenten verbinden sich per OAuth: Jeder meldet sich bei Louez an, ohne Schlüssel zu kopieren.",
+        "serverWithoutOAuth": "Dies ist die Adresse des MCP-Servers von Louez (Streamable HTTP). Ohne HTTPS bietet diese Instanz kein OAuth: Verwenden Sie einen API-Schlüssel.",
+        "apiKeyTitle": "Skripte, n8n und Clients ohne OAuth",
+        "apiKeyDescription": "Erstellen Sie einen API-Schlüssel und senden Sie ihn im Header Authorization: Bearer.",
+        "apiKeyLink": "API-Schlüssel verwalten",
+        "editorsTitle": "Code-Editoren"
+      }
+    },
+    "assistantCard": {
+      "title": "Lassen Sie Ihren KI-Assistenten Ihren Shop einrichten.",
+      "info": "Claude, ChatGPT, Grok oder Mistral Vibe kann Ihre Produkte anlegen, Ihre Preise festlegen und Ihren Shop für Sie einrichten. Sie legen seine Rechte fest und was er Sie bestätigen lassen muss.",
+      "infoLabel": "Mehr erfahren",
+      "action": "Verbinden",
+      "dismiss": "Ausblenden"
+    },
+    "declaredBy": "Name angegeben von {origin}",
+    "declaredByItself": "Name von der App angegeben (dynamisch registriert)",
+    "verifiedDestination": "Verifiziert: leitet zu {domain} zurück",
+    "declaredNameBy": "Name angegeben von {origin}: {name}",
+    "declaredNameByItself": "Name von der App angegeben: {name}"
+  },
+  "activeStoreSwitch": {
+    "metaTitle": "Shop wechseln",
+    "title": "Shop wechseln?",
+    "description": "Dieser Link öffnet den Shop „{target}“. Sie sind gerade in „{current}“.",
+    "open": "In {target} öffnen",
+    "stay": "In {current} bleiben"
+  },
+  "handoff": {
+    "metaTitle": "In Louez fortfahren",
+    "kinds": {
+      "stripe_connect_onboarding": {
+        "title": "Stripe verbinden",
+        "description": "Ihr KI-Agent bittet Sie, „{store}“ mit Stripe zu verbinden, damit der Shop Online-Zahlungen annehmen kann. Stripe fragt nach Ihrer Identität und Ihrer Bankverbindung.",
+        "continue": "Weiter zu Stripe"
+      },
+      "stripe_dashboard": {
+        "title": "Ihr Stripe-Dashboard öffnen",
+        "description": "Ihr KI-Agent bittet Sie, das Stripe-Dashboard von „{store}“ zu öffnen.",
+        "continue": "Stripe öffnen"
+      },
+      "billing_card_setup": {
+        "title": "Ihre Abrechnungskarte hinzufügen",
+        "description": "Ihr KI-Agent bittet Sie, die Karte hinzuzufügen, über die Louez seine Gebühren für „{store}“ abbucht. Sie geben sie auf der sicheren Seite von Stripe ein.",
+        "continue": "Weiter zu Stripe"
+      }
+    },
+    "retry": "Stripe hat nicht geantwortet. Versuchen Sie es gleich noch einmal.",
+    "refused": {
+      "invalid": {
+        "title": "Dieser Link funktioniert nicht mehr",
+        "description": "Er ist unvollständig oder wurde durch einen neueren Link ersetzt. Bitten Sie Ihren KI-Agenten um einen neuen."
+      },
+      "expired": {
+        "title": "Dieser Link ist abgelaufen",
+        "description": "Bitten Sie Ihren KI-Agenten um einen neuen Link."
+      },
+      "finished": {
+        "title": "Dieser Schritt ist bereits abgeschlossen",
+        "description": "Hier ist nichts mehr zu tun. Sie können zu Ihrem KI-Agenten zurückkehren."
+      },
+      "other_user": {
+        "title": "Dieser Link ist für ein anderes Konto",
+        "description": "Sie sind mit einem anderen Konto angemeldet als dem, für das Ihr KI-Agent arbeitet. Melden Sie sich mit diesem Konto an und öffnen Sie den Link erneut."
+      },
+      "not_allowed": {
+        "title": "Das können Sie für diesen Shop nicht tun",
+        "description": "Ihre Rolle in diesem Shop erlaubt diesen Schritt nicht. Fragen Sie den Inhaber des Shops."
+      },
+      "changed": {
+        "title": "Diese Anfrage hat sich beim Lesen geändert",
+        "description": "Es wurde nichts ausgeführt: Ihr Agent hat erneut gefragt, seit diese Seite geöffnet wurde. Lesen Sie sie unten noch einmal und antworten Sie dann."
+      }
+    },
+    "done": {
+      "completed": {
+        "title": "Erledigt",
+        "description": "Sie können diese Seite schließen und zu Ihrem KI-Agenten zurückkehren: Er sieht, dass dieser Schritt erledigt ist."
+      },
+      "opened": {
+        "title": "Noch nicht abgeschlossen",
+        "description": "Der Schritt wurde bei Stripe nicht abgeschlossen. Öffnen Sie den Link erneut, um ihn abzuschließen, oder kehren Sie zu Ihrem KI-Agenten zurück."
+      },
+      "confirming": {
+        "title": "Fast fertig",
+        "description": "Stripe hat die Karte noch nicht bestätigt. Sie können zu Ihrem KI-Agenten zurückkehren: Er sieht die Karte, sobald Stripe sie bestätigt hat."
+      },
+      "expired": {
+        "title": "Dieser Link ist abgelaufen",
+        "description": "Kehren Sie zu Ihrem KI-Agenten zurück: Er kann Ihnen einen neuen Link geben."
+      },
+      "failed": {
+        "title": "Dieser Schritt ist fehlgeschlagen",
+        "description": "Kehren Sie zu Ihrem KI-Agenten zurück: Er kann Ihnen einen neuen Link geben."
+      }
+    },
+    "team_invitation": {
+      "title": "Diese Einladung genehmigen",
+      "description": "Ihr KI-Agent möchte {email} zum Team von „{store}“ hinzufügen.",
+      "role": "Die Person kommt als Mitglied hinzu, nie als Inhaber.",
+      "joinsAtOnce": "{email} hat bereits ein Louez-Konto: Die Person tritt dem Shop bei, sobald Sie zustimmen.",
+      "byEmail": "{email} erhält eine E-Mail zum Beitreten, 7 Tage gültig.",
+      "access": "Ein Mitglied sieht die Kunden, Reservierungen und Zahlungen des Shops und kann Produkte und Reservierungen ändern.",
+      "approve": "Einladung genehmigen",
+      "decline": "Ablehnen",
+      "reason": {
+        "label": "Eine Nachricht an Ihren Agenten (optional)",
+        "hint": "Ihr KI-Agent liest sie mit Ihrer Antwort. Höchstens {max} Zeichen."
+      },
+      "error": {
+        "failed": "Die Einladung konnte nicht verschickt werden. Laden Sie die Seite neu, um den Stand zu sehen."
+      },
+      "done": {
+        "completed": {
+          "title": "Einladung genehmigt",
+          "description": "Sie können zu Ihrem KI-Agenten zurückkehren: Er sieht, dass die Einladung verschickt wurde."
+        },
+        "declined": {
+          "title": "Einladung abgelehnt",
+          "description": "Es wurde nichts verschickt. Sie können zu Ihrem KI-Agenten zurückkehren."
+        },
+        "failed": {
+          "title": "Die Einladung konnte nicht verschickt werden",
+          "description": "Seit der Anfrage Ihres Agenten hat sich etwas geändert (die Plätze im Team, die Adresse oder das heutige E-Mail-Limit). Kehren Sie zu Ihrem KI-Agenten zurück."
+        },
+        "expired": {
+          "title": "Dieser Link ist abgelaufen",
+          "description": "Kehren Sie zu Ihrem KI-Agenten zurück: Er kann erneut anfragen."
+        },
+        "pending": {
+          "title": "Noch nicht beantwortet",
+          "description": "Öffnen Sie den Link erneut, um die Einladung zu genehmigen oder abzulehnen."
+        },
+        "changed": {
+          "title": "Seit der Anfrage Ihres Agenten hat sich etwas geändert",
+          "description": "Die Adresse hat jetzt ein Louez-Konto, eine Einladung oder einen Platz im Team. Bitten Sie Ihren Agenten, die Anfrage zu wiederholen."
+        }
+      }
+    },
+    "operation_approval": {
+      "title": {
+        "access_removed": "Entzug eines Zugangs genehmigen?",
+        "money": "Zahlung genehmigen?",
+        "stock_override": "Buchung über den Bestand hinaus genehmigen?",
+        "deletion": "Löschung genehmigen?",
+        "customer_message": "Nachricht an einen Kunden genehmigen?",
+        "credits": "Verbrauch von Guthaben genehmigen?",
+        "change": "Diese Änderung genehmigen?",
+        "unknown": "Diese Anfrage genehmigen?"
+      },
+      "provenance": "<place>{store}</place> · angefragt von „<who>{agent}</who>“",
+      "provenanceKey": "<place>{store}</place> · angefragt von einem API-Schlüssel",
+      "provenanceAssistant": "<place>{store}</place> · angefragt von einem KI-Assistenten",
+      "provenanceInApp": "<place>{store}</place> · angefragt über den Louez-Assistenten",
+      "trustShort": "Es zählt nur die Zusammenfassung von Louez.",
+      "stake": {
+        "access_removed": "Entzieht einen Zugang zu Ihrem Shop.",
+        "money": "Ändert das für Ihren Shop erfasste Geld.",
+        "stock_override": "Erlaubt eine Buchung über den verfügbaren Bestand hinaus oder ohne Einhaltung Ihrer Pufferzeit zwischen zwei Vermietungen.",
+        "deletion": "Löscht endgültig: Das lässt sich nicht rückgängig machen.",
+        "customer_message": "Sendet eine Nachricht an einen Kunden: Sie lässt sich nicht zurückholen.",
+        "credits": "Verbraucht Guthaben: Es wird nicht zurückgegeben."
+      },
+      "lapsesSoon": "Verfällt {when}.",
+      "acknowledge": "Ich habe gelesen, was Louez tun wird",
+      "approve": "Genehmigen",
+      "refuse": "Ablehnen",
+      "details": "Details",
+      "askedBy": "Angefragt von",
+      "forAccount": "Für Ihr Konto {email}, in „{store}“.",
+      "apiKey": "API-Schlüssel „{name}“",
+      "apiKeyUnnamed": "Ein API-Schlüssel",
+      "unnamedAgent": "Ein KI-Assistent",
+      "inAppAssistant": "Der Louez-Assistent, aus dem Chat in Ihrem Dashboard",
+      "checked": "Was Louez geprüft hat",
+      "messageDestinationOnFile": "Nachrichten gehen an die hinterlegten Kontaktdaten des Kunden.",
+      "values": {
+        "yes": "Ja",
+        "no": "Nein",
+        "none": "Keine"
+      },
+      "computedAt": "Louez hat dies {when} aus den Daten Ihres Shops ermittelt.",
+      "expires": "Ohne Antwort verfällt die Anfrage {when}.",
+      "trust": "Es zählt nur diese Zusammenfassung von Louez, egal was Ihr Assistent im Chat gesagt hat. Wenn beides nicht übereinstimmt, lehnen Sie ab.",
+      "reason": {
+        "toggle": "Eine Notiz für Ihren Assistenten hinzufügen",
+        "label": "Ihre Notiz (optional)",
+        "hint": "Ihr Assistent liest es mit Ihrer Antwort. Höchstens {max} Zeichen."
+      },
+      "error": {
+        "failed": "Ihre Antwort konnte nicht gespeichert werden. Lesen Sie die Anfrage noch einmal und antworten Sie dann.",
+        "acknowledge": "Setzen Sie das Häkchen und genehmigen Sie dann. Es wurde nichts entschieden."
+      },
+      "unreadable": {
+        "title": "Diese Anfrage kann nicht angezeigt werden",
+        "description": "Daher kann sie hier nicht genehmigt werden. Es wurde nichts getan."
+      },
+      "tooLong": {
+        "title": "Diese Anfrage ist zu lang zum Anzeigen",
+        "description": "Daher kann sie hier nicht genehmigt werden. Es wurde nichts getan."
+      },
+      "done": {
+        "request": "Die Anfrage",
+        "yourWords": "Ihre Worte",
+        "approved": {
+          "title": "Genehmigt",
+          "description": "Ihr Assistent kann es jetzt ausführen. Tut er es nicht, verfällt Ihre Zustimmung {when} und nichts passiert."
+        },
+        "completed": {
+          "title": "Erledigt",
+          "description": "Ihr Assistent hat es {when} ausgeführt. Sie können zum Chat zurückkehren."
+        },
+        "approved_expired": {
+          "title": "Ihre Zustimmung ist verfallen",
+          "description": "Ihre Zustimmung ist nach einer Stunde verfallen, ohne dass Louez eine Ausführung erfasst hat. Hat Ihr Assistent sie im allerletzten Moment ausgeführt, zeigt diese Seite das nach dem Neuladen; sonst passiert nichts."
+        },
+        "refused": {
+          "title": "Abgelehnt",
+          "description": "Es wurde nichts getan. Ihr Assistent sieht Ihre Antwort und muss Sie erneut fragen, um es noch einmal zu versuchen."
+        },
+        "state_changed": {
+          "title": "Nicht ausgeführt: Die Anfrage passte nicht mehr",
+          "description": "Was Ihr Assistent angefragt hat, oder Ihr Shop, entsprach nicht mehr dem, was Sie genehmigt haben, daher wurde nichts getan. Er fragt erneut, wenn er es noch braucht."
+        },
+        "approver_not_allowed": {
+          "title": "Nicht ausgeführt: Ihre Rolle hat sich geändert",
+          "description": "Als Ihr Assistent es versuchte, erlaubte Ihre Rolle im Shop das nicht mehr, daher wurde nichts getan."
+        },
+        "connection_revoked": {
+          "title": "Beendet: Der Assistent wurde getrennt",
+          "description": "Die Verbindung des Assistenten zu Louez wurde entfernt, daher kann diese Anfrage weder beantwortet noch ausgeführt werden. Hat Ihr Assistent sie im allerletzten Moment davor ausgeführt, zeigt diese Seite das nach dem Neuladen; sonst passiert nichts."
+        },
+        "expired": {
+          "title": "Diese Anfrage ist verfallen",
+          "description": "Niemand hat innerhalb eines Tages geantwortet, daher ist die Anfrage verfallen. Wurde genau in diesem Moment eine Antwort gespeichert, zeigt diese Seite sie nach dem Neuladen; sonst passiert nichts, und Ihr Assistent fragt erneut, wenn er es noch braucht."
+        },
+        "ended": {
+          "title": "Diese Anfrage ist beendet",
+          "description": "Hier gibt es nichts mehr zu tun, und es wurde nichts getan. Wenn Ihr Assistent es noch braucht, fragt er erneut."
+        },
+        "shortened": "Die Zusammenfassung war zu lang, um vollständig angezeigt zu werden."
+      },
+      "display": {
+        "told": "Was Ihrem Assistenten gesagt wurde",
+        "headline": {
+          "recordPayment": "Eine erhaltene Zahlung erfassen?",
+          "paidBack": "Eine Rückzahlung an den Kunden erfassen?",
+          "returnDeposit": "Eine zurückgegebene Kaution erfassen?",
+          "recordRefund": "Eine von Hand geleistete Erstattung erfassen?",
+          "refundOnline": "Eine Online-Zahlung erstatten?",
+          "deletePayment": "Eine erfasste Zahlung löschen?",
+          "removeMember": "Jemanden aus Ihrem Team entfernen?",
+          "cancelInvitation": "Eine Einladung in Ihr Team zurückziehen?",
+          "confirmWithinRules": "Die Buchung bestätigen?",
+          "confirmPastBuffer": "Die Buchung trotz Ihrer Pufferzeit zwischen zwei Vermietungen bestätigen?",
+          "confirmBeyondStock": "Die Buchung über Ihren Bestand hinaus bestätigen?",
+          "confirmBeyondStockAndBuffer": "Die Buchung über Ihren Bestand und Ihre Pufferzeit hinaus bestätigen?",
+          "recordDeposit": "Eine erhaltene Kaution erfassen?",
+          "createQuote": "Das Angebot erstellen?",
+          "createQuotePastBuffer": "Das Angebot erstellen trotz Ihrer Pufferzeit zwischen zwei Vermietungen?",
+          "createQuoteBeyondStock": "Das Angebot erstellen über Ihren Bestand hinaus?",
+          "createQuoteBeyondStockAndBuffer": "Das Angebot erstellen über Ihren Bestand und Ihre Pufferzeit hinaus?",
+          "createBooking": "Die Buchung erstellen?",
+          "createBookingPastBuffer": "Die Buchung erstellen trotz Ihrer Pufferzeit zwischen zwei Vermietungen?",
+          "createBookingBeyondStock": "Die Buchung erstellen über Ihren Bestand hinaus?",
+          "createBookingBeyondStockAndBuffer": "Die Buchung erstellen über Ihren Bestand und Ihre Pufferzeit hinaus?",
+          "moveDatesWithinRules": "Die Daten der Buchung verschieben?",
+          "moveDatesPastBuffer": "Die Daten der Buchung trotz Ihrer Pufferzeit zwischen zwei Vermietungen verschieben?",
+          "moveDatesBeyondStock": "Die Daten der Buchung über Ihren Bestand hinaus verschieben?",
+          "moveDatesBeyondStockAndBuffer": "Die Daten der Buchung über Ihren Bestand und Ihre Pufferzeit hinaus verschieben?"
+        },
+        "facts": {
+          "booking": "Buchung #<v>{number}</v> · <v>{customer}</v>",
+          "bookingNumber": "Buchung #<v>{number}</v>",
+          "received": "<v>{type}</v>: <v>{amount}</v> erhalten · <v>{method}</v>",
+          "paidBack": "<v>{type}</v>: <v>{amount}</v>, an den Kunden zurückgezahlt · <v>{method}</v>",
+          "returned": "Kaution zurückgegeben: <v>{amount}</v> · <v>{method}</v>",
+          "depositHeld": "Bisher noch gehaltene Kaution: <v>{held}</v>",
+          "recordOnly": "Louez erfasst es nur: Es wird kein Geld abgebucht oder erstattet.",
+          "refundToCard": "Erstattung: <v>{amount}</v>, auf die <v>{brand}</v>-Karte mit Endziffern <v>{last4}</v>",
+          "refundToPayer": "Erstattung: <v>{amount}</v>, auf das Zahlungsmittel, mit dem bezahlt wurde",
+          "leavesStripeBalance": "Das Geld verlässt Ihr Stripe-Guthaben; die Plattformgebühr auf diesen Teil wird erstattet.",
+          "refundGiven": "Erstattung: <v>{amount}</v>, an den Kunden zurückgegeben · <v>{method}</v>",
+          "refundOf": "Erstattete Zahlung: <v>{type}</v>, <v>{amount}</v> am <v>{atDate}</v> · <v>{method}</v>",
+          "refundBalance": "Bereits erstattet: <v>{refunded}</v> · Danach noch erstattbar: <v>{left}</v>",
+          "deleted": "<v>{type}</v>: <v>{amount}</v> · <v>{method}</v>",
+          "recordedOn": "Erfasst am <v>{atDate}</v> um <v>{atTime}</v>",
+          "leavesBalance": "Sie verschwindet aus dem Saldo der Buchung und aus Ihren Zahlen.",
+          "member": "<v>{name}</v> · <v>{email}</v>",
+          "memberEmail": "<v>{email}</v>",
+          "memberSince": "Mitglied seit <v>{sinceDate}</v>",
+          "losesAccess": "Verliert sofort den Zugriff auf Ihre Kunden, Buchungen und Zahlungen.",
+          "invited": "Einladung an <v>{email}</v>",
+          "invitedOn": "Gesendet am <v>{atDate}</v>",
+          "linkStops": "Der Link funktioniert nicht mehr: Die Person tritt Ihrem Team nicht bei.",
+          "period": "{periodSameDay, select, yes {Am <v>{periodStartDate}</v> von <v>{periodStartTime}</v> bis <v>{periodEndTime}</v>} other {Vom <v>{periodStartDate}</v> um <v>{periodStartTime}</v> bis <v>{periodEndDate}</v> um <v>{periodEndTime}</v>}} · <v>{total}</v>",
+          "pastBuffer": "<v>{product}</v>: {requested} angefragt, {available, plural, =0 {keins frei} other {nur # frei}} mit Ihrer Pufferzeit von <v>{buffer}</v>",
+          "beyondStock": "<v>{product}</v>: {requested} angefragt, {available, plural, =0 {keins auf Lager} other {nur # auf Lager}}: {missing, plural, one {# fehlt} other {# fehlen}}",
+          "moreLines": "{count, plural, one {Und # weitere Position außerhalb Ihrer Regeln} other {Und # weitere Positionen außerhalb Ihrer Regeln}}: siehe Details",
+          "withinRules": "Ihr Bestand und Ihre Pufferzeit decken sie ab: Nichts geht darüber hinaus.",
+          "message": "<v>{customer}</v> erhält {channels, select, sms {die SMS} other {die E-Mail}} „<v>{message}</v>“ an <v>{to}</v>",
+          "messageEmailAndText": "<v>{customer}</v> erhält die E-Mail „<v>{message}</v>“ an <v>{email}</v> und die SMS an <v>{phone}</v>",
+          "messageToCustomer": "Der Kunde erhält {channels, select, email {die E-Mail} sms {die SMS} other {die E-Mail und die SMS}} „<v>{message}</v>“",
+          "noMessage": "Der Kunde erhält keine Nachricht.",
+          "depositCollected": "<v>{type}</v>: <v>{amount}</v> erhalten · <v>{method}</v>",
+          "depositGivenBack": "<v>{type}</v>: <v>{amount}</v>, an den Kunden zurückgegeben · <v>{method}</v>",
+          "bookingFor": "Für <v>{customer}</v> · <v>{email}</v>",
+          "bookingForNewCustomer": "Für <v>{customer}</v> · <v>{email}</v>, neuer Kunde",
+          "bookingLine": "{quantity} × <v>{product}</v>",
+          "bookingLines": "{quantity} × <v>{product}</v> und {others, plural, one {# weitere Position} other {# weitere Positionen}}",
+          "datesMoved": "Daten: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
+          "newTotal": "Neuer Gesamtbetrag: <v>{total}</v> (Differenz: <v>{difference}</v>). Es wird nichts abgebucht oder erstattet."
+        },
+        "choices": {
+          "paymentType": {
+            "rental": "Miete",
+            "deposit": "Kaution",
+            "deposit_hold": "Kautionsvormerkung",
+            "deposit_capture": "Einbehaltene Kaution",
+            "deposit_return": "Kautionsrückgabe",
+            "damage": "Schäden",
+            "adjustment": "Anpassung"
+          },
+          "paymentMethod": {
+            "stripe": "Stripe",
+            "cash": "Bar",
+            "card": "Karte",
+            "transfer": "Überweisung",
+            "check": "Scheck",
+            "other": "Sonstige"
+          },
+          "customerMessage": {
+            "request_accepted": "Anfrage angenommen",
+            "request_rejected": "Anfrage abgelehnt",
+            "reservation_cancelled": "Buchung storniert",
+            "quote_sent": "Angebot",
+            "booking_confirmed": "Buchung bestätigt",
+            "reservation_modified": "Buchung geändert"
+          }
+        }
+      }
     }
   }
 }

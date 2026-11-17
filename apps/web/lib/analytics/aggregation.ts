@@ -11,11 +11,13 @@ import { eq, and, gte, lt, sql, count } from 'drizzle-orm'
 import { startOfDay, subDays, format } from 'date-fns'
 
 /**
- * Aggregate yesterday's analytics data into dailyStats and productStats tables.
+ * Aggregate yesterday's storefront traffic into dailyStats and productStats,
+ * which the traffic page reads. Sales figures are not rolled up: the dashboard
+ * and the statistics procedures compute them live from payments
+ * (packages/api/src/services/sales-analytics.ts).
  * This should run once daily (e.g., at 2:00 AM).
  */
-export async function aggregateDailyAnalytics() {
-  const now = new Date()
+export async function aggregateDailyAnalytics(now = new Date()) {
   const yesterday = startOfDay(subDays(now, 1))
   const today = startOfDay(now)
 
@@ -75,7 +77,6 @@ export async function aggregateDailyAnalytics() {
         .select({
           created: sql<number>`SUM(CASE WHEN ${reservations.status} != 'cancelled' THEN 1 ELSE 0 END)`,
           confirmed: sql<number>`SUM(CASE WHEN ${reservations.status} IN ('confirmed', 'ongoing', 'completed') THEN 1 ELSE 0 END)`,
-          revenue: sql<string>`COALESCE(SUM(CASE WHEN ${reservations.status} IN ('confirmed', 'ongoing', 'completed') THEN ${reservations.totalAmount} ELSE 0 END), 0)`,
         })
         .from(reservations)
         .where(
@@ -91,8 +92,6 @@ export async function aggregateDailyAnalytics() {
       const resStats = reservationStats[0]
 
       const checkoutCompletedCount = Number(evStats?.checkoutCompleted) || 0
-      const revenue = parseFloat(resStats?.revenue || '0')
-      const avgCartValue = checkoutCompletedCount > 0 ? revenue / checkoutCompletedCount : 0
 
       // Upsert daily stats
       await db
@@ -108,8 +107,6 @@ export async function aggregateDailyAnalytics() {
           checkoutCompleted: checkoutCompletedCount,
           reservationsCreated: Number(resStats?.created) || 0,
           reservationsConfirmed: Number(resStats?.confirmed) || 0,
-          revenue: revenue.toFixed(2),
-          averageCartValue: avgCartValue.toFixed(2),
           mobileVisitors: Number(pvStats?.mobileVisitors) || 0,
           tabletVisitors: Number(pvStats?.tabletVisitors) || 0,
           desktopVisitors: Number(pvStats?.desktopVisitors) || 0,
@@ -124,8 +121,6 @@ export async function aggregateDailyAnalytics() {
             checkoutCompleted: checkoutCompletedCount,
             reservationsCreated: Number(resStats?.created) || 0,
             reservationsConfirmed: Number(resStats?.confirmed) || 0,
-            revenue: revenue.toFixed(2),
-            averageCartValue: avgCartValue.toFixed(2),
             mobileVisitors: Number(pvStats?.mobileVisitors) || 0,
             tabletVisitors: Number(pvStats?.tabletVisitors) || 0,
             desktopVisitors: Number(pvStats?.desktopVisitors) || 0,
@@ -153,7 +148,9 @@ export async function aggregateDailyAnalytics() {
         .groupBy(pageViews.productId)
 
       for (const product of productViewStats) {
-        if (!product.productId) continue
+        const productId = product.productId
+        if (!productId) continue
+        const views = product.views
 
         // Get cart additions for this product
         const productCartStats = await db
@@ -167,7 +164,7 @@ export async function aggregateDailyAnalytics() {
               eq(storefrontEvents.eventType, 'add_to_cart'),
               gte(storefrontEvents.createdAt, yesterday),
               lt(storefrontEvents.createdAt, today),
-              sql`JSON_EXTRACT(${storefrontEvents.metadata}, '$.productId') = ${product.productId}`
+              sql`JSON_EXTRACT(${storefrontEvents.metadata}, '$.productId') = ${productId}`
             )
           )
 
@@ -176,16 +173,14 @@ export async function aggregateDailyAnalytics() {
           .insert(productStats)
           .values({
             storeId: store.id,
-            productId: product.productId,
+            productId,
             date: yesterday,
-            views: product.views,
+            views,
             cartAdditions: productCartStats[0]?.cartAdditions || 0,
-            reservations: 0, // This would require joining with reservation_items
-            revenue: '0',
           })
           .onDuplicateKeyUpdate({
             set: {
-              views: product.views,
+              views,
               cartAdditions: productCartStats[0]?.cartAdditions || 0,
               updatedAt: new Date(),
             },

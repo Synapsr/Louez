@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
 import {
-  beforeTaxRateBps,
   insuranceShare,
   mulDivHalfUp,
   reservationTotalsMinor,
@@ -79,12 +78,10 @@ describe("reservationTotalsMinor", () => {
   // (100.00 + 20.00) adds up to the total.
   const base = {
     reservation: {
-      createdAt: new Date("2026-10-01T10:00:00Z"),
       currency: null,
       source: "online",
       totalAmount: "120.00",
       subtotalAmount: "120.00",
-      depositAmount: "0.00",
       deliveryFee: "0.00",
       discountAmount: "0.00",
       subtotalExclTax: "100.00",
@@ -110,6 +107,27 @@ describe("reservationTotalsMinor", () => {
       totalInclTaxMinor: 12000,
       insuranceMinor: 0,
     });
+  });
+
+  test("a stored currency that is no code falls back to the store's, like null", () => {
+    // A store in yen: 12 000 yen, not 1 200 000 euro cents.
+    const yen = { ...base.storeSettings, currency: "jpy" };
+    const amounts = {
+      totalAmount: "12000.00",
+      subtotalAmount: "12000.00",
+      subtotalExclTax: "10000.00",
+      taxAmount: "2000.00",
+    };
+    for (const currency of ["JP", "", null]) {
+      const totals = reservationTotalsMinor({
+        ...base,
+        reservation: { ...base.reservation, ...amounts, currency },
+        storeSettings: yen,
+        items: [{ productId: "p1", taxRate: "20.00", totalPrice: "12000.00" }],
+      });
+      assert.equal(totals.currency, "JPY", JSON.stringify(currency));
+      assert.equal(totals.totalInclTaxMinor, 12000, JSON.stringify(currency));
+    }
   });
 
   test("adds the default rate to a dashboard total in a store that prices before tax, insurance excluded", () => {
@@ -207,30 +225,27 @@ describe("reservationTotalsMinor", () => {
     assert.equal(totals.totalInclTaxMinor, 10000);
   });
 
-  test("drops the deposit from a total of before April 2026 that includes it", () => {
+  test("reads a total as stored: the deposit is never taken out of it", () => {
+    // An online booking of before April 2026, no mode recorded: 100 of rental, 50 of
+    // delivery, a deposit of 30. Its total of 180 held the deposit; migration 0108 made it 150.
+    // The row as the callers read it, its creation date and deposit with it.
+    const row = {
+      ...base.reservation,
+      createdAt: new Date("2026-02-10T10:00:00Z"),
+      taxDisplayMode: null,
+      subtotalAmount: "100.00",
+      deliveryFee: "50.00",
+      depositAmount: "30.00",
+      totalAmount: "150.00",
+      subtotalExclTax: null,
+      taxAmount: null,
+    };
     const totals = reservationTotalsMinor({
       ...base,
-      reservation: {
-        ...base.reservation,
-        createdAt: new Date("2026-02-10T10:00:00Z"),
-        totalAmount: "170.00",
-        depositAmount: "50.00",
-      },
+      storeSettings: { currency: "EUR", tax: undefined },
+      reservation: row,
     });
-    assert.equal(totals.totalInclTaxMinor, 12000);
-  });
-
-  test("keeps a recent total whose delivery fee exceeds the deposit", () => {
-    const totals = reservationTotalsMinor({
-      ...base,
-      reservation: {
-        ...base.reservation,
-        totalAmount: "130.00",
-        subtotalAmount: "100.00",
-        depositAmount: "25.00",
-      },
-    });
-    assert.equal(totals.totalInclTaxMinor, 13000);
+    assert.equal(totals.totalInclTaxMinor, 15000);
   });
 
   test("prefers the reservation's frozen currency, and counts yen in whole units", () => {
@@ -244,16 +259,5 @@ describe("reservationTotalsMinor", () => {
       },
     });
     assert.deepEqual(totals, { currency: "JPY", totalInclTaxMinor: 12000, insuranceMinor: 0 });
-  });
-});
-
-describe("beforeTaxRateBps", () => {
-  test("is the default rate of a store that prices excluding tax, and null otherwise", () => {
-    const tax = { enabled: true, defaultRate: 5.5, displayMode: "exclusive" as const };
-    assert.equal(beforeTaxRateBps(tax), 550);
-    assert.equal(beforeTaxRateBps({ ...tax, taxLabel: "VAT", taxNumber: "FR1" }), 550);
-    assert.equal(beforeTaxRateBps({ ...tax, displayMode: "inclusive" }), null);
-    assert.equal(beforeTaxRateBps({ ...tax, enabled: false }), null);
-    assert.equal(beforeTaxRateBps(undefined), null);
   });
 });

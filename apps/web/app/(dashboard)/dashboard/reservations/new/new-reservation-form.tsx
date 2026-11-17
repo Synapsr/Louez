@@ -18,6 +18,7 @@ import {
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
+import type { CapacityShortfall } from "@louez/api/contracts/reservations";
 import type { PricingMode, UnitAttributes } from "@louez/types";
 import { toastManager } from "@louez/ui";
 import { Button } from "@louez/ui";
@@ -39,8 +40,10 @@ import { Label } from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
 
 import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-dialog";
+import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
-import { invalidateReservationList } from "@/lib/orpc/invalidation";
+import { isInsufficientCapacityResult } from "@/lib/reservations/util.insufficient-capacity";
+import { invalidateManualCreationQuotes, invalidateReservationList } from "@/lib/orpc/invalidation";
 import { trackOpenReplayEvent } from "@/lib/openreplay/client";
 import { openReplayEvents } from "@/lib/openreplay/events";
 import { orpc } from "@/lib/orpc/react";
@@ -82,6 +85,7 @@ import type {
   StepFieldName,
 } from "./types";
 import { buildRecapDeliveryLeg, buildRecapItemLines } from "./utils/recap-lines";
+import { creationTotals } from "./utils/creation-totals";
 import { buildProductCombinations, getLineQuantityConstraints } from "./utils/variant-lines";
 import { createManualReservationSchema } from "./validation";
 
@@ -101,30 +105,6 @@ function pricingModeToBasePeriodMinutes(mode: PricingMode): number {
 
 type PriceOverrideMode = "unit" | "total" | "percent";
 
-type ManualReservationShortfall = {
-  productId: string;
-  productName: string;
-  combinationKey: string | null;
-  requested: number;
-  available: number;
-};
-
-function isInsufficientCapacityResult(result: unknown): result is {
-  error: "errors.insufficientCapacity";
-  shortfalls: ManualReservationShortfall[];
-} {
-  if (!result || typeof result !== "object") {
-    return false;
-  }
-
-  return (
-    "error" in result &&
-    result.error === "errors.insufficientCapacity" &&
-    "shortfalls" in result &&
-    Array.isArray(result.shortfalls)
-  );
-}
-
 export function NewReservationForm({
   onReservationCreated,
   openReplaySource,
@@ -141,6 +121,8 @@ export function NewReservationForm({
   storeLongitude,
   storeAddress,
   storeLocations,
+  taxSettings,
+  currency,
 }: NewReservationFormProps & { onReservationCreated: () => void }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -211,7 +193,7 @@ export function NewReservationForm({
   );
   const [overbookingDialog, setOverbookingDialog] = useState<{
     isOpen: boolean;
-    shortfalls: ManualReservationShortfall[];
+    shortfalls: CapacityShortfall[];
   }>({
     isOpen: false,
     shortfalls: [],
@@ -447,6 +429,8 @@ export function NewReservationForm({
           sendConfirmationEmail: sendAsQuoteRef.current ? true : sendConfirmationEmail,
           sendAsQuote: sendAsQuoteRef.current,
           allowOverbooking: options.allowOverbooking,
+          // What the person confirms: the server refuses a creation whose total differs.
+          expectedTotal: totals.total,
         },
       });
 
@@ -498,6 +482,14 @@ export function NewReservationForm({
       if (isReservationGateRefusal(error)) {
         setGateDialogOpen(true);
         return;
+      }
+      // A price, a rate, the display mode, the insurer's premium or a route
+      // changed while the form was open: what it prices from is read again,
+      // the page and the outside quotes alike, and it shows the total the
+      // next attempt is compared with.
+      if (error instanceof Error && error.message === "errors.reservationChangedMeanwhile") {
+        router.refresh();
+        void invalidateManualCreationQuotes(queryClient).then(delivery.remeasure);
       }
       toastManager.add({
         title: getActionErrorMessage(error),
@@ -1295,7 +1287,33 @@ export function NewReservationForm({
   );
 
   const effectiveDeposit = depositOverride ?? deposit;
-  const total = subtotal + tulipInsuranceAmount + delivery.totalFee - globalDiscountAmount;
+  // The total the creation writes: the tax engine, as the server computes it (slice 10).
+  const totals = creationTotals({
+    productLines: selectedProducts.flatMap((line) => {
+      const product = products.find((item) => item.id === line.productId);
+      return product
+        ? [
+            {
+              amount: getProductPricingDetails(product, line).lineSubtotal,
+              taxSettings: product.taxSettings ?? null,
+            },
+          ]
+        : [];
+    }),
+    customLines: customItems.map((item) => ({ amount: getCustomItemTotal(item) })),
+    insuranceAmount: tulipInsuranceAmount,
+    deliveryFee: delivery.totalFee,
+    // Rounded as it is sent.
+    discountAmount: Math.round(globalDiscountAmount * 100) / 100,
+    deposit: effectiveDeposit,
+    taxSettings,
+    currency,
+  });
+  const total = totals.total;
+  // How the prices read: with tax included, or before it, with the tax on top.
+  const taxDisplay = totals.taxEnabled
+    ? { mode: totals.displayMode, taxOnTop: totals.taxAmount ?? 0 }
+    : null;
   const durationLabel = useReservationDurationLabel(detailedDuration, duration);
 
   const recapItemLines = useMemo(
@@ -1640,6 +1658,8 @@ export function NewReservationForm({
                 tulipInsuranceAmount={tulipInsuranceAmount}
                 isTulipInsuranceQuoteLoading={isTulipInsuranceQuoteLoading}
                 deliveryFee={delivery.totalFee}
+                total={total}
+                taxDisplay={taxDisplay}
                 deposit={deposit}
                 discount={globalDiscount}
                 discountAmount={globalDiscountAmount}
@@ -1726,6 +1746,7 @@ export function NewReservationForm({
         discountAmount={globalDiscountAmount}
         deposit={effectiveDeposit}
         total={total}
+        taxDisplay={taxDisplay}
         willSendConfirmationEmail={confirmDrawer.asQuote || sendConfirmationEmail}
         periodWarnings={periodWarnings}
         availabilityWarnings={availabilityWarnings}
@@ -2061,77 +2082,24 @@ export function NewReservationForm({
         </DialogPopup>
       </Dialog>
 
-      <Dialog
+      <ReservationOverbookingDialog
         open={overbookingDialog.isOpen}
-        onOpenChange={(open) =>
-          setOverbookingDialog((current) => ({
-            ...current,
-            isOpen: open,
-          }))
-        }
-      >
-        <DialogPopup className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="text-destructive h-5 w-5" />
-              {t("overbooking.title")}
-            </DialogTitle>
-            <DialogDescription>{t("overbooking.description")}</DialogDescription>
-          </DialogHeader>
-          <DialogPanel>
-            <div className="space-y-2">
-              {overbookingDialog.shortfalls.map((shortfall) => (
-                <div
-                  key={`${shortfall.productId}:${shortfall.combinationKey || "product"}`}
-                  className="rounded-md border p-3"
-                >
-                  <p className="text-sm font-medium">{shortfall.productName}</p>
-                  {shortfall.combinationKey && (
-                    <p className="text-muted-foreground mt-1 text-xs">
-                      {t("overbooking.combination", {
-                        combination: shortfall.combinationKey,
-                      })}
-                    </p>
-                  )}
-                  <p className="text-muted-foreground mt-1 text-sm">
-                    {t("overbooking.shortfall", {
-                      requested: shortfall.requested,
-                      available: shortfall.available,
-                    })}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </DialogPanel>
-          <DialogFooter className="flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setOverbookingDialog({ isOpen: false, shortfalls: [] })}
-            >
-              {tCommon("cancel")}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              isPending={isSaving}
-              onClick={async () => {
-                posthog.capture(productAnalyticsEvents.dashboardReservationOverbookingConfirmed, {
-                  ...dashboardReservationAnalyticsBaseProperties,
-                  shortfall_count: overbookingDialog.shortfalls.length,
-                  source: openReplaySource,
-                });
-                setOverbookingDialog({ isOpen: false, shortfalls: [] });
-                await submitManualReservation(watchedValues, {
-                  allowOverbooking: true,
-                });
-              }}
-            >
-              {t("overbooking.createAnyway")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
+        onOpenChange={(open) => setOverbookingDialog((current) => ({ ...current, isOpen: open }))}
+        shortfalls={overbookingDialog.shortfalls}
+        intent="create"
+        isPending={isSaving}
+        onConfirm={async () => {
+          posthog.capture(productAnalyticsEvents.dashboardReservationOverbookingConfirmed, {
+            ...dashboardReservationAnalyticsBaseProperties,
+            shortfall_count: overbookingDialog.shortfalls.length,
+            source: openReplaySource,
+          });
+          setOverbookingDialog({ isOpen: false, shortfalls: [] });
+          await submitManualReservation(watchedValues, {
+            allowOverbooking: true,
+          });
+        }}
+      />
 
       <ReservationGateDialog open={gateDialogOpen} onOpenChange={setGateDialogOpen} />
     </>

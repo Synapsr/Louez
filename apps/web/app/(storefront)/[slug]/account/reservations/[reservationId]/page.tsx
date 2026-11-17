@@ -1,12 +1,12 @@
+import { listReservationItemDetails } from "@louez/api/services/customer-fields-online";
+import { canCustomerEditReservationDetails, toAccountCustomerField } from "@louez/validations";
+
 import { ReservationPageView } from "@/components/storefront/account/reservation-page-view";
 import { getExtensionAttempt } from "@/lib/reservations/extension.types";
 
 import { buildCalendarLinks } from "@/lib/reservations/util.calendar-links";
 
-import {
-  canRequestDateChange,
-  getDateChangeRequests,
-} from "@/lib/reservations/util.date-change-request";
+import { canRequestDateChange, getDateChangeRequests } from "@louez/validations";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -43,6 +43,7 @@ import { parseReservationOutcomeEvent } from "@/lib/customer-auth/util.account-r
 import { buildReviewUrl } from "@/lib/google-places";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { getReservationInsuredProductIds } from "@/lib/reservations/get-insured-product-ids";
+import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import {
   canAuthorizeDepositOnline,
   getCustomerDepositView,
@@ -70,8 +71,31 @@ import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { formatStoreDate, formatStoreDateRange } from "@/lib/utils/store-date";
 
+import { ReservationRentalDetails } from "./reservation-rental-details";
+import type { RentalDetailsData } from "./reservation-rental-details.types";
+
 // Private page data is cached only in this browser for thirty seconds.
 export const unstable_dynamicStaleTime = 30;
+
+/**
+ * What `storefront.customerFields.reservationDetails` answers, read on the
+ * server for the first paint: the units' recorded details, fields the
+ * checkout asks only.
+ */
+const getRentalDetails = async (
+  storeId: string,
+  reservation: { id: string; status: string; startDate: Date },
+): Promise<RentalDetailsData> => {
+  const views = await listReservationItemDetails({
+    storeId,
+    reservationId: reservation.id,
+    audience: "customer",
+  });
+  return {
+    editable: canCustomerEditReservationDetails(reservation, new Date()),
+    items: views.map((view) => ({ ...view, fields: view.fields.map(toAccountCustomerField) })),
+  };
+};
 
 interface ReservationDetailPageProps {
   params: Promise<{ slug: string; reservationId: string }>;
@@ -165,8 +189,9 @@ export default async function ReservationDetailPage({
 
   if (!reservation) notFound();
 
-  const [insuredProductIds, inspectionRows] = await Promise.all([
+  const [insuredProductIds, rentalDetails, inspectionRows] = await Promise.all([
     getReservationInsuredProductIds(reservation),
+    getRentalDetails(store.id, reservation),
     db
       .select({
         id: inspections.id,
@@ -214,7 +239,10 @@ export default async function ReservationDetailPage({
 
   const status = toReservationStatus(reservation.status);
   const rentalPaid = isRentalPaid(reservation.payments);
-  const rentalPaidAmount = getRentalPaid(reservation.payments);
+  const rentalPaidAmount = getRentalPaid(
+    reservation.payments,
+    reservationCurrency(reservation.currency, store.settings),
+  );
   const damageFees = getDamageFees(reservation.payments);
   const paymentStatus = getReservationPaymentStatus(reservation.payments);
   const actions = getReservationActions({
@@ -390,6 +418,9 @@ export default async function ReservationDetailPage({
         reviewPrompt={
           reviewUrl ? <ReviewPromptCard storeName={store.name} reviewUrl={reviewUrl} /> : null
         }
+        rentalDetails={
+          <ReservationRentalDetails reservationId={reservationId} initialData={rentalDetails} />
+        }
         outcome={{
           event: status === "pending" || status === "confirmed" ? event : null,
           paymentStatus: paymentStatus,
@@ -494,7 +525,10 @@ export default async function ReservationDetailPage({
             : null,
         }}
         payments={{
-          payments: getCustomerPaymentRows(reservation.payments).map((payment) => ({
+          payments: getCustomerPaymentRows(
+            reservation.payments,
+            reservation.depositPaymentIntentId,
+          ).map((payment) => ({
             id: payment.id,
             type: payment.type,
             method: payment.method,

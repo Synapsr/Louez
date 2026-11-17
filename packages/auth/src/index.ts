@@ -11,6 +11,8 @@ import { and, eq, gt } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { render } from "@react-email/render";
 
+import { authOriginOptions, trustedOriginCheck } from "./trusted-origins";
+
 import { db } from "@louez/db";
 import * as schema from "@louez/db";
 import { env as dbEnv } from "@louez/db/env";
@@ -29,12 +31,24 @@ import {
   getAccountDeletionReasonFromRequest,
   type AccountDeletionReason,
 } from "./account-deletion";
+import { accountDeletionRequestBefore } from "./account-deletion-request";
 import { env } from "./env";
 import { sendPasswordChangedNotice } from "./password-notice";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./password-policy";
-import { authIpAddressOptions, authRateLimitOptions } from "./rate-limit";
+import { authIpAddressOptions, authRateLimitOptionsBehind } from "./rate-limit";
 import { getLocaleFromHeaders } from "./request-locale";
-import { createPasskeyOptions, passkeyAfter, passkeyBefore } from "./passkey";
+import { currentGrantId, isGrantActive } from "./grant-lineage";
+import { authTables } from "./tables";
+import {
+  AUTH_DISABLED_PATHS,
+  answerOAuthConsent,
+  createAccessTokenVerifier,
+  mcpOAuthEndpoints,
+  mcpOAuthPlugins,
+  readOAuthConsentQuery,
+  type OAuthConsentRequest,
+} from "./oauth";
+import { createPasskeyOptions, passkeyBefore } from "./passkey";
 
 // Standalone (self-host) deployments make email + password the primary
 // sign-in so the first owner can create an account with zero external
@@ -132,6 +146,17 @@ const AUTH_COOKIE_PREFIX = dbEnv.DATABASE_URL.endsWith(PROD_DATABASE_SUFFIX)
     ? "louez-dev"
     : "better-auth";
 
+const isDevelopment = env.NODE_ENV === "development";
+
+/** Where Better Auth takes its base URL and trusted origins from (./trusted-origins.ts). */
+const authOrigins = authOriginOptions({ authUrl: env.AUTH_URL, development: isDevelopment });
+
+/**
+ * OAuth for MCP clients, on AUTH_URL's origin (./oauth.ts). Null on a
+ * self-hosted instance served over plain HTTP: API keys only there.
+ */
+export const mcpOAuth = mcpOAuthEndpoints(env.AUTH_URL);
+
 // ============================================================================
 // Auth instance (direct — no factory/singleton)
 // ============================================================================
@@ -139,20 +164,15 @@ const AUTH_COOKIE_PREFIX = dbEnv.DATABASE_URL.endsWith(PROD_DATABASE_SUFFIX)
 export const authInstance = betterAuth({
   basePath: "/api/auth",
   secret: env.AUTH_SECRET,
-  baseURL: env.AUTH_URL,
-  trustedOrigins: [env.AUTH_URL],
+  ...authOrigins,
 
   database: drizzleAdapter(db, {
     provider: "mysql",
-    schema: {
-      user: schema.users,
-      account: schema.accounts,
-      session: schema.sessions,
-      verification: schema.verification,
-      rateLimit: schema.authRateLimits,
-      passkey: schema.passkeyTable,
-    },
+    schema: authTables,
   }),
+
+  // The session JWT and the OAuth consent endpoints (oauth.ts).
+  disabledPaths: AUTH_DISABLED_PATHS,
 
   advanced: {
     cookiePrefix: AUTH_COOKIE_PREFIX,
@@ -160,9 +180,13 @@ export const authInstance = betterAuth({
       generateId: () => nanoid(),
     },
     ipAddress: authIpAddressOptions,
+    // Better Auth 1.7 reads the request host from `Host` only. Localify
+    // forwards the public host in X-Forwarded-Host, which the dynamic base URL
+    // of development needs; production has a fixed base URL.
+    trustedProxyHeaders: isDevelopment,
   },
 
-  rateLimit: authRateLimitOptions,
+  rateLimit: authRateLimitOptionsBehind(env.TRUSTED_PROXY),
 
   session: {
     expiresIn: SESSION_DURATION_SECONDS,
@@ -208,26 +232,8 @@ export const authInstance = betterAuth({
               { user, token }: { user: { id: string; email: string }; token: string },
               request?: Request,
             ) => {
-              if (!_userDeleteRequestHook) {
-                throw new APIError("SERVICE_UNAVAILABLE", {
-                  message: "Account deletion is temporarily unavailable",
-                  code: "ACCOUNT_DELETION_UNAVAILABLE",
-                });
-              }
-              try {
-                await _userDeleteRequestHook({ userId: user.id });
-              } catch {
-                throw new APIError("SERVICE_UNAVAILABLE", {
-                  message: "Account deletion is temporarily unavailable",
-                  code: "ACCOUNT_DELETION_UNAVAILABLE",
-                });
-              }
-              if (!isEmailConfigured()) {
-                throw new APIError("SERVICE_UNAVAILABLE", {
-                  message: "Account deletion email is unavailable",
-                  code: "ACCOUNT_DELETION_EMAIL_UNAVAILABLE",
-                });
-              }
+              // The checks that can refuse this request run in hooks.before:
+              // an error thrown here never reaches the client.
               const locale = getLocaleFromHeaders(
                 request ? new Headers(request.headers) : new Headers(),
               );
@@ -282,6 +288,14 @@ export const authInstance = betterAuth({
     // caller sent: the flag is not left to the client's good will.
     before: createAuthMiddleware(async (ctx) => {
       await passkeyBefore(ctx);
+      // A deletion request is refused here, before the route answers: see
+      // account-deletion-request.ts for why the e-mail sender cannot do it.
+      if (!isStandaloneMode) {
+        await accountDeletionRequestBefore(ctx, {
+          requestHook: _userDeleteRequestHook,
+          emailConfigured: isEmailConfigured(),
+        });
+      }
       if (ctx.path !== "/change-password") return;
       return {
         context: {
@@ -291,7 +305,6 @@ export const authInstance = betterAuth({
       };
     }),
     after: createAuthMiddleware(async (ctx) => {
-      if (ctx.path.startsWith("/passkey/")) return passkeyAfter(ctx);
       if (ctx.path !== "/change-password") return;
       if (ctx.context.returned instanceof APIError) return;
 
@@ -307,6 +320,7 @@ export const authInstance = betterAuth({
 
   plugins: [
     passkey(createPasskeyOptions(env.AUTH_URL)),
+    ...(mcpOAuth ? mcpOAuthPlugins(mcpOAuth, { currentGrantId, isGrantActive }) : []),
     magicLink({
       sendMagicLink: async ({ email, url }, ctx) => {
         const reqHeaders = ctx?.request ? new Headers(ctx.request.headers) : new Headers();
@@ -391,6 +405,44 @@ export const authInstance = betterAuth({
     },
   },
 });
+
+/**
+ * Whether an origin is one this instance trusts, as Better Auth decides it
+ * (`trustedOriginCheck`, ./trusted-origins.ts): the chat endpoint's
+ * same-origin check asks it.
+ */
+export const isTrustedAuthOrigin = trustedOriginCheck(authInstance);
+
+/**
+ * Verifies an access token sent to the MCP endpoint: signature against this
+ * server's keys, issuer, audience (the MCP resource), expiry and type. Null
+ * when it fails, or when OAuth is off on this instance.
+ */
+export const verifyMcpAccessToken = mcpOAuth
+  ? createAccessTokenVerifier({
+      issuer: mcpOAuth.issuer,
+      audience: mcpOAuth.resource,
+      loadJwks: () => authInstance.api.getJwks(),
+    })
+  : async () => null;
+
+/** The pending authorization behind a consent page's signed query, or null. */
+export function readConsentRequest(oauthQuery: string): Promise<OAuthConsentRequest | null> {
+  return readOAuthConsentQuery(oauthQuery, env.AUTH_SECRET);
+}
+
+/**
+ * Accepts or refuses a pending authorization for the signed-in user of
+ * `headers`. Returns where to send the browser: back to the client.
+ */
+export function answerConsent(input: {
+  oauthQuery: string;
+  accept: boolean;
+  headers: Headers;
+}): Promise<string> {
+  if (!mcpOAuth) throw new Error("OAuth is not served on this instance (AUTH_URL is not HTTPS).");
+  return answerOAuthConsent(authInstance, mcpOAuth, input);
+}
 
 // ============================================================================
 // Session accessor

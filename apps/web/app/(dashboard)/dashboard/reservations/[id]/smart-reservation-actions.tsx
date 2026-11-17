@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   Clock,
   CreditCard,
+  FileClock,
   Loader2,
   Package,
   Shield,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { usePostHog } from "posthog-js/react";
 import { useState } from "react";
 
 import {
@@ -42,23 +44,39 @@ import {
   Label,
   Textarea,
 } from "@louez/ui";
+import type { ContractSignatureMode } from "@louez/types";
 import { cn, formatCurrency } from "@louez/utils";
 
 import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-dialog";
+import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
+import { isContractSignatureRequiredRefusal } from "@/lib/reservations/contract-signature-refusal";
+import {
+  CONFIRMED_ANYWAY_EVENT,
+  overridesAfter,
+  readStatusStockRefusal,
+  type StatusStockOverrides,
+  type StatusStockRefusal,
+} from "@/lib/reservations/status-stock-refusal";
+import { readUnitConflictRefusal } from "@/lib/reservations/unit-conflict-refusal";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { orpc } from "@/lib/orpc/react";
-import { reservationAnalyticsActions } from "@/lib/product-analytics/analytics-events";
+import {
+  reservationAnalyticsActions,
+  reservationManagementAnalyticsBaseProperties,
+} from "@/lib/product-analytics/analytics-events";
 import {
   captureReservationActionFailed,
   captureReservationActionStarted,
 } from "@/lib/product-analytics/reservation-analytics-client";
 import { getReservationStatusAnalyticsAction } from "@/lib/product-analytics/reservation-analytics";
+import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 
+import { ContractInStoreSignDialog } from "./contract-in-store-sign-dialog";
 import { MobileReservationQuickActions } from "./mobile-reservation-quick-actions";
 
 type ReservationStatus =
@@ -97,6 +115,10 @@ interface SmartReservationActionsProps {
   inspectionMode?: InspectionMode;
   hasDepartureInspection?: boolean;
   hasReturnInspection?: boolean;
+  // Contract info
+  contractSigned: boolean;
+  contractSignatureMode: ContractSignatureMode;
+  customerName: string;
   onRecordPayment: () => void;
 }
 
@@ -117,6 +139,9 @@ export function SmartReservationActions({
   inspectionMode = "optional",
   hasDepartureInspection = false,
   hasReturnInspection = false,
+  contractSigned,
+  contractSignatureMode,
+  customerName,
   onRecordPayment,
   readOnly = false,
 }: SmartReservationActionsProps) {
@@ -127,8 +152,15 @@ export function SmartReservationActions({
   const { intl: formatLocale } = useFormatLocale();
   const timezone = useStoreTimezone();
   const queryClient = useQueryClient();
+  const posthog = usePostHog();
 
   const [isLoading, setIsLoading] = useState(false);
+  // A confirmation the stock or the turnover buffer cannot cover: the
+  // refusal, and the flags it was sent with, until the store chooses.
+  const [stockRefusal, setStockRefusal] = useState<{
+    refusal: StatusStockRefusal;
+    sent: StatusStockOverrides;
+  } | null>(null);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [gateDialogOpen, setGateDialogOpen] = useState(false);
@@ -139,6 +171,11 @@ export function SmartReservationActions({
   );
   const [rejectionReason, setRejectionReason] = useState("");
   const [acknowledgeWarnings, setAcknowledgeWarnings] = useState(false);
+  // Signing from the pickup warning goes back to the pickup confirmation when done.
+  const [signDialog, setSignDialog] = useState<{ open: boolean; fromPickup: boolean }>({
+    open: false,
+    fromPickup: false,
+  });
 
   const formatWarning = (warning: ActionWarning) => {
     const key = warning.key.replace("errors.", "");
@@ -216,27 +253,28 @@ export function SmartReservationActions({
   // Determine warnings
   const hasPaymentWarning = !isRentalFullyPaid && status === "confirmed";
   const hasDepositWarning = !isDepositCovered && status === "confirmed";
-  const hasWarnings = hasPaymentWarning || hasDepositWarning;
+  const hasContractWarning =
+    !contractSigned && status === "confirmed" && contractSignatureMode !== "optional";
+  // The store refuses the pickup until the customer signs: no "continue anyway".
+  const isContractBlocking = hasContractWarning && contractSignatureMode === "required";
+  const hasWarnings = hasPaymentWarning || hasDepositWarning || hasContractWarning;
+  const needsAcknowledgement =
+    hasPaymentWarning || hasDepositWarning || (hasContractWarning && !isContractBlocking);
+  const canSignInStore = !contractSigned && (status === "confirmed" || status === "ongoing");
 
   const updateStatusMutation = useMutation(
     orpc.dashboard.reservations.updateStatus.mutationOptions({
       onMutate: async (input) => {
         await queryClient.cancelQueries({
-          queryKey: orpc.dashboard.reservations.getById.key({
-            input: { reservationId: input.reservationId },
-          }),
+          queryKey: orpc.dashboard.reservations.get.key({ input: { id: input.id } }),
         });
 
         const previous = queryClient.getQueryData(
-          orpc.dashboard.reservations.getById.key({
-            input: { reservationId: input.reservationId },
-          }),
+          orpc.dashboard.reservations.get.key({ input: { id: input.id } }),
         );
 
         queryClient.setQueryData(
-          orpc.dashboard.reservations.getById.key({
-            input: { reservationId: input.reservationId },
-          }),
+          orpc.dashboard.reservations.get.key({ input: { id: input.id } }),
           (current: any) => (current ? { ...current, status: input.status } : current),
         );
 
@@ -245,9 +283,7 @@ export function SmartReservationActions({
       onError: (_error, input, ctx) => {
         if (ctx?.previous) {
           queryClient.setQueryData(
-            orpc.dashboard.reservations.getById.key({
-              input: { reservationId: input.reservationId },
-            }),
+            orpc.dashboard.reservations.get.key({ input: { id: input.id } }),
             ctx.previous,
           );
         }
@@ -255,25 +291,25 @@ export function SmartReservationActions({
     }),
   );
 
+  const sendSignatureLinkMutation = useMutation(
+    orpc.dashboard.reservations.sendReservationEmail.mutationOptions({
+      onSuccess: () => invalidateReservationAll(queryClient, reservationId),
+    }),
+  );
+
   const cancelMutation = useMutation(
     orpc.dashboard.reservations.cancel.mutationOptions({
       onMutate: async (input) => {
         await queryClient.cancelQueries({
-          queryKey: orpc.dashboard.reservations.getById.key({
-            input: { reservationId: input.reservationId },
-          }),
+          queryKey: orpc.dashboard.reservations.get.key({ input: { id: input.id } }),
         });
 
         const previous = queryClient.getQueryData(
-          orpc.dashboard.reservations.getById.key({
-            input: { reservationId: input.reservationId },
-          }),
+          orpc.dashboard.reservations.get.key({ input: { id: input.id } }),
         );
 
         queryClient.setQueryData(
-          orpc.dashboard.reservations.getById.key({
-            input: { reservationId: input.reservationId },
-          }),
+          orpc.dashboard.reservations.get.key({ input: { id: input.id } }),
           (current: any) => (current ? { ...current, status: "cancelled" } : current),
         );
 
@@ -282,9 +318,7 @@ export function SmartReservationActions({
       onError: (_error, input, ctx) => {
         if (ctx?.previous) {
           queryClient.setQueryData(
-            orpc.dashboard.reservations.getById.key({
-              input: { reservationId: input.reservationId },
-            }),
+            orpc.dashboard.reservations.get.key({ input: { id: input.id } }),
             ctx.previous,
           );
         }
@@ -292,7 +326,11 @@ export function SmartReservationActions({
     }),
   );
 
-  const handleStatusChange = async (newStatus: ReservationStatus, reason?: string) => {
+  const handleStatusChange = async (
+    newStatus: StoreTargetStatus,
+    reason?: string,
+    overrides: StatusStockOverrides = {},
+  ) => {
     const analyticsAction = getReservationStatusAnalyticsAction(newStatus);
     if (analyticsAction) {
       captureReservationActionStarted({
@@ -306,9 +344,10 @@ export function SmartReservationActions({
     setIsLoading(true);
     try {
       const result = await updateStatusMutation.mutateAsync({
-        reservationId,
+        id: reservationId,
         status: newStatus,
         rejectionReason: reason,
+        ...overrides,
       });
 
       const warnings =
@@ -328,12 +367,41 @@ export function SmartReservationActions({
           properties: { error_code: "status_update_failed", status_after: newStatus },
         });
       }
+      const refusal = readStatusStockRefusal(error);
       if (isReservationGateRefusal(error)) setGateDialogOpen(true);
-      else toastManager.add({ title: tErrors("generic"), type: "error" });
+      else if (isContractSignatureRequiredRefusal(error))
+        toastManager.add({ title: tErrors("contractSignatureRequired"), type: "error" });
+      // The stock, or the turnover buffer, is short: the store may confirm
+      // anyway, from the dialog.
+      else if (refusal) setStockRefusal({ refusal, sent: overrides });
+      else {
+        // Units the reservation holds cannot serve it: the store is told which.
+        const unitConflict = readUnitConflictRefusal(error);
+        toastManager.add({
+          title: unitConflict
+            ? tErrors("assignedUnitsConflict", { identifiers: unitConflict.identifiers })
+            : tErrors("generic"),
+          type: "error",
+        });
+      }
     } finally {
       setIsLoading(false);
       setAcknowledgeWarnings(false);
     }
+  };
+
+  const handleConfirmAnyway = async () => {
+    if (!stockRefusal) return;
+    const { refusal, sent } = stockRefusal;
+    posthog.capture(CONFIRMED_ANYWAY_EVENT[refusal.kind], {
+      ...reservationManagementAnalyticsBaseProperties,
+      reservation_id: reservationId,
+      shortfall_count: refusal.shortfalls.length,
+      source: "reservation_confirmation",
+      entry_point: "reservation_detail",
+    });
+    setStockRefusal(null);
+    await handleStatusChange("confirmed", undefined, overridesAfter(refusal, sent));
   };
 
   const handleReject = async () => {
@@ -350,7 +418,7 @@ export function SmartReservationActions({
     });
     setIsLoading(true);
     try {
-      await cancelMutation.mutateAsync({ reservationId });
+      await cancelMutation.mutateAsync({ id: reservationId });
       toastManager.add({ title: t("reservationCancelled"), type: "success" });
       await invalidateReservationAll(queryClient, reservationId);
     } catch {
@@ -386,6 +454,63 @@ export function SmartReservationActions({
       void handlePickup();
     }
   };
+
+  const openSignInStore = (fromPickup: boolean) => {
+    if (fromPickup) setPickupConfirmOpen(false);
+    setSignDialog({ open: true, fromPickup });
+  };
+
+  // The contract email asks an unsigned customer to sign, through a link that signs them in.
+  const sendSignatureLink = async () => {
+    try {
+      await sendSignatureLinkMutation.mutateAsync({
+        reservationId,
+        payload: { templateId: "contract" },
+      });
+      toastManager.add({ title: t("contract.signatureLinkSent"), type: "success" });
+    } catch {
+      toastManager.add({ title: tErrors("generic"), type: "error" });
+    }
+  };
+
+  const handleSignDialogChange = (open: boolean) => {
+    setSignDialog((current) => ({ ...current, open }));
+    if (!open && signDialog.fromPickup) {
+      setAcknowledgeWarnings(false);
+      setPickupConfirmOpen(true);
+    }
+  };
+
+  const contractActionClassName =
+    "text-[11px] font-medium underline underline-offset-2 hover:text-amber-700 disabled:opacity-50 dark:hover:text-amber-300";
+
+  const renderContractUnsignedRow = () => (
+    <div className="space-y-1 text-amber-600 dark:text-amber-400">
+      <div className="flex items-center gap-1.5">
+        <FileClock className="h-3 w-3 shrink-0" />
+        <p className="text-[11px]">{t("smartActions.contractUnsigned")}</p>
+      </div>
+      {!readOnly && (
+        <div className="flex flex-wrap gap-x-3 gap-y-1 pl-[18px]">
+          <button
+            type="button"
+            className={contractActionClassName}
+            onClick={() => openSignInStore(false)}
+          >
+            {t("contract.signInStore")}
+          </button>
+          <button
+            type="button"
+            className={contractActionClassName}
+            disabled={sendSignatureLinkMutation.isPending}
+            onClick={() => void sendSignatureLink()}
+          >
+            {t("contract.sendSignatureLink")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
 
   const handleReturnIntent = () => {
     if (shouldPromptReturnInspection) {
@@ -507,7 +632,7 @@ export function SmartReservationActions({
               </Button>
 
               {/* Inline warnings */}
-              {hasWarnings && (
+              {(hasPaymentWarning || hasDepositWarning) && (
                 <div className="space-y-1.5 pt-1">
                   {hasPaymentWarning && (
                     <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
@@ -531,6 +656,7 @@ export function SmartReservationActions({
                   )}
                 </div>
               )}
+              {canSignInStore && renderContractUnsignedRow()}
 
               {canCancel && (
                 <div className="pt-2 border-t mt-3">
@@ -574,6 +700,8 @@ export function SmartReservationActions({
                 <ArrowDownRight data-slot="icon" />
                 {t("actions.markReturned")}
               </Button>
+
+              {canSignInStore && <div className="pt-1">{renderContractUnsignedRow()}</div>}
 
               {canCancel && (
                 <div className="pt-2 border-t mt-3">
@@ -800,60 +928,94 @@ export function SmartReservationActions({
           <DialogPanel>
             <div className="space-y-4">
               {/* Warnings Box */}
-              <div className="p-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 space-y-3">
-                {hasPaymentWarning && (
-                  <div className="flex items-start gap-3">
-                    <div className="p-1.5 rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
-                      <CreditCard className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              {hasWarnings && (
+                <div className="p-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 space-y-3">
+                  {hasContractWarning && (
+                    <div className="flex items-start gap-3">
+                      <div className="p-1.5 rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
+                        <FileClock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                      </div>
+                      <div className="space-y-2">
+                        <div>
+                          <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
+                            {t("smartActions.warningContractTitle")}
+                          </p>
+                          <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                            {isContractBlocking
+                              ? t("smartActions.warningContractRequiredDescription")
+                              : t("smartActions.warningContractDescription")}
+                          </p>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={readOnly}
+                          onClick={() => openSignInStore(true)}
+                        >
+                          {t("contract.signInStore")}
+                        </Button>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
-                        {t("smartActions.warningPaymentTitle")}
-                      </p>
-                      <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-                        {t("smartActions.warningPaymentDescription", {
-                          paid: formatCurrency(rentalPaid, currency, formatLocale),
-                          total: formatCurrency(rentalAmount, currency, formatLocale),
-                          remaining: formatCurrency(rentalRemaining, currency, formatLocale),
-                        })}
-                      </p>
-                    </div>
-                  </div>
-                )}
+                  )}
 
-                {hasDepositWarning && (
-                  <div className="flex items-start gap-3">
-                    <div className="p-1.5 rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
-                      <Shield className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  {hasPaymentWarning && (
+                    <div className="flex items-start gap-3">
+                      <div className="p-1.5 rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
+                        <CreditCard className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
+                          {t("smartActions.warningPaymentTitle")}
+                        </p>
+                        <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                          {t("smartActions.warningPaymentDescription", {
+                            paid: formatCurrency(rentalPaid, currency, formatLocale),
+                            total: formatCurrency(rentalAmount, currency, formatLocale),
+                            remaining: formatCurrency(rentalRemaining, currency, formatLocale),
+                          })}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
-                        {t("smartActions.warningDepositTitle")}
-                      </p>
-                      <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-                        {t("smartActions.warningDepositDescription", {
-                          amount: formatCurrency(depositRemaining, currency, formatLocale),
-                        })}
-                      </p>
+                  )}
+
+                  {hasDepositWarning && (
+                    <div className="flex items-start gap-3">
+                      <div className="p-1.5 rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
+                        <Shield className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
+                          {t("smartActions.warningDepositTitle")}
+                        </p>
+                        <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                          {t("smartActions.warningDepositDescription", {
+                            amount: formatCurrency(depositRemaining, currency, formatLocale),
+                          })}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
 
               {/* Acknowledgment checkbox */}
-              <div className="flex items-start space-x-3">
-                <Checkbox
-                  id="acknowledge-pickup"
-                  checked={acknowledgeWarnings}
-                  onCheckedChange={(checked) => setAcknowledgeWarnings(checked === true)}
-                />
-                <label
-                  htmlFor="acknowledge-pickup"
-                  className="text-sm text-muted-foreground leading-tight cursor-pointer"
-                >
-                  {t("smartActions.acknowledgePickupWarnings")}
-                </label>
-              </div>
+              {needsAcknowledgement && (
+                <div className="flex items-start space-x-3">
+                  <Checkbox
+                    id="acknowledge-pickup"
+                    checked={acknowledgeWarnings}
+                    onCheckedChange={(checked) => setAcknowledgeWarnings(checked === true)}
+                  />
+                  <label
+                    htmlFor="acknowledge-pickup"
+                    className="text-sm text-muted-foreground leading-tight cursor-pointer"
+                  >
+                    {hasContractWarning && !isContractBlocking
+                      ? t("smartActions.acknowledgePickupWithoutSignature")
+                      : t("smartActions.acknowledgePickupWarnings")}
+                  </label>
+                </div>
+              )}
             </div>
           </DialogPanel>
 
@@ -869,10 +1031,14 @@ export function SmartReservationActions({
             <Button
               onClick={handlePickup}
               isPending={isLoading}
-              disabled={readOnly || !acknowledgeWarnings}
+              disabled={
+                readOnly || isContractBlocking || (needsAcknowledgement && !acknowledgeWarnings)
+              }
               className={cn(
                 "sm:flex-1",
-                acknowledgeWarnings ? "bg-amber-600 hover:bg-amber-700 text-white" : "",
+                needsAcknowledgement && acknowledgeWarnings && !isContractBlocking
+                  ? "bg-amber-600 hover:bg-amber-700 text-white"
+                  : "",
               )}
             >
               <ArrowUpRight data-slot="icon" />
@@ -1047,7 +1213,25 @@ export function SmartReservationActions({
         </DialogPopup>
       </Dialog>
 
+      <ContractInStoreSignDialog
+        open={signDialog.open}
+        onOpenChange={handleSignDialogChange}
+        reservationId={reservationId}
+        customerName={customerName}
+      />
+
       <ReservationGateDialog open={gateDialogOpen} onOpenChange={setGateDialogOpen} />
+
+      <ReservationOverbookingDialog
+        open={stockRefusal !== null}
+        onOpenChange={(open) => {
+          if (!open) setStockRefusal(null);
+        }}
+        shortfalls={stockRefusal?.refusal.shortfalls ?? []}
+        intent={stockRefusal?.refusal.kind === "buffer" ? "confirmPastBuffer" : "confirm"}
+        isPending={isLoading}
+        onConfirm={handleConfirmAnyway}
+      />
     </>
   );
 }
