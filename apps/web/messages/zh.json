@@ -2830,6 +2830,8 @@
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "期间总计",
           "reset": "重置",
+          "resetAuto": "恢复自动计算",
+          "depositModified": "押金已手动修改。自动计算：{amount}",
           "apply": "申请",
           "modified": "价格修改",
           "priceUpdated": "价格已更新",

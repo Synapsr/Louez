@@ -2830,6 +2830,8 @@
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "Gesamtbetrag für den Zeitraum",
           "reset": "Zurücksetzen",
+          "resetAuto": "Zur automatischen Berechnung zurückkehren",
+          "depositModified": "Kaution manuell geändert. Automatische Berechnung: {amount}",
           "apply": "Anwenden",
           "modified": "Preis geändert",
           "priceUpdated": "Preis aktualisiert",

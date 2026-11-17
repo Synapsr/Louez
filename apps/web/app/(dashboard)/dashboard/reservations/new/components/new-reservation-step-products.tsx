@@ -234,11 +234,8 @@ export function NewReservationStepProducts({
     return false;
   };
 
-  const getPricingUnitLabel = (mode: PricingMode) => {
-    if (mode === "hour") return t("perHour");
-    if (mode === "week") return t("perWeek");
-    return t("perDay");
-  };
+  // Units in full words ("12 €/jour"), never "j" / "h" / "week".
+  const getPricingUnitLabel = (mode: PricingMode) => getDurationLabel(mode, 1);
 
   const getDurationLabel = (mode: PricingMode, count: number) => {
     if (mode === "hour") return tCommon("hourUnit", { count });
@@ -871,12 +868,7 @@ export function NewReservationStepProducts({
                           </Badge>
                         </div>
                         <p className="text-muted-foreground mt-0.5 text-sm">
-                          {formatCurrency(item.unitPrice)}/
-                          {item.pricingMode === "hour"
-                            ? t("perHour")
-                            : item.pricingMode === "week"
-                              ? "week"
-                              : t("perDay")}
+                          {formatCurrency(item.unitPrice)}/{getPricingUnitLabel(item.pricingMode)}
                         </p>
                         {item.description && (
                           <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">
@@ -920,11 +912,10 @@ export function NewReservationStepProducts({
                         <span className="text-muted-foreground">
                           {item.quantity} ×{" "}
                           {calculateDurationForMode(startDate, endDate, item.pricingMode)}{" "}
-                          {item.pricingMode === "hour"
-                            ? "h"
-                            : item.pricingMode === "week"
-                              ? "sem"
-                              : "j"}
+                          {getDurationLabel(
+                            item.pricingMode,
+                            calculateDurationForMode(startDate, endDate, item.pricingMode),
+                          )}
                         </span>
                         <span className="font-medium">
                           {formatCurrency(getCustomItemTotal(item))}

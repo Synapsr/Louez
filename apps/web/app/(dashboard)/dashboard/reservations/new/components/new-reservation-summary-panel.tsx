@@ -19,8 +19,11 @@ import {
   Separator,
   ToggleGroup,
   ToggleGroupItem,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@louez/ui";
-import { cn, formatCurrency } from "@louez/utils";
+import { formatCurrency } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { formatStoreDate } from "@/lib/utils/store-date";
@@ -331,25 +334,40 @@ export function NewReservationSummaryPanel({
             ) : (
               <span className="flex items-center gap-1">
                 {depositOverride != null && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground hover:text-foreground h-6 w-6"
-                    aria-label={t("priceOverride.reset")}
-                    onClick={() => onDepositOverrideChange(null)}
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="text-muted-foreground hover:text-foreground h-6 w-6"
+                          aria-label={t("priceOverride.resetAuto")}
+                          onClick={() => onDepositOverrideChange(null)}
+                        />
+                      }
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                    </TooltipTrigger>
+                    <TooltipContent>{t("priceOverride.resetAuto")}</TooltipContent>
+                  </Tooltip>
                 )}
-                <span
-                  className={cn(
-                    "tabular-nums",
-                    depositOverride != null && "font-medium text-orange-600",
-                  )}
-                >
-                  {formatCurrency(effectiveDeposit)}
-                </span>
+                {depositOverride != null ? (
+                  /* Orange says "set by hand"; the tooltip says it in words,
+                     with the amount the automatic calculation would give. */
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={<span className="cursor-help font-medium text-orange-600 tabular-nums" />}
+                    >
+                      {formatCurrency(effectiveDeposit)}
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-64">
+                      {t("priceOverride.depositModified", { amount: formatCurrency(deposit) })}
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <span className="tabular-nums">{formatCurrency(effectiveDeposit)}</span>
+                )}
                 <Button
                   type="button"
                   variant="ghost"

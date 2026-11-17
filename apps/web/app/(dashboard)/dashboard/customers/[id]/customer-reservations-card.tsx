@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Building2, CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -47,6 +48,8 @@ export const CustomerReservationsCard = ({
   const t = useTranslations("dashboard.customers");
   const tReservations = useTranslations("dashboard.reservations");
   const tCommon = useTranslations("common");
+  const tForm = useTranslations("dashboard.reservations.manualForm");
+  const router = useRouter();
 
   return (
     <DashboardSectionCard title={t("reservationHistory")} contentClassName="p-0 sm:p-0">
@@ -67,18 +70,26 @@ export const CustomerReservationsCard = ({
           <TableBody>
             {reservations.map((reservation) => {
               const billing = resolveReservationBilling(reservation, customer);
+              const href =
+                getReservationHref?.(reservation) ??
+                (readOnly ? "#" : `/dashboard/reservations/${reservation.id}`);
               return (
-                <TableRow key={reservation.id}>
+                <TableRow
+                  key={reservation.id}
+                  className="cursor-pointer"
+                  onClick={() => {
+                    if (readOnly || onOpenReservation) onOpenReservation?.(reservation);
+                    else router.push(href);
+                  }}
+                >
                   <TableCell>
                     <Link
-                      href={
-                        getReservationHref?.(reservation) ??
-                        (readOnly ? "#" : `/dashboard/reservations/${reservation.id}`)
-                      }
+                      href={href}
                       prefetch={readOnly || onOpenReservation ? false : undefined}
                       data-customer-reservation={reservation.id}
                       data-customer-reservation-status={reservation.status}
                       onClick={(event) => {
+                        event.stopPropagation();
                         if (readOnly || onOpenReservation) {
                           event.preventDefault();
                           onOpenReservation?.(reservation);
@@ -98,12 +109,20 @@ export const CustomerReservationsCard = ({
                     )}
                   </TableCell>
                   <TableCell className="hidden text-sm md:table-cell">
-                    {reservation.items
-                      .map(
-                        (item) =>
-                          `${item.product?.name ?? t("deletedProduct")}${item.quantity > 1 ? ` (x${item.quantity})` : ""}`,
-                      )
-                      .join(", ")}
+                    {reservation.items.map((item, index) => (
+                      <span key={item.id}>
+                        {index > 0 && ", "}
+                        {item.isCustomItem
+                          ? (item.productSnapshot?.name ?? t("deletedProduct"))
+                          : (item.product?.name ?? t("deletedProduct"))}
+                        {item.quantity > 1 && ` (x${item.quantity})`}
+                        {item.isCustomItem && (
+                          <Badge variant="expired" className="ml-1.5 align-middle text-[10px]">
+                            {tForm("customItem.badge")}
+                          </Badge>
+                        )}
+                      </span>
+                    ))}
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
                     {isBusinessBilling(billing) ? (

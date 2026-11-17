@@ -704,19 +704,33 @@
     0 1px 2px oklch(0.334 0.134 268.5 / 5%), 0 24px 60px -30px oklch(0.452 0.213 267.2 / 40%),
     0 0 0 1px oklch(0.93 0.013 262.4 / 60%);
 
-  /* Nucleo Glass: Lagon everywhere, Ardoise for nav rows at rest. */
-  --nc-gradient-1-color-1: #5ce1e6;
-  --nc-gradient-1-color-2: #3355e8;
-  /* The frosted pane fades from white to a cool blue-grey: a white-only pane
-     vanished into the misty nav ground (and into white cards). */
-  --nc-gradient-2-color-1: #ffffffeb;
-  --nc-gradient-2-color-2: #aebcdbb8;
-  --nc-light: #ffffff;
-  /* Ardoise, deep enough for the origin layer to read at 20px on the ground. */
-  --nav-icon-rest-1: #8e9bb4;
-  --nav-icon-rest-2: #46526d;
-  --nav-icon-lit-1: #5ce1e6;
-  --nav-icon-lit-2: #3355e8;
+  /* Nucleo Glass — one system for both themes.
+     An icon is a deep shape (the "ink") seen through a frosted pane: the
+     pane draws the silhouette, the ink draws the details (calendar dots,
+     door, robot face). Ink, rest tone and rim are the same in light and
+     dark; only the pane changes, tuned to its ground. Never lighten the ink
+     on dark: the details melt into the pane.
+     Measured on sidebar, card and well (WCAG 1.4.11 asks 3:1): nav icons at
+     least 5.9:1 in light and 9.1:1 in dark. The bell, pane almost alone,
+     stays near 2:1 on white; it always sits next to its text. */
+  --glass-ink-1: #4fd6e3;
+  --glass-ink-2: #2846c8;
+  /* Ardoise: nav rows at rest. Lit rows take the ink. */
+  --glass-rest-1: #5d6987;
+  --glass-rest-2: #232c45;
+  --glass-pane-1: #f2f5ffd9;
+  --glass-pane-2: #93a6d6c7;
+  --glass-rim: #ffffff;
+
+  --nc-gradient-1-color-1: var(--glass-ink-1);
+  --nc-gradient-1-color-2: var(--glass-ink-2);
+  --nc-gradient-2-color-1: var(--glass-pane-1);
+  --nc-gradient-2-color-2: var(--glass-pane-2);
+  --nc-light: var(--glass-rim);
+  --nav-icon-rest-1: var(--glass-rest-1);
+  --nav-icon-rest-2: var(--glass-rest-2);
+  --nav-icon-lit-1: var(--glass-ink-1);
+  --nav-icon-lit-2: var(--glass-ink-2);
 }
 
 .dark.theme-lagon,
@@ -754,10 +768,11 @@
   --shadow-card: 0 1px 2px oklch(0 0 0 / 30%), 0 0 0 1px oklch(1 0 0 / 7%);
   --shadow-raised: 0 8px 20px -12px oklch(0 0 0 / 60%), 0 0 0 1px oklch(1 0 0 / 9%);
   --shadow-overlay: 0 24px 60px -30px oklch(0 0 0 / 70%), 0 0 0 1px oklch(1 0 0 / 8%);
-  --nc-gradient-2-color-1: #ffffff40;
-  --nc-gradient-2-color-2: #c9d5ff26;
-  --nav-icon-rest-1: #8f9bb3;
-  --nav-icon-rest-2: #4d5872;
+  /* Nucleo Glass: only the pane changes (see the light block). A brighter
+     frost so the silhouette holds on the dark grounds — a 25% white pane
+     fell to 1.8:1 here. */
+  --glass-pane-1: #e6ecffd9;
+  --glass-pane-2: #a3b4e6b3;
 }
 
 @layer base {

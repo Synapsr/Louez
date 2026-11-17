@@ -2791,6 +2791,8 @@
           "newPricePlaceholder": "0,00",
           "totalForPeriod": "Suma za okres",
           "reset": "Resetuj",
+          "resetAuto": "Wróć do obliczenia automatycznego",
+          "depositModified": "Kaucja zmieniona ręcznie. Obliczenie automatyczne: {amount}",
           "apply": "Zastosuj",
           "modified": "Cena zmieniona",
           "priceUpdated": "Cena zaktualizowana",

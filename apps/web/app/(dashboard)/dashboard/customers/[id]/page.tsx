@@ -77,7 +77,7 @@ const CustomerPage = async ({ params }: CustomerPageProps) => {
       },
       with: {
         items: {
-          columns: { id: true, quantity: true },
+          columns: { id: true, quantity: true, isCustomItem: true, productSnapshot: true },
           with: {
             product: { columns: { name: true } },
           },

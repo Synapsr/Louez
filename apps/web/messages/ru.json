@@ -2830,6 +2830,8 @@
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "Итого за период",
           "reset": "Сброс",
+          "resetAuto": "Вернуть автоматический расчёт",
+          "depositModified": "Залог изменён вручную. Автоматический расчёт: {amount}",
           "apply": "Применить",
           "modified": "Цена изменена",
           "priceUpdated": "Цена обновлена",

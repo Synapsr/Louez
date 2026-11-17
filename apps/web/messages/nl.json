@@ -2791,6 +2791,8 @@
           "newPricePlaceholder": "0,00",
           "totalForPeriod": "Totaal voor de periode",
           "reset": "Herstellen",
+          "resetAuto": "Terug naar automatische berekening",
+          "depositModified": "Borg handmatig gewijzigd. Automatische berekening: {amount}",
           "apply": "Toepassen",
           "modified": "Prijs gewijzigd",
           "priceUpdated": "Prijs bijgewerkt",

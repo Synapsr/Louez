@@ -37,6 +37,10 @@ export type CustomerHistoryReservation = Pick<
     id: string;
     quantity: number;
     product: { name: string } | null;
+    /** A one-off item typed into the reservation, not a catalog product. */
+    isCustomItem?: boolean;
+    /** The item as booked; holds the name of custom items. */
+    productSnapshot?: { name: string } | null;
   }[];
 };
 

@@ -2830,6 +2830,8 @@
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "기간별 합계",
           "reset": "재설정",
+          "resetAuto": "자동 계산으로 되돌리기",
+          "depositModified": "보증금이 수동으로 변경되었습니다. 자동 계산: {amount}",
           "apply": "적용",
           "modified": "가격이 수정됨",
           "priceUpdated": "가격이 업데이트되었습니다.",

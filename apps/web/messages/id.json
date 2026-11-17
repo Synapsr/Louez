@@ -2830,6 +2830,8 @@
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "Total untuk periode",
           "reset": "Setel ulang",
+          "resetAuto": "Kembali ke perhitungan otomatis",
+          "depositModified": "Deposit diubah secara manual. Perhitungan otomatis: {amount}",
           "apply": "Terapkan",
           "modified": "Harga diubah",
           "priceUpdated": "Harga diperbarui",

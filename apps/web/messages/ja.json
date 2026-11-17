@@ -2830,6 +2830,8 @@
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "期間合計",
           "reset": "リセット",
+          "resetAuto": "自動計算に戻す",
+          "depositModified": "保証金は手動で変更されています。自動計算：{amount}",
           "apply": "申し込む",
           "modified": "価格が変更されました",
           "priceUpdated": "価格が更新されました",

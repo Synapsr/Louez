@@ -130,6 +130,7 @@ export function NewReservationForm({
   const timezone = useStoreTimezone();
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
+  const tPricing = useTranslations("dashboard.settings.reservationSettings");
   const tErrors = useTranslations("errors");
   const tValidation = useTranslations("validation");
   const { intl: formatLocale } = useFormatLocale();
@@ -1279,11 +1280,11 @@ export function NewReservationForm({
 
   const getPricingUnitLabel = useCallback(
     (mode: PricingMode) => {
-      if (mode === "hour") return t("perHour");
-      if (mode === "week") return t("perWeek");
-      return t("perDay");
+      if (mode === "hour") return tCommon("hourUnit", { count: 1 });
+      if (mode === "week") return tCommon("weekUnit", { count: 1 });
+      return tCommon("dayUnit", { count: 1 });
     },
-    [t],
+    [tCommon],
   );
 
   const effectiveDeposit = depositOverride ?? deposit;
@@ -1843,20 +1844,20 @@ export function NewReservationForm({
                 >
                   <SelectTrigger id="custom-pricing-mode">
                     <SelectValue>
-                      {customItemForm.pricingMode === "hour" && t("perHour")}
-                      {customItemForm.pricingMode === "day" && t("perDay")}
-                      {customItemForm.pricingMode === "week" && "week"}
+                      {customItemForm.pricingMode === "hour" && tPricing("pricingHour")}
+                      {customItemForm.pricingMode === "day" && tPricing("pricingDay")}
+                      {customItemForm.pricingMode === "week" && tPricing("pricingWeek")}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="hour" label={t("perHour")}>
-                      {t("perHour")}
+                    <SelectItem value="hour" label={tPricing("pricingHour")}>
+                      {tPricing("pricingHour")}
                     </SelectItem>
-                    <SelectItem value="day" label={t("perDay")}>
-                      {t("perDay")}
+                    <SelectItem value="day" label={tPricing("pricingDay")}>
+                      {tPricing("pricingDay")}
                     </SelectItem>
-                    <SelectItem value="week" label="week">
-                      week
+                    <SelectItem value="week" label={tPricing("pricingWeek")}>
+                      {tPricing("pricingWeek")}
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -1867,12 +1868,15 @@ export function NewReservationForm({
                     <span>{t("customItem.pricingPeriod")}</span>
                     <span className="text-foreground font-medium">
                       {customItemDuration}{" "}
-                      {customItemForm.pricingMode === "hour"
-                        ? "h"
-                        : customItemForm.pricingMode === "week"
-                          ? "sem"
-                          : "j"}{" "}
-                      × {customItemForm.quantity || 1} unité(s)
+                      {tCommon(
+                        customItemForm.pricingMode === "hour"
+                          ? "hourUnit"
+                          : customItemForm.pricingMode === "week"
+                            ? "weekUnit"
+                            : "dayUnit",
+                        { count: customItemDuration },
+                      )}{" "}
+                      × {customItemForm.quantity || 1} {t("customItem.units")}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -1911,15 +1915,10 @@ export function NewReservationForm({
                           value={customItemForm.unitPrice}
                           onChange={(e) => handleUnitPriceChange(e.target.value)}
                           onFocus={() => setPriceInputMode("unit")}
-                          className="pr-12"
+                          className="pr-20"
                         />
                         <span className="text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-sm">
-                          €/
-                          {customItemForm.pricingMode === "hour"
-                            ? t("perHour")
-                            : customItemForm.pricingMode === "week"
-                              ? "week"
-                              : t("perDay")}
+                          €/{getPricingUnitLabel(customItemForm.pricingMode)}
                         </span>
                       </div>
                     </div>

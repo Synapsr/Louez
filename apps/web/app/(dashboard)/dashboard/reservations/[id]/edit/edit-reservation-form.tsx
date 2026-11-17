@@ -182,6 +182,7 @@ export function EditReservationForm({
   const tBreadcrumbs = useTranslations("dashboard.breadcrumbs");
   const tForm = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
+  const tPricing = useTranslations("dashboard.settings.reservationSettings");
   const tErrors = useTranslations("errors");
   const posthog = usePostHog();
   const { intl: formatLocale } = useFormatLocale();
@@ -1474,21 +1475,21 @@ export function EditReservationForm({
                       <SelectTrigger id="custom-pricing-mode" className="h-9">
                         <SelectValue>
                           {customItemForm.pricingMode === "hour"
-                            ? tForm("perHour")
+                            ? tPricing("pricingHour")
                             : customItemForm.pricingMode === "day"
-                              ? tForm("perDay")
-                              : tForm("perWeek")}
+                              ? tPricing("pricingDay")
+                              : tPricing("pricingWeek")}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="hour" label={tForm("perHour")}>
-                          {tForm("perHour")}
+                        <SelectItem value="hour" label={tPricing("pricingHour")}>
+                          {tPricing("pricingHour")}
                         </SelectItem>
-                        <SelectItem value="day" label={tForm("perDay")}>
-                          {tForm("perDay")}
+                        <SelectItem value="day" label={tPricing("pricingDay")}>
+                          {tPricing("pricingDay")}
                         </SelectItem>
-                        <SelectItem value="week" label={tForm("perWeek")}>
-                          {tForm("perWeek")}
+                        <SelectItem value="week" label={tPricing("pricingWeek")}>
+                          {tPricing("pricingWeek")}
                         </SelectItem>
                       </SelectContent>
                     </Select>

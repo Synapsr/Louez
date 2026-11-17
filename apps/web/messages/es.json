@@ -2830,6 +2830,8 @@
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "Total para el periodo",
           "reset": "Restablecer",
+          "resetAuto": "Volver al cálculo automático",
+          "depositModified": "Fianza modificada a mano. Cálculo automático: {amount}",
           "apply": "Aplicar",
           "modified": "Precio modificado",
           "priceUpdated": "Precio actualizado",

@@ -4,6 +4,7 @@ import type { CustomerFieldDefinition, CustomerFieldValues } from '@louez/types'
 
 import { CustomerFieldValue } from '@/components/dashboard/customers/customer-field-value'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 
 import { useTranslations } from 'next-intl'
@@ -83,6 +84,15 @@ export const CustomersTable = ({
   const { intl: formatLocale, dateFns: dateLocale } = useFormatLocale()
   const tCommon = useTranslations('common')
   const queryClient = useQueryClient()
+  const router = useRouter()
+
+  // The whole row opens the record, like the reservations table; the name
+  // stays a real link (new tab, keyboard), the contact and menu cells keep
+  // their own clicks.
+  const openCustomer = (customer: (typeof customers)[number]) => {
+    if (readOnly || onOpenCustomer) onOpenCustomer?.(customer)
+    else router.push(getCustomerHref?.(customer) ?? `/dashboard/customers/${customer.id}`)
+  }
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -143,7 +153,11 @@ export const CustomersTable = ({
           </TableHeader>
           <TableBody>
             {customers.map((customer) => (
-              <TableRow key={customer.id}>
+              <TableRow
+                key={customer.id}
+                className="cursor-pointer"
+                onClick={() => openCustomer(customer)}
+              >
                 <TableCell>
                   <div className="space-y-1">
                     {customer.customerType === 'business' && customer.companyName ? (
@@ -153,6 +167,7 @@ export const CustomersTable = ({
                           prefetch={readOnly || onOpenCustomer ? false : undefined}
                           data-customer-link={customer.id}
                           onClick={(event) => {
+                            event.stopPropagation()
                             if (readOnly || onOpenCustomer) {
                               event.preventDefault()
                               onOpenCustomer?.(customer)
@@ -173,6 +188,7 @@ export const CustomersTable = ({
                         prefetch={readOnly || onOpenCustomer ? false : undefined}
                         data-customer-link={customer.id}
                         onClick={(event) => {
+                          event.stopPropagation()
                           if (readOnly || onOpenCustomer) {
                             event.preventDefault()
                             onOpenCustomer?.(customer)
@@ -191,7 +207,7 @@ export const CustomersTable = ({
                     )}
                   </div>
                 </TableCell>
-                <TableCell>
+                <TableCell onClick={(event) => event.stopPropagation()} className="cursor-auto">
                   <div className="space-y-1">
                     <div className="flex items-center gap-1 text-sm">
                       <Mail className="h-3 w-3 text-muted-foreground" />
@@ -232,7 +248,7 @@ export const CustomersTable = ({
                     <span className="text-sm text-muted-foreground">-</span>
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell onClick={(event) => event.stopPropagation()} className="cursor-auto">
                   <DropdownMenu modal={!readOnly}>
                     <DropdownMenuTrigger disabled={readOnly} render={<Button variant="ghost" size="icon" />}>
                       <MoreHorizontal className="h-4 w-4" />
@@ -244,6 +260,7 @@ export const CustomersTable = ({
                           href={getCustomerHref?.(customer) ?? (readOnly ? '#' : `/dashboard/customers/${customer.id}`)}
                           prefetch={readOnly || onOpenCustomer ? false : undefined}
                           onClick={(event) => {
+                            event.stopPropagation()
                             if (readOnly || onOpenCustomer) {
                               event.preventDefault()
                               onOpenCustomer?.(customer)

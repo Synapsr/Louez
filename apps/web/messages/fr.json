@@ -2839,6 +2839,8 @@
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "Total pour la période",
           "reset": "Réinitialiser",
+          "resetAuto": "Revenir au calcul automatique",
+          "depositModified": "Caution modifiée à la main. Calcul automatique : {amount}",
           "apply": "Appliquer",
           "modified": "Prix modifié",
           "priceUpdated": "Prix mis à jour",

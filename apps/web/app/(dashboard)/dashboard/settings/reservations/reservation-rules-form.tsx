@@ -96,6 +96,7 @@ export const ReservationRulesForm = ({
 
   const isDirty = useStore(form.store, (state) => state.isDirty);
   const reservationMode = useStore(form.store, (state) => state.values.reservationMode);
+  const automaticExtensions = useStore(form.store, (state) => state.values.automaticExtensions);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -120,22 +121,26 @@ export const ReservationRulesForm = ({
                 />
               )}
             </form.AppField>
-            <form.AppField name="maxExtensionDays">
-              {(field) => (
-                <field.Input
-                  type="number"
-                  min={1}
-                  max={365}
-                  value={field.state.value ?? ""}
-                  onChange={(event) =>
-                    field.handleChange(
-                      event.target.value === "" ? null : Number(event.target.value),
-                    )
-                  }
-                  label={t("extensions.maxDays")}
-                />
-              )}
-            </form.AppField>
+            {/* The limit only applies to automatic extensions: hidden while
+                they are off, its value is kept for when they come back. */}
+            {automaticExtensions && (
+              <form.AppField name="maxExtensionDays">
+                {(field) => (
+                  <field.Input
+                    type="number"
+                    min={1}
+                    max={365}
+                    value={field.state.value ?? ""}
+                    onChange={(event) =>
+                      field.handleChange(
+                        event.target.value === "" ? null : Number(event.target.value),
+                      )
+                    }
+                    label={t("extensions.maxDays")}
+                  />
+                )}
+              </form.AppField>
+            )}
           </section>
 
           <Card>

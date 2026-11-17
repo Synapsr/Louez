@@ -2830,6 +2830,8 @@
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "Total for period",
           "reset": "Reset",
+          "resetAuto": "Back to automatic calculation",
+          "depositModified": "Deposit changed by hand. Automatic calculation: {amount}",
           "apply": "Apply",
           "modified": "Price modified",
           "priceUpdated": "Price updated",
