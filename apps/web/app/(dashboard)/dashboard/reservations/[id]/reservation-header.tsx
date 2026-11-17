@@ -226,7 +226,7 @@ export function ReservationHeader({
 
   return (
     <>
-      <div className="flex flex-col gap-4 pb-6 border-b">
+      <div className="flex flex-col gap-4">
         {/* Top row: Back button + Title + Badges */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">

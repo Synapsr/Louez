@@ -789,7 +789,7 @@ export function UnifiedPaymentSection({
     <TooltipProvider>
       {/* `#payment`: where "needs a look" opens a money item (dashboard/inbox). */}
       <Card id="payment" className="scroll-mt-20">
-        <CardHeader className="pb-3">
+        <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-base flex items-center gap-2">
               <CreditCard className="h-4 w-4" />
@@ -817,7 +817,7 @@ export function UnifiedPaymentSection({
         <CardContent className="space-y-4">
           {/* Stripe Payment Pending */}
           {stripePendingPayment && !stripeRentalPayment && (
-            <div className="p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20">
+            <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-full bg-blue-100 dark:bg-blue-900/50">
@@ -839,7 +839,7 @@ export function UnifiedPaymentSection({
 
           {/* Stripe Payment Completed */}
           {stripeRentalPayment && (
-            <div className="p-3 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20">
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50">
@@ -926,7 +926,7 @@ export function UnifiedPaymentSection({
               </div>
 
               {/* Deposit Collection Status */}
-              <div className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50">
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/50">
                 <div className="flex items-center gap-2">
                   <div
                     className={cn(
@@ -963,7 +963,7 @@ export function UnifiedPaymentSection({
 
               {/* Deposit Return Status */}
               {depositCollected > 0 && (
-                <div className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50">
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/50">
                   <div className="flex items-center gap-2">
                     <div
                       className={cn(
@@ -1003,12 +1003,12 @@ export function UnifiedPaymentSection({
               {(depositStatusVal === "card_saved" || depositStatusVal === "authorized") && (
                 <div
                   className={cn(
-                    "p-3 rounded-lg border",
+                    "p-3 rounded-xl",
                     depositStatusVal === "authorized" && !authorizationExpired
-                      ? "border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20"
+                      ? "bg-amber-50 dark:bg-amber-950/30"
                       : depositStatusVal === "authorized" && authorizationExpired
-                        ? "border-red-200 bg-red-50/50 dark:border-red-800 dark:bg-red-950/20"
-                        : "border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/20",
+                        ? "bg-red-50 dark:bg-red-950/30"
+                        : "bg-blue-50 dark:bg-blue-950/30",
                   )}
                 >
                   <div className="flex items-center justify-between mb-2">
@@ -1130,7 +1130,7 @@ export function UnifiedPaymentSection({
 
               {/* Released/Captured status */}
               {depositStatusVal === "released" && (
-                <div className="flex items-center gap-2 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900">
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30">
                   <Check className="h-4 w-4 text-emerald-500" />
                   <span className="text-sm text-emerald-700 dark:text-emerald-400">
                     {t("deposit.releasedDescription")}
@@ -1139,7 +1139,7 @@ export function UnifiedPaymentSection({
               )}
 
               {depositStatusVal === "captured" && (
-                <div className="flex items-center gap-2 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900">
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 dark:bg-red-950/30">
                   <Banknote className="h-4 w-4 text-red-500" />
                   <span className="text-sm text-red-700 dark:text-red-400">
                     {t("deposit.capturedDescription")}
@@ -1151,7 +1151,7 @@ export function UnifiedPaymentSection({
 
           {/* Damages row if any */}
           {damagesPaid > 0 && (
-            <div className="flex items-center justify-between p-2.5 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800">
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-red-50 dark:bg-red-950/30">
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 text-red-500" />
                 <span className="text-sm font-medium text-red-700 dark:text-red-400">
@@ -1212,13 +1212,12 @@ export function UnifiedPaymentSection({
               </button>
 
               <div className="relative">
-                <div className="space-y-1.5">
+                <div className="divide-y">
                   {visiblePayments.map((payment, index) => (
                     <div
                       key={payment.id}
                       className={cn(
-                        "flex items-center justify-between p-2 rounded-lg border bg-card text-xs transition-opacity",
-                        payment.method === "stripe" && "border-l-2 border-l-[#635BFF]",
+                        "flex items-center justify-between gap-2 py-2.5 text-xs transition-opacity",
                         !historyExpanded &&
                           index === VISIBLE_HISTORY_COUNT - 1 &&
                           hasMorePayments &&

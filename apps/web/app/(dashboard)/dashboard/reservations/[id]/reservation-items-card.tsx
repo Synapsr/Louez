@@ -3,19 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { ArrowRight, Calendar, Package, Tag, Truck } from "lucide-react";
-import {
-  Badge,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from "@louez/ui";
+import { Badge, Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import { ShieldSolidIcon } from "@louez/ui/icons";
 import type { BookingAttributeAxis } from "@louez/types";
 import { formatCurrency, formatNumber } from "@louez/utils";
@@ -80,14 +68,14 @@ export const ReservationItemsCard = ({
   const subtotalInclTax = subtotalInclTaxOf(reservation);
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
           <Package className="h-4 w-4" />
           {t("items")}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 text-sm">
+      <CardContent className="space-y-3">
+        <div className="flex items-start gap-3 rounded-xl bg-muted/50 px-3.5 py-3 text-sm">
           <Calendar className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
           <div className="flex items-center gap-x-2 gap-y-1 flex-wrap min-w-0">
             <span>{formatStoreDate(startDate, storeTimezone, "SHORT_DATETIME", formatLocale)}</span>
@@ -101,94 +89,93 @@ export const ReservationItemsCard = ({
           </div>
         </div>
 
-        <div className="border rounded-lg overflow-x-auto">
-          <Table className="min-w-[520px]">
-            <TableHeader>
-              <TableRow className="bg-muted/30">
-                <TableHead>{t("productName")}</TableHead>
-                <TableHead className="text-center w-20">{t("productQty")}</TableHead>
-                <TableHead className="text-right w-28">{t("productUnitPrice")}</TableHead>
-                <TableHead className="text-right w-28">{t("productTotal")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(reservation.items || []).map((item) => {
-                const itemProductId = typeof item.productId === "string" ? item.productId : null;
-                const isTulipInsured =
-                  itemProductId !== null && insuredProductIds.has(itemProductId);
-                const displayAttributes =
-                  item.selectedAttributes || item.productSnapshot?.selectedAttributes || null;
-                const attributeLabelsByKey =
-                  item.product?.bookingAttributeAxes?.reduce(
-                    (acc: Record<string, string>, axis: BookingAttributeAxis) => {
-                      acc[axis.key] = axis.label;
-                      return acc;
-                    },
-                    {},
-                  ) || null;
+        {/* One list, hairlines between items: no table framed inside the card.
+            The columns follow the card's own width, not the viewport's. */}
+        <div className="@container">
+          <div
+            aria-hidden
+            className="hidden @lg:grid grid-cols-[minmax(0,1fr)_4rem_7rem_7rem] gap-x-4 border-b pb-2 text-xs font-medium text-muted-foreground"
+          >
+            <span>{t("productName")}</span>
+            <span className="text-center">{t("productQty")}</span>
+            <span className="text-right">{t("productUnitPrice")}</span>
+            <span className="text-right">{t("productTotal")}</span>
+          </div>
+          <ul className="divide-y">
+            {(reservation.items || []).map((item) => {
+              const itemProductId = typeof item.productId === "string" ? item.productId : null;
+              const isTulipInsured = itemProductId !== null && insuredProductIds.has(itemProductId);
+              const displayAttributes =
+                item.selectedAttributes || item.productSnapshot?.selectedAttributes || null;
+              const attributeLabelsByKey =
+                item.product?.bookingAttributeAxes?.reduce(
+                  (acc: Record<string, string>, axis: BookingAttributeAxis) => {
+                    acc[axis.key] = axis.label;
+                    return acc;
+                  },
+                  {},
+                ) || null;
+              const unitPrice = formatCurrency(parseFloat(item.unitPrice), currency, formatLocale);
+              const unitAssignment = renderUnitAssignment?.(item);
 
-                return (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">
-                      <div>
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {item.productId ? (
-                              <Link
-                                href={`/dashboard/products/${item.productId}`}
-                                target="_blank"
-                                className="hover:underline"
-                              >
-                                {item.productSnapshot?.name || item.product?.name}
-                              </Link>
-                            ) : (
-                              <span>{item.productSnapshot?.name || item.product?.name}</span>
-                            )}
-                            {isTulipInsured && (
-                              <Badge variant="success" className="">
-                                <ShieldSolidIcon className="mr-1 h-3 w-3" />
-                                {t("tulipInsuredBadge")}
-                              </Badge>
-                            )}
-                          </div>
-                          {displayAttributes && Object.keys(displayAttributes).length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {Object.entries(displayAttributes)
-                                .filter(([, value]) => Boolean(value && String(value).trim()))
-                                .sort(([a], [b]) => a.localeCompare(b, "en"))
-                                .map(([key, value]) => (
-                                  <Badge
-                                    key={`${item.id}-${key}`}
-                                    variant="expired"
-                                    className="text-xs"
-                                  >
-                                    {attributeLabelsByKey?.[key] || key}: {String(value).trim()}
-                                  </Badge>
-                                ))}
-                            </div>
-                          )}
-                        </div>
-
-                        {renderUnitAssignment?.(item)}
+              return (
+                <li
+                  key={item.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] @lg:grid-cols-[minmax(0,1fr)_4rem_7rem_7rem] gap-x-4 gap-y-1 py-3.5 text-sm"
+                >
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2 font-medium">
+                      {item.productId ? (
+                        <Link
+                          href={`/dashboard/products/${item.productId}`}
+                          target="_blank"
+                          className="hover:underline"
+                        >
+                          {item.productSnapshot?.name || item.product?.name}
+                        </Link>
+                      ) : (
+                        <span>{item.productSnapshot?.name || item.product?.name}</span>
+                      )}
+                      {isTulipInsured && (
+                        <Badge variant="success" className="">
+                          <ShieldSolidIcon className="mr-1 h-3 w-3" />
+                          {t("tulipInsuredBadge")}
+                        </Badge>
+                      )}
+                    </div>
+                    {displayAttributes && Object.keys(displayAttributes).length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {Object.entries(displayAttributes)
+                          .filter(([, value]) => Boolean(value && String(value).trim()))
+                          .sort(([a], [b]) => a.localeCompare(b, "en"))
+                          .map(([key, value]) => (
+                            <Badge key={`${item.id}-${key}`} variant="expired" className="text-xs">
+                              {attributeLabelsByKey?.[key] || key}: {String(value).trim()}
+                            </Badge>
+                          ))}
                       </div>
-                    </TableCell>
-                    <TableCell className="text-center align-top pt-4">{item.quantity}</TableCell>
-                    <TableCell className="text-right text-muted-foreground align-top pt-4">
-                      {formatCurrency(parseFloat(item.unitPrice), currency, formatLocale)}
-                      /u
-                    </TableCell>
-                    <TableCell className="text-right font-medium align-top pt-4">
-                      {formatCurrency(parseFloat(item.totalPrice), currency, formatLocale)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                    )}
+                    {/* Narrow card: quantity and unit price under the name. */}
+                    <p className="@lg:hidden text-xs text-muted-foreground tabular-nums">
+                      {item.quantity} × {unitPrice}
+                    </p>
+                  </div>
+                  <span className="hidden @lg:block text-center tabular-nums">{item.quantity}</span>
+                  <span className="hidden @lg:block text-right text-muted-foreground tabular-nums">
+                    {unitPrice}/u
+                  </span>
+                  <span className="text-right font-medium tabular-nums">
+                    {formatCurrency(parseFloat(item.totalPrice), currency, formatLocale)}
+                  </span>
+                  {unitAssignment && <div className="col-span-full">{unitAssignment}</div>}
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
         {/* Pricing summary */}
-        <div className="flex justify-end pt-4">
+        <div className="flex justify-end border-t pt-4">
           <div className="w-full sm:w-64 space-y-2 text-sm">
             {reservation.taxAmount && parseFloat(reservation.taxAmount) > 0 ? (
               <>

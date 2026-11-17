@@ -278,101 +278,103 @@ export function ReservationDetailClient({
 
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0">
-          <div className="flex items-start justify-between gap-2 p-3 sm:p-4 rounded-lg border bg-card">
-            <div className="flex items-start gap-3 min-w-0 flex-1">
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                {isBusinessBilling(billing) ? (
-                  <Building2 className="h-5 w-5 text-primary" />
-                ) : (
-                  <User className="h-5 w-5 text-primary" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1 space-y-1">
-                {/* Name(s) */}
-                <div className="flex items-center gap-2 flex-wrap min-w-0">
+          <Card>
+            <CardContent className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                   {isBusinessBilling(billing) ? (
-                    <>
-                      <span className="font-medium truncate">{billing.companyName}</span>
-                      <span className="text-sm text-muted-foreground truncate">
+                    <Building2 className="h-5 w-5 text-primary" />
+                  ) : (
+                    <User className="h-5 w-5 text-primary" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  {/* Name(s) */}
+                  <div className="flex items-center gap-2 flex-wrap min-w-0">
+                    {isBusinessBilling(billing) ? (
+                      <>
+                        <span className="font-medium truncate">{billing.companyName}</span>
+                        <span className="text-sm text-muted-foreground truncate">
+                          {reservation.customer.firstName} {reservation.customer.lastName}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-medium truncate">
                         {reservation.customer.firstName} {reservation.customer.lastName}
                       </span>
-                    </>
-                  ) : (
-                    <span className="font-medium truncate">
-                      {reservation.customer.firstName} {reservation.customer.lastName}
-                    </span>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 shrink-0 text-muted-foreground"
+                      title={t("billing.edit")}
+                      aria-label={t("billing.edit")}
+                      disabled={readOnly}
+                      onClick={() => setIsBillingDialogOpen(true)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  {isBusinessBilling(billing) && (billing.companyNumber || billing.vatNumber) && (
+                    <p className="text-xs text-muted-foreground truncate">
+                      {[billing.companyNumber, billing.vatNumber].filter(Boolean).join(" · ")}
+                    </p>
                   )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 shrink-0 text-muted-foreground"
-                    title={t("billing.edit")}
-                    aria-label={t("billing.edit")}
-                    disabled={readOnly}
-                    onClick={() => setIsBillingDialogOpen(true)}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-                {isBusinessBilling(billing) && (billing.companyNumber || billing.vatNumber) && (
-                  <p className="text-xs text-muted-foreground truncate">
-                    {[billing.companyNumber, billing.vatNumber].filter(Boolean).join(" · ")}
-                  </p>
-                )}
 
-                {/* Contact (email + phone) */}
-                <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0 text-sm text-muted-foreground">
-                  <EmailContactPopover
-                    disabled={readOnly}
-                    email={reservation.customer.email}
-                    className="min-w-0 truncate"
-                  />
-                  {reservation.customer.phone && (
-                    <PhoneContactPopover disabled={readOnly} phone={reservation.customer.phone} />
+                  {/* Contact (email + phone) */}
+                  <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0 text-sm text-muted-foreground">
+                    <EmailContactPopover
+                      disabled={readOnly}
+                      email={reservation.customer.email}
+                      className="min-w-0 truncate"
+                    />
+                    {reservation.customer.phone && (
+                      <PhoneContactPopover disabled={readOnly} phone={reservation.customer.phone} />
+                    )}
+                  </div>
+
+                  {reservation.customer.address && (
+                    <p className="text-xs text-muted-foreground truncate flex items-start gap-1">
+                      <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
+                      <span className="truncate">
+                        {reservation.customer.address}
+                        {reservation.customer.city && `, ${reservation.customer.city}`}
+                        {reservation.customer.postalCode && ` ${reservation.customer.postalCode}`}
+                      </span>
+                    </p>
                   )}
                 </div>
-
-                {reservation.customer.address && (
-                  <p className="text-xs text-muted-foreground truncate flex items-start gap-1">
-                    <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
-                    <span className="truncate">
-                      {reservation.customer.address}
-                      {reservation.customer.city && `, ${reservation.customer.city}`}
-                      {reservation.customer.postalCode && ` ${reservation.customer.postalCode}`}
-                    </span>
-                  </p>
-                )}
               </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="shrink-0 sm:hidden"
-              title={t("viewCustomer")}
-              disabled={readOnly}
-              render={
-                readOnly ? undefined : (
-                  <Link href={`/dashboard/customers/${reservation.customer.id}`} />
-                )
-              }
-            >
-              <ExternalLink className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              className="shrink-0 hidden sm:inline-flex"
-              disabled={readOnly}
-              render={
-                readOnly ? undefined : (
-                  <Link href={`/dashboard/customers/${reservation.customer.id}`} />
-                )
-              }
-            >
-              {t("viewCustomer")}
-              <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
-            </Button>
-          </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="shrink-0 sm:hidden"
+                title={t("viewCustomer")}
+                disabled={readOnly}
+                render={
+                  readOnly ? undefined : (
+                    <Link href={`/dashboard/customers/${reservation.customer.id}`} />
+                  )
+                }
+              >
+                <ExternalLink className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                className="shrink-0 hidden sm:inline-flex"
+                disabled={readOnly}
+                render={
+                  readOnly ? undefined : (
+                    <Link href={`/dashboard/customers/${reservation.customer.id}`} />
+                  )
+                }
+              >
+                {t("viewCustomer")}
+                <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+              </Button>
+            </CardContent>
+          </Card>
           {isBillingDialogOpen && (
             <ReservationBillingDialog
               reservationId={reservation.id}
@@ -446,7 +448,7 @@ export function ReservationDetailClient({
 
           {tulipContractUrl && (
             <Card>
-              <CardHeader className="pb-3">
+              <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
                   <Shield className="h-4 w-4" />
                   {t("tulipContractCardTitle")}
@@ -497,7 +499,7 @@ export function ReservationDetailClient({
 
           {deliveryDisplayMode === "compact" && (
             <Card>
-              <CardHeader className="pb-3">
+              <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
                   <Store className="h-4 w-4" />
                   {t("pickupAndReturn")}
@@ -519,7 +521,7 @@ export function ReservationDetailClient({
           {/* Delivery & Return card */}
           {deliveryDisplayMode === "full" && (
             <Card>
-              <CardHeader className="pb-3">
+              <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
                   <Truck className="h-4 w-4" />
                   {t("deliveryAndReturn")}

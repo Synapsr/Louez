@@ -86,7 +86,7 @@ export const InvoiceDocumentsCard = ({
 
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <CardTitle className="flex items-center gap-2 text-base">
             <FileText className="h-4 w-4" />
@@ -117,7 +117,7 @@ export const InvoiceDocumentsCard = ({
         ) : (
           <div className="space-y-3">
             {invoices.map((invoice) => (
-              <div key={invoice.id} className="group space-y-2 rounded-lg border p-3">
+              <div key={invoice.id} className="group space-y-2 rounded-xl bg-muted/50 p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{invoice.number}</p>

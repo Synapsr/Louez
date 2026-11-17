@@ -680,7 +680,7 @@ export function ActivityTimelineV2({
 
           {/* Description/Reason */}
           {formattedDescription && (
-            <div className="mt-1.5 inline-block rounded bg-muted/50 px-2 py-1">
+            <div className="mt-1.5 inline-block rounded-lg bg-muted/50 px-2 py-1">
               <p className="text-xs text-muted-foreground">{formattedDescription.message}</p>
               {formattedDescription.technicalMessage && (
                 <div className="mt-1">
@@ -715,7 +715,7 @@ export function ActivityTimelineV2({
 
   return (
     <Card>
-      <CardHeader className="pb-4">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Clock className="h-4 w-4" />
           {t('history')}

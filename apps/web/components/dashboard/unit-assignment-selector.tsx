@@ -422,7 +422,7 @@ export function UnitAssignmentSelector({
   }
 
   return (
-    <div className="bg-muted/30 mt-3 space-y-3 rounded-lg border p-3">
+    <div className="bg-muted/50 mt-2 space-y-3 rounded-xl p-3.5">
       {/* Header with status badge */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">

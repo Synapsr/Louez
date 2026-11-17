@@ -482,13 +482,13 @@ export function SmartReservationActions({
   };
 
   const contractActionClassName =
-    "text-[11px] font-medium underline underline-offset-2 hover:text-amber-700 disabled:opacity-50 dark:hover:text-amber-300";
+    "text-xs font-medium underline underline-offset-2 hover:text-amber-700 disabled:opacity-50 dark:hover:text-amber-300";
 
   const renderContractUnsignedRow = () => (
     <div className="space-y-1 text-amber-600 dark:text-amber-400">
       <div className="flex items-center gap-1.5">
         <FileClock className="h-3 w-3 shrink-0" />
-        <p className="text-[11px]">{t("smartActions.contractUnsigned")}</p>
+        <p className="text-xs">{t("smartActions.contractUnsigned")}</p>
       </div>
       {!readOnly && (
         <div className="flex flex-wrap gap-x-3 gap-y-1 pl-[18px]">
@@ -528,19 +528,21 @@ export function SmartReservationActions({
       case "pending":
         if (hasOnlinePaymentPending) {
           return (
-            <Card className="border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20">
-              <CardContent className="p-4 space-y-3">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-900/50">
-                    <Loader2 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 animate-spin" />
+            <Card>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/50">
+                    <Loader2 className="h-4 w-4 text-blue-600 dark:text-blue-400 animate-spin" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium">{t("paymentPendingCard.title")}</p>
+                    <p className="text-base font-semibold leading-snug">
+                      {t("paymentPendingCard.title")}
+                    </p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                      {t("paymentPendingCard.description")}
+                    </p>
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {t("paymentPendingCard.description")}
-                </p>
                 {canCancel && (
                   <button
                     className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors pt-1"
@@ -556,17 +558,19 @@ export function SmartReservationActions({
         }
 
         return (
-          <Card className="border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20">
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/50">
-                  <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+          <Card>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/50">
+                  <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{t("pendingCard.title")}</p>
+                  <p className="text-base font-semibold leading-snug">{t("pendingCard.title")}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {t("pendingCard.description")}
+                  </p>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">{t("pendingCard.description")}</p>
               <div className="space-y-2">
                 <Button
                   disabled={readOnly}
@@ -589,7 +593,7 @@ export function SmartReservationActions({
                 </Button>
               </div>
               {canCancel && (
-                <div className="pt-2 border-t mt-3">
+                <div className="border-t pt-3">
                   <button
                     className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors"
                     onClick={() => setCancelDialogOpen(true)}
@@ -605,21 +609,21 @@ export function SmartReservationActions({
 
       case "confirmed":
         return (
-          <Card className="border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20">
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-900/50">
-                  <CheckCircle className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+          <Card>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/50">
+                  <CheckCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{t("confirmedCard.title")}</p>
+                  <p className="text-base font-semibold leading-snug">{t("confirmedCard.title")}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {t("confirmedCard.pickupOn", {
+                      date: formatStoreDate(startDate, timezone, "SHORT_DATETIME", formatLocale),
+                    })}
+                  </p>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {t("confirmedCard.pickupOn", {
-                  date: formatStoreDate(startDate, timezone, "SHORT_DATETIME", formatLocale),
-                })}
-              </p>
 
               <Button
                 disabled={readOnly}
@@ -637,7 +641,7 @@ export function SmartReservationActions({
                   {hasPaymentWarning && (
                     <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
                       <CreditCard className="h-3 w-3 shrink-0" />
-                      <p className="text-[11px]">
+                      <p className="text-xs">
                         {t("smartActions.paymentIncomplete", {
                           remaining: formatCurrency(rentalRemaining, currency, formatLocale),
                         })}
@@ -647,7 +651,7 @@ export function SmartReservationActions({
                   {hasDepositWarning && (
                     <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
                       <Shield className="h-3 w-3 shrink-0" />
-                      <p className="text-[11px]">
+                      <p className="text-xs">
                         {t("smartActions.depositNotCollected", {
                           amount: formatCurrency(depositRemaining, currency, formatLocale),
                         })}
@@ -659,7 +663,7 @@ export function SmartReservationActions({
               {canSignInStore && renderContractUnsignedRow()}
 
               {canCancel && (
-                <div className="pt-2 border-t mt-3">
+                <div className="border-t pt-3">
                   <button
                     className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors"
                     onClick={() => setCancelDialogOpen(true)}
@@ -675,21 +679,21 @@ export function SmartReservationActions({
 
       case "ongoing":
         return (
-          <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20">
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/50">
-                  <Package className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+          <Card>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/50">
+                  <Package className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{t("ongoingCard.title")}</p>
+                  <p className="text-base font-semibold leading-snug">{t("ongoingCard.title")}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {t("ongoingCard.returnOn", {
+                      date: formatStoreDate(endDate, timezone, "SHORT_DATETIME", formatLocale),
+                    })}
+                  </p>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {t("ongoingCard.returnOn", {
-                  date: formatStoreDate(endDate, timezone, "SHORT_DATETIME", formatLocale),
-                })}
-              </p>
 
               <Button
                 disabled={readOnly}
@@ -704,7 +708,7 @@ export function SmartReservationActions({
               {canSignInStore && <div className="pt-1">{renderContractUnsignedRow()}</div>}
 
               {canCancel && (
-                <div className="pt-2 border-t mt-3">
+                <div className="border-t pt-3">
                   <button
                     className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors"
                     onClick={() => setCancelDialogOpen(true)}
@@ -721,14 +725,14 @@ export function SmartReservationActions({
       case "completed":
         return (
           <Card>
-            <CardContent className="p-4">
+            <CardContent>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
                   <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{t("completedCard.title")}</p>
-                  <p className="text-xs text-muted-foreground">{t("completedCard.description")}</p>
+                  <p className="text-base font-semibold leading-snug">{t("completedCard.title")}</p>
+                  <p className="text-sm text-muted-foreground">{t("completedCard.description")}</p>
                 </div>
               </div>
             </CardContent>
@@ -738,14 +742,14 @@ export function SmartReservationActions({
       case "cancelled":
         return (
           <Card>
-            <CardContent className="p-4">
+            <CardContent>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center shrink-0">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
                   <Ban className="h-4 w-4 text-red-600 dark:text-red-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{t("cancelledCard.title")}</p>
-                  <p className="text-xs text-muted-foreground">{t("cancelledCard.description")}</p>
+                  <p className="text-base font-semibold leading-snug">{t("cancelledCard.title")}</p>
+                  <p className="text-sm text-muted-foreground">{t("cancelledCard.description")}</p>
                 </div>
               </div>
             </CardContent>
@@ -755,14 +759,14 @@ export function SmartReservationActions({
       case "rejected":
         return (
           <Card>
-            <CardContent className="p-4">
+            <CardContent>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center shrink-0">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
                   <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{t("rejectedCard.title")}</p>
-                  <p className="text-xs text-muted-foreground">{t("rejectedCard.description")}</p>
+                  <p className="text-base font-semibold leading-snug">{t("rejectedCard.title")}</p>
+                  <p className="text-sm text-muted-foreground">{t("rejectedCard.description")}</p>
                 </div>
               </div>
             </CardContent>
@@ -771,17 +775,19 @@ export function SmartReservationActions({
 
       case "quote":
         return (
-          <Card className="border-violet-200 dark:border-violet-800 bg-violet-50/50 dark:bg-violet-950/20">
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-violet-100 dark:bg-violet-900/50">
-                  <Clock className="h-3.5 w-3.5 text-violet-600 dark:text-violet-400" />
+          <Card>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-900/50">
+                  <Clock className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{t("quoteCard.title")}</p>
+                  <p className="text-base font-semibold leading-snug">{t("quoteCard.title")}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {t("quoteCard.description")}
+                  </p>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">{t("quoteCard.description")}</p>
               <div className="space-y-2">
                 <Button
                   disabled={readOnly}
@@ -795,7 +801,7 @@ export function SmartReservationActions({
                 </Button>
               </div>
               {canCancel && (
-                <div className="pt-2 border-t mt-3">
+                <div className="border-t pt-3">
                   <button
                     className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors"
                     onClick={() => setCancelDialogOpen(true)}
@@ -812,14 +818,14 @@ export function SmartReservationActions({
       case "declined":
         return (
           <Card>
-            <CardContent className="p-4">
+            <CardContent>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
                   <XCircle className="h-4 w-4 text-slate-600 dark:text-slate-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{t("declinedCard.title")}</p>
-                  <p className="text-xs text-muted-foreground">{t("declinedCard.description")}</p>
+                  <p className="text-base font-semibold leading-snug">{t("declinedCard.title")}</p>
+                  <p className="text-sm text-muted-foreground">{t("declinedCard.description")}</p>
                 </div>
               </div>
             </CardContent>

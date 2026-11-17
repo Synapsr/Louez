@@ -130,15 +130,14 @@ function InspectionSlot({
   return (
     <div
       className={cn(
-        'flex items-center justify-between rounded-xl border p-4',
-        inspection && config.bgColor
+        'flex items-center justify-between rounded-xl p-4',
+        inspection ? config.bgColor : 'bg-muted/50'
       )}
     >
       <div className="flex items-center gap-3">
         <div
           className={cn(
-            'flex h-10 w-10 items-center justify-center rounded-full',
-            inspection ? config.bgColor : 'bg-muted'
+            'bg-card flex h-10 w-10 items-center justify-center rounded-full'
           )}
         >
           <Icon
@@ -237,11 +236,11 @@ export function InspectionStatusCard({
 
   return (
     <Card className={className}>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ClipboardCheck className="h-5 w-5 text-primary" />
-            <CardTitle className="text-lg">{t('card.title')}</CardTitle>
+            <CardTitle className="text-base">{t('card.title')}</CardTitle>
           </div>
           {inspectionMode !== 'optional' && (
             <Badge variant="expired" className="text-xs">

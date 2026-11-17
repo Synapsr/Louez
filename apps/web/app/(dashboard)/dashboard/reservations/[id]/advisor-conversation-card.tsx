@@ -38,7 +38,7 @@ export const AdvisorConversationCard = ({
 
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
           {conversation.channel === 'phone' ? (
             <Phone className="h-4 w-4" />
