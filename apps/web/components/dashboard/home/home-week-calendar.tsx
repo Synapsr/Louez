@@ -141,7 +141,7 @@ export const HomeWeekCalendar = ({
         aria-label={t("today.week.label")}
         onPointerEnter={onPreview}
         onFocus={onPreview}
-        className="bg-muted/40 relative min-w-0 flex-1 overflow-hidden rounded-xl border overscroll-x-contain"
+        className="bg-well/50 relative min-w-0 flex-1 overflow-hidden rounded-xl border overscroll-x-contain"
       >
         <TooltipProvider>
           <AnimatePresence initial={false} custom={direction} mode="popLayout">

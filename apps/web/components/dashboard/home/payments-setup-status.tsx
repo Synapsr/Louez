@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import { ArrowRight, Clock, CreditCard } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -14,63 +12,50 @@ import type { PaymentsSetupState } from "@/lib/dashboard/util.payments-setup";
 import { useStartStripeOnboarding } from "./use-start-stripe-onboarding";
 
 /**
- * A banner at the top of the requests card, for a store that chose online
+ * A line at the top of the requests card, for a store that chose online
  * payment at onboarding and whose Stripe does not charge yet, once its first
- * day is behind it (the first-day path says it before). It explains why
- * bookings still arrive as requests, and what is left — if anything — to
- * switch to online payment. Tinted by who is waiting on whom: amber while
- * Stripe checks, blue while something is left to do.
+ * day is behind it (the first-day path says it before). It cannot be closed:
+ * it leaves once Stripe charges. Two short lines — where it stands, what it
+ * means or takes — and the one action on the side. Amber while Stripe checks
+ * (nothing to do), blue while something is left to do.
  */
 export const PaymentsSetupStatus = ({ state }: { state: PaymentsSetupState }) => {
   const canManage = useStoreHasPermission("manage_settings");
   const t = useTranslations("dashboard.home.paymentsStatus");
-  const tSteps = useTranslations("dashboard.home.path.steps.payments");
-  const tOnboarding = useTranslations("onboarding.stripe.panel.payment");
-  const tHome = useTranslations("dashboard.home");
   const { start, isPending } = useStartStripeOnboarding();
   const verifying = state === "verifying";
+  const Icon = verifying ? Clock : CreditCard;
 
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-3",
+        "flex items-center gap-3 rounded-xl px-3 py-2.5",
         verifying ? "bg-badge-warning-background/60" : "bg-accent",
       )}
     >
-      <span
+      <Icon
         aria-hidden
         className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-lg",
-          verifying
-            ? "bg-badge-warning-background text-badge-warning-foreground"
-            : "bg-card text-primary",
+          "size-4 shrink-0",
+          verifying ? "text-badge-warning-foreground" : "text-primary-ink",
         )}
-      >
-        {verifying ? <Clock className="size-4" /> : <CreditCard className="size-4" />}
-      </span>
-      <div className="min-w-48 flex-1">
-        <p className="text-sm font-semibold">{t(`${state}Title`)}</p>
-        <p className="text-muted-foreground text-xs text-pretty">
-          {state === "resume" ? tSteps("resumeText") : t("meanwhile")}
-        </p>
+      />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold">{t(`${state}Title`)}</p>
+        <p className="text-muted-foreground truncate text-xs">{t(`${state}Text`)}</p>
       </div>
-      {canManage &&
-        (verifying ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            // The banner's own amber, not the dashboard's blue: one hue per banner.
-            className="text-badge-warning-foreground hover:text-badge-warning-foreground hover:bg-badge-warning-background shrink-0"
-            render={<Link href="/dashboard/settings/payments" />}
-          >
-            {tHome("reeentStripe.paymentSettings")}
-            <ArrowRight />
-          </Button>
-        ) : (
-          <Button size="sm" className="shrink-0" onClick={start} isPending={isPending}>
-            {state === "resume" ? tOnboarding("resumeNow") : tSteps("start")}
-          </Button>
-        ))}
+      {canManage && !verifying && (
+        <Button
+          variant="link"
+          size="sm"
+          onClick={start}
+          isPending={isPending}
+          className="text-primary-ink h-auto shrink-0 px-0 font-semibold in-[.theme-lagon]:h-auto in-[.theme-lagon]:px-0"
+        >
+          {t(`${state}Action`)}
+          <ArrowRight />
+        </Button>
+      )}
     </div>
   );
 };

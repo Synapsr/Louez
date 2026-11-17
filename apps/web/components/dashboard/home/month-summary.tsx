@@ -57,7 +57,7 @@ export const MonthSummary = ({
       <span>{t.rich("month.customers", { count: metrics.newCustomersThisMonth, strong })}</span>
       <ArrowRight
         aria-label={t("month.seeAnalytics")}
-        className="text-primary size-3.5 transition-transform group-hover:translate-x-0.5"
+        className="text-primary-ink size-3.5 transition-transform group-hover:translate-x-0.5"
       />
     </Link>
   );

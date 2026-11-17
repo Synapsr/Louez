@@ -2,7 +2,7 @@
 
 import { cn } from "@louez/utils";
 
-import { ProductImage } from "@/components/product/product-image";
+import { ProductPhoto } from "./product-photo";
 
 import type { HomeReservation } from "./home-types";
 
@@ -31,13 +31,12 @@ export const ProductThumbs = ({
   return (
     <span aria-hidden className={cn("flex shrink-0", className)}>
       {shown.map((item, index) => (
-        <ProductImage
+        <ProductPhoto
           key={item.id}
           src={item.product?.images?.[0]}
-          alt=""
           sizes="28px"
-          containerClassName={cn(
-            "aspect-square size-7 rounded-md ring-2",
+          className={cn(
+            "size-7 rounded-md ring-2",
             ringClassName,
             index > 0 && "-ms-2.5",
           )}

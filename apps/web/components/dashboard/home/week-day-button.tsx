@@ -64,9 +64,9 @@ export const WeekDayButton = ({
               .filter(Boolean)
               .join(", ")}
             className={cn(
-              "hover:bg-accent focus-visible:ring-ring relative flex flex-col items-center gap-1 py-2 transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
+              "hover:bg-accent focus-visible:ring-ring relative flex flex-col items-center gap-0.5 py-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
               index > 0 && "border-s",
-              isWeekend && "bg-muted/60",
+              isWeekend && "bg-well",
               isToday && "bg-primary/10",
               isSelected && "bg-card shadow-[inset_0_-2px_0_var(--color-primary)]",
             )}
@@ -76,7 +76,7 @@ export const WeekDayButton = ({
         <span
           className={cn(
             "text-[10px] font-medium uppercase",
-            isToday || isSelected ? "text-primary" : "text-muted-foreground",
+            isToday || isSelected ? "text-primary-ink" : "text-muted-foreground",
           )}
         >
           {format.dateTime(day.date, { weekday: "short", timeZone })}
@@ -89,13 +89,13 @@ export const WeekDayButton = ({
         >
           {format.dateTime(day.date, { day: "numeric", timeZone })}
         </span>
-        <span className="flex h-4 items-center gap-1 font-mono text-[10px] font-semibold tabular-nums">
+        <span className="flex h-3.5 items-center gap-1 font-mono text-[10px] font-semibold tabular-nums">
           {isLoading ? (
             <span aria-hidden className="bg-border h-1.5 w-5 animate-pulse rounded-full" />
           ) : (
             <>
               {day.departures > 0 && <span className="text-success">↗{day.departures}</span>}
-              {day.returns > 0 && <span className="text-primary">↙{day.returns}</span>}
+              {day.returns > 0 && <span className="text-primary-ink">↙{day.returns}</span>}
               {!busy && <span aria-hidden className="bg-border size-1 rounded-full" />}
             </>
           )}

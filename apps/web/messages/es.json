@@ -1079,7 +1079,8 @@
           "tomorrow": "Empieza mañana",
           "soon": "{count, plural, one {En # día} other {En # días}}"
         },
-        "requested": "Solicitada {relative}"
+        "requested": "Solicitada {relative}",
+        "past": "{count, plural, one {<strong># solicitud</strong> con la fecha ya pasada} other {<strong># solicitudes</strong> con la fecha ya pasada}}"
       },
       "storefront": {
         "title": "Su tienda",
@@ -1215,53 +1216,43 @@
           }
         }
       },
-      "tips": {
-        "label": "Siguiente paso",
-        "dismiss": "Ocultar este consejo",
-        "manualReservation": {
-          "title": "¿Un cliente reservó por teléfono?",
-          "text": "Introduce su reserva: aparecerá en tu día y en el calendario.",
-          "action": "Crear la reserva"
-        },
-        "reviewBooster": {
-          "title": "Que tus clientes satisfechos hablen por ti",
-          "text": "Envía una solicitud de reseña de Google tras cada alquiler.",
-          "action": "Activar las reseñas"
-        },
-        "onlinePayments": {
-          "title": "Olvídate de cobrar",
-          "text": "Pasa al pago en línea: tus clientes pagan al reservar. Menos ausencias gracias al prepago y la fianza como retención en tarjeta, sin cargo.",
-          "action": "Configurar Stripe"
-        }
-      },
       "paymentsStatus": {
-        "startTitle": "Pago en línea aún no activado",
+        "startTitle": "Pago en línea inactivo",
         "resumeTitle": "Pago en línea: identidad por verificar",
-        "verifyingTitle": "Pago en línea: verificación de Stripe en curso",
-        "meanwhile": "Hasta que Stripe esté listo, las reservas llegan como solicitudes y las validas tú."
+        "verifyingTitle": "Stripe está verificando tu identidad",
+        "startText": "Mientras tanto, las reservas llegan como solicitudes.",
+        "resumeText": "DNI e IBAN, de 5 a 10 min.",
+        "verifyingText": "El pago en línea se activará solo.",
+        "startAction": "Activar",
+        "resumeAction": "Continuar"
       },
       "reeentBanner": {
         "start": {
-          "text": "<b>Activa el pago en línea para aparecer en <reeent>reeent</reeent></b>: solo se publican las tiendas que cobran en línea.",
+          "title": "Activa el pago en línea para aparecer en <reeent>reeent</reeent>",
+          "text": "Solo se publican las tiendas que cobran en línea.",
           "action": "Activar"
         },
         "resume": {
-          "text": "<b>Un paso más antes de <reeent>reeent</reeent></b>: verifica tu identidad con un documento y un IBAN (de 5 a 10 min).",
+          "title": "Un paso más antes de <reeent>reeent</reeent>",
+          "text": "Verifica tu identidad con un documento y un IBAN (de 5 a 10 min).",
           "action": "Reanudar"
         },
         "verifying": {
+          "title": "Stripe está verificando tu identidad",
+          "text": "Después tu tienda aparecerá automáticamente en <reeent>reeent</reeent>.",
           "chip": "Verificación en curso",
-          "text": "<b>Stripe está verificando tu identidad</b>, después tu tienda aparecerá automáticamente en <reeent>reeent</reeent>.",
           "idle": "Nada que hacer"
         },
         "seats": {
-          "text": "<b>Encuentra nuevos clientes en <reeent>reeent</reeent></b>, el marketplace del alquiler: <em>0 € de comisión de por vida</em> para las {total, number} primeras tiendas.",
+          "title": "Encuentra nuevos clientes en <reeent>reeent</reeent>",
+          "text": "<em>0 € de comisión de por vida</em> para las {total, number} primeras tiendas",
           "action": "Descubrir reeent"
         },
         "member": {
-          "text": "<b>Tu tienda está en línea en <reeent>reeent</reeent></b>, <em>sin comisión reeent de por vida</em>: estás entre las {total, number} primeras tiendas.",
-          "textRank": "<b>Tu tienda está en línea en <reeent>reeent</reeent></b>, <em>sin comisión reeent de por vida</em>: estás entre las {total, number} primeras tiendas (n.º {rank, number}).",
-          "action": "Ver mi página reeent"
+          "title": "Tu tienda está en <reeent>reeent</reeent>",
+          "text": "<em>Sin comisión de por vida</em>, entre las {total, number} primeras",
+          "textRank": "<em>Sin comisión de por vida</em>, n.º {rank, number} de {total, number}",
+          "action": "Ver mi página"
         },
         "dismiss": "Ocultar"
       },
@@ -10059,7 +10050,9 @@
       "info": "Claude, ChatGPT, Grok o Mistral Vibe puede añadir tus productos, fijar tus precios y configurar tu tienda por ti. Tú eliges sus permisos y lo que debe confirmar contigo.",
       "infoLabel": "Más información",
       "action": "Conectar",
-      "dismiss": "Ocultar"
+      "dismiss": "Ocultar",
+      "tileTitle": "Configura tu tienda con IA",
+      "tileText": "Claude, ChatGPT, Grok o Mistral Vibe añade tus productos y precios."
     },
     "declaredBy": "Nombre declarado por {origin}",
     "declaredByItself": "Nombre declarado por la aplicación (registrada dinámicamente)",

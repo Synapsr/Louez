@@ -92,7 +92,7 @@ export const SidebarSetupChecklist = ({
                 {completedCount}/{items.length}
               </span>
             </span>
-            <span className="text-muted-foreground truncate text-xs">
+            <span className="text-muted-foreground line-clamp-2 text-xs">
               {t(`setup.steps.${nextStep.key}`)}
             </span>
           </span>

@@ -200,7 +200,7 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
                       onClick={channel.onClick}
                       className="group focus-visible:ring-ring flex w-18 flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:ring-2 focus-visible:outline-none"
                     >
-                      <span className="bg-muted text-foreground group-hover:bg-accent group-hover:text-primary flex size-11 items-center justify-center rounded-full transition-colors duration-150">
+                      <span className="bg-muted text-foreground group-hover:bg-accent group-hover:text-primary-ink flex size-11 items-center justify-center rounded-full transition-colors duration-150">
                         <channel.icon className="size-5" />
                       </span>
                       <span className="text-muted-foreground group-hover:text-foreground text-xs leading-tight font-medium">

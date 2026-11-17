@@ -1040,7 +1040,8 @@
           "tomorrow": "Zaczyna się jutro",
           "soon": "{count, plural, one {Za # dzień} few {Za # dni} many {Za # dni} other {Za # dnia}}"
         },
-        "requested": "Zgłoszona {relative}"
+        "requested": "Zgłoszona {relative}",
+        "past": "{count, plural, one {<strong># prośba</strong> z minioną datą} few {<strong># prośby</strong> z minioną datą} many {<strong># próśb</strong> z minioną datą} other {<strong># prośby</strong> z minioną datą}}"
       },
       "storefront": {
         "title": "Twój sklep",
@@ -1176,53 +1177,43 @@
           }
         }
       },
-      "tips": {
-        "label": "Następny krok",
-        "dismiss": "Ukryj tę wskazówkę",
-        "manualReservation": {
-          "title": "Klient zarezerwował telefonicznie?",
-          "text": "Wprowadź jego rezerwację: pojawi się w Twoim dniu i w kalendarzu.",
-          "action": "Utwórz rezerwację"
-        },
-        "reviewBooster": {
-          "title": "Niech zadowoleni klienci mówią za Ciebie",
-          "text": "Po każdym wynajmie wysyłaj prośbę o opinię w Google.",
-          "action": "Włącz opinie"
-        },
-        "onlinePayments": {
-          "title": "Uwolnij się od pobierania płatności",
-          "text": "Przejdź na płatność online: klienci płacą przy rezerwacji. Mniej nieobecności dzięki przedpłacie i kaucja jako blokada na karcie, bez obciążenia.",
-          "action": "Skonfiguruj Stripe"
-        }
-      },
       "paymentsStatus": {
-        "startTitle": "Płatność online jeszcze nie włączona",
-        "resumeTitle": "Płatność online: tożsamość do potwierdzenia",
-        "verifyingTitle": "Płatność online: weryfikacja Stripe w toku",
-        "meanwhile": "Dopóki Stripe nie jest gotowe, rezerwacje przychodzą jako prośby i sam je zatwierdzasz."
+        "startTitle": "Płatność online nieaktywna",
+        "resumeTitle": "Płatność online: weryfikacja tożsamości",
+        "verifyingTitle": "Stripe weryfikuje Twoją tożsamość",
+        "startText": "Do tego czasu rezerwacje przychodzą jako prośby.",
+        "resumeText": "Dowód i IBAN, 5–10 min.",
+        "verifyingText": "Płatność online włączy się sama.",
+        "startAction": "Włącz",
+        "resumeAction": "Wznów"
       },
       "reeentBanner": {
         "start": {
-          "text": "<b>Włącz płatność online, aby pojawić się w <reeent>reeent</reeent></b>: publikowane są tylko sklepy przyjmujące płatności online.",
+          "title": "Włącz płatność online, aby pojawić się w <reeent>reeent</reeent>",
+          "text": "Publikowane są tylko sklepy przyjmujące płatności online.",
           "action": "Włącz"
         },
         "resume": {
-          "text": "<b>Jeszcze jeden krok do <reeent>reeent</reeent></b>: potwierdź tożsamość dokumentem i numerem IBAN (5–10 min).",
+          "title": "Jeszcze jeden krok do <reeent>reeent</reeent>",
+          "text": "Potwierdź tożsamość dokumentem i numerem IBAN (5–10 min).",
           "action": "Wznów"
         },
         "verifying": {
+          "title": "Stripe weryfikuje Twoją tożsamość",
+          "text": "Potem sklep automatycznie pojawi się w <reeent>reeent</reeent>.",
           "chip": "Weryfikacja w toku",
-          "text": "<b>Stripe weryfikuje Twoją tożsamość</b>, potem sklep automatycznie pojawi się w <reeent>reeent</reeent>.",
           "idle": "Nic do zrobienia"
         },
         "seats": {
-          "text": "<b>Zdobądź nowych klientów w <reeent>reeent</reeent></b>, serwisie z ofertami wynajmu: <em>0 € prowizji dożywotnio</em> dla pierwszych {total, number} sklepów.",
+          "title": "Nowi klienci w <reeent>reeent</reeent>",
+          "text": "<em>0 € prowizji dożywotnio</em> dla pierwszych {total, number} sklepów",
           "action": "Poznaj reeent"
         },
         "member": {
-          "text": "<b>Twój sklep jest dostępny w <reeent>reeent</reeent></b>, <em>bez prowizji reeent dożywotnio</em>: jesteś wśród pierwszych {total, number} sklepów.",
-          "textRank": "<b>Twój sklep jest dostępny w <reeent>reeent</reeent></b>, <em>bez prowizji reeent dożywotnio</em>: jesteś wśród pierwszych {total, number} sklepów (nr {rank, number}).",
-          "action": "Zobacz moją stronę reeent"
+          "title": "Twój sklep jest w <reeent>reeent</reeent>",
+          "text": "<em>Bez prowizji dożywotnio</em>, wśród pierwszych {total, number}",
+          "textRank": "<em>Bez prowizji dożywotnio</em>, nr {rank, number} z {total, number}",
+          "action": "Zobacz moją stronę"
         },
         "dismiss": "Ukryj"
       },
@@ -10059,7 +10050,9 @@
       "info": "Claude, ChatGPT, Grok lub Mistral Vibe może dodać Twoje produkty, ustawić ceny i skonfigurować sklep za Ciebie. Ty decydujesz o jego uprawnieniach i o tym, co musi z Tobą potwierdzić.",
       "infoLabel": "Dowiedz się więcej",
       "action": "Połącz",
-      "dismiss": "Ukryj"
+      "dismiss": "Ukryj",
+      "tileTitle": "Skonfiguruj sklep z AI",
+      "tileText": "Claude, ChatGPT, Grok lub Mistral Vibe doda produkty i ceny."
     },
     "declaredBy": "Nazwa podana przez {origin}",
     "declaredByItself": "Nazwa podana przez aplikację (rejestracja dynamiczna)",

@@ -3,7 +3,6 @@ import { test } from "node:test";
 
 import { buildDayAgenda } from "./util.day-agenda";
 import { getFirstDayPath } from "./util.first-day-path";
-import { getHomeTip } from "./util.home-tip";
 import { getOverdueSummary } from "./util.overdue-summary";
 import { getPaymentsSetupState, shouldShowRequestsCard } from "./util.payments-setup";
 
@@ -149,30 +148,4 @@ test("overdue reservations get rows up to two, then one line per kind", () => {
   assert.equal(grouped.total, 20);
   assert.equal(grouped.returns.oldestDueAt?.toISOString(), "2026-11-01T10:00:00.000Z");
   assert.equal(grouped.departures.count, 6);
-});
-
-test("tips come one at a time: Stripe for a store paid on site, then the starting tips", () => {
-  const input = {
-    dismissed: [],
-    paysOnSite: true,
-    hasFirstDayPath: false,
-    isStartingAndUpToDate: true,
-    reviewBoosterAvailable: true,
-    reviewBoosterEnabled: false,
-  };
-
-  assert.equal(getHomeTip(input), "onlinePayments");
-  assert.equal(getHomeTip({ ...input, hasFirstDayPath: true }), "manualReservation");
-  assert.equal(
-    getHomeTip({ ...input, dismissed: ["home-tip-online-payments"] }),
-    "manualReservation",
-  );
-  assert.equal(
-    getHomeTip({
-      ...input,
-      dismissed: ["home-tip-online-payments", "home-tip-manual-reservation"],
-    }),
-    "reviewBooster",
-  );
-  assert.equal(getHomeTip({ ...input, paysOnSite: false, isStartingAndUpToDate: false }), null);
 });

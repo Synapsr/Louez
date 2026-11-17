@@ -1079,7 +1079,8 @@
           "tomorrow": "Mulai besok",
           "soon": "{count, plural, one {Dalam # hari} other {Dalam # hari}}"
         },
-        "requested": "Diminta {relative}"
+        "requested": "Diminta {relative}",
+        "past": "{count, plural, other {<strong># permintaan</strong> yang tanggalnya sudah lewat}}"
       },
       "storefront": {
         "title": "Toko Anda",
@@ -1215,53 +1216,43 @@
           }
         }
       },
-      "tips": {
-        "label": "Langkah berikutnya",
-        "dismiss": "Sembunyikan tips ini",
-        "manualReservation": {
-          "title": "Pelanggan memesan lewat telepon?",
-          "text": "Masukkan pemesanannya: akan muncul di hari Anda dan di kalender.",
-          "action": "Buat pemesanan"
-        },
-        "reviewBooster": {
-          "title": "Biarkan pelanggan puas bicara untuk Anda",
-          "text": "Kirim permintaan ulasan Google setelah setiap penyewaan.",
-          "action": "Aktifkan ulasan"
-        },
-        "onlinePayments": {
-          "title": "Bebaskan diri dari menagih pembayaran",
-          "text": "Beralih ke pembayaran online: pelanggan membayar saat memesan. Lebih sedikit pembatalan berkat prabayar, dan deposit sebagai penahanan kartu, tanpa penarikan.",
-          "action": "Atur Stripe"
-        }
-      },
       "paymentsStatus": {
-        "startTitle": "Pembayaran online belum diaktifkan",
-        "resumeTitle": "Pembayaran online: identitas perlu diverifikasi",
-        "verifyingTitle": "Pembayaran online: verifikasi Stripe berlangsung",
-        "meanwhile": "Sampai Stripe siap, pemesanan masuk sebagai permintaan dan Anda menyetujuinya sendiri."
+        "startTitle": "Pembayaran online nonaktif",
+        "resumeTitle": "Pembayaran online: verifikasi identitas",
+        "verifyingTitle": "Stripe sedang memverifikasi identitas Anda",
+        "startText": "Sementara itu, reservasi masuk sebagai permintaan.",
+        "resumeText": "KTP dan IBAN, 5–10 menit.",
+        "verifyingText": "Pembayaran online akan aktif sendiri.",
+        "startAction": "Aktifkan",
+        "resumeAction": "Lanjutkan"
       },
       "reeentBanner": {
         "start": {
-          "text": "<b>Aktifkan pembayaran online agar tampil di <reeent>reeent</reeent></b>: hanya toko yang menerima pembayaran online yang diterbitkan.",
+          "title": "Aktifkan pembayaran online agar tampil di <reeent>reeent</reeent>",
+          "text": "Hanya toko yang menerima pembayaran online yang diterbitkan.",
           "action": "Aktifkan"
         },
         "resume": {
-          "text": "<b>Tinggal satu langkah menuju <reeent>reeent</reeent></b>: verifikasi identitas dengan kartu identitas dan IBAN (5–10 menit).",
+          "title": "Tinggal satu langkah menuju <reeent>reeent</reeent>",
+          "text": "Verifikasi identitas dengan kartu identitas dan IBAN (5–10 menit).",
           "action": "Lanjutkan"
         },
         "verifying": {
+          "title": "Stripe sedang memverifikasi identitas Anda",
+          "text": "Lalu toko Anda otomatis tampil di <reeent>reeent</reeent>.",
           "chip": "Verifikasi berlangsung",
-          "text": "<b>Stripe sedang memverifikasi identitas Anda</b>, lalu toko Anda otomatis tampil di <reeent>reeent</reeent>.",
           "idle": "Tidak perlu apa-apa"
         },
         "seats": {
-          "text": "<b>Dapatkan pelanggan baru di <reeent>reeent</reeent></b>, marketplace penyewaan: <em>komisi 0 € seumur hidup</em> untuk {total, number} toko pertama.",
+          "title": "Dapatkan pelanggan baru di <reeent>reeent</reeent>",
+          "text": "<em>Komisi 0 € seumur hidup</em> untuk {total, number} toko pertama",
           "action": "Kenali reeent"
         },
         "member": {
-          "text": "<b>Toko Anda sudah tayang di <reeent>reeent</reeent></b>, <em>tanpa komisi reeent seumur hidup</em>: Anda termasuk {total, number} toko pertama.",
-          "textRank": "<b>Toko Anda sudah tayang di <reeent>reeent</reeent></b>, <em>tanpa komisi reeent seumur hidup</em>: Anda termasuk {total, number} toko pertama (no. {rank, number}).",
-          "action": "Lihat halaman reeent saya"
+          "title": "Toko Anda ada di <reeent>reeent</reeent>",
+          "text": "<em>Tanpa komisi seumur hidup</em>, di antara {total, number} toko pertama",
+          "textRank": "<em>Tanpa komisi seumur hidup</em>, no. {rank, number} dari {total, number}",
+          "action": "Lihat halaman saya"
         },
         "dismiss": "Sembunyikan"
       },
@@ -10059,7 +10050,9 @@
       "info": "Claude, ChatGPT, Grok, atau Mistral Vibe dapat menambahkan produk, mengatur harga, dan menyiapkan toko untuk Anda. Anda memilih haknya dan apa saja yang harus ia konfirmasi kepada Anda.",
       "infoLabel": "Pelajari lebih lanjut",
       "action": "Hubungkan",
-      "dismiss": "Sembunyikan"
+      "dismiss": "Sembunyikan",
+      "tileTitle": "Siapkan toko Anda dengan AI",
+      "tileText": "Claude, ChatGPT, Grok, atau Mistral Vibe menambahkan produk dan harga."
     },
     "declaredBy": "Nama dinyatakan oleh {origin}",
     "declaredByItself": "Nama dinyatakan oleh aplikasi itu sendiri (pendaftaran dinamis)",

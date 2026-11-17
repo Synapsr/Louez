@@ -1079,7 +1079,8 @@
           "tomorrow": "明天开始",
           "soon": "{count, plural, one {# 天后} other {# 天后}}"
         },
-        "requested": "{relative}提交"
+        "requested": "{relative}提交",
+        "past": "{count, plural, other {<strong># 个请求</strong>的日期已过}}"
       },
       "storefront": {
         "title": "你的商店",
@@ -1215,53 +1216,43 @@
           }
         }
       },
-      "tips": {
-        "label": "下一步",
-        "dismiss": "隐藏此提示",
-        "manualReservation": {
-          "title": "客户通过电话预订了？",
-          "text": "录入其预订：它将显示在您的日程和日历中。",
-          "action": "创建预订"
-        },
-        "reviewBooster": {
-          "title": "让满意的客户为您发声",
-          "text": "每次租赁后发送 Google 评价请求。",
-          "action": "开启评价"
-        },
-        "onlinePayments": {
-          "title": "告别现场收款",
-          "text": "改用在线支付：客户在预订时付款。预付款减少爽约，押金以银行卡预授权方式冻结，不扣款。",
-          "action": "设置 Stripe"
-        }
-      },
       "paymentsStatus": {
-        "startTitle": "在线支付尚未启用",
+        "startTitle": "在线支付未开启",
         "resumeTitle": "在线支付：待验证身份",
-        "verifyingTitle": "在线支付：Stripe 验证中",
-        "meanwhile": "在 Stripe 就绪之前，预订会以请求形式到达，由您自行确认。"
+        "verifyingTitle": "Stripe 正在验证您的身份",
+        "startText": "在此之前，预订以申请形式到达。",
+        "resumeText": "身份证件和 IBAN，5–10 分钟。",
+        "verifyingText": "在线支付将自动开启。",
+        "startAction": "开启",
+        "resumeAction": "继续"
       },
       "reeentBanner": {
         "start": {
-          "text": "<b>启用在线支付即可出现在 <reeent>reeent</reeent> 上</b>：那里只发布支持在线收款的店铺。",
+          "title": "启用在线支付即可出现在 <reeent>reeent</reeent> 上",
+          "text": "那里只发布支持在线收款的店铺。",
           "action": "启用"
         },
         "resume": {
-          "text": "<b>距离 <reeent>reeent</reeent> 只差一步</b>：使用身份证件和 IBAN 验证身份（5 到 10 分钟）。",
+          "title": "距离 <reeent>reeent</reeent> 只差一步",
+          "text": "使用身份证件和 IBAN 验证身份（5 到 10 分钟）。",
           "action": "继续"
         },
         "verifying": {
+          "title": "Stripe 正在验证您的身份",
+          "text": "之后您的店铺将自动出现在 <reeent>reeent</reeent> 上。",
           "chip": "验证中",
-          "text": "<b>Stripe 正在验证您的身份</b>，之后您的店铺将自动出现在 <reeent>reeent</reeent> 上。",
           "idle": "无需操作"
         },
         "seats": {
-          "text": "<b>在 <reeent>reeent</reeent> 上获得新客户</b>，租赁交易平台：前 {total, number} 家店铺<em>终身 0 佣金</em>。",
+          "title": "在 <reeent>reeent</reeent> 上获得新客户",
+          "text": "前 {total, number} 家店铺<em>终身 0 佣金</em>",
           "action": "了解 reeent"
         },
         "member": {
-          "text": "<b>您的店铺已在 <reeent>reeent</reeent> 上线</b>，<em>终身免 reeent 佣金</em>：您是前 {total, number} 家店铺之一。",
-          "textRank": "<b>您的店铺已在 <reeent>reeent</reeent> 上线</b>，<em>终身免 reeent 佣金</em>：您是前 {total, number} 家店铺之一（第 {rank, number} 家）。",
-          "action": "查看我的 reeent 页面"
+          "title": "您的店铺已在 <reeent>reeent</reeent> 上线",
+          "text": "<em>终身免佣金</em>，前 {total, number} 家之一",
+          "textRank": "<em>终身免佣金</em>，{total, number} 家中第 {rank, number} 家",
+          "action": "查看我的页面"
         },
         "dismiss": "隐藏"
       },
@@ -10059,7 +10050,9 @@
       "info": "Claude、ChatGPT、Grok 或 Mistral Vibe 可以替你添加商品、设置价格并设置店铺。它的权限以及哪些操作需要你确认，都由你决定。",
       "infoLabel": "了解更多",
       "action": "连接",
-      "dismiss": "隐藏"
+      "dismiss": "隐藏",
+      "tileTitle": "用 AI 配置店铺",
+      "tileText": "Claude、ChatGPT、Grok 或 Mistral Vibe 为您添加商品和价格。"
     },
     "declaredBy": "名称由 {origin} 声明",
     "declaredByItself": "名称由应用自行声明（动态注册）",

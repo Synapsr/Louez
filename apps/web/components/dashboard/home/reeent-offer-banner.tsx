@@ -16,8 +16,9 @@ import type { DismissibleNoticeId } from "@louez/api/contracts/dismissed-notices
 
 import type { HomeCohortNotice } from "./home-types";
 import { ReeentBannerAction } from "./reeent-banner-action";
-import { ReeentBannerDismiss } from "./reeent-banner-dismiss";
-import { ReeentBannerShell } from "./reeent-banner-shell";
+import { HomeOfferDismiss } from "./home-offer-dismiss";
+import { HomeOfferTile } from "./home-offer-tile";
+import { ReeentTileMark } from "./reeent-tile-mark";
 import { reeentBannerTags } from "./util.reeent-banner-tags";
 
 interface ReeentOfferBannerProps {
@@ -27,7 +28,7 @@ interface ReeentOfferBannerProps {
 }
 
 /**
- * The reeent launch offer on the home, in reeent's own voice: to a Louez
+ * The reeent launch offer on the home, as an offer tile in reeent's own voice: to a Louez
  * store, the seats still open — what reeent brings and what it costs (nothing,
  * for the first stores); to a member, that its store is on reeent for good,
  * with a way to its page. Same rules as the settings' cohort notice: only
@@ -48,7 +49,7 @@ export const ReeentOfferBanner = ({ notice, reeentUrl }: ReeentOfferBannerProps)
   if (!isMember && notice.remaining <= 0) return null;
 
   const dismiss = (
-    <ReeentBannerDismiss
+    <HomeOfferDismiss
       label={t("dismiss")}
       onDismiss={() => {
         // Hidden at once; a failed save only means it shows again next visit.
@@ -62,43 +63,45 @@ export const ReeentOfferBanner = ({ notice, reeentUrl }: ReeentOfferBannerProps)
     // The member's own page on reeent, when the store is listed there now.
     const tags = reeentBannerTags(notice.listingUrl ?? reeentUrl);
     return (
-      <ReeentBannerShell
-        badge="published"
-        actions={
-          <>
-            {notice.listingUrl && (
-              <ReeentBannerAction
-                icon={<ExternalLink />}
-                render={<a href={notice.listingUrl} target="_blank" rel="noreferrer" />}
-              >
-                {t("member.action")}
-              </ReeentBannerAction>
-            )}
-            {dismiss}
-          </>
+      <HomeOfferTile
+        tone="reeent"
+        mark={<ReeentTileMark badge="published" />}
+        title={t.rich("member.title", tags)}
+        text={
+          notice.cohortRank !== null
+            ? t.rich("member.textRank", { ...tags, total: notice.total, rank: notice.cohortRank })
+            : t.rich("member.text", { ...tags, total: notice.total })
         }
-      >
-        {notice.cohortRank !== null
-          ? t.rich("member.textRank", { ...tags, total: notice.total, rank: notice.cohortRank })
-          : t.rich("member.text", { ...tags, total: notice.total })}
-      </ReeentBannerShell>
+        action={
+          notice.listingUrl && (
+            <ReeentBannerAction
+              icon={<ExternalLink />}
+              render={<a href={notice.listingUrl} target="_blank" rel="noreferrer" />}
+            >
+              {t("member.action")}
+            </ReeentBannerAction>
+          )
+        }
+        dismiss={dismiss}
+      />
     );
   }
 
+  const tags = reeentBannerTags(reeentUrl);
   return (
-    <ReeentBannerShell
-      actions={
-        <>
-          {canManage && (
-            <ReeentBannerAction render={<Link href="/dashboard/settings/marketplace" />}>
-              {t("seats.action")}
-            </ReeentBannerAction>
-          )}
-          {dismiss}
-        </>
+    <HomeOfferTile
+      tone="reeent"
+      mark={<ReeentTileMark />}
+      title={t.rich("seats.title", tags)}
+      text={t.rich("seats.text", { ...tags, total: notice.total })}
+      action={
+        canManage && (
+          <ReeentBannerAction render={<Link href="/dashboard/settings/marketplace" />}>
+            {t("seats.action")}
+          </ReeentBannerAction>
+        )
       }
-    >
-      {t.rich("seats.text", { ...reeentBannerTags(reeentUrl), total: notice.total })}
-    </ReeentBannerShell>
+      dismiss={dismiss}
+    />
   );
 };

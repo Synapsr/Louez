@@ -35,7 +35,7 @@ export const DashboardListRow = ({
   className,
 }: DashboardListRowProps) => {
   const rowClassName = cn(
-    "group hover:bg-muted/60 focus-visible:ring-ring flex min-w-0 items-center gap-3 rounded-xl px-2 py-2.5 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:px-3",
+    "group hover:bg-well focus-visible:ring-ring flex min-w-0 items-center gap-3 rounded-xl px-2 py-2.5 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:px-3",
     className,
   );
   const content = (

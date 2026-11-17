@@ -1,4 +1,4 @@
-/** The setup progress as a small ring, filled in the Lagon primary. */
+/** The setup progress as a small ring, filled in green, the colour of progress. */
 export const SetupProgressRing = ({ progress }: { progress: number }) => {
   const radius = 10;
   const circumference = radius * 2 * Math.PI;
@@ -16,7 +16,7 @@ export const SetupProgressRing = ({ progress }: { progress: number }) => {
         strokeDasharray={circumference}
         strokeDashoffset={circumference - (progress / 100) * circumference}
         strokeLinecap="round"
-        className="text-primary ease-lagon transition-[stroke-dashoffset] duration-500"
+        className="text-success ease-lagon transition-[stroke-dashoffset] duration-500"
       />
     </svg>
   );

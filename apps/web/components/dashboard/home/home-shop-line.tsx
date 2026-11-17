@@ -46,7 +46,7 @@ export const HomeShopLine = () => {
   };
 
   const iconClassName =
-    "text-muted-foreground hover:text-primary hover:bg-accent focus-visible:ring-ring flex size-7 items-center justify-center rounded-lg transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none [&_svg]:size-3.5";
+    "text-muted-foreground hover:text-primary-ink hover:bg-accent focus-visible:ring-ring flex size-7 items-center justify-center rounded-lg transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none [&_svg]:size-3.5";
   const copyLabel = copied ? t("copied") : t("copy");
 
   return (

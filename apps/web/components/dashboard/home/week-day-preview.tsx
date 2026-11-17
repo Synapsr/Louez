@@ -57,7 +57,7 @@ export const WeekDayPreview = ({ day, agenda, timeZone }: WeekDayPreviewProps) =
                     strokeWidth={3}
                     className={cn(
                       "size-3 shrink-0",
-                      kind === "departure" ? "text-success" : "text-primary",
+                      kind === "departure" ? "text-success" : "text-primary-ink",
                     )}
                   />
                   <span className="min-w-0 truncate">

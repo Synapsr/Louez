@@ -1040,7 +1040,8 @@
           "tomorrow": "Begint morgen",
           "soon": "{count, plural, one {Over # dag} other {Over # dagen}}"
         },
-        "requested": "Aangevraagd {relative}"
+        "requested": "Aangevraagd {relative}",
+        "past": "{count, plural, one {<strong># aanvraag</strong> waarvan de datum voorbij is} other {<strong># aanvragen</strong> waarvan de datum voorbij is}}"
       },
       "storefront": {
         "title": "Uw winkel",
@@ -1176,53 +1177,43 @@
           }
         }
       },
-      "tips": {
-        "label": "Volgende stap",
-        "dismiss": "Deze tip verbergen",
-        "manualReservation": {
-          "title": "Heeft een klant telefonisch gereserveerd?",
-          "text": "Voer de reservering in: die verschijnt in uw dag en in de agenda.",
-          "action": "Reservering aanmaken"
-        },
-        "reviewBooster": {
-          "title": "Laat tevreden klanten voor u spreken",
-          "text": "Stuur na elke verhuur een verzoek om een Google-review.",
-          "action": "Reviews inschakelen"
-        },
-        "onlinePayments": {
-          "title": "Geen betalingen meer innen",
-          "text": "Stap over op online betalen: uw klanten betalen bij het reserveren. Minder no-shows dankzij vooruitbetaling, en de borg als kaartreservering, zonder afschrijving.",
-          "action": "Stripe instellen"
-        }
-      },
       "paymentsStatus": {
-        "startTitle": "Online betalen nog niet ingeschakeld",
-        "resumeTitle": "Online betalen: identiteit te bevestigen",
-        "verifyingTitle": "Online betalen: Stripe-controle bezig",
-        "meanwhile": "Tot Stripe klaar is, komen reserveringen binnen als aanvraag en keurt u ze zelf goed."
+        "startTitle": "Online betalen niet actief",
+        "resumeTitle": "Online betalen: identiteit te verifiëren",
+        "verifyingTitle": "Stripe controleert uw identiteit",
+        "startText": "Tot dan komen boekingen binnen als aanvraag.",
+        "resumeText": "ID en IBAN, 5 tot 10 min.",
+        "verifyingText": "Online betalen wordt daarna vanzelf actief.",
+        "startAction": "Activeren",
+        "resumeAction": "Hervatten"
       },
       "reeentBanner": {
         "start": {
-          "text": "<b>Schakel online betalen in om op <reeent>reeent</reeent> te verschijnen</b>: alleen winkels die online ontvangen, worden er gepubliceerd.",
+          "title": "Schakel online betalen in om op <reeent>reeent</reeent> te verschijnen",
+          "text": "Alleen winkels die online ontvangen, worden er gepubliceerd.",
           "action": "Inschakelen"
         },
         "resume": {
-          "text": "<b>Nog één stap tot <reeent>reeent</reeent></b>: bevestig uw identiteit met een identiteitsbewijs en IBAN (5 tot 10 min).",
+          "title": "Nog één stap tot <reeent>reeent</reeent>",
+          "text": "Bevestig uw identiteit met een identiteitsbewijs en IBAN (5 tot 10 min).",
           "action": "Hervatten"
         },
         "verifying": {
+          "title": "Stripe controleert uw identiteit",
+          "text": "Daarna verschijnt uw winkel automatisch op <reeent>reeent</reeent>.",
           "chip": "Controle bezig",
-          "text": "<b>Stripe controleert uw identiteit</b>, daarna verschijnt uw winkel automatisch op <reeent>reeent</reeent>.",
           "idle": "Niets te doen"
         },
         "seats": {
-          "text": "<b>Vind nieuwe klanten op <reeent>reeent</reeent></b>, de marktplaats voor verhuur: <em>0 € commissie voor altijd</em> voor de eerste {total, number} winkels.",
+          "title": "Vind nieuwe klanten op <reeent>reeent</reeent>",
+          "text": "<em>0 € commissie voor altijd</em> voor de eerste {total, number} winkels",
           "action": "Ontdek reeent"
         },
         "member": {
-          "text": "<b>Uw winkel staat online op <reeent>reeent</reeent></b>, <em>voor altijd zonder reeent-commissie</em>: u hoort bij de eerste {total, number} winkels.",
-          "textRank": "<b>Uw winkel staat online op <reeent>reeent</reeent></b>, <em>voor altijd zonder reeent-commissie</em>: u hoort bij de eerste {total, number} winkels (nr. {rank, number}).",
-          "action": "Mijn reeent-pagina bekijken"
+          "title": "Uw winkel staat op <reeent>reeent</reeent>",
+          "text": "<em>Voor altijd zonder commissie</em>, bij de eerste {total, number}",
+          "textRank": "<em>Voor altijd zonder commissie</em>, nr. {rank, number} van {total, number}",
+          "action": "Mijn pagina bekijken"
         },
         "dismiss": "Verbergen"
       },
@@ -10059,7 +10050,9 @@
       "info": "Claude, ChatGPT, Grok of Mistral Vibe kan je producten toevoegen, je prijzen instellen en je winkel voor je inrichten. Jij kiest de rechten en wat die eerst door jou moet laten bevestigen.",
       "infoLabel": "Meer informatie",
       "action": "Koppelen",
-      "dismiss": "Verbergen"
+      "dismiss": "Verbergen",
+      "tileTitle": "Richt uw winkel in met AI",
+      "tileText": "Claude, ChatGPT, Grok of Mistral Vibe voegt producten en prijzen toe."
     },
     "declaredBy": "Naam opgegeven door {origin}",
     "declaredByItself": "Naam opgegeven door de app (dynamisch geregistreerd)",

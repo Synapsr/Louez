@@ -20,11 +20,11 @@ interface OverdueCompactProps {
 }
 
 /**
- * What previous days left to settle, in one strip above the agenda, whatever
- * the day being read: how many and since when, how they split — gear not
- * back, hand-overs to confirm, with the agenda's arrows — behind a small pile
- * of photos of the gear concerned. It opens them all in the reservations
- * list, which sorts them better than a home card can.
+ * What previous days left to settle, in one quiet strip above the agenda,
+ * whatever the day being read: how many, in red, and — only when both kinds
+ * are there — how they split, with the agenda's arrows; since when is on
+ * hover. A small pile of photos of the gear concerned leads. It opens them
+ * all in the reservations list, which sorts them better than a home card can.
  */
 export const OverdueCompact = ({ summary, rows, now }: OverdueCompactProps) => {
   const t = useTranslations("dashboard.home");
@@ -45,10 +45,16 @@ export const OverdueCompact = ({ summary, rows, now }: OverdueCompactProps) => {
           ? "overdue.oldestReturn"
           : "overdue.oldestDeparture";
 
+  const oldest = summary.oldestDueAt
+    ? t(dateKey, { relative: format.relativeTime(summary.oldestDueAt, now) })
+    : undefined;
+
   return (
     <Link
       href={getOverdueListHref()}
-      className="group bg-destructive/8 hover:bg-destructive/12 focus-visible:ring-ring flex min-w-0 shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+      // Since when: on hover, and for assistive technologies, not in the strip.
+      title={oldest}
+      className="group bg-well hover:bg-well-hover focus-visible:ring-ring flex min-w-0 shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
     >
       {/* The gear concerned, when known; the alert mark otherwise. */}
       {rows.some((row) => row.items.some((item) => item.product)) ? (
@@ -56,36 +62,30 @@ export const OverdueCompact = ({ summary, rows, now }: OverdueCompactProps) => {
       ) : (
         <span
           aria-hidden
-          className="bg-destructive/12 text-badge-failed-foreground flex size-8 shrink-0 items-center justify-center rounded-full"
+          className="bg-destructive/14 text-badge-failed-foreground flex size-8 shrink-0 items-center justify-center rounded-full"
         >
           <TriangleAlert className="size-4" strokeWidth={2.25} />
         </span>
       )}
 
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate">
-          <span className="text-badge-failed-foreground font-bold">
-            {/* One kind only: it names itself, no split line to repeat it. */}
-            {isMixed
-              ? t("overdue.compact", { count: summary.total })
-              : summary.returns.count > 0
-                ? t("overdue.groupedNotReturned", { count: summary.returns.count })
-                : t("overdue.groupedToConfirm", { count: summary.departures.count })}
-          </span>
-          {summary.oldestDueAt && (
-            <span className="text-muted-foreground">
-              {" · "}
-              {t(dateKey, { relative: format.relativeTime(summary.oldestDueAt, now) })}
-            </span>
-          )}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-badge-failed-foreground font-bold">
+          {/* One kind only: it names itself, no split line to repeat it. */}
+          {isMixed
+            ? t("overdue.compact", { count: summary.total })
+            : summary.returns.count > 0
+              ? t("overdue.groupedNotReturned", { count: summary.returns.count })
+              : t("overdue.groupedToConfirm", { count: summary.departures.count })}
         </span>
+        {oldest && <span className="sr-only">{oldest}</span>}
         {isMixed && (
-          <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-semibold">
-            <span className="text-foreground/80 inline-flex items-center gap-1">
-              <ArrowDownRight className="text-primary size-3" strokeWidth={3} />
+          <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs font-medium">
+            <span className="inline-flex items-center gap-1">
+              <ArrowDownRight className="text-primary-ink size-3" strokeWidth={3} />
               {t("overdue.groupedNotReturned", { count: summary.returns.count })}
             </span>
-            <span className="text-foreground/80 inline-flex items-center gap-1">
+            <span aria-hidden>·</span>
+            <span className="inline-flex items-center gap-1">
               <ArrowUpRight className="text-success size-3" strokeWidth={3} />
               {t("overdue.groupedToConfirm", { count: summary.departures.count })}
             </span>
@@ -93,10 +93,11 @@ export const OverdueCompact = ({ summary, rows, now }: OverdueCompactProps) => {
         )}
       </span>
 
-      <span className="text-foreground inline-flex shrink-0 items-center gap-0.5 font-semibold">
-        <span className="max-sm:sr-only">{t("viewAll")}</span>
-        <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-      </span>
+      {/* The whole strip opens the list: the chevron is enough to say so. */}
+      <ChevronRight
+        aria-label={t("viewAll")}
+        className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+      />
     </Link>
   );
 };

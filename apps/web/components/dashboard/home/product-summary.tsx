@@ -4,9 +4,9 @@ import { useTranslations } from "next-intl";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 
-import { ProductImage } from "@/components/product/product-image";
 
 import type { HomeReservation } from "./home-types";
+import { ProductPhoto } from "./product-photo";
 
 /** Rows the hover list shows before it sums up the rest. */
 const LIST_MAX = 6;
@@ -50,11 +50,10 @@ export const ProductSummary = ({ items }: ProductSummaryProps) => {
               <ul className="flex flex-col gap-1.5">
                 {listed.map((item) => (
                   <li key={item.id} className="flex min-w-0 items-center gap-2">
-                    <ProductImage
+                    <ProductPhoto
                       src={item.product?.images?.[0]}
-                      alt=""
                       sizes="28px"
-                      containerClassName="aspect-square size-7 shrink-0 rounded-md"
+                      className="size-7 shrink-0 rounded-md"
                     />
                     <span className="min-w-0 flex-1 truncate font-medium">
                       {item.product?.name}

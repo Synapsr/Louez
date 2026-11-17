@@ -98,7 +98,7 @@ export const FirstDayPath = ({
    * step's as small buttons, the others' as a plain link to their page.
    */
   const linkClassName =
-    "text-primary inline-flex w-fit items-center gap-1 text-xs font-semibold hover:underline focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none";
+    "text-primary-ink inline-flex w-fit items-center gap-1 text-xs font-semibold hover:underline focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none";
 
   const stepLink = (href: string, label: string, external = false) =>
     external ? (
@@ -212,7 +212,7 @@ export const FirstDayPath = ({
                   current && "bg-primary text-primary-foreground",
                   // Waiting on Stripe, not on the owner: amber, apart from the blue of "to do".
                   waiting && "bg-badge-warning-background text-badge-warning-foreground",
-                  step.state === "upcoming" && "bg-accent text-primary/70",
+                  step.state === "upcoming" && "bg-accent text-primary-ink/70",
                 )}
               >
                 {done ? (

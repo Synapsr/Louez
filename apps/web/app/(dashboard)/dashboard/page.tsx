@@ -5,7 +5,7 @@ import { storeHasAgentConnection } from "@louez/api/services/agent-grants";
 import { salesStore, type SalesStore } from "@louez/api/services/sales-analytics";
 import { db, reservations, users } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
-import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, lt } from "drizzle-orm";
 import { env } from "@/env";
 import { parseDismissedNotices, type DismissibleNoticeId } from "@louez/api/contracts/dismissed-notices";
 import {
@@ -15,7 +15,6 @@ import {
 } from "@/lib/dashboard/metrics";
 import type { OnlinePaymentsStep } from "@/lib/dashboard/setup-progress";
 import { getFirstDayPath } from "@/lib/dashboard/util.first-day-path";
-import { getHomeTip, type HomeTipKey } from "@/lib/dashboard/util.home-tip";
 import { OVERDUE_ROWS_MAX } from "@/lib/dashboard/util.overdue-summary";
 import { getPaymentsSetupState, shouldShowRequestsCard } from "@/lib/dashboard/util.payments-setup";
 import { getPendingUrgency } from "@/lib/dashboard/util.pending-urgency";
@@ -26,7 +25,6 @@ import {
   type StoreDay,
 } from "@/lib/dashboard/util.store-day";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
-import { getStorePlan } from "@/lib/plan-limits";
 import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
 import {
@@ -146,16 +144,37 @@ async function getOverdueList(storeId: string, day: StoreDay): Promise<OverdueHo
 /**
  * Requests waiting on the owner, the ones that start soonest first: their
  * answer is the most urgent. Online checkouts underway are not the owner's.
+ * Those whose start has already passed can no longer be honoured as asked:
+ * only counted, so they never push the live ones out of sight.
  */
 async function getPendingReservationsList(storeId: string, day: StoreDay) {
-  const rows = await db.query.reservations.findMany({
-    where: and(eq(reservations.storeId, storeId), awaitsOwnerDecisionSql()),
-    with: listRelations,
-    orderBy: [asc(reservations.startDate), asc(reservations.createdAt)],
-    limit: PENDING_LIST_LIMIT,
-  });
+  const [rows, [past]] = await Promise.all([
+    db.query.reservations.findMany({
+      where: and(
+        eq(reservations.storeId, storeId),
+        awaitsOwnerDecisionSql(),
+        gte(reservations.startDate, day.now),
+      ),
+      with: listRelations,
+      orderBy: [asc(reservations.startDate), asc(reservations.createdAt)],
+      limit: PENDING_LIST_LIMIT,
+    }),
+    db
+      .select({ count: count() })
+      .from(reservations)
+      .where(
+        and(
+          eq(reservations.storeId, storeId),
+          awaitsOwnerDecisionSql(),
+          lt(reservations.startDate, day.now),
+        ),
+      ),
+  ]);
 
-  return rows.map((row) => ({ ...row, urgency: getPendingUrgency(day, row.startDate) }));
+  return {
+    rows: rows.map((row) => ({ ...row, urgency: getPendingUrgency(day, row.startDate) })),
+    pastCount: past?.count ?? 0,
+  };
 }
 
 /** Today and the six days after it, counted per day, as the week calendar draws them. */
@@ -294,34 +313,6 @@ async function getCohortNotice(
   }
 }
 
-/** The one "next step" of the requests card, among the tips not closed. */
-async function getRequestsTip({
-  storeId,
-  dismissed,
-  paysOnSite,
-  hasFirstDayPath,
-  isStartingAndUpToDate,
-  reviewBoosterEnabled,
-}: {
-  storeId: string;
-  dismissed: DismissibleNoticeId[];
-  paysOnSite: boolean;
-  hasFirstDayPath: boolean;
-  isStartingAndUpToDate: boolean;
-  reviewBoosterEnabled: boolean;
-}): Promise<HomeTipKey | null> {
-  // The plan only matters to the review tip, which only a starting store gets.
-  const plan = isStartingAndUpToDate ? await getStorePlan(storeId) : null;
-  return getHomeTip({
-    dismissed,
-    paysOnSite,
-    hasFirstDayPath,
-    isStartingAndUpToDate,
-    reviewBoosterAvailable: plan?.features.reviewBooster ?? false,
-    reviewBoosterEnabled,
-  });
-}
-
 interface DashboardContentProps {
   storeId: string;
   /** The store and its current currency, the one its revenue is counted in. */
@@ -335,7 +326,6 @@ interface DashboardContentProps {
   onlinePaymentsStep: OnlinePaymentsStep;
   stripeAccountId: string | null;
   stripeOnboardingComplete: boolean | null;
-  reviewBoosterEnabled: boolean;
 }
 
 async function DashboardContent({
@@ -350,9 +340,8 @@ async function DashboardContent({
   onlinePaymentsStep,
   stripeAccountId,
   stripeOnboardingComplete,
-  reviewBoosterEnabled,
 }: DashboardContentProps) {
-  const [metrics, departures, returns, overdue, pending, user, hasAgentConnection] =
+  const [metrics, departures, returns, overdue, pendingList, user, hasAgentConnection] =
     await Promise.all([
     getStoreMetrics(sales, day),
     getTodaysDeparturesList(storeId, day),
@@ -368,6 +357,8 @@ async function DashboardContent({
     storeHasAgentConnection(storeId),
   ]);
   const dismissed = parseDismissedNotices(user?.dismissedNotices);
+  const pending = pendingList.rows;
+  const hasPending = pending.length > 0 || pendingList.pastCount > 0;
 
   const storeState = determineStoreState(metrics);
   const isNew = storeState === "virgin" || storeState === "building";
@@ -378,7 +369,7 @@ async function DashboardContent({
   });
   // Until the first request, the requests card walks the store to it.
   const firstDay =
-    isNew && pending.length === 0
+    isNew && !hasPending
       ? getFirstDayPath({
           activeProductCount: metrics.activeProductCount,
           onlinePaymentsStep,
@@ -393,16 +384,8 @@ async function DashboardContent({
   });
   const todayCounts = { departures: metrics.todaysDepartures, returns: metrics.todaysReturns };
 
-  const [week, tip, cohortNotice] = await Promise.all([
+  const [week, cohortNotice] = await Promise.all([
     isNew ? emptyWeek(day) : getWeekCalendar(storeId, day, todayCounts),
-    getRequestsTip({
-      storeId,
-      dismissed,
-      paysOnSite: onlinePaymentsStep === "hidden",
-      hasFirstDayPath: firstDay !== null,
-      isStartingAndUpToDate: storeState === "starting" && pending.length === 0,
-      reviewBoosterEnabled,
-    }),
     // A reeent store waiting on Stripe has its own banner, which carries the offer.
     isFromReeent && paymentsSetup !== null
       ? null
@@ -423,13 +406,13 @@ async function DashboardContent({
         storeName={storeName}
         showRequests={showRequests}
         pending={pending}
+        pastPendingCount={pendingList.pastCount}
         departures={departures}
         returns={returns}
         overdue={overdue}
         week={week}
         nextActivity={nextActivity}
         firstDay={firstDay}
-        tip={tip}
         paymentsSetup={paymentsSetup}
         cohortNotice={cohortNotice}
         agentAssistant={
@@ -479,7 +462,6 @@ export default async function DashboardHomePage() {
       onlinePaymentsStep={onlinePaymentsStep}
       stripeAccountId={store.stripeAccountId}
       stripeOnboardingComplete={store.stripeOnboardingComplete}
-      reviewBoosterEnabled={store.reviewBoosterSettings?.enabled ?? false}
     />
   );
 }

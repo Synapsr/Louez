@@ -203,6 +203,10 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-photo-ground: var(--photo-ground);
+  --color-well: var(--well);
+  --color-well-hover: var(--well-hover);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -312,6 +316,13 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.598 0.211 258);
+  /* Primary as text and small icons: on a dark ground the fill colour is too dim to read. */
+  --primary-ink: oklch(0.598 0.211 258);
+  /* Behind product photos, shot for a light storefront and often cut out. */
+  --photo-ground: oklch(1 0 0);
+  /* A zone set inside a card (a summary line, the week): seen against the card itself. */
+  --well: oklch(0.96 0 0);
+  --well-hover: oklch(0.94 0 0);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -472,6 +483,10 @@
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
+  --primary-ink: oklch(0.922 0 0);
+  --photo-ground: oklch(0.93 0.004 264);
+  --well: oklch(0.27 0 0);
+  --well-hover: oklch(0.3 0 0);
   --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
@@ -655,6 +670,10 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.223 0.051 264.7);
   --primary: var(--lagon-600);
+  --primary-ink: var(--lagon-600);
+  --photo-ground: oklch(1 0 0);
+  --well: oklch(0.958 0.012 264);
+  --well-hover: oklch(0.94 0.014 264);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.976 0.006 264.5);
   --secondary-foreground: oklch(0.223 0.051 264.7);
@@ -709,6 +728,13 @@
   --popover: oklch(0.255 0.048 265);
   --popover-foreground: oklch(0.97 0.008 264);
   --primary: var(--lagon-600);
+  /* lagon-600 reads at 2.7:1 on the cards; lagon-400 at 5.4:1. */
+  --primary-ink: var(--lagon-400);
+  /* Pure white glares on the dark cards: a touch softer. */
+  --photo-ground: oklch(0.93 0.008 264);
+  /* --muted sits 1.02:1 on the cards, invisible; the well 1.2:1. */
+  --well: oklch(0.31 0.055 266);
+  --well-hover: oklch(0.335 0.06 266);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.269 0.053 266.2);
   --secondary-foreground: oklch(0.97 0.008 264);

@@ -26,7 +26,7 @@ export const DASHBOARD_ACCENT_SURFACE: Record<DashboardAccent, string> = {
   submitted: "bg-badge-submitted-background text-badge-submitted-foreground",
   review: "bg-badge-review-background text-badge-review-foreground",
   neutral: "bg-badge-expired-background text-badge-expired-foreground",
-  primary: "bg-primary/10 text-primary",
+  primary: "bg-primary/10 text-primary-ink",
   failed: "bg-badge-failed-background text-badge-failed-foreground",
 };
 

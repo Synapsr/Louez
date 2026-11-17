@@ -50,7 +50,7 @@ export const NothingPlanned = ({
           <button
             type="button"
             onClick={() => onGoToDay(nextActivity.date)}
-            className="text-primary focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
+            className="text-primary-ink focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
           >
             {t("today.quiet.nextLine", {
               date: format.dateTime(nextActivity.date, {

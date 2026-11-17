@@ -92,7 +92,7 @@ export const AgendaListItem = ({
             <span
               className={cn(
                 "relative flex size-6.5 items-center justify-center rounded-full",
-                isDeparture ? "bg-success/12 text-success" : "bg-accent text-primary",
+                isDeparture ? "bg-success/12 text-success" : "bg-accent text-primary-ink",
               )}
             >
               <Arrow className="size-3.5" strokeWidth={2.5} />
@@ -110,7 +110,7 @@ export const AgendaListItem = ({
       subtitle={
         <>
           <span
-            className={cn("shrink-0 font-semibold", isDeparture ? "text-success" : "text-primary")}
+            className={cn("shrink-0 font-semibold", isDeparture ? "text-success" : "text-primary-ink")}
           >
             {t(isDeparture ? "today.agenda.departure" : "today.agenda.return")}
           </span>

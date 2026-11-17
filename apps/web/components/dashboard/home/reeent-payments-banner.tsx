@@ -6,7 +6,8 @@ import { useStoreHasPermission } from "@/contexts/store-context";
 import type { PaymentsSetupState } from "@/lib/dashboard/util.payments-setup";
 
 import { ReeentBannerAction } from "./reeent-banner-action";
-import { ReeentBannerShell } from "./reeent-banner-shell";
+import { HomeOfferTile } from "./home-offer-tile";
+import { ReeentTileMark } from "./reeent-tile-mark";
 import { useStartStripeOnboarding } from "./use-start-stripe-onboarding";
 import { reeentBannerTags } from "./util.reeent-banner-tags";
 
@@ -30,34 +31,34 @@ export const ReeentPaymentsBanner = ({ state, reeentUrl }: ReeentPaymentsBannerP
 
   if (state === "verifying") {
     return (
-      <ReeentBannerShell
-        badge="waiting"
-        actions={
-          <span className="text-muted-foreground px-2 text-xs font-semibold whitespace-nowrap">
-            {t("verifying.idle")}
+      <HomeOfferTile
+        tone="waiting"
+        mark={<ReeentTileMark badge="waiting" />}
+        title={t.rich("verifying.title", tags)}
+        text={t.rich("verifying.text", tags)}
+        action={
+          <span className="bg-badge-warning-background text-badge-warning-foreground inline-flex items-center gap-1.5 rounded-full py-1 ps-1.5 pe-2 text-[11px] leading-none font-extrabold">
+            <span aria-hidden className="size-1.5 rounded-full bg-current" />
+            {t("verifying.chip")} · {t("verifying.idle")}
           </span>
         }
-      >
-        <span className="bg-badge-warning-background text-badge-warning-foreground relative -top-px me-2 inline-flex items-center gap-1.5 rounded-full py-1 ps-1.5 pe-2 text-[11px] leading-none font-extrabold">
-          <span aria-hidden className="size-1.5 rounded-full bg-current" />
-          {t("verifying.chip")}
-        </span>
-        {t.rich("verifying.text", tags)}
-      </ReeentBannerShell>
+      />
     );
   }
 
   return (
-    <ReeentBannerShell
-      actions={
+    <HomeOfferTile
+      tone="reeent"
+      mark={<ReeentTileMark />}
+      title={t.rich(`${state}.title`, tags)}
+      text={t.rich(`${state}.text`, tags)}
+      action={
         canManage && (
           <ReeentBannerAction onClick={start} isPending={isPending}>
             {t(`${state}.action`)}
           </ReeentBannerAction>
         )
       }
-    >
-      {t.rich(`${state}.text`, tags)}
-    </ReeentBannerShell>
+    />
   );
 };

@@ -189,7 +189,7 @@ export const HomeEmptyStory = ({ story, main: Main }: HomeEmptyStoryProps) => {
       {story === "quietDay" && clicks > 0 && clicks % BIKE_CLICKS === 0 && (
         <motion.span
           key={`bike-${clicks}`}
-          className="text-primary/70 absolute bottom-0 left-0"
+          className="text-primary-ink/70 absolute bottom-0 left-0"
           initial={{ x: -24, opacity: 0 }}
           animate={{ x: [-24, 60, 130], opacity: [0, 1, 0] }}
           transition={{ duration: 2.2, ease: "linear", times: [0, 0.5, 1] }}

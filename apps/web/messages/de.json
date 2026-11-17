@@ -1079,7 +1079,8 @@
           "tomorrow": "Beginnt morgen",
           "soon": "{count, plural, one {In # Tag} other {In # Tagen}}"
         },
-        "requested": "Angefragt {relative}"
+        "requested": "Angefragt {relative}",
+        "past": "{count, plural, one {<strong># Anfrage</strong>, deren Datum vorbei ist} other {<strong># Anfragen</strong>, deren Datum vorbei ist}}"
       },
       "storefront": {
         "title": "Ihr Shop",
@@ -1215,53 +1216,43 @@
           }
         }
       },
-      "tips": {
-        "label": "Nächster Schritt",
-        "dismiss": "Tipp ausblenden",
-        "manualReservation": {
-          "title": "Hat ein Kunde telefonisch gebucht?",
-          "text": "Erfassen Sie seine Buchung: Sie erscheint in Ihrem Tag und im Kalender.",
-          "action": "Buchung erstellen"
-        },
-        "reviewBooster": {
-          "title": "Lassen Sie zufriedene Kunden sprechen",
-          "text": "Senden Sie nach jeder Miete eine Bitte um eine Google-Bewertung.",
-          "action": "Bewertungen aktivieren"
-        },
-        "onlinePayments": {
-          "title": "Schluss mit dem Kassieren",
-          "text": "Wechseln Sie zur Online-Zahlung: Ihre Kunden zahlen bei der Buchung. Weniger No-Shows dank Vorauszahlung und die Kaution als Kartenvormerkung, ohne Abbuchung.",
-          "action": "Stripe einrichten"
-        }
-      },
       "paymentsStatus": {
-        "startTitle": "Online-Zahlung noch nicht aktiviert",
-        "resumeTitle": "Online-Zahlung: Identität zu bestätigen",
-        "verifyingTitle": "Online-Zahlung: Stripe-Prüfung läuft",
-        "meanwhile": "Bis Stripe bereit ist, kommen Buchungen als Anfragen an und Sie bestätigen sie selbst."
+        "startTitle": "Online-Zahlung inaktiv",
+        "resumeTitle": "Online-Zahlung: Identität bestätigen",
+        "verifyingTitle": "Stripe prüft Ihre Identität",
+        "startText": "Bis dahin kommen Buchungen als Anfragen.",
+        "resumeText": "Ausweis und IBAN, 5 bis 10 Min.",
+        "verifyingText": "Die Online-Zahlung startet dann automatisch.",
+        "startAction": "Aktivieren",
+        "resumeAction": "Fortsetzen"
       },
       "reeentBanner": {
         "start": {
-          "text": "<b>Aktivieren Sie die Online-Zahlung, um auf <reeent>reeent</reeent> zu erscheinen</b>: Dort werden nur Shops mit Online-Zahlung veröffentlicht.",
+          "title": "Aktivieren Sie die Online-Zahlung, um auf <reeent>reeent</reeent> zu erscheinen",
+          "text": "Dort werden nur Shops mit Online-Zahlung veröffentlicht.",
           "action": "Aktivieren"
         },
         "resume": {
-          "text": "<b>Noch ein Schritt bis <reeent>reeent</reeent></b>: Bestätigen Sie Ihre Identität mit Ausweis und IBAN (5 bis 10 Min.).",
+          "title": "Noch ein Schritt bis <reeent>reeent</reeent>",
+          "text": "Bestätigen Sie Ihre Identität mit Ausweis und IBAN (5 bis 10 Min.).",
           "action": "Fortsetzen"
         },
         "verifying": {
+          "title": "Stripe prüft Ihre Identität",
+          "text": "Danach erscheint Ihr Shop automatisch auf <reeent>reeent</reeent>.",
           "chip": "Prüfung läuft",
-          "text": "<b>Stripe prüft Ihre Identität</b>, danach erscheint Ihr Shop automatisch auf <reeent>reeent</reeent>.",
           "idle": "Nichts zu tun"
         },
         "seats": {
-          "text": "<b>Gewinnen Sie neue Kunden auf <reeent>reeent</reeent></b>, dem Marktplatz für Vermietung: <em>0 € Provision auf Lebenszeit</em> für die ersten {total, number} Shops.",
+          "title": "Neue Kunden auf <reeent>reeent</reeent>",
+          "text": "<em>0 € Provision auf Lebenszeit</em> für die ersten {total, number} Shops",
           "action": "reeent entdecken"
         },
         "member": {
-          "text": "<b>Ihr Shop ist auf <reeent>reeent</reeent> online</b>, <em>ohne reeent-Provision auf Lebenszeit</em>: Sie gehören zu den ersten {total, number} Shops.",
-          "textRank": "<b>Ihr Shop ist auf <reeent>reeent</reeent> online</b>, <em>ohne reeent-Provision auf Lebenszeit</em>: Sie gehören zu den ersten {total, number} Shops (Nr. {rank, number}).",
-          "action": "Meine reeent-Seite ansehen"
+          "title": "Ihr Shop ist auf <reeent>reeent</reeent>",
+          "text": "<em>Provisionsfrei auf Lebenszeit</em>, unter den ersten {total, number}",
+          "textRank": "<em>Provisionsfrei auf Lebenszeit</em>, Nr. {rank, number} von {total, number}",
+          "action": "Meine Seite ansehen"
         },
         "dismiss": "Ausblenden"
       },
@@ -10059,7 +10050,9 @@
       "info": "Claude, ChatGPT, Grok oder Mistral Vibe kann Ihre Produkte anlegen, Ihre Preise festlegen und Ihren Shop für Sie einrichten. Sie legen seine Rechte fest und was er Sie bestätigen lassen muss.",
       "infoLabel": "Mehr erfahren",
       "action": "Verbinden",
-      "dismiss": "Ausblenden"
+      "dismiss": "Ausblenden",
+      "tileTitle": "Richten Sie Ihren Shop mit KI ein",
+      "tileText": "Claude, ChatGPT, Grok oder Mistral Vibe legt Produkte und Preise an."
     },
     "declaredBy": "Name angegeben von {origin}",
     "declaredByItself": "Name von der App angegeben (dynamisch registriert)",

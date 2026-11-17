@@ -20,7 +20,6 @@ import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-se
 import { useStore } from "@/contexts/store-context";
 import { buildDayAgenda } from "@/lib/dashboard/util.day-agenda";
 import { getCalendarDayHref } from "@/lib/dashboard/util.home-links";
-import type { HomeTipKey } from "@/lib/dashboard/util.home-tip";
 import { getOverdueSummary } from "@/lib/dashboard/util.overdue-summary";
 import { addStoreDays, resolveStoreTimezone, storeDayKey } from "@/lib/dashboard/util.store-day";
 import { splitDay } from "@/lib/dashboard/util.week-agenda";
@@ -29,7 +28,6 @@ import { reservationCalendarQueries } from "@/lib/queries/reservation-calendar.q
 import { DayAgenda } from "./day-agenda";
 import { HomeEmptyState } from "./home-empty-state";
 import { HomeScrollZone } from "./home-scroll-zone";
-import { HomeTip } from "./home-tip";
 import type {
   HomeCalendarDay,
   HomeNextActivity,
@@ -61,8 +59,6 @@ interface TodayCardProps {
   week: HomeCalendarDay[];
   /** For a day with nothing planned: the next one that has something. */
   nextActivity: HomeNextActivity | null;
-  /** A starting store's next step, when there is no requests card to hold it. */
-  tip: HomeTipKey | null;
   /** Server-side start of the store's today, for the card's date. */
   today: Date;
   /** Server-side "now", so times and the agenda's "now" match the markup. */
@@ -90,7 +86,6 @@ export const TodayCard = ({
   overdue,
   week,
   nextActivity,
-  tip,
   today,
   now,
   className,
@@ -186,7 +181,7 @@ export const TodayCard = ({
             <ArrowUpRight className="size-3" strokeWidth={3} />
             {t("today.departures", { count: metrics.todaysDepartures })}
           </span>
-          <span className="bg-accent text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold">
+          <span className="bg-accent text-primary-ink inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold">
             <ArrowDownRight className="size-3" strokeWidth={3} />
             {t("today.returns", { count: metrics.todaysReturns })}
           </span>
@@ -308,11 +303,6 @@ export const TodayCard = ({
         </HomeScrollZone>
       ) : (
         <div className="flex flex-1 flex-col justify-center">{empty}</div>
-      )}
-      {tip && (
-        <div className="shrink-0">
-          <HomeTip tip={tip} />
-        </div>
       )}
     </DashboardSectionCard>
   );

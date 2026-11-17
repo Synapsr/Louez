@@ -7,7 +7,11 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 
-/** The banner's single action: a pill in reeent's (readable) orange. */
+/**
+ * An offer tile's single action, written as a link in the brand's readable
+ * colour: the panel already draws the eye, and "Nouvelle réservation" stays
+ * the screen's one filled button.
+ */
 export const ReeentBannerAction = ({
   className,
   children,
@@ -15,9 +19,10 @@ export const ReeentBannerAction = ({
   ...props
 }: ComponentProps<typeof Button> & { icon?: ReactNode }) => (
   <Button
+    variant="link"
     size="sm"
     className={cn(
-      "bg-reeent-ink text-reeent-ink-foreground hover:bg-reeent-ink/90 focus-visible:ring-reeent-ink group/cta h-8.5 rounded-full px-3.5 font-bold transition-shadow hover:shadow-[0_4px_12px_-4px_color-mix(in_oklch,var(--color-reeent-ink)_55%,transparent)]",
+      "text-reeent-ink h-auto px-0 font-bold in-[.theme-lagon]:h-auto in-[.theme-lagon]:px-0",
       "[&_svg]:transition-transform [&_svg]:duration-150 hover:[&_svg]:translate-x-0.5 motion-reduce:[&_svg]:transition-none",
       className,
     )}

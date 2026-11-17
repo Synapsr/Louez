@@ -2,7 +2,7 @@
 
 import { cn } from "@louez/utils";
 
-import { ProductImage } from "@/components/product/product-image";
+import { ProductPhoto } from "./product-photo";
 
 import type { OverdueHomeReservation } from "./home-types";
 
@@ -39,15 +39,14 @@ export const OverdueProductPile = ({ rows }: OverdueProductPileProps) => {
   const tilts = PILE_TILTS.slice(PILE_MAX - pile.length);
 
   return (
-    <span aria-hidden className="relative size-9 shrink-0">
+    <span aria-hidden className="relative size-8 shrink-0">
       {pile.map((product, index) => (
-        <ProductImage
+        <ProductPhoto
           key={product.name}
           src={product.images?.[0]}
-          alt=""
-          sizes="36px"
-          containerClassName={cn(
-            "absolute inset-0 aspect-square size-9 rounded-md ring-border shadow-sm ring-1",
+          sizes="32px"
+          className={cn(
+            "ring-border absolute inset-0 size-8 rounded-md shadow-sm ring-1",
             tilts[index],
           )}
         />

@@ -1079,7 +1079,8 @@
           "tomorrow": "明日開始",
           "soon": "{count, plural, one {# 日後} other {# 日後}}"
         },
-        "requested": "{relative}にリクエスト"
+        "requested": "{relative}にリクエスト",
+        "past": "{count, plural, other {<strong>#件のリクエスト</strong>の日付が過ぎています}}"
       },
       "storefront": {
         "title": "あなたのお店",
@@ -1215,53 +1216,43 @@
           }
         }
       },
-      "tips": {
-        "label": "次のステップ",
-        "dismiss": "このヒントを非表示",
-        "manualReservation": {
-          "title": "お客様が電話で予約しましたか？",
-          "text": "予約を入力すると、その日の予定とカレンダーに表示されます。",
-          "action": "予約を作成"
-        },
-        "reviewBooster": {
-          "title": "満足したお客様の声を広げましょう",
-          "text": "レンタルのたびに Google レビューの依頼を送ります。",
-          "action": "レビューを有効にする"
-        },
-        "onlinePayments": {
-          "title": "現地での集金から解放されましょう",
-          "text": "オンライン決済に切り替えると、お客様は予約時に支払います。事前決済で無断キャンセルが減り、保証金はカードの仮押さえで引き落としなし。",
-          "action": "Stripe を設定"
-        }
-      },
       "paymentsStatus": {
-        "startTitle": "オンライン決済はまだ有効ではありません",
-        "resumeTitle": "オンライン決済：本人確認が必要です",
-        "verifyingTitle": "オンライン決済：Stripe の確認中",
-        "meanwhile": "Stripe の準備が整うまで、予約はリクエストとして届き、ご自身で承認します。"
+        "startTitle": "オンライン決済は未設定",
+        "resumeTitle": "オンライン決済：本人確認が必要",
+        "verifyingTitle": "Stripe が本人確認中です",
+        "startText": "それまで予約はリクエストとして届きます。",
+        "resumeText": "身分証と IBAN、5〜10 分。",
+        "verifyingText": "オンライン決済は自動で有効になります。",
+        "startAction": "有効にする",
+        "resumeAction": "再開"
       },
       "reeentBanner": {
         "start": {
-          "text": "<b>オンライン決済を有効にして <reeent>reeent</reeent> に掲載しましょう</b>：掲載されるのはオンライン決済に対応したストアのみです。",
+          "title": "オンライン決済を有効にして <reeent>reeent</reeent> に掲載しましょう",
+          "text": "掲載されるのはオンライン決済に対応したストアのみです。",
           "action": "有効にする"
         },
         "resume": {
-          "text": "<b><reeent>reeent</reeent> まであと 1 ステップ</b>：身分証明書と IBAN で本人確認を行ってください（5〜10 分）。",
+          "title": "<reeent>reeent</reeent> まであと 1 ステップ",
+          "text": "身分証明書と IBAN で本人確認を行ってください（5〜10 分）。",
           "action": "再開"
         },
         "verifying": {
+          "title": "Stripe が本人確認を行っています",
+          "text": "完了すると、ストアは自動で <reeent>reeent</reeent> に掲載されます。",
           "chip": "確認中",
-          "text": "<b>Stripe が本人確認を行っています</b>。完了すると、ストアは自動で <reeent>reeent</reeent> に掲載されます。",
           "idle": "対応不要"
         },
         "seats": {
-          "text": "<b><reeent>reeent</reeent> で新しいお客様を見つけましょう</b>。レンタルのマーケットプレイスです：先着 {total, number} ストアは<em>手数料が永久に 0 円</em>。",
+          "title": "<reeent>reeent</reeent> で新しいお客様を",
+          "text": "先着 {total, number} ストアは<em>手数料が永久に 0 円</em>",
           "action": "reeent を見る"
         },
         "member": {
-          "text": "<b>ストアは <reeent>reeent</reeent> で公開中です</b>。<em>reeent の手数料は永久に無料</em>：先着 {total, number} ストアの一員です。",
-          "textRank": "<b>ストアは <reeent>reeent</reeent> で公開中です</b>。<em>reeent の手数料は永久に無料</em>：先着 {total, number} ストアの一員です（{rank, number} 番目）。",
-          "action": "reeent のページを見る"
+          "title": "ストアは <reeent>reeent</reeent> で公開中",
+          "text": "<em>手数料は永久に無料</em>（先着 {total, number} ストア）",
+          "textRank": "<em>手数料は永久に無料</em>（{total, number} 中 {rank, number} 番目）",
+          "action": "ページを見る"
         },
         "dismiss": "非表示"
       },
@@ -10059,7 +10050,9 @@
       "info": "Claude、ChatGPT、Grok、Mistral Vibe が商品の追加、料金の設定、ストアの設定を代わりに行います。権限と、あなたの確認が必要な操作はあなたが決めます。",
       "infoLabel": "詳しく見る",
       "action": "接続",
-      "dismiss": "非表示"
+      "dismiss": "非表示",
+      "tileTitle": "AI でストアを設定",
+      "tileText": "Claude、ChatGPT、Grok、Mistral Vibe が商品と料金を追加します。"
     },
     "declaredBy": "名前の申告元：{origin}",
     "declaredByItself": "名前はアプリ自身による申告です（動的登録）",

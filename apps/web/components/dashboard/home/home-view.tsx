@@ -1,5 +1,4 @@
 import type { FirstDayPath } from "@/lib/dashboard/util.first-day-path";
-import type { HomeTipKey } from "@/lib/dashboard/util.home-tip";
 import type { PaymentsSetupState } from "@/lib/dashboard/util.payments-setup";
 import type { TimeOfDay } from "@/lib/dashboard/util.store-day";
 import { cn } from "@louez/utils";
@@ -35,6 +34,8 @@ export interface HomeViewProps {
   /** Requests are the owner's work here; otherwise "Aujourd'hui" takes the width. */
   showRequests: boolean;
   pending: PendingHomeReservation[];
+  /** Requests whose start has already passed, summed up in one line. */
+  pastPendingCount: number;
   departures: HomeReservation[];
   returns: HomeReservation[];
   /** The oldest of what previous days left behind, per kind. */
@@ -45,7 +46,6 @@ export interface HomeViewProps {
   nextActivity: HomeNextActivity | null;
   /** A new store's way to its first request; null once it has activity. */
   firstDay: FirstDayPath | null;
-  tip: HomeTipKey | null;
   /** Online payment chosen at onboarding, Stripe not charging yet. */
   paymentsSetup: PaymentsSetupState | null;
   /** The reeent launch offer, when the reeent banner does not carry it. */
@@ -73,13 +73,13 @@ export const HomeView = ({
   storeName,
   showRequests,
   pending,
+  pastPendingCount,
   departures,
   returns,
   overdue,
   week,
   nextActivity,
   firstDay,
-  tip,
   paymentsSetup,
   cohortNotice,
   isFromReeent,
@@ -107,13 +107,13 @@ export const HomeView = ({
           {firstDay === null && <HomeShopLine />}
         </div>
 
-        {/* The offer to let an AI assistant set up and run the store, as on
-            main: on top of the notices, until closed or an agent is connected. */}
-        {agentAssistant && <AgentAssistantNotice {...agentAssistant} />}
-
-        {/* One banner at most: a reeent store waiting on Stripe is not listed
-            there yet, and that banner carries the offer; otherwise the offer. */}
-        <div className="empty:hidden">
+        {/* The offers — an AI assistant to set the store up, then reeent —
+            as tiles aligned on the card columns below: side by side when the
+            cards are, one alone keeps a column's width. reeent shows one
+            banner at most: a store waiting on Stripe is not listed there yet,
+            and that banner carries the offer; otherwise the offer. */}
+        <div className="grid gap-4 empty:hidden lg:gap-5 *:only:col-span-full @min-[55rem]/home:grid-cols-2">
+          {agentAssistant && <AgentAssistantNotice {...agentAssistant} />}
           {isFromReeent && paymentsSetup ? (
             <ReeentPaymentsBanner state={paymentsSetup} reeentUrl={reeentUrl} />
           ) : (
@@ -124,15 +124,15 @@ export const HomeView = ({
         <div
           className={cn(
             "grid gap-4 @min-[55rem]/home:min-h-0 @min-[55rem]/home:flex-1 @min-[55rem]/home:grid-rows-[minmax(0,1fr)] lg:gap-5",
-            showRequests && "@min-[55rem]/home:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]",
+            showRequests && "@min-[55rem]/home:grid-cols-2",
           )}
         >
           {showRequests && (
             <PendingRequestsCard
               pending={pending}
+              pastPendingCount={pastPendingCount}
               pendingCount={metrics.pendingReservations}
               firstDay={firstDay}
-              tip={tip}
               storeSlug={storeSlug}
               storeName={storeName}
               hasPriorityAction={isFromReeent && paymentsSetup !== null}
@@ -149,8 +149,6 @@ export const HomeView = ({
             overdue={overdue}
             week={week}
             nextActivity={nextActivity}
-            // Without the requests card, a starting store's tip moves here.
-            tip={showRequests ? null : tip}
             today={today}
             now={now}
           />
