@@ -12,6 +12,7 @@ import {
   PopoverTrigger,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@louez/ui";
 
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
@@ -56,6 +57,9 @@ export const SidebarSetupChecklist = ({
     onlinePaymentsStep,
     onlinePaymentsContext,
   });
+  const { state, isMobile } = useSidebar();
+  // Folded sidebar: only the ring shows, the title comes as a tooltip.
+  const isFolded = state === "collapsed" && !isMobile;
   const [open, setOpen] = useState(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(nextStep?.key ?? null);
 
@@ -85,18 +89,22 @@ export const SidebarSetupChecklist = ({
           className="bg-sidebar-accent shadow-card data-popup-open:shadow-raised h-auto py-2"
         >
           <SetupProgressRing progress={progress} />
-          <span className="flex min-w-0 flex-1 flex-col text-left">
-            <span className="flex items-baseline gap-1.5 text-sm font-semibold">
-              {t("setup.title")}
-              <span className="text-muted-foreground text-xs font-medium tabular-nums">
-                {completedCount}/{items.length}
+          {!isFolded && (
+            <>
+              <span className="flex min-w-0 flex-1 flex-col text-left">
+                <span className="flex items-baseline gap-1.5 text-sm font-semibold">
+                  {t("setup.title")}
+                  <span className="text-muted-foreground text-xs font-medium tabular-nums">
+                    {completedCount}/{items.length}
+                  </span>
+                </span>
+                <span className="text-muted-foreground line-clamp-2 text-xs">
+                  {t(`setup.steps.${nextStep.key}`)}
+                </span>
               </span>
-            </span>
-            <span className="text-muted-foreground line-clamp-2 text-xs">
-              {t(`setup.steps.${nextStep.key}`)}
-            </span>
-          </span>
-          <ChevronRight className="text-muted-foreground size-4 shrink-0" />
+              <ChevronRight className="text-muted-foreground size-4 shrink-0" />
+            </>
+          )}
         </SidebarMenuButton>
         <PopoverPopup side="right" align="end" sideOffset={12} className="w-80">
           <div className="space-y-1 p-1">
