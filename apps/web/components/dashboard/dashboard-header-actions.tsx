@@ -9,7 +9,6 @@ import { ChevronDown, Lock, PackagePlus, Plus, Share2, UserPlus } from "lucide-r
 import { useTranslations } from "next-intl";
 
 import {
-  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -21,7 +20,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@louez/ui";
-import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { cn } from "@louez/utils";
 
 import { UpgradeModal } from "@/components/dashboard/upgrade-modal";
@@ -54,7 +52,6 @@ export const DashboardHeaderActions = ({
   const router = useRouter();
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const isAtReservationLimit = reservationLimits.isAtLimit;
-  const isMobile = useIsMobile();
   const createReservationShortcut = useKeyboardShortcutSequence("createReservation");
   const share = useStoreShare();
 
@@ -140,58 +137,49 @@ export const DashboardHeaderActions = ({
           onCreateReservation={handleCreateReservation}
         />
         <DashboardNotificationsButton />
-        {isMobile ? (
+        {/* Phones create from the tab bar's + (mobile-tab-bar.tsx). Hidden with
+            CSS, not useIsMobile, so the first paint never flashes this button. */}
+        <div
+          className={cn(
+            "hidden h-9 items-stretch overflow-hidden rounded-[10px] text-sm font-bold md:flex",
+            isAtReservationLimit
+              ? "border-input bg-background text-foreground border"
+              : "from-primary/90 to-primary text-primary-foreground bg-linear-to-b shadow-[0_1px_2px_--theme(--color-black/12%),inset_0_1px_0_--theme(--color-white/28%)]",
+          )}
+        >
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger render={newReservationButton} />
+              <TooltipContent className="flex items-center gap-3">
+                <span>{t("shortcuts.actions.createReservation")}</span>
+                <kbd className="bg-muted text-muted-foreground rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium">
+                  {createReservationShortcut.label}
+                </kbd>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <span
+            aria-hidden
+            className={cn(
+              "my-2 w-px",
+              isAtReservationLimit ? "bg-border" : "bg-primary-foreground/25",
+            )}
+          />
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={<Button size="icon" aria-label={t("headerMenu.create")} />}
+              render={
+                <button
+                  type="button"
+                  aria-label={t("headerMenu.more")}
+                  className={cn(segment, segmentHover, "px-2.5")}
+                />
+              }
             >
-              <Plus className="h-4 w-4" />
+              <ChevronDown className="size-4 opacity-90" />
             </DropdownMenuTrigger>
             {createMenuItems}
           </DropdownMenu>
-        ) : (
-          <div
-            className={cn(
-              "flex h-9 items-stretch overflow-hidden rounded-[10px] text-sm font-bold",
-              isAtReservationLimit
-                ? "border-input bg-background text-foreground border"
-                : "from-primary/90 to-primary text-primary-foreground bg-linear-to-b shadow-[0_1px_2px_--theme(--color-black/12%),inset_0_1px_0_--theme(--color-white/28%)]",
-            )}
-          >
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger render={newReservationButton} />
-                <TooltipContent className="flex items-center gap-3">
-                  <span>{t("shortcuts.actions.createReservation")}</span>
-                  <kbd className="bg-muted text-muted-foreground rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium">
-                    {createReservationShortcut.label}
-                  </kbd>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            <span
-              aria-hidden
-              className={cn(
-                "my-2 w-px",
-                isAtReservationLimit ? "bg-border" : "bg-primary-foreground/25",
-              )}
-            />
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <button
-                    type="button"
-                    aria-label={t("headerMenu.more")}
-                    className={cn(segment, segmentHover, "px-2.5")}
-                  />
-                }
-              >
-                <ChevronDown className="size-4 opacity-90" />
-              </DropdownMenuTrigger>
-              {createMenuItems}
-            </DropdownMenu>
-          </div>
-        )}
+        </div>
       </div>
       <UpgradeModal
         open={showUpgradeModal}

@@ -137,3 +137,27 @@
 :lang(ko) {
   --font-sans: "Inter Variable", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
+
+/*
+ * Height of the dashboard's mobile tab bar (components/dashboard/mobile-tab-bar.tsx),
+ * defined only on phones and only while the bar is mounted. Fixed bottom bars
+ * (save bar, reservation quick actions, toasts) add it to their offset so they
+ * sit above the tabs; everywhere else it falls back to 0.
+ */
+@media (max-width: 767px) {
+  :root:has([data-mobile-tabbar]) {
+    --dashboard-tabbar-h: calc(5.25rem + max(env(safe-area-inset-bottom, 0px), 10px));
+  }
+
+  /* The tab bar floats over the scroll area: bars that stick to its bottom
+     edge (form actions, inspection wizard) stop above the island instead. */
+  :root:has([data-mobile-tabbar]) [data-dashboard-content] .sticky.bottom-0 {
+    bottom: var(--dashboard-tabbar-h);
+  }
+
+  /* Gleap's launcher (dev audit widget) floats bottom-right: lift it off "Menu". */
+  :root:has([data-mobile-tabbar]) .bb-feedback-button,
+  :root:has([data-mobile-tabbar]) .gleap-notification-container {
+    bottom: calc(var(--dashboard-tabbar-h) + 12px) !important;
+  }
+}

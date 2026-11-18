@@ -73,7 +73,7 @@ export function FloatingSaveBar({
         aria-live="polite"
         aria-atomic="true"
         className={cn(
-          'pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-all duration-300 ease-out sm:px-4 sm:pb-6',
+          'pointer-events-none fixed inset-x-0 bottom-[var(--dashboard-tabbar-h,0px)] z-40 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-all duration-300 ease-out sm:px-4 sm:pb-6',
           isDirty ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0',
           className,
         )}

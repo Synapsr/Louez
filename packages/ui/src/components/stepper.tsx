@@ -230,6 +230,8 @@ export function StepActions({ children, className, position = "sticky" }: StepAc
         // Same mobile treatment as the drawer footers: comfortable tap targets
         // ending above the home indicator, clear of the screen's rounded corners.
         "max-sm:px-4 max-sm:pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(4)),--spacing(5))]",
+        // Above the dashboard's mobile tab bar, which already clears the home indicator.
+        "max-sm:[:root:has([data-mobile-tabbar])_&]:pb-3",
         "max-sm:**:data-[slot=button]:h-12 max-sm:**:data-[slot=button]:rounded-xl",
         "max-sm:**:data-[slot=button]:text-sm max-sm:**:data-[slot=button]:font-semibold",
         showScrollBorder ? "border-border bg-background/70" : "bg-background/70 border-transparent",

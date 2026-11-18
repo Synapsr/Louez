@@ -189,6 +189,7 @@ function SidebarProvider({
 
 function Sidebar({
   side = "left",
+  mobileSide,
   variant = "sidebar",
   collapsible = "offcanvas",
   className,
@@ -197,10 +198,13 @@ function Sidebar({
   ...props
 }: React.ComponentProps<"div"> & {
   side?: "left" | "right";
+  /** Where the phone drawer comes from; defaults to `side`. */
+  mobileSide?: "left" | "right" | "bottom";
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const drawerSide = mobileSide ?? side;
 
   if (collapsible === "none") {
     return (
@@ -225,19 +229,38 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="bg-sidebar text-sidebar-foreground w-(--sidebar-width) p-0 [&>button]:hidden"
+          className={cn(
+            "bg-sidebar text-sidebar-foreground p-0 [&>button]:hidden",
+            drawerSide === "bottom"
+              ? "max-h-[88svh] rounded-t-3xl border-t-0 pb-[env(safe-area-inset-bottom,0px)]"
+              : "w-(--sidebar-width)",
+          )}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
             } as React.CSSProperties
           }
-          side={side}
+          side={drawerSide}
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Sidebar</SheetTitle>
             <SheetDescription>Displays the mobile sidebar.</SheetDescription>
           </SheetHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
+          {drawerSide === "bottom" ? (
+            <>
+              <span
+                aria-hidden
+                className="bg-sidebar-border mx-auto mt-2 h-1.5 w-9 shrink-0 rounded-full"
+              />
+              {/* One scroll for the whole sheet: the footer flows after the nav
+                  instead of staying pinned and eating the scrollable height. */}
+              <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain [&>[data-sidebar=content]]:flex-none [&>[data-sidebar=content]]:overflow-visible">
+                {children}
+              </div>
+            </>
+          ) : (
+            <div className="flex h-full w-full flex-col">{children}</div>
+          )}
         </SheetContent>
       </Sheet>
     );

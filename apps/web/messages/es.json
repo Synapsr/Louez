@@ -1050,7 +1050,8 @@
       "analyticsSales": "Ventas",
       "analyticsTraffic": "Tráfico",
       "multiStore": "Multi-tienda",
-      "aiCredits": "Créditos IA"
+      "aiCredits": "Créditos IA",
+      "menu": "Menú"
     },
     "multiStore": {
       "title": "Multi-tienda",

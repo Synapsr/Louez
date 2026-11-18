@@ -1050,7 +1050,8 @@
       "settings": "Настройки",
       "store": "Мой магазин",
       "multiStore": "Мультимагазин",
-      "aiCredits": "Кредиты ИИ"
+      "aiCredits": "Кредиты ИИ",
+      "menu": "Меню"
     },
     "multiStore": {
       "title": "Мультимагазин",

@@ -1050,7 +1050,8 @@
       "settings": "設定",
       "store": "私の店",
       "multiStore": "多店舗展開",
-      "aiCredits": "AIクレジット"
+      "aiCredits": "AIクレジット",
+      "menu": "メニュー"
     },
     "multiStore": {
       "title": "多店舗展開",

@@ -332,7 +332,8 @@ export const DashboardSidebar = ({
 
   return (
     <TooltipProvider>
-      <UISidebar variant="inset" collapsible="icon">
+      {/* On phones it opens from the tab bar's "Menu", as a bottom sheet. */}
+      <UISidebar variant="inset" collapsible="icon" mobileSide="bottom">
         <StoreHeader
           stores={stores}
           currentStoreId={currentStoreId}

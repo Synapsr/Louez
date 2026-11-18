@@ -17,6 +17,7 @@ import { DashboardBreadcrumbsProvider } from "@/components/dashboard/dashboard-b
 import { DashboardHeaderActions } from "@/components/dashboard/dashboard-header-actions";
 import { DashboardSidebarTrigger } from "@/components/dashboard/dashboard-sidebar-trigger";
 import { DashboardThemeShortcut } from "@/components/dashboard/dashboard-theme-shortcut";
+import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar";
 import { ReservationGateBanner } from "@/components/dashboard/reservation-gate-banner";
 import { ReservationPollingProvider } from "@/components/dashboard/reservation-polling-provider";
 import { SettingsSearchFocus } from "@/components/dashboard/settings-search-focus";
@@ -221,6 +222,12 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                         legacyBillingEnabled={legacyBillingEnabled}
                         billingPagesEnabled={billingAccess !== null}
                         electronicInvoicingEnabled={electronicInvoicingEnabled}
+                      />
+                    }
+                    bottomBar={
+                      <MobileTabBar
+                        reservationLimits={limits.reservationsThisMonth}
+                        planSlug={planSlug}
                       />
                     }
                   >

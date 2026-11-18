@@ -17,6 +17,7 @@ export {
   IconChartBar as AnalyticsGlassIcon,
   IconCreditCards as BillingGlassIcon,
   IconGear as SettingsGlassIcon,
+  IconGrid as MenuGlassIcon,
   IconHelpChat as HelpGlassIcon,
   IconHouse as HomeGlassIcon,
   IconPhone as InstallAppGlassIcon,

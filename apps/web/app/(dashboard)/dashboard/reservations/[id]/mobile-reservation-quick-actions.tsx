@@ -126,7 +126,7 @@ export const MobileReservationQuickActions = ({
     // actions share the whole bar, on comfortable tap targets ending well
     // above the home indicator.
     <div
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 pt-2 pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(5)),--spacing(6))] shadow-lg backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-[var(--dashboard-tabbar-h,0px)] z-40 border-t bg-background/95 px-4 pt-2 pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(5)),--spacing(6))] shadow-lg backdrop-blur md:hidden [:root:has([data-mobile-tabbar])_&]:pb-2"
       data-testid="mobile-reservation-quick-actions"
     >
       <div className="mx-auto flex w-full max-w-xl gap-2">

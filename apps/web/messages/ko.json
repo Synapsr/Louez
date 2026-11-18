@@ -1050,7 +1050,8 @@
       "settings": "설정",
       "store": "내 가게",
       "multiStore": "다중 매장",
-      "aiCredits": "AI 크레딧"
+      "aiCredits": "AI 크레딧",
+      "menu": "메뉴"
     },
     "multiStore": {
       "title": "다중 매장",

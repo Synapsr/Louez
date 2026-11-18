@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,11 +19,15 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Sheet,
+  SheetContent,
+  SheetTitle,
   Tabs,
   TabsList,
   TabsTab,
 } from "@louez/ui";
 import { NotificationsGlassIcon } from "@louez/ui/icons/glass";
+import { POPUP_GROUP_LABEL, POPUP_ITEM, POPUP_SEPARATOR } from "@louez/ui/lib/popup-styles";
 import { cn } from "@louez/utils";
 
 import { DASHBOARD_ACCENT_SURFACE } from "@/components/dashboard/shared/dashboard-accent";
@@ -48,6 +52,54 @@ type NotificationsTab = "all" | "pending" | "toCheck";
 const isNotificationsTab = (value: unknown): value is NotificationsTab =>
   value === "all" || value === "pending" || value === "toCheck";
 
+/**
+ * The bell's list is drawn once and shown in two surfaces: the desktop
+ * dropdown, and on phones a bottom sheet (like "Créer" and "Menu" in the tab
+ * bar). The sheet has no menu around it, so it gets plain twins of the menu
+ * parts, styled with the very same popup classes.
+ */
+type ListParts = {
+  Group: (props: { children: ReactNode }) => ReactNode;
+  Label: (props: { className?: string; children: ReactNode }) => ReactNode;
+  Item: (props: { href: string; className?: string; children: ReactNode }) => ReactNode;
+  Separator: () => ReactNode;
+};
+
+const MENU_PARTS: ListParts = {
+  Group: ({ children }) => <DropdownMenuGroup>{children}</DropdownMenuGroup>,
+  Label: ({ className, children }) => (
+    <DropdownMenuLabel className={className}>{children}</DropdownMenuLabel>
+  ),
+  Item: ({ href, className, children }) => (
+    <DropdownMenuItem render={<Link href={href} />} className={className}>
+      {children}
+    </DropdownMenuItem>
+  ),
+  Separator: () => <DropdownMenuSeparator />,
+};
+
+const sheetParts = (close: () => void): ListParts => ({
+  Group: ({ children }) => <div role="group">{children}</div>,
+  Label: ({ className, children }) => (
+    <div className={cn(POPUP_GROUP_LABEL, className)}>{children}</div>
+  ),
+  Item: ({ href, className, children }) => (
+    <Link
+      href={href}
+      onClick={close}
+      // Thumb-sized rows; the press wash is the menu's highlight.
+      className={cn(
+        POPUP_ITEM,
+        "focus-visible:bg-accent active:bg-accent min-h-14 w-full",
+        className,
+      )}
+    >
+      {children}
+    </Link>
+  ),
+  Separator: () => <div aria-hidden className={POPUP_SEPARATOR} />,
+});
+
 export const DashboardNotificationsButton = () => {
   const { pendingCount, pendingReservations, pendingSupplierInvoices } = useReservationPolling();
   const t = useTranslations("dashboard.notificationsCenter");
@@ -57,6 +109,7 @@ export const DashboardNotificationsButton = () => {
   const now = useNow({ updateInterval: 60_000 });
   const illustrationId = useId();
   const [tab, setTab] = useState<NotificationsTab>("all");
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   // What needs a look: read after paint, outside the 30-second poll, for this store only.
   const { storeId } = useStore();
@@ -81,216 +134,273 @@ export const DashboardNotificationsButton = () => {
   const tabIsEmpty =
     (tab === "pending" && waitingCount === 0) || (tab === "toCheck" && toCheckCount === 0);
 
-  return (
-    <DropdownMenu
-      onOpenChange={(open) => {
-        if (open) void needsALookQueries.readAgain(queryClient, storeId, { always: true });
-      }}
-    >
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon"
-            className="in-[.theme-lagon]:bg-muted in-[.theme-lagon]:hover:bg-accent relative in-[.theme-lagon]:shadow-none in-[.theme-lagon]:hover:shadow-none"
-            aria-label={t("title")}
+  const readAgainNow = () => void needsALookQueries.readAgain(queryClient, storeId, { always: true });
+
+  const renderList = (parts: ListParts, surface: "menu" | "sheet", listClassName: string) => (
+    <>
+      {/* The sheet names itself with its SheetTitle. */}
+      {surface === "menu" && (
+        <p className="px-2 pt-1.5 pb-2 font-semibold tracking-tight">{t("title")}</p>
+      )}
+
+      {nothingAtAll ? (
+        <div className="flex flex-col items-center gap-3 px-4 pt-2 pb-6 text-center">
+          <NotificationsGlassIcon
+            uniqueId={`${illustrationId}-${surface}-empty`}
+            size={56}
+            className="animate-enter"
           />
-        }
+          <div className="flex flex-col items-center gap-1">
+            <p className="font-bold tracking-tight text-balance">{t("emptyTitle")}</p>
+            <p className="text-muted-foreground text-sm text-balance">
+              {t("emptyDescription")}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <Tabs
+            value={tab}
+            onValueChange={(value) => setTab(isNotificationsTab(value) ? value : "all")}
+            className="px-1 pb-1.5"
+          >
+            {/* "Tout" takes its own width; the two tabs with a count share the rest. */}
+            <TabsList className="grid w-full grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
+              <TabsTab value="all" className="min-w-0 gap-1 px-3 text-xs sm:text-xs">
+                <span className="truncate">{t("tabs.all")}</span>
+              </TabsTab>
+              <TabsTab value="pending" className="min-w-0 gap-1 px-1.5 text-xs sm:text-xs">
+                <span className="truncate">{t("tabs.pending")}</span>
+                {waitingCount > 0 && (
+                  <Badge variant="pending" size="sm">
+                    {waitingCount}
+                  </Badge>
+                )}
+              </TabsTab>
+              <TabsTab value="toCheck" className="min-w-0 gap-1 px-1.5 text-xs sm:text-xs">
+                <span className="truncate">{t("tabs.toCheck")}</span>
+                {toCheckCount > 0 && (
+                  <Badge variant="review" size="sm">
+                    {toCheckCount}
+                  </Badge>
+                )}
+              </TabsTab>
+            </TabsList>
+          </Tabs>
+
+          {tabIsEmpty ? (
+            <div className="flex flex-col items-center gap-1 px-4 pt-4 pb-6 text-center">
+              <p className="font-bold tracking-tight text-balance">
+                {tab === "pending" ? t("pendingEmptyTitle") : tToCheck("empty.title")}
+              </p>
+              <p className="text-muted-foreground text-sm text-balance">
+                {tab === "pending" ? t("emptyDescription") : tToCheck("description")}
+              </p>
+            </div>
+          ) : (
+            <div className={listClassName}>
+              {showWaiting && hasReservations && (
+                <parts.Group>
+                  <parts.Label className="flex items-center gap-2">
+                    {t("pendingReservations")}
+                    <Badge variant="pending" size="sm">
+                      {pendingCount}
+                    </Badge>
+                  </parts.Label>
+                  {pendingReservations.map((reservation) => (
+                    <parts.Item
+                      key={reservation.id}
+                      href={`/dashboard/reservations/${reservation.id}`}
+                      className={ROW_CLASS_NAME}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "relative flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                          DASHBOARD_ACCENT_SURFACE.pending,
+                        )}
+                      >
+                        {getCustomerNameInitials(reservation.customerName ?? "")}
+                        <span className="bg-badge-pending-foreground ring-popover absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2" />
+                      </span>
+                      <span className="min-w-0 flex-1 space-y-0.5">
+                        <span className="flex min-w-0 items-baseline justify-between gap-2">
+                          <span className="truncate text-sm font-semibold">
+                            {reservation.customerName}
+                          </span>
+                          <span className="text-muted-foreground shrink-0 text-xs">
+                            {format.relativeTime(new Date(reservation.createdAt), now)}
+                          </span>
+                        </span>
+                        <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+                          <span className="text-foreground/70 shrink-0 font-medium tabular-nums">
+                            #{reservation.number}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <Clock className="size-3 shrink-0" />
+                          <span className="truncate">
+                            {format.dateTime(new Date(reservation.startDate), {
+                              day: "numeric",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        </span>
+                      </span>
+                    </parts.Item>
+                  ))}
+                </parts.Group>
+              )}
+
+              {showWaiting && hasSupplierInvoices && (
+                <parts.Group>
+                  <parts.Label>{t("supplierInvoices")}</parts.Label>
+                  <parts.Item
+                    href="/dashboard/purchase-invoices"
+                    className={ROW_CLASS_NAME}
+                  >
+                    <DashboardIconTile icon={FileText} accent="submitted" />
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                      {t("pendingSupplierInvoices", { count: pendingSupplierInvoices })}
+                    </span>
+                  </parts.Item>
+                </parts.Group>
+              )}
+
+              {showToCheck && toCheck && (
+                <parts.Group>
+                  <parts.Label className="flex items-center gap-2">
+                    {tToCheck("title")}
+                    <Badge variant="review" size="sm">
+                      {toCheck.count}
+                    </Badge>
+                  </parts.Label>
+                  {toCheck.rows.map((row) => (
+                    <parts.Item
+                      key={row.id}
+                      href={row.href}
+                      className={ROW_CLASS_NAME}
+                    >
+                      <DashboardIconTile icon={TriangleAlert} accent="review" />
+                      <span className="min-w-0 flex-1 space-y-0.5">
+                        <span className="block truncate text-sm font-semibold">
+                          {tToCheck(row.title.key, row.title.values)}
+                        </span>
+                        {row.line.length > 0 && (
+                          <span className="text-muted-foreground line-clamp-2 block text-xs break-words">
+                            {row.line.join(" · ")}
+                          </span>
+                        )}
+                      </span>
+                    </parts.Item>
+                  ))}
+                </parts.Group>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* The way to the full list of what the tab shows. */}
+      {tab === "toCheck"
+        ? toCheckCount > 0 && (
+            <>
+              <parts.Separator />
+              <parts.Item
+                href={NEEDS_A_LOOK_PAGE}
+                className="text-primary cursor-pointer justify-center font-medium"
+              >
+                {tToCheck("viewAll")}
+              </parts.Item>
+            </>
+          )
+        : pendingCount > 0 && (
+            <>
+              <parts.Separator />
+              <parts.Item
+                href="/dashboard/reservations?status=pending"
+                className="text-primary cursor-pointer justify-center font-medium"
+              >
+                {t("viewAllPending")}
+              </parts.Item>
+            </>
+          )}
+    </>
+  );
+
+  const triggerClassName =
+    "in-[.theme-lagon]:bg-muted in-[.theme-lagon]:hover:bg-accent relative in-[.theme-lagon]:shadow-none in-[.theme-lagon]:hover:shadow-none";
+
+  return (
+    <>
+      <DropdownMenu
+        onOpenChange={(open) => {
+          if (open) readAgainNow();
+        }}
+      >
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="outline"
+              size="icon"
+              className={cn(triggerClassName, "max-md:hidden")}
+              aria-label={t("title")}
+            />
+          }
+        >
+          <Bell className="h-4 w-4" />
+          {badge && (
+            <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold">
+              {badge}
+            </span>
+          )}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-80 p-1.5">
+          {renderList(MENU_PARTS, "menu", "max-h-96 overflow-y-auto")}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {/* Phones: the bell opens a bottom sheet, within the thumb's reach like
+          the rest of the navigation. Its marker is a dot: the count of
+          requests already sits on the Réservations tab. */}
+      <Button
+        variant="outline"
+        size="icon"
+        className={cn(triggerClassName, "md:hidden")}
+        aria-label={t("title")}
+        aria-haspopup="dialog"
+        aria-expanded={sheetOpen}
+        onClick={() => {
+          setSheetOpen(true);
+          readAgainNow();
+        }}
       >
         <Bell className="h-4 w-4" />
         {badge && (
-          <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold">
-            {badge}
-          </span>
+          <span
+            aria-hidden
+            className="bg-primary ring-background absolute top-1.5 right-1.5 size-2.5 rounded-full ring-2"
+          />
         )}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 p-1.5">
-        <p className="px-2 pt-1.5 pb-2 font-semibold tracking-tight">{t("title")}</p>
-
-        {nothingAtAll ? (
-          <div className="flex flex-col items-center gap-3 px-4 pt-2 pb-6 text-center">
-            <NotificationsGlassIcon
-              uniqueId={`${illustrationId}-empty`}
-              size={56}
-              className="animate-enter"
-            />
-            <div className="flex flex-col items-center gap-1">
-              <p className="font-bold tracking-tight text-balance">{t("emptyTitle")}</p>
-              <p className="text-muted-foreground text-sm text-balance">
-                {t("emptyDescription")}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <>
-            <Tabs
-              value={tab}
-              onValueChange={(value) => setTab(isNotificationsTab(value) ? value : "all")}
-              className="px-1 pb-1.5"
-            >
-              {/* "Tout" takes its own width; the two tabs with a count share the rest. */}
-              <TabsList className="grid w-full grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
-                <TabsTab value="all" className="min-w-0 gap-1 px-3 text-xs sm:text-xs">
-                  <span className="truncate">{t("tabs.all")}</span>
-                </TabsTab>
-                <TabsTab value="pending" className="min-w-0 gap-1 px-1.5 text-xs sm:text-xs">
-                  <span className="truncate">{t("tabs.pending")}</span>
-                  {waitingCount > 0 && (
-                    <Badge variant="pending" size="sm">
-                      {waitingCount}
-                    </Badge>
-                  )}
-                </TabsTab>
-                <TabsTab value="toCheck" className="min-w-0 gap-1 px-1.5 text-xs sm:text-xs">
-                  <span className="truncate">{t("tabs.toCheck")}</span>
-                  {toCheckCount > 0 && (
-                    <Badge variant="review" size="sm">
-                      {toCheckCount}
-                    </Badge>
-                  )}
-                </TabsTab>
-              </TabsList>
-            </Tabs>
-
-            {tabIsEmpty ? (
-              <div className="flex flex-col items-center gap-1 px-4 pt-4 pb-6 text-center">
-                <p className="font-bold tracking-tight text-balance">
-                  {tab === "pending" ? t("pendingEmptyTitle") : tToCheck("empty.title")}
-                </p>
-                <p className="text-muted-foreground text-sm text-balance">
-                  {tab === "pending" ? t("emptyDescription") : tToCheck("description")}
-                </p>
-              </div>
-            ) : (
-              <div className="max-h-96 overflow-y-auto">
-                {showWaiting && hasReservations && (
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel className="flex items-center gap-2">
-                      {t("pendingReservations")}
-                      <Badge variant="pending" size="sm">
-                        {pendingCount}
-                      </Badge>
-                    </DropdownMenuLabel>
-                    {pendingReservations.map((reservation) => (
-                      <DropdownMenuItem
-                        key={reservation.id}
-                        render={<Link href={`/dashboard/reservations/${reservation.id}`} />}
-                        className={ROW_CLASS_NAME}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "relative flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                            DASHBOARD_ACCENT_SURFACE.pending,
-                          )}
-                        >
-                          {getCustomerNameInitials(reservation.customerName ?? "")}
-                          <span className="bg-badge-pending-foreground ring-popover absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2" />
-                        </span>
-                        <span className="min-w-0 flex-1 space-y-0.5">
-                          <span className="flex min-w-0 items-baseline justify-between gap-2">
-                            <span className="truncate text-sm font-semibold">
-                              {reservation.customerName}
-                            </span>
-                            <span className="text-muted-foreground shrink-0 text-xs">
-                              {format.relativeTime(new Date(reservation.createdAt), now)}
-                            </span>
-                          </span>
-                          <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-                            <span className="text-foreground/70 shrink-0 font-medium tabular-nums">
-                              #{reservation.number}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <Clock className="size-3 shrink-0" />
-                            <span className="truncate">
-                              {format.dateTime(new Date(reservation.startDate), {
-                                day: "numeric",
-                                month: "short",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </span>
-                          </span>
-                        </span>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuGroup>
-                )}
-
-                {showWaiting && hasSupplierInvoices && (
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel>{t("supplierInvoices")}</DropdownMenuLabel>
-                    <DropdownMenuItem
-                      render={<Link href="/dashboard/purchase-invoices" />}
-                      className={ROW_CLASS_NAME}
-                    >
-                      <DashboardIconTile icon={FileText} accent="submitted" />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                        {t("pendingSupplierInvoices", { count: pendingSupplierInvoices })}
-                      </span>
-                    </DropdownMenuItem>
-                  </DropdownMenuGroup>
-                )}
-
-                {showToCheck && toCheck && (
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel className="flex items-center gap-2">
-                      {tToCheck("title")}
-                      <Badge variant="review" size="sm">
-                        {toCheck.count}
-                      </Badge>
-                    </DropdownMenuLabel>
-                    {toCheck.rows.map((row) => (
-                      <DropdownMenuItem
-                        key={row.id}
-                        render={<Link href={row.href} />}
-                        className={ROW_CLASS_NAME}
-                      >
-                        <DashboardIconTile icon={TriangleAlert} accent="review" />
-                        <span className="min-w-0 flex-1 space-y-0.5">
-                          <span className="block truncate text-sm font-semibold">
-                            {tToCheck(row.title.key, row.title.values)}
-                          </span>
-                          {row.line.length > 0 && (
-                            <span className="text-muted-foreground line-clamp-2 block text-xs break-words">
-                              {row.line.join(" · ")}
-                            </span>
-                          )}
-                        </span>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuGroup>
-                )}
-              </div>
-            )}
-          </>
-        )}
-
-        {/* The way to the full list of what the tab shows. */}
-        {tab === "toCheck"
-          ? toCheckCount > 0 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  render={<Link href={NEEDS_A_LOOK_PAGE} />}
-                  className="text-primary cursor-pointer justify-center font-medium"
-                >
-                  {tToCheck("viewAll")}
-                </DropdownMenuItem>
-              </>
-            )
-          : pendingCount > 0 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  render={<Link href="/dashboard/reservations?status=pending" />}
-                  className="text-primary cursor-pointer justify-center font-medium"
-                >
-                  {t("viewAllPending")}
-                </DropdownMenuItem>
-              </>
-            )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </Button>
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <SheetContent
+          side="bottom"
+          showCloseButton={false}
+          className="max-h-[85svh] rounded-t-3xl border-t-0 px-2 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(3))] md:hidden"
+        >
+          <span aria-hidden className="bg-border mx-auto mb-1 h-1.5 w-9 shrink-0 rounded-full" />
+          <SheetTitle className="px-2.5 pt-1.5 pb-2 font-semibold tracking-tight">
+            {t("title")}
+          </SheetTitle>
+          {renderList(
+            sheetParts(() => setSheetOpen(false)),
+            "sheet",
+            "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+          )}
+        </SheetContent>
+      </Sheet>
+    </>
   );
 };

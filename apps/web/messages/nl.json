@@ -1050,7 +1050,8 @@
       "settings": "Instellingen",
       "store": "Mijn winkel",
       "multiStore": "Multi-winkel",
-      "aiCredits": "AI-tegoed"
+      "aiCredits": "AI-tegoed",
+      "menu": "Menu"
     },
     "home": {
       "viewAll": "Alles bekijken",

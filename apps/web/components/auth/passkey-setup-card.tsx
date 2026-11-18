@@ -36,7 +36,7 @@ export const PasskeySetupCard = ({
       aria-labelledby={titleId}
       className={cn(
         "bg-popover text-popover-foreground ring-border/60 fixed right-4 left-4 z-40 max-h-[calc(100svh-6rem)] overflow-y-auto overscroll-contain rounded-2xl p-5 shadow-xl ring-1 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200 sm:right-6 sm:left-auto sm:w-96",
-        aboveChecklist ? "bottom-20" : "bottom-4 sm:bottom-6",
+        aboveChecklist ? "bottom-20" : "bottom-[calc(var(--dashboard-tabbar-h,0px)+--spacing(4))] sm:bottom-6",
       )}
     >
       <div className="flex items-center gap-3">

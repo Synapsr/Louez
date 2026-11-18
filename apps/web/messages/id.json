@@ -1050,7 +1050,8 @@
       "settings": "Pengaturan",
       "store": "Toko saya",
       "multiStore": "Multi-toko",
-      "aiCredits": "Kredit AI"
+      "aiCredits": "Kredit AI",
+      "menu": "Menu"
     },
     "multiStore": {
       "title": "Multi-toko",

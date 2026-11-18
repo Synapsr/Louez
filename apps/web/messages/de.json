@@ -1050,7 +1050,8 @@
       "analyticsSales": "Verkäufe",
       "analyticsTraffic": "Traffic",
       "multiStore": "Multi-Shop",
-      "aiCredits": "KI-Guthaben"
+      "aiCredits": "KI-Guthaben",
+      "menu": "Menü"
     },
     "multiStore": {
       "title": "Multi-Shop",

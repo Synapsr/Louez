@@ -1050,7 +1050,8 @@
       "settings": "Paramètres",
       "store": "Ma boutique",
       "multiStore": "Multi-boutiques",
-      "aiCredits": "Crédits IA"
+      "aiCredits": "Crédits IA",
+      "menu": "Menu"
     },
     "multiStore": {
       "title": "Multi-boutiques",

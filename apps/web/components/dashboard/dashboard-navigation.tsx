@@ -179,6 +179,9 @@ const buildNavigationItems = (
   ...managementNavigation,
 ];
 
+/** Entries the phone's tab bar already shows, so its "Menu" sheet leaves them out. */
+const TAB_BAR_KEYS = new Set(["home", "reservations", "customers"]);
+
 const isNavigationItemActive = (pathname: string, href: string) => {
   if (href === "/dashboard") {
     return pathname === "/dashboard";
@@ -270,6 +273,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
     <SidebarMenuItem
       onPointerEnter={hoverIntent.onPointerEnter}
       onPointerLeave={hoverIntent.onPointerLeave}
+      className={cn(TAB_BAR_KEYS.has(item.key) && "in-data-[mobile=true]:hidden")}
     >
       {item.items?.length && collapsedToRail ? (
         /* The rail hides the sub-entries, which would leave every page but the

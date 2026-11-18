@@ -1050,7 +1050,8 @@
       "settings": "设置",
       "store": "我的商店",
       "multiStore": "多店",
-      "aiCredits": "AI 额度"
+      "aiCredits": "AI 额度",
+      "menu": "菜单"
     },
     "multiStore": {
       "title": "多店",

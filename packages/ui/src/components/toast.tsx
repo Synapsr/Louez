@@ -53,11 +53,11 @@ const VIEWPORT_POSITION_CLASSES: Record<ToastPosition, string> = {
   "top-center":
     "top-4 sm:top-8 left-1/2 -translate-x-1/2 bottom-auto right-auto",
   "top-right": "top-4 sm:top-8 right-4 sm:right-8 bottom-auto left-auto",
-  "bottom-left": "bottom-4 sm:bottom-8 left-4 sm:left-8 top-auto right-auto",
+  "bottom-left": "bottom-[calc(var(--dashboard-tabbar-h,0px)+--spacing(4))] sm:bottom-8 left-4 sm:left-8 top-auto right-auto",
   "bottom-center":
-    "bottom-4 sm:bottom-8 left-1/2 -translate-x-1/2 top-auto right-auto",
+    "bottom-[calc(var(--dashboard-tabbar-h,0px)+--spacing(4))] sm:bottom-8 left-1/2 -translate-x-1/2 top-auto right-auto",
   "bottom-right":
-    "bottom-4 sm:bottom-8 right-4 sm:right-8 top-auto left-auto",
+    "bottom-[calc(var(--dashboard-tabbar-h,0px)+--spacing(4))] sm:bottom-8 right-4 sm:right-8 top-auto left-auto",
 };
 
 function Toasts({ position = "bottom-right" }: { position: ToastPosition }) {

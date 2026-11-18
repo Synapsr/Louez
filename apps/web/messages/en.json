@@ -1050,7 +1050,8 @@
       "settings": "Settings",
       "store": "My store",
       "multiStore": "Multi-store",
-      "aiCredits": "AI credits"
+      "aiCredits": "AI credits",
+      "menu": "Menu"
     },
     "multiStore": {
       "title": "Multi-store",
