@@ -1,0 +1,264 @@
+/* Online advisor — a lagoon: a visitor asks on the storefront, the advisor
+   types, answers, and shows the product available for the dates.
+   Steps: 1 question · 2 typing · 3 answer · 4 availability chip. */
+
+.art {
+  --orb-a: #ffffff;
+  --orb-b: #4fb8e3;
+  --orb-b-opacity: 0.45;
+  background: linear-gradient(160deg, #ecfdfd 0%, #c4f1f2 50%, #8fdde6 100%);
+}
+
+/* The storefront behind the chat, as skeleton. */
+.site {
+  position: absolute;
+  left: 26px;
+  top: 26px;
+  width: 300px;
+  height: 274px;
+  padding: 14px;
+  overflow: hidden;
+  border-radius: 14px 14px 0 0;
+  background: #ffffffc7;
+  box-shadow: 0 20px 40px -24px #0b4a5a55;
+}
+
+.siteNav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.siteNav b {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #0b4a5a;
+}
+
+.siteNav i {
+  display: flex;
+  gap: 6px;
+}
+
+.siteNav i::before,
+.siteNav i::after {
+  content: "";
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+  background: #d7e6ea;
+}
+
+.siteHero {
+  height: 76px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #d9f3f4, #b6e6ea);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.tiles i {
+  display: block;
+  height: 62px;
+  border-radius: 9px;
+  background: #eef6f8;
+}
+
+/* The chat window. */
+.widget {
+  position: absolute;
+  left: 214px;
+  top: 24px;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 13px;
+  border-bottom: 1px solid #eef0f5;
+}
+
+.avatar {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #4fd6e3, #2846c8);
+}
+
+.avatar::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.head b {
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.head span {
+  font-size: 10.5px;
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 7px;
+  /* Tall enough for the question, the answer and its chip under the header. */
+  height: 174px;
+  padding: 12px;
+}
+
+.bubble {
+  max-width: 86%;
+  padding: 7px 10px;
+  border-radius: 13px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transform-origin: bottom;
+  transition: all 0.45s;
+}
+
+.question {
+  align-self: flex-end;
+  background: #3b4fe0;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.answer {
+  align-self: flex-start;
+  background: #f1f3f8;
+  border-bottom-left-radius: 4px;
+}
+
+[data-s1] .question,
+[data-s3] .reply {
+  opacity: 1;
+  transform: none;
+}
+
+.typing {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 3px;
+  padding: 9px 11px;
+}
+
+.typing i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 9px;
+  background: #8a93ab;
+  animation: dot 1s infinite;
+}
+
+.typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dot {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: none;
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+[data-s2]:not([data-s3]) .typing {
+  opacity: 1;
+  transform: none;
+}
+
+.product {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 5px;
+  border-radius: 9px;
+  background: #fff;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: all 0.4s;
+}
+
+[data-s4] .product {
+  opacity: 1;
+  transform: none;
+}
+
+.product i {
+  display: block;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: linear-gradient(160deg, #ffd7a8, #f39a4a);
+}
+
+.product b {
+  display: block;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.product span {
+  font-size: 10px;
+  font-weight: 700;
+  color: #12804a;
+}
+
+.input {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 10px 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #f1f3f8;
+  font-size: 11px;
+  color: #8a93ab;
+}
+
+.input::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: #3b4fe0;
+}

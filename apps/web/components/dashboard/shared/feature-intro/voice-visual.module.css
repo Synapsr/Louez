@@ -1,0 +1,228 @@
+/* Voice agent — dusk: the line rings, the agent picks up and talks (a live
+   timer), then hangs up with a booking to confirm and an SMS sent.
+   Steps: 1 ringing · 2 on the line · 3 talking · 4 call ended, booking. */
+
+.art {
+  --orb-a: #ffffff;
+  --orb-b: #8b6cf0;
+  --orb-b-opacity: 0.5;
+  background: linear-gradient(165deg, #f4efff 0%, #ddd0ff 50%, #b9a3f7 100%);
+}
+
+.core {
+  position: absolute;
+  left: 240px;
+  top: 100px;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+}
+
+.ring {
+  position: absolute;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffffcc;
+  opacity: 0;
+}
+
+[data-s1] .ring {
+  animation: ring 2.4s var(--ease) infinite;
+}
+
+.ring:nth-child(2) {
+  animation-delay: 0.8s !important;
+}
+
+.ring:nth-child(3) {
+  animation-delay: 1.6s !important;
+}
+
+@keyframes ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+[data-s4] .ring {
+  animation: none;
+  opacity: 0;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 26px;
+  background: linear-gradient(160deg, #ffffffe6, #cbbcfbcc);
+  box-shadow:
+    0 1px 0 #fff inset,
+    0 18px 34px -12px #5b3fd080;
+  color: #5b3fd0;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: all 0.6s var(--spring);
+}
+
+[data-s1] .tile {
+  opacity: 1;
+  transform: none;
+}
+
+.meta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 150px;
+  text-align: center;
+  color: #2b1d63;
+}
+
+.meta b {
+  display: block;
+  font-size: 13px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #4b3d8a;
+}
+
+.status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+
+/* Three labels in one cell: incoming, on the line, ended. */
+.labels {
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+}
+
+.labels > span {
+  grid-area: 1 / 1;
+  transition: opacity 0.3s;
+}
+
+.labels > span + span {
+  opacity: 0;
+}
+
+/* On the line from step 2, ended from step 4. */
+[data-s2] .labels > span:first-child {
+  opacity: 0;
+}
+
+[data-s2]:not([data-s4]) .labels > span:nth-child(2),
+[data-s4] .labels > span:nth-child(3) {
+  opacity: 1;
+}
+
+.wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+  margin-left: 4px;
+}
+
+.wave i {
+  display: block;
+  width: 2px;
+  height: 30%;
+  border-radius: 2px;
+  background: #5b3fd0;
+}
+
+[data-s2] .wave i {
+  animation: wave 0.9s ease-in-out infinite;
+}
+
+.wave i:nth-child(2) {
+  animation-delay: 0.1s;
+}
+.wave i:nth-child(3) {
+  animation-delay: 0.25s;
+}
+.wave i:nth-child(4) {
+  animation-delay: 0.05s;
+}
+.wave i:nth-child(5) {
+  animation-delay: 0.3s;
+}
+
+@keyframes wave {
+  50% {
+    height: 100%;
+  }
+}
+
+[data-s4] .wave i {
+  animation: none;
+}
+
+.toast {
+  position: absolute;
+  left: 70px;
+  top: 212px;
+  width: 340px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: all 0.6s var(--spring);
+}
+
+[data-s4] .toast {
+  opacity: 1;
+  transform: none;
+}
+
+.toastIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #efeaff;
+  color: #5b3fd0;
+}
+
+.toast b {
+  display: block;
+  font-size: 12px;
+}
+
+.toast span {
+  font-size: 11px;
+}
+
+.toast .chip {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #fff3dc;
+  color: #9a5800;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}

@@ -9,6 +9,7 @@ import { SearchIcon, StarIcon, StoreIcon } from "@louez/ui/icons";
 import { X, Check } from "lucide-react";
 import { Input, Spinner } from "@louez/ui";
 import { Button } from "@louez/ui";
+import { cn } from "@louez/utils";
 import { searchGooglePlaces, fetchGooglePlaceDetails } from "./actions";
 import type { PlaceSearchResult } from "@/lib/google-places";
 
@@ -29,6 +30,15 @@ interface GooglePlaceSearchProps {
   }) => void;
   onPlaceClear: () => void;
   disabled?: boolean;
+  /**
+   * `prominent`: the first and only action of the page (the feature intro's
+   * band) — a tall field, drawn as focused, named by a visible label.
+   */
+  variant?: "default" | "prominent";
+  /** With `prominent`: the id the visible label points to. */
+  inputId?: string;
+  /** With `prominent`: the id of the help line under the field. */
+  describedBy?: string;
 }
 
 export function GooglePlaceSearch({
@@ -36,7 +46,11 @@ export function GooglePlaceSearch({
   onPlaceSelect,
   onPlaceClear,
   disabled = false,
+  variant = "default",
+  inputId,
+  describedBy,
 }: GooglePlaceSearchProps) {
+  const isProminent = variant === "prominent";
   const controlsDisabled = useControlsDisabled();
   const t = useTranslations("dashboard.settings.reviewBooster");
   const tc = useTranslations("common");
@@ -189,18 +203,40 @@ export function GooglePlaceSearch({
   return (
     <div className="relative min-w-0">
       <div className="relative">
-        <SearchIcon aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <SearchIcon
+          aria-hidden="true"
+          className={cn(
+            "absolute top-1/2 -translate-y-1/2",
+            isProminent
+              ? "text-primary-ink left-[18px] z-10 size-5"
+              : "left-3 h-4 w-4 text-muted-foreground",
+          )}
+        />
         <Input
           ref={inputRef}
+          id={inputId}
           type="text"
-          aria-label={t("searchPlace")}
-          placeholder={t("searchPlaceholder")}
+          aria-label={inputId ? undefined : t("searchPlace")}
+          aria-describedby={describedBy}
+          placeholder={isProminent ? t("intro.searchPlaceholder") : t("searchPlaceholder")}
           value={query}
           onChange={handleInputChange}
           onFocus={() => results.length > 0 && setIsOpen(true)}
           disabled={disabled || isLoadingDetails}
-          className="pl-10 pr-10"
+          className={cn(
+            "pl-10 pr-10",
+            isProminent &&
+              "bg-card dark:bg-card h-14 rounded-[14px] border-[1.5px] border-primary pl-[39px] text-[15.5px] sm:text-[15.5px] before:rounded-[13px] shadow-[0_0_0_4px_color-mix(in_oklch,var(--primary)_16%,transparent),0_10px_24px_-14px_color-mix(in_oklch,var(--primary)_67%,transparent)] *:h-full *:text-ellipsis @min-[40rem]/feature:pr-40",
+          )}
         />
+        {isProminent && !query && !isSearching && !isLoadingDetails && (
+          <kbd
+            aria-hidden="true"
+            className="bg-well text-muted-foreground pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded-[7px] px-2 py-[5px] font-sans text-[11.5px] font-bold whitespace-nowrap @min-[40rem]/feature:block"
+          >
+            {t("intro.searchKeyHint")}
+          </kbd>
+        )}
         {(isSearching || isLoadingDetails) && (
           <Spinner className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         )}

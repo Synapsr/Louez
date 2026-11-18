@@ -329,6 +329,44 @@
     }
   },
   "dashboard": {
+    "featureIntro": {
+      "trustTitle": "Kendali tetap di tangan Anda",
+      "visuals": {
+        "reviewBooster": {
+          "reviews": "ulasan Google",
+          "store": "Toko Anda",
+          "thanks": "Terima kasih atas sewa Anda!",
+          "customer": "Seorang pelanggan",
+          "justNow": "baru saja"
+        },
+        "eInvoicing": {
+          "invoice": "FAKTUR",
+          "total": "Total termasuk PPN",
+          "sent": "Dikirim oleh pemasok Anda",
+          "verified": "Diperiksa oleh platform resmi",
+          "received": "Diterima di Louez"
+        },
+        "advisor": {
+          "store": "Toko Anda",
+          "name": "Penasihat",
+          "online": "Online",
+          "question": "Halo, apakah tersedia akhir pekan ini?",
+          "answer": "Ya, tersedia hari Sabtu dan Minggu. Mau saya pesankan?",
+          "dates": "2 hari · Sabtu dan Minggu",
+          "available": "Tersedia",
+          "input": "Tulis pesan Anda…"
+        },
+        "voice": {
+          "name": "Agen suara",
+          "incoming": "Panggilan masuk…",
+          "onLine": "Tersambung · {duration}",
+          "ended": "Panggilan selesai",
+          "booking": "Pemesanan baru · Sabtu",
+          "sms": "SMS ringkasan dikirim ke pelanggan",
+          "toConfirm": "Perlu disetujui"
+        }
+      }
+    },
     "purchaseInvoices": {
       "title": "Faktur pemasok",
       "description": "Faktur yang dikirim pemasok Anda ke perusahaan Anda melalui jaringan faktur elektronik.",
@@ -438,6 +476,62 @@
         "conversations": {
           "title": "Percakapan pelanggan",
           "description": "Tinjau apa yang ditanyakan pelanggan kepada penasihat dan obrolan mana yang menghasilkan reservasi"
+        }
+      },
+      "intro": {
+        "advisor": {
+          "tagWhere": "Di toko Anda",
+          "title": "Penasihat yang menyambut setiap pengunjung toko Anda",
+          "description": "Ia menjawab pertanyaan, mengarahkan ke sewa yang tepat, dan memandu hingga pemesanan.",
+          "b1": "Menjawab pelanggan Anda 24/7, langsung di toko Anda",
+          "b2": "Merekomendasikan produk yang tepat dan memeriksa ketersediaannya",
+          "cta": "Aktifkan penasihat",
+          "ctaHint": "Kredit AI terpakai di setiap percakapan",
+          "steps": {
+            "brief": {
+              "title": "Beri arahan seperti karyawan baru",
+              "description": "Aturan Anda, pengecekan Anda, gaya bicara Anda."
+            },
+            "install": {
+              "title": "Ia hadir di toko Anda",
+              "description": "Jendela obrolan, di setiap halaman."
+            },
+            "follow": {
+              "title": "Ikuti setiap percakapan",
+              "description": "Semua percakapan ada di {page}."
+            }
+          },
+          "trust": {
+            "nothingVisible": "Tidak ada yang muncul di toko Anda sebelum Anda menyimpan.",
+            "role": "Anda memilih perannya: bantuan sederhana, saran yang dianjurkan, atau persetujuan sebelum setiap pemesanan.",
+            "cost": "Dapat dinonaktifkan kapan saja · <link>lihat saldo kredit saya</link>"
+          }
+        },
+        "voice": {
+          "tagWhere": "Lewat telepon",
+          "title": "Tak ada lagi panggilan yang tak terjawab",
+          "description": "Agen suara menjawab di saluran Anda, memberi informasi kepada pelanggan, dan menerima pemesanan mereka, dalam bahasa pilihan Anda.",
+          "b3": "Menerima pemesanan dan meneruskan pesan kepada Anda",
+          "cta": "Aktifkan agen suara",
+          "steps": {
+            "line": {
+              "title": "Dapatkan saluran khusus",
+              "description": "Nomor yang khusus untuk agen."
+            },
+            "voice": {
+              "title": "Beri ia suara",
+              "description": "Suara, bahasa, dan apa yang boleh ia lakukan."
+            },
+            "forward": {
+              "title": "Teruskan panggilan Anda",
+              "description": "Dari nomor Anda yang biasa."
+            }
+          },
+          "trust": {
+            "validation": "Setiap pemesanan lewat telepon menunggu persetujuan Anda.",
+            "sms": "Pelanggan Anda menerima SMS ringkasan.",
+            "cost": "Setiap menit yang dimulai dihitung · dipantau di <link>{page}</link>"
+          }
         }
       }
     },
@@ -4710,6 +4804,43 @@
         "signaturePlaceholder": "Biarkan kosong untuk menggunakan tanda tangan default"
       },
       "reviewBooster": {
+        "intro": {
+          "tagIncluded": "Termasuk dalam Pro",
+          "tagOptional": "Opsional",
+          "title": "Setiap sewa yang selesai menjadi ulasan Google",
+          "description": "Louez berterima kasih kepada pelanggan Anda pada saat yang tepat dan mengarahkan mereka langsung ke profil Google Anda. Anda tidak perlu memintanya lagi.",
+          "benefits": {
+            "request": "Permintaan ulasan dikirim setelah setiap pengembalian",
+            "link": "Tautan langsung ke profil Anda: sekali klik untuk menilai",
+            "display": "Rating Google Anda tampil di toko Anda"
+          },
+          "searchLabel": "Mulai dengan menautkan profil Google Anda",
+          "searchLabelHint": "Hanya ini langkah untuk memulai.",
+          "searchPlaceholder": "Nama usaha Anda, kota…",
+          "searchKeyHint": "Ketik untuk mencari",
+          "searchHelp": "Masukkan nama seperti yang tampil di Google Maps.",
+          "steps": {
+            "link": {
+              "title": "Tautkan profil Google Anda",
+              "description": "Dalam hitungan detik, dari namanya."
+            },
+            "timing": {
+              "title": "Pilih waktu yang tepat",
+              "description": "Email atau SMS, 1 hingga 72 jam setelah peralatan dikembalikan."
+            },
+            "display": {
+              "title": "Tampilkan rating Anda",
+              "description": "Ulasan Anda meyakinkan pengunjung toko Anda."
+            }
+          },
+          "trust": {
+            "consent": "Tidak ada pesan yang terkirim tanpa persetujuan Anda: email dan SMS diaktifkan secara terpisah.",
+            "once": "Satu pesan per sewa, setelah peralatan dikembalikan.",
+            "yours": "Pesannya milik Anda: Anda membaca dan menyesuaikannya."
+          },
+          "linkedTitle": "Profil Google Anda sudah tertaut",
+          "linkedDescription": "Langkah terakhir: aktifkan email atau SMS di bawah untuk mulai menerima ulasan."
+        },
         "title": "Tinjau Penguat",
         "description": "Kumpulkan lebih banyak ulasan Google dan tampilkan di etalase Anda",
         "searchPlace": "Bisnis Anda di Google",
@@ -5419,12 +5550,38 @@
           "continue": "Lanjutkan",
           "later": "Siapkan nanti",
           "intro": {
-            "title": "Siapkan perusahaan Anda untuk pembuatan faktur elektronik",
-            "description": "Hubungkan perusahaan Anda ke jaringan resmi untuk menerima faktur pemasok. Anda juga dapat meminta Louez menerbitkan faktur Anda sekarang.",
+            "tags": {
+              "reception": "Penerimaan wajib sejak Sep. 2026",
+              "emission": "Penerbitan wajib pada Sep. 2027"
+            },
+            "startHint": "Koneksi gratis · lanjutkan kapan saja",
+            "startedTitle": "Pengaturan dimulai · {progress}",
+            "startedDescription": "Perusahaan Anda sudah terdaftar. Langkah berikutnya: pilih apa yang dilakukan Louez untuk Anda.",
+            "steps": {
+              "identity": {
+                "title": "Identifikasi perusahaan Anda",
+                "description": "Cukup nama atau SIREN-nya: formulir terisi sendiri."
+              },
+              "choice": {
+                "title": "Pilih opsi Anda",
+                "description": "Hanya penerimaan, atau penerimaan dan penerbitan."
+              },
+              "connect": {
+                "title": "Hubungkan",
+                "description": "Koneksi ke Super PDP, platform resmi."
+              }
+            },
+            "trust": {
+              "receptionFirst": "Mulailah dengan penerimaan saja jika Anda mau.",
+              "saved": "Setiap langkah yang selesai disimpan.",
+              "free": "Koneksi gratis dari Louez."
+            },
+            "title": "Beralih ke faktur elektronik tanpa ganti alat",
+            "description": "Louez menghubungkan perusahaan Anda ke platform yang disetujui pemerintah. Faktur pemasok masuk ke sini, dan Louez juga dapat menerbitkan faktur Anda.",
             "bullets": {
-              "generate": "Jika Anda mengaktifkan penerbitan, Louez menghasilkan dan memberi nomor pada faktur yang sesuai dengan setiap pembayaran.",
-              "transmit": "Jika Anda mengaktifkan penerbitan, Louez mengirimkan faktur ke pelanggan bisnis dan menangani pelaporan elektronik penjualan.",
-              "receive": "Penerimaan terpusat atas faktur pemasok Anda."
+              "generate": "Opsional: faktur yang sesuai dibuat di setiap pembayaran",
+              "transmit": "Opsional: pengiriman ke pelanggan bisnis dan e-reporting dikerjakan untuk Anda",
+              "receive": "Semua faktur pemasok diterima dan tersusun di Louez"
             },
             "start": "Mulai penyiapan",
             "resume": "Lanjutkan pengaturan",
@@ -6470,6 +6627,10 @@
           "rental": "Sewa",
           "communication": "Komunikasi",
           "accountData": "Akun dan data"
+        },
+        "unfinished": {
+          "label": "Belum selesai",
+          "tooltip": "Pengaturan belum selesai"
         }
       },
       "salesChannels": {

@@ -34,8 +34,10 @@ import {
   SETTINGS_ROOT_HREF,
   type SettingsNavigationGroupId,
   type SettingsNavigationItem,
+  type SettingsNavigationUnfinishedId,
   filterSettingsNavigationItems,
 } from "./settings-navigation.constants";
+import { SettingsNavUnfinishedMarker } from "./settings-nav-unfinished-marker";
 import { buildSettingsSearchHref } from "./util.settings-search-focus";
 import {
   getMessageText,
@@ -77,6 +79,8 @@ type SettingsNavProps = {
   /** The viewer may see the billing pages of this store ("Facturation"). */
   billingPagesEnabled?: boolean;
   electronicInvoicingEnabled?: boolean;
+  /** Pages whose feature was started and left unfinished: marked "À terminer". */
+  unfinishedSetups?: readonly SettingsNavigationUnfinishedId[];
   /** The settings page on screen, where it is not the one in the address bar: a demo scene. */
   pathname?: string;
   /** Replaces every navigation of the menu and its search. */
@@ -94,6 +98,7 @@ export const SettingsNav = ({
   legacyBillingEnabled = false,
   billingPagesEnabled = false,
   electronicInvoicingEnabled = true,
+  unfinishedSetups = [],
   pathname: suppliedPathname,
   onNavigate,
   mobileList = true,
@@ -175,6 +180,8 @@ export const SettingsNav = ({
   };
 
   const hasSearch = searchQuery.trim().length > 0;
+
+  const isUnfinished = (id: string) => unfinishedSetups.some((unfinishedId) => unfinishedId === id);
 
   const linkProps = (href: string) => ({
     href,
@@ -290,6 +297,7 @@ export const SettingsNav = ({
                                 <span className="min-w-0 flex-1 truncate">
                                   {getMessageText(messages, item.labelPath)}
                                 </span>
+                                {isUnfinished(item.id) && <SettingsNavUnfinishedMarker />}
                                 <ChevronRight
                                   className="text-muted-foreground/70 size-4 shrink-0"
                                   aria-hidden
@@ -345,9 +353,10 @@ export const SettingsNav = ({
                                   : "text-muted-foreground hover:bg-muted hover:text-foreground font-medium",
                               )}
                             >
-                              <span className="truncate">
+                              <span className="min-w-0 truncate">
                                 {getMessageText(messages, item.labelPath)}
                               </span>
+                              {isUnfinished(item.id) && <SettingsNavUnfinishedMarker />}
                             </Link>
                           );
                         })}

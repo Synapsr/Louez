@@ -329,6 +329,44 @@
     }
   },
   "dashboard": {
+    "featureIntro": {
+      "trustTitle": "Sie behalten die Kontrolle",
+      "visuals": {
+        "reviewBooster": {
+          "reviews": "Google-Bewertungen",
+          "store": "Ihr Shop",
+          "thanks": "Danke für Ihre Miete!",
+          "customer": "Ein Kunde",
+          "justNow": "gerade eben"
+        },
+        "eInvoicing": {
+          "invoice": "RECHNUNG",
+          "total": "Gesamt brutto",
+          "sent": "Von Ihrem Lieferanten gesendet",
+          "verified": "Von der zugelassenen Plattform geprüft",
+          "received": "In Louez empfangen"
+        },
+        "advisor": {
+          "store": "Ihr Shop",
+          "name": "Berater",
+          "online": "Online",
+          "question": "Hallo, ist das am Wochenende verfügbar?",
+          "answer": "Ja, am Samstag und Sonntag verfügbar. Soll ich es für Sie reservieren?",
+          "dates": "2 Tage · Samstag und Sonntag",
+          "available": "Verfügbar",
+          "input": "Schreiben Sie Ihre Nachricht…"
+        },
+        "voice": {
+          "name": "Sprachagent",
+          "incoming": "Eingehender Anruf…",
+          "onLine": "Im Gespräch · {duration}",
+          "ended": "Anruf beendet",
+          "booking": "Neue Reservierung · Samstag",
+          "sms": "Zusammenfassung per SMS an den Kunden gesendet",
+          "toConfirm": "Zu bestätigen"
+        }
+      }
+    },
     "purchaseInvoices": {
       "title": "Lieferantenrechnungen",
       "description": "Rechnungen, die Ihre Lieferanten über das Netzwerk für elektronische Rechnungsstellung an Ihr Unternehmen gesendet haben.",
@@ -438,6 +476,62 @@
         "conversations": {
           "title": "Kundengespräche",
           "description": "Sehen Sie, was Kunden den Berater gefragt haben und welche Gespräche zu einer Reservierung geführt haben"
+        }
+      },
+      "intro": {
+        "advisor": {
+          "tagWhere": "In Ihrem Shop",
+          "title": "Ein Berater, der jeden Besucher Ihres Shops empfängt",
+          "description": "Er beantwortet Fragen, empfiehlt die passende Miete und begleitet bis zur Reservierung.",
+          "b1": "Antwortet Ihren Kunden rund um die Uhr, direkt in Ihrem Shop",
+          "b2": "Empfiehlt das passende Produkt und prüft seine Verfügbarkeit",
+          "cta": "Berater aktivieren",
+          "ctaHint": "KI-Guthaben wird pro Gespräch verbraucht",
+          "steps": {
+            "brief": {
+              "title": "Weisen Sie ihn ein wie einen neuen Mitarbeiter",
+              "description": "Ihre Regeln, Ihre Prüfungen, Ihr Ton."
+            },
+            "install": {
+              "title": "Er zieht in Ihren Shop ein",
+              "description": "Ein Chatfenster auf jeder Seite."
+            },
+            "follow": {
+              "title": "Verfolgen Sie jedes Gespräch",
+              "description": "Alle Gespräche unter {page}."
+            }
+          },
+          "trust": {
+            "nothingVisible": "In Ihrem Shop erscheint nichts, bevor Sie speichern.",
+            "role": "Sie wählen seine Rolle: einfache Hilfe, empfohlene Beratung oder Freigabe vor jeder Reservierung.",
+            "cost": "Jederzeit deaktivierbar · <link>mein Guthaben ansehen</link>"
+          }
+        },
+        "voice": {
+          "tagWhere": "Per Telefon",
+          "title": "Nie wieder ein unbeantworteter Anruf",
+          "description": "Der Sprachagent nimmt auf Ihrer Leitung ab, informiert Ihre Kunden und nimmt ihre Reservierungen auf, in der Sprache Ihrer Wahl.",
+          "b3": "Nimmt die Reservierungen auf und übermittelt Ihnen die Nachrichten",
+          "cta": "Sprachagent aktivieren",
+          "steps": {
+            "line": {
+              "title": "Eigene Leitung erhalten",
+              "description": "Eine Nummer nur für den Agenten."
+            },
+            "voice": {
+              "title": "Geben Sie ihm eine Stimme",
+              "description": "Stimme, Sprache und was er tun darf."
+            },
+            "forward": {
+              "title": "Leiten Sie Ihre Anrufe weiter",
+              "description": "Von Ihrer gewohnten Nummer aus."
+            }
+          },
+          "trust": {
+            "validation": "Jede telefonische Reservierung wartet auf Ihre Freigabe.",
+            "sms": "Ihr Kunde erhält eine Zusammenfassung per SMS.",
+            "cost": "Jede angefangene Minute wird berechnet · einsehbar unter <link>{page}</link>"
+          }
         }
       }
     },
@@ -4364,6 +4458,43 @@
         "signaturePlaceholder": "Leer lassen für Standard-Signatur"
       },
       "reviewBooster": {
+        "intro": {
+          "tagIncluded": "Im Pro-Plan enthalten",
+          "tagOptional": "Optional",
+          "title": "Jede abgeschlossene Miete wird zu einer Google-Bewertung",
+          "description": "Louez bedankt sich im richtigen Moment bei Ihren Kunden und führt sie direkt zu Ihrem Google-Eintrag. Sie müssen nicht mehr darum bitten.",
+          "benefits": {
+            "request": "Eine Bewertungsanfrage nach jeder Rückgabe",
+            "link": "Ein direkter Link zu Ihrem Eintrag: ein Klick zum Bewerten",
+            "display": "Ihre Google-Bewertung in Ihrem Shop angezeigt"
+          },
+          "searchLabel": "Verknüpfen Sie zuerst Ihren Google-Eintrag",
+          "searchLabelHint": "Mehr braucht es nicht für den Start.",
+          "searchPlaceholder": "Name Ihres Betriebs, Stadt…",
+          "searchKeyHint": "Tippen zum Suchen",
+          "searchHelp": "Geben Sie den Namen so ein, wie er in Google Maps erscheint.",
+          "steps": {
+            "link": {
+              "title": "Google-Eintrag verknüpfen",
+              "description": "In wenigen Sekunden, anhand seines Namens."
+            },
+            "timing": {
+              "title": "Den richtigen Moment wählen",
+              "description": "E-Mail oder SMS, 1 bis 72 Std. nach Rückgabe der Ausrüstung."
+            },
+            "display": {
+              "title": "Ihre Bewertung zeigen",
+              "description": "Ihre Bewertungen geben den Besuchern Ihres Shops Vertrauen."
+            }
+          },
+          "trust": {
+            "consent": "Keine Nachricht geht ohne Ihre Zustimmung raus: E-Mail und SMS werden getrennt aktiviert.",
+            "once": "Eine Nachricht pro Miete, sobald die Ausrüstung zurückgegeben ist.",
+            "yours": "Die Nachricht gehört Ihnen: Sie lesen sie und passen sie an."
+          },
+          "linkedTitle": "Ihr Google-Eintrag ist verknüpft",
+          "linkedDescription": "Letzter Schritt: Aktivieren Sie unten E-Mail oder SMS, um Bewertungen zu erhalten."
+        },
         "title": "Bewertungs-Booster",
         "description": "Sammeln Sie mehr Google-Bewertungen und zeigen Sie sie in Ihrem Shop an",
         "searchPlace": "Ihr Unternehmen bei Google",
@@ -5281,12 +5412,38 @@
           "continue": "Weiter",
           "later": "Später einrichten",
           "intro": {
-            "title": "Bereiten Sie Ihr Unternehmen auf die elektronische Rechnungsstellung vor",
-            "description": "Verbinden Sie Ihr Unternehmen mit dem offiziellen Netz, um Lieferantenrechnungen zu empfangen. Sie können Louez auch schon jetzt Ihre Rechnungen ausstellen lassen.",
+            "tags": {
+              "reception": "Empfang Pflicht seit Sept. 2026",
+              "emission": "Ausstellung Pflicht ab Sept. 2027"
+            },
+            "startHint": "Anbindung kostenlos · jederzeit fortsetzen",
+            "startedTitle": "Einrichtung begonnen · {progress}",
+            "startedDescription": "Ihr Unternehmen ist erfasst. Nächster Schritt: Wählen Sie, was Louez für Sie übernimmt.",
+            "steps": {
+              "identity": {
+                "title": "Unternehmen identifizieren",
+                "description": "Name oder SIREN genügt: Das Formular füllt sich selbst aus."
+              },
+              "choice": {
+                "title": "Variante wählen",
+                "description": "Nur Empfang oder Empfang und Ausstellung."
+              },
+              "connect": {
+                "title": "Anbinden",
+                "description": "Verbindung mit Super PDP, einer zugelassenen Plattform."
+              }
+            },
+            "trust": {
+              "receptionFirst": "Beginnen Sie auf Wunsch nur mit dem Empfang.",
+              "saved": "Jeder abgeschlossene Schritt wird gespeichert.",
+              "free": "Anbindung kostenlos von Louez."
+            },
+            "title": "Wechseln Sie zur E-Rechnung, ohne das Tool zu wechseln",
+            "description": "Louez verbindet Ihr Unternehmen mit einer staatlich zugelassenen Plattform. Ihre Lieferantenrechnungen kommen hier an, und Louez kann auch Ihre eigenen ausstellen.",
             "bullets": {
-              "generate": "Wenn Sie die Ausstellung aktivieren, erstellt und nummeriert Louez bei jeder Zahlung eine konforme Rechnung.",
-              "transmit": "Wenn Sie die Ausstellung aktivieren, sendet Louez Rechnungen an Geschäftskunden und übernimmt das E-Reporting Ihrer Verkäufe.",
-              "receive": "Zentraler Empfang der Rechnungen Ihrer Lieferanten."
+              "generate": "Optional: bei jeder Zahlung eine konforme Rechnung",
+              "transmit": "Optional: Versand an Geschäftskunden und E-Reporting für Sie erledigt",
+              "receive": "Alle Lieferantenrechnungen in Louez empfangen und abgelegt"
             },
             "start": "Einrichtung starten",
             "resume": "Einrichtung fortsetzen",
@@ -6471,6 +6628,10 @@
           "rental": "Vermietung",
           "communication": "Kommunikation",
           "accountData": "Konto und Daten"
+        },
+        "unfinished": {
+          "label": "Unvollständig",
+          "tooltip": "Einrichtung noch abzuschließen"
         }
       },
       "salesChannels": {

@@ -33,10 +33,8 @@ import {
 } from "@louez/ui";
 import {
   BuildingIcon,
-  CalendarCheckIcon,
   FileCheckIcon,
   InfoCircleIcon,
-  MailIcon,
   SendIcon,
   WarningIcon,
 } from "@louez/ui/icons";
@@ -49,6 +47,13 @@ import {
 import { cn } from "@louez/utils";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
+import { EInvoicingVisual } from "@/components/dashboard/shared/feature-intro/e-invoicing-visual";
+import { FeatureBanner } from "@/components/dashboard/shared/feature-intro/feature-banner";
+import {
+  FeatureIntro,
+  type FeatureIntroStep,
+  type FeatureIntroStepStatus,
+} from "@/components/dashboard/shared/feature-intro/feature-intro";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { RootError } from "@/components/form/root-error";
 import type { CompanySearchResult } from "@louez/api/adapters/company-registry";
@@ -64,7 +69,11 @@ import {
   toLegalProfileFormValues,
   toLegalProfileInput,
 } from "./util.legal-profile-form";
-import type { PdpTransmissionState, PdpVerificationStatus } from "./util.pdp-transmission";
+import type {
+  PdpTransmissionState,
+  PdpTransmissionView,
+  PdpVerificationStatus,
+} from "./util.pdp-transmission";
 import {
   INVOICING_SETUP_STEPS,
   isInvoicingSetupComplete,
@@ -84,6 +93,10 @@ type InvoicingFlowProps = {
   transmissionEnvironment: "sandbox" | "production" | null;
   /** Server-rendered body of the transmission step (Super PDP enrollment). */
   transmissionPanel: ReactNode;
+  /** What the transmission step says, raised into the intro's banner. */
+  transmissionView: Pick<PdpTransmissionView, "canResumeEnrollment" | "errorHint">;
+  /** The transmission step's own call to action (resume or reconnect), when it has one. */
+  transmissionAction: ReactNode;
   /** KYB verification of the connected company, surfaced in the overview. */
   verificationStatus: PdpVerificationStatus;
 };
@@ -102,11 +115,10 @@ const stepIcons = {
 } as const;
 
 // What every company must do (receive) first, then what emission adds.
-const introBullets = [
-  { icon: MailIcon, key: "receive" },
-  { icon: FileCheckIcon, key: "generate" },
-  { icon: SendIcon, key: "transmit" },
-] as const;
+const introBullets = ["receive", "generate", "transmit"] as const;
+
+// The intro's "how it works", one per wizard step.
+const introSteps = ["identity", "choice", "connect"] as const;
 
 /**
  * The page keys the flow on the legal-profile row, so the very first save
@@ -128,6 +140,8 @@ export const InvoicingFlow = ({
   progress,
   transmissionEnvironment,
   transmissionPanel,
+  transmissionView,
+  transmissionAction,
   verificationStatus,
 }: InvoicingFlowProps) => {
   const router = useRouter();
@@ -567,59 +581,133 @@ export const InvoicingFlow = ({
     }[stepId];
 
     const hasStarted = resolveInitialSetupStep(progress) > 0;
+    const stepProgress = t("setup.intro.stepProgress", {
+      current: step + 1,
+      total: INVOICING_SETUP_STEPS.length,
+    });
+    const resumeSetupButton = (variant: "default" | "ghost") => (
+      <Button
+        type="button"
+        variant={variant}
+        className={cn(variant === "ghost" && "text-primary-ink")}
+        onClick={() => setWizardOpen(true)}
+      >
+        {t("setup.intro.resume")}
+      </Button>
+    );
+
+    // Where the setup stands, from the same states as the transmission step:
+    // blocked, in the platform's hands, or started on Louez's side.
+    const { transmissionState } = progress;
+    const isEnrolling = transmissionState === "pending" || transmissionState === "actionRequired";
+    let banner: ReactNode = null;
+    let transmissionStepStatus: [FeatureIntroStepStatus, string] | null = null;
+
+    if (transmissionState === "actionRequired") {
+      banner = (
+        <FeatureBanner
+          tone="alert"
+          title={t("transmission.errorTitle")}
+          description={
+            transmissionView.errorHint &&
+            t(`transmission.errorHints.${transmissionView.errorHint}`)
+          }
+          actions={
+            <>
+              {transmissionAction}
+              {resumeSetupButton("ghost")}
+            </>
+          }
+        />
+      );
+      transmissionStepStatus = ["alert", t("transmission.errorTitle")];
+    } else if (transmissionState === "pending" && transmissionView.canResumeEnrollment) {
+      banner = (
+        <FeatureBanner
+          tone="info"
+          title={t("transmission.pendingTitle")}
+          description={t("transmission.pendingDescription")}
+          actions={
+            <>
+              {transmissionAction}
+              {resumeSetupButton("ghost")}
+            </>
+          }
+        />
+      );
+      transmissionStepStatus = ["here", t("transmission.statusPending")];
+    } else if (transmissionState === "pending") {
+      banner = (
+        <FeatureBanner
+          tone="wait"
+          title={t("transmission.pendingTitle")}
+          description={t("transmission.pendingValidationDescription")}
+          actions={resumeSetupButton("ghost")}
+        />
+      );
+      transmissionStepStatus = ["wait", t("transmission.statusPending")];
+    } else if (hasStarted) {
+      banner = (
+        <FeatureBanner
+          tone="info"
+          title={t("setup.intro.startedTitle", { progress: stepProgress })}
+          description={
+            // Past the choice, the next step is the connection itself.
+            stepId === "transmission"
+              ? t("transmission.description")
+              : t("setup.intro.startedDescription")
+          }
+          actions={resumeSetupButton("default")}
+        />
+      );
+    }
+
+    const introStepStatus = (index: number): Pick<FeatureIntroStep, "status" | "statusLabel"> => {
+      if (isEnrolling) {
+        if (index < INVOICING_SETUP_STEPS.length - 1) {
+          return { status: "done", statusLabel: t("statusComplete") };
+        }
+        return transmissionStepStatus
+          ? { status: transmissionStepStatus[0], statusLabel: transmissionStepStatus[1] }
+          : {};
+      }
+      if (!hasStarted) return {};
+      if (index < step) return { status: "done", statusLabel: t("statusComplete") };
+      if (index === step) return { status: "here", statusLabel: t("statusIncomplete") };
+      return {};
+    };
 
     return (
       <>
-        <SettingsSection
+        <FeatureIntro
+          banner={banner}
+          tags={[
+            { label: t("setup.intro.tags.reception") },
+            { label: t("setup.intro.tags.emission"), tone: "neutral" },
+          ]}
           title={t("setup.intro.title")}
           description={t("setup.intro.description")}
-        >
-          {/* The deadline, as a line of the card rather than a box inside it. */}
-          <div className="flex items-start gap-3">
-            <span className="bg-well text-primary-ink flex size-8 shrink-0 items-center justify-center rounded-lg">
-              <CalendarCheckIcon className="size-4" />
-            </span>
-            <div className="min-w-0 space-y-0.5 pt-1">
-              <p className="text-sm font-medium">{t("transmission.deadlineTitle")}</p>
-              <p className="text-muted-foreground max-w-prose text-sm">
-                {t("transmission.deadlineDescription")}
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <ul className="space-y-3">
-              {introBullets.map(({ icon: Icon, key }) => (
-                <li key={key} className="flex items-start gap-3">
-                  <span className="bg-well text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-                    <Icon className="size-4" />
-                  </span>
-                  <span className="text-muted-foreground pt-1.5 text-sm">
-                    {t(`setup.intro.bullets.${key}`)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                type="button"
-                className="w-full sm:w-auto"
-                onClick={() => setWizardOpen(true)}
-              >
-                {hasStarted ? t("setup.intro.resume") : t("setup.intro.start")}
+          benefits={introBullets.map((key) => t(`setup.intro.bullets.${key}`))}
+          cta={
+            !banner && (
+              <Button type="button" onClick={() => setWizardOpen(true)}>
+                {t("setup.intro.start")}
               </Button>
-              {hasStarted && (
-                <span className="text-muted-foreground text-sm">
-                  {t("setup.intro.stepProgress", {
-                    current: step + 1,
-                    total: INVOICING_SETUP_STEPS.length,
-                  })}
-                </span>
-              )}
-            </div>
-          </div>
-        </SettingsSection>
+            )
+          }
+          ctaHint={!banner && t("setup.intro.startHint")}
+          visual={<EInvoicingVisual />}
+          steps={introSteps.map((key, index) => ({
+            title: t(`setup.intro.steps.${key}.title`),
+            description: t(`setup.intro.steps.${key}.description`),
+            ...introStepStatus(index),
+          }))}
+          trust={[
+            { text: t("setup.intro.trust.receptionFirst") },
+            { text: t("setup.intro.trust.saved") },
+            { text: t("setup.intro.trust.free"), kind: "cost" },
+          ]}
+        />
 
         <Dialog open={isWizardOpen} onOpenChange={(open) => setWizardOpen(open)}>
           <DialogPopup className="sm:max-w-4xl">

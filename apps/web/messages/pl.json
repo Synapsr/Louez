@@ -329,6 +329,44 @@
     }
   },
   "dashboard": {
+    "featureIntro": {
+      "trustTitle": "Masz pełną kontrolę",
+      "visuals": {
+        "reviewBooster": {
+          "reviews": "opinii w Google",
+          "store": "Twój sklep",
+          "thanks": "Dziękujemy za wypożyczenie!",
+          "customer": "Klient",
+          "justNow": "przed chwilą"
+        },
+        "eInvoicing": {
+          "invoice": "FAKTURA",
+          "total": "Razem brutto",
+          "sent": "Wysłana przez dostawcę",
+          "verified": "Sprawdzona przez zatwierdzoną platformę",
+          "received": "Odebrana w Louez"
+        },
+        "advisor": {
+          "store": "Twój sklep",
+          "name": "Doradca",
+          "online": "Online",
+          "question": "Dzień dobry, czy to jest dostępne w ten weekend?",
+          "answer": "Tak, dostępne w sobotę i niedzielę. Zarezerwować dla Pana/Pani?",
+          "dates": "2 dni · sobota i niedziela",
+          "available": "Dostępne",
+          "input": "Napisz wiadomość…"
+        },
+        "voice": {
+          "name": "Agent głosowy",
+          "incoming": "Połączenie przychodzące…",
+          "onLine": "Na linii · {duration}",
+          "ended": "Połączenie zakończone",
+          "booking": "Nowa rezerwacja · sobota",
+          "sms": "SMS z podsumowaniem wysłany do klienta",
+          "toConfirm": "Do zatwierdzenia"
+        }
+      }
+    },
     "purchaseInvoices": {
       "title": "Faktury od dostawców",
       "description": "Faktury, które Twoi dostawcy przesłali Twojej firmie przez sieć e-fakturowania.",
@@ -438,6 +476,62 @@
         "conversations": {
           "title": "Rozmowy z klientami",
           "description": "Sprawdź, o co klienci pytali doradcę i które rozmowy zakończyły się rezerwacją"
+        }
+      },
+      "intro": {
+        "advisor": {
+          "tagWhere": "W Twoim sklepie",
+          "title": "Doradca, który wita każdego odwiedzającego Twój sklep",
+          "description": "Odpowiada na pytania, wskazuje właściwy wynajem i prowadzi aż do rezerwacji.",
+          "b1": "Odpowiada Twoim klientom 24/7, bezpośrednio w Twoim sklepie",
+          "b2": "Poleca właściwy produkt i sprawdza jego dostępność",
+          "cta": "Włącz doradcę",
+          "ctaHint": "Kredyty AI zużywane przy każdej rozmowie",
+          "steps": {
+            "brief": {
+              "title": "Poinstruuj go jak nowego pracownika",
+              "description": "Twoje zasady, Twoje weryfikacje, Twój ton."
+            },
+            "install": {
+              "title": "Pojawia się w Twoim sklepie",
+              "description": "Okno czatu na każdej stronie."
+            },
+            "follow": {
+              "title": "Śledź każdą rozmowę",
+              "description": "Wszystkie rozmowy w sekcji {page}."
+            }
+          },
+          "trust": {
+            "nothingVisible": "Nic nie pojawi się w Twoim sklepie, dopóki nie zapiszesz.",
+            "role": "Ty wybierasz jego rolę: zwykła pomoc, sugerowana porada lub zatwierdzenie przed każdą rezerwacją.",
+            "cost": "Można wyłączyć w każdej chwili · <link>zobacz moje saldo kredytów</link>"
+          }
+        },
+        "voice": {
+          "tagWhere": "Przez telefon",
+          "title": "Już nigdy nieodebrane połączenie",
+          "description": "Agent głosowy odbiera na Twojej linii, informuje klientów i przyjmuje ich rezerwacje, w wybranym przez Ciebie języku.",
+          "b3": "Przyjmuje rezerwacje i przekazuje Ci wiadomości",
+          "cta": "Włącz agenta głosowego",
+          "steps": {
+            "line": {
+              "title": "Uzyskaj dedykowaną linię",
+              "description": "Numer zarezerwowany dla agenta."
+            },
+            "voice": {
+              "title": "Nadaj mu głos",
+              "description": "Głos, język i to, co może robić."
+            },
+            "forward": {
+              "title": "Przekieruj połączenia",
+              "description": "Z Twojego zwykłego numeru."
+            }
+          },
+          "trust": {
+            "validation": "Każda rezerwacja przyjęta telefonicznie czeka na Twoje zatwierdzenie.",
+            "sms": "Twój klient otrzymuje SMS z podsumowaniem.",
+            "cost": "Każda rozpoczęta minuta jest naliczana · podgląd w sekcji <link>{page}</link>"
+          }
         }
       }
     },
@@ -4364,6 +4458,43 @@
         "signaturePlaceholder": "Pozostaw puste, aby użyć domyślnego podpisu"
       },
       "reviewBooster": {
+        "intro": {
+          "tagIncluded": "W planie Pro",
+          "tagOptional": "Opcjonalne",
+          "title": "Każde zakończone wypożyczenie zamienia się w opinię w Google",
+          "description": "Louez dziękuje Twoim klientom we właściwym momencie i kieruje ich prosto do Twojej wizytówki Google. Nie musisz już o to prosić.",
+          "benefits": {
+            "request": "Prośba o opinię wysyłana po każdym zwrocie",
+            "link": "Bezpośredni link do wizytówki: jedno kliknięcie, by ocenić",
+            "display": "Twoja ocena Google widoczna w Twoim sklepie"
+          },
+          "searchLabel": "Zacznij od połączenia wizytówki Google",
+          "searchLabelHint": "To jedyny krok, by zacząć.",
+          "searchPlaceholder": "Nazwa firmy, miasto…",
+          "searchKeyHint": "Pisz, aby wyszukać",
+          "searchHelp": "Wpisz nazwę tak, jak widnieje w Mapach Google.",
+          "steps": {
+            "link": {
+              "title": "Połącz wizytówkę Google",
+              "description": "W kilka sekund, na podstawie nazwy."
+            },
+            "timing": {
+              "title": "Wybierz właściwy moment",
+              "description": "E-mail lub SMS, od 1 do 72 godz. po zwrocie sprzętu."
+            },
+            "display": {
+              "title": "Pokaż swoją ocenę",
+              "description": "Opinie budują zaufanie odwiedzających Twój sklep."
+            }
+          },
+          "trust": {
+            "consent": "Żadna wiadomość nie wychodzi bez Twojej zgody: e-mail i SMS włączasz osobno.",
+            "once": "Jedna wiadomość na wypożyczenie, po zwrocie sprzętu.",
+            "yours": "Wiadomość jest Twoja: czytasz ją i dostosowujesz."
+          },
+          "linkedTitle": "Twoja wizytówka Google jest połączona",
+          "linkedDescription": "Ostatni krok: włącz poniżej e-mail lub SMS, aby zacząć otrzymywać opinie."
+        },
         "title": "Wzmacniacz opinii",
         "description": "Zbieraj więcej opinii Google i wyświetlaj je w swoim sklepie",
         "searchPlace": "Twoja firma w Google",
@@ -5281,12 +5412,38 @@
           "continue": "Kontynuuj",
           "later": "Skonfiguruj później",
           "intro": {
-            "title": "Przygotuj firmę do fakturowania elektronicznego",
-            "description": "Połącz firmę z oficjalną siecią, aby odbierać faktury od dostawców. Możesz też już teraz zlecić Louez wystawianie swoich faktur.",
+            "tags": {
+              "reception": "Odbiór obowiązkowy od wrz. 2026",
+              "emission": "Wystawianie obowiązkowe od wrz. 2027"
+            },
+            "startHint": "Podłączenie gratis · wróć, kiedy chcesz",
+            "startedTitle": "Konfiguracja rozpoczęta · {progress}",
+            "startedDescription": "Twoja firma jest zarejestrowana. Następny krok: wybierz, co Louez robi za Ciebie.",
+            "steps": {
+              "identity": {
+                "title": "Wskaż swoją firmę",
+                "description": "Wystarczy nazwa lub SIREN: formularz wypełni się sam."
+              },
+              "choice": {
+                "title": "Wybierz wariant",
+                "description": "Tylko odbiór albo odbiór i wystawianie."
+              },
+              "connect": {
+                "title": "Podłącz się",
+                "description": "Połączenie z Super PDP, zatwierdzoną platformą."
+              }
+            },
+            "trust": {
+              "receptionFirst": "Jeśli wolisz, zacznij od samego odbioru.",
+              "saved": "Każdy zatwierdzony krok jest zapisywany.",
+              "free": "Podłączenie gratis od Louez."
+            },
+            "title": "Przejdź na e-fakturę bez zmiany narzędzia",
+            "description": "Louez podłącza Twoją firmę do platformy zatwierdzonej przez państwo. Faktury od dostawców trafiają tutaj, a Louez może też wystawiać Twoje.",
             "bullets": {
-              "generate": "Jeśli włączysz wystawianie, Louez wygeneruje i ponumeruje zgodną fakturę przy każdej płatności.",
-              "transmit": "Jeśli włączysz wystawianie, Louez wyśle faktury do klientów biznesowych i obsłuży e-raportowanie sprzedaży.",
-              "receive": "Scentralizowany odbiór faktur od dostawców."
+              "generate": "Opcjonalnie: zgodna faktura tworzona przy każdej płatności",
+              "transmit": "Opcjonalnie: wysyłka do klientów firmowych i e-reporting za Ciebie",
+              "receive": "Wszystkie faktury od dostawców odebrane i uporządkowane w Louez"
             },
             "start": "Rozpocznij konfigurację",
             "resume": "Wznów konfigurację",
@@ -6471,6 +6628,10 @@
           "rental": "Wynajem",
           "communication": "Komunikacja",
           "accountData": "Konto i dane"
+        },
+        "unfinished": {
+          "label": "Do dokończenia",
+          "tooltip": "Konfiguracja do dokończenia"
         }
       },
       "salesChannels": {

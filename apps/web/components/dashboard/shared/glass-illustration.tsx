@@ -12,11 +12,14 @@ interface GlassIllustrationProps {
   main: GlassIcon;
   /** Up to two companions placed around it, smaller. */
   companions?: readonly [] | readonly [GlassIcon] | readonly [GlassIcon, GlassIcon];
-  size?: "md" | "lg";
+  /** `sm` for a list's empty page, `md` for the home, `lg` for a hero. */
+  size?: "sm" | "md" | "lg";
   className?: string;
 }
 
 const SIZES = {
+  // The md composition at 72/104: the companions and the box keep their proportions.
+  sm: { box: "h-25 w-36", main: 72, companion: 28 },
   md: { box: "h-36 w-52", main: 104, companion: 40 },
   lg: { box: "h-44 w-64", main: 128, companion: 48 },
 } as const;

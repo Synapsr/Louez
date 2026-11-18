@@ -28,9 +28,15 @@ export const SettingsPageShell = ({
   return (
     <>
       <DashboardBreadcrumbLabel label={title} />
+      {/* While a feature intro is shown (a selling step), its headline
+          replaces the page heading: the description goes, and the title is
+          kept for screen readers only from `sm`, where the breadcrumb names
+          the page in full. On a phone the breadcrumb is truncated, so the
+          title stays. Actions (if any) keep their place. */}
       <div
         className={cn(
           "mx-auto w-full min-w-0 space-y-4 sm:space-y-6",
+          "[&:has([data-feature-intro])_[data-page-description]]:hidden sm:[&:has([data-feature-intro])_[data-page-title]]:sr-only sm:[&:has([data-feature-intro])_[data-page-actions]]:ms-auto",
           width === "wide" ? "max-w-5xl" : "max-w-4xl",
         )}
       >
@@ -45,13 +51,19 @@ export const SettingsPageShell = ({
         )}
 
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div data-page-title="" className="min-w-0 flex-1 space-y-1">
             <h2 className="text-lg sm:text-xl font-semibold tracking-tight">{title}</h2>
             {description && (
-              <p className="text-sm sm:text-base text-muted-foreground">{description}</p>
+              <p data-page-description="" className="text-sm sm:text-base text-muted-foreground">
+                {description}
+              </p>
             )}
           </div>
-          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+          {actions && (
+            <div data-page-actions="" className="flex shrink-0 items-center gap-2">
+              {actions}
+            </div>
+          )}
         </div>
 
         {children}

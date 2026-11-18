@@ -329,6 +329,44 @@
     }
   },
   "dashboard": {
+    "featureIntro": {
+      "trustTitle": "You stay in control",
+      "visuals": {
+        "reviewBooster": {
+          "reviews": "Google reviews",
+          "store": "Your shop",
+          "thanks": "Thanks for renting with us!",
+          "customer": "A customer",
+          "justNow": "just now"
+        },
+        "eInvoicing": {
+          "invoice": "INVOICE",
+          "total": "Total incl. VAT",
+          "sent": "Sent by your supplier",
+          "verified": "Checked by the approved platform",
+          "received": "Received in Louez"
+        },
+        "advisor": {
+          "store": "Your shop",
+          "name": "Advisor",
+          "online": "Online",
+          "question": "Hello, is it available this weekend?",
+          "answer": "Yes, available Saturday and Sunday. Shall I book it for you?",
+          "dates": "2 days · Saturday and Sunday",
+          "available": "Available",
+          "input": "Write your message…"
+        },
+        "voice": {
+          "name": "Voice agent",
+          "incoming": "Incoming call…",
+          "onLine": "On the line · {duration}",
+          "ended": "Call ended",
+          "booking": "New booking · Saturday",
+          "sms": "Recap SMS sent to the customer",
+          "toConfirm": "To approve"
+        }
+      }
+    },
     "purchaseInvoices": {
       "title": "Supplier invoices",
       "description": "Invoices your suppliers sent to your company through the electronic invoicing network.",
@@ -438,6 +476,62 @@
         "conversations": {
           "title": "Customer conversations",
           "description": "Review what customers asked the advisor and which chats led to a reservation"
+        }
+      },
+      "intro": {
+        "advisor": {
+          "tagWhere": "On your shop",
+          "title": "An advisor that welcomes every visitor to your shop",
+          "description": "It answers questions, points to the right rental and guides them all the way to booking.",
+          "b1": "Answers your customers 24/7, right on your shop",
+          "b2": "Recommends the right product and checks its availability",
+          "cta": "Turn on the advisor",
+          "ctaHint": "AI credits used for each conversation",
+          "steps": {
+            "brief": {
+              "title": "Brief it like a new employee",
+              "description": "Your rules, your checks, your tone."
+            },
+            "install": {
+              "title": "It settles into your shop",
+              "description": "A chat window, on every page."
+            },
+            "follow": {
+              "title": "Follow every conversation",
+              "description": "All conversations in {page}."
+            }
+          },
+          "trust": {
+            "nothingVisible": "Nothing appears on your shop until you save.",
+            "role": "You choose its role: simple help, suggested advice or approval before each booking.",
+            "cost": "Can be turned off at any time · <link>see my credit balance</link>"
+          }
+        },
+        "voice": {
+          "tagWhere": "By phone",
+          "title": "Never miss a call again",
+          "description": "The voice agent answers on your line, informs your customers and takes their bookings, in the language of your choice.",
+          "b3": "Takes the bookings and passes the messages on to you",
+          "cta": "Turn on the voice agent",
+          "steps": {
+            "line": {
+              "title": "Get a dedicated line",
+              "description": "A number reserved for the agent."
+            },
+            "voice": {
+              "title": "Give it a voice",
+              "description": "Voice, language and what it is allowed to do."
+            },
+            "forward": {
+              "title": "Forward your calls",
+              "description": "From your usual number."
+            }
+          },
+          "trust": {
+            "validation": "Every booking taken by phone waits for your approval.",
+            "sms": "Your customer receives a recap SMS.",
+            "cost": "Every started minute is counted · tracked in <link>{page}</link>"
+          }
         }
       }
     },
@@ -4711,6 +4805,43 @@
         "signaturePlaceholder": "Leave empty to use default signature"
       },
       "reviewBooster": {
+        "intro": {
+          "tagIncluded": "Included in Pro",
+          "tagOptional": "Optional",
+          "title": "Every completed rental becomes a Google review",
+          "description": "Louez thanks your customers at the right moment and sends them straight to your Google listing. You no longer have to ask.",
+          "benefits": {
+            "request": "A review request sent after every return",
+            "link": "A direct link to your listing: one click to rate",
+            "display": "Your Google rating shown on your shop"
+          },
+          "searchLabel": "Start by linking your Google listing",
+          "searchLabelHint": "It's the only step to get started.",
+          "searchPlaceholder": "Business name, city…",
+          "searchKeyHint": "Type to search",
+          "searchHelp": "Enter the name as it appears on Google Maps.",
+          "steps": {
+            "link": {
+              "title": "Link your Google listing",
+              "description": "In a few seconds, from its name."
+            },
+            "timing": {
+              "title": "Pick the right moment",
+              "description": "Email or SMS, 1 to 72 hours after the equipment is returned."
+            },
+            "display": {
+              "title": "Show your rating",
+              "description": "Your reviews reassure the visitors of your shop."
+            }
+          },
+          "trust": {
+            "consent": "No message goes out without your consent: email and SMS are turned on separately.",
+            "once": "One message per rental, once the equipment is returned.",
+            "yours": "The message is yours: you read it over and adapt it."
+          },
+          "linkedTitle": "Your Google listing is linked",
+          "linkedDescription": "Last step: turn on email or SMS below to start receiving reviews."
+        },
         "title": "Review Booster",
         "description": "Collect more Google reviews and display them on your storefront",
         "searchPlace": "Your business on Google",
@@ -5420,12 +5551,38 @@
           "continue": "Continue",
           "later": "Set up later",
           "intro": {
-            "title": "Get your company ready for electronic invoicing",
-            "description": "Connect your company to the official network to receive supplier invoices. You can also have Louez issue your invoices now.",
+            "tags": {
+              "reception": "Receiving required since Sept. 2026",
+              "emission": "Issuing required in Sept. 2027"
+            },
+            "startHint": "Free connection · resume whenever you like",
+            "startedTitle": "Setup started · {progress}",
+            "startedDescription": "Your company is registered. Next step: choose what Louez does for you.",
+            "steps": {
+              "identity": {
+                "title": "Identify your company",
+                "description": "Its name or SIREN is enough: the form fills itself in."
+              },
+              "choice": {
+                "title": "Choose your option",
+                "description": "Receiving only, or receiving and issuing."
+              },
+              "connect": {
+                "title": "Get connected",
+                "description": "Connection to Super PDP, an approved platform."
+              }
+            },
+            "trust": {
+              "receptionFirst": "Start with receiving only if you prefer.",
+              "saved": "Every completed step is saved.",
+              "free": "Connection offered by Louez."
+            },
+            "title": "Switch to e-invoicing without changing tools",
+            "description": "Louez connects your company to a government-approved platform. Your supplier invoices arrive here, and Louez can also issue yours.",
             "bullets": {
-              "generate": "If you enable issuing, Louez generates and numbers a compliant invoice with every payment.",
-              "transmit": "If you enable issuing, Louez sends invoices to business customers and handles sales e-reporting.",
-              "receive": "Centralized reception of your suppliers' invoices."
+              "generate": "Optionally, a compliant invoice created with every payment",
+              "transmit": "Optionally, sending to your business customers and e-reporting done for you",
+              "receive": "All your supplier invoices received and filed in Louez"
             },
             "start": "Start setup",
             "resume": "Resume setup",
@@ -6471,6 +6628,10 @@
           "rental": "Rentals",
           "communication": "Communication",
           "accountData": "Account and data"
+        },
+        "unfinished": {
+          "label": "To finish",
+          "tooltip": "Setup to finish"
         }
       },
       "salesChannels": {

@@ -1,0 +1,114 @@
+/* The frame of a feature visual: a fixed 480×300 artboard, scaled as a whole
+   to the width of its box (8:5) — an image, never a layout that reflows.
+   Steps are written as `data-s1`…`data-sN` on the frame, so each visual's own
+   module can key its motion on them (`[data-s2] .thing`). */
+
+.frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  border-radius: 16px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* A touch dimmer on the dark grounds, so the bright art does not glare. */
+:global(.dark) .frame {
+  filter: brightness(0.92);
+}
+
+.art {
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 480px;
+  height: 300px;
+  overflow: hidden;
+  transform-origin: 0 0;
+  transform: scale(var(--k, 1));
+  color: #1b2540;
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 400;
+}
+
+.art * {
+  transition-timing-function: var(--ease);
+}
+
+.art > :not(.orb) {
+  z-index: 1;
+}
+
+/* Restarting the loop jumps back to the first frame without animating. */
+.frame[data-reset] * {
+  transition: none !important;
+}
+
+.orb {
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  filter: blur(40px);
+}
+
+.orbA {
+  width: 280px;
+  height: 220px;
+  left: -60px;
+  top: -70px;
+  background: var(--orb-a);
+  opacity: var(--orb-a-opacity, 0.7);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+
+.orbB {
+  width: 260px;
+  height: 220px;
+  right: -70px;
+  bottom: -90px;
+  background: var(--orb-b);
+  opacity: var(--orb-b-opacity, 0.7);
+  animation: drift 17s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(40px, 30px) scale(1.1);
+  }
+}
+
+/* Shared pieces of the artboards. */
+.paper {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow:
+    0 1px 0 #fff inset,
+    0 1px 2px #1b254014,
+    0 22px 44px -20px #1b254055;
+}
+
+.muted {
+  color: #6a7390;
+}
+
+.skel {
+  height: 7px;
+  border-radius: 4px;
+  background: #e7eaf2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb {
+    animation: none;
+  }
+
+  .art *,
+  .art *::before,
+  .art *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

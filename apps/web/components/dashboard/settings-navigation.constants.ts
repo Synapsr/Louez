@@ -58,6 +58,12 @@ export type SettingsNavigationItem = {
   searchPaths: string[];
 };
 
+/**
+ * The settings pages that can carry the "À terminer" marker: a feature the
+ * merchant started and left unfinished (app/(dashboard)/dashboard/settings/unfinished-setups.ts).
+ */
+export type SettingsNavigationUnfinishedId = "invoicing" | "review-booster";
+
 /** Opens the company settings on a computer and the list of settings pages on a phone. */
 export const SETTINGS_ROOT_HREF = "/dashboard/settings";
 

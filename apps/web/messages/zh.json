@@ -329,6 +329,44 @@
     }
   },
   "dashboard": {
+    "featureIntro": {
+      "trustTitle": "一切由您掌控",
+      "visuals": {
+        "reviewBooster": {
+          "reviews": "条 Google 评价",
+          "store": "您的店铺",
+          "thanks": "感谢您的租赁！",
+          "customer": "一位客户",
+          "justNow": "刚刚"
+        },
+        "eInvoicing": {
+          "invoice": "发票",
+          "total": "含税总额",
+          "sent": "由您的供应商发送",
+          "verified": "经认证平台核验",
+          "received": "已在 Louez 收到"
+        },
+        "advisor": {
+          "store": "您的店铺",
+          "name": "顾问",
+          "online": "在线",
+          "question": "您好，这个周末有空吗？",
+          "answer": "有的，周六和周日都可以。需要我为您预订吗？",
+          "dates": "2 天 · 周六和周日",
+          "available": "可预订",
+          "input": "输入您的消息…"
+        },
+        "voice": {
+          "name": "语音代理",
+          "incoming": "来电中…",
+          "onLine": "通话中 · {duration}",
+          "ended": "通话结束",
+          "booking": "新预订 · 周六",
+          "sms": "摘要短信已发送给客户",
+          "toConfirm": "待确认"
+        }
+      }
+    },
     "purchaseInvoices": {
       "title": "供应商发票",
       "description": "您的供应商通过电子发票网络发送给您公司的发票。",
@@ -438,6 +476,62 @@
         "conversations": {
           "title": "客户对话",
           "description": "查看客户向顾问询问了什么以及哪些聊天导致了预订"
+        }
+      },
+      "intro": {
+        "advisor": {
+          "tagWhere": "在您的店铺上",
+          "title": "一位迎接店铺每位访客的顾问",
+          "description": "它回答问题，推荐合适的租赁，并一路引导至预订。",
+          "b1": "全天候 24/7 回复您的客户，直接在您的店铺上",
+          "b2": "推荐合适的商品并查看其可用情况",
+          "cta": "启用顾问",
+          "ctaHint": "每次对话都会消耗 AI 额度",
+          "steps": {
+            "brief": {
+              "title": "像培训新员工一样交代它",
+              "description": "您的规则、您的核对要点、您的语气。"
+            },
+            "install": {
+              "title": "它会出现在您的店铺上",
+              "description": "每个页面都有聊天窗口。"
+            },
+            "follow": {
+              "title": "跟进每一次交流",
+              "description": "所有对话都在“{page}”中。"
+            }
+          },
+          "trust": {
+            "nothingVisible": "在您保存之前，店铺上不会显示任何内容。",
+            "role": "由您选择它的角色：简单协助、建议咨询，或在每次预订前进行确认。",
+            "cost": "可随时停用 · <link>查看我的额度余额</link>"
+          }
+        },
+        "voice": {
+          "tagWhere": "通过电话",
+          "title": "再也不会漏接电话",
+          "description": "语音代理在您的线路上接听，为客户提供信息并接受预订，使用您选择的语言。",
+          "b3": "接受预订并为您转达留言",
+          "cta": "启用语音代理",
+          "steps": {
+            "line": {
+              "title": "获取专用线路",
+              "description": "一个专属于代理的号码。"
+            },
+            "voice": {
+              "title": "为它设置声音",
+              "description": "声音、语言以及它可以做的事。"
+            },
+            "forward": {
+              "title": "转接您的来电",
+              "description": "从您常用的号码转接。"
+            }
+          },
+          "trust": {
+            "validation": "每一笔电话预订都需等待您的确认。",
+            "sms": "您的客户会收到一条摘要短信。",
+            "cost": "每个开始的分钟都会计费 · 在“<link>{page}</link>”中查看"
+          }
         }
       }
     },
@@ -4710,6 +4804,43 @@
         "signaturePlaceholder": "留空以使用默认签名"
       },
       "reviewBooster": {
+        "intro": {
+          "tagIncluded": "Pro 已包含",
+          "tagOptional": "可选",
+          "title": "每一次完成的租赁，都变成一条 Google 评价",
+          "description": "Louez 会在合适的时机感谢您的客户，并将他们直接引导到您的 Google 商家资料。您无需再开口请求。",
+          "benefits": {
+            "request": "每次归还后发送评价邀请",
+            "link": "直达您商家资料的链接：一键评分",
+            "display": "在您的店铺展示 Google 评分"
+          },
+          "searchLabel": "先关联您的 Google 商家资料",
+          "searchLabelHint": "这是开始所需的唯一步骤。",
+          "searchPlaceholder": "商家名称、城市…",
+          "searchKeyHint": "输入以搜索",
+          "searchHelp": "请输入与 Google 地图上一致的名称。",
+          "steps": {
+            "link": {
+              "title": "关联 Google 商家资料",
+              "description": "根据名称，几秒即可完成。"
+            },
+            "timing": {
+              "title": "选择合适的时机",
+              "description": "电子邮件或短信，在设备归还后 1 至 72 小时发送。"
+            },
+            "display": {
+              "title": "展示您的评分",
+              "description": "评价让店铺访客更放心。"
+            }
+          },
+          "trust": {
+            "consent": "未经您同意，不会发送任何消息：电子邮件和短信分别开启。",
+            "once": "每次租赁只发一条消息，在设备归还后发送。",
+            "yours": "消息由您决定：您可以审阅并修改。"
+          },
+          "linkedTitle": "您的 Google 商家资料已关联",
+          "linkedDescription": "最后一步：在下方开启电子邮件或短信，开始收到评价。"
+        },
         "title": "评论助推器",
         "description": "收集更多 Google 评论并将其显示在您的店面上",
         "searchPlace": "您在 Google 上的商家",
@@ -5419,12 +5550,38 @@
           "continue": "继续",
           "later": "稍后设置",
           "intro": {
-            "title": "让您的公司为电子发票做好准备",
-            "description": "将您的公司连接到官方网络以接收供应商发票。您现在还可以让 Louez 为您开具发票。",
+            "tags": {
+              "reception": "自 2026 年 9 月起须接收",
+              "emission": "2027 年 9 月起须开具"
+            },
+            "startHint": "免费接入 · 随时继续",
+            "startedTitle": "配置已开始 · {progress}",
+            "startedDescription": "您的公司已登记。下一步：选择由 Louez 为您完成的事项。",
+            "steps": {
+              "identity": {
+                "title": "识别您的公司",
+                "description": "只需名称或 SIREN：表单会自动填写。"
+              },
+              "choice": {
+                "title": "选择您的方案",
+                "description": "仅接收，或接收并开具。"
+              },
+              "connect": {
+                "title": "完成接入",
+                "description": "接入认证平台 Super PDP。"
+              }
+            },
+            "trust": {
+              "receptionFirst": "如您愿意，可先只开通接收。",
+              "saved": "每个完成的步骤都会保存。",
+              "free": "接入由 Louez 免费提供。"
+            },
+            "title": "无需更换工具，即可转向电子发票",
+            "description": "Louez 将您的公司接入国家认证的平台。供应商发票会到达这里，Louez 也可以为您开具发票。",
             "bullets": {
-              "generate": "如果您启用开具，Louez 会在每次付款时生成合规发票并编号。",
-              "transmit": "如果启用开具，Louez 会将发票发送给业务客户并处理销售电子报告。",
-              "receive": "集中接收供应商的发票。"
+              "generate": "可选：每次收款时生成合规发票",
+              "transmit": "可选：向企业客户发送发票并完成电子申报",
+              "receive": "所有供应商发票都在 Louez 中接收并归档"
             },
             "start": "开始设置",
             "resume": "恢复设置",
@@ -6470,6 +6627,10 @@
           "rental": "出租",
           "communication": "通讯",
           "accountData": "账户和数据"
+        },
+        "unfinished": {
+          "label": "待完成",
+          "tooltip": "设置尚未完成"
         }
       },
       "salesChannels": {

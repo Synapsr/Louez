@@ -329,6 +329,44 @@
     }
   },
   "dashboard": {
+    "featureIntro": {
+      "trustTitle": "Você continua no controle",
+      "visuals": {
+        "reviewBooster": {
+          "reviews": "avaliações no Google",
+          "store": "Sua loja",
+          "thanks": "Obrigado pelo seu aluguel!",
+          "customer": "Um cliente",
+          "justNow": "agora mesmo"
+        },
+        "eInvoicing": {
+          "invoice": "FATURA",
+          "total": "Total c/ IVA",
+          "sent": "Enviada pelo seu fornecedor",
+          "verified": "Verificada pela plataforma credenciada",
+          "received": "Recebida no Louez"
+        },
+        "advisor": {
+          "store": "Sua loja",
+          "name": "Consultor",
+          "online": "Online",
+          "question": "Olá, está disponível neste fim de semana?",
+          "answer": "Sim, disponível no sábado e no domingo. Quer que eu reserve?",
+          "dates": "2 dias · sábado e domingo",
+          "available": "Disponível",
+          "input": "Escreva a sua mensagem…"
+        },
+        "voice": {
+          "name": "Agente de voz",
+          "incoming": "Chamada recebida…",
+          "onLine": "Em linha · {duration}",
+          "ended": "Chamada terminada",
+          "booking": "Nova reserva · sábado",
+          "sms": "SMS de resumo enviado ao cliente",
+          "toConfirm": "A validar"
+        }
+      }
+    },
     "purchaseInvoices": {
       "title": "Faturas de fornecedores",
       "description": "Faturas que os seus fornecedores enviaram à sua empresa através da rede de faturação eletrónica.",
@@ -438,6 +476,62 @@
         "conversations": {
           "title": "Conversas de clientes",
           "description": "Veja o que os clientes perguntaram ao consultor e quais conversas resultaram em uma reserva"
+        }
+      },
+      "intro": {
+        "advisor": {
+          "tagWhere": "Na sua loja",
+          "title": "Um consultor que recebe cada visitante da sua loja",
+          "description": "Responde às perguntas, orienta para o aluguel certo e acompanha até a reserva.",
+          "b1": "Responde aos seus clientes 24/7, diretamente na sua loja",
+          "b2": "Recomenda o produto certo e verifica a sua disponibilidade",
+          "cta": "Ativar o consultor",
+          "ctaHint": "Créditos IA consumidos a cada conversa",
+          "steps": {
+            "brief": {
+              "title": "Instrua-o como um novo funcionário",
+              "description": "Suas regras, suas verificações, seu tom."
+            },
+            "install": {
+              "title": "Ele se instala na sua loja",
+              "description": "Uma janela de conversa, em cada página."
+            },
+            "follow": {
+              "title": "Acompanhe cada conversa",
+              "description": "Todas as conversas em {page}."
+            }
+          },
+          "trust": {
+            "nothingVisible": "Nada aparece na sua loja antes de você salvar.",
+            "role": "Você escolhe o papel dele: simples ajuda, conselho sugerido ou validação antes de cada reserva.",
+            "cost": "Pode ser desativado a qualquer momento · <link>ver meu saldo de créditos</link>"
+          }
+        },
+        "voice": {
+          "tagWhere": "Por telefone",
+          "title": "Nunca mais uma chamada sem resposta",
+          "description": "O agente de voz atende na sua linha, informa os seus clientes e aceita as reservas deles, no idioma da sua escolha.",
+          "b3": "Aceita as reservas e transmite-lhe as mensagens",
+          "cta": "Ativar o agente de voz",
+          "steps": {
+            "line": {
+              "title": "Obtenha uma linha dedicada",
+              "description": "Um número reservado para o agente."
+            },
+            "voice": {
+              "title": "Dê-lhe uma voz",
+              "description": "Voz, idioma e o que ele pode fazer."
+            },
+            "forward": {
+              "title": "Transfira as suas chamadas",
+              "description": "A partir do seu número habitual."
+            }
+          },
+          "trust": {
+            "validation": "Cada reserva feita por telefone aguarda a sua validação.",
+            "sms": "O seu cliente recebe um SMS de resumo.",
+            "cost": "Cada minuto iniciado é contabilizado · acompanhamento em <link>{page}</link>"
+          }
         }
       }
     },
@@ -4364,6 +4458,43 @@
         "signaturePlaceholder": "Deixe vazio para usar a assinatura padrão"
       },
       "reviewBooster": {
+        "intro": {
+          "tagIncluded": "Incluído no Pro",
+          "tagOptional": "Opcional",
+          "title": "Cada aluguel concluído vira uma avaliação no Google",
+          "description": "O Louez agradece seus clientes no momento certo e os leva direto para sua ficha do Google. Você não precisa mais pedir.",
+          "benefits": {
+            "request": "Um pedido de avaliação enviado após cada devolução",
+            "link": "Um link direto para sua ficha: um clique para avaliar",
+            "display": "Sua nota do Google exibida na sua loja"
+          },
+          "searchLabel": "Comece vinculando sua ficha do Google",
+          "searchLabelHint": "É a única etapa para começar.",
+          "searchPlaceholder": "Nome do seu estabelecimento, cidade…",
+          "searchKeyHint": "Digite para buscar",
+          "searchHelp": "Digite o nome como ele aparece no Google Maps.",
+          "steps": {
+            "link": {
+              "title": "Vincule sua ficha do Google",
+              "description": "Em poucos segundos, a partir do nome."
+            },
+            "timing": {
+              "title": "Escolha o momento certo",
+              "description": "Email ou SMS, de 1 h a 72 h após a devolução do equipamento."
+            },
+            "display": {
+              "title": "Exiba sua nota",
+              "description": "Suas avaliações tranquilizam os visitantes da sua loja."
+            }
+          },
+          "trust": {
+            "consent": "Nenhuma mensagem sai sem o seu acordo: o email e o SMS são ativados separadamente.",
+            "once": "Uma única mensagem por aluguel, depois que o equipamento é devolvido.",
+            "yours": "A mensagem é sua: você a revisa e adapta."
+          },
+          "linkedTitle": "Sua ficha do Google está vinculada",
+          "linkedDescription": "Última etapa: ative o email ou o SMS abaixo para começar a receber avaliações."
+        },
         "title": "Impulsionador de avaliações",
         "description": "Colete mais avaliações do Google e exiba-as na sua loja",
         "searchPlace": "Seu negócio no Google",
@@ -5281,12 +5412,38 @@
           "continue": "Continuar",
           "later": "Configurar mais tarde",
           "intro": {
-            "title": "Prepare a sua empresa para a faturação eletrónica",
-            "description": "Ligue a sua empresa à rede oficial para receber faturas de fornecedores. Também pode deixar o Louez emitir as suas faturas desde já.",
+            "tags": {
+              "reception": "Recebimento obrigatório desde set. 2026",
+              "emission": "Emissão obrigatória em set. 2027"
+            },
+            "startHint": "Conexão gratuita · retome quando quiser",
+            "startedTitle": "Configuração iniciada · {progress}",
+            "startedDescription": "Sua empresa está registrada. Próxima etapa: escolher o que o Louez faz por você.",
+            "steps": {
+              "identity": {
+                "title": "Identifique sua empresa",
+                "description": "O nome ou o SIREN bastam: o formulário se preenche sozinho."
+              },
+              "choice": {
+                "title": "Escolha sua modalidade",
+                "description": "Só recebimento, ou recebimento e emissão."
+              },
+              "connect": {
+                "title": "Conecte-se",
+                "description": "Conexão com a Super PDP, plataforma credenciada."
+              }
+            },
+            "trust": {
+              "receptionFirst": "Comece só com o recebimento, se preferir.",
+              "saved": "Cada etapa validada fica salva.",
+              "free": "Conexão oferecida pelo Louez."
+            },
+            "title": "Adote a fatura eletrônica sem trocar de ferramenta",
+            "description": "O Louez conecta sua empresa a uma plataforma credenciada pelo Estado. Suas faturas de fornecedores chegam aqui, e o Louez também pode emitir as suas.",
             "bullets": {
-              "generate": "Se ativar a emissão, o Louez gera e numera uma fatura conforme a cada pagamento.",
-              "transmit": "Se ativar a emissão, o Louez envia faturas a clientes empresariais e trata do e-reporting das vendas.",
-              "receive": "Receção centralizada das faturas dos seus fornecedores."
+              "generate": "Opcional: uma fatura conforme criada a cada recebimento",
+              "transmit": "Opcional: o envio aos seus clientes empresariais e o e-reporting feitos para você",
+              "receive": "Todas as faturas de fornecedores recebidas e organizadas no Louez"
             },
             "start": "Começar a configuração",
             "resume": "Retomar a configuração",
@@ -6471,6 +6628,10 @@
           "rental": "Alugueres",
           "communication": "Comunicação",
           "accountData": "Conta e dados"
+        },
+        "unfinished": {
+          "label": "A concluir",
+          "tooltip": "Configuração a concluir"
         }
       },
       "salesChannels": {

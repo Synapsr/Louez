@@ -329,6 +329,44 @@
     }
   },
   "dashboard": {
+    "featureIntro": {
+      "trustTitle": "Vous gardez la main",
+      "visuals": {
+        "reviewBooster": {
+          "reviews": "avis Google",
+          "store": "Votre boutique",
+          "thanks": "Merci pour votre location !",
+          "customer": "Un client",
+          "justNow": "à l'instant"
+        },
+        "eInvoicing": {
+          "invoice": "FACTURE",
+          "total": "Total TTC",
+          "sent": "Envoyée par votre fournisseur",
+          "verified": "Vérifiée par la plateforme agréée",
+          "received": "Reçue dans Louez"
+        },
+        "advisor": {
+          "store": "Votre boutique",
+          "name": "Conseiller",
+          "online": "En ligne",
+          "question": "Bonjour, c'est disponible ce week-end ?",
+          "answer": "Oui, disponible samedi et dimanche. Je vous le réserve ?",
+          "dates": "2 jours · samedi et dimanche",
+          "available": "Disponible",
+          "input": "Écrivez votre message…"
+        },
+        "voice": {
+          "name": "Agent vocal",
+          "incoming": "Appel entrant…",
+          "onLine": "En ligne · {duration}",
+          "ended": "Appel terminé",
+          "booking": "Nouvelle réservation · samedi",
+          "sms": "SMS récapitulatif envoyé au client",
+          "toConfirm": "À valider"
+        }
+      }
+    },
     "purchaseInvoices": {
       "title": "Factures fournisseurs",
       "description": "Les factures que vos fournisseurs ont adressées à votre entreprise via le réseau de facturation électronique.",
@@ -438,6 +476,62 @@
         "conversations": {
           "title": "Conversations clients",
           "description": "Consultez les questions posées au conseiller et les discussions qui ont abouti à une réservation"
+        }
+      },
+      "intro": {
+        "advisor": {
+          "tagWhere": "Sur votre boutique",
+          "title": "Un conseiller qui accueille chaque visiteur de votre boutique",
+          "description": "Il répond aux questions, oriente vers la bonne location et guide jusqu'à la réservation.",
+          "b1": "Répond à vos clients 24h/24, directement sur votre boutique",
+          "b2": "Recommande le bon produit et vérifie ses disponibilités",
+          "cta": "Activer le conseiller",
+          "ctaHint": "Crédits IA consommés à chaque conversation",
+          "steps": {
+            "brief": {
+              "title": "Briefez-le comme un nouvel employé",
+              "description": "Vos règles, vos vérifications, votre ton."
+            },
+            "install": {
+              "title": "Il s'installe sur votre boutique",
+              "description": "Une fenêtre de discussion, sur chaque page."
+            },
+            "follow": {
+              "title": "Suivez chaque échange",
+              "description": "Toutes les conversations dans {page}."
+            }
+          },
+          "trust": {
+            "nothingVisible": "Rien n'apparaît sur votre boutique avant que vous enregistriez.",
+            "role": "Vous choisissez son rôle : simple aide, conseil suggéré ou validation avant chaque réservation.",
+            "cost": "Désactivable à tout moment · <link>voir mon solde de crédits</link>"
+          }
+        },
+        "voice": {
+          "tagWhere": "Par téléphone",
+          "title": "Plus jamais un appel sans réponse",
+          "description": "L'agent vocal répond sur votre ligne, renseigne vos clients et prend leurs réservations, dans la langue de votre choix.",
+          "b3": "Prend les réservations et vous transmet les messages",
+          "cta": "Activer l'agent vocal",
+          "steps": {
+            "line": {
+              "title": "Obtenez une ligne dédiée",
+              "description": "Un numéro réservé à l'agent."
+            },
+            "voice": {
+              "title": "Donnez-lui une voix",
+              "description": "Voix, langue et ce qu'il a le droit de faire."
+            },
+            "forward": {
+              "title": "Transférez vos appels",
+              "description": "Depuis votre numéro habituel."
+            }
+          },
+          "trust": {
+            "validation": "Chaque réservation prise par téléphone attend votre validation.",
+            "sms": "Votre client reçoit un SMS récapitulatif.",
+            "cost": "Chaque minute commencée est décomptée · suivi dans <link>{page}</link>"
+          }
         }
       }
     },
@@ -4711,6 +4805,43 @@
         "signaturePlaceholder": "Laissez vide pour utiliser la signature par défaut"
       },
       "reviewBooster": {
+        "intro": {
+          "tagIncluded": "Inclus dans Pro",
+          "tagOptional": "Optionnel",
+          "title": "Chaque location terminée devient un avis Google",
+          "description": "Louez remercie vos clients au bon moment et les envoie directement sur votre fiche Google. Vous n'avez plus à le demander.",
+          "benefits": {
+            "request": "Une demande d'avis envoyée après chaque retour",
+            "link": "Un lien direct vers votre fiche : un clic pour noter",
+            "display": "Votre note Google affichée sur votre boutique"
+          },
+          "searchLabel": "Commencez par relier votre fiche Google",
+          "searchLabelHint": "C'est la seule étape pour démarrer.",
+          "searchPlaceholder": "Nom de votre établissement, ville…",
+          "searchKeyHint": "Tapez pour chercher",
+          "searchHelp": "Saisissez le nom tel qu'il apparaît sur Google Maps.",
+          "steps": {
+            "link": {
+              "title": "Reliez votre fiche Google",
+              "description": "En quelques secondes, à partir de son nom."
+            },
+            "timing": {
+              "title": "Choisissez le bon moment",
+              "description": "E-mail ou SMS, de 1 h à 72 h après le retour du matériel."
+            },
+            "display": {
+              "title": "Affichez votre note",
+              "description": "Vos avis rassurent les visiteurs de votre boutique."
+            }
+          },
+          "trust": {
+            "consent": "Aucun message ne part sans votre accord : l'e-mail et le SMS s'activent séparément.",
+            "once": "Un seul message par location, une fois le matériel rendu.",
+            "yours": "Le message est le vôtre : vous le relisez et l'adaptez."
+          },
+          "linkedTitle": "Votre fiche Google est reliée",
+          "linkedDescription": "Dernière étape : activez l'e-mail ou le SMS ci-dessous pour commencer à recevoir des avis."
+        },
         "title": "Booster d'avis",
         "description": "Collectez plus d'avis Google et affichez-les sur votre boutique",
         "searchPlace": "Votre établissement sur Google",
@@ -5420,12 +5551,38 @@
           "continue": "Continuer",
           "later": "Configurer plus tard",
           "intro": {
-            "title": "Préparez votre société à la facturation électronique",
-            "description": "Connectez votre société au réseau officiel pour recevoir vos factures fournisseurs. Vous pouvez aussi confier dès maintenant l'émission de vos factures à Louez.",
+            "tags": {
+              "reception": "Réception obligatoire depuis sept. 2026",
+              "emission": "Émission obligatoire en sept. 2027"
+            },
+            "startHint": "Raccordement offert · reprenez quand vous voulez",
+            "startedTitle": "Configuration commencée · {progress}",
+            "startedDescription": "Votre société est enregistrée. Prochaine étape : choisir ce que Louez fait pour vous.",
+            "steps": {
+              "identity": {
+                "title": "Identifiez votre société",
+                "description": "Son nom ou son SIREN suffit : le formulaire se remplit seul."
+              },
+              "choice": {
+                "title": "Choisissez votre formule",
+                "description": "Réception seule, ou réception et émission."
+              },
+              "connect": {
+                "title": "Raccordez-vous",
+                "description": "Connexion à Super PDP, plateforme agréée."
+              }
+            },
+            "trust": {
+              "receptionFirst": "Commencez par la réception seule si vous préférez.",
+              "saved": "Chaque étape validée est enregistrée.",
+              "free": "Raccordement offert par Louez."
+            },
+            "title": "Passez à la facture électronique sans changer d'outil",
+            "description": "Louez raccorde votre société à une plateforme agréée par l'État. Vos factures fournisseurs arrivent ici, et Louez peut aussi émettre les vôtres.",
             "bullets": {
-              "generate": "Si vous activez l'émission, Louez génère et numérote une facture conforme à chaque encaissement.",
-              "transmit": "Si vous activez l'émission, Louez envoie vos factures aux professionnels et transmet l'e-reporting de vos ventes.",
-              "receive": "Réception centralisée des factures de vos fournisseurs."
+              "generate": "En option, une facture conforme créée à chaque encaissement",
+              "transmit": "En option, l'envoi à vos clients pros et l'e-reporting faits pour vous",
+              "receive": "Toutes vos factures fournisseurs reçues et rangées dans Louez"
             },
             "start": "Commencer la configuration",
             "resume": "Reprendre la configuration",
@@ -6471,6 +6628,10 @@
           "rental": "Locations",
           "communication": "Communication",
           "accountData": "Compte et données"
+        },
+        "unfinished": {
+          "label": "À terminer",
+          "tooltip": "Configuration à terminer"
         }
       },
       "salesChannels": {

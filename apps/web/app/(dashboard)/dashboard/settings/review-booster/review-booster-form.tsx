@@ -20,6 +20,9 @@ import {
 } from '@louez/ui'
 
 import { FloatingSaveBar } from '@/components/dashboard/floating-save-bar'
+import { FeatureBanner } from '@/components/dashboard/shared/feature-intro/feature-banner'
+import { FeatureIntro } from '@/components/dashboard/shared/feature-intro/feature-intro'
+import { ReviewBoosterVisual } from '@/components/dashboard/shared/feature-intro/review-booster-visual'
 import { SettingsRow, SettingsSection } from '@/components/dashboard/settings-section'
 import { GooglePlaceSearch } from './google-place-search'
 import { NotificationTemplateSheet } from '@/components/dashboard/notification-template-sheet'
@@ -255,31 +258,111 @@ export function ReviewBoosterForm({
 
   const anyMessageOn = settings.autoSendThankYouEmail || settings.autoSendThankYouSms
 
+  // Nothing linked yet, saved or picked: the feature is presented, and the
+  // Google search is its one action.
+  const showsIntro = !settings.googlePlaceId && !initialSettingsRef.googlePlaceId
+  // Linked but no thank-you turned on (as saved): one step left.
+  const showsLinkedBanner =
+    Boolean(initialSettingsRef.googlePlaceId && settings.googlePlaceId) &&
+    !initialSettingsRef.autoSendThankYouEmail &&
+    !initialSettingsRef.autoSendThankYouSms
+
+  const placeSearchProps = {
+    selectedPlace: {
+      placeId: settings.googlePlaceId,
+      name: settings.googlePlaceName,
+      address: settings.googlePlaceAddress,
+      rating: settings.googleRating,
+      reviewCount: settings.googleReviewCount,
+    },
+    onPlaceSelect: handlePlaceSelect,
+    onPlaceClear: handlePlaceClear,
+    disabled: isPending,
+  }
+
   // Full access for Pro/Ultra plans
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
-      {/* The Google listing every other setting depends on */}
-      <SettingsSection>
-        <SettingsRow
-          layout="stack"
-          label={t('searchPlace')}
-          description={t('searchPlaceDescription')}
-          control={
-            <GooglePlaceSearch
-              selectedPlace={{
-                placeId: settings.googlePlaceId,
-                name: settings.googlePlaceName,
-                address: settings.googlePlaceAddress,
-                rating: settings.googleRating,
-                reviewCount: settings.googleReviewCount,
-              }}
-              onPlaceSelect={handlePlaceSelect}
-              onPlaceClear={handlePlaceClear}
-              disabled={isPending}
-            />
+      {showsIntro ? (
+        <FeatureIntro
+          tags={[
+            { label: t('intro.tagIncluded') },
+            { label: t('intro.tagOptional'), tone: 'neutral' },
+          ]}
+          title={t('intro.title')}
+          description={t('intro.description')}
+          benefits={[
+            t('intro.benefits.request'),
+            t('intro.benefits.link'),
+            t('intro.benefits.display'),
+          ]}
+          visual={<ReviewBoosterVisual />}
+          action={
+            <div className="min-w-0">
+              <label
+                htmlFor={`${fieldId}-placeSearch`}
+                className="mb-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-extrabold"
+              >
+                {t('intro.searchLabel')}
+                <span className="text-muted-foreground text-[12.5px] font-medium">
+                  {t('intro.searchLabelHint')}
+                </span>
+              </label>
+              <GooglePlaceSearch
+                {...placeSearchProps}
+                variant="prominent"
+                inputId={`${fieldId}-placeSearch`}
+                describedBy={`${fieldId}-placeSearchHelp`}
+              />
+              <p id={`${fieldId}-placeSearchHelp`} className="text-muted-foreground mt-2 text-[12.5px]">
+                {t('intro.searchHelp')}
+              </p>
+            </div>
           }
+          steps={[
+            {
+              title: t('intro.steps.link.title'),
+              description: t('intro.steps.link.description'),
+              status: 'here',
+            },
+            {
+              title: t('intro.steps.timing.title'),
+              description: t('intro.steps.timing.description'),
+            },
+            {
+              title: t('intro.steps.display.title'),
+              description: t('intro.steps.display.description'),
+            },
+          ]}
+          trust={[
+            { text: t('intro.trust.consent') },
+            { text: t('intro.trust.once') },
+            { text: t('intro.trust.yours') },
+          ]}
         />
-      </SettingsSection>
+      ) : (
+        <>
+          {showsLinkedBanner && (
+            <div className="@container/feature min-w-0">
+              <FeatureBanner
+                tone="ok"
+                title={t('intro.linkedTitle')}
+                description={t('intro.linkedDescription')}
+              />
+            </div>
+          )}
+
+          {/* The Google listing every other setting depends on */}
+          <SettingsSection>
+            <SettingsRow
+              layout="stack"
+              label={t('searchPlace')}
+              description={t('searchPlaceDescription')}
+              control={<GooglePlaceSearch {...placeSearchProps} />}
+            />
+          </SettingsSection>
+        </>
+      )}
 
       {/* Feature Toggles - Only show if a place is selected */}
       {settings.googlePlaceId && (

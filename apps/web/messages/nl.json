@@ -329,6 +329,44 @@
     }
   },
   "dashboard": {
+    "featureIntro": {
+      "trustTitle": "U houdt de regie",
+      "visuals": {
+        "reviewBooster": {
+          "reviews": "Google-reviews",
+          "store": "Uw winkel",
+          "thanks": "Bedankt voor uw huur!",
+          "customer": "Een klant",
+          "justNow": "zojuist"
+        },
+        "eInvoicing": {
+          "invoice": "FACTUUR",
+          "total": "Totaal incl. btw",
+          "sent": "Verzonden door uw leverancier",
+          "verified": "Gecontroleerd door het erkende platform",
+          "received": "Ontvangen in Louez"
+        },
+        "advisor": {
+          "store": "Je winkel",
+          "name": "Adviseur",
+          "online": "Online",
+          "question": "Hallo, is het dit weekend beschikbaar?",
+          "answer": "Ja, beschikbaar op zaterdag en zondag. Zal ik het voor je reserveren?",
+          "dates": "2 dagen · zaterdag en zondag",
+          "available": "Beschikbaar",
+          "input": "Typ je bericht…"
+        },
+        "voice": {
+          "name": "Spraakagent",
+          "incoming": "Inkomende oproep…",
+          "onLine": "In gesprek · {duration}",
+          "ended": "Gesprek beëindigd",
+          "booking": "Nieuwe reservering · zaterdag",
+          "sms": "Samenvatting per sms naar de klant gestuurd",
+          "toConfirm": "Goed te keuren"
+        }
+      }
+    },
     "purchaseInvoices": {
       "title": "Leveranciersfacturen",
       "description": "Facturen die je leveranciers via het netwerk voor elektronische facturatie naar je bedrijf hebben gestuurd.",
@@ -438,6 +476,62 @@
         "conversations": {
           "title": "Klantgesprekken",
           "description": "Bekijk wat klanten de adviseur vroegen en welke gesprekken tot een reservering leidden"
+        }
+      },
+      "intro": {
+        "advisor": {
+          "tagWhere": "In je winkel",
+          "title": "Een adviseur die elke bezoeker van je winkel verwelkomt",
+          "description": "Hij beantwoordt vragen, wijst de juiste huur aan en begeleidt tot aan de reservering.",
+          "b1": "Beantwoordt je klanten 24/7, direct in je winkel",
+          "b2": "Raadt het juiste product aan en controleert de beschikbaarheid",
+          "cta": "Adviseur activeren",
+          "ctaHint": "AI-tegoed verbruikt per gesprek",
+          "steps": {
+            "brief": {
+              "title": "Instrueer hem als een nieuwe medewerker",
+              "description": "Jouw regels, jouw controles, jouw toon."
+            },
+            "install": {
+              "title": "Hij komt in je winkel",
+              "description": "Een chatvenster, op elke pagina."
+            },
+            "follow": {
+              "title": "Volg elk gesprek",
+              "description": "Alle gesprekken in {page}."
+            }
+          },
+          "trust": {
+            "nothingVisible": "Er verschijnt niets in je winkel voordat je opslaat.",
+            "role": "Jij kiest zijn rol: eenvoudige hulp, voorgesteld advies of goedkeuring vóór elke reservering.",
+            "cost": "Altijd uit te schakelen · <link>mijn tegoed bekijken</link>"
+          }
+        },
+        "voice": {
+          "tagWhere": "Telefonisch",
+          "title": "Nooit meer een onbeantwoorde oproep",
+          "description": "De spraakagent neemt op via je lijn, informeert je klanten en neemt hun reserveringen aan, in de taal van je keuze.",
+          "b3": "Neemt de reserveringen aan en geeft de berichten aan je door",
+          "cta": "Spraakagent activeren",
+          "steps": {
+            "line": {
+              "title": "Krijg een eigen lijn",
+              "description": "Een nummer speciaal voor de agent."
+            },
+            "voice": {
+              "title": "Geef hem een stem",
+              "description": "Stem, taal en wat hij mag doen."
+            },
+            "forward": {
+              "title": "Schakel je oproepen door",
+              "description": "Vanaf je gebruikelijke nummer."
+            }
+          },
+          "trust": {
+            "validation": "Elke telefonische reservering wacht op jouw goedkeuring.",
+            "sms": "Je klant ontvangt een samenvatting per sms.",
+            "cost": "Elke begonnen minuut telt · te volgen in <link>{page}</link>"
+          }
         }
       }
     },
@@ -4364,6 +4458,43 @@
         "signaturePlaceholder": "Laat leeg om standaard handtekening te gebruiken"
       },
       "reviewBooster": {
+        "intro": {
+          "tagIncluded": "Inbegrepen in Pro",
+          "tagOptional": "Optioneel",
+          "title": "Elke afgeronde verhuur wordt een Google-review",
+          "description": "Louez bedankt uw klanten op het juiste moment en stuurt ze rechtstreeks naar uw Google-vermelding. U hoeft er niet meer om te vragen.",
+          "benefits": {
+            "request": "Een reviewverzoek na elke retour",
+            "link": "Een directe link naar uw vermelding: één klik om te beoordelen",
+            "display": "Uw Google-beoordeling zichtbaar in uw winkel"
+          },
+          "searchLabel": "Begin met het koppelen van uw Google-vermelding",
+          "searchLabelHint": "Dat is de enige stap om te starten.",
+          "searchPlaceholder": "Naam van uw zaak, plaats…",
+          "searchKeyHint": "Typ om te zoeken",
+          "searchHelp": "Voer de naam in zoals die op Google Maps staat.",
+          "steps": {
+            "link": {
+              "title": "Koppel uw Google-vermelding",
+              "description": "In een paar seconden, op basis van de naam."
+            },
+            "timing": {
+              "title": "Kies het juiste moment",
+              "description": "E-mail of sms, 1 tot 72 uur na de retour van het materiaal."
+            },
+            "display": {
+              "title": "Toon uw beoordeling",
+              "description": "Uw reviews stellen bezoekers van uw winkel gerust."
+            }
+          },
+          "trust": {
+            "consent": "Geen bericht gaat de deur uit zonder uw akkoord: e-mail en sms schakelt u apart in.",
+            "once": "Eén bericht per verhuur, zodra het materiaal is teruggebracht.",
+            "yours": "Het bericht is van u: u leest het na en past het aan."
+          },
+          "linkedTitle": "Uw Google-vermelding is gekoppeld",
+          "linkedDescription": "Laatste stap: schakel hieronder e-mail of sms in om reviews te ontvangen."
+        },
         "title": "Review Booster",
         "description": "Verzamel meer Google reviews en toon ze in uw winkel",
         "searchPlace": "Uw bedrijf op Google",
@@ -5281,12 +5412,38 @@
           "continue": "Doorgaan",
           "later": "Later instellen",
           "intro": {
-            "title": "Bereid je onderneming voor op elektronische facturatie",
-            "description": "Verbind je onderneming met het officiële netwerk om leveranciersfacturen te ontvangen. Je kunt Louez ook nu al je facturen laten uitgeven.",
+            "tags": {
+              "reception": "Ontvangst verplicht sinds sept. 2026",
+              "emission": "Uitgifte verplicht in sept. 2027"
+            },
+            "startHint": "Gratis aansluiting · ga verder wanneer u wilt",
+            "startedTitle": "Instelling gestart · {progress}",
+            "startedDescription": "Uw bedrijf is geregistreerd. Volgende stap: kies wat Louez voor u doet.",
+            "steps": {
+              "identity": {
+                "title": "Identificeer uw bedrijf",
+                "description": "De naam of het SIREN-nummer volstaat: het formulier vult zichzelf in."
+              },
+              "choice": {
+                "title": "Kies uw formule",
+                "description": "Alleen ontvangst, of ontvangst en uitgifte."
+              },
+              "connect": {
+                "title": "Sluit u aan",
+                "description": "Verbinding met Super PDP, een erkend platform."
+              }
+            },
+            "trust": {
+              "receptionFirst": "Begin desgewenst met alleen ontvangst.",
+              "saved": "Elke afgeronde stap wordt opgeslagen.",
+              "free": "Aansluiting aangeboden door Louez."
+            },
+            "title": "Stap over op e-facturatie zonder van tool te wisselen",
+            "description": "Louez sluit uw bedrijf aan op een door de overheid erkend platform. Uw leveranciersfacturen komen hier binnen, en Louez kan ook die van u uitgeven.",
             "bullets": {
-              "generate": "Als je uitgifte activeert, maakt en nummert Louez bij elke betaling een conforme factuur.",
-              "transmit": "Als je uitgifte activeert, verstuurt Louez facturen naar zakelijke klanten en verzorgt het de e-reporting van je verkopen.",
-              "receive": "Gecentraliseerde ontvangst van de facturen van je leveranciers."
+              "generate": "Optioneel: bij elke betaling een conforme factuur",
+              "transmit": "Optioneel: verzending naar uw zakelijke klanten en e-reporting voor u geregeld",
+              "receive": "Al uw leveranciersfacturen ontvangen en geordend in Louez"
             },
             "start": "Instellen starten",
             "resume": "Instellen hervatten",
@@ -6471,6 +6628,10 @@
           "rental": "Verhuur",
           "communication": "Communicatie",
           "accountData": "Account en gegevens"
+        },
+        "unfinished": {
+          "label": "Af te ronden",
+          "tooltip": "Instelling nog af te ronden"
         }
       },
       "salesChannels": {

@@ -1,0 +1,259 @@
+/* Review booster — a warm sunrise: the thank-you lands, the customer taps,
+   five stars fill, the rating gains one review.
+   Steps: 1 notification · 2 tap · 3 review card · 4 counter +1. */
+
+.art {
+  --orb-a: #ffd27a;
+  --orb-b: #ff9f6b;
+  background: linear-gradient(155deg, #fff7e8 0%, #ffe6bf 55%, #ffcf96 100%);
+}
+
+.big {
+  position: absolute;
+  left: 40px;
+  top: 92px;
+  width: 170px;
+  color: #5a2d00;
+}
+
+.num {
+  font-size: 68px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.row {
+  display: flex;
+  gap: 3px;
+  margin: 8px 0 6px;
+}
+
+.row svg {
+  width: 20px;
+  height: 20px;
+  fill: #f59e0b;
+}
+
+/* One line box for the number and its label: a clipped inline-grid takes its
+   bottom edge as baseline, which sat the number below the label. */
+.count {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #8a4b12;
+}
+
+.tick {
+  display: grid;
+  height: 1.25em;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.tick span {
+  grid-area: 1 / 1;
+  transition: transform 0.55s var(--spring);
+}
+
+.tick span + span {
+  transform: translateY(110%);
+}
+
+[data-s4] .tick span:first-child {
+  transform: translateY(-110%);
+}
+
+[data-s4] .tick span + span {
+  transform: none;
+}
+
+.plus {
+  position: absolute;
+  left: 150px;
+  top: 206px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #12804a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0;
+  transform: translateY(6px) scale(0.8);
+  transition: all 0.5s var(--spring);
+}
+
+[data-s4] .plus {
+  opacity: 1;
+  transform: none;
+}
+
+.notif {
+  position: absolute;
+  left: 226px;
+  top: 34px;
+  width: 226px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 14px;
+  opacity: 0;
+  transform: translateY(-14px);
+  transition: all 0.6s;
+}
+
+.notifIcon {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(160deg, #4fd6e3, #2846c8);
+}
+
+.notif b {
+  display: block;
+  font-size: 12px;
+}
+
+.notif span {
+  font-size: 11px;
+}
+
+.tap {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin-top: -13px;
+  border-radius: 50%;
+  background: #3b4fe040;
+  opacity: 0;
+  transform: scale(0);
+}
+
+[data-s1] .notif {
+  opacity: 1;
+  transform: none;
+}
+
+[data-s2] .tap {
+  animation: tap 0.7s var(--ease) forwards;
+}
+
+@keyframes tap {
+  0% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+[data-s3] .notif {
+  opacity: 0;
+  transform: translateY(-24px) scale(0.95);
+}
+
+.card {
+  position: absolute;
+  left: 236px;
+  top: 84px;
+  width: 210px;
+  padding: 16px;
+  opacity: 0;
+  transform: translateY(16px) rotate(2deg);
+  transition: all 0.7s;
+}
+
+[data-s3] .card {
+  opacity: 1;
+  transform: rotate(-1.5deg);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #ffd7a8, #f39a4a);
+}
+
+.head b {
+  display: block;
+  font-size: 13px;
+}
+
+.head span {
+  font-size: 11px;
+}
+
+.stars {
+  display: flex;
+  gap: 3px;
+  margin: 12px 0 10px;
+}
+
+.stars svg {
+  width: 20px;
+  height: 20px;
+}
+
+.starBg {
+  fill: #e3e6ee;
+}
+
+.starFg {
+  fill: #f59e0b;
+  transform-origin: center;
+  transform: scale(0);
+  transition: transform 0.45s var(--spring);
+}
+
+[data-s3] .starFg {
+  transform: scale(1);
+}
+
+.stars svg:nth-child(1) .starFg {
+  transition-delay: 0.35s;
+}
+.stars svg:nth-child(2) .starFg {
+  transition-delay: 0.47s;
+}
+.stars svg:nth-child(3) .starFg {
+  transition-delay: 0.59s;
+}
+.stars svg:nth-child(4) .starFg {
+  transition-delay: 0.71s;
+}
+.stars svg:nth-child(5) .starFg {
+  transition-delay: 0.83s;
+}
+
+.lines > * {
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 0.7s 1s;
+}
+
+.lines > * + * {
+  margin-top: 6px;
+  transition-delay: 1.15s;
+}
+
+[data-s3] .lines > * {
+  transform: scaleX(1);
+}

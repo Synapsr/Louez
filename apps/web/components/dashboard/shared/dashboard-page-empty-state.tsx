@@ -17,7 +17,8 @@ interface DashboardPageEmptyStateProps {
 
 /**
  * Empty state of a whole page (no reservations, no products, no customers):
- * a Lagon glass illustration, what the page will hold, and the way to fill it.
+ * a Lagon glass illustration (the small size: the list, not the picture, is
+ * the page), what the page will hold, and the way to fill it.
  * Sections inside a page keep the smaller `DashboardEmptyState`.
  */
 export const DashboardPageEmptyState = ({
@@ -34,7 +35,7 @@ export const DashboardPageEmptyState = ({
       className,
     )}
   >
-    <GlassIllustration {...illustration} />
+    <GlassIllustration {...illustration} size="sm" />
     <div className="animate-enter flex max-w-md flex-col items-center gap-2 [animation-delay:80ms]">
       <h2 className="text-xl font-extrabold tracking-tight text-balance sm:text-2xl">{title}</h2>
       <p className="text-muted-foreground text-sm text-balance sm:text-base">{description}</p>

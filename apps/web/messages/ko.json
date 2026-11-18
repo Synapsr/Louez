@@ -329,6 +329,44 @@
     }
   },
   "dashboard": {
+    "featureIntro": {
+      "trustTitle": "주도권은 언제나 내게",
+      "visuals": {
+        "reviewBooster": {
+          "reviews": "개의 Google 리뷰",
+          "store": "내 매장",
+          "thanks": "대여해 주셔서 감사합니다!",
+          "customer": "고객",
+          "justNow": "방금"
+        },
+        "eInvoicing": {
+          "invoice": "청구서",
+          "total": "합계(부가세 포함)",
+          "sent": "공급업체가 발송",
+          "verified": "인증 플랫폼이 확인",
+          "received": "Louez에서 수신"
+        },
+        "advisor": {
+          "store": "내 매장",
+          "name": "상담원",
+          "online": "온라인",
+          "question": "안녕하세요, 이번 주말에 이용 가능한가요?",
+          "answer": "네, 토요일과 일요일에 이용 가능합니다. 예약해 드릴까요?",
+          "dates": "2일 · 토요일과 일요일",
+          "available": "이용 가능",
+          "input": "메시지를 입력하세요…"
+        },
+        "voice": {
+          "name": "음성 에이전트",
+          "incoming": "전화 수신 중…",
+          "onLine": "통화 중 · {duration}",
+          "ended": "통화 종료",
+          "booking": "새 예약 · 토요일",
+          "sms": "고객에게 요약 문자 발송",
+          "toConfirm": "승인 대기"
+        }
+      }
+    },
     "purchaseInvoices": {
       "title": "공급업체 송장",
       "description": "전자 송장 발행 네트워크를 통해 공급자가 회사에 보낸 송장입니다.",
@@ -438,6 +476,62 @@
         "conversations": {
           "title": "고객 대화",
           "description": "고객이 상담사에게 문의한 내용과 예약으로 이어진 채팅 내용을 검토하세요."
+        }
+      },
+      "intro": {
+        "advisor": {
+          "tagWhere": "내 매장에서",
+          "title": "매장을 찾는 모든 방문자를 맞이하는 상담원",
+          "description": "질문에 답하고, 알맞은 대여 상품을 안내하며, 예약까지 이끌어 줍니다.",
+          "b1": "매장에서 바로, 연중무휴 24시간 고객에게 답변",
+          "b2": "알맞은 상품을 추천하고 예약 가능 여부를 확인",
+          "cta": "상담원 활성화",
+          "ctaHint": "대화마다 AI 크레딧이 사용됩니다",
+          "steps": {
+            "brief": {
+              "title": "새 직원처럼 안내하세요",
+              "description": "나의 규칙, 확인 사항, 말투."
+            },
+            "install": {
+              "title": "매장에 설치됩니다",
+              "description": "모든 페이지에 채팅 창."
+            },
+            "follow": {
+              "title": "모든 대화를 확인하세요",
+              "description": "모든 대화는 {page}에서 볼 수 있습니다."
+            }
+          },
+          "trust": {
+            "nothingVisible": "저장하기 전까지 매장에는 아무것도 표시되지 않습니다.",
+            "role": "역할을 직접 선택하세요: 간단한 도움, 추천 상담 또는 매 예약 전 승인.",
+            "cost": "언제든지 끌 수 있습니다 · <link>내 크레딧 잔액 보기</link>"
+          }
+        },
+        "voice": {
+          "tagWhere": "전화로",
+          "title": "이제 놓치는 전화는 없습니다",
+          "description": "음성 에이전트가 내 회선으로 전화를 받아 고객에게 안내하고, 원하는 언어로 예약을 받습니다.",
+          "b3": "예약을 받고 메시지를 전달합니다",
+          "cta": "음성 에이전트 활성화",
+          "steps": {
+            "line": {
+              "title": "전용 회선 받기",
+              "description": "에이전트 전용 번호."
+            },
+            "voice": {
+              "title": "목소리 정하기",
+              "description": "목소리, 언어, 할 수 있는 일."
+            },
+            "forward": {
+              "title": "통화 착신 전환",
+              "description": "평소 쓰는 번호에서."
+            }
+          },
+          "trust": {
+            "validation": "전화로 받은 모든 예약은 승인을 기다립니다.",
+            "sms": "고객은 요약 문자를 받습니다.",
+            "cost": "시작된 1분마다 차감 · <link>{page}</link>에서 확인"
+          }
         }
       }
     },
@@ -4710,6 +4804,43 @@
         "signaturePlaceholder": "기본 서명을 사용하려면 비워 두세요."
       },
       "reviewBooster": {
+        "intro": {
+          "tagIncluded": "Pro에 포함",
+          "tagOptional": "선택 사항",
+          "title": "완료된 모든 대여가 Google 리뷰로 이어집니다",
+          "description": "Louez가 적절한 순간에 고객에게 감사 인사를 전하고 Google 비즈니스 프로필로 바로 안내합니다. 더 이상 직접 요청하지 않아도 됩니다.",
+          "benefits": {
+            "request": "반납할 때마다 리뷰 요청 발송",
+            "link": "프로필로 바로 가는 링크: 클릭 한 번으로 평가",
+            "display": "내 매장에 Google 평점 표시"
+          },
+          "searchLabel": "먼저 Google 비즈니스 프로필을 연결하세요",
+          "searchLabelHint": "시작에 필요한 단계는 이것뿐입니다.",
+          "searchPlaceholder": "업체 이름, 도시…",
+          "searchKeyHint": "입력해서 검색",
+          "searchHelp": "Google 지도에 표시된 이름 그대로 입력하세요.",
+          "steps": {
+            "link": {
+              "title": "Google 프로필 연결",
+              "description": "이름으로 몇 초 만에 연결합니다."
+            },
+            "timing": {
+              "title": "적절한 시점 선택",
+              "description": "장비 반납 후 1~72시간 뒤, 이메일 또는 SMS로."
+            },
+            "display": {
+              "title": "평점 표시",
+              "description": "리뷰가 매장 방문자에게 신뢰를 줍니다."
+            }
+          },
+          "trust": {
+            "consent": "동의 없이 발송되는 메시지는 없습니다. 이메일과 SMS는 따로 켭니다.",
+            "once": "대여당 메시지는 한 번, 장비가 반납된 후에 보냅니다.",
+            "yours": "메시지는 내 것입니다. 직접 읽고 고칠 수 있습니다."
+          },
+          "linkedTitle": "Google 비즈니스 프로필이 연결되었습니다",
+          "linkedDescription": "마지막 단계: 아래에서 이메일 또는 SMS를 켜면 리뷰를 받기 시작합니다."
+        },
         "title": "부스터 검토",
         "description": "더 많은 Google 리뷰를 수집하여 매장에 표시하세요.",
         "searchPlace": "Google의 내 비즈니스",
@@ -5419,12 +5550,38 @@
           "continue": "계속",
           "later": "나중에 설정하세요",
           "intro": {
-            "title": "회사에서 전자 송장 발행을 준비하세요",
-            "description": "공급업체 송장을 받으려면 회사를 공식 네트워크에 연결하세요. 지금 Louez에서 청구서를 발행하도록 할 수도 있습니다.",
+            "tags": {
+              "reception": "2026년 9월부터 수신 의무",
+              "emission": "2027년 9월부터 발행 의무"
+            },
+            "startHint": "연결 무료 · 언제든 이어서 진행",
+            "startedTitle": "설정 시작됨 · {progress}",
+            "startedDescription": "회사가 등록되었습니다. 다음 단계: Louez가 대신할 일을 선택하세요.",
+            "steps": {
+              "identity": {
+                "title": "회사 확인",
+                "description": "회사명이나 SIREN만 있으면 양식이 자동으로 채워집니다."
+              },
+              "choice": {
+                "title": "방식 선택",
+                "description": "수신만, 또는 수신과 발행."
+              },
+              "connect": {
+                "title": "연결하기",
+                "description": "인증 플랫폼 Super PDP에 연결합니다."
+              }
+            },
+            "trust": {
+              "receptionFirst": "원하면 수신만으로 시작할 수 있습니다.",
+              "saved": "완료한 단계는 모두 저장됩니다.",
+              "free": "연결은 Louez가 무료로 제공합니다."
+            },
+            "title": "도구를 바꾸지 않고 전자 청구서로 전환하세요",
+            "description": "Louez가 회사를 정부 인증 플랫폼에 연결합니다. 공급업체 청구서가 여기로 들어오고, Louez가 회사의 청구서를 발행할 수도 있습니다.",
             "bullets": {
-              "generate": "발행을 활성화하면 Louez는 모든 결제에 대해 규정 준수 송장을 생성하고 번호를 매깁니다.",
-              "transmit": "발행을 활성화하면 Louez가 비즈니스 고객에게 송장을 보내고 판매 전자 보고를 처리합니다.",
-              "receive": "공급업체 송장을 중앙 집중식으로 수신합니다."
+              "generate": "선택: 결제할 때마다 규정에 맞는 청구서 생성",
+              "transmit": "선택: 기업 고객 발송과 전자 보고를 대신 처리",
+              "receive": "모든 공급업체 청구서를 Louez에서 수신하고 정리"
             },
             "start": "설정 시작",
             "resume": "이력서 설정",
@@ -6470,6 +6627,10 @@
           "rental": "렌탈",
           "communication": "커뮤니케이션",
           "accountData": "계정 및 데이터"
+        },
+        "unfinished": {
+          "label": "완료 필요",
+          "tooltip": "설정을 마저 완료하세요"
         }
       },
       "salesChannels": {

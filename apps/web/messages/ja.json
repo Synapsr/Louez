@@ -329,6 +329,44 @@
     }
   },
   "dashboard": {
+    "featureIntro": {
+      "trustTitle": "主導権はあなたに",
+      "visuals": {
+        "reviewBooster": {
+          "reviews": "件の Google レビュー",
+          "store": "あなたのショップ",
+          "thanks": "ご利用ありがとうございました！",
+          "customer": "お客様",
+          "justNow": "たった今"
+        },
+        "eInvoicing": {
+          "invoice": "請求書",
+          "total": "合計（税込）",
+          "sent": "仕入先から送信",
+          "verified": "認定プラットフォームが確認",
+          "received": "Louez で受信"
+        },
+        "advisor": {
+          "store": "あなたのショップ",
+          "name": "アドバイザー",
+          "online": "オンライン",
+          "question": "こんにちは、今週末は空いていますか？",
+          "answer": "はい、土曜日と日曜日に空きがあります。ご予約しましょうか？",
+          "dates": "2日間 · 土曜日と日曜日",
+          "available": "空きあり",
+          "input": "メッセージを入力…"
+        },
+        "voice": {
+          "name": "音声エージェント",
+          "incoming": "着信中…",
+          "onLine": "通話中 · {duration}",
+          "ended": "通話終了",
+          "booking": "新しい予約 · 土曜日",
+          "sms": "確認のSMSをお客様に送信しました",
+          "toConfirm": "承認待ち"
+        }
+      }
+    },
     "purchaseInvoices": {
       "title": "サプライヤーの請求書",
       "description": "電子請求書ネットワークを通じてサプライヤーに請求書を会社に送信します。",
@@ -438,6 +476,62 @@
         "conversations": {
           "title": "お客様との会話",
           "description": "顧客がアドバイザーに何を質問したか、どのチャットが予約につながったかを確認する"
+        }
+      },
+      "intro": {
+        "advisor": {
+          "tagWhere": "ショップ上で",
+          "title": "ショップを訪れるすべてのお客様を迎えるアドバイザー",
+          "description": "質問に答え、最適なレンタルへ案内し、予約まで導きます。",
+          "b1": "ショップ上で、24時間いつでもお客様に回答",
+          "b2": "最適な商品をおすすめし、空き状況を確認",
+          "cta": "アドバイザーを有効にする",
+          "ctaHint": "会話ごとにAIクレジットを消費します",
+          "steps": {
+            "brief": {
+              "title": "新しいスタッフのように指示を出す",
+              "description": "あなたのルール、確認事項、話し方。"
+            },
+            "install": {
+              "title": "ショップに設置されます",
+              "description": "すべてのページにチャットウィンドウ。"
+            },
+            "follow": {
+              "title": "すべてのやり取りを確認",
+              "description": "すべての会話は「{page}」で確認できます。"
+            }
+          },
+          "trust": {
+            "nothingVisible": "保存するまで、ショップには何も表示されません。",
+            "role": "役割はあなたが選べます：簡単なサポート、おすすめの提案、または予約ごとの承認。",
+            "cost": "いつでも無効にできます · <link>クレジット残高を見る</link>"
+          }
+        },
+        "voice": {
+          "tagWhere": "電話で",
+          "title": "もう電話を取り逃しません",
+          "description": "音声エージェントがあなたの回線で応答し、お客様に案内して予約を受け付けます。言語はお好みで選べます。",
+          "b3": "予約を受け付け、メッセージをお伝えします",
+          "cta": "音声エージェントを有効にする",
+          "steps": {
+            "line": {
+              "title": "専用回線を取得",
+              "description": "エージェント専用の番号。"
+            },
+            "voice": {
+              "title": "声を設定",
+              "description": "声、言語、対応できる内容。"
+            },
+            "forward": {
+              "title": "通話を転送",
+              "description": "いつもの番号から。"
+            }
+          },
+          "trust": {
+            "validation": "電話で受けた予約は、すべてあなたの承認を待ちます。",
+            "sms": "お客様には確認のSMSが届きます。",
+            "cost": "通話は開始した分ごとに課金 · 「<link>{page}</link>」で確認"
+          }
         }
       }
     },
@@ -4710,6 +4804,43 @@
         "signaturePlaceholder": "デフォルトの署名を使用するには空のままにしてください"
       },
       "reviewBooster": {
+        "intro": {
+          "tagIncluded": "Pro に含まれます",
+          "tagOptional": "任意",
+          "title": "完了したレンタルが、そのまま Google レビューに",
+          "description": "Louez が最適なタイミングでお客様にお礼を伝え、あなたの Google ビジネス情報へ直接案内します。もうお願いする必要はありません。",
+          "benefits": {
+            "request": "返却のたびにレビュー依頼を送信",
+            "link": "ビジネス情報への直接リンク：ワンクリックで評価",
+            "display": "Google の評価をショップに表示"
+          },
+          "searchLabel": "まず Google ビジネス情報を連携しましょう",
+          "searchLabelHint": "始めるのに必要なのはこれだけです。",
+          "searchPlaceholder": "店舗名、市区町村…",
+          "searchKeyHint": "入力して検索",
+          "searchHelp": "Google マップに表示されている名前を入力してください。",
+          "steps": {
+            "link": {
+              "title": "Google ビジネス情報を連携",
+              "description": "名前から数秒で完了します。"
+            },
+            "timing": {
+              "title": "タイミングを選ぶ",
+              "description": "メールまたは SMS、機材の返却から 1〜72 時間後。"
+            },
+            "display": {
+              "title": "評価を表示",
+              "description": "レビューがショップを訪れる人の安心につながります。"
+            }
+          },
+          "trust": {
+            "consent": "あなたの同意なしにメッセージは送られません。メールと SMS は個別に有効にします。",
+            "once": "メッセージはレンタルごとに 1 通、機材の返却後に送られます。",
+            "yours": "メッセージはあなたのもの。内容を確認して調整できます。"
+          },
+          "linkedTitle": "Google ビジネス情報が連携されました",
+          "linkedDescription": "最後のステップ：下でメールまたは SMS を有効にすると、レビューが届き始めます。"
+        },
         "title": "レビューブースター",
         "description": "より多くの Google レビューを収集し、ストアフロントに表示します",
         "searchPlace": "Google 上のビジネス",
@@ -5419,12 +5550,38 @@
           "continue": "続ける",
           "later": "後で設定する",
           "intro": {
-            "title": "会社が電子請求書発行に対応できるように準備しましょう",
-            "description": "会社を公式ネットワークに接続して、サプライヤーの請求書を受け取ります。今すぐ Louez に請求書を発行してもらうこともできます。",
+            "tags": {
+              "reception": "受信は 2026 年 9 月から義務",
+              "emission": "発行は 2027 年 9 月に義務化"
+            },
+            "startHint": "接続は無料 · いつでも再開できます",
+            "startedTitle": "設定を開始済み · {progress}",
+            "startedDescription": "会社は登録済みです。次のステップ：Louez に任せる内容を選びます。",
+            "steps": {
+              "identity": {
+                "title": "会社を特定",
+                "description": "社名か SIREN だけで、フォームが自動入力されます。"
+              },
+              "choice": {
+                "title": "プランを選ぶ",
+                "description": "受信のみ、または受信と発行。"
+              },
+              "connect": {
+                "title": "接続する",
+                "description": "認定プラットフォーム Super PDP に接続します。"
+              }
+            },
+            "trust": {
+              "receptionFirst": "まずは受信のみから始めることもできます。",
+              "saved": "完了したステップはすべて保存されます。",
+              "free": "接続は Louez が無料で提供します。"
+            },
+            "title": "ツールを変えずに電子請求書へ移行",
+            "description": "Louez があなたの会社を国の認定プラットフォームに接続します。仕入先の請求書はここに届き、Louez があなたの請求書を発行することもできます。",
             "bullets": {
-              "generate": "発行を有効にすると、Louez は支払いごとに準拠した請求書を生成し、番号を付けます。",
-              "transmit": "発行を有効にすると、Louez は法人顧客に請求書を送信し、販売の電子レポートを処理します。",
-              "receive": "サプライヤーの請求書を一元的に受信します。"
+              "generate": "オプション：入金のたびに準拠した請求書を作成",
+              "transmit": "オプション：法人顧客への送付と電子レポートをおまかせ",
+              "receive": "仕入先の請求書をすべて Louez で受信・整理"
             },
             "start": "セットアップを開始する",
             "resume": "セットアップを再開する",
@@ -6470,6 +6627,10 @@
           "rental": "レンタル",
           "communication": "コミュニケーション",
           "accountData": "アカウントとデータ"
+        },
+        "unfinished": {
+          "label": "未完了",
+          "tooltip": "設定が完了していません"
         }
       },
       "salesChannels": {
