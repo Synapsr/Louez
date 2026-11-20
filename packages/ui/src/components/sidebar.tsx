@@ -28,7 +28,9 @@ const SIDEBAR_STORAGE_KEY = SIDEBAR_COOKIE_NAME;
 const SIDEBAR_COMPACT_MEDIA_QUERY = "(min-width: 768px) and (max-width: 1279px)";
 const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
-const SIDEBAR_WIDTH_ICON = "3rem";
+// Wide enough for a short label under each icon (11px, ~76px of room once
+// the inset padding is taken): a rail of bare icons left people guessing.
+const SIDEBAR_WIDTH_ICON = "5rem";
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
   open: boolean;
@@ -533,9 +535,10 @@ const sidebarMenuButtonVariants = cva(
     "peer/menu-button group/menu-button text-sidebar-primary font-medium ring-sidebar-ring",
 
     // --- Background and text colors for hover, active, and open states
-    // Hover: a light veil on the ground. Active: the row becomes a raised
-    // white card, the one place in the nav that answers "where am I".
-    "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-background active:text-sidebar-accent-foreground data-open:hover:bg-background data-open:hover:text-sidebar-accent-foreground data-active:bg-background data-active:shadow-raised data-active:text-sidebar-accent-foreground data-active:font-semibold",
+    // Hover: a light veil on the ground. Active: the veil plus a hairline
+    // edge — the same posed card as the store card and the setup block, so
+    // the nav speaks one surface language instead of lifting a white tile.
+    "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:shadow-card data-active:text-sidebar-accent-foreground data-active:font-semibold",
     "transition-[background-color,color,box-shadow,--nc-gradient-1-color-1,--nc-gradient-1-color-2] duration-200 ease-lagon",
 
     // --- Glass icon tone
@@ -558,17 +561,15 @@ const sidebarMenuButtonVariants = cva(
     "outline-hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-medium",
 
     // --- Special casing for menu actions and icon-collapsible
-    // Collapsed: the button becomes a fixed 32px square. Padding has to go —
-    // 8px + a 20px icon + 8px doesn't fit — and both the icon inside the button
-    // (justify-center) and the button inside its track (mx-auto) need centring,
-    // since the base classes assume a full-width left-aligned row.
-    "group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center",
+    // Collapsed to the rail: the row becomes a tile — icon on top, its label
+    // underneath — spanning the rail's width, so every tab says its name
+    // without a hover. Side padding goes so the label gets the whole width.
+    "group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:h-auto! group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:rounded-[10px] group-data-[collapsible=icon]:px-0! group-data-[collapsible=icon]:py-1.5!",
 
     // --- SVG and content truncation
-    // Collapsed: the label goes sr-only rather than hidden — it leaves the flex
-    // flow so the icon can centre, but stays the button's accessible name (the
-    // tooltip that replaces it visually isn't one).
-    "[&_svg]:size-5 [&_svg]:stroke-[1.65px] [&_svg]:shrink-0 [&>span:last-child]:truncate group-data-[collapsible=icon]:[&>span:last-child]:sr-only",
+    // Collapsed: the label shrinks to a caption under the icon, centred and
+    // cut with an ellipsis if a translation runs long.
+    "[&_svg]:size-5 [&_svg]:stroke-[1.65px] [&_svg]:shrink-0 [&>span:last-child]:truncate group-data-[collapsible=icon]:[&>span:last-child]:max-w-full group-data-[collapsible=icon]:[&>span:last-child]:px-0.5 group-data-[collapsible=icon]:[&>span:last-child]:text-center group-data-[collapsible=icon]:[&>span:last-child]:text-[11px] group-data-[collapsible=icon]:[&>span:last-child]:leading-[1.2] group-data-[collapsible=icon]:[&>span:last-child]:tracking-[-0.01em]",
   ],
   {
     variants: {
@@ -582,7 +583,7 @@ const sidebarMenuButtonVariants = cva(
         // 16px text and left the list looking loose once the type came down.
         default: "h-9 text-sm",
         sm: "h-7 text-xs",
-        lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
+        lg: "h-12 text-sm",
       },
     },
     defaultVariants: {

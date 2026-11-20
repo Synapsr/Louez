@@ -259,9 +259,8 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
     <SidebarMenuButton
       render={<NavigationLink href={item.href} />}
       isActive={active && !openSection}
-      /* A section swaps its tooltip for the flyout below, which names it and
-         lists it in one surface — two hover popups on one icon would race. */
-      tooltip={item.items?.length ? undefined : t(item.key)}
+      /* No tooltip: the rail shows each tab's label under its icon. A section
+         still opens its flyout there, to reach its other pages. */
       className={cn(openSection && "text-sidebar-accent-foreground")}
     >
       <item.icon />
@@ -338,7 +337,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
           {/* Collapsed to the rail, the count becomes a dot on the icon. */}
           <span
             aria-hidden
-            className="bg-primary ring-sidebar absolute top-1 right-1.5 hidden size-2.5 rounded-full ring-2 group-data-[collapsible=icon]:block"
+            className="bg-primary ring-sidebar absolute top-1 left-[calc(50%+4px)] hidden size-2.5 rounded-full ring-2 group-data-[collapsible=icon]:block"
           />
         </>
       )}
@@ -362,7 +361,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
            icon carries a bare dot instead. */
         <span
           aria-hidden
-          className="bg-badge-warning-foreground ring-sidebar absolute top-1 right-1.5 hidden size-2.5 rounded-full ring-2 group-data-[collapsible=icon]:block"
+          className="bg-badge-warning-foreground ring-sidebar absolute top-1 left-[calc(50%+4px)] hidden size-2.5 rounded-full ring-2 group-data-[collapsible=icon]:block"
         />
       )}
       {item.items && (
@@ -410,7 +409,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
                       /* A smaller copy of the top-level active row rather than
                          the grey pill, which read heavier than the parent it
                          sits under and inverted the hierarchy. */
-                      className="text-sidebar-foreground/70 hover:bg-sidebar-accent/70 data-active:bg-background data-active:text-sidebar-accent-foreground h-8 transition-colors data-[size=md]:text-[13px] data-active:font-medium data-active:shadow-[0_0_0_1px_var(--color-border)]"
+                      className="text-sidebar-foreground/70 hover:bg-sidebar-accent/70 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground h-8 transition-colors data-[size=md]:text-[13px] data-active:font-medium data-active:shadow-card"
                     >
                       <span>{t(subItem.key)}</span>
                       <NavSubItemBadge alert={subItem.alert} badgeCount={subItem.badgeCount} />

@@ -40,11 +40,11 @@ export const SidebarPromptItem = ({
     </SidebarMenuButton>
     {/* Pinned to the icon's top-right corner: `left-5.5`/`top-2` is where that
         corner falls in an expanded `h-10 p-2` row with a `size-5` icon. Once
-        collapsed the button is a centred 32px square, so the dot switches to
-        the same right-hand offsets the other sidebar markers use. */}
+        collapsed the row is a tile with the icon centred on top, so the dot
+        moves to that icon's corner, like the other sidebar markers. */}
     <span
       aria-hidden
-      className="bg-primary ring-sidebar pointer-events-none absolute top-2 left-5.5 size-2.5 rounded-full ring-2 group-data-[collapsible=icon]:top-1 group-data-[collapsible=icon]:right-1.5 group-data-[collapsible=icon]:left-auto"
+      className="bg-primary ring-sidebar pointer-events-none absolute top-2 left-5.5 size-2.5 rounded-full ring-2 group-data-[collapsible=icon]:top-1 group-data-[collapsible=icon]:left-[calc(50%+4px)]"
     />
     <SidebarMenuAction
       showOnHover

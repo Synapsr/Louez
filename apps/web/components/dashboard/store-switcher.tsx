@@ -236,26 +236,37 @@ export function StoreSwitcher({
             aria-expanded={open}
             aria-label={t("selectStore")}
             className={cn(
-              "h-auto w-full [&>span]:w-full justify-between px-2.5 py-2",
-              "group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:bg-transparent",
+              "h-auto w-full [&>span]:w-full justify-between p-2",
+              // In the rail: the logo alone, wearing a small white switch badge
+              // on its corner (below) in place of the row's chevron.
+              "group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1",
               appearance === "card"
                 ? // A raised white card on the nav ground: the store you work
                   // in is the first thing the sidebar states, it must not
                   // blend into it.
                   "bg-background shadow-raised hover:bg-background hover:shadow-overlay aria-expanded:bg-background aria-expanded:shadow-overlay rounded-[14px]"
-                : "hover:bg-muted aria-expanded:bg-muted rounded-[12px] py-1.5",
+                : "hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent rounded-lg",
               className,
             )}
             disabled={isPending}
           />
         }
       >
-        <div className="flex min-w-0 items-center gap-3 w-full">
-          <StoreLogo
-            logoUrl={currentStore?.logoUrl || null}
-            name={currentStore?.name || "?"}
-            size="md"
-          />
+        <div className="flex min-w-0 items-center gap-3 w-full group-data-[collapsible=icon]:w-auto">
+          <span className="relative shrink-0">
+            <StoreLogo
+              logoUrl={currentStore?.logoUrl || null}
+              name={currentStore?.name || "?"}
+              size="md"
+            />
+            {/* Rail only: the switch, as a white disc over the logo's corner. */}
+            <span
+              aria-hidden
+              className="bg-background shadow-card text-muted-foreground absolute -right-1.5 -bottom-1 hidden size-4 items-center justify-center rounded-full group-data-[collapsible=icon]:flex"
+            >
+              <ChevronsUpDownIcon className="size-2.5" />
+            </span>
+          </span>
           <div className="flex min-w-0 flex-col items-start group-data-[collapsible=icon]:hidden">
             <span className="w-full truncate text-sm font-semibold">
               {currentStore?.name || t("selectStore")}

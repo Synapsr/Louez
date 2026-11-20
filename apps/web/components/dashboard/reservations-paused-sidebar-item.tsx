@@ -38,7 +38,7 @@ export const ReservationsPausedSidebarItem = () => {
           carries the dot instead. */}
       <span
         aria-hidden
-        className="bg-badge-warning-foreground ring-sidebar absolute top-1 right-1.5 hidden size-2.5 rounded-full ring-2 group-data-[collapsible=icon]:block"
+        className="bg-badge-warning-foreground ring-sidebar absolute top-1 left-[calc(50%+4px)] hidden size-2.5 rounded-full ring-2 group-data-[collapsible=icon]:block"
       />
     </SidebarMenuItem>
   );

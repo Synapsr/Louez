@@ -177,7 +177,7 @@ const StoreHeader = ({
   const storefront = useStorefrontEntry({ storeSlug, marketplaceListingUrl, isFromReeent });
 
   return (
-    <SidebarHeader className="gap-3 px-0 max-md:px-2">
+    <SidebarHeader className="gap-3 px-0.5 max-md:px-2">
       <div className="flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:flex-col group-data-[state=expanded]:pl-3 max-md:pl-2">
         <SidebarLink href="/dashboard" className="flex min-w-0 items-center gap-2">
           <Logo className="h-5 w-auto shrink-0 group-data-[collapsible=icon]:hidden" />
@@ -185,7 +185,7 @@ const StoreHeader = ({
         </SidebarLink>
         <PlanBadge planSlug={planSlug} />
       </div>
-      <div className="bg-background shadow-raised relative mx-auto w-fit rounded-[14px] p-1 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:shadow-none group-data-[state=expanded]:w-full max-md:w-full">
+      <div className="bg-sidebar-accent shadow-card relative mx-auto w-fit rounded-lg group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none group-data-[state=expanded]:w-full max-md:w-full">
         <StoreSwitcher
           stores={stores}
           currentStoreId={currentStoreId}
@@ -239,7 +239,7 @@ const UserMenu = ({
         render={
           <Button
             variant="ghost"
-            className="hover:bg-background aria-expanded:bg-background aria-expanded:shadow-[0_0_1px_0px_var(--color-border)] min-w-0 *:w-full h-12 w-full justify-start gap-3 px-2 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
+            className="hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent aria-expanded:shadow-card min-w-0 *:w-full h-12 w-full justify-start gap-3 px-2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
           />
         }
       >
@@ -348,8 +348,13 @@ export const DashboardSidebar = ({
           aiCredits={liveAiCredits}
           pendingRequestCount={pendingCount}
         />
-        <SidebarFooter>
-          <SidebarMenu>
+        {/* Same side inset as the nav rows: the setup block, the store card and
+            the active tab line up on one width. */}
+        <SidebarFooter className="md:px-0.5">
+          {/* Utilities, not destinations: in the rail they stay bare icons in
+              a centred 40px square, their name in the tooltip. Stated from
+              here (descendant selector) so it outranks the tile defaults. */}
+          <SidebarMenu className="group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:mx-auto group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:size-10! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:py-0! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]>span:last-child]:sr-only">
             {/* Nudges sit in the same menu as the utilities they resemble —
                 they only differ by the attention dot they carry. */}
             <InstallPrompt />
