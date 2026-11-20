@@ -41,6 +41,8 @@ interface ProductReservationsSectionBodyProps {
   units: { id: string; identifier: string }[];
   quantity: number;
   readOnly?: boolean;
+  /** Drag-to-create on the timeline; off for an archived product. */
+  canCreate?: boolean;
   data?: ProductTimelineData;
   initialDate?: Date;
   onOpenReservation?: (id: string) => void;
@@ -57,6 +59,7 @@ export const ProductReservationsSectionBody = ({
   units,
   quantity,
   readOnly = false,
+  canCreate = true,
   data,
   initialDate,
   onOpenReservation,
@@ -138,6 +141,7 @@ export const ProductReservationsSectionBody = ({
             units={units}
             quantity={quantity}
             readOnly={readOnly}
+            canCreate={canCreate}
             data={data}
             initialDate={initialDate}
             persistFilters={!readOnly}

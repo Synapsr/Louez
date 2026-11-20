@@ -162,7 +162,6 @@ export const ProductFormStockChoice = ({
         <ProductFormChoiceCard
           icon={<STOCK_OPTION_ICONS.units />}
           title={t("unitTracking.modeUnits")}
-          badge={t("unitTracking.advancedBadge")}
           description={t("unitTracking.modeUnitsDescription")}
           titleInfo={<ProductFormUnitsLearnMore />}
           action={<ProductFormKindExamplesDialog axis="stock" value="units" />}

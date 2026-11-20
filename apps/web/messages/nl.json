@@ -1579,7 +1579,7 @@
         "deposit": "Borg",
         "depositPlaceholder": "200,00",
         "depositHelp": "Bedrag dat tijdens de verhuur wordt vastgehouden (optioneel)",
-        "stock": "Voorraad",
+        "stock": "Exemplaren",
         "quantity": "Beschikbare hoeveelheid",
         "quantityHelp": "Aantal beschikbare eenheden voor verhuur",
         "consumableQuantityHelp": "Voorraad in het schap: die daalt bij elke bevestigde reservering en stijgt wanneer u aanvult.",
@@ -1833,7 +1833,6 @@
           "variantPlaceholder": "bijv. Maat",
           "addVariant": "Variant toevoegen",
           "variantsMaxReached": "Maximaal 3 varianten",
-          "advancedBadge": "Geavanceerd",
           "learnMore": "Meer informatie",
           "addRefPlaceholder": "Typ een referentie en druk op Enter",
           "generateSeries": "Reeks genereren",
@@ -2054,7 +2053,6 @@
         "openSimulation": "Simuleren",
         "simulationHint": "Klik op de curve om daar een tarief toe te voegen",
         "horizonAuto": "Auto",
-        "depositAndVat": "Borg en btw",
         "vatLabel": "Btw",
         "seasonActions": "Seizoensacties",
         "productCreatedCopyReady": "De vooraf ingevulde kopie kan worden bewerkt.",
@@ -2095,7 +2093,8 @@
           "scheduled": "Gepland",
           "expired": "Afgelopen",
           "none": "Niet ingesteld"
-        }
+        },
+        "accessoryRequiredHint": "Wordt automatisch aan het winkelmandje van de klant toegevoegd."
       },
       "deleteConfirm": {
         "title": "Dit product verwijderen?",
@@ -2115,10 +2114,10 @@
           "utilization": "Bezettingsgraad",
           "utilizationSubtitle": "Laatste 30 dagen",
           "stock": "Voorraad",
-          "unitsActiveValue": "{active}/{total} actief",
           "notTracked": "Niet gevolgd",
           "notApplicable": "Niet van toepassing",
-          "notTrackedSubtitle": "Geen voorraadcapaciteit"
+          "notTrackedSubtitle": "Geen voorraadcapaciteit",
+          "unitsInService": "in gebruik"
         },
         "inventory": {
           "title": "Inventaris",
@@ -2169,7 +2168,8 @@
           "noAccessories": "Geen accessoires gekoppeld",
           "gallery": "Foto's",
           "galleryImageAlt": "Foto {index}",
-          "noImages": "Geen foto's toegevoegd"
+          "noImages": "Geen foto's toegevoegd",
+          "editPricing": "Tarieven bewerken"
         },
         "quickFacts": {
           "title": "Kerngegevens",
@@ -2217,6 +2217,14 @@
       "emptyState": {
         "title": "Je verhuurpark begint hier",
         "description": "Beschrijf een product één keer: tarieven, borg en voorraad. Het wordt aangeboden in je winkel en bij elke reservering."
+      },
+      "archiveConfirm": {
+        "title": "Dit product archiveren?"
+      },
+      "upcomingReservations": {
+        "title": "{count, plural, one {# komende reservering bevat dit product} other {# komende reserveringen bevatten dit product}}",
+        "more": "{count, plural, one {en # andere} other {en # andere}}",
+        "archiveHint": "Archiveren haalt het product uit de winkel en bewaart de geschiedenis van de reservering."
       }
     },
     "inventory": {
@@ -2349,7 +2357,8 @@
         "note": "Notitie",
         "notePlaceholder": "Voeg reden of operationele context toe",
         "close": "Sluiten",
-        "submit": "Eenheid uitfaseren"
+        "submit": "Eenheid uitfaseren",
+        "reasonPlaceholder": "Kies een reden"
       },
       "editDialog": {
         "title": "Eenheidsdetails bewerken",
@@ -7939,7 +7948,7 @@
       "bookingAttributeNone": "Geen",
       "availableForSelection": "Beschikbaar voor deze selectie: {count}",
       "quantityPerCombinationHint": "Aantal geldt alleen voor de geselecteerde optie. Voeg een andere optie toe als afzonderlijke regel.",
-      "quantityCanSplitHint": "Aantal kan worden verdeeld over overeenkomende opties en als afzonderlijke regels worden toegevoegd.",
+      "quantityCanSplitHint": "Zonder specifieke keuze worden de artikelen uit de beschikbare opties genomen (één regel per optie in het winkelmandje).",
       "inCartCount": "Al in winkelwagen: {count}",
       "selectionUnavailable": "Geen combinatie beschikbaar voor deze selectie.",
       "gallery": {

@@ -33,6 +33,8 @@ export interface ProductListItem {
   price: string;
   deposit: string | null;
   quantity: number;
+  /** A product tracking units: those no downtime holds now; null or left out otherwise. */
+  unitsInService?: number | null;
   stockKind: StockKind;
   status: "draft" | "active" | "archived" | null;
   category: {

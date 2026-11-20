@@ -28,6 +28,7 @@ import { inferAttributeAxesFromUnits } from "@/lib/utils/util.variant-combinatio
 
 import { ProductForm } from "../../product-form";
 import { productPermissions } from "../../util.product-permissions";
+import { ProductEditStatus } from "../components/product-edit-status";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -176,9 +177,12 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
         label={product.name}
       />
       <DashboardBreadcrumbLabel label={tBreadcrumbs("productsEdit")} />
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("editProduct")}</h1>
-        <p className="text-muted-foreground">{t("editProductDescription")}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">{t("editProduct")}</h1>
+          <p className="text-muted-foreground">{t("editProductDescription")}</p>
+        </div>
+        <ProductEditStatus product={{ id: product.id, status: product.status }} />
       </div>
 
       <ProductForm

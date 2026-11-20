@@ -18,6 +18,7 @@ interface BookingAttributeSelectsProps {
 /**
  * One select per attribute axis. "Any" is a real `null` item, not a
  * sentinel string: leaving an axis open lets the cart pick a combination.
+ * A single axis titles the block with its own name ("Size").
  */
 export const BookingAttributeSelects = ({
   axes,
@@ -40,7 +41,9 @@ export const BookingAttributeSelects = ({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label className="text-sm font-medium">{t("bookingAttributes")}</Label>
+      <Label className="text-sm font-medium">
+        {axes.length === 1 ? axes[0].label : t("bookingAttributes")}
+      </Label>
       <div className="grid gap-2 sm:grid-cols-2">
         {axes.map((axis) => {
           const options = values[axis.key] ?? [];

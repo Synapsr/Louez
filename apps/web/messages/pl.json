@@ -1579,7 +1579,7 @@
         "deposit": "Kaucja",
         "depositPlaceholder": "200,00",
         "depositHelp": "Kwota zatrzymana podczas wynajmu (opcjonalne)",
-        "stock": "Stan magazynowy",
+        "stock": "Egzemplarze",
         "quantity": "Dostępna ilość",
         "quantityHelp": "Liczba jednostek dostępnych do wynajmu",
         "consumableQuantityHelp": "Stan na półce: spada przy każdej potwierdzonej rezerwacji i rośnie po uzupełnieniu.",
@@ -1833,7 +1833,6 @@
           "variantPlaceholder": "np. Rozmiar",
           "addVariant": "Dodaj wariant",
           "variantsMaxReached": "Maksymalnie 3 warianty",
-          "advancedBadge": "Zaawansowane",
           "learnMore": "Dowiedz się więcej",
           "addRefPlaceholder": "Wpisz numer referencyjny i naciśnij Enter",
           "generateSeries": "Wygeneruj serię",
@@ -2054,7 +2053,6 @@
         "openSimulation": "Symuluj",
         "simulationHint": "Kliknij krzywą, aby dodać tam stawkę",
         "horizonAuto": "Auto",
-        "depositAndVat": "Kaucja i VAT",
         "vatLabel": "VAT",
         "seasonActions": "Akcje sezonu",
         "productCreatedCopyReady": "Wstępnie wypełniona kopia jest gotowa do edycji.",
@@ -2095,7 +2093,8 @@
           "scheduled": "Zaplanowana",
           "expired": "Zakończona",
           "none": "Nieskonfigurowana"
-        }
+        },
+        "accessoryRequiredHint": "Dodawany automatycznie do koszyka klienta."
       },
       "deleteConfirm": {
         "title": "Usunąć ten produkt?",
@@ -2115,10 +2114,10 @@
           "utilization": "Wykorzystanie",
           "utilizationSubtitle": "Ostatnie 30 dni",
           "stock": "Stan magazynowy",
-          "unitsActiveValue": "{active}/{total} aktywnych",
           "notTracked": "Nieśledzony",
           "notApplicable": "Nie dotyczy",
-          "notTrackedSubtitle": "Brak pojemności magazynowej"
+          "notTrackedSubtitle": "Brak pojemności magazynowej",
+          "unitsInService": "w użyciu"
         },
         "inventory": {
           "title": "Inwentarz",
@@ -2169,7 +2168,8 @@
           "noAccessories": "Brak powiązanych akcesoriów",
           "gallery": "Zdjęcia",
           "galleryImageAlt": "Zdjęcie {index}",
-          "noImages": "Brak dodanych zdjęć"
+          "noImages": "Brak dodanych zdjęć",
+          "editPricing": "Edytuj cennik"
         },
         "quickFacts": {
           "title": "Kluczowe informacje",
@@ -2217,6 +2217,14 @@
       "emptyState": {
         "title": "Twój park sprzętu zaczyna się tutaj",
         "description": "Opisz produkt tylko raz: stawki, kaucję i stan. Będzie oferowany w Twoim sklepie i przy każdej rezerwacji."
+      },
+      "archiveConfirm": {
+        "title": "Zarchiwizować ten produkt?"
+      },
+      "upcomingReservations": {
+        "title": "{count, plural, one {# nadchodząca rezerwacja zawiera ten produkt} few {# nadchodzące rezerwacje zawierają ten produkt} many {# nadchodzących rezerwacji zawiera ten produkt} other {# nadchodzących rezerwacji zawiera ten produkt}}",
+        "more": "{count, plural, one {i # inna} few {i # inne} many {i # innych} other {i # innych}}",
+        "archiveHint": "Archiwizacja usuwa produkt ze sklepu i zachowuje historię rezerwacji."
       }
     },
     "inventory": {
@@ -2349,7 +2357,8 @@
         "note": "Notatka",
         "notePlaceholder": "Dodaj powód lub kontekst operacyjny",
         "close": "Zamknij",
-        "submit": "Wycofaj jednostkę"
+        "submit": "Wycofaj jednostkę",
+        "reasonPlaceholder": "Wybierz powód"
       },
       "editDialog": {
         "title": "Edytuj szczegóły jednostki",
@@ -7939,7 +7948,7 @@
       "bookingAttributeNone": "Brak",
       "availableForSelection": "Dostępne dla tego wyboru: {count}",
       "quantityPerCombinationHint": "Ilość dotyczy tylko wybranej opcji. Dodaj kolejną opcję jako osobną linię.",
-      "quantityCanSplitHint": "Ilość może zostać rozdzielona pomiędzy pasujące opcje i dodana jako osobne linie.",
+      "quantityCanSplitHint": "Bez konkretnego wyboru artykuły są pobierane z dostępnych opcji (jedna pozycja w koszyku na opcję).",
       "inCartCount": "Już w koszyku: {count}",
       "selectionUnavailable": "Żadna kombinacja nie jest dostępna dla tego wyboru.",
       "gallery": {

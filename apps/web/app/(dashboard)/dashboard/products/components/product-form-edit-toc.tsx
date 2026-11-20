@@ -73,6 +73,19 @@ export function ProductFormEditToc() {
 
     if (!elements.length) return;
 
+    // Arriving on an anchor (the product page's link to the rates) lights its
+    // section: the observer would otherwise keep the card above, whose foot
+    // still shows at the top of the viewport.
+    const hashId = window.location.hash.slice(1) as SectionId;
+    let arrivalTimer: number | undefined;
+    if (SECTION_IDS.includes(hashId)) {
+      isManualScroll.current = true;
+      setActiveId(hashId);
+      arrivalTimer = window.setTimeout(() => {
+        isManualScroll.current = false;
+      }, 800);
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         if (isManualScroll.current) return;
@@ -119,6 +132,7 @@ export function ProductFormEditToc() {
     window.addEventListener('scroll', handleScroll, { passive: true });
 
     return () => {
+      window.clearTimeout(arrivalTimer);
       observer.disconnect();
       mutationObserver.disconnect();
       window.removeEventListener('scroll', handleScroll);

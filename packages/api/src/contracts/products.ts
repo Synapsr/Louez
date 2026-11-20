@@ -407,6 +407,8 @@ export const productListItemSchema = z.object({
   deposit: z.string().nullable(),
   stockKind: stockKindSchema,
   quantity: z.number(),
+  /** For a product that tracks units: those not held by a downtime under way (maintenance, repair); null otherwise. */
+  unitsInService: z.number().int().nullable(),
   /** The main category. */
   category: z.object({ id: z.string(), name: z.string() }).nullable(),
 });
@@ -495,7 +497,31 @@ export const deleteProductOutput = z.object({
   deletedUnitCount: z.number().int(),
 });
 
-export const duplicateProductInput = z.object({ id: idSchema });
+export const duplicateProductInput = z.object({
+  id: idSchema,
+  name: fields.name
+    .optional()
+    .describe('The copy\'s name, 2 to 255 characters; "<name> (copy)" by default.'),
+});
+
+/** Most upcoming reservations `products.listUpcomingReservations` lists; `total` counts them all. */
+export const UPCOMING_RESERVATIONS_MAX = 20;
+
+export const productUpcomingReservationsInput = z.object({ id: idSchema });
+export const productUpcomingReservationsOutput = z.object({
+  /** Pending, confirmed or ongoing reservations with this product that have not ended, by start date. */
+  items: z.array(
+    z.object({
+      id: z.string(),
+      number: z.string(),
+      customerName: z.string(),
+      startDate: z.date(),
+      endDate: z.date(),
+      status: z.enum(["pending", "confirmed", "ongoing"]),
+    }),
+  ),
+  total: z.number().int(),
+});
 
 export const reorderProductsInput = z.object({
   ids: z

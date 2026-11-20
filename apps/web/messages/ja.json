@@ -1618,7 +1618,7 @@
         "deposit": "保証金",
         "depositPlaceholder": "200.00",
         "depositHelp": "レンタル中の保有額（オプション）",
-        "stock": "在庫",
+        "stock": "在庫数",
         "quantity": "在庫数",
         "quantityHelp": "レンタル可能戸数",
         "consumableQuantityHelp": "棚の在庫: 予約が確認されるたびに在庫が減り、再入荷すると補充されます。",
@@ -1872,7 +1872,6 @@
           "variantPlaceholder": "例:サイズ",
           "addVariant": "バリエーションを追加する",
           "variantsMaxReached": "最大 3 つのバリエーション",
-          "advancedBadge": "上級者向け",
           "learnMore": "さらに詳しく",
           "addRefPlaceholder": "参照を入力して Enter キーを押します",
           "generateSeries": "シリーズを生成する",
@@ -2093,7 +2092,6 @@
         "openSimulation": "シミュレートする",
         "simulationHint": "曲線をクリックしてそこにレートを追加します",
         "horizonAuto": "自動",
-        "depositAndVat": "デポジットと付加価値税",
         "vatLabel": "VAT",
         "seasonActions": "シーズンアクション",
         "productCreatedCopyReady": "事前に入力されたコピーは編集する準備ができています。",
@@ -2134,7 +2132,8 @@
           "scheduled": "予定されている",
           "expired": "期限切れ",
           "none": "未設定"
-        }
+        },
+        "accessoryRequiredHint": "お客様のカートに自動で追加されます。"
       },
       "deleteConfirm": {
         "title": "この商品を削除しますか?",
@@ -2154,10 +2153,10 @@
           "utilization": "活用",
           "utilizationSubtitle": "過去 30 日間",
           "stock": "在庫",
-          "unitsActiveValue": "{active}/{total} アクティブ",
           "notTracked": "追跡されていません",
           "notApplicable": "該当なし",
-          "notTrackedSubtitle": "在庫容量なし"
+          "notTrackedSubtitle": "在庫容量なし",
+          "unitsInService": "稼働中"
         },
         "inventory": {
           "title": "在庫",
@@ -2208,7 +2207,8 @@
           "noAccessories": "アクセサリがリンクされていません",
           "gallery": "写真",
           "galleryImageAlt": "写真{index}",
-          "noImages": "写真は追加されていません"
+          "noImages": "写真は追加されていません",
+          "editPricing": "料金を編集"
         },
         "quickFacts": {
           "title": "簡単な事実",
@@ -2256,6 +2256,14 @@
       "emptyState": {
         "title": "レンタル在庫はここから始まります",
         "description": "商品は一度登録するだけ：料金、保証金、在庫。ストアとすべての予約で提案されます。"
+      },
+      "archiveConfirm": {
+        "title": "この商品をアーカイブしますか？"
+      },
+      "upcomingReservations": {
+        "title": "{count, plural, other {この商品を含む今後の予約が#件あります}}",
+        "more": "{count, plural, other {ほか#件}}",
+        "archiveHint": "アーカイブすると商品はストアから外れ、予約の履歴は残ります。"
       }
     },
     "inventory": {
@@ -2388,7 +2396,8 @@
         "note": "注記",
         "notePlaceholder": "理由または運用コンテキストを追加する",
         "close": "閉じる",
-        "submit": "ユニットを退役させる"
+        "submit": "ユニットを退役させる",
+        "reasonPlaceholder": "理由を選択"
       },
       "editDialog": {
         "title": "ユニットの詳細を編集する",
@@ -7939,7 +7948,7 @@
       },
       "availableForSelection": "この選択で利用可能なもの: {count}",
       "quantityPerCombinationHint": "数量は選択したオプションにのみ適用されます。別のオプションを別の行として追加します。",
-      "quantityCanSplitHint": "数量は、一致するオプション間で分割し、別個の行として追加できます。",
+      "quantityCanSplitHint": "特に指定がない場合、商品は利用可能なオプションから割り当てられます（オプションごとにカートの行が分かれます）。",
       "inCartCount": "すでにカートに入っています: {count}",
       "selectionUnavailable": "この選択では組み合わせはできません。",
       "gallery": {

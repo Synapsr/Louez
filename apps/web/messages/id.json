@@ -1618,7 +1618,7 @@
         "deposit": "Uang jaminan",
         "depositPlaceholder": "200.00",
         "depositHelp": "Jumlah yang ditahan selama sewa (opsional)",
-        "stock": "Stok",
+        "stock": "Unit",
         "quantity": "Kuantitas yang tersedia",
         "quantityHelp": "Jumlah unit yang tersedia untuk disewa",
         "consumableQuantityHelp": "Stok di rak: akan berkurang pada setiap pemesanan yang dikonfirmasi dan akan dicadangkan saat Anda mengisi ulang.",
@@ -1872,7 +1872,6 @@
           "variantPlaceholder": "misalnya Ukuran",
           "addVariant": "Tambahkan varian",
           "variantsMaxReached": "Maksimal 3 varian",
-          "advancedBadge": "Lanjutan",
           "learnMore": "Pelajari lebih lanjut",
           "addRefPlaceholder": "Ketikkan referensi dan tekan Enter",
           "generateSeries": "Hasilkan seri",
@@ -2093,7 +2092,6 @@
         "openSimulation": "Simulasikan",
         "simulationHint": "Klik kurva untuk menambahkan tarif di sana",
         "horizonAuto": "Otomatis",
-        "depositAndVat": "Setoran dan PPN",
         "vatLabel": "PPN",
         "seasonActions": "Aksi musim",
         "productCreatedCopyReady": "Salinan yang telah diisi sebelumnya siap untuk diedit.",
@@ -2134,7 +2132,8 @@
           "scheduled": "Dijadwalkan",
           "expired": "Kedaluwarsa",
           "none": "Tidak dikonfigurasi"
-        }
+        },
+        "accessoryRequiredHint": "Ditambahkan otomatis ke keranjang pelanggan."
       },
       "deleteConfirm": {
         "title": "Hapus produk ini?",
@@ -2154,10 +2153,10 @@
           "utilization": "Pemanfaatan",
           "utilizationSubtitle": "30 hari terakhir",
           "stock": "Stok",
-          "unitsActiveValue": "{active}/{total} aktif",
           "notTracked": "Tidak dilacak",
           "notApplicable": "Tidak berlaku",
-          "notTrackedSubtitle": "Tidak ada kapasitas stok"
+          "notTrackedSubtitle": "Tidak ada kapasitas stok",
+          "unitsInService": "beroperasi"
         },
         "inventory": {
           "title": "Inventaris",
@@ -2208,7 +2207,8 @@
           "noAccessories": "Tidak ada aksesori yang ditautkan",
           "gallery": "Foto",
           "galleryImageAlt": "Foto {index}",
-          "noImages": "Tidak ada foto yang ditambahkan"
+          "noImages": "Tidak ada foto yang ditambahkan",
+          "editPricing": "Ubah tarif"
         },
         "quickFacts": {
           "title": "Fakta singkat",
@@ -2256,6 +2256,14 @@
       "emptyState": {
         "title": "Inventaris Anda dimulai di sini",
         "description": "Jelaskan produk sekali saja: tarif, deposit, dan stok. Produk akan ditawarkan di toko Anda dan di setiap pemesanan."
+      },
+      "archiveConfirm": {
+        "title": "Arsipkan produk ini?"
+      },
+      "upcomingReservations": {
+        "title": "{count, plural, other {# reservasi mendatang berisi produk ini}}",
+        "more": "{count, plural, other {dan # lainnya}}",
+        "archiveHint": "Mengarsipkan akan menghapus produk dari toko dan menyimpan riwayat reservasi."
       }
     },
     "inventory": {
@@ -2388,7 +2396,8 @@
         "note": "Catatan",
         "notePlaceholder": "Tambahkan alasan atau konteks operasional",
         "close": "Tutup",
-        "submit": "Unit pensiun"
+        "submit": "Unit pensiun",
+        "reasonPlaceholder": "Pilih alasan"
       },
       "editDialog": {
         "title": "Edit detail unit",
@@ -7939,7 +7948,7 @@
       },
       "availableForSelection": "Tersedia untuk pilihan ini: {count}",
       "quantityPerCombinationHint": "Kuantitas hanya berlaku untuk opsi yang dipilih. Tambahkan opsi lain sebagai baris terpisah.",
-      "quantityCanSplitHint": "Kuantitas dapat dibagi menjadi beberapa opsi pencocokan dan ditambahkan sebagai baris terpisah.",
+      "quantityCanSplitHint": "Tanpa pilihan khusus, item diambil dari opsi yang tersedia (satu baris keranjang per opsi).",
       "inCartCount": "Sudah ada di keranjang: {count}",
       "selectionUnavailable": "Tidak ada kombinasi yang tersedia untuk pilihan ini.",
       "gallery": {

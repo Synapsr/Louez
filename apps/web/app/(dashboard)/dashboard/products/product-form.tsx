@@ -43,6 +43,7 @@ import { productsQueries } from "@/lib/queries/products.queries";
 
 import { ProductAssuranceSection } from "./components/product-assurance-section";
 import { ProductFormEditToc } from "./components/product-form-edit-toc";
+import { ProductFormPublicationCard } from "./components/product-form-publication-card";
 import { ProductFormSectionAccessories } from "./components/product-form-section-accessories";
 import { ProductFormSectionProduct } from "./components/product-form-section-product";
 import { ProductFormSectionStock } from "./components/product-form-section-stock";
@@ -53,6 +54,7 @@ import { ProductImageEnhanceDialog } from "./components/product-image-enhance-di
 import { ProductImageEnhancePromoDialog } from "./components/product-image-enhance-promo-dialog";
 import { useProductFormMedia } from "./hooks/use-product-form-media";
 import { useProductFormMutations } from "./hooks/use-product-form-mutations";
+import { useProductStorefrontUrl } from "./hooks/use-product-storefront-url";
 import type {
   BookingAttributeAxisData,
   Category,
@@ -150,12 +152,14 @@ export function ProductForm({
 }: ProductFormProps) {
   const router = useRouter();
   const t = useTranslations("dashboard.products.form");
+  const tDetail = useTranslations("dashboard.products.detail");
   const tCommon = useTranslations("common");
   const tValidation = useTranslations("validation");
   const tErrors = useTranslations("errors");
   const currencySymbol = getCurrencySymbol(currency);
 
   const isEditMode = !!product;
+  const getProductStorefrontUrl = useProductStorefrontUrl();
   const queryClient = useQueryClient();
   const {
     isSaving,
@@ -434,13 +438,16 @@ export function ProductForm({
       }
 
       try {
-        await submitProduct(value);
+        const saved = await submitProduct(value);
         markMediaUploadsPersistedRef.current();
         setDuplicateRateTierIndexes([]);
         setPendingDuplicateRateTierIndexes(null);
 
         if (copyDraft) {
-          form.reset(copyDraft);
+          // Keep the empty defaults: replacing them with the copy would make the
+          // next render's options look changed, and TanStack Form would reset
+          // the untouched form back to them, emptying the copy.
+          form.reset(copyDraft, { keepDefaultValues: true });
           toastManager.add({
             title: t("productCreated"),
             description: t("productCreatedCopyReady"),
@@ -456,11 +463,26 @@ export function ProductForm({
           return;
         }
 
+        if (product) {
+          toastManager.add({ title: t("productUpdated"), type: "success" });
+          router.push(`/dashboard/products/${product.id}`);
+          return;
+        }
+
+        // The new product's page shows what was just created; its storefront
+        // page is one click away, when it is live there.
+        const storefrontUrl = saved.links.storefront;
         toastManager.add({
-          title: product ? t("productUpdated") : t("productCreated"),
+          title: t("productCreated"),
           type: "success",
+          actionProps: storefrontUrl
+            ? {
+                children: tDetail("viewOnStorefront"),
+                onClick: () => window.open(storefrontUrl, "_blank", "noopener,noreferrer"),
+              }
+            : undefined,
         });
-        router.push(product ? `/dashboard/products/${product.id}` : "/dashboard/products");
+        router.push(`/dashboard/products/${saved.id}`);
       } catch (error) {
         if (copyDraft) {
           clearProductCopyDraft();
@@ -531,7 +553,7 @@ export function ProductForm({
         return;
       }
 
-      form.reset(validationResult.data);
+      form.reset(validationResult.data, { keepDefaultValues: true });
       markImagesPersisted(validationResult.data.images, validationResult.data.imageHistory);
       markMediaUploadsPersistedRef.current();
       clearProductCopyDraft();
@@ -684,6 +706,10 @@ export function ProductForm({
     </div>
   );
 
+  const publicationCard = (
+    <ProductFormPublicationCard form={form as unknown as ProductFormComponentApi} />
+  );
+
   // Edit mode: single column with sticky TOC on desktop
   if (isEditMode) {
     return (
@@ -724,6 +750,9 @@ export function ProductForm({
                     imageHistory={imageHistory}
                     selectImageVersion={media.selectImageVersion}
                     deleteImageVersion={media.deleteImageVersion}
+                    storefrontUrl={
+                      product.status === "active" ? getProductStorefrontUrl(product.id) : undefined
+                    }
                   />
                 </div>
 
@@ -881,12 +910,16 @@ export function ProductForm({
                 />
               </div>
 
+              {/* Phones read one column: whether the product goes live is asked
+                  right after its stock, before the optional accessories. */}
+              <div className="lg:hidden">{publicationCard}</div>
+
               {accessoriesSection}
             </div>
 
-            <aside className="w-full shrink-0 lg:sticky lg:top-4 lg:w-80 xl:w-88">
+            <aside className="w-full shrink-0 space-y-6 lg:sticky lg:top-4 lg:w-80 xl:w-88">
+              <div className="max-lg:hidden">{publicationCard}</div>
               <ProductFormSummaryPanel
-                form={form as unknown as ProductFormComponentApi}
                 watchedValues={watchedValues}
                 imagesPreviews={imagesPreviews}
                 selectedCategories={selectedCategories}

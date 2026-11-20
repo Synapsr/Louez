@@ -24,6 +24,7 @@ import { useChoiceStep } from "../hooks/use-choice-step";
 import { useProductKindLabels } from "../hooks/use-product-kind-labels";
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
 import { getStockOption } from "../utils/util.product-kind-choices";
+import { ProductFormCardNumber } from "./product-form-card-number";
 import { ProductFormChoiceHeaderAction } from "./product-form-choice-header-action";
 import { ProductFormStockChoice } from "./product-form-stock-choice";
 
@@ -82,9 +83,10 @@ export function ProductFormSectionStock({
     return firstWord ? `${firstWord}-` : "";
   }, [watchedValues.name]);
 
-  const description = step.isChoosing
-    ? t("stockKindQuestion")
-    : option === "untracked"
+  // The card asks its question; once answered, what the answer means sits
+  // at the top of the card instead.
+  const answerHelp =
+    option === "untracked"
       ? t("untrackedStockHelp")
       : option === "consumable"
         ? t("consumableQuantityHelp")
@@ -94,20 +96,26 @@ export function ProductFormSectionStock({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <DatabaseIcon className="text-primary h-5 w-5 shrink-0 stroke-2" />
+          <ProductFormCardNumber value={3} />
           {t("stock")}
         </CardTitle>
-        <CardDescription>{description}</CardDescription>
-        <CardAction className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-          <ProductFormChoiceHeaderAction
-            step={step}
-            choice={labels.stock[option]}
-            disabled={disabled}
-          />
+        <CardDescription className="max-sm:col-span-2">{t("stockKindQuestion")}</CardDescription>
+        {/* On a phone the action box dissolves into the header grid, as on the
+            pricing card: the answer beside the title, the inventory link on its
+            own line, so the question keeps the card's width. */}
+        <CardAction className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:contents">
+          <div className="max-sm:col-start-2 max-sm:row-start-1">
+            <ProductFormChoiceHeaderAction
+              step={step}
+              choice={labels.stock[option]}
+              disabled={disabled}
+            />
+          </div>
           {productId && option !== "untracked" && !step.isChoosing ? (
             <Button
               variant="outline"
               size="sm"
+              className="max-sm:col-span-2 max-sm:mt-1.5 max-sm:justify-self-end"
               render={<Link href={`/dashboard/products/${productId}`} />}
             >
               <DatabaseIcon className="h-4 w-4" />
@@ -130,8 +138,13 @@ export function ProductFormSectionStock({
             onChosen={step.answer}
           />
         </CardContent>
-      ) : option === "untracked" ? null : (
-        <CardContent className="space-y-6">
+      ) : option === "untracked" ? (
+        <CardContent>
+          <p className="text-muted-foreground text-sm">{answerHelp}</p>
+        </CardContent>
+      ) : (
+        <CardContent className="space-y-4">
+          <p className="text-muted-foreground text-sm">{answerHelp}</p>
           <UnitTrackingEditor
             canDelete={canDelete}
             currency={currency}

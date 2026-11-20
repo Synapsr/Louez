@@ -1618,7 +1618,7 @@
         "deposit": "Deposit",
         "depositPlaceholder": "200.00",
         "depositHelp": "Amount held during the rental (optional)",
-        "stock": "Stock",
+        "stock": "Items",
         "quantity": "Available quantity",
         "quantityHelp": "Number of units available for rent",
         "consumableQuantityHelp": "Stock on the shelf: it goes down on every confirmed booking and back up when you restock.",
@@ -1872,7 +1872,6 @@
           "variantPlaceholder": "e.g. Size",
           "addVariant": "Add a variant",
           "variantsMaxReached": "Maximum 3 variants",
-          "advancedBadge": "Advanced",
           "learnMore": "Learn more",
           "addRefPlaceholder": "Type a reference and press Enter",
           "generateSeries": "Generate a series",
@@ -1978,6 +1977,7 @@
         "accessoryQuantity": "Quantity",
         "accessoryQuantityPerUnit": "per rented unit",
         "accessoryOptionalHint": "Only suggested to the customer.",
+        "accessoryRequiredHint": "Added to the customer's cart automatically.",
         "seasonalPricing": "Seasonal pricing",
         "seasonalPricingDescription": "Set different rates for specific periods (summer, holidays, etc.).",
         "addSeasonalPeriod": "Add period",
@@ -2093,7 +2093,6 @@
         "openSimulation": "Simulate",
         "simulationHint": "Click the curve to add a rate there",
         "horizonAuto": "Auto",
-        "depositAndVat": "Deposit and VAT",
         "vatLabel": "VAT",
         "seasonActions": "Season actions",
         "productCreatedCopyReady": "The pre-filled copy is ready to edit.",
@@ -2140,6 +2139,14 @@
         "title": "Delete this product?",
         "description": "This action is irreversible. The product will be permanently deleted."
       },
+      "archiveConfirm": {
+        "title": "Archive this product?"
+      },
+      "upcomingReservations": {
+        "title": "{count, plural, one {# upcoming reservation includes this product} other {# upcoming reservations include this product}}",
+        "more": "{count, plural, one {and # more} other {and # more}}",
+        "archiveHint": "Archiving takes the product off the storefront and keeps the reservation's history."
+      },
       "categoriesSelected": "{count} categories",
       "filterByCategory": "Filter by category",
       "searchCategories": "Search a category...",
@@ -2154,7 +2161,7 @@
           "utilization": "Utilization",
           "utilizationSubtitle": "Last 30 days",
           "stock": "Stock",
-          "unitsActiveValue": "{active}/{total} active",
+          "unitsInService": "in service",
           "notTracked": "Not tracked",
           "notApplicable": "Not applicable",
           "notTrackedSubtitle": "No stock capacity"
@@ -2204,6 +2211,7 @@
           "seasonalPricing": "Seasonal pricing",
           "ratesShowMore": "Show all rates ({count})",
           "ratesShowLess": "Show less",
+          "editPricing": "Edit pricing",
           "accessories": "Accessories",
           "noAccessories": "No accessories linked",
           "gallery": "Photos",
@@ -2387,6 +2395,7 @@
         "reason": "Reason",
         "note": "Note",
         "notePlaceholder": "Add the reason or operational context",
+        "reasonPlaceholder": "Choose a reason",
         "close": "Close",
         "submit": "Retire unit"
       },
@@ -7939,7 +7948,7 @@
       },
       "availableForSelection": "Available for this selection: {count}",
       "quantityPerCombinationHint": "Quantity applies to the selected option only. Add another option as a separate line.",
-      "quantityCanSplitHint": "Quantity can be split across matching options and added as separate lines.",
+      "quantityCanSplitHint": "Without a specific choice, items are taken from the available options (one cart line per option).",
       "inCartCount": "Already in cart: {count}",
       "selectionUnavailable": "No combination is available for this selection.",
       "gallery": {

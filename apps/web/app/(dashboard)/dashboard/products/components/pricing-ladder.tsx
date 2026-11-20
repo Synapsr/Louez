@@ -11,6 +11,7 @@ import { PRODUCT_LIST_LIMITS } from "@louez/validations";
 
 import { PriceDurationInput } from "@/components/ui/price-duration-input";
 
+import { PricingDepositField } from "./pricing-deposit-field";
 import { PricingModeControl } from "./pricing-mode-control";
 import { PricingSecondaryOptions } from "./pricing-secondary-options";
 import { PricingSimulator } from "./pricing-curve";
@@ -55,7 +56,6 @@ export function PricingLadder({
     <PricingSecondaryOptions
       form={form}
       watchedValues={watchedValues}
-      currencySymbol={currencySymbol}
       storeTaxEnabled={Boolean(storeTaxSettings?.enabled)}
       storeTaxRate={storeTaxSettings?.defaultRate}
     />
@@ -76,6 +76,7 @@ export function PricingLadder({
             </form.AppField>
           </div>
         </div>
+        <PricingDepositField form={form} currencySymbol={currencySymbol} />
         {secondaryOptions}
       </div>
     );
@@ -164,6 +165,9 @@ export function PricingLadder({
           </p>
         )}
       </div>
+
+      {/* A season shares the base deposit (see seasonalSettingsHint below). */}
+      {isSeason ? null : <PricingDepositField form={form} currencySymbol={currencySymbol} />}
 
       <PricingModeControl
         draft={draft}

@@ -1,27 +1,58 @@
 "use client";
 
+import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
-import { ProductIcon } from "@louez/ui/icons";
+import {
+  Button,
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@louez/ui";
 
+import { ProductFormCardNumber } from "./product-form-card-number";
 import { ProductInfoFields, type ProductInfoFieldsProps } from "./product-info-fields";
 import { ProductMediaFields, type ProductMediaFieldsProps } from "./product-media-fields";
 
 type ProductFormSectionProductProps = ProductInfoFieldsProps &
-  Omit<ProductMediaFieldsProps, "showPhotosLabel">;
+  Omit<ProductMediaFieldsProps, "showPhotosLabel"> & {
+    /** The saved product's storefront page, when it is live there. */
+    storefrontUrl?: string;
+  };
 
 export function ProductFormSectionProduct(props: ProductFormSectionProductProps) {
   const t = useTranslations("dashboard.products.form");
+  const tDetail = useTranslations("dashboard.products.detail");
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <ProductIcon className="h-5 w-5 shrink-0" />
+          <ProductFormCardNumber value={1} />
           {t("productSection")}
         </CardTitle>
-        <CardDescription>{t("productSectionDescription")}</CardDescription>
+        <CardDescription className={props.storefrontUrl ? "max-sm:col-span-2" : undefined}>
+          {t("productSectionDescription")}
+        </CardDescription>
+        {props.storefrontUrl ? (
+          // On a phone the link takes its own line, so the subtitle keeps the width.
+          <CardAction className="max-sm:contents">
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-sm:col-span-2 max-sm:mt-1.5 max-sm:justify-self-end"
+              render={
+                <a href={props.storefrontUrl} target="_blank" rel="noopener noreferrer" />
+              }
+            >
+              <ExternalLink data-slot="icon" />
+              {tDetail("viewOnStorefront")}
+            </Button>
+          </CardAction>
+        ) : null}
       </CardHeader>
       <CardContent className="space-y-6">
         <ProductMediaFields

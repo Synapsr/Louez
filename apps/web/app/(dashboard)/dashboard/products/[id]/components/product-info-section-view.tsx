@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { useTranslations } from "next-intl";
-import { FileText, Package } from "lucide-react";
+import { FileText, Package, Pencil } from "lucide-react";
 
 import { Badge, Card, CardContent, CardHeader, CardTitle, Separator } from "@louez/ui";
 import {
@@ -13,12 +13,12 @@ import {
   pricingModeToMinutes,
 } from "@louez/utils";
 import type { PricingKind, ProductPromotion } from "@louez/types";
-import { formatPeriodDuration } from "./util.product-pricing";
 
 import { ProductImage } from "@/components/product/product-image";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDate } from "@/lib/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
+import { usePeriodLabel } from "@/hooks/use-period-label";
 
 import { ProductImageGallery } from "./product-image-gallery";
 import { ProductPricingTiersTable } from "./product-pricing-tiers-table";
@@ -68,6 +68,8 @@ export interface ProductInfoSectionProps {
   currency: string;
   timezone?: string;
   readOnly?: boolean;
+  /** Opens the edit form on its pricing card; no link without it. */
+  editPricingHref?: string;
 }
 
 export const ProductInfoSectionView = ({
@@ -75,10 +77,14 @@ export const ProductInfoSectionView = ({
   currency,
   timezone,
   readOnly = false,
+  editPricingHref,
 }: ProductInfoSectionProps) => {
   const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.products.detail.info");
   const tForm = useTranslations("dashboard.products.form");
+  const periodLabel = usePeriodLabel();
+  const basePeriodMinutes =
+    product.basePeriodMinutes ?? pricingModeToMinutes(product.pricingMode);
   const now = new Date();
   const promotionStatus = getProductPromotionStatus(product.promotion, timezone, now);
   const activePromotion = promotionStatus === "active" ? product.promotion : null;
@@ -109,7 +115,7 @@ export const ProductInfoSectionView = ({
 
         {/* Pricing */}
         <div className="space-y-3">
-          <div className="flex flex-wrap items-baseline gap-2 tabular-nums">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 tabular-nums">
             {price.promotion && (
               <s className="text-sm text-muted-foreground">
                 {formatCurrency(price.promotion.originalSubtotal, currency, formatLocale)}
@@ -121,9 +127,18 @@ export const ProductInfoSectionView = ({
             <span className="text-sm text-muted-foreground">
               {product.pricingKind === "fixed"
                 ? tForm("fixedPrice")
-                : `/ ${formatPeriodDuration(product.basePeriodMinutes ?? pricingModeToMinutes(product.pricingMode))}`}
+                : `/ ${periodLabel(basePeriodMinutes)}`}
             </span>
             {price.promotion && <Badge variant="promo">−{price.promotion.percentage}%</Badge>}
+            {editPricingHref && !readOnly && (
+              <Link
+                href={editPricingHref}
+                className="text-primary ms-auto inline-flex items-center gap-1.5 self-center rounded-sm text-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:min-h-11"
+              >
+                <Pencil className="size-3.5" />
+                {t("editPricing")}
+              </Link>
+            )}
           </div>
           {product.promotion && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">

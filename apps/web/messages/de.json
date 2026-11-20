@@ -1618,7 +1618,7 @@
         "deposit": "Kaution",
         "depositPlaceholder": "200.00",
         "depositHelp": "Betrag, der während der Miete hinterlegt wird (optional)",
-        "stock": "Bestand",
+        "stock": "Exemplare",
         "quantity": "Verfügbare Menge",
         "quantityHelp": "Anzahl der zur Vermietung verfügbaren Einheiten",
         "consumableQuantityHelp": "Lagerbestand: Er sinkt bei jeder bestätigten Buchung und steigt, wenn Sie nachfüllen.",
@@ -1872,7 +1872,6 @@
           "variantPlaceholder": "z. B. Größe",
           "addVariant": "Variante hinzufügen",
           "variantsMaxReached": "Maximal 3 Varianten",
-          "advancedBadge": "Erweitert",
           "learnMore": "Mehr erfahren",
           "addRefPlaceholder": "Referenz eingeben und Enter drücken",
           "generateSeries": "Serie generieren",
@@ -2093,7 +2092,6 @@
         "openSimulation": "Simulieren",
         "simulationHint": "Klicken Sie auf die Kurve, um dort einen Preis hinzuzufügen",
         "horizonAuto": "Auto",
-        "depositAndVat": "Kaution und MwSt.",
         "vatLabel": "MwSt.",
         "seasonActions": "Saison-Aktionen",
         "productCreatedCopyReady": "Die vorausgefüllte Kopie kann jetzt bearbeitet werden.",
@@ -2134,7 +2132,8 @@
           "scheduled": "Geplant",
           "expired": "Abgelaufen",
           "none": "Nicht eingerichtet"
-        }
+        },
+        "accessoryRequiredHint": "Wird automatisch in den Warenkorb des Kunden gelegt."
       },
       "deleteConfirm": {
         "title": "Dieses Produkt löschen?",
@@ -2154,10 +2153,10 @@
           "utilization": "Auslastung",
           "utilizationSubtitle": "Letzte 30 Tage",
           "stock": "Bestand",
-          "unitsActiveValue": "{active}/{total} aktiv",
           "notTracked": "Nicht verfolgt",
           "notApplicable": "Nicht anwendbar",
-          "notTrackedSubtitle": "Keine Bestandskapazität"
+          "notTrackedSubtitle": "Keine Bestandskapazität",
+          "unitsInService": "in Betrieb"
         },
         "inventory": {
           "title": "Inventar",
@@ -2208,7 +2207,8 @@
           "noAccessories": "Kein Zubehör verknüpft",
           "gallery": "Fotos",
           "galleryImageAlt": "Foto {index}",
-          "noImages": "Keine Fotos hinzugefügt"
+          "noImages": "Keine Fotos hinzugefügt",
+          "editPricing": "Preise bearbeiten"
         },
         "quickFacts": {
           "title": "Auf einen Blick",
@@ -2256,6 +2256,14 @@
       "emptyState": {
         "title": "Ihr Bestand beginnt hier",
         "description": "Beschreiben Sie ein Produkt einmal: Preise, Kaution und Bestand. Es wird in Ihrem Shop und bei jeder Buchung angeboten."
+      },
+      "archiveConfirm": {
+        "title": "Dieses Produkt archivieren?"
+      },
+      "upcomingReservations": {
+        "title": "{count, plural, one {# bevorstehende Reservierung enthält dieses Produkt} other {# bevorstehende Reservierungen enthalten dieses Produkt}}",
+        "more": "{count, plural, one {und # weitere} other {und # weitere}}",
+        "archiveHint": "Beim Archivieren wird das Produkt aus dem Shop entfernt, der Verlauf der Reservierung bleibt erhalten."
       }
     },
     "inventory": {
@@ -2388,7 +2396,8 @@
         "note": "Notiz",
         "notePlaceholder": "Grund oder operativen Kontext hinzufügen",
         "close": "Schließen",
-        "submit": "Einheit ausmustern"
+        "submit": "Einheit ausmustern",
+        "reasonPlaceholder": "Grund wählen"
       },
       "editDialog": {
         "title": "Einheitendetails bearbeiten",
@@ -7939,7 +7948,7 @@
       "bookingAttributeNone": "Keine",
       "availableForSelection": "Verfügbar für diese Auswahl: {count}",
       "quantityPerCombinationHint": "Die Menge gilt nur für die ausgewählte Option. Fügen Sie eine weitere Option als separate Zeile hinzu.",
-      "quantityCanSplitHint": "Die Menge kann auf passende Optionen aufgeteilt und als separate Zeilen hinzugefügt werden.",
+      "quantityCanSplitHint": "Ohne genaue Auswahl werden die Artikel aus den verfügbaren Optionen genommen (eine Warenkorbzeile pro Option).",
       "inCartCount": "Bereits im Warenkorb: {count}",
       "selectionUnavailable": "Für diese Auswahl ist keine Kombination verfügbar.",
       "gallery": {

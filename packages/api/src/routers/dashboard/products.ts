@@ -22,6 +22,8 @@ import {
   PRODUCT_WRITE_MAX_BODY_BYTES,
   productTimelineInput,
   productTimelineOutput,
+  productUpcomingReservationsInput,
+  productUpcomingReservationsOutput,
   reorderProductsInput,
   reorderProductsOutput,
   SEASONAL_PRICING_PAGE_MAX,
@@ -67,6 +69,7 @@ import {
   getProduct,
   listProductUnits,
   listProducts,
+  listUpcomingProductReservations,
   reorderProducts,
   updateProduct,
   updateProductStatus,
@@ -445,7 +448,7 @@ const duplicate = storeProcedure
       name: "products_duplicate",
       title: "Duplicate Product",
       description:
-        'Copy a product as a draft named "<name> (copy)", with its pricing, tiers, deposit, taxes, images and categories. Units are not copied: the copy counts the same stock without tracking units. Returns the new product, with its `links` (a draft has its dashboard page only).',
+        'Copy a product as a draft named `name`, "<name> (copy)" by default, with its pricing, tiers, deposit, taxes, images and categories. Units are not copied: the copy counts the same stock without tracking units. Returns the new product, with its `links` (a draft has its dashboard page only).',
       bundle: "catalog",
       answer: pageProductUnits,
       effect: "additive",
@@ -455,12 +458,15 @@ const duplicate = storeProcedure
     method: "POST",
     path: "/products/{id}/duplicate",
     description:
-      'Copies a product as a draft named "<name> (copy)", with its pricing, tiers, deposit, taxes, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).',
+      'Copies a product as a draft named `name`, "<name> (copy)" by default, with its pricing, tiers, deposit, taxes, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).',
   })
   .input(duplicateProductInput)
   .output(productOutput)
   .handler(async ({ context, input }) =>
-    withLinks(context, await duplicateProduct(productActor(context), input.id)),
+    withLinks(
+      context,
+      await duplicateProduct(productActor(context), input.id, { name: input.name }),
+    ),
   );
 
 const reorder = storeProcedure
@@ -764,6 +770,28 @@ const getReservationTimeline = storeProcedure
     return { ...timeline, reservations: page.items, nextCursor: page.nextCursor };
   });
 
+/**
+ * What the dashboard's archive and delete dialogs name before the product
+ * goes: its pending, confirmed and ongoing reservations not ended yet.
+ */
+const listUpcomingReservations = storeProcedure
+  .meta({
+    capability: "products.listUpcomingReservations",
+    scope: { domain: "products", level: "read" },
+    actors: ["session"],
+    mcp: {
+      exclude:
+        "the dashboard's archive and delete dialogs; agents read a product's reservations with products_get_reservation_timeline",
+    },
+  })
+  .input(productUpcomingReservationsInput)
+  .output(productUpcomingReservationsOutput)
+  .handler(({ context, input }) => {
+    // Reservation numbers and customer names: the caller must read those too.
+    requireReservationsAndCustomers(context);
+    return listUpcomingProductReservations(context.actor.storeId, input.id);
+  });
+
 // --- Seasonal pricing --------------------------------------------------------
 
 const SEASON_HELP =
@@ -924,6 +952,7 @@ export const dashboardProductsRouter = {
   useImageVersion: useImageVersionProcedure,
   getActivity,
   getReservationTimeline,
+  listUpcomingReservations,
   listSeasonalPricings: listSeasonalPricingsProcedure,
   createSeasonalPricing: createSeasonalPricingProcedure,
   updateSeasonalPricing: updateSeasonalPricingProcedure,

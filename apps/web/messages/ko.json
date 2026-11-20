@@ -1618,7 +1618,7 @@
         "deposit": "보증금",
         "depositPlaceholder": "200.00",
         "depositHelp": "렌탈기간 동안 보유금액 (선택)",
-        "stock": "주식",
+        "stock": "수량",
         "quantity": "사용 가능 수량",
         "quantityHelp": "임대 가능 유닛 수",
         "consumableQuantityHelp": "선반에 있는 재고: 예약이 확정될 때마다 재고가 줄어들고 재입고되면 백업됩니다.",
@@ -1872,7 +1872,6 @@
           "variantPlaceholder": "예를 들어 크기",
           "addVariant": "변형 추가",
           "variantsMaxReached": "최대 3개 변형",
-          "advancedBadge": "고급",
           "learnMore": "자세히 알아보기",
           "addRefPlaceholder": "참조를 입력하고 Enter를 누르세요.",
           "generateSeries": "시리즈 생성",
@@ -2093,7 +2092,6 @@
         "openSimulation": "시뮬레이션",
         "simulationHint": "거기에 요율을 추가하려면 곡선을 클릭하세요.",
         "horizonAuto": "자동",
-        "depositAndVat": "보증금 및 부가가치세",
         "vatLabel": "부가가치세",
         "seasonActions": "시즌 액션",
         "productCreatedCopyReady": "미리 채워진 사본을 편집할 준비가 되었습니다.",
@@ -2134,7 +2132,8 @@
           "scheduled": "예정됨",
           "expired": "만료됨",
           "none": "구성되지 않음"
-        }
+        },
+        "accessoryRequiredHint": "고객의 장바구니에 자동으로 추가됩니다."
       },
       "deleteConfirm": {
         "title": "이 제품을 삭제하시겠습니까?",
@@ -2154,10 +2153,10 @@
           "utilization": "활용도",
           "utilizationSubtitle": "지난 30일",
           "stock": "주식",
-          "unitsActiveValue": "{active}/{total} 활성",
           "notTracked": "추적되지 않음",
           "notApplicable": "해당 없음",
-          "notTrackedSubtitle": "재고 용량 없음"
+          "notTrackedSubtitle": "재고 용량 없음",
+          "unitsInService": "사용 중"
         },
         "inventory": {
           "title": "재고",
@@ -2208,7 +2207,8 @@
           "noAccessories": "연결된 액세서리 없음",
           "gallery": "사진",
           "galleryImageAlt": "사진 {index}",
-          "noImages": "추가된 사진 없음"
+          "noImages": "추가된 사진 없음",
+          "editPricing": "요금 수정"
         },
         "quickFacts": {
           "title": "간단한 사실",
@@ -2256,6 +2256,14 @@
       "emptyState": {
         "title": "대여 상품은 여기서 시작됩니다",
         "description": "상품을 한 번만 설명하세요: 요금, 보증금, 재고. 스토어와 모든 예약에서 제안됩니다."
+      },
+      "archiveConfirm": {
+        "title": "이 상품을 보관하시겠습니까?"
+      },
+      "upcomingReservations": {
+        "title": "{count, plural, other {이 상품이 포함된 예정된 예약 #건}}",
+        "more": "{count, plural, other {외 #건}}",
+        "archiveHint": "보관하면 상품이 스토어에서 내려가며 예약 기록은 유지됩니다."
       }
     },
     "inventory": {
@@ -2388,7 +2396,8 @@
         "note": "참고",
         "notePlaceholder": "이유 또는 운영 컨텍스트를 추가하세요.",
         "close": "닫기",
-        "submit": "유닛 은퇴"
+        "submit": "유닛 은퇴",
+        "reasonPlaceholder": "사유 선택"
       },
       "editDialog": {
         "title": "단위 세부정보 편집",
@@ -7939,7 +7948,7 @@
       },
       "availableForSelection": "이 선택에 사용 가능: {count}",
       "quantityPerCombinationHint": "수량은 선택한 옵션에만 적용됩니다. 다른 옵션을 별도의 줄로 추가하세요.",
-      "quantityCanSplitHint": "수량은 일치하는 옵션으로 분할하여 별도의 줄로 추가할 수 있습니다.",
+      "quantityCanSplitHint": "특정 선택이 없으면 이용 가능한 옵션에서 상품이 배정됩니다(옵션마다 장바구니 줄이 나뉩니다).",
       "inCartCount": "이미 장바구니에 있음: {count}",
       "selectionUnavailable": "이 선택 항목에 사용할 수 있는 조합이 없습니다.",
       "gallery": {

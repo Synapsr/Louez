@@ -8,8 +8,7 @@ import { useTranslations } from "next-intl";
 import { applyProductPromotion, formatCurrency } from "@louez/utils";
 import type { ProductPromotion } from "@louez/types";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-
-import { formatPeriodDuration } from "./util.product-pricing";
+import { usePeriodLabel } from "@/hooks/use-period-label";
 
 /** Rows kept on screen before the merchant asks for the whole grid. */
 const COLLAPSED_ROW_COUNT = 5;
@@ -37,6 +36,7 @@ export const ProductPricingTiersTable = ({
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
   const tForm = useTranslations("dashboard.products.form");
+  const periodLabel = usePeriodLabel();
   const [isExpanded, setIsExpanded] = useState(false);
 
   if (tiers.length === 0) return null;
@@ -64,7 +64,7 @@ export const ProductPricingTiersTable = ({
               : null;
             return (
               <tr key={tier.id} className="border-t">
-                <td className="px-3 py-2">{formatPeriodDuration(tier.period)}</td>
+                <td className="px-3 py-2">{tier.period ? periodLabel(tier.period, { alwaysShowCount: true }) : "—"}</td>
                 <td className="px-3 py-2 text-right">
                   <span className="inline-flex flex-wrap items-baseline justify-end gap-2 tabular-nums">
                     {price?.promotion && (

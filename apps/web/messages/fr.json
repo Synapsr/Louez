@@ -1618,7 +1618,7 @@
         "deposit": "Caution",
         "depositPlaceholder": "200.00",
         "depositHelp": "Montant bloqué pendant la location (optionnel)",
-        "stock": "Stock",
+        "stock": "Exemplaires",
         "quantity": "Quantité disponible",
         "quantityHelp": "Nombre d'unités disponibles à la location",
         "consumableQuantityHelp": "Stock en rayon : il diminue à chaque réservation confirmée et augmente quand vous réapprovisionnez.",
@@ -1872,7 +1872,6 @@
           "variantPlaceholder": "ex : Taille",
           "addVariant": "Ajouter une variante",
           "variantsMaxReached": "Maximum 3 variantes",
-          "advancedBadge": "Avancé",
           "learnMore": "En savoir plus",
           "addRefPlaceholder": "Tapez une référence puis Entrée",
           "generateSeries": "Générer une série",
@@ -1978,6 +1977,7 @@
         "accessoryQuantity": "Quantité",
         "accessoryQuantityPerUnit": "par unité louée",
         "accessoryOptionalHint": "Simplement suggéré au client.",
+        "accessoryRequiredHint": "Ajouté automatiquement au panier du client.",
         "assurance": {
           "title": "Assurance Tulip",
           "description": "Gérez le mapping assurance de ce produit sans quitter la fiche d'édition.",
@@ -2093,7 +2093,6 @@
         "openSimulation": "Simuler",
         "simulationHint": "Cliquez sur la courbe pour y ajouter un palier",
         "horizonAuto": "Auto",
-        "depositAndVat": "Caution et TVA",
         "vatLabel": "TVA",
         "seasonActions": "Actions sur la saison",
         "productCreatedCopyReady": "La copie préremplie est prête à être modifiée.",
@@ -2140,6 +2139,14 @@
         "title": "Supprimer ce produit ?",
         "description": "Cette action est irréversible. Le produit sera définitivement supprimé."
       },
+      "archiveConfirm": {
+        "title": "Archiver ce produit ?"
+      },
+      "upcomingReservations": {
+        "title": "{count, plural, one {# réservation à venir contient ce produit} other {# réservations à venir contiennent ce produit}}",
+        "more": "{count, plural, one {et # autre} other {et # autres}}",
+        "archiveHint": "Archiver retire le produit de la boutique et garde l'historique de la réservation."
+      },
       "categoriesSelected": "{count} catégories",
       "filterByCategory": "Filtrer par catégorie",
       "searchCategories": "Rechercher une catégorie...",
@@ -2154,7 +2161,7 @@
           "utilization": "Taux d'utilisation",
           "utilizationSubtitle": "30 derniers jours",
           "stock": "Stock",
-          "unitsActiveValue": "{active}/{total} actives",
+          "unitsInService": "en service",
           "notTracked": "Non suivi",
           "notApplicable": "Non applicable",
           "notTrackedSubtitle": "Aucune capacité de stock"
@@ -2204,6 +2211,7 @@
           "seasonalPricing": "Tarifs saisonniers",
           "ratesShowMore": "Voir tous les tarifs ({count})",
           "ratesShowLess": "Voir moins",
+          "editPricing": "Modifier les tarifs",
           "accessories": "Accessoires",
           "noAccessories": "Aucun accessoire associé",
           "gallery": "Photos",
@@ -2385,6 +2393,7 @@
         "confirmationCopy": "L’unité conserve tout son historique et pourra être réintégrée au parc plus tard si besoin.",
         "successToast": "Unité retirée du parc",
         "reason": "Motif",
+        "reasonPlaceholder": "Choisir un motif",
         "note": "Note",
         "notePlaceholder": "Ajoutez le motif ou le contexte opérationnel",
         "close": "Fermer",
@@ -7939,7 +7948,7 @@
       },
       "availableForSelection": "Disponibles pour cette sélection : {count}",
       "quantityPerCombinationHint": "La quantité s'applique uniquement à l'option sélectionnée. Ajoutez une autre option comme ligne séparée.",
-      "quantityCanSplitHint": "La quantité peut être répartie sur les options correspondantes et ajoutée en lignes séparées.",
+      "quantityCanSplitHint": "Sans choix précis, les articles sont pris parmi les options disponibles (une ligne par option dans le panier).",
       "inCartCount": "Déjà dans le panier : {count}",
       "selectionUnavailable": "Aucune combinaison disponible pour cette sélection.",
       "gallery": {

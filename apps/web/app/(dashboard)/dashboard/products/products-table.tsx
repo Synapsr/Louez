@@ -1,89 +1,62 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { MoreHorizontal, Pencil, Copy, Archive, Trash2, Eye, EyeOff } from 'lucide-react'
+import { SearchX } from 'lucide-react'
 import { ProductGlassIcon, ReservationsGlassIcon, WhatsNewGlassIcon } from '@louez/ui/icons/glass'
 
 import { Button } from '@louez/ui'
-import type { StockKind } from '@louez/types'
 import { Badge } from '@louez/ui'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@louez/ui'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@louez/ui'
-import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@louez/ui'
 
-import { cn, getCurrencySymbol } from '@louez/utils'
+import { cn, formatCurrency } from '@louez/utils'
 
+import { DashboardIconTile } from '@/components/dashboard/shared/dashboard-icon-tile'
 import { DashboardPageEmptyState } from '@/components/dashboard/shared/dashboard-page-empty-state'
 import { ProductImage } from '@/components/product/product-image'
+import { useFormatLocale } from '@/hooks/use-format-locale'
 
+import { ProductActionDialogs } from './[id]/components/product-action-dialogs'
 import { useProductActions } from './[id]/hooks/use-product-actions'
-
-interface Product {
-  id: string
-  name: string
-  images: string[] | null
-  price: string
-  deposit: string | null
-  quantity: number
-  stockKind: StockKind
-  status: 'draft' | 'active' | 'archived' | null
-  category: {
-    id: string
-    name: string
-  } | null
-}
+import { ProductRowMenu } from './product-row-menu'
+import { ProductsMobileList } from './products-mobile-list'
+import type { ProductListItem } from './types'
+import { formatListQuantity } from './utils/util.product-list'
+import { PRODUCT_STATUS_BADGE_VARIANTS } from './utils/util.product-status'
 
 interface ProductsTableProps {
-  products: Product[]
+  products: ProductListItem[]
   currency?: string
   readOnly?: boolean
   /** The member may delete products: otherwise the delete action is hidden. */
   canDelete?: boolean
+  /** A status or category filter narrows the list: when empty, it says so instead of welcoming. */
+  isFiltered?: boolean
   onOpenProduct?: (id: string) => void
   getProductHref?: (id: string) => string
 }
 
-const STATUS_VARIANTS = {
-  active: 'success',
-  draft: 'pending',
-  archived: 'expired',
-} as const
-
-export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, canDelete = true, onOpenProduct, getProductHref }: ProductsTableProps) => {
+export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, canDelete = true, isFiltered = false, onOpenProduct, getProductHref }: ProductsTableProps) => {
   const t = useTranslations('dashboard.products')
   const tForm = useTranslations('dashboard.products.form')
   const tCommon = useTranslations('common')
-  const currencySymbol = getCurrencySymbol(currency)
+  const { intl: formatLocale } = useFormatLocale()
   const tableRef = useRef<HTMLTableElement>(null)
   const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false)
   const [showActionsFade, setShowActionsFade] = useState(false)
 
-  const {
-    isLoading,
-    deleteDialogOpen,
-    setDeleteDialogOpen,
-    handleStatusToggle,
-    handleArchive,
-    handleDuplicate,
-    requestDelete,
-    handleDelete,
-  } = useProductActions({ readOnly })
+  const actions = useProductActions({ readOnly })
+
+  const formatPrice = (price: string) => formatCurrency(Number.parseFloat(price), currency, formatLocale)
+  const getLinkProps = (product: ProductListItem) => ({
+    href: getProductHref?.(product.id) ?? `/dashboard/products/${product.id}`,
+    prefetch: readOnly || onOpenProduct ? false : undefined,
+    onClick: (event: MouseEvent) => {
+      if (onOpenProduct || readOnly) event.preventDefault()
+      onOpenProduct?.(product.id)
+    },
+  })
 
   useEffect(() => {
     const table = tableRef.current
@@ -118,6 +91,15 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
       "before:pointer-events-none before:absolute before:inset-y-0 before:-left-6 before:w-6 before:bg-linear-to-r before:from-transparent before:via-background/70 before:to-background before:backdrop-blur-[1px] before:content-['']",
   )
 
+  if (products.length === 0 && isFiltered) {
+    return (
+      <section className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:py-16">
+        <DashboardIconTile icon={SearchX} accent="neutral" />
+        <h2 className="font-semibold text-balance">{t('noProducts')}</h2>
+      </section>
+    )
+  }
+
   if (products.length === 0) {
     return (
       <DashboardPageEmptyState
@@ -139,7 +121,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
 
   return (
     <>
-      <div className="overflow-hidden rounded-md border">
+      <div className="hidden overflow-hidden rounded-md border md:block">
         <Table ref={tableRef}>
           <TableHeader>
             <TableRow>
@@ -162,7 +144,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
           </TableHeader>
           <TableBody>
             {products.map((product) => {
-              const statusVariant = STATUS_VARIANTS[product.status || 'draft']
+              const statusVariant = PRODUCT_STATUS_BADGE_VARIANTS[product.status || 'draft']
 
               return (
                 <TableRow key={product.id}>
@@ -176,13 +158,8 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
                   </TableCell>
                   <TableCell>
                     <Link
-                      href={getProductHref?.(product.id) ?? `/dashboard/products/${product.id}`}
-                      prefetch={readOnly || onOpenProduct ? false : undefined}
+                      {...getLinkProps(product)}
                       data-product-open={product.id}
-                      onClick={(event) => {
-                        if (onOpenProduct || readOnly) event.preventDefault()
-                        onOpenProduct?.(product.id)
-                      }}
                       className="font-medium hover:underline"
                     >
                       {product.name}
@@ -192,12 +169,12 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
                     {product.category?.name || '-'}
                   </TableCell>
                   <TableCell className="text-right font-medium">
-                    {parseFloat(product.price).toFixed(2)} {currencySymbol}
+                    {formatPrice(product.price)}
                   </TableCell>
                   <TableCell className="text-center">
                     {product.stockKind === 'untracked'
                       ? tForm('stockKindUntracked')
-                      : product.quantity}
+                      : formatListQuantity(product)}
                   </TableCell>
                   <TableCell>
                     <Badge variant={statusVariant}>
@@ -211,58 +188,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
                       actionsFadeClassName,
                     )}
                   >
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon" disabled={readOnly || isLoading} />}
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">{tCommon('actions')}</span>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          render={<Link href={`/dashboard/products/${product.id}/edit`} />}
-                        >
-                          <Pencil className="mr-2 h-4 w-4" />
-                          {tCommon('edit')}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDuplicate(product)}>
-                          <Copy className="mr-2 h-4 w-4" />
-                          {t('duplicate')}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => handleStatusToggle(product)}>
-                          {product.status === 'active' ? (
-                            <>
-                              <EyeOff className="mr-2 h-4 w-4" />
-                              {t('unpublish')}
-                            </>
-                          ) : (
-                            <>
-                              <Eye className="mr-2 h-4 w-4" />
-                              {t('publish')}
-                            </>
-                          )}
-                        </DropdownMenuItem>
-                        {product.status !== 'archived' && (
-                          <DropdownMenuItem onClick={() => handleArchive(product)}>
-                            <Archive className="mr-2 h-4 w-4" />
-                            {t('archive')}
-                          </DropdownMenuItem>
-                        )}
-                        {canDelete && (
-                          <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              className="text-destructive focus:text-destructive"
-                              onClick={() => requestDelete(product)}
-                            >
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              {tCommon('delete')}
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <ProductRowMenu product={product} actions={actions} canDelete={canDelete} />
                   </TableCell>
                 </TableRow>
               )
@@ -271,25 +197,17 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
         </Table>
       </div>
 
-      {!readOnly && <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('deleteConfirm.title')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('deleteConfirm.description')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
-              {tCommon('cancel')}
-            </AlertDialogClose>
-            <AlertDialogClose
-              render={<Button variant="destructive" />}
-              onClick={() => handleDelete()}
-            >
-              {tCommon('delete')}
-            </AlertDialogClose>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>}
+      <div className="md:hidden">
+        <ProductsMobileList
+          products={products}
+          actions={actions}
+          canDelete={canDelete}
+          formatPrice={formatPrice}
+          getLinkProps={getLinkProps}
+        />
+      </div>
+
+      <ProductActionDialogs actions={actions} />
     </>
   )
 }

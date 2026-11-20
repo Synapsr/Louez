@@ -199,6 +199,13 @@ export function AccessoriesSelector({
                     {t('accessoryOptionalHint')}
                   </span>
                 )}
+
+                {/* Says what the switch does once on, as the hint does when off. */}
+                {link.required ? (
+                  <p className="text-muted-foreground basis-full text-xs">
+                    {t('accessoryRequiredHint')}
+                  </p>
+                ) : null}
               </div>
             </div>
           ))}

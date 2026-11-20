@@ -13,6 +13,7 @@ export const ProductInfoSection = ({
   product: { description, ...product },
   currency,
   timezone,
+  editPricingHref,
 }: ProductInfoSectionServerProps) => (
   <ProductInfoSectionView
     product={{
@@ -21,5 +22,6 @@ export const ProductInfoSection = ({
     }}
     currency={currency}
     timezone={timezone}
+    editPricingHref={editPricingHref}
   />
 );

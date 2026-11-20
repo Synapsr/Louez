@@ -59,7 +59,8 @@ export const RetireDialog = ({
   const retireMutation = useMutation(
     orpc.dashboard.products.retireUnit.mutationOptions(),
   );
-  const [reason, setReason] = useState<RetirementReasonOption>('broken');
+  // No reason chosen for the merchant: the dialog asks for one.
+  const [reason, setReason] = useState<RetirementReasonOption | null>(null);
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [conflicts, setConflicts] = useState<InventoryConflict[]>([]);
@@ -69,14 +70,14 @@ export const RetireDialog = ({
       return;
     }
 
-    setReason('broken');
+    setReason(null);
     setNote('');
     setIsSubmitting(false);
     setConflicts([]);
   }, [open, unit?.id]);
 
   const handleSubmit = async () => {
-    if (!unit) {
+    if (!unit || !reason) {
       return;
     }
 
@@ -124,7 +125,7 @@ export const RetireDialog = ({
             </p>
 
             <div className="grid gap-2">
-              <Label>{t('reason')}</Label>
+              <Label id="retirement-reason-label">{t('reason')}</Label>
               <Select
                 value={reason}
                 onValueChange={(value) => {
@@ -133,8 +134,10 @@ export const RetireDialog = ({
                   }
                 }}
               >
-                <SelectTrigger>
-                  <SelectValue>{tReasons(reason)}</SelectValue>
+                <SelectTrigger aria-labelledby="retirement-reason-label" aria-required>
+                  <SelectValue placeholder={t('reasonPlaceholder')}>
+                    {reason ? tReasons(reason) : null}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {RETIREMENT_REASON_OPTIONS.map((option) => (
@@ -173,7 +176,7 @@ export const RetireDialog = ({
             variant="destructive"
             onClick={handleSubmit}
             isPending={isSubmitting}
-            disabled={!unit}
+            disabled={!unit || !reason}
           >
             {t('submit')}
           </Button>

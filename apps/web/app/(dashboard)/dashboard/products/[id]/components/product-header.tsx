@@ -4,26 +4,9 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
-import {
-  Archive,
-  ArrowLeft,
-  Copy,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-} from 'lucide-react';
+import { ArrowLeft, Copy, ExternalLink, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 
 import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   Badge,
   Button,
   DropdownMenu,
@@ -32,16 +15,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@louez/ui';
+import { cn } from '@louez/utils';
 
 import { ProductImage } from '@/components/product/product-image';
 
 import { useProductActions } from '../hooks/use-product-actions';
-
-const STATUS_VARIANTS = {
-  active: 'success',
-  draft: 'pending',
-  archived: 'expired',
-} as const
+import { ProductActionDialogs } from './product-action-dialogs';
+import { ProductStatusSelect } from './product-status-select';
+import { useProductStatusChange } from './use-product-status-change';
 
 /**
  * True once the observed element has fully scrolled out of view. Drives the
@@ -94,26 +75,27 @@ export const ProductHeader = ({
   const tDetail = useTranslations('dashboard.products.detail');
   const tCommon = useTranslations('common');
 
-  const {
-    isLoading,
-    deleteDialogOpen,
-    setDeleteDialogOpen,
-    handleStatusToggle,
-    handleArchive,
-    handleDuplicate,
-    requestDelete,
-    handleDelete,
-  } = useProductActions({ readOnly });
+  const actions = useProductActions({ readOnly });
+  const { status, changeStatus, isChanging } = useProductStatusChange(actions, product);
 
-  const status = product.status || 'draft';
   const image = product.images?.[0];
   const isHeaderScrolledOut = useIsScrolledOut(headerRef);
   const editHref = `/dashboard/products/${product.id}/edit`;
+  // Only an active product has a storefront page.
+  const storefrontHref = status === 'active' ? `/${storeSlug}/product/${product.id}` : null;
+  const productForActions = { id: product.id, name: product.name, status };
 
-  const actionsMenu = (
+  const actionsMenu = (className?: string) => (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="outline" size="icon" disabled={readOnly || isLoading} />}
+        render={
+          <Button
+            variant="outline"
+            size="icon"
+            className={className}
+            disabled={readOnly || actions.isLoading}
+          />
+        }
       >
         <MoreHorizontal className="h-4 w-4" />
         <span className="sr-only">{tCommon('actions')}</span>
@@ -123,46 +105,22 @@ export const ProductHeader = ({
           <Pencil className="mr-2 h-4 w-4" />
           {tCommon('edit')}
         </DropdownMenuItem>
-        {status === 'active' && (
-          <DropdownMenuItem
-            onClick={() =>
-              window.open(`/${storeSlug}/product/${product.id}`, '_blank')
-            }
-          >
+        {storefrontHref && (
+          <DropdownMenuItem onClick={() => window.open(storefrontHref, '_blank')}>
             <ExternalLink className="mr-2 h-4 w-4" />
             {tDetail('viewOnStorefront')}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={() => handleDuplicate(product)}>
+        <DropdownMenuItem onClick={() => actions.handleDuplicate(productForActions)}>
           <Copy className="mr-2 h-4 w-4" />
           {t('duplicate')}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => handleStatusToggle(product)}>
-          {status === 'active' ? (
-            <>
-              <EyeOff className="mr-2 h-4 w-4" />
-              {t('unpublish')}
-            </>
-          ) : (
-            <>
-              <Eye className="mr-2 h-4 w-4" />
-              {t('publish')}
-            </>
-          )}
-        </DropdownMenuItem>
-        {status !== 'archived' && (
-          <DropdownMenuItem onClick={() => handleArchive(product)}>
-            <Archive className="mr-2 h-4 w-4" />
-            {t('archive')}
-          </DropdownMenuItem>
-        )}
         {canDelete && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="text-destructive focus:text-destructive"
-              onClick={() => requestDelete(product)}
+              onClick={() => actions.requestDelete(productForActions)}
             >
               <Trash2 className="mr-2 h-4 w-4" />
               {tCommon('delete')}
@@ -203,7 +161,7 @@ export const ProductHeader = ({
               <Pencil className="mr-2 h-4 w-4" />
               {tCommon('edit')}
             </Button>
-            {actionsMenu}
+            {actionsMenu()}
           </div>
         </div>
       </div>
@@ -236,49 +194,60 @@ export const ProductHeader = ({
             <h1 className="text-lg font-bold tracking-tight wrap-break-word sm:text-2xl">
               {product.name}
             </h1>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant={STATUS_VARIANTS[status]}>{t(`status.${status}`)}</Badge>
-              {product.categories.map((category) => (
-                <Badge key={category.id} variant="expired" className="font-normal">
-                  {category.name}
-                </Badge>
-              ))}
-            </div>
+            {product.categories.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {product.categories.map((category) => (
+                  <Badge key={category.id} variant="expired" className="font-normal">
+                    {category.name}
+                  </Badge>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:shrink-0">
-          <Button className="flex-1 sm:flex-none" disabled={readOnly} render={readOnly ? undefined : <Link href={editHref} />}>
+        {/* Phone: status and menu on one line, then the two main actions side
+            by side. From `sm`, everything sits on one row, menu last. */}
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center sm:justify-end">
+          <div className="col-span-2 flex items-center justify-between gap-2 sm:contents">
+            <ProductStatusSelect
+              status={status}
+              onStatusChange={changeStatus}
+              disabled={isChanging}
+              readOnly={readOnly}
+              className="min-w-0 max-sm:flex-1 sm:max-w-72"
+            />
+            {actionsMenu('max-sm:size-11 sm:order-last')}
+          </div>
+          {storefrontHref && (
+            <Button
+              variant="outline"
+              className="max-sm:h-11"
+              disabled={readOnly}
+              render={
+                readOnly ? undefined : (
+                  <a href={storefrontHref} target="_blank" rel="noopener noreferrer" />
+                )
+              }
+            >
+              <ExternalLink className="mr-2 h-4 w-4" />
+              {tDetail('viewOnStorefront')}
+            </Button>
+          )}
+          <Button
+            className={cn('max-sm:h-11', !storefrontHref && 'col-span-2')}
+            disabled={readOnly}
+            render={readOnly ? undefined : <Link href={editHref} />}
+          >
             <Pencil className="h-4 w-4 mr-2" />
             {tCommon('edit')}
           </Button>
-          {actionsMenu}
         </div>
       </div>
 
-      {!readOnly && <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('deleteConfirm.title')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('deleteConfirm.description')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
-              {tCommon('cancel')}
-            </AlertDialogClose>
-            <AlertDialogClose
-              render={<Button variant="destructive" />}
-              onClick={() =>
-                handleDelete({ redirectTo: '/dashboard/products' })
-              }
-            >
-              {tCommon('delete')}
-            </AlertDialogClose>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>}
+      {!readOnly && (
+        <ProductActionDialogs actions={actions} deleteRedirectTo="/dashboard/products" />
+      )}
     </>
   );
-}
+};

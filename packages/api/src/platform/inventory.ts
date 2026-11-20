@@ -903,6 +903,16 @@ export const capabilities = [
     migrated: true,
   },
   {
+    id: "products.listUpcomingReservations",
+    sources: [procedure("products", "listUpcomingReservations")],
+    kind: "read",
+    plan: {
+      exclude:
+        "The dashboard's archive and delete dialogs; agents read a product's reservations with products.getReservationTimeline",
+    },
+    actors: ["session"],
+  },
+  {
     id: "products.listSeasonalPricings",
     sources: [procedure("products", "listSeasonalPricings")],
     kind: "read",

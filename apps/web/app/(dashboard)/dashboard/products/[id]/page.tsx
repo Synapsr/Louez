@@ -195,12 +195,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 : []
             }
             quantity={product.quantity}
+            canCreate={product.status !== "archived"}
           />
 
           <ProductInfoSection
             product={product}
             currency={currency}
             timezone={store.settings?.timezone}
+            editPricingHref={`/dashboard/products/${product.id}/edit#section-pricing`}
           />
         </div>
 

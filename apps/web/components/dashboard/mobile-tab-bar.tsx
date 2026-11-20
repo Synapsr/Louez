@@ -20,6 +20,7 @@ import { cn } from "@louez/utils";
 import { UpgradeModal } from "@/components/dashboard/upgrade-modal";
 import { useReservationPolling } from "@/contexts/reservation-polling-context";
 import { useStoreShare } from "@/contexts/store-share-context";
+import { useSaveBarVisible } from "@/hooks/use-save-bar";
 
 import type { LimitStatus } from "@/lib/plan-limits";
 
@@ -106,6 +107,9 @@ export const MobileTabBar = ({
   const { pendingCount } = useReservationPolling();
   const share = useStoreShare();
   const [createOpen, setCreateOpen] = useState(false);
+  // Unsaved changes are saved or dropped before going elsewhere: the save bar
+  // takes the island's place instead of piling on top of it.
+  const saveBarVisible = useSaveBarVisible();
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const isAtReservationLimit = reservationLimits.isAtLimit;
 
@@ -135,7 +139,10 @@ export const MobileTabBar = ({
       {/* A floating island: the page scrolls on under it and fades out at its
           foot. The + sits in a notch cut into the island's top edge. */}
       <nav
-        data-mobile-tabbar=""
+        // Without the attribute `--dashboard-tabbar-h` falls back to 0, so the
+        // save bar and the page's bottom padding drop to the screen's edge.
+        data-mobile-tabbar={saveBarVisible ? undefined : ""}
+        hidden={saveBarVisible}
         aria-label={t("navigation.menu")}
         className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex h-(--dashboard-tabbar-h) items-end px-3 pb-[max(env(safe-area-inset-bottom,0px),10px)] md:hidden"
       >

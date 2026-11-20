@@ -969,7 +969,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/products/{id}/duplicate",
       "summary": "Duplicate Product",
-      "description": "Copies a product as a draft named \"<name> (copy)\", with its pricing, tiers, deposit, taxes, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).",
+      "description": "Copies a product as a draft named `name`, \"<name> (copy)\" by default, with its pricing, tiers, deposit, taxes, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).",
       "pathParams": [
         {
           "name": "id",
@@ -979,7 +979,17 @@ export const manifest: Manifest = {
         }
       ],
       "query": [],
-      "body": null,
+      "body": {
+        "required": false,
+        "fields": [
+          {
+            "name": "name",
+            "flag": "name",
+            "kind": "string",
+            "description": "The copy's name, 2 to 255 characters; \"<name> (copy)\" by default."
+          }
+        ]
+      },
       "idempotent": true,
       "confirmation": false
     },

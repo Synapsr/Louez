@@ -5,7 +5,7 @@ import type { PointerEvent as ReactPointerEvent, UIEvent } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { matchQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarIcon,
   ChevronLeft,
@@ -49,6 +49,7 @@ import type { StockKind } from "@louez/types";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { apiErrorKey } from "@/lib/orpc/errors";
+import { orpc } from "@/lib/orpc/react";
 import { productsQueries } from "@/lib/queries/products.queries";
 
 import type {
@@ -374,6 +375,8 @@ interface ProductReservationsTimelineProps {
   onOpenReservation?: (id: string) => void;
   getReservationHref?: (id: string) => string;
   readOnly?: boolean;
+  /** Drag-to-create on empty days; off for a product that cannot be booked (archived). */
+  canCreate?: boolean;
   persistFilters?: boolean;
   initialDate?: Date;
 }
@@ -389,9 +392,11 @@ export function ProductReservationsTimeline({
   onOpenReservation,
   getReservationHref,
   readOnly = false,
+  canCreate = true,
   persistFilters = true,
   initialDate,
 }: ProductReservationsTimelineProps) {
+  const isCreateEnabled = !readOnly && canCreate;
   const t = useTranslations("dashboard.products.detail.reservations.timeline");
   const tCalendar = useTranslations("dashboard.calendar");
   const tDowntime = useTranslations("dashboard.inventory.downtimeReasons");
@@ -486,6 +491,28 @@ export function ProductReservationsTimeline({
   const coverageRef = useRef<{ start: number; end: number } | null>(null);
   const pendingFetchesRef = useRef(0);
 
+  // The timeline reads its windows imperatively, so nothing refetches them when
+  // a mutation (a downtime declared or closed, a unit retired, a booking
+  // changed) invalidates the products domain: read the whole window again.
+  useEffect(() => {
+    if (data) return;
+    // Every window of this product's timeline, whatever its dates.
+    const timelineKey = orpc.dashboard.products.getReservationTimeline.key({
+      input: { id: productId },
+    });
+    return queryClient.getQueryCache().subscribe((event) => {
+      if (
+        event.type !== "updated" ||
+        event.action.type !== "invalidate" ||
+        !matchQuery({ queryKey: timelineKey }, event.query)
+      ) {
+        return;
+      }
+      coverageRef.current = null;
+      setRetryToken((token) => token + 1);
+    });
+  }, [data, productId, queryClient]);
+
   // NOTE: no cleanup/cancellation here on purpose. Coverage is claimed before
   // fetching so overlapping effect runs don't refetch the same range; if a run
   // discarded its results on re-render (infinite-scroll extension, StrictMode
@@ -498,6 +525,9 @@ export function ProductReservationsTimeline({
     winEnd.setHours(23, 59, 59, 999);
 
     const coverage = coverageRef.current;
+    // Nothing covered yet: this read is the whole window and replaces what
+    // the timeline shows (a refresh drops what no longer exists).
+    const isFullRead = !coverage;
     const gaps: Array<[Date, Date]> = [];
 
     if (!coverage) {
@@ -533,7 +563,7 @@ export function ProductReservationsTimeline({
     )
       .then((results) => {
         setReservationsById((previous) => {
-          const next = new Map(previous);
+          const next = new Map(isFullRead ? [] : previous);
           for (const result of results) {
             for (const reservation of result.reservations) {
               next.set(reservation.id, reservation);
@@ -542,7 +572,7 @@ export function ProductReservationsTimeline({
           return next;
         });
         setDowntimesById((previous) => {
-          const next = new Map(previous);
+          const next = new Map(isFullRead ? [] : previous);
           for (const result of results) {
             for (const downtime of result.downtimes) {
               next.set(downtime.id, downtime);
@@ -1225,10 +1255,12 @@ export function ProductReservationsTimeline({
                 </div>
 
                 <div
-                  className="relative cursor-crosshair"
+                  className={cn("relative", isCreateEnabled && "cursor-crosshair")}
                   style={{ width: timelineWidth }}
                   onPointerDown={
-                    readOnly ? undefined : (event) => handleLanePointerDown(rowIndex, event)
+                    isCreateEnabled
+                      ? (event) => handleLanePointerDown(rowIndex, event)
+                      : undefined
                   }
                   onPointerMove={handleLanePointerMove}
                   onPointerUp={handleLanePointerUp}
@@ -1318,7 +1350,9 @@ export function ProductReservationsTimeline({
       </div>
 
       {/* Drag-to-create is mouse-only, so the hint has no audience on a phone */}
-      {!readOnly && <p className="text-muted-foreground text-xs max-sm:hidden">{t("dragHint")}</p>}
+      {isCreateEnabled && (
+        <p className="text-muted-foreground text-xs max-sm:hidden">{t("dragHint")}</p>
+      )}
     </div>
   );
 }

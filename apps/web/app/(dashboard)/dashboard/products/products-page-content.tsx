@@ -143,28 +143,30 @@ export function ProductsPageContent({
             categories={categoriesQuery.data?.items ?? []}
             counts={counts}
             isLoadingCategories={categoriesQuery.isPending}
+            mobileTabsAction={
+              products.length > 1 && (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setShowOrderDialog(true)}
+                  title={t('reorder')}
+                  aria-label={t('reorder')}
+                >
+                  <ArrowUpDown className="h-4 w-4" />
+                </Button>
+              )
+            }
           />
         </div>
         {products.length > 1 && (
-          <>
-            <Button
-              variant="outline"
-              size="icon"
-              className="shrink-0 sm:hidden"
-              onClick={() => setShowOrderDialog(true)}
-              title={t('reorder')}
-            >
-              <ArrowUpDown className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              className="hidden shrink-0 sm:inline-flex"
-              onClick={() => setShowOrderDialog(true)}
-            >
-              <ArrowUpDown className="mr-2 h-4 w-4" />
-              {t('reorder')}
-            </Button>
-          </>
+          <Button
+            variant="outline"
+            className="hidden shrink-0 sm:inline-flex"
+            onClick={() => setShowOrderDialog(true)}
+          >
+            <ArrowUpDown className="mr-2 h-4 w-4" />
+            {t('reorder')}
+          </Button>
         )}
       </div>
 
@@ -188,7 +190,12 @@ export function ProductsPageContent({
             </Button>
           </div>
         ) : (
-          <ProductsTable products={visibleProducts} currency={currency} canDelete={canDelete} />
+          <ProductsTable
+            products={visibleProducts}
+            currency={currency}
+            canDelete={canDelete}
+            isFiltered={status !== 'all' || categoryIds.length > 0}
+          />
         )}
       </div>
 

@@ -2,6 +2,7 @@
 
 import { type ReactNode, useMemo, useRef, useState } from "react";
 
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { toastManager } from "@louez/ui";
@@ -22,7 +23,7 @@ import {
   selectRequiredAccessories,
 } from "@/lib/utils/cart-required-accessories";
 import { formatDurationFromMinutes, validateMinRentalDurationMinutes } from "@louez/utils";
-import type { RentalPeriodRules } from "@/lib/utils/util.rental-period";
+import { type RentalPeriodRules, parseRentalPeriod } from "@/lib/utils/util.rental-period";
 import { deriveAttributeValues } from "@/lib/utils/util.variant-combinations";
 
 import { type CartPeriod, useCartState } from "@/contexts/cart-context";
@@ -44,13 +45,17 @@ const toPeriodValue = (period: CartPeriod | null): RentalPeriodValue | null =>
 
 /**
  * The booking column of the product page: period, variant, quantity,
- * extras, price, one button. The period starts from the cart's so a
+ * extras, price, one button. The period starts from the link's
+ * (`?startDate=…&endDate=…`, as the catalog writes it), else the cart's, so a
  * visitor who already chose dates never re-enters them. Renders the phone
  * sticky bar as a sibling so it can pin to the bottom of the whole page.
  */
 export const BookingPanel = ({ product, booking, accessories, information }: BookingPanelProps) => {
   const t = useTranslations();
-  const { period: cartPeriod, items: cartItems } = useCartState();
+  const { period: cartPeriod, items: cartItems, isHydrated } = useCartState();
+  const searchParams = useSearchParams();
+  const urlStart = searchParams.get("startDate");
+  const urlEnd = searchParams.get("endDate");
   const periodFieldRef = useRef<HTMLDivElement>(null);
 
   const [periodOverride, setPeriodOverride] = useState<RentalPeriodValue | null>(null);
@@ -61,10 +66,19 @@ export const BookingPanel = ({ product, booking, accessories, information }: Boo
   const requiredAccessories = useMemo(() => selectRequiredAccessories(accessories), [accessories]);
   const extraIds = useMemo<ReadonlySet<string>>(() => new Set(), []);
 
-  // The cart's period is the default until the visitor edits the dates here.
+  // The cart's period as restored on arrival (`undefined` until restored).
+  const [arrivalCartPeriod, setArrivalCartPeriod] = useState<CartPeriod | null | undefined>();
+  if (isHydrated && arrivalCartPeriod === undefined) setArrivalCartPeriod(cartPeriod);
+  const cartPeriodChanged = arrivalCartPeriod !== undefined && cartPeriod !== arrivalCartPeriod;
+
+  // The dates edited here, else the link's until the visitor changes the
+  // cart's dates elsewhere (header), else the cart's.
   const period = useMemo(
-    () => periodOverride ?? toPeriodValue(cartPeriod),
-    [cartPeriod, periodOverride],
+    () =>
+      periodOverride ??
+      (cartPeriodChanged ? null : parseRentalPeriod(urlStart, urlEnd)) ??
+      toPeriodValue(cartPeriod),
+    [cartPeriod, cartPeriodChanged, periodOverride, urlEnd, urlStart],
   );
   const periodRules: RentalPeriodRules = {
     pricingMode: product.pricingMode,

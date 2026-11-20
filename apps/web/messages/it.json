@@ -1579,7 +1579,7 @@
         "deposit": "Deposito",
         "depositPlaceholder": "200.00",
         "depositHelp": "Importo trattenuto durante il noleggio (opzionale)",
-        "stock": "Stock",
+        "stock": "Esemplari",
         "quantity": "Quantità disponibile",
         "quantityHelp": "Numero di unità disponibili per il noleggio",
         "consumableQuantityHelp": "Stock a magazzino: cala a ogni prenotazione confermata e risale quando rifornisci.",
@@ -1833,7 +1833,6 @@
           "variantPlaceholder": "es.: Taglia",
           "addVariant": "Aggiungi una variante",
           "variantsMaxReached": "Massimo 3 varianti",
-          "advancedBadge": "Avanzato",
           "learnMore": "Scopri di più",
           "addRefPlaceholder": "Digita un riferimento e premi Invio",
           "generateSeries": "Genera una serie",
@@ -2054,7 +2053,6 @@
         "openSimulation": "Simula",
         "simulationHint": "Clicca sulla curva per aggiungere una tariffa",
         "horizonAuto": "Auto",
-        "depositAndVat": "Cauzione e IVA",
         "vatLabel": "IVA",
         "seasonActions": "Azioni sulla stagione",
         "productCreatedCopyReady": "La copia precompilata è pronta per essere modificata.",
@@ -2095,7 +2093,8 @@
           "scheduled": "Programmata",
           "expired": "Terminata",
           "none": "Non configurata"
-        }
+        },
+        "accessoryRequiredHint": "Aggiunto automaticamente al carrello del cliente."
       },
       "deleteConfirm": {
         "title": "Eliminare questo prodotto?",
@@ -2115,10 +2114,10 @@
           "utilization": "Tasso di utilizzo",
           "utilizationSubtitle": "Ultimi 30 giorni",
           "stock": "Stock",
-          "unitsActiveValue": "{active}/{total} attive",
           "notTracked": "Non tracciato",
           "notApplicable": "Non applicabile",
-          "notTrackedSubtitle": "Nessuna capacità di stock"
+          "notTrackedSubtitle": "Nessuna capacità di stock",
+          "unitsInService": "in servizio"
         },
         "inventory": {
           "title": "Inventario",
@@ -2169,7 +2168,8 @@
           "noAccessories": "Nessun accessorio associato",
           "gallery": "Foto",
           "galleryImageAlt": "Foto {index}",
-          "noImages": "Nessuna foto aggiunta"
+          "noImages": "Nessuna foto aggiunta",
+          "editPricing": "Modifica tariffe"
         },
         "quickFacts": {
           "title": "Informazioni chiave",
@@ -2217,6 +2217,14 @@
       "emptyState": {
         "title": "Il tuo parco inizia qui",
         "description": "Descrivi un prodotto una sola volta: tariffe, cauzione e disponibilità. Sarà proposto nel tuo negozio e a ogni prenotazione."
+      },
+      "archiveConfirm": {
+        "title": "Archiviare questo prodotto?"
+      },
+      "upcomingReservations": {
+        "title": "{count, plural, one {# prenotazione futura contiene questo prodotto} other {# prenotazioni future contengono questo prodotto}}",
+        "more": "{count, plural, one {e # altra} other {e altre #}}",
+        "archiveHint": "Archiviare rimuove il prodotto dal negozio e conserva lo storico della prenotazione."
       }
     },
     "inventory": {
@@ -2349,7 +2357,8 @@
         "note": "Nota",
         "notePlaceholder": "Aggiungi il motivo o il contesto operativo",
         "close": "Chiudi",
-        "submit": "Ritira dal parco"
+        "submit": "Ritira dal parco",
+        "reasonPlaceholder": "Scegli un motivo"
       },
       "editDialog": {
         "title": "Modifica dettagli unità",
@@ -7939,7 +7948,7 @@
       "bookingAttributeNone": "Nessuno",
       "availableForSelection": "Disponibili per questa selezione: {count}",
       "quantityPerCombinationHint": "La quantità si applica solo all'opzione selezionata. Aggiunga un'altra opzione come riga separata.",
-      "quantityCanSplitHint": "La quantità può essere suddivisa tra le opzioni corrispondenti e aggiunta come righe separate.",
+      "quantityCanSplitHint": "Senza una scelta precisa, gli articoli vengono presi tra le opzioni disponibili (una riga per opzione nel carrello).",
       "inCartCount": "Già nel carrello: {count}",
       "selectionUnavailable": "Nessuna combinazione disponibile per questa selezione.",
       "gallery": {

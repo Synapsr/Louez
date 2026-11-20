@@ -9,12 +9,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@louez/ui';
-import { LinkIcon, PuzzleIcon } from '@louez/ui/icons';
+import { PuzzleIcon } from '@louez/ui/icons';
 
 import { AccessoriesSelector } from '@/components/dashboard/accessories-selector';
 import { getFieldError } from '@/hooks/form/form-context';
 
 import type { AvailableAccessory, ProductFormComponentApi } from '../types';
+import { ProductFormCardNumber } from './product-form-card-number';
 
 interface ProductFormSectionAccessoriesProps {
   form: ProductFormComponentApi;
@@ -35,7 +36,7 @@ export function ProductFormSectionAccessories({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <LinkIcon className="h-5 w-5 shrink-0" />
+          <ProductFormCardNumber value={4} />
           {t('accessories')}
         </CardTitle>
         <CardDescription>{t('accessoriesDescription')}</CardDescription>

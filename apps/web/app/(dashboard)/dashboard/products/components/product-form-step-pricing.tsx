@@ -39,6 +39,7 @@ import type {
 import { PricingLadder } from "./pricing-ladder";
 import { PricingPeriodSelector } from "./pricing-period-selector";
 import { SeasonalActionsMenu, SeasonalSaveIndicator } from "./pricing-season-actions";
+import { ProductFormCardNumber } from "./product-form-card-number";
 import { ProductFormChoiceHeaderAction } from "./product-form-choice-header-action";
 import { ProductFormPricingKindChoice } from "./product-form-pricing-kind-choice";
 import { ProductPromotionField } from "./product-promotion-field";
@@ -162,6 +163,20 @@ function PricingCard(props: PricingStepProps) {
   const step = useChoiceStep(Boolean(productId));
   const labels = useProductKindLabels();
 
+  // Picking "Consommable" moves pricing to the flat rate, as its card says: the
+  // pricing question is then answered, and its header can still reopen it.
+  const [previousStockKind, setPreviousStockKind] = useState(watchedValues.stockKind);
+  if (watchedValues.stockKind !== previousStockKind) {
+    setPreviousStockKind(watchedValues.stockKind);
+    if (
+      watchedValues.stockKind === "consumable" &&
+      watchedValues.pricingKind === "fixed" &&
+      step.isChoosing
+    ) {
+      step.answer();
+    }
+  }
+
   const baseDraft = usePricingDraft(form, watchedValues, onRateTiersEdit);
   const selectedPeriod =
     seasonalPricings.find((period) => period.id === selectedSeasonalPeriodId) ?? null;
@@ -199,14 +214,15 @@ function PricingCard(props: PricingStepProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("pricing")}</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <ProductFormCardNumber value={2} />
+          {t("pricing")}
+        </CardTitle>
         {/* The banner used to repeat the season name shown in the selector and
             spend a whole strip on three rare actions. The dates it alone carried
             are now the card's subtitle; the actions live in the header menu. */}
-        {step.isChoosing ? (
-          <CardDescription>{t("pricingKindQuestion")}</CardDescription>
-        ) : selectedPeriod ? (
-          <CardDescription className="tabular-nums">
+        {selectedPeriod ? (
+          <CardDescription className="tabular-nums max-sm:col-span-2">
             {format(new Date(`${selectedPeriod.startDate}T00:00:00`), "d MMM yyyy", {
               locale: dateLocale,
             })}
@@ -215,17 +231,24 @@ function PricingCard(props: PricingStepProps) {
               locale: dateLocale,
             })}
           </CardDescription>
-        ) : null}
-        <CardAction className="flex min-w-0 flex-wrap items-center gap-2">
-          <SeasonalSaveIndicator status={seasonal.status} />
-          <ProductFormChoiceHeaderAction
-            step={step}
-            choice={labels.pricing[watchedValues.pricingKind ?? "duration"]}
-            disabled={isSaving || isSeason || readOnly}
-          />
+        ) : (
+          <CardDescription className="max-sm:col-span-2">{t("pricingKindQuestion")}</CardDescription>
+        )}
+        {/* On a phone the action box dissolves into the header grid: the answer
+            stays beside the title and the period selector takes its own line
+            under the subtitle, right-aligned, instead of wrapping under it. */}
+        <CardAction className="flex min-w-0 flex-wrap items-center gap-2 max-sm:contents">
+          <div className="flex items-center gap-2 max-sm:col-start-2 max-sm:row-start-1">
+            <SeasonalSaveIndicator status={seasonal.status} />
+            <ProductFormChoiceHeaderAction
+              step={step}
+              choice={labels.pricing[watchedValues.pricingKind ?? "duration"]}
+              disabled={isSaving || isSeason || readOnly}
+            />
+          </div>
 
           {productId && !step.isChoosing && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 max-sm:col-span-2 max-sm:mt-1.5 max-sm:justify-self-end">
               {/* `[&_button]:h-9` lifts the selector's size="sm" trigger onto the
                   Select's min-h-9, without editing the shipped component. */}
               <div className="[&_button]:h-9">
@@ -307,8 +330,11 @@ function PricingCard(props: PricingStepProps) {
                 void selectPeriod(null);
               }}
             />
-            {/* Flush under the folded deposit and VAT row, so both read as one list. */}
-            <div className={isSeason ? "mt-3" : undefined}>
+            {/* Flush under the folded VAT row, so both read as one list; with no
+                VAT to fold, it keeps the rates' spacing. */}
+            <div
+              className={isSeason ? "mt-3" : storeTaxSettings?.enabled ? undefined : "mt-5"}
+            >
               <form.Field name="promotion">
                 {() => (
                   <ProductPromotionField

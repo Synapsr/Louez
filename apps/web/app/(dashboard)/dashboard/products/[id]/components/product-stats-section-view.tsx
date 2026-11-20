@@ -14,6 +14,7 @@ import type {
   ProductUtilizationRate,
 } from "../queries";
 import { ProductStatCard } from "./product-stat-card";
+import { getTrackedStock } from "./util.product-stock";
 
 export interface ProductStatsSectionProps {
   revenueStats: ProductRevenueStats;
@@ -37,16 +38,17 @@ export const ProductStatsSectionView = ({
   const upcomingCount =
     reservationCounts.pending + reservationCounts.confirmed + reservationCounts.ongoing;
 
+  // Tracked units: those in service today out of the fleet.
+  const trackedStock =
+    stockKind !== "untracked" && inventoryDetail.mode === "tracked"
+      ? getTrackedStock(inventoryDetail.units, new Date())
+      : null;
   const stockValue =
     stockKind === "untracked"
       ? t("notTracked")
       : inventoryDetail.mode === "simple"
         ? inventoryDetail.effectiveQuantity
-        : t("unitsActiveValue", {
-            active: inventoryDetail.units.filter((unit) => unit.lifecycleStatus === "active")
-              .length,
-            total: inventoryDetail.units.length,
-          });
+        : `${trackedStock?.inService ?? 0}/${trackedStock?.total ?? 0}`;
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -74,7 +76,12 @@ export const ProductStatsSectionView = ({
         subtitle={utilization ? t("utilizationSubtitle") : t("notTrackedSubtitle")}
         icon={BarChart3}
       />
-      <ProductStatCard title={t("stock")} value={stockValue} icon={Boxes} />
+      <ProductStatCard
+        title={t("stock")}
+        value={stockValue}
+        subtitle={trackedStock ? t("unitsInService") : undefined}
+        icon={Boxes}
+      />
     </div>
   );
 };

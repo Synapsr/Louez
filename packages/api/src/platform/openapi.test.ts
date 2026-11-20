@@ -897,7 +897,6 @@ describe("the public reference", () => {
     "POST /handoffs/{id}/refresh",
     "POST /products/seasonal-pricings/{id}/duplicate",
     "POST /products/units/{unitId}/reinstate",
-    "POST /products/{id}/duplicate",
     "POST /reservations/{id}/cancel",
     "POST /team/invitations/{id}/cancel",
     "POST /variants/{id}/withdraw",
@@ -1550,7 +1549,7 @@ describe("the content types an operation takes", () => {
         path,
       );
     }
-    assert.equal(none, 14);
+    assert.equal(none, 13);
   });
 
   test("an operation with a file field reads a multipart form and JSON, and nothing else", async () => {

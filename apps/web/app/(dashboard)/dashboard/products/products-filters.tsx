@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import {
   debounce,
@@ -66,9 +66,10 @@ interface ProductsFiltersProps {
   categories: CategoryFilterOption[];
   counts: ProductCounts;
   isLoadingCategories?: boolean;
+  mobileTabsAction?: ReactNode;
 }
 
-export const ProductsFilters = ({ categories, counts, isLoadingCategories }: ProductsFiltersProps) => {
+export const ProductsFilters = ({ categories, counts, isLoadingCategories, mobileTabsAction }: ProductsFiltersProps) => {
   const filters = useProductsFilters();
-  return <ProductsFiltersView categories={categories} counts={counts} isLoadingCategories={isLoadingCategories} {...filters} />;
+  return <ProductsFiltersView categories={categories} counts={counts} isLoadingCategories={isLoadingCategories} mobileTabsAction={mobileTabsAction} {...filters} />;
 };

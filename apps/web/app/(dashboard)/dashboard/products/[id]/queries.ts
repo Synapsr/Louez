@@ -395,7 +395,10 @@ export async function getProductInventoryDetail(params: {
           eq(productUnitDowntimes.storeId, storeId),
           or(isNull(productUnitDowntimes.endsAt), gt(productUnitDowntimes.endsAt, now)),
         ),
-      ),
+      )
+      // Earliest first: a unit's downtime under way wins over one still to
+      // come (the Stock tile counts it out of service, as the list does).
+      .orderBy(asc(productUnitDowntimes.startsAt)),
   ]);
 
   // Mirrors apps/web/app/(dashboard)/dashboard/products/[id]/page.tsx's

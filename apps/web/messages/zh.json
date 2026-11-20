@@ -1618,7 +1618,7 @@
         "deposit": "押金",
         "depositPlaceholder": "200.00",
         "depositHelp": "租赁期间持有的金额（可选）",
-        "stock": "库存",
+        "stock": "件数",
         "quantity": "可用数量",
         "quantityHelp": "可供出租的单位数量",
         "consumableQuantityHelp": "货架上的库存：每次确认的预订都会减少库存，并在您补货时增加库存。",
@@ -1872,7 +1872,6 @@
           "variantPlaceholder": "例如尺寸",
           "addVariant": "添加变体",
           "variantsMaxReached": "最多 3 种变体",
-          "advancedBadge": "高级",
           "learnMore": "了解更多",
           "addRefPlaceholder": "输入参考并按 Enter 键",
           "generateSeries": "生成一个系列",
@@ -2093,7 +2092,6 @@
         "openSimulation": "模拟",
         "simulationHint": "单击曲线以在此处添加速率",
         "horizonAuto": "汽车",
-        "depositAndVat": "押金和增值税",
         "vatLabel": "增值税",
         "seasonActions": "赛季行动",
         "productCreatedCopyReady": "预填充的副本已准备好进行编辑。",
@@ -2134,7 +2132,8 @@
           "scheduled": "预定",
           "expired": "已过期",
           "none": "未配置"
-        }
+        },
+        "accessoryRequiredHint": "将自动加入客户的购物车。"
       },
       "deleteConfirm": {
         "title": "删除该产品？",
@@ -2154,10 +2153,10 @@
           "utilization": "利用率",
           "utilizationSubtitle": "过去 30 天",
           "stock": "库存",
-          "unitsActiveValue": "{active}/{total} 有源",
           "notTracked": "未追踪",
           "notApplicable": "不适用",
-          "notTrackedSubtitle": "无库存能力"
+          "notTrackedSubtitle": "无库存能力",
+          "unitsInService": "可用"
         },
         "inventory": {
           "title": "库存",
@@ -2208,7 +2207,8 @@
           "noAccessories": "没有链接配件",
           "gallery": "照片",
           "galleryImageAlt": "照片 {index}",
-          "noImages": "没有添加照片"
+          "noImages": "没有添加照片",
+          "editPricing": "编辑价格"
         },
         "quickFacts": {
           "title": "速览",
@@ -2256,6 +2256,14 @@
       "emptyState": {
         "title": "您的租赁库存从这里开始",
         "description": "只需描述一次商品：价格、押金和库存。它将出现在您的店铺和每一笔预订中。"
+      },
+      "archiveConfirm": {
+        "title": "归档此商品？"
+      },
+      "upcomingReservations": {
+        "title": "{count, plural, other {有 # 个即将到来的预订包含此商品}}",
+        "more": "{count, plural, other {及其他 # 个}}",
+        "archiveHint": "归档会将商品从店铺下架，并保留预订的历史记录。"
       }
     },
     "inventory": {
@@ -2388,7 +2396,8 @@
         "note": "注意事项",
         "notePlaceholder": "添加原因或操作上下文",
         "close": "关闭",
-        "submit": "退休单位"
+        "submit": "退休单位",
+        "reasonPlaceholder": "选择原因"
       },
       "editDialog": {
         "title": "编辑单位详细信息",
@@ -7939,7 +7948,7 @@
       },
       "availableForSelection": "可用于此选择：{count}",
       "quantityPerCombinationHint": "数量仅适用于所选选项。添加另一个选项作为单独的行。",
-      "quantityCanSplitHint": "数量可以拆分为多个匹配选项并作为单独的行添加。",
+      "quantityCanSplitHint": "未指定选项时，商品将从可用选项中分配（每个选项在购物车中单独一行）。",
       "inCartCount": "已在购物车中：{count}",
       "selectionUnavailable": "此选择没有可用的组合。",
       "gallery": {

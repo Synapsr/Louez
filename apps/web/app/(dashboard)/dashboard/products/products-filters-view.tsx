@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, type ReactNode } from "react";
+
 import { useTranslations } from "next-intl";
 import { Badge, Tabs, TabsList, TabsTab } from "@louez/ui";
 import { SearchInput } from "@/components/ui/search-input";
@@ -18,6 +20,8 @@ export interface ProductsFiltersViewProps {
   setStatus: (status: ProductStatusFilter) => void;
   setCategoryIds: (ids: string[]) => void;
   setSearch: (search: string) => void;
+  /** Shown at the end of the tabs row on a phone, where the row has room for it. */
+  mobileTabsAction?: ReactNode;
 }
 
 export const ProductsFiltersView = ({
@@ -32,8 +36,21 @@ export const ProductsFiltersView = ({
   setStatus,
   setCategoryIds,
   setSearch,
+  mobileTabsAction,
 }: ProductsFiltersViewProps) => {
   const t = useTranslations("dashboard.products");
+  const tabsScrollRef = useRef<HTMLDivElement>(null);
+
+  // On a phone the tabs scroll: keep the selected one in view.
+  useEffect(() => {
+    const container = tabsScrollRef.current;
+    const tab = container?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!container || !tab) return;
+    const bounds = container.getBoundingClientRect();
+    const tabBounds = tab.getBoundingClientRect();
+    if (tabBounds.left < bounds.left) container.scrollLeft -= bounds.left - tabBounds.left;
+    else if (tabBounds.right > bounds.right) container.scrollLeft += tabBounds.right - bounds.right;
+  }, [status]);
 
   const statusOptions = [
     { value: "all", label: t("filters.all") },
@@ -44,54 +61,66 @@ export const ProductsFiltersView = ({
 
   return (
     <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-      {/* Status filter — same underlined tabs as the reservations page,
-          horizontally scrollable when overflowing */}
-      <div className="-mx-1 min-w-0 max-w-full overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <Tabs
-          value={status}
-          onValueChange={(value) => {
-            const status = PRODUCT_STATUS_FILTERS.find((status) => status === value);
-            if (status) setStatus(status);
-          }}
+      <div className="flex w-full min-w-0 items-center gap-2 sm:contents">
+        {/* Status filter — same underlined tabs as the reservations page,
+            horizontally scrollable when overflowing */}
+        <div
+          ref={tabsScrollRef}
+          className="-mx-1 min-w-0 max-w-full overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          <TabsList variant="underline">
-            {statusOptions.map((option) => {
-              const isActive = status === option.value;
+          <Tabs
+            value={status}
+            onValueChange={(value) => {
+              const status = PRODUCT_STATUS_FILTERS.find((status) => status === value);
+              if (status) setStatus(status);
+            }}
+          >
+            <TabsList variant="underline">
+              {statusOptions.map((option) => {
+                const isActive = status === option.value;
 
-              return (
-                <TabsTab key={option.value} value={option.value}>
-                  {option.label}
-                  <Badge variant={isActive ? "progress" : "expired"} size="sm">
-                    {counts[option.value]}
-                  </Badge>
-                </TabsTab>
-              );
-            })}
-          </TabsList>
-        </Tabs>
+                return (
+                  <TabsTab key={option.value} value={option.value}>
+                    {option.label}
+                    <Badge variant={isActive ? "progress" : "expired"} size="sm">
+                      {counts[option.value]}
+                    </Badge>
+                  </TabsTab>
+                );
+              })}
+            </TabsList>
+          </Tabs>
+        </div>
+        {mobileTabsAction && <div className="ms-auto shrink-0 sm:hidden">{mobileTabsAction}</div>}
       </div>
 
-      <SearchInput
-        disabled={searchDisabled}
-        enableShortcut={!searchDisabled}
-        groupClassName="w-full sm:w-64"
-        value={search}
-        maxLength={100}
-        onChange={(event) => setSearch(event.target.value)}
-        onClear={() => setSearch("")}
-        placeholder={t("searchProducts")}
-        clearLabel={t("clearSearch")}
-      />
-
-      {(categories.length > 0 || categoryIds.length > 0) && (
-        <CategoryFilterCombobox
-          autoFocus={autoFocus}
-          categories={categories}
-          isLoading={isLoadingCategories}
-          selectedCategoryIds={categoryIds}
-          onChange={setCategoryIds}
+      {/* Search and category share a line on a phone; from sm up they are
+          items of the row above, as they always were. */}
+      <div className="flex w-full min-w-0 items-center gap-2 sm:contents">
+        <SearchInput
+          disabled={searchDisabled}
+          enableShortcut={!searchDisabled}
+          groupClassName="min-w-0 flex-1 sm:w-64 sm:flex-none"
+          value={search}
+          maxLength={100}
+          onChange={(event) => setSearch(event.target.value)}
+          onClear={() => setSearch("")}
+          placeholder={t("searchProducts")}
+          clearLabel={t("clearSearch")}
         />
-      )}
+
+        {(categories.length > 0 || categoryIds.length > 0) && (
+          <div className="max-w-[55%] shrink-0 sm:contents">
+            <CategoryFilterCombobox
+              autoFocus={autoFocus}
+              categories={categories}
+              isLoading={isLoadingCategories}
+              selectedCategoryIds={categoryIds}
+              onChange={setCategoryIds}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 };
