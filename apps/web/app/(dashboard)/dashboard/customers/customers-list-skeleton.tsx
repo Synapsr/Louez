@@ -2,11 +2,11 @@ import { Card, Skeleton } from "@louez/ui";
 
 const ROWS = Array.from({ length: 8 }, (_, index) => index);
 
-/** The list while it loads: the table's rows on a computer, the cards on a phone. */
+/** The list while it loads: the table's rows where they fit, the cards otherwise (like the list). */
 export const CustomersListSkeleton = () => (
-  <div aria-busy="true">
-    <div className="hidden overflow-hidden rounded-lg border sm:block">
-      <div className="grid grid-cols-[2fr_2fr_1fr_1fr_1fr_40px] gap-4 border-b px-4 py-3">
+  <div aria-busy="true" className="@container/customers">
+    <div className="hidden overflow-hidden rounded-lg border @[50rem]/customers:block">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5rem_6rem_9rem_1.5rem] gap-4 border-b px-4 py-3">
         <Skeleton className="h-4 w-16" />
         <Skeleton className="h-4 w-16" />
         <Skeleton className="mx-auto h-4 w-20" />
@@ -17,14 +17,14 @@ export const CustomersListSkeleton = () => (
       {ROWS.map((row) => (
         <div
           key={row}
-          className="grid grid-cols-[2fr_2fr_1fr_1fr_1fr_40px] items-center gap-4 border-b px-4 py-4 last:border-0"
+          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5rem_6rem_9rem_1.5rem] items-center gap-4 border-b px-4 py-4 last:border-0"
         >
           <div className="space-y-2">
-            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-4 w-full max-w-36" />
             <Skeleton className="h-3 w-20" />
           </div>
           <div className="space-y-2">
-            <Skeleton className="h-3.5 w-44" />
+            <Skeleton className="h-3.5 w-full max-w-44" />
             <Skeleton className="h-3.5 w-28" />
           </div>
           <Skeleton className="mx-auto h-5 w-7 rounded-full" />
@@ -35,7 +35,7 @@ export const CustomersListSkeleton = () => (
       ))}
     </div>
 
-    <Card className="divide-y overflow-hidden sm:hidden">
+    <Card className="divide-y overflow-hidden @[50rem]/customers:hidden">
       {ROWS.map((row) => (
         <div key={row} className="flex items-center gap-3 py-3.5 ps-4 pe-4">
           <div className="min-w-0 flex-1 space-y-2">

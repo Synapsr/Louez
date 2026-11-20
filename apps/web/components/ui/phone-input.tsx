@@ -142,7 +142,7 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
             render={
               <Button
                 variant="outline"
-                className="w-12 shrink-0 relative focus-visible:z-10 justify-center px-0 font-normal rounded-r-none "
+                className="relative h-auto w-12 shrink-0 justify-center rounded-r-none px-0 font-normal focus-visible:z-10 in-[.theme-lagon]:h-auto in-[.theme-lagon]:px-0"
               />
             }
           >

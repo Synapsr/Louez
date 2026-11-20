@@ -25,7 +25,7 @@ export const FormPhoneInput = ({
   const errorId = `${field.name}-error`;
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="flex min-w-0 flex-col gap-2">
       {label && (
         <Label htmlFor={field.name} data-error={errors.length > 0}>
           {label}

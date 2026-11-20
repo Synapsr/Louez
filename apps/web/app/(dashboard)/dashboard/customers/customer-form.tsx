@@ -14,6 +14,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Separator,
   toastManager,
 } from "@louez/ui";
 import type { CustomerFormLayoutItem } from "@louez/validations";
@@ -37,9 +38,9 @@ interface CustomerFormProps {
 }
 
 /**
- * The new-customer page, in the counter's order: on a wide screen the
- * essentials on the left, everything else on the right, all in view; on a
- * phone one column, its actions kept at hand at the bottom.
+ * The new-customer page, in the counter's order: one readable column, the
+ * essentials first, then everything else, all in view; on a phone its actions
+ * stay at hand at the bottom.
  */
 export const CustomerForm = ({
   items,
@@ -79,49 +80,45 @@ export const CustomerForm = ({
         {/* A taken e-mail is told under its field. */}
         <RootError error={emailOwner ? null : rootError} />
 
-        <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("form.fieldsTitle")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <CustomerFormEssentials
-                form={form}
-                groups={essentials}
-                fieldIssues={fieldIssues}
-                emailOwner={emailOwner}
-              />
-            </CardContent>
-          </Card>
-
-          <div className="grid gap-4 sm:gap-6">
-            <Card>
-              <CardContent className="grid gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("form.fieldsTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-6">
+            <CustomerFormEssentials
+              form={form}
+              groups={essentials}
+              fieldIssues={fieldIssues}
+              emailOwner={emailOwner}
+            />
+            {more.length > 0 && (
+              <>
+                <Separator />
                 <CustomerFormFields form={form} items={more} fieldIssues={fieldIssues} />
-                {canCustomize && (
-                  <Link
-                    href="/dashboard/settings/customer-fields"
-                    className="text-muted-foreground hover:text-foreground justify-self-start text-sm underline underline-offset-2"
-                  >
-                    {t("form.customizeFields")}
-                  </Link>
-                )}
-              </CardContent>
-            </Card>
+              </>
+            )}
+            {canCustomize && (
+              <Link
+                href="/dashboard/settings/customer-fields"
+                className="text-muted-foreground hover:text-foreground justify-self-start text-sm underline underline-offset-2"
+              >
+                {t("form.customizeFields")}
+              </Link>
+            )}
+          </CardContent>
+        </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("form.internalNotes")}</CardTitle>
-                <CardDescription>{t("form.internalNotesDescription")}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form.AppField name="notes">
-                  {(field) => <field.Textarea rows={4} placeholder={t("form.notesPlaceholder")} />}
-                </form.AppField>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("form.internalNotes")}</CardTitle>
+            <CardDescription>{t("form.internalNotesDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form.AppField name="notes">
+              {(field) => <field.Textarea rows={4} placeholder={t("form.notesPlaceholder")} />}
+            </form.AppField>
+          </CardContent>
+        </Card>
 
         {/* Phones keep the actions in reach: the bar runs down under the floating tab
             bar, its buttons just above it, and takes the page's bottom padding over. */}

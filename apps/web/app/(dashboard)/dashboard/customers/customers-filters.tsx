@@ -193,19 +193,22 @@ export const CustomersFilters = ({
     moreFilters.channel && { key: 'channel', label: t(`channels.${moreFilters.channel}`) },
   ].filter((filter): filter is { key: string; label: string } => Boolean(filter));
 
+  // The bar follows the room the page gets (sidebar open or folded): one row
+  // when everything fits; else the count and "Ajouter" above, the search and
+  // the filters below; narrower still, type and sort go in the "Filtres" sheet.
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="text-muted-foreground order-2 flex items-center gap-2 sm:order-1">
+    <div className="@container/toolbar space-y-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
+        <div className="text-muted-foreground order-2 flex items-center gap-2 whitespace-nowrap sm:order-1 sm:me-auto">
           <Users className="h-4 w-4" />
           <span className="text-sm">
             {t('customerCount', { count: filteredCount ?? totalCount })}
           </span>
         </div>
 
-        <div className="order-1 flex items-center gap-2 sm:order-2">
+        <div className="order-1 flex min-w-0 items-center gap-2 sm:order-3 sm:basis-full @[58rem]/toolbar:basis-auto">
           <div
-            className="relative min-w-0 flex-1 sm:flex-none"
+            className="relative min-w-0 flex-1 @[58rem]/toolbar:flex-none"
             onClickCapture={(event) => {
               // The shared search addons focus the input on click. Keep local previews focus-free.
               if (!readOnly || !(event.target instanceof Element)) return;
@@ -220,7 +223,7 @@ export const CustomersFilters = ({
               autoFocus={false}
               enableShortcut={!readOnly}
               placeholder={t('searchCustomers')}
-              groupClassName="w-full max-sm:min-h-11 sm:w-[250px]"
+              groupClassName="w-full max-sm:min-h-11 @[58rem]/toolbar:w-[250px]"
               value={localFilters ? currentSearch : searchQuery}
               onChange={(event) => updateSearchQuery(event.target.value)}
               onClear={clearSearchQuery}
@@ -228,8 +231,8 @@ export const CustomersFilters = ({
             />
           </div>
 
-          {/* A phone gets one "Filtres" sheet; "Ajouter" is the tab bar's "+" there. */}
-          <div className="sm:hidden">
+          {/* A phone, or a page too narrow for the selects, gets one "Filtres" sheet. */}
+          <div className="@[42rem]/toolbar:hidden">
             <CustomersFiltersSheet
               typeOptions={typeOptions}
               type={currentType}
@@ -244,13 +247,13 @@ export const CustomersFilters = ({
             />
           </div>
 
-          <div className="hidden sm:contents">
+          <div className="hidden @[42rem]/toolbar:contents">
             <Select
               modal={!readOnly}
               value={currentType}
               onValueChange={handleTypeChange}
             >
-              <SelectTrigger className="w-[150px]">
+              <SelectTrigger className="w-[150px] shrink-0">
                 <SelectValue placeholder={t('filter.type')}>
                   {typeOptions.find((o) => o.value === currentType)?.label}
                 </SelectValue>
@@ -269,7 +272,7 @@ export const CustomersFilters = ({
               value={currentSort}
               onValueChange={handleSortChange}
             >
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-[180px] shrink-0">
                 <SelectValue placeholder={t('sort.sortBy')}>
                   {sortOptions.find((o) => o.value === currentSort)?.label}
                 </SelectValue>
@@ -285,16 +288,18 @@ export const CustomersFilters = ({
 
             {/* The advanced filters live in the URL: the landing demos keep to search, type and sort. */}
             {!localFilters && <CustomersMoreFilters value={moreFilters} onChange={setParams} />}
-
-            <Button
-              disabled={readOnly}
-              render={readOnly ? undefined : <Link href="/dashboard/customers/new?source=customers_page" />}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              {tCommon('add')}
-            </Button>
           </div>
         </div>
+
+        {/* "Ajouter" is the tab bar's "+" on a phone. */}
+        <Button
+          className="hidden shrink-0 sm:order-2 sm:inline-flex @[58rem]/toolbar:order-4"
+          disabled={readOnly}
+          render={readOnly ? undefined : <Link href="/dashboard/customers/new?source=customers_page" />}
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          {tCommon('add')}
+        </Button>
       </div>
       {!localFilters && (
         <CustomersActiveFilters

@@ -36,7 +36,7 @@ export default async function NewCustomerPage({
   const definitions = await listCustomerFieldDefinitions(store.id, { activeOnly: true, scope: 'customer' })
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-6">
       <div className="flex items-center gap-3">
         <Button
           render={<Link href="/dashboard/customers" />}

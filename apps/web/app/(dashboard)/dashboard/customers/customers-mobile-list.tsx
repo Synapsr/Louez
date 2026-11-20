@@ -2,42 +2,51 @@
 
 import Link from "next/link";
 
+import { format } from "date-fns";
 import { Building2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import type { CustomerFieldDefinition } from "@louez/types";
 import { Badge, Card } from "@louez/ui";
+
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { useFormatMoney } from "@/hooks/use-format-money";
 import { formatPhoneForDisplay } from "@/lib/sms/phone";
 
+import { CustomerListFieldsLine } from "./customer-list-fields-line";
 import { CustomerRowMenu, type CustomerLinkProps } from "./customer-row-menu";
 import type { Customer } from "./customers-table";
 import { getCustomerListName } from "./util.customer-list";
 
 interface CustomersMobileListProps {
   customers: Customer[];
+  listFields?: CustomerFieldDefinition[];
   readOnly: boolean;
   getLinkProps: (customer: Customer) => CustomerLinkProps;
   onDelete: (customer: Customer) => void;
 }
 
 /**
- * The list on a phone: one card per customer with what is used on the go
- * (who, where, how to reach them, how much they rent). The whole card opens
- * the record; custom columns and the last reservation stay on larger screens
- * and on the record.
+ * The list where the table has no room: one card per customer with what is
+ * used on the go (who, where, how to reach them, how much they rent). The
+ * whole card opens the record. A phone keeps to that; wider (a tablet, a
+ * narrow window) the card also shows the e-mail, the last reservation and the
+ * custom columns, so nothing of the table is lost.
  */
 export const CustomersMobileList = ({
   customers,
+  listFields = [],
   readOnly,
   getLinkProps,
   onDelete,
 }: CustomersMobileListProps) => {
   const t = useTranslations("dashboard.customers");
   const formatMoney = useFormatMoney();
+  const { dateFns: dateLocale } = useFormatLocale();
 
   return (
-    <Card render={<ul />} className="divide-y overflow-hidden">
+    <Card render={<ul />} className="@container/cards divide-y overflow-hidden">
       {customers.map((customer) => {
         const isBusiness = customer.customerType === "business" && Boolean(customer.companyName);
         const details = [
@@ -45,6 +54,11 @@ export const CustomersMobileList = ({
           customer.city,
           customer.phone ? formatPhoneForDisplay(customer.phone) : null,
         ].filter(Boolean);
+        // Shown wider than a phone: the e-mail gives way, the date stays whole.
+        const wideEmail = details.length > 0 ? customer.email : null;
+        const lastReservation = customer.lastReservation
+          ? `${t("lastReservation")} ${format(new Date(customer.lastReservation), "dd MMM yyyy", { locale: dateLocale })}`
+          : null;
 
         return (
           <li
@@ -63,6 +77,20 @@ export const CustomersMobileList = ({
               <p className="text-muted-foreground truncate text-sm">
                 {details.length > 0 ? details.join(" · ") : customer.email}
               </p>
+              {(wideEmail || lastReservation) && (
+                <p className="text-muted-foreground hidden min-w-0 gap-1 text-sm whitespace-nowrap @[26rem]/cards:flex">
+                  {wideEmail && <span className="truncate">{wideEmail}</span>}
+                  {wideEmail && lastReservation && <span aria-hidden>·</span>}
+                  {lastReservation && <span className="shrink-0">{lastReservation}</span>}
+                </p>
+              )}
+              {listFields.length > 0 && (
+                <CustomerListFieldsLine
+                  fields={listFields}
+                  values={customer.customFields}
+                  className="hidden @[26rem]/cards:flex"
+                />
+              )}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               <Badge variant="expired">

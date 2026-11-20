@@ -27,6 +27,8 @@ import { EmailContactPopover } from '@/components/dashboard/email-contact-popove
 import { PhoneContactPopover } from '@/components/dashboard/phone-contact-popover'
 import { useFormatLocale } from '@/hooks/use-format-locale'
 import { useFormatMoney } from '@/hooks/use-format-money'
+import { cn } from '@louez/utils'
+import { CustomerListFieldsLine } from './customer-list-fields-line'
 import { CustomerRowMenu, type CustomerLinkProps } from './customer-row-menu'
 import { CustomersMobileList } from './customers-mobile-list'
 import { DeleteCustomerDialog } from './delete-customer-dialog'
@@ -49,6 +51,16 @@ export interface Customer {
   customFields?: CustomerFieldValues
 }
 
+// Custom columns (w-40 each) only show once Client and Contact keep about
+// 200px each next to the fixed columns; until then, and from four of them on,
+// their values sit in a small line under the customer's name.
+const LIST_FIELDS_LAYOUT = [
+  { column: '', line: '' },
+  { column: 'hidden @[64rem]/customers:table-cell', line: '@[64rem]/customers:hidden' },
+  { column: 'hidden @[74rem]/customers:table-cell', line: '@[74rem]/customers:hidden' },
+  { column: 'hidden @[84rem]/customers:table-cell', line: '@[84rem]/customers:hidden' },
+]
+
 interface CustomersTableProps {
   customers: Customer[]
   /** Custom fields the store chose to show as columns. */
@@ -66,6 +78,7 @@ export const CustomersTable = ({
   getCustomerHref,
 }: CustomersTableProps) => {
   const t = useTranslations('dashboard.customers')
+  const tCommon = useTranslations('common')
   const { dateFns: dateLocale } = useFormatLocale()
   const formatMoney = useFormatMoney()
   const router = useRouter()
@@ -91,6 +104,8 @@ export const CustomersTable = ({
       }
     },
   })
+
+  const fieldsLayout = LIST_FIELDS_LAYOUT[listFields.length] ?? { column: 'hidden', line: '' }
 
   const askDelete = (customer: Customer) => {
     if (readOnly) return
@@ -120,130 +135,155 @@ export const CustomersTable = ({
 
   return (
     <>
-      <div className="hidden rounded-lg border sm:block">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('customer')}</TableHead>
-              <TableHead>{t('contact')}</TableHead>
-              {listFields.map((field) => (
-                <TableHead key={field.id} className="hidden lg:table-cell">
-                  {field.label}
+      {/* The layout follows the room the list gets (sidebar open or folded),
+          not the window: a table when its columns fit, the cards otherwise,
+          so the list never scrolls sideways. */}
+      <div className="@container/customers">
+        <div className="hidden rounded-lg border @[50rem]/customers:block">
+          <Table className="table-fixed">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('customer')}</TableHead>
+                <TableHead>{t('contact')}</TableHead>
+                {listFields.map((field) => (
+                  <TableHead
+                    key={field.id}
+                    title={field.label}
+                    className={cn('w-40 truncate', fieldsLayout.column)}
+                  >
+                    {field.label}
+                  </TableHead>
+                ))}
+                <TableHead className="w-28 text-center">{t('totalReservations')}</TableHead>
+                <TableHead className="w-32 text-right">{t('totalSpent')}</TableHead>
+                <TableHead className="w-44">{t('lastReservation')}</TableHead>
+                <TableHead className="w-12">
+                  <span className="sr-only">{tCommon('actions')}</span>
                 </TableHead>
-              ))}
-              <TableHead className="text-center">{t('totalReservations')}</TableHead>
-              <TableHead className="text-right">{t('totalSpent')}</TableHead>
-              <TableHead>{t('lastReservation')}</TableHead>
-              <TableHead className="w-[50px]"></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {customers.map((customer) => (
-              <TableRow
-                key={customer.id}
-                className="cursor-pointer"
-                onClick={() => openCustomer(customer)}
-              >
-                <TableCell>
-                  <div className="space-y-1">
-                    {customer.customerType === 'business' && customer.companyName ? (
-                      <>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {customers.map((customer) => (
+                <TableRow
+                  key={customer.id}
+                  className="cursor-pointer"
+                  onClick={() => openCustomer(customer)}
+                >
+                  <TableCell>
+                    <div className="min-w-0 space-y-1">
+                      {customer.customerType === 'business' && customer.companyName ? (
+                        <>
+                          <Link
+                            {...getLinkProps(customer)}
+                            data-customer-link={customer.id}
+                            title={customer.companyName}
+                            className="flex min-w-0 items-center gap-1.5 font-medium hover:underline"
+                          >
+                            <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                            <span className="truncate">{customer.companyName}</span>
+                          </Link>
+                          <div className="truncate text-sm text-muted-foreground">
+                            {customer.firstName} {customer.lastName}
+                          </div>
+                        </>
+                      ) : (
                         <Link
                           {...getLinkProps(customer)}
                           data-customer-link={customer.id}
-                          className="font-medium hover:underline flex items-center gap-1.5"
+                          title={getCustomerListName(customer)}
+                          className="block truncate font-medium hover:underline"
                         >
-                          <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
-                          {customer.companyName}
-                        </Link>
-                        <div className="text-sm text-muted-foreground">
                           {customer.firstName} {customer.lastName}
+                        </Link>
+                      )}
+                      {customer.city && (
+                        <div className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+                          <MapPin className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{customer.city}</span>
                         </div>
-                      </>
-                    ) : (
-                      <Link
-                        {...getLinkProps(customer)}
-                        data-customer-link={customer.id}
-                        className="font-medium hover:underline"
-                      >
-                        {customer.firstName} {customer.lastName}
-                      </Link>
-                    )}
-                    {customer.city && (
-                      <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                        <MapPin className="h-3 w-3" />
-                        {customer.city}
-                      </div>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell onClick={(event) => event.stopPropagation()} className="cursor-auto">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1 text-sm">
-                      <Mail className="h-3 w-3 text-muted-foreground" />
-                      <EmailContactPopover disabled={readOnly} email={customer.email} className="text-foreground" />
+                      )}
+                      {listFields.length > 0 && (
+                        <CustomerListFieldsLine
+                          fields={listFields}
+                          values={customer.customFields}
+                          className={fieldsLayout.line}
+                        />
+                      )}
                     </div>
-                    {customer.phone && (
-                      <div className="flex items-center gap-1 text-sm">
-                        <Phone className="h-3 w-3 text-muted-foreground" />
-                        <PhoneContactPopover
+                  </TableCell>
+                  <TableCell onClick={(event) => event.stopPropagation()} className="cursor-auto">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex min-w-0 items-center gap-1 text-sm" title={customer.email}>
+                        <Mail className="h-3 w-3 shrink-0 text-muted-foreground" />
+                        <EmailContactPopover
                           disabled={readOnly}
-                          phone={customer.phone}
-                          className="text-foreground"
+                          email={customer.email}
+                          className="min-w-0 truncate text-left text-foreground"
                         />
                       </div>
-                    )}
-                  </div>
-                </TableCell>
-                {listFields.map((field) => (
-                  <TableCell key={field.id} className="hidden text-sm lg:table-cell">
-                    {customer.customFields?.[field.id] ? (
-                      <CustomerFieldValue
-                        definition={field}
-                        value={customer.customFields?.[field.id] ?? ''}
-                      />
-                    ) : (
-                      <span className="text-muted-foreground">-</span>
-                    )}
+                      {customer.phone && (
+                        <div className="flex min-w-0 items-center gap-1 text-sm">
+                          <Phone className="h-3 w-3 shrink-0 text-muted-foreground" />
+                          <PhoneContactPopover
+                            disabled={readOnly}
+                            phone={customer.phone}
+                            className="min-w-0 truncate text-left text-foreground"
+                          />
+                        </div>
+                      )}
+                    </div>
                   </TableCell>
-                ))}
-                <TableCell className="text-center">
-                  <Badge variant="expired">{customer.reservationCount}</Badge>
-                </TableCell>
-                <TableCell className="text-right font-medium">
-                  {formatMoney(Number.parseFloat(customer.totalSpent))}
-                </TableCell>
-                <TableCell>
-                  {customer.lastReservation ? (
+                  {listFields.map((field) => (
+                    <TableCell key={field.id} className={cn('text-sm', fieldsLayout.column)}>
+                      <div className="flex min-w-0">
+                        {customer.customFields?.[field.id] ? (
+                          <CustomerFieldValue
+                            definition={field}
+                            value={customer.customFields[field.id] ?? ''}
+                          />
+                        ) : (
+                          <span className="text-muted-foreground">-</span>
+                        )}
+                      </div>
+                    </TableCell>
+                  ))}
+                  <TableCell className="text-center">
+                    <Badge variant="expired">{customer.reservationCount}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right font-medium tabular-nums">
+                    {formatMoney(Number.parseFloat(customer.totalSpent))}
+                  </TableCell>
+                  <TableCell>
                     <span className="text-sm text-muted-foreground">
-                      {format(new Date(customer.lastReservation), 'dd MMM yyyy', { locale: dateLocale })}
+                      {customer.lastReservation
+                        ? format(new Date(customer.lastReservation), 'dd MMM yyyy', { locale: dateLocale })
+                        : '-'}
                     </span>
-                  ) : (
-                    <span className="text-sm text-muted-foreground">-</span>
-                  )}
-                </TableCell>
-                <TableCell onClick={(event) => event.stopPropagation()} className="cursor-auto">
-                  <CustomerRowMenu
-                    customerId={customer.id}
-                    reservationCount={customer.reservationCount}
-                    linkProps={getLinkProps(customer)}
-                    readOnly={readOnly}
-                    onDelete={() => askDelete(customer)}
-                  />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+                  </TableCell>
+                  <TableCell onClick={(event) => event.stopPropagation()} className="cursor-auto">
+                    <CustomerRowMenu
+                      customerId={customer.id}
+                      reservationCount={customer.reservationCount}
+                      linkProps={getLinkProps(customer)}
+                      readOnly={readOnly}
+                      onDelete={() => askDelete(customer)}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
 
-      <div className="sm:hidden">
-        <CustomersMobileList
-          customers={customers}
-          readOnly={readOnly}
-          getLinkProps={getLinkProps}
-          onDelete={askDelete}
-        />
+        <div className="@[50rem]/customers:hidden">
+          <CustomersMobileList
+            customers={customers}
+            listFields={listFields}
+            readOnly={readOnly}
+            getLinkProps={getLinkProps}
+            onDelete={askDelete}
+          />
+        </div>
       </div>
 
       {deleteTarget && (
