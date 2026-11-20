@@ -38,6 +38,8 @@
     "copy": "Копировать",
     "share": "Поделиться",
     "refresh": "Обновить",
+    "readMore": "Читать далее",
+    "readLess": "Свернуть",
     "reset": "Сброс",
     "apply": "Применить",
     "all": "Все",
@@ -3437,6 +3439,7 @@
       "addCustomer": "Добавить клиента",
       "newCustomer": "Новый клиент",
       "newCustomerDescription": "Добавьте нового клиента в вашу базу данных",
+      "customerCreated": "Клиент создан",
       "editCustomer": "Изменить клиента",
       "editCustomerDescription": "Редактировать информацию о клиенте",
       "noCustomers": "Нет клиентов",
@@ -3505,8 +3508,10 @@
       },
       "deleteConfirm": {
         "title": "Удалить этого клиента?",
+        "titleWithName": "Удалить {name}?",
         "description": "Это действие необратимо. Клиент будет удален навсегда."
       },
+      "customerDeleted": "Клиент удалён",
       "form": {
         "businessCustomer": "Бизнес-клиент",
         "businessCustomerDescription": "Проверьте, представляет ли этот клиент компанию",
@@ -3634,7 +3639,12 @@
         "save": "Сохранить",
         "cancel": "Отмена",
         "infoCard": "Информация",
-        "emptyInfo": "Пока ничего не заполнено."
+        "emptyInfo": "Пока ничего не заполнено.",
+        "summary": "Сводка",
+        "spentScope": "Полученные платежи",
+        "upcoming": "Предстоящие / текущие",
+        "past": "Прошедшие",
+        "showAllPast": "Показать все бронирования ({count})"
       },
       "pagination": {
         "showing": "{from}–{to} из {total}",
@@ -7215,7 +7225,7 @@
     },
     "commandPalette": {
       "title": "Палитра команд",
-      "trigger": "Поиск действия…",
+      "trigger": "Поиск…",
       "placeholder": "Поиск действия или страницы…",
       "empty": "Действия не найдены.",
       "groups": {

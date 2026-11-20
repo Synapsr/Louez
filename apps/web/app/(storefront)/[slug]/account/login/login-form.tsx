@@ -28,6 +28,8 @@ interface LoginFormProps {
   redirectPath: string;
   /** From `?error=`: why the customer was sent here (expired link…). */
   errorCode: LoginErrorCode | null;
+  /** Prefills the email step (the address just typed at the checkout). */
+  defaultEmail?: string;
 }
 
 /** Two steps, one card: the email step hands the address to the code step. */
@@ -36,6 +38,7 @@ export const LoginForm = ({
   storeName,
   redirectPath,
   errorCode,
+  defaultEmail,
   requestCode,
   verifyCode,
   onVerified,
@@ -106,6 +109,7 @@ export const LoginForm = ({
             requestCode={requestCode}
             storeSlug={storeSlug}
             errorCode={errorCode}
+            defaultEmail={defaultEmail}
             onCodeSent={setEmail}
           />
         )}

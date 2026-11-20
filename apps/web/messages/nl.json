@@ -38,6 +38,8 @@
     "copy": "Kopiëren",
     "share": "Delen",
     "refresh": "Vernieuwen",
+    "readMore": "Meer lezen",
+    "readLess": "Minder tonen",
     "reset": "Resetten",
     "apply": "Toepassen",
     "all": "Alle",
@@ -3398,6 +3400,7 @@
       "addCustomer": "Klant toevoegen",
       "newCustomer": "Nieuwe klant",
       "newCustomerDescription": "Voeg een nieuwe klant toe aan uw database",
+      "customerCreated": "Klant aangemaakt",
       "editCustomer": "Klant bewerken",
       "editCustomerDescription": "Bewerk klantgegevens",
       "noCustomers": "Geen klanten",
@@ -3466,8 +3469,10 @@
       },
       "deleteConfirm": {
         "title": "Deze klant verwijderen?",
+        "titleWithName": "{name} verwijderen?",
         "description": "Deze actie is onomkeerbaar. De klant wordt permanent verwijderd."
       },
+      "customerDeleted": "Klant verwijderd",
       "form": {
         "businessCustomer": "Zakelijke klant",
         "businessCustomerDescription": "Vink aan als deze klant een bedrijf vertegenwoordigt",
@@ -3595,7 +3600,12 @@
         "save": "Opslaan",
         "cancel": "Annuleren",
         "infoCard": "Gegevens",
-        "emptyInfo": "Nog niets ingevuld."
+        "emptyInfo": "Nog niets ingevuld.",
+        "summary": "Overzicht",
+        "spentScope": "Ontvangen betalingen",
+        "upcoming": "Aankomend / lopend",
+        "past": "Afgelopen",
+        "showAllPast": "Alle {count} reserveringen bekijken"
       },
       "pagination": {
         "showing": "{from}–{to} van {total}",
@@ -7215,7 +7225,7 @@
     },
     "commandPalette": {
       "title": "Opdrachtenpalet",
-      "trigger": "Actie zoeken…",
+      "trigger": "Zoeken…",
       "placeholder": "Actie of pagina zoeken…",
       "empty": "Geen acties gevonden.",
       "groups": {

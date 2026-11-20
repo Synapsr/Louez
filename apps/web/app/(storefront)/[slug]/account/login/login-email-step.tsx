@@ -16,6 +16,7 @@ interface LoginEmailStepProps {
   storeSlug: string;
   requestCode?: typeof requestLoginCode;
   errorCode: LoginErrorCode | null;
+  defaultEmail?: string;
   onCodeSent: (email: string) => void;
 }
 
@@ -25,6 +26,7 @@ const emailFormSchema = z.object({ email: z.email() });
 export const LoginEmailStep = ({
   storeSlug,
   errorCode,
+  defaultEmail = "",
   onCodeSent,
   requestCode = requestLoginCode,
 }: LoginEmailStepProps) => {
@@ -41,7 +43,7 @@ export const LoginEmailStep = ({
   });
 
   const form = useAppForm({
-    defaultValues: { email: "" },
+    defaultValues: { email: defaultEmail },
     validators: { onSubmit: emailFormSchema },
     onSubmit: async ({ value }) => {
       await sendCode.mutateAsync(value.email).catch(() => undefined);

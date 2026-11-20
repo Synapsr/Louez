@@ -24,6 +24,7 @@ export default async function NewCustomerPage({
   searchParams,
 }: NewCustomerPageProps) {
   const t = await getTranslations('dashboard.customers')
+  const tCommon = await getTranslations('common')
   const store = await getCurrentStore()
   const { source } = await searchParams
   const openReplaySource = resolveDashboardCreationSource(source)
@@ -36,8 +37,14 @@ export default async function NewCustomerPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button render={<Link href="/dashboard/customers" />} variant="ghost" size="icon">
+      <div className="flex items-center gap-3">
+        <Button
+          render={<Link href="/dashboard/customers" />}
+          variant="ghost"
+          size="icon"
+          className="-ml-2 shrink-0 max-md:size-11"
+          aria-label={tCommon('back')}
+        >
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>

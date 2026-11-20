@@ -15,6 +15,8 @@ import {
 } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { formatPhoneForDisplay } from "@/lib/sms/phone";
+
 interface PhoneContactPopoverProps {
   phone: string;
   className?: string;
@@ -79,7 +81,7 @@ export const PhoneContactPopover = ({
           className,
         )}
       >
-        {phone}
+        {formatPhoneForDisplay(phone)}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 p-1 *:p-0">
         <TooltipProvider>

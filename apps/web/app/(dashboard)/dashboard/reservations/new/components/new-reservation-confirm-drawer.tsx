@@ -18,6 +18,7 @@ import {
 } from "@louez/ui";
 import { formatCurrency } from "@louez/utils";
 
+import { getCustomerDisplayName } from "@/components/dashboard/util.customer-display-name";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
@@ -156,7 +157,7 @@ export function NewReservationConfirmDrawer({
               </p>
               <div className="flex items-center justify-between gap-2">
                 <p className="truncate text-sm font-medium">
-                  {customer.firstName} {customer.lastName}
+                  {getCustomerDisplayName(customer)}
                 </p>
                 {isNewCustomer && (
                   <Badge variant="progress" className="h-5 shrink-0 px-1.5 text-[10px]">

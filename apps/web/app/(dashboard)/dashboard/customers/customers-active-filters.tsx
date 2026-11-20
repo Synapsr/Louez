@@ -33,7 +33,8 @@ export const CustomersActiveFilters = ({
           <button
             type="button"
             aria-label={`${t("remove")} : ${filter.label}`}
-            className="hover:bg-background/60 rounded-lg p-0.5"
+            // A 44 px touch area around the small cross, on touch screens.
+            className="hover:bg-background/60 relative rounded-lg p-0.5 pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2"
             onClick={() => onRemove(filter.key)}
           >
             <X className="size-3" />

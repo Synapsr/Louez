@@ -74,6 +74,8 @@ export const CustomerCreateDialog = ({
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
         phone: values.phone.trim() || null,
+        customerType: values.customerType,
+        companyName: values.companyName.trim() || null,
       });
       onOpenChange(false);
     },

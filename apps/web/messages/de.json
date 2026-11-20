@@ -38,6 +38,8 @@
     "copy": "Kopieren",
     "share": "Teilen",
     "refresh": "Aktualisieren",
+    "readMore": "Mehr lesen",
+    "readLess": "Weniger anzeigen",
     "reset": "Zurücksetzen",
     "apply": "Anwenden",
     "all": "Alle",
@@ -3437,6 +3439,7 @@
       "addCustomer": "Kunde hinzufügen",
       "newCustomer": "Neuer Kunde",
       "newCustomerDescription": "Neuen Kunden zu Ihrer Datenbank hinzufügen",
+      "customerCreated": "Kunde erstellt",
       "editCustomer": "Kunde bearbeiten",
       "editCustomerDescription": "Kundeninformationen bearbeiten",
       "noCustomers": "Keine Kunden",
@@ -3505,8 +3508,10 @@
       },
       "deleteConfirm": {
         "title": "Diesen Kunden löschen?",
+        "titleWithName": "{name} löschen?",
         "description": "Diese Aktion ist unwiderruflich. Der Kunde wird dauerhaft gelöscht."
       },
+      "customerDeleted": "Kunde gelöscht",
       "form": {
         "businessCustomer": "Geschäftskunde",
         "businessCustomerDescription": "Aktivieren, wenn dieser Kunde ein Unternehmen vertritt",
@@ -3634,7 +3639,12 @@
         "save": "Speichern",
         "cancel": "Abbrechen",
         "infoCard": "Angaben",
-        "emptyInfo": "Noch keine Angaben."
+        "emptyInfo": "Noch keine Angaben.",
+        "summary": "Übersicht",
+        "spentScope": "Erhaltene Zahlungen",
+        "upcoming": "Bevorstehend / laufend",
+        "past": "Vergangen",
+        "showAllPast": "Alle {count} Reservierungen anzeigen"
       },
       "pagination": {
         "showing": "{from}–{to} von {total}",
@@ -7215,7 +7225,7 @@
     },
     "commandPalette": {
       "title": "Befehlspalette",
-      "trigger": "Aktion suchen…",
+      "trigger": "Suchen…",
       "placeholder": "Aktion oder Seite suchen…",
       "empty": "Keine Aktion gefunden.",
       "groups": {

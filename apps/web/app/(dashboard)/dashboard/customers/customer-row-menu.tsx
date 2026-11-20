@@ -1,0 +1,91 @@
+"use client";
+
+import { useId, type ComponentProps } from "react";
+
+import Link from "next/link";
+
+import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@louez/ui";
+
+export type CustomerLinkProps = Pick<ComponentProps<typeof Link>, "href" | "prefetch" | "onClick">;
+
+interface CustomerRowMenuProps {
+  customerId: string;
+  reservationCount: number;
+  linkProps: CustomerLinkProps;
+  readOnly: boolean;
+  onDelete: () => void;
+  triggerClassName?: string;
+}
+
+/**
+ * "…" of a customer in the list, on the desktop row and the phone card alike.
+ * A customer with reservations cannot be deleted: the item stays, greyed, with
+ * the reason right under it.
+ */
+export const CustomerRowMenu = ({
+  customerId,
+  reservationCount,
+  linkProps,
+  readOnly,
+  onDelete,
+  triggerClassName,
+}: CustomerRowMenuProps) => {
+  const t = useTranslations("dashboard.customers");
+  const tCommon = useTranslations("common");
+  const tErrors = useTranslations("errors");
+  const reasonId = useId();
+  const hasReservations = reservationCount > 0;
+
+  return (
+    <DropdownMenu modal={!readOnly}>
+      <DropdownMenuTrigger
+        disabled={readOnly}
+        aria-label={tCommon("actions")}
+        render={<Button variant="ghost" size="icon" className={triggerClassName} />}
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" finalFocus={readOnly ? false : undefined}>
+        <DropdownMenuItem render={<Link {...linkProps} />}>
+          <Eye className="mr-2 h-4 w-4" />
+          {t("viewDetails")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={readOnly}
+          render={readOnly ? undefined : <Link href={`/dashboard/customers/${customerId}/edit`} />}
+        >
+          <Pencil className="mr-2 h-4 w-4" />
+          {tCommon("edit")}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          variant="destructive"
+          onClick={onDelete}
+          disabled={readOnly || hasReservations}
+          aria-describedby={hasReservations ? reasonId : undefined}
+        >
+          <Trash2 className="mr-2 h-4 w-4" />
+          {tCommon("delete")}
+        </DropdownMenuItem>
+        {hasReservations && (
+          <p
+            id={reasonId}
+            className="text-muted-foreground max-w-60 px-2 pb-1.5 text-xs text-pretty"
+          >
+            {tErrors("customerHasReservations")}
+          </p>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};

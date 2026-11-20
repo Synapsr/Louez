@@ -24,6 +24,7 @@ import { captureReservationViewed } from "@/lib/product-analytics/reservation-an
 
 import { ActivityTimelineV2 } from "./activity-timeline-v2";
 import { AdvisorConversationCard } from "./advisor-conversation-card";
+import { CustomerNotePreview } from "@/components/dashboard/customer-note-preview";
 import { EmailContactPopover } from "@/components/dashboard/email-contact-popover";
 import { PhoneContactPopover } from "@/components/dashboard/phone-contact-popover";
 import { ReservationItemsCard } from "./reservation-items-card";
@@ -101,6 +102,8 @@ interface ReservationDetailClientProps {
   canGenerateInvoice: boolean;
   /** "Détails de la location", read with the page. */
   initialItemDetails?: ReservationItemDetailsView[];
+  /** The customer's own note (their page's "Notes"), read with the page. */
+  customerNote?: string | null;
   readOnly?: boolean;
   onBack?: () => void;
   onPreviewEmail?: () => void;
@@ -128,6 +131,7 @@ export function ReservationDetailClient({
   invoices,
   canGenerateInvoice,
   initialItemDetails,
+  customerNote,
   readOnly = false,
   onBack,
   onPreviewEmail,
@@ -279,7 +283,7 @@ export function ReservationDetailClient({
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0">
           <Card>
-            <CardContent className="flex items-start justify-between gap-2">
+            <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
               <div className="flex items-start gap-3 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                   {isBusinessBilling(billing) ? (
@@ -344,13 +348,13 @@ export function ReservationDetailClient({
                       </span>
                     </p>
                   )}
+
+                  <CustomerNotePreview note={customerNote} className="mt-2" />
                 </div>
               </div>
               <Button
-                variant="ghost"
-                size="icon"
-                className="shrink-0 sm:hidden"
-                title={t("viewCustomer")}
+                variant="outline"
+                className="h-11 w-full sm:hidden"
                 disabled={readOnly}
                 render={
                   readOnly ? undefined : (
@@ -358,7 +362,8 @@ export function ReservationDetailClient({
                   )
                 }
               >
-                <ExternalLink className="h-4 w-4" />
+                {t("viewCustomer")}
+                <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
               </Button>
               <Button
                 variant="ghost"
@@ -492,6 +497,7 @@ export function ReservationDetailClient({
             contractSigned={!!reservation.signedAt}
             contractSignatureMode={contractSignatureMode}
             customerName={`${reservation.customer.firstName} ${reservation.customer.lastName}`.trim()}
+            customerNote={customerNote}
             onRecordPayment={() => setPaymentModalOpen(true)}
           />
 

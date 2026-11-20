@@ -12,16 +12,29 @@ import { SocialLinksInput } from "@/components/dashboard/customers/social-links-
 import { getFieldError } from "@/hooks/form/form-context";
 
 import { CustomerFormAddress } from "./customer-form-address";
+import { CustomerFormEmailOwner } from "./customer-form-email-owner";
+import type { CustomerEmailOwner } from "./customer-form.types";
 import type { CustomerFormApi } from "./use-customer-form";
 import { getCompanyNumberLabelKey } from "./util.customer-form";
 
 interface CustomerFormBuiltInFieldProps {
   form: CustomerFormApi;
   item: CustomerFormBuiltInItem;
+  /** The customer the server found with the e-mail sent, shown under it. */
+  emailOwner?: CustomerEmailOwner | null;
+  /** Record being edited: the e-mail's owner then opens aside. */
+  customerId?: string;
 }
 
+const EMAIL_OWNER_ID = "customer-email-owner";
+
 /** One Louez field of the customer form, bound to the form. */
-export const CustomerFormBuiltInField = ({ form, item }: CustomerFormBuiltInFieldProps) => {
+export const CustomerFormBuiltInField = ({
+  form,
+  item,
+  emailOwner,
+  customerId,
+}: CustomerFormBuiltInFieldProps) => {
   const t = useTranslations("dashboard.customers.form");
   const country = useStore(form.store, (state) => state.values.country);
 
@@ -53,14 +66,27 @@ export const CustomerFormBuiltInField = ({ form, item }: CustomerFormBuiltInFiel
     case "email":
       return (
         <form.AppField name="email">
-          {(field) => (
-            <field.Input
-              type="email"
-              label={t("email")}
-              placeholder={t("emailPlaceholder")}
-              autoComplete="off"
-            />
-          )}
+          {(field) => {
+            const owner = emailOwner?.email === field.state.value ? emailOwner : null;
+            return (
+              <div className="grid min-w-0 gap-2">
+                <field.Input
+                  type="email"
+                  label={t("email")}
+                  placeholder={t("emailPlaceholder")}
+                  autoComplete="off"
+                  {...(owner && { "aria-invalid": true, "aria-describedby": EMAIL_OWNER_ID })}
+                />
+                {owner && (
+                  <CustomerFormEmailOwner
+                    id={EMAIL_OWNER_ID}
+                    owner={owner}
+                    openAside={customerId !== undefined}
+                  />
+                )}
+              </div>
+            );
+          }}
         </form.AppField>
       );
     case "phone":

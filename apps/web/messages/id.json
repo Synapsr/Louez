@@ -38,6 +38,8 @@
     "copy": "Salin",
     "share": "Bagikan",
     "refresh": "Segarkan",
+    "readMore": "Baca selengkapnya",
+    "readLess": "Tampilkan lebih sedikit",
     "reset": "Setel ulang",
     "apply": "Terapkan",
     "all": "Semua",
@@ -3437,6 +3439,7 @@
       "addCustomer": "Tambahkan pelanggan",
       "newCustomer": "Pelanggan baru",
       "newCustomerDescription": "Tambahkan pelanggan baru ke database Anda",
+      "customerCreated": "Pelanggan dibuat",
       "editCustomer": "Sunting pelanggan",
       "editCustomerDescription": "Edit informasi pelanggan",
       "noCustomers": "Tidak ada pelanggan",
@@ -3505,8 +3508,10 @@
       },
       "deleteConfirm": {
         "title": "Hapus pelanggan ini?",
+        "titleWithName": "Hapus {name}?",
         "description": "Tindakan ini tidak dapat diubah. Pelanggan akan dihapus secara permanen."
       },
+      "customerDeleted": "Pelanggan dihapus",
       "form": {
         "businessCustomer": "Pelanggan bisnis",
         "businessCustomerDescription": "Periksa apakah pelanggan ini mewakili suatu perusahaan",
@@ -3634,7 +3639,12 @@
         "save": "Simpan",
         "cancel": "Batalkan",
         "infoCard": "Informasi",
-        "emptyInfo": "Belum ada yang diisi."
+        "emptyInfo": "Belum ada yang diisi.",
+        "summary": "Ringkasan",
+        "spentScope": "Pembayaran diterima",
+        "upcoming": "Mendatang / berlangsung",
+        "past": "Sebelumnya",
+        "showAllPast": "Lihat semua {count} reservasi"
       },
       "pagination": {
         "showing": "{from}–{to} dari {total}",
@@ -7215,7 +7225,7 @@
     },
     "commandPalette": {
       "title": "Palet perintah",
-      "trigger": "Telusuri tindakan…",
+      "trigger": "Cari…",
       "placeholder": "Telusuri tindakan atau halaman…",
       "empty": "Tidak ada tindakan yang ditemukan.",
       "groups": {

@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 
 import { PageTracker } from "@/components/storefront/page-tracker";
 import { StorefrontSection } from "@/components/storefront/ui/storefront-section";
+import { readCheckoutConfirmation } from "@/lib/customer-auth/checkout-confirmation";
 import { getCustomerSession } from "@/lib/customer-auth/session";
 import {
   getSafeAccountRedirect,
@@ -52,6 +53,8 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
 
   const session = await getCustomerSession(store.id);
   if (session) storefrontRedirect(slug, redirectPath);
+  // Just after a request from the checkout: the e-mail typed there.
+  const checkoutPass = await readCheckoutConfirmation(store.id);
 
   return (
     <>
@@ -66,6 +69,7 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
           storeSlug={slug}
           redirectPath={redirectPath}
           errorCode={errorCode}
+          defaultEmail={checkoutPass?.email}
         />
       </StorefrontSection>
     </>

@@ -13,6 +13,7 @@ import {
   createReservationInputSchema,
 } from "@louez/validations";
 
+import { grantCheckoutConfirmation } from "@/lib/customer-auth/checkout-confirmation";
 import { getCustomerSession } from "@/lib/customer-auth/session";
 import { log } from "@/lib/evlog";
 import { getClientIp } from "@/lib/request";
@@ -259,6 +260,15 @@ export async function createReservation(input: unknown): Promise<CreateReservati
       ...(result.params ? { errorParams: result.params } : {}),
       ...(result.details ? { details: result.details } : {}),
     };
+  }
+
+  // A request (no Stripe step) lands on its confirmation screen in this browser.
+  if (result.paymentUrl === null) {
+    await grantCheckoutConfirmation({
+      storeId: parsed.data.storeId,
+      reservationId: result.reservationId,
+      email: result.customerEmail,
+    });
   }
 
   return {

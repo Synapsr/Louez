@@ -38,6 +38,8 @@
     "copy": "Copia",
     "share": "Condividi",
     "refresh": "Aggiorna",
+    "readMore": "Leggi di più",
+    "readLess": "Mostra meno",
     "reset": "Reimposta",
     "apply": "Applica",
     "all": "Tutti",
@@ -3398,6 +3400,7 @@
       "addCustomer": "Aggiungi un cliente",
       "newCustomer": "Nuovo cliente",
       "newCustomerDescription": "Aggiungi un nuovo cliente al tuo database",
+      "customerCreated": "Cliente creato",
       "editCustomer": "Modifica cliente",
       "editCustomerDescription": "Modifica informazioni cliente",
       "noCustomers": "Nessun cliente",
@@ -3466,8 +3469,10 @@
       },
       "deleteConfirm": {
         "title": "Eliminare questo cliente?",
+        "titleWithName": "Eliminare {name}?",
         "description": "Questa azione è irreversibile. Il cliente sarà eliminato definitivamente."
       },
+      "customerDeleted": "Cliente eliminato",
       "form": {
         "businessCustomer": "Cliente aziendale",
         "businessCustomerDescription": "Seleziona se questo cliente rappresenta un'azienda",
@@ -3595,7 +3600,12 @@
         "save": "Salva",
         "cancel": "Annulla",
         "infoCard": "Informazioni",
-        "emptyInfo": "Ancora nessuna informazione."
+        "emptyInfo": "Ancora nessuna informazione.",
+        "summary": "Riepilogo",
+        "spentScope": "Pagamenti incassati",
+        "upcoming": "In arrivo / in corso",
+        "past": "Passate",
+        "showAllPast": "Vedi tutte le {count} prenotazioni"
       },
       "pagination": {
         "showing": "{from}–{to} di {total}",
@@ -7215,7 +7225,7 @@
     },
     "commandPalette": {
       "title": "Tavolozza dei comandi",
-      "trigger": "Cerca un'azione…",
+      "trigger": "Cerca…",
       "placeholder": "Cerca un'azione o una pagina…",
       "empty": "Nessuna azione trovata.",
       "groups": {

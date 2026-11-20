@@ -27,8 +27,40 @@ import { Popover, PopoverContent, PopoverTrigger } from "@louez/ui";
 import { Avatar, AvatarFallback } from "@louez/ui";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { cn } from "@louez/utils";
+import { customerMatchesSearch, parseCustomerSearch } from "@louez/validations";
 
 import type { DashboardCustomer } from "./customer.types";
+import { getCustomerDisplayName } from "./util.customer-display-name";
+
+/** Avatar, then the company (person second) or the person (email second). */
+function CustomerIdentity({ customer }: { customer: DashboardCustomer }) {
+  const personName = `${customer.firstName} ${customer.lastName}`.trim();
+  const company = customer.customerType === "business" ? customer.companyName?.trim() : null;
+  const title = getCustomerDisplayName(customer);
+  const initials = company
+    ? company
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((word) => word.charAt(0))
+        .join("")
+    : `${customer.firstName.charAt(0)}${customer.lastName.charAt(0)}`;
+
+  return (
+    <>
+      <Avatar className="h-8 w-8 shrink-0">
+        <AvatarFallback className="bg-primary/10 text-primary text-xs">
+          {initials.toUpperCase()}
+        </AvatarFallback>
+      </Avatar>
+      <div className="min-w-0 flex-1 text-left">
+        <p className="truncate font-medium">{title}</p>
+        <p className="text-muted-foreground truncate text-xs font-normal">
+          {company ? `${personName} · ${customer.email}` : customer.email}
+        </p>
+      </div>
+    </>
+  );
+}
 
 interface CustomerComboboxProps {
   customers: DashboardCustomer[];
@@ -58,22 +90,13 @@ export function CustomerCombobox({
 
   const selectedCustomer = customers.find((customer) => customer.id === value);
 
+  // The customer list's search rule: name in any order, phone however typed.
   const filteredCustomers = React.useMemo(() => {
-    if (!searchQuery) return customers;
+    if (!searchQuery.trim()) return customers;
 
-    const query = searchQuery.toLowerCase();
-    return customers.filter((customer) => {
-      const fullName = `${customer.firstName} ${customer.lastName}`.toLowerCase();
-      const email = customer.email.toLowerCase();
-      const phone = customer.phone?.toLowerCase() || "";
-
-      return fullName.includes(query) || email.includes(query) || phone.includes(query);
-    });
+    const terms = parseCustomerSearch(searchQuery);
+    return customers.filter((customer) => customerMatchesSearch(customer, terms));
   }, [customers, searchQuery]);
-
-  const getInitials = (firstName: string, lastName: string) => {
-    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-  };
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
@@ -125,17 +148,7 @@ export function CustomerCombobox({
     <>
       {selectedCustomer ? (
         <div className="flex min-w-0 items-center gap-3 w-full">
-          <Avatar className="h-8 w-8 shrink-0">
-            <AvatarFallback className="bg-primary/10 text-primary text-xs">
-              {getInitials(selectedCustomer.firstName, selectedCustomer.lastName)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 text-left">
-            <p className="text-foreground truncate font-medium">
-              {selectedCustomer.firstName} {selectedCustomer.lastName}
-            </p>
-            <p className="text-muted-foreground truncate text-xs">{selectedCustomer.email}</p>
-          </div>
+          <CustomerIdentity customer={selectedCustomer} />
         </div>
       ) : (
         <div className="flex items-center gap-2 w-full">
@@ -161,7 +174,9 @@ export function CustomerCombobox({
   };
 
   const command = (
-    <Command open items={filteredCustomers}>
+    // Already filtered by the search rule: the autocomplete's own text filter
+    // would call a phone or a reversed name "not found" above its results.
+    <Command open items={filteredCustomers} filter={null}>
       <CommandInput
         autoFocus={false}
         placeholder={t("placeholder")}
@@ -186,17 +201,7 @@ export function CustomerCombobox({
               }}
               className="flex items-center gap-3 py-3"
             >
-              <Avatar className="h-8 w-8 shrink-0">
-                <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                  {getInitials(customer.firstName, customer.lastName)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">
-                  {customer.firstName} {customer.lastName}
-                </p>
-                <p className="text-muted-foreground truncate text-xs">{customer.email}</p>
-              </div>
+              <CustomerIdentity customer={customer} />
               {customer.phone && (
                 <span className="text-muted-foreground max-w-24 truncate text-xs">
                   {customer.phone}

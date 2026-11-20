@@ -4,8 +4,10 @@ import { useState, useTransition } from 'react'
 import { Pencil, Save, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Button } from '@louez/ui'
-import { Textarea } from '@louez/ui'
+import { Button, Textarea, toastManager } from '@louez/ui'
+
+import { getErrorMessageKey } from '@/lib/utils/util.error-message'
+
 import { updateCustomerNotes } from '../actions'
 
 interface CustomerNotesProps {
@@ -16,6 +18,7 @@ interface CustomerNotesProps {
 
 export const CustomerNotes = ({ customerId, initialNotes, readOnly = false }: CustomerNotesProps) => {
   const t = useTranslations('dashboard.customers')
+  const tErrors = useTranslations('errors')
   const [isEditing, setIsEditing] = useState(false)
   const [notes, setNotes] = useState(initialNotes)
   const [isPending, startTransition] = useTransition()
@@ -25,9 +28,14 @@ export const CustomerNotes = ({ customerId, initialNotes, readOnly = false }: Cu
     startTransition(async () => {
       const result = await updateCustomerNotes(customerId, notes)
       if (result.error) {
-        alert(result.error)
+        const key = getErrorMessageKey(result.error, 'updateNotesError')
+        toastManager.add({
+          title: tErrors.has(key) ? tErrors(key) : tErrors('updateNotesError'),
+          type: 'error',
+        })
       } else {
         setIsEditing(false)
+        toastManager.add({ title: t('detail.sectionSaved'), type: 'success' })
       }
     })
   }
@@ -47,11 +55,11 @@ export const CustomerNotes = ({ customerId, initialNotes, readOnly = false }: Cu
           rows={4}
         />
         <div className="flex gap-2">
-          <Button onClick={handleSave} disabled={isPending}>
+          <Button onClick={handleSave} disabled={isPending} className="max-sm:h-11">
             <Save className="mr-2 h-4 w-4" />
             {isPending ? t('notes.saving') : t('notes.save')}
           </Button>
-          <Button variant="outline" onClick={handleCancel}>
+          <Button variant="outline" onClick={handleCancel} className="max-sm:h-11">
             <X className="mr-2 h-4 w-4" />
             {t('notes.cancel')}
           </Button>
@@ -69,7 +77,7 @@ export const CustomerNotes = ({ customerId, initialNotes, readOnly = false }: Cu
       )}
       <Button
         variant="outline"
-        className="mt-4"
+        className="mt-4 max-sm:h-11"
         onClick={() => setIsEditing(true)}
         disabled={readOnly}
       >

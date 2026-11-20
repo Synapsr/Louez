@@ -105,33 +105,3 @@ export const customerSchema = buildCustomerSchema({
 
 export type CustomerInput = z.infer<typeof customerSchema>;
 
-/**
- * The customer record edited in place (its "Informations" Sheet): only the
- * fields it carries are written, the rest of the record is left alone.
- */
-export const customerSectionSchema = z.object({
-  email: z.email('validation.email').optional(),
-  /** A business customer's identifiers; ignored for an individual. */
-  companyNumber: z.string().max(64).optional(),
-  vatNumber: z.string().max(64).optional(),
-  phone: z
-    .string()
-    .refine((val) => !val || isPossiblePhoneNumberInput(val), {
-      message: 'validation.invalidPhone',
-    })
-    .optional(),
-  address: z.string().optional(),
-  city: z.string().optional(),
-  postalCode: z.string().optional(),
-  country: z.string().length(2, 'validation.minLength').optional(),
-  birthDate: z
-    .string()
-    .refine((val) => !val || isPlausibleBirthDate(val), { message: 'validation.date' })
-    .optional(),
-  acquisitionSource: z.enum(CUSTOMER_ACQUISITION_SOURCES).nullable().optional(),
-  acquisitionSourceDetail: z.string().max(255).optional(),
-  socialLinks: z.partialRecord(z.enum(CUSTOMER_SOCIAL_NETWORKS), z.string().max(255)).optional(),
-  customFields: customerFieldValuesSchema.optional(),
-});
-
-export type CustomerSectionInput = z.infer<typeof customerSectionSchema>;

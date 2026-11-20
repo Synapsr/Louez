@@ -876,6 +876,8 @@ export function UnifiedPaymentSection({
             </div>
             <div className="flex items-center gap-2">
               <Progress
+                // Server and browser would format the percentage each in its own locale.
+                locale={formatLocale}
                 value={rentalProgress}
                 className={cn(
                   "h-2 flex-1",

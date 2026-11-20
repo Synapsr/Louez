@@ -38,6 +38,8 @@
     "copy": "Copy",
     "share": "Share",
     "refresh": "Refresh",
+    "readMore": "Read more",
+    "readLess": "Show less",
     "reset": "Reset",
     "apply": "Apply",
     "all": "All",
@@ -3437,6 +3439,7 @@
       "addCustomer": "Add a customer",
       "newCustomer": "New customer",
       "newCustomerDescription": "Add a new customer to your database",
+      "customerCreated": "Customer created",
       "editCustomer": "Edit customer",
       "editCustomerDescription": "Edit customer information",
       "noCustomers": "No customers",
@@ -3505,8 +3508,10 @@
       },
       "deleteConfirm": {
         "title": "Delete this customer?",
+        "titleWithName": "Delete {name}?",
         "description": "This action is irreversible. The customer will be permanently deleted."
       },
+      "customerDeleted": "Customer deleted",
       "form": {
         "businessCustomer": "Business customer",
         "businessCustomerDescription": "Check if this customer represents a company",
@@ -3634,7 +3639,12 @@
         "save": "Save",
         "cancel": "Cancel",
         "infoCard": "Details",
-        "emptyInfo": "Nothing filled in yet."
+        "emptyInfo": "Nothing filled in yet.",
+        "summary": "Summary",
+        "spentScope": "Payments received",
+        "upcoming": "Upcoming / ongoing",
+        "past": "Past",
+        "showAllPast": "View all {count} reservations"
       },
       "pagination": {
         "showing": "{from}–{to} of {total}",
@@ -7215,7 +7225,7 @@
     },
     "commandPalette": {
       "title": "Command palette",
-      "trigger": "Search for an action…",
+      "trigger": "Search…",
       "placeholder": "Search for an action or page…",
       "empty": "No actions found.",
       "groups": {

@@ -41,9 +41,9 @@ export const CustomersPagination = ({ totalCount, page, pageSize }: CustomersPag
       <p className="text-muted-foreground text-sm tabular-nums">
         {t("showing", { from, to, total: totalCount })}
       </p>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground text-sm">{t("perPage")}</span>
+          <span className="text-muted-foreground text-sm whitespace-nowrap">{t("perPage")}</span>
           <Select
             items={CUSTOMER_PAGE_SIZES.map((size) => ({
               value: String(size),
@@ -66,28 +66,32 @@ export const CustomersPagination = ({ totalCount, page, pageSize }: CustomersPag
             </SelectContent>
           </Select>
         </div>
-        <span className="text-muted-foreground text-sm tabular-nums">
-          {t("pageOf", { page, pages })}
-        </span>
-        <div className="flex gap-1">
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={t("previous")}
-            disabled={page <= 1}
-            onClick={() => update({ page: page - 1 > 1 ? String(page - 1) : null })}
-          >
-            <ChevronLeft className="size-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={t("next")}
-            disabled={page >= pages}
-            onClick={() => update({ page: String(page + 1) })}
-          >
-            <ChevronRight className="size-4" />
-          </Button>
+        <div className="flex items-center gap-3">
+          <span className="text-muted-foreground text-sm whitespace-nowrap tabular-nums">
+            {t("pageOf", { page, pages })}
+          </span>
+          <div className="flex gap-1">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              className="max-sm:size-11"
+              aria-label={t("previous")}
+              disabled={page <= 1}
+              onClick={() => update({ page: page - 1 > 1 ? String(page - 1) : null })}
+            >
+              <ChevronLeft className="size-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              className="max-sm:size-11"
+              aria-label={t("next")}
+              disabled={page >= pages}
+              onClick={() => update({ page: String(page + 1) })}
+            >
+              <ChevronRight className="size-4" />
+            </Button>
+          </div>
         </div>
       </div>
     </div>

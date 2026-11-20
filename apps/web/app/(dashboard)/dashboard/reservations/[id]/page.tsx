@@ -4,6 +4,7 @@ import { formatStoreDate } from "@/lib/utils/store-date";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { hasPermission } from "@/lib/store-context";
 import {
+  customers,
   db,
   inspections,
   inspectionItems,
@@ -163,6 +164,17 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
     listReservationItemDetails({ storeId: store.id, reservationId: id, audience: "team" }),
   ]);
 
+  // The customer's own note, shown in the customer card: only when the
+  // reservation shows its customer to this caller.
+  const customerNote = reservation.customer
+    ? await db
+        .select({ notes: customers.notes })
+        .from(customers)
+        .where(and(eq(customers.id, reservation.customer.id), eq(customers.storeId, store.id)))
+        .limit(1)
+        .then(([customer]) => customer?.notes ?? null)
+    : null;
+
   const formattedDepartureInspection =
     departureInspection && departureData
       ? {
@@ -234,6 +246,7 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
         invoices={reservationInvoices}
         canGenerateInvoice={Boolean(legalProfile?.invoicingEnabled && uninvoicedPayment)}
         initialItemDetails={itemDetails}
+        customerNote={customerNote}
       />
     </>
   );

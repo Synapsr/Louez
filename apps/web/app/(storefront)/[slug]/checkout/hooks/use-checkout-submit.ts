@@ -203,9 +203,9 @@ export const useCheckoutSubmit = ({
       }
 
       clearPendingCheckout();
+      // "Demande envoyée !": the action left this browser a pass to that one screen.
       window.location.assign(
-        result.instantAccessUrl ??
-          getUrl(`/account/reservations/${result.reservationId}?event=requested`),
+        result.instantAccessUrl ?? getUrl(`/confirmation/${result.reservationId}`),
       );
     },
     onError: (error) => {

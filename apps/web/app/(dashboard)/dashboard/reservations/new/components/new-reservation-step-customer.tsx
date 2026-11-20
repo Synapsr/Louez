@@ -9,6 +9,7 @@ import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } fro
 
 import { CustomerCombobox } from "@/components/dashboard/customer-combobox";
 import { CustomerCreateDialog } from "@/components/dashboard/customer-create-dialog";
+import { CustomerNotePreview } from "@/components/dashboard/customer-note-preview";
 import { NewFeatureBadge } from "@/components/dashboard/new-feature-badge";
 import { parseCustomerQuery } from "@/components/dashboard/util.customer-query";
 import { useWhatsNew } from "@/hooks/use-whats-new";
@@ -81,6 +82,10 @@ export function NewReservationStepCustomer({
                     />
                   </Button>
                 </div>
+                <CustomerNotePreview
+                  key={field.state.value}
+                  note={customers.find((customer) => customer.id === field.state.value)?.notes}
+                />
                 {field.state.meta.errors.length > 0 && (
                   <p className="text-sm font-medium text-destructive">
                     {getFieldErrorMessage(field.state.meta.errors[0])}

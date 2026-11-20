@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { fromZonedTime } from 'date-fns-tz'
 
@@ -9,9 +9,12 @@ import { orpc } from '@/lib/orpc/react'
 import { CUSTOMER_ACQUISITION_SOURCES, CUSTOMER_CREATED_VIA } from '@louez/types'
 
 import { CustomersFilters } from './customers-filters'
+import { CustomersListSkeleton } from './customers-list-skeleton'
+import { CustomersNoResults } from './customers-no-results'
 import { CustomersPageHeading } from './customers-page-heading'
 import { CUSTOMER_PAGE_SIZES, CustomersPagination } from './customers-pagination'
 import { CustomersTable } from './customers-table'
+import { CUSTOMER_LIST_FILTER_KEYS, hasCustomerListFilters } from './util.customer-list'
 import {
   UpgradeModal,
   LimitBanner,
@@ -42,6 +45,7 @@ export function CustomersPageContent({
   initialTotalCount,
   timezone,
 }: CustomersPageContentProps) {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
 
@@ -98,6 +102,16 @@ export function CustomersPageContent({
   const visibleCustomers = customers.slice(0, visibleOnPage)
   const blurredCustomers = customers.slice(visibleOnPage)
 
+  // Nothing to show although the store has customers: the search or the
+  // filters hid them all. The "no customers yet" page is for an empty store.
+  const showNoResults = customers.length === 0 && totalCount > 0
+
+  const removeParams = (keys: readonly string[]) => {
+    const params = new URLSearchParams(searchParams)
+    for (const key of [...keys, 'page']) params.delete(key)
+    router.push(`?${params.toString()}`)
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -118,8 +132,27 @@ export function CustomersPageContent({
       <CustomersFilters totalCount={totalCount} filteredCount={filteredCount} />
 
       {/* Customers Table - Visible */}
-      {(visibleCustomers.length > 0 || blurredCustomers.length === 0) && (
-        <CustomersTable customers={visibleCustomers} listFields={listFields} />
+      {customersQuery.isPending ? (
+        <CustomersListSkeleton />
+      ) : showNoResults ? (
+        <CustomersNoResults
+          onClearSearch={search ? () => removeParams(['search']) : undefined}
+          onResetFilters={
+            hasCustomerListFilters(searchParams)
+              ? () => removeParams(CUSTOMER_LIST_FILTER_KEYS)
+              : undefined
+          }
+        />
+      ) : (
+        (visibleCustomers.length > 0 || blurredCustomers.length === 0) && (
+          <div
+            className={
+              customersQuery.isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'
+            }
+          >
+            <CustomersTable customers={visibleCustomers} listFields={listFields} />
+          </div>
+        )
       )}
 
       {/* Blurred Customers Section */}

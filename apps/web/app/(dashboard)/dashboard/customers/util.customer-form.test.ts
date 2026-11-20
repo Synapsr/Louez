@@ -8,9 +8,9 @@ import type { CustomerFormCustomer } from "./customer-form.types";
 import {
   getCompanyNumberLabelKey,
   getCustomerFormDefaults,
+  groupCustomerFormItems,
   isCustomerRecordItemFilled,
   listCustomerRecordItems,
-  toCustomerRecordInput,
 } from "./util.customer-form";
 
 const licence: CustomerFieldDefinition = {
@@ -122,25 +122,55 @@ describe("the record's Informations", () => {
       .map((item) => item.key);
     assert.deepEqual(filled, ["email", "address", "companyNumber", "acquisitionSource"]);
   });
+});
 
-  test("the Sheet sends only what it shows: never the names, the notes or a hidden field", () => {
-    const values = getCustomerFormDefaults(customer, { [licence.id]: "B-42", other: "x" });
-    const input = toCustomerRecordInput({ ...values, city: "Auray" }, recordItems);
+describe("groupCustomerFormItems", () => {
+  const keysOf = (group: readonly { key: string }[]) => group.map((item) => item.key);
 
-    assert.deepEqual(input, {
-      email: "lea@example.test",
-      phone: "",
-      address: "",
-      city: "Auray",
-      postalCode: "",
-      country: "FR",
-      companyNumber: "123456789",
-      vatNumber: "",
-      birthDate: "",
-      acquisitionSource: "other",
-      acquisitionSourceDetail: "Salon",
-      customFields: { [licence.id]: "B-42" },
+  test("the counter's order first: company, names, contact; the layout order inside each", () => {
+    const layout = resolveStoreCustomerFormLayout({
+      settings: {
+        // The owner put the phone before the e-mail and the VAT number first.
+        customerFormLayout: {
+          vatNumber: { position: 0, width: "half" },
+          phone: { position: 1, width: "half" },
+          email: { position: 2, width: "half" },
+        },
+      },
+      scope: "customer",
+      definitions: [licence],
+      customerType: "business",
     });
+    const { essentials, more } = groupCustomerFormItems(layout);
+
+    assert.deepEqual(essentials.map(keysOf), [
+      ["vatNumber", "companyName", "companyNumber"],
+      ["firstName", "lastName"],
+      ["phone", "email"],
+    ]);
+    // Everything else keeps the layout's order.
+    const essentialKeys = new Set(essentials.flat().map((item) => item.key));
+    assert.deepEqual(
+      keysOf(more),
+      keysOf(layout).filter((key) => !essentialKeys.has(key)),
+    );
+    assert.equal(more.length, 5);
+  });
+
+  test("an individual has no company group", () => {
+    const { essentials } = groupCustomerFormItems(
+      resolveStoreCustomerFormLayout({
+        settings: null,
+        scope: "customer",
+        definitions: [],
+        customerType: "individual",
+      }),
+    );
+
+    assert.deepEqual(essentials.map(keysOf), [
+      ["firstName", "lastName"],
+      ["email", "phone"],
+    ]);
   });
 });
 

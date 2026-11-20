@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useTranslations } from "next-intl";
@@ -19,63 +20,89 @@ import {
 import type { CustomerFormLayoutItem } from "@louez/validations";
 
 import { RootError } from "@/components/form/root-error";
+import { useStoreHasPermission } from "@/contexts/store-context";
 
+import { CustomerFormEssentials } from "../customer-form-essentials";
 import { CustomerFormFields } from "../customer-form-fields";
 import { useCustomerForm } from "../use-customer-form";
+import { useCustomerFormGroups } from "../use-customer-form-groups";
 import type { CustomerRecord } from "./customer-record.types";
 
 interface CustomerRecordSheetProps {
   customer: CustomerRecord;
-  /** What the record's card lists, in layout order: the Sheet edits exactly that. */
+  /** The customer form's layout, hidden items left out, both customer types. */
   items: CustomerFormLayoutItem[];
   customFields: CustomerFieldValues;
   onClose: () => void;
 }
 
-/** Mounted per opening: the record's "Informations", edited without leaving it. */
+/**
+ * Mounted per opening: "Modifier le client", the whole record (type, names,
+ * company, contact, then the rest in the owner's layout) edited without
+ * leaving it. The notes are edited on the record itself.
+ */
 export const CustomerRecordSheet = ({
   customer,
   items,
   customFields,
   onClose,
 }: CustomerRecordSheetProps) => {
-  const t = useTranslations("dashboard.customers.detail");
+  const t = useTranslations("dashboard.customers");
   const router = useRouter();
-  const { form, rootError, fieldIssues } = useCustomerForm({
+  const canCustomize = useStoreHasPermission("manage_settings");
+  const { form, rootError, fieldIssues, emailOwner } = useCustomerForm({
     customer,
     initialCustomFields: customFields,
     items,
-    save: { kind: "record", customerId: customer.id },
+    save: { kind: "update", customerId: customer.id },
     onSaved: () => {
-      toastManager.add({ title: t("sectionSaved"), type: "success" });
-      router.refresh();
+      toastManager.add({ title: t("detail.sectionSaved"), type: "success" });
       onClose();
+      router.refresh();
     },
   });
+  const { essentials, more } = useCustomerFormGroups(form, items);
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetPopup className="sm:max-w-xl">
         <form.AppForm>
-          <form.Form className="flex h-full min-h-0 flex-col">
+          <form.Form className="flex h-full min-h-0 flex-col" formName="customer-edit">
             <SheetHeader>
-              <SheetTitle>{t("editSection", { section: t("infoCard") })}</SheetTitle>
-              <SheetDescription>{t("editSectionDescription")}</SheetDescription>
+              <SheetTitle>{t("editCustomer")}</SheetTitle>
+              <SheetDescription>{t("editCustomerDescription")}</SheetDescription>
             </SheetHeader>
-            <SheetPanel className="flex-1 space-y-4">
-              <RootError error={rootError} />
+            <SheetPanel className="flex-1 space-y-6">
+              {/* A taken e-mail is told under its field. */}
+              <RootError error={emailOwner ? null : rootError} />
+              <CustomerFormEssentials
+                form={form}
+                groups={essentials}
+                fieldIssues={fieldIssues}
+                customerId={customer.id}
+                emailOwner={emailOwner}
+              />
               <CustomerFormFields
                 form={form}
-                items={items}
+                items={more}
                 fieldIssues={fieldIssues}
                 customerId={customer.id}
               />
             </SheetPanel>
             <SheetFooter>
               <Button type="button" variant="outline" onClick={onClose}>
-                {t("cancel")}
+                {t("detail.cancel")}
               </Button>
-              <form.SubscribeButton>{t("save")}</form.SubscribeButton>
+              <form.SubscribeButton>{t("detail.save")}</form.SubscribeButton>
+              {/* Last in the DOM: on top on a phone, on the left from `sm`. */}
+              {canCustomize && (
+                <Link
+                  href="/dashboard/settings/customer-fields"
+                  className="text-muted-foreground hover:text-foreground flex min-h-11 items-center self-center text-sm underline underline-offset-2 sm:order-first sm:mr-auto sm:min-h-0"
+                >
+                  {t("form.customizeFields")}
+                </Link>
+              )}
             </SheetFooter>
           </form.Form>
         </form.AppForm>

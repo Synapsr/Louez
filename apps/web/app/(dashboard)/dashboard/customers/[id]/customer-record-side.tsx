@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -25,13 +23,25 @@ interface CustomerRecordSideProps {
   customFields: CustomerFieldValues;
   storeCountry: string;
   locale: string;
+  /** "Modifier le client" is open: the record holds it, so its header's "Modifier" opens it too. */
+  editOpen: boolean;
+  onEditOpenChange: (open: boolean) => void;
   /** Landing demos: the record is shown, never edited. */
   readOnly?: boolean;
 }
 
+/** `?edit=1` (an old /edit link) opened the Sheet: closing it leaves a plain record URL. */
+const dropEditParam = () => {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("edit")) return;
+  url.searchParams.delete("edit");
+  window.history.replaceState(null, "", url);
+};
+
 /**
  * "Informations": everything filled in on the record, in the owner's layout
- * (the header already names the customer), and one Sheet to edit it all.
+ * (the header already names the customer). Its pencil and "Compléter N
+ * champs" open "Modifier le client", the whole record in one Sheet.
  */
 export const CustomerRecordSide = ({
   customer,
@@ -39,10 +49,11 @@ export const CustomerRecordSide = ({
   customFields,
   storeCountry,
   locale,
+  editOpen,
+  onEditOpenChange,
   readOnly = false,
 }: CustomerRecordSideProps) => {
   const t = useTranslations("dashboard.customers");
-  const [isEditing, setIsEditing] = useState(false);
 
   const recordItems = listCustomerRecordItems(
     selectCustomerFormItems(items, { customerType: customer.customerType }),
@@ -52,6 +63,11 @@ export const CustomerRecordSide = ({
   );
   const missing = recordItems.length - filled.length;
   const title = t("detail.infoCard");
+
+  const closeEdit = () => {
+    onEditOpenChange(false);
+    dropEditParam();
+  };
 
   return (
     <div className="min-w-0 space-y-4">
@@ -63,8 +79,10 @@ export const CustomerRecordSide = ({
               type="button"
               variant="ghost"
               size="icon-sm"
+              // A 44 px target on phones, without growing the card's header.
+              className="max-md:after:absolute max-md:after:-inset-1.5 relative"
               aria-label={t("detail.editSection", { section: title })}
-              onClick={() => setIsEditing(true)}
+              onClick={() => onEditOpenChange(true)}
             >
               <Pencil className="size-3.5" />
             </Button>
@@ -98,8 +116,8 @@ export const CustomerRecordSide = ({
               type="button"
               variant="link"
               size="sm"
-              className="h-auto p-0"
-              onClick={() => setIsEditing(true)}
+              className="relative h-auto p-0 in-[.theme-lagon]:px-0 max-md:after:absolute max-md:after:-inset-x-2 max-md:after:-inset-y-3.5"
+              onClick={() => onEditOpenChange(true)}
             >
               {t("fields.complete", { count: missing })}
             </Button>
@@ -107,12 +125,12 @@ export const CustomerRecordSide = ({
         </div>
       </DashboardSectionCard>
 
-      {isEditing && (
+      {editOpen && !readOnly && (
         <CustomerRecordSheet
           customer={customer}
-          items={recordItems}
+          items={items}
           customFields={customFields}
-          onClose={() => setIsEditing(false)}
+          onClose={closeEdit}
         />
       )}
     </div>

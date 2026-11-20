@@ -1,7 +1,6 @@
 'use server'
 
 import {
-  getCustomerFieldValues,
   listCustomerFieldDefinitions,
   saveCustomerFieldValues,
 } from '@louez/api/services/customer-fields'
@@ -20,14 +19,12 @@ import type { CustomerFieldValues, ResolvedCustomerProfileSettings } from '@loue
 import { normalizeCustomerSocialLinks } from '@louez/utils'
 import {
   customerSchema,
-  customerSectionSchema,
   digitsOnly,
   isValidCompanyNumber,
   resolveCompanyNumberScheme,
   resolveCustomerProfileSettings,
   validateCustomerFieldValues,
   type CustomerInput,
-  type CustomerSectionInput,
 } from '@louez/validations'
 import { and, count, eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
@@ -80,10 +77,9 @@ function resolveCustomerCompanyFields(
 
 /** Profile columns as persisted: blanks become NULL, links are reduced to their stored form. */
 function resolveCustomerProfileFields(
-  input: Pick<
-    CustomerSectionInput,
-    'birthDate' | 'acquisitionSource' | 'acquisitionSourceDetail' | 'socialLinks'
-  >,
+  input: Pick<CustomerInput, 'birthDate' | 'acquisitionSourceDetail' | 'socialLinks'> & {
+    acquisitionSource?: CustomerInput['acquisitionSource'] | null
+  },
 ) {
   const source = input.acquisitionSource ?? null
   return {
@@ -96,6 +92,23 @@ function resolveCustomerProfileFields(
       ? { socialLinks: normalizeCustomerSocialLinks(input.socialLinks) }
       : {}),
   }
+}
+
+/**
+ * The store's customer already holding this e-mail, if any, named as the list
+ * names them: the form points at their record rather than at a bare refusal.
+ */
+async function findEmailOwner(storeId: string, email: string) {
+  const owner = await db.query.customers.findFirst({
+    columns: { id: true, customerType: true, firstName: true, lastName: true, companyName: true },
+    where: and(eq(customers.storeId, storeId), eq(customers.email, email)),
+  })
+  if (!owner) return null
+  const name =
+    owner.customerType === 'business' && owner.companyName
+      ? owner.companyName
+      : `${owner.firstName} ${owner.lastName}`.trim()
+  return { id: owner.id, name }
 }
 
 /** The store may require a birth date or an origin: the form says so, the server makes sure. */
@@ -138,14 +151,9 @@ export async function createCustomer(data: CustomerInput) {
       return { error: 'errors.customFieldsInvalid' }
     }
 
-    // Check if customer with same email already exists
-    const existingCustomer = await db.query.customers.findFirst({
-      columns: { id: true },
-      where: and(eq(customers.storeId, store.id), eq(customers.email, validated.email)),
-    })
-
-    if (existingCustomer) {
-      return { error: 'errors.emailAlreadyExists' }
+    const emailOwner = await findEmailOwner(store.id, validated.email)
+    if (emailOwner) {
+      return { error: 'errors.emailAlreadyExists', emailOwner }
     }
 
     const fields = await checkCustomFields({
@@ -192,12 +200,17 @@ export async function createCustomer(data: CustomerInput) {
   }
 }
 
+/**
+ * Saves the whole record from its "Modifier le client" Sheet: a blank field
+ * clears the column. The notes are left alone: they are edited on the record
+ * itself (`updateCustomerNotes`).
+ */
 export async function updateCustomer(customerId: string, data: CustomerInput) {
   try {
     const store = await getCurrentStore()
     if (!store) return { error: 'errors.storeNotFound' }
     const storeId = store.id
-    const { customFields, ...validated } = customerSchema.parse(data)
+    const { customFields, notes: _notes, ...validated } = customerSchema.parse(data)
 
     const profileSettings = resolveCustomerProfileSettings(store.settings?.customerProfile)
     if (hasMissingRequiredProfileField(profileSettings, validated)) {
@@ -214,15 +227,10 @@ export async function updateCustomer(customerId: string, data: CustomerInput) {
       return { error: 'errors.customerNotFound' }
     }
 
-    // Check if another customer with same email exists
     if (validated.email !== existingCustomer.email) {
-      const emailExists = await db.query.customers.findFirst({
-        columns: { id: true },
-        where: and(eq(customers.storeId, storeId), eq(customers.email, validated.email)),
-      })
-
-      if (emailExists) {
-        return { error: 'errors.emailAlreadyExists' }
+      const emailOwner = await findEmailOwner(storeId, validated.email)
+      if (emailOwner) {
+        return { error: 'errors.emailAlreadyExists', emailOwner }
       }
     }
 
@@ -241,6 +249,12 @@ export async function updateCustomer(customerId: string, data: CustomerInput) {
         .update(customers)
         .set({
           ...validated,
+          companyName: validated.companyName ?? null,
+          phone: validated.phone ?? null,
+          address: validated.address ?? null,
+          city: validated.city ?? null,
+          postalCode: validated.postalCode ?? null,
+          country: validated.country ?? null,
           ...resolveCustomerCompanyFields(validated),
           ...resolveCustomerProfileFields({
             birthDate: validated.birthDate ?? '',
@@ -265,104 +279,6 @@ export async function updateCustomer(customerId: string, data: CustomerInput) {
     return { success: true }
   } catch (error) {
     log.error('customers', `update failed: ${error instanceof Error ? error.message : String(error)}`)
-    return { error: 'errors.updateCustomerError' }
-  }
-}
-
-/**
- * Saves the fields of the customer record edited in place (its "Informations"
- * Sheet), leaving the rest untouched.
- */
-export async function updateCustomerSection(customerId: string, data: CustomerSectionInput) {
-  try {
-    const storeId = await getStoreId()
-    const { customFields, email, companyNumber, vatNumber, ...section } =
-      customerSectionSchema.parse(data)
-
-    const existingCustomer = await db.query.customers.findFirst({
-      columns: {
-        id: true,
-        email: true,
-        customerType: true,
-        country: true,
-        companyNumber: true,
-        vatNumber: true,
-      },
-      where: and(eq(customers.id, customerId), eq(customers.storeId, storeId)),
-    })
-    if (!existingCustomer) {
-      return { error: 'errors.customerNotFound' }
-    }
-
-    // The scheme follows the number and the country: both are settled together, as on the full form.
-    const company =
-      companyNumber !== undefined || vatNumber !== undefined
-        ? resolveCustomerCompanyFields({
-            customerType: existingCustomer.customerType,
-            country: section.country ?? existingCustomer.country ?? undefined,
-            companyNumber: companyNumber ?? existingCustomer.companyNumber ?? undefined,
-            vatNumber: vatNumber ?? existingCustomer.vatNumber ?? undefined,
-          })
-        : {}
-
-    if (email !== undefined && email !== existingCustomer.email) {
-      const emailExists = await db.query.customers.findFirst({
-        columns: { id: true },
-        where: and(eq(customers.storeId, storeId), eq(customers.email, email)),
-      })
-      if (emailExists) {
-        return { error: 'errors.emailAlreadyExists' }
-      }
-    }
-
-    const fields = await checkCustomFields({
-      storeId,
-      customerType: existingCustomer.customerType,
-      values: customFields,
-      partial: true,
-    })
-    if (fields.issues.length > 0) {
-      return { error: 'errors.customFieldsInvalid', fieldIssues: fields.issues }
-    }
-
-    const { birthDate, acquisitionSource, acquisitionSourceDetail, socialLinks, ...contact } =
-      section
-
-    await db.transaction(async (tx) => {
-      await tx
-        .update(customers)
-        .set({
-          ...contact,
-          ...company,
-          ...(email !== undefined ? { email } : {}),
-          ...resolveCustomerProfileFields({
-            birthDate,
-            acquisitionSource,
-            acquisitionSourceDetail,
-            socialLinks,
-          }),
-          updatedAt: new Date(),
-        })
-        .where(and(eq(customers.id, customerId), eq(customers.storeId, storeId)))
-
-      if (customFields !== undefined) {
-        await saveCustomerFieldValues(tx, {
-          storeId,
-          customerId,
-          values: fields.values,
-          definitions: fields.definitions,
-        })
-      }
-    })
-
-    revalidatePath('/dashboard/customers')
-    revalidatePath(`/dashboard/customers/${customerId}`)
-    return { success: true, customFields: await getCustomerFieldValues(storeId, customerId) }
-  } catch (error) {
-    log.error(
-      'customers',
-      `record update failed: ${error instanceof Error ? error.message : String(error)}`,
-    )
     return { error: 'errors.updateCustomerError' }
   }
 }

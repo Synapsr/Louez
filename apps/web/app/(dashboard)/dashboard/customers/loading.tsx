@@ -1,48 +1,29 @@
 import { Skeleton } from '@louez/ui'
-import { Card, CardContent } from '@louez/ui'
+
+import { CustomersListSkeleton } from './customers-list-skeleton'
 
 export default function CustomersLoading() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-4 w-48" />
+      <div className="space-y-1">
+        <Skeleton className="h-8 w-32" />
+        <Skeleton className="h-4 w-64 max-w-full" />
+      </div>
+
+      {/* Count, search and filters */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Skeleton className="order-2 h-4 w-24 sm:order-1" />
+        <div className="order-1 flex gap-2 sm:order-2">
+          <Skeleton className="h-11 flex-1 sm:h-9 sm:w-[250px] sm:flex-none" />
+          <Skeleton className="h-11 w-24 sm:h-9" />
+          <Skeleton className="hidden h-9 w-[150px] sm:block" />
+          <Skeleton className="hidden h-9 w-[180px] sm:block" />
+          <Skeleton className="hidden h-9 w-24 sm:block" />
         </div>
-        <Skeleton className="h-10 w-40" />
       </div>
 
-      {/* Search */}
-      <div className="flex gap-4">
-        <Skeleton className="h-10 w-64" />
-      </div>
-
-      {/* Table */}
-      <Card>
-        <CardContent className="p-0">
-          <div className="border-b p-4">
-            <div className="grid grid-cols-5 gap-4">
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-4 w-16" />
-            </div>
-          </div>
-          {Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="border-b p-4 last:border-0">
-              <div className="grid grid-cols-5 gap-4">
-                <Skeleton className="h-5 w-32" />
-                <Skeleton className="h-5 w-40" />
-                <Skeleton className="h-5 w-28" />
-                <Skeleton className="h-5 w-16" />
-                <Skeleton className="h-5 w-24" />
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      <CustomersListSkeleton />
     </div>
   )
 }

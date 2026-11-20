@@ -504,9 +504,18 @@ export function NewReservationForm({
     [tValidation],
   );
 
+  // "Nouvelle réservation" from a customer's page (?customerId=): that customer,
+  // chosen from the start. An id this store does not have is ignored.
+  const [prefilledCustomerId] = useState(() => {
+    const customerId = searchParams.get("customerId");
+    return customerId && customers.some((customer) => customer.id === customerId)
+      ? customerId
+      : "";
+  });
+
   const form = useAppForm({
     defaultValues: {
-      customerId: "",
+      customerId: prefilledCustomerId,
       startDate: undefined as Date | undefined,
       endDate: undefined as Date | undefined,
       internalNotes: "",

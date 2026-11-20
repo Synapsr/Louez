@@ -1,20 +1,22 @@
-import { db, customers, reservations } from "@louez/db";
+import { db, customers, isStripeRefundPaymentSql, payments, reservations, stores } from "@louez/db";
 import { CUSTOMER_ACQUISITION_SOURCES, CUSTOMER_CREATED_VIA } from "@louez/types";
 import { customerFieldDefinitionSchema, customerFieldValuesSchema } from "@louez/validations";
 import { and, count, desc, eq, exists, gte, lt, or, sql } from "drizzle-orm";
+import type { SQLWrapper } from "drizzle-orm";
+import { alias } from "drizzle-orm/mysql-core";
 import { z } from "zod";
 
 import { dashboardProcedure } from "../../procedures";
 import {
-  customerFieldSearchCondition,
   getCustomerFieldValuesByCustomer,
   listCustomerFieldDefinitions,
 } from "../../services/customer-fields";
+import { customerSearchCondition } from "../../services/customer-search";
 
 const DEFAULT_PAGE_SIZE = 25;
 
 const listInputSchema = z.object({
-  search: z.string().optional(),
+  search: z.string().max(100).optional(),
   sort: z.enum(["recent", "name", "reservations", "spent"]).optional(),
   type: z.enum(["all", "individual", "business"]).optional(),
   source: z.enum(CUSTOMER_ACQUISITION_SOURCES).optional(),
@@ -39,6 +41,7 @@ const listOutputSchema = z.object({
       city: z.string().nullable(),
       createdAt: z.date(),
       reservationCount: z.number(),
+      /** The rental payments received, refunds subtracted (`rentalPaidByReservation`). */
       totalSpent: z.string(),
       lastReservation: z.date().nullable(),
       /** Values of the fields flagged "show in list". */
@@ -55,6 +58,45 @@ const listOutputSchema = z.object({
   pageSize: z.number(),
 });
 
+/**
+ * What each reservation of the store has received for its rental, as
+ * `getRentalPaid` (@louez/utils) reads it: the completed rental payments in
+ * the reservation's currency, net of the completed refunds linked to them,
+ * never below zero. A customer's "Total dépensé" is their sum, here and on
+ * their record (`util.customer-stats.ts`): change one, change the other.
+ */
+const rentalPaidByReservation = (storeId: string, storeCurrency: string) => {
+  const original = alias(payments, "original_payment");
+  const reservationCurrency = sql`UPPER(COALESCE(NULLIF(${reservations.currency}, ''), ${storeCurrency}))`;
+  // `isPaymentInCurrency`: only a Stripe payment states its own currency.
+  const inCurrency = (row: { method: SQLWrapper; currency: SQLWrapper }) =>
+    sql`(${row.method} <> 'stripe' OR NULLIF(${row.currency}, '') IS NULL OR UPPER(${row.currency}) = ${reservationCurrency})`;
+  return db
+    .select({
+      reservationId: payments.reservationId,
+      amount: sql<string>`GREATEST(0, SUM(CASE
+        WHEN ${isStripeRefundPaymentSql()} THEN 0
+        WHEN ${payments.refundOfPaymentId} IS NULL THEN CASE
+          WHEN ${payments.type} = 'rental' AND ${inCurrency(payments)} THEN ${payments.amount}
+          ELSE 0 END
+        WHEN ${original.type} = 'rental' AND ${original.status} = 'completed'
+          AND ${inCurrency(original)} THEN -${payments.amount}
+        ELSE 0 END))`.as("rental_paid_amount"),
+    })
+    .from(payments)
+    .innerJoin(reservations, eq(payments.reservationId, reservations.id))
+    .leftJoin(
+      original,
+      and(
+        eq(payments.refundOfPaymentId, original.id),
+        eq(payments.reservationId, original.reservationId),
+      ),
+    )
+    .where(and(eq(reservations.storeId, storeId), eq(payments.status, "completed")))
+    .groupBy(payments.reservationId)
+    .as("rental_paid");
+};
+
 const list = dashboardProcedure
   .input(listInputSchema)
   .output(listOutputSchema)
@@ -64,17 +106,9 @@ const list = dashboardProcedure
 
     const search = input.search?.trim();
     if (search) {
-      const searchLower = `%${search.toLowerCase()}%`;
-      const nativeMatch = sql`(
-        LOWER(${customers.firstName}) LIKE ${searchLower} OR
-        LOWER(${customers.lastName}) LIKE ${searchLower} OR
-        LOWER(${customers.email}) LIKE ${searchLower} OR
-        LOWER(${customers.phone}) LIKE ${searchLower} OR
-        LOWER(${customers.companyName}) LIKE ${searchLower}
-      )`;
-      // Searchable custom fields: typing an ID number finds its customer.
-      const customMatch = customerFieldSearchCondition(storeId, search);
-      conditions.push(customMatch ? sql`(${nativeMatch} OR ${customMatch})` : nativeMatch);
+      // Name in any order, phone however typed, email, company, searchable custom fields.
+      const match = customerSearchCondition(storeId, search);
+      if (match) conditions.push(match);
     }
 
     // A customer counts as business when that is their default identity or
@@ -106,6 +140,13 @@ const list = dashboardProcedure
     const pageSize = input.pageSize ?? DEFAULT_PAGE_SIZE;
     const page = input.page ?? 1;
 
+    const store = await db.query.stores.findFirst({
+      where: eq(stores.id, storeId),
+      columns: { settings: true },
+    });
+    const rentalPaid = rentalPaidByReservation(storeId, store?.settings?.currency ?? "EUR");
+    const totalSpent = sql<string>`COALESCE(SUM(${rentalPaid.amount}), 0)`;
+
     let query = db
       .select({
         id: customers.id,
@@ -118,7 +159,8 @@ const list = dashboardProcedure
         city: customers.city,
         createdAt: customers.createdAt,
         reservationCount: count(reservations.id),
-        totalSpent: sql<string>`COALESCE(SUM(${reservations.totalAmount}), 0)`,
+        totalSpent,
+        // The column reads "Dernière réservation": when the last one was made.
         lastReservation: sql<Date | null>`MAX(${reservations.createdAt})`,
       })
       .from(customers)
@@ -126,22 +168,23 @@ const list = dashboardProcedure
         reservations,
         and(eq(reservations.customerId, customers.id), eq(reservations.storeId, storeId)),
       )
+      .leftJoin(rentalPaid, eq(rentalPaid.reservationId, reservations.id))
       .where(whereClause)
       .groupBy(customers.id)
       .$dynamic();
 
     switch (input.sort) {
       case "name":
-        query = query.orderBy(customers.lastName, customers.firstName);
+        query = query.orderBy(customers.lastName, customers.firstName, customers.id);
         break;
       case "reservations":
-        query = query.orderBy(desc(count(reservations.id)));
+        query = query.orderBy(desc(count(reservations.id)), desc(customers.createdAt), desc(customers.id));
         break;
       case "spent":
-        query = query.orderBy(desc(sql`COALESCE(SUM(${reservations.totalAmount}), 0)`));
+        query = query.orderBy(desc(totalSpent), desc(customers.createdAt), desc(customers.id));
         break;
       default:
-        query = query.orderBy(desc(customers.createdAt));
+        query = query.orderBy(desc(customers.createdAt), desc(customers.id));
     }
 
     const [customerRows, filteredCountResult, totalCountResult, definitions] = await Promise.all([

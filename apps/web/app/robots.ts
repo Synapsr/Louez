@@ -14,7 +14,7 @@ import { getRequestHost, isStorefrontHost } from "@/lib/util.storefront-host";
 const PRIVATE_PATHS = [
   "/api/",
   // Storefront funnels (/checkout also covers /checkout/return and
-  // /checkout/cancelled; /confirmation/{id} is a redirect to /account)
+  // /checkout/cancelled; /confirmation/{id} is a request's confirmation)
   "/account",
   "/checkout",
   "/pay/",

@@ -24,7 +24,7 @@ export interface CustomerSessionCookie {
  * it, plain-http local development does not. `lax` everywhere so the email
  * links (`/r/{id}?token`) and the Stripe return keep the session.
  */
-const isSecureOrigin = (): boolean =>
+export const isSecureOrigin = (): boolean =>
   process.env.NODE_ENV === "production" || (env.NEXT_PUBLIC_APP_URL ?? "").startsWith("https://");
 
 export const buildCustomerSessionCookie = (

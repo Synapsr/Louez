@@ -54,13 +54,18 @@ export interface CustomerFormValues {
 }
 
 /**
- * Where the form saves. The new-customer page and dialog create; the edit
- * page writes the whole record; the record's Sheet only the items it shows.
+ * Where the form saves. The new-customer page and dialog create; the
+ * record's "Modifier le client" Sheet writes the whole record but its notes.
  */
-export type CustomerFormSave =
-  | { kind: "create" }
-  | { kind: "update"; customerId: string }
-  | { kind: "record"; customerId: string };
+export type CustomerFormSave = { kind: "create" } | { kind: "update"; customerId: string };
+
+/** Who already has the e-mail the server refused, to point at their record. */
+export interface CustomerEmailOwner {
+  id: string;
+  name: string;
+  /** The e-mail as it was sent: the notice goes once it is changed. */
+  email: string;
+}
 
 /** Values a search already typed, to start a new customer from (the quick-create dialog). */
 export type CustomerFormPrefill = Partial<

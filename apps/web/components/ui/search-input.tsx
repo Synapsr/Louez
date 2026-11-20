@@ -102,7 +102,8 @@ function SearchInput(
         </InputGroupAddon>
       )}
       {!hasValue && showShortcutHint && enableShortcut && (
-        <InputGroupAddon align="inline-end">
+        // No keyboard on a phone or a tablet: no shortcut hint there.
+        <InputGroupAddon align="inline-end" className="max-sm:hidden pointer-coarse:hidden">
           <InputGroupText>{shortcut.label}</InputGroupText>
         </InputGroupAddon>
       )}

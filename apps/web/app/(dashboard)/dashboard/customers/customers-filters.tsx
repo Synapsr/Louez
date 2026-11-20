@@ -21,6 +21,7 @@ import {
 import { SearchInput } from '@/components/ui/search-input';
 
 import { CustomersActiveFilters } from './customers-active-filters';
+import { CustomersFiltersSheet } from './customers-filters-sheet';
 import { CustomersMoreFilters } from './customers-more-filters';
 
 interface CustomersFiltersProps {
@@ -160,6 +161,22 @@ export const CustomersFilters = ({
     router.push(`?${params.toString()}`);
   };
 
+  const moreFiltersCount = Object.values(moreFilters).filter(Boolean).length;
+  const sheetActiveCount = (currentType !== 'all' ? 1 : 0) + (localFilters ? 0 : moreFiltersCount);
+
+  // The sheet's reset brings back everything it holds; the search stays.
+  const resetSheet = () => {
+    if (localFilters) {
+      localFilters.onChange({ ...localFilters.value, type: 'all', sort: 'recent' });
+      return;
+    }
+    setParams({
+      type: '',
+      sort: '',
+      ...Object.fromEntries(MORE_FILTER_KEYS.map((key) => [key, ''])),
+    });
+  };
+
   const formatDay = (day: string) =>
     format.dateTime(new Date(`${day}T00:00:00`), { dateStyle: 'medium' });
 
@@ -178,96 +195,114 @@ export const CustomersFilters = ({
 
   return (
     <div className="space-y-3">
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="text-muted-foreground flex items-center gap-2">
-        <Users className="h-4 w-4" />
-        <span className="text-sm">
-          {t('customerCount', { count: filteredCount ?? totalCount })}
-        </span>
-      </div>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div
-          className="relative"
-          onClickCapture={(event) => {
-            // The shared search addons focus the input on click. Keep local previews focus-free.
-            if (!readOnly || !(event.target instanceof Element)) return;
-            if (!event.target.closest('[data-slot="input-group-addon"]')) return;
-            event.preventDefault();
-            event.stopPropagation();
-            if (event.target.closest('button')) clearSearchQuery();
-          }}
-        >
-          <SearchInput
-            data-demo-target="customers-search"
-            autoFocus={false}
-            enableShortcut={!readOnly}
-            placeholder={t('searchCustomers')}
-            groupClassName="w-full sm:w-[250px]"
-            value={localFilters ? currentSearch : searchQuery}
-            onChange={(event) => updateSearchQuery(event.target.value)}
-            onClear={clearSearchQuery}
-            clearLabel={t('clearSearch')}
-          />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="text-muted-foreground order-2 flex items-center gap-2 sm:order-1">
+          <Users className="h-4 w-4" />
+          <span className="text-sm">
+            {t('customerCount', { count: filteredCount ?? totalCount })}
+          </span>
         </div>
 
-        <Select
-          modal={!readOnly}
-          value={currentType}
-          onValueChange={handleTypeChange}
-        >
-          <SelectTrigger className="w-full sm:w-[150px]">
-            <SelectValue placeholder={t('filter.type')}>
-              {typeOptions.find((o) => o.value === currentType)?.label}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent finalFocus={readOnly ? false : undefined}>
-            {typeOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value} label={option.label}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="order-1 flex items-center gap-2 sm:order-2">
+          <div
+            className="relative min-w-0 flex-1 sm:flex-none"
+            onClickCapture={(event) => {
+              // The shared search addons focus the input on click. Keep local previews focus-free.
+              if (!readOnly || !(event.target instanceof Element)) return;
+              if (!event.target.closest('[data-slot="input-group-addon"]')) return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (event.target.closest('button')) clearSearchQuery();
+            }}
+          >
+            <SearchInput
+              data-demo-target="customers-search"
+              autoFocus={false}
+              enableShortcut={!readOnly}
+              placeholder={t('searchCustomers')}
+              groupClassName="w-full max-sm:min-h-11 sm:w-[250px]"
+              value={localFilters ? currentSearch : searchQuery}
+              onChange={(event) => updateSearchQuery(event.target.value)}
+              onClear={clearSearchQuery}
+              clearLabel={t('clearSearch')}
+            />
+          </div>
 
-        <Select
-          modal={!readOnly}
-          value={currentSort}
-          onValueChange={handleSortChange}
-        >
-          <SelectTrigger className="w-full sm:w-[180px]">
-            <SelectValue placeholder={t('sort.sortBy')}>
-              {sortOptions.find((o) => o.value === currentSort)?.label}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent finalFocus={readOnly ? false : undefined}>
-            {sortOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value} label={option.label}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          {/* A phone gets one "Filtres" sheet; "Ajouter" is the tab bar's "+" there. */}
+          <div className="sm:hidden">
+            <CustomersFiltersSheet
+              typeOptions={typeOptions}
+              type={currentType}
+              onTypeChange={handleTypeChange}
+              sortOptions={sortOptions}
+              sort={currentSort}
+              onSortChange={handleSortChange}
+              moreFilters={localFilters ? undefined : { value: moreFilters, onChange: setParams }}
+              activeCount={sheetActiveCount}
+              onReset={resetSheet}
+              readOnly={readOnly}
+            />
+          </div>
 
-        {/* The advanced filters live in the URL: the landing demos keep to search, type and sort. */}
-        {!localFilters && <CustomersMoreFilters value={moreFilters} onChange={setParams} />}
+          <div className="hidden sm:contents">
+            <Select
+              modal={!readOnly}
+              value={currentType}
+              onValueChange={handleTypeChange}
+            >
+              <SelectTrigger className="w-[150px]">
+                <SelectValue placeholder={t('filter.type')}>
+                  {typeOptions.find((o) => o.value === currentType)?.label}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent finalFocus={readOnly ? false : undefined}>
+                {typeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value} label={option.label}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-        <Button
-          disabled={readOnly}
-          render={readOnly ? undefined : <Link href="/dashboard/customers/new?source=customers_page" />}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          {tCommon('add')}
-        </Button>
+            <Select
+              modal={!readOnly}
+              value={currentSort}
+              onValueChange={handleSortChange}
+            >
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder={t('sort.sortBy')}>
+                  {sortOptions.find((o) => o.value === currentSort)?.label}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent finalFocus={readOnly ? false : undefined}>
+                {sortOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value} label={option.label}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* The advanced filters live in the URL: the landing demos keep to search, type and sort. */}
+            {!localFilters && <CustomersMoreFilters value={moreFilters} onChange={setParams} />}
+
+            <Button
+              disabled={readOnly}
+              render={readOnly ? undefined : <Link href="/dashboard/customers/new?source=customers_page" />}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              {tCommon('add')}
+            </Button>
+          </div>
+        </div>
       </div>
-    </div>
-    {!localFilters && (
-      <CustomersActiveFilters
-        filters={activeFilters}
-        onRemove={(key) => setParams({ [key]: '' })}
-        onReset={() => setParams(Object.fromEntries(MORE_FILTER_KEYS.map((key) => [key, ''])))}
-      />
-    )}
+      {!localFilters && (
+        <CustomersActiveFilters
+          filters={activeFilters}
+          onRemove={(key) => setParams({ [key]: '' })}
+          onReset={() => setParams(Object.fromEntries(MORE_FILTER_KEYS.map((key) => [key, ''])))}
+        />
+      )}
     </div>
   );
-}
+};

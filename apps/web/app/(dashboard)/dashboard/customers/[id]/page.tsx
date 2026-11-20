@@ -12,7 +12,7 @@ import { resolveStoreCustomerFormLayout } from "@louez/validations";
 import { getCurrentStore } from "@/lib/store-context";
 
 import { CustomerDetailView } from "./customer-detail-view";
-import { getCustomerStats } from "./util.customer-stats";
+import { getCustomerStats, getReservationBalance } from "./util.customer-stats";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -72,6 +72,8 @@ const CustomerPage = async ({ params }: CustomerPageProps) => {
         startDate: true,
         endDate: true,
         totalAmount: true,
+        depositAmount: true,
+        currency: true,
         billingSnapshot: true,
         createdAt: true,
       },
@@ -82,6 +84,21 @@ const CustomerPage = async ({ params }: CustomerPageProps) => {
             product: { columns: { name: true } },
           },
         },
+        // What was received and is owed (F1, F4), read as the reservation's page reads it.
+        payments: {
+          columns: {
+            id: true,
+            amount: true,
+            type: true,
+            status: true,
+            method: true,
+            currency: true,
+            refundOfPaymentId: true,
+            stripeRefundId: true,
+            stripePaymentIntentId: true,
+            stripeCheckoutSessionId: true,
+          },
+        },
       },
       orderBy: [desc(reservations.createdAt)],
     }),
@@ -89,12 +106,23 @@ const CustomerPage = async ({ params }: CustomerPageProps) => {
     getCustomerFieldValues(store.id, customer.id),
   ]);
 
+  const currency = store.settings?.currency || "EUR";
+  const history = customerReservations.map(
+    ({ payments, depositAmount, currency: reservationCurrency, ...reservation }) => ({
+      ...reservation,
+      balance: getReservationBalance(
+        { ...reservation, depositAmount, currency: reservationCurrency, payments },
+        currency,
+      ),
+    }),
+  );
+
   return (
     <CustomerDetailView
       customer={customer}
-      reservations={customerReservations}
-      stats={getCustomerStats(customerReservations)}
-      currency={store.settings?.currency || "EUR"}
+      reservations={history}
+      stats={getCustomerStats(history)}
+      currency={currency}
       timezone={store.settings?.timezone}
       storeCountry={store.settings?.country ?? "FR"}
       items={resolveStoreCustomerFormLayout({

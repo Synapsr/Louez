@@ -1,10 +1,6 @@
 import type { CustomerFieldValues, CustomerFormBuiltInKey } from "@louez/types";
 import { resolveCustomerSocialLinks } from "@louez/utils";
-import type {
-  CustomerFormLayoutItem,
-  CustomerInput,
-  CustomerSectionInput,
-} from "@louez/validations";
+import type { CustomerFormLayoutItem, CustomerInput } from "@louez/validations";
 
 import type {
   CustomerFormCustomer,
@@ -12,7 +8,7 @@ import type {
   CustomerFormValues,
 } from "./customer-form.types";
 
-/** The record's title: its header shows them and "Modifier" edits them, its Informations never do. */
+/** The record's title: its header shows them, its Informations card never lists them. */
 const RECORD_TITLE_KEYS: readonly CustomerFormBuiltInKey[] = [
   "firstName",
   "lastName",
@@ -68,72 +64,39 @@ export const toCustomerInput = (values: CustomerFormValues): CustomerInput => ({
   notes: blankToUndefined(values.notes),
 });
 
-/** The items the record's "Informations" card lists and its Sheet edits: all but its title. */
+/** The items the record's "Informations" card lists: all but its title. */
 export const listCustomerRecordItems = <TItem extends LayoutItem>(
   items: readonly TItem[],
 ): TItem[] =>
   items.filter((item) => item.kind === "custom" || !RECORD_TITLE_KEYS.includes(item.key));
 
-/** The columns one Louez field writes from the record's Sheet. */
-const toBuiltInRecordInput = (
-  key: CustomerFormBuiltInKey,
-  values: CustomerFormValues,
-): CustomerSectionInput => {
-  switch (key) {
-    case "email":
-      return { email: values.email };
-    case "phone":
-      return { phone: values.phone };
-    case "address":
-      return {
-        address: values.address,
-        city: values.city,
-        postalCode: values.postalCode,
-        country: values.country || undefined,
-      };
-    case "companyNumber":
-      return { companyNumber: values.companyNumber };
-    case "vatNumber":
-      return { vatNumber: values.vatNumber };
-    case "birthDate":
-      return { birthDate: values.birthDate };
-    case "acquisitionSource":
-      return {
-        acquisitionSource: values.acquisitionSource || null,
-        acquisitionSourceDetail: values.acquisitionSourceDetail,
-      };
-    case "socialLinks":
-      return { socialLinks: values.socialLinks };
-    case "firstName":
-    case "lastName":
-    case "companyName":
-      return {};
-  }
-};
+/**
+ * What is asked first at the counter, group by group: the company (a
+ * business), who the customer is, how to reach them.
+ */
+const ESSENTIAL_GROUPS: readonly (readonly CustomerFormBuiltInKey[])[] = [
+  ["companyName", "companyNumber", "vatNumber"],
+  ["firstName", "lastName"],
+  ["email", "phone"],
+];
+
+const essentialGroupOf = (item: LayoutItem) =>
+  item.kind === "builtin"
+    ? ESSENTIAL_GROUPS.findIndex((group) => group.includes(item.key))
+    : -1;
 
 /**
- * What the record's Sheet sends: only what it shows, so the rest of the
- * record (a field hidden since, the notes) is never touched.
+ * The form's items in the counter's order: the essential groups (empty ones
+ * left out), then everything else. Inside each part, the owner's layout order.
  */
-export const toCustomerRecordInput = (
-  values: CustomerFormValues,
-  items: readonly LayoutItem[],
-): CustomerSectionInput => {
-  const customIds = items.flatMap((item) => (item.kind === "custom" ? [item.definition.id] : []));
-  const builtIns = items.reduce<CustomerSectionInput>(
-    (input, item) =>
-      item.kind === "builtin" ? { ...input, ...toBuiltInRecordInput(item.key, values) } : input,
-    {},
-  );
-  return customIds.length > 0
-    ? {
-        ...builtIns,
-        customFields: Object.fromEntries(
-          customIds.map((id) => [id, values.customFields[id] ?? ""]),
-        ),
-      }
-    : builtIns;
-};
+export const groupCustomerFormItems = <TItem extends LayoutItem>(
+  items: readonly TItem[],
+): { essentials: TItem[][]; more: TItem[] } => ({
+  essentials: ESSENTIAL_GROUPS.map((_, index) =>
+    items.filter((item) => essentialGroupOf(item) === index),
+  ).filter((group) => group.length > 0),
+  more: items.filter((item) => essentialGroupOf(item) === -1),
+});
 
 const hasText = (value: string | null | undefined) => Boolean(value?.trim());
 

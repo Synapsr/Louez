@@ -25,6 +25,7 @@ import {
 } from "@louez/ui";
 import { formatCurrency } from "@louez/utils";
 
+import { getCustomerDisplayName } from "@/components/dashboard/util.customer-display-name";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
@@ -130,9 +131,7 @@ export function NewReservationSummaryPanel({
   ];
   const doneCount = checklist.filter((item) => item.done).length;
 
-  const customerName = selectedCustomer
-    ? `${selectedCustomer.firstName} ${selectedCustomer.lastName}`
-    : null;
+  const customerName = selectedCustomer ? getCustomerDisplayName(selectedCustomer) : null;
   const customerEmail = selectedCustomer?.email;
 
   const durationLabel = useReservationDurationLabel(detailedDuration, duration);

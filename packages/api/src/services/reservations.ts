@@ -54,7 +54,7 @@ import type { Transport } from "../platform/actor";
 import { analyticsEventIdentity, enqueueEffects } from "../platform/effects";
 import { platformErrors } from "../platform/errors";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
-import { customerFieldSearchCondition } from "./customer-fields";
+import { customerNameSearchCondition, customerSearchCondition } from "./customer-search";
 
 /**
  * The reservations follow-up reads: the list, the detail, the counters, the
@@ -1171,19 +1171,10 @@ export async function globalSearch(
 ): Promise<z.infer<typeof globalSearchSchema>> {
   const { storeId } = reader;
   const term = `%${query}%`;
-  // Searchable custom fields: a value the store keeps on file finds its customer.
-  const customFieldMatch = reader.customers
-    ? customerFieldSearchCondition(storeId, query, { sensitive: reader.sensitiveFields })
-    : null;
 
+  // The customer list's search (services/customer-search.ts).
   const reservationMatch = reader.customers
-    ? or(
-        like(reservations.number, term),
-        like(customers.firstName, term),
-        like(customers.lastName, term),
-        sql`CONCAT(${customers.firstName}, ' ', ${customers.lastName}) LIKE ${term}`,
-        like(customers.companyName, term),
-      )
+    ? or(like(reservations.number, term), customerNameSearchCondition(query))
     : like(reservations.number, term);
 
   const [productRows, reservationRows, customerRows] = await Promise.all([
@@ -1229,15 +1220,7 @@ export async function globalSearch(
           .where(
             and(
               eq(customers.storeId, storeId),
-              or(
-                like(customers.firstName, term),
-                like(customers.lastName, term),
-                sql`CONCAT(${customers.firstName}, ' ', ${customers.lastName}) LIKE ${term}`,
-                like(customers.companyName, term),
-                like(customers.email, term),
-                like(customers.phone, term),
-                ...(customFieldMatch ? [customFieldMatch] : []),
-              ),
+              customerSearchCondition(storeId, query, { sensitive: reader.sensitiveFields }),
             ),
           )
           .orderBy(desc(customers.createdAt), desc(customers.id))

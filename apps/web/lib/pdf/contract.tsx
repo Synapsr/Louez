@@ -157,6 +157,10 @@ interface Customer {
   email: string;
   customerType?: "individual" | "business" | null;
   companyName?: string | null;
+  /** The reservation's billing identity: a business customer's registration and VAT numbers. */
+  companyNumber?: string | null;
+  companyNumberScheme?: "fr_siren" | "be_bce" | null;
+  vatNumber?: string | null;
   phone?: string | null;
   address?: string | null;
   city?: string | null;
@@ -266,6 +270,9 @@ function formatCurrencyValue(
     .replace(/\u202F/g, " ");
 }
 
+/** The register a business customer's number belongs to; unknown without a country. */
+const COMPANY_NUMBER_LABELS = { fr_siren: "SIREN", be_bce: "BCE", unknown: "SIREN / BCE" };
+
 function capitalize(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
@@ -283,6 +290,8 @@ export function ContractDocument({
   const primaryColor = store.primaryColor || "#0066FF";
   const styles = createContractStyles(primaryColor, locale);
   const cgvBlocks = parseCgvHtml(fullCgvHtml);
+  const isBusinessCustomer =
+    reservation.customer.customerType === "business" && Boolean(reservation.customer.companyName);
 
   // Create a currency formatter for this document
   const formatCurrency = (amount: number | string) => formatCurrencyValue(amount, locale, currency);
@@ -366,8 +375,7 @@ export function ContractDocument({
           {/* Customer */}
           <View style={styles.partyCard}>
             <Text style={styles.partyLabel}>{t.parties.customer}</Text>
-            {reservation.customer.customerType === "business" &&
-            reservation.customer.companyName ? (
+            {isBusinessCustomer ? (
               <>
                 <Text style={styles.partyName}>{reservation.customer.companyName}</Text>
                 <Text style={styles.partyInfo}>
@@ -391,6 +399,16 @@ export function ContractDocument({
               <Text style={styles.partyInfo}>
                 {reservation.customer.postalCode} {reservation.customer.city}
               </Text>
+            )}
+            {/* Registry acronyms, as the landlord's SIRET and VAT lines above. */}
+            {isBusinessCustomer && reservation.customer.companyNumber && (
+              <Text style={styles.partyLegal}>
+                {COMPANY_NUMBER_LABELS[reservation.customer.companyNumberScheme ?? "unknown"]} :{" "}
+                {reservation.customer.companyNumber}
+              </Text>
+            )}
+            {isBusinessCustomer && reservation.customer.vatNumber && (
+              <Text style={styles.partyLegal}>N° TVA : {reservation.customer.vatNumber}</Text>
             )}
             {reservation.customer.customFieldLines?.map((line) => (
               <Text key={line.id} style={styles.partyLegal}>

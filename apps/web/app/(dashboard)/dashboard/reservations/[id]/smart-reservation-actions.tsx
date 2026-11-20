@@ -47,6 +47,7 @@ import {
 import type { ContractSignatureMode } from "@louez/types";
 import { cn, formatCurrency } from "@louez/utils";
 
+import { CustomerNotePreview } from "@/components/dashboard/customer-note-preview";
 import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-dialog";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { useStoreTimezone } from "@/contexts/store-context";
@@ -119,6 +120,8 @@ interface SmartReservationActionsProps {
   contractSigned: boolean;
   contractSignatureMode: ContractSignatureMode;
   customerName: string;
+  /** The customer's own note, shown again at the pickup. */
+  customerNote?: string | null;
   onRecordPayment: () => void;
 }
 
@@ -142,6 +145,7 @@ export function SmartReservationActions({
   contractSigned,
   contractSignatureMode,
   customerName,
+  customerNote,
   onRecordPayment,
   readOnly = false,
 }: SmartReservationActionsProps) {
@@ -933,6 +937,8 @@ export function SmartReservationActions({
 
           <DialogPanel>
             <div className="space-y-4">
+              <CustomerNotePreview note={customerNote} />
+
               {/* Warnings Box */}
               {hasWarnings && (
                 <div className="p-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 space-y-3">

@@ -8,9 +8,8 @@ import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 
 import { useTranslations } from 'next-intl'
-import { MoreHorizontal, Mail, Phone, MapPin, Eye, Pencil, Trash2, Building2 } from 'lucide-react'
-import { useState, useTransition } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { Mail, Phone, MapPin, Building2 } from 'lucide-react'
+import { useState, type MouseEvent } from 'react'
 
 import { Button } from '@louez/ui'
 import { CustomersGlassIcon, ReservationsGlassIcon, TeamGlassIcon } from '@louez/ui/icons/glass'
@@ -22,30 +21,16 @@ import {
   TableHeader,
   TableRow,
 } from '@louez/ui'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@louez/ui'
-import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@louez/ui'
 import { Badge } from '@louez/ui'
-import { formatCurrency } from '@louez/utils'
 import { DashboardPageEmptyState } from '@/components/dashboard/shared/dashboard-page-empty-state'
-import { orpc } from '@/lib/orpc/react'
 import { EmailContactPopover } from '@/components/dashboard/email-contact-popover'
 import { PhoneContactPopover } from '@/components/dashboard/phone-contact-popover'
-import { deleteCustomer } from './actions'
 import { useFormatLocale } from '@/hooks/use-format-locale'
+import { useFormatMoney } from '@/hooks/use-format-money'
+import { CustomerRowMenu, type CustomerLinkProps } from './customer-row-menu'
+import { CustomersMobileList } from './customers-mobile-list'
+import { DeleteCustomerDialog } from './delete-customer-dialog'
+import { getCustomerListName } from './util.customer-list'
 
 export interface Customer {
   id: string
@@ -81,10 +66,11 @@ export const CustomersTable = ({
   getCustomerHref,
 }: CustomersTableProps) => {
   const t = useTranslations('dashboard.customers')
-  const { intl: formatLocale, dateFns: dateLocale } = useFormatLocale()
-  const tCommon = useTranslations('common')
-  const queryClient = useQueryClient()
+  const { dateFns: dateLocale } = useFormatLocale()
+  const formatMoney = useFormatMoney()
   const router = useRouter()
+  const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   // The whole row opens the record, like the reservations table; the name
   // stays a real link (new tab, keyboard), the contact and menu cells keep
@@ -93,23 +79,23 @@ export const CustomersTable = ({
     if (readOnly || onOpenCustomer) onOpenCustomer?.(customer)
     else router.push(getCustomerHref?.(customer) ?? `/dashboard/customers/${customer.id}`)
   }
-  const [deleteId, setDeleteId] = useState<string | null>(null)
-  const [isPending, startTransition] = useTransition()
 
-  const handleDelete = () => {
-    if (readOnly || !deleteId) return
-
-    startTransition(async () => {
-      const result = await deleteCustomer(deleteId)
-      if (result.error) {
-        alert(result.error)
-      } else {
-        await queryClient.invalidateQueries({
-          queryKey: orpc.dashboard.customers.list.key(),
-        })
+  const getLinkProps = (customer: Customer): CustomerLinkProps => ({
+    href: getCustomerHref?.(customer) ?? (readOnly ? '#' : `/dashboard/customers/${customer.id}`),
+    prefetch: readOnly || onOpenCustomer ? false : undefined,
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+      event.stopPropagation()
+      if (readOnly || onOpenCustomer) {
+        event.preventDefault()
+        onOpenCustomer?.(customer)
       }
-      setDeleteId(null)
-    })
+    },
+  })
+
+  const askDelete = (customer: Customer) => {
+    if (readOnly) return
+    setDeleteTarget(customer)
+    setDeleteOpen(true)
   }
 
   if (customers.length === 0) {
@@ -134,7 +120,7 @@ export const CustomersTable = ({
 
   return (
     <>
-      <div className="rounded-lg border">
+      <div className="hidden rounded-lg border sm:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -163,16 +149,8 @@ export const CustomersTable = ({
                     {customer.customerType === 'business' && customer.companyName ? (
                       <>
                         <Link
-                          href={getCustomerHref?.(customer) ?? (readOnly ? '#' : `/dashboard/customers/${customer.id}`)}
-                          prefetch={readOnly || onOpenCustomer ? false : undefined}
+                          {...getLinkProps(customer)}
                           data-customer-link={customer.id}
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            if (readOnly || onOpenCustomer) {
-                              event.preventDefault()
-                              onOpenCustomer?.(customer)
-                            }
-                          }}
                           className="font-medium hover:underline flex items-center gap-1.5"
                         >
                           <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
@@ -184,16 +162,8 @@ export const CustomersTable = ({
                       </>
                     ) : (
                       <Link
-                        href={getCustomerHref?.(customer) ?? (readOnly ? '#' : `/dashboard/customers/${customer.id}`)}
-                        prefetch={readOnly || onOpenCustomer ? false : undefined}
+                        {...getLinkProps(customer)}
                         data-customer-link={customer.id}
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          if (readOnly || onOpenCustomer) {
-                            event.preventDefault()
-                            onOpenCustomer?.(customer)
-                          }
-                        }}
                         className="font-medium hover:underline"
                       >
                         {customer.firstName} {customer.lastName}
@@ -216,7 +186,11 @@ export const CustomersTable = ({
                     {customer.phone && (
                       <div className="flex items-center gap-1 text-sm">
                         <Phone className="h-3 w-3 text-muted-foreground" />
-                        <PhoneContactPopover disabled={readOnly} phone={customer.phone} className="text-foreground" />
+                        <PhoneContactPopover
+                          disabled={readOnly}
+                          phone={customer.phone}
+                          className="text-foreground"
+                        />
                       </div>
                     )}
                   </div>
@@ -237,7 +211,7 @@ export const CustomersTable = ({
                   <Badge variant="expired">{customer.reservationCount}</Badge>
                 </TableCell>
                 <TableCell className="text-right font-medium">
-                  {formatCurrency(parseFloat(customer.totalSpent), 'EUR', formatLocale)}
+                  {formatMoney(Number.parseFloat(customer.totalSpent))}
                 </TableCell>
                 <TableCell>
                   {customer.lastReservation ? (
@@ -249,43 +223,13 @@ export const CustomersTable = ({
                   )}
                 </TableCell>
                 <TableCell onClick={(event) => event.stopPropagation()} className="cursor-auto">
-                  <DropdownMenu modal={!readOnly}>
-                    <DropdownMenuTrigger disabled={readOnly} render={<Button variant="ghost" size="icon" />}>
-                      <MoreHorizontal className="h-4 w-4" />
-                      <span className="sr-only">{tCommon('actions')}</span>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" finalFocus={readOnly ? false : undefined}>
-                      <DropdownMenuItem render={
-                        <Link
-                          href={getCustomerHref?.(customer) ?? (readOnly ? '#' : `/dashboard/customers/${customer.id}`)}
-                          prefetch={readOnly || onOpenCustomer ? false : undefined}
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            if (readOnly || onOpenCustomer) {
-                              event.preventDefault()
-                              onOpenCustomer?.(customer)
-                            }
-                          }}
-                        />
-                      }>
-                        <Eye className="mr-2 h-4 w-4" />
-                        {t('viewDetails')}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem disabled={readOnly} render={readOnly ? undefined : <Link href={`/dashboard/customers/${customer.id}/edit`} />}>
-                        <Pencil className="mr-2 h-4 w-4" />
-                        {tCommon('edit')}
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        className="text-destructive focus:text-destructive"
-                        onClick={() => setDeleteId(customer.id)}
-                        disabled={readOnly || customer.reservationCount > 0}
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        {tCommon('delete')}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <CustomerRowMenu
+                    customerId={customer.id}
+                    reservationCount={customer.reservationCount}
+                    linkProps={getLinkProps(customer)}
+                    readOnly={readOnly}
+                    onDelete={() => askDelete(customer)}
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -293,26 +237,26 @@ export const CustomersTable = ({
         </Table>
       </div>
 
-      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('deleteConfirm.title')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('deleteConfirm.description')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>{tCommon('cancel')}</AlertDialogClose>
-            <AlertDialogClose
-              render={<Button variant="destructive" />}
-              onClick={handleDelete}
-              disabled={isPending}
-            >
-              {isPending ? tCommon('loading') : tCommon('delete')}
-            </AlertDialogClose>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <div className="sm:hidden">
+        <CustomersMobileList
+          customers={customers}
+          readOnly={readOnly}
+          getLinkProps={getLinkProps}
+          onDelete={askDelete}
+        />
+      </div>
+
+      {deleteTarget && (
+        <DeleteCustomerDialog
+          customer={{
+            id: deleteTarget.id,
+            displayName: getCustomerListName(deleteTarget),
+            reservationCount: deleteTarget.reservationCount,
+          }}
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+        />
+      )}
     </>
   )
 }

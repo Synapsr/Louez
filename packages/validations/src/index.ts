@@ -5,6 +5,7 @@ export * from "./booking";
 export * from "./business-hours";
 export * from "./catalog";
 export * from "./customer";
+export * from "./customer-search";
 export * from "./customer-fields";
 export * from "./customer-fields-online";
 export * from "./customer-form-layout";

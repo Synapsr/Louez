@@ -38,6 +38,8 @@
     "copy": "Copier",
     "share": "Partager",
     "refresh": "Actualiser",
+    "readMore": "Lire plus",
+    "readLess": "Réduire",
     "reset": "Réinitialiser",
     "apply": "Appliquer",
     "all": "Tous",
@@ -3437,6 +3439,7 @@
       "addCustomer": "Ajouter un client",
       "newCustomer": "Nouveau client",
       "newCustomerDescription": "Ajoutez un nouveau client à votre base",
+      "customerCreated": "Client créé",
       "editCustomer": "Modifier le client",
       "editCustomerDescription": "Modifiez les informations du client",
       "noCustomers": "Aucun client",
@@ -3505,8 +3508,10 @@
       },
       "deleteConfirm": {
         "title": "Supprimer ce client ?",
+        "titleWithName": "Supprimer {name} ?",
         "description": "Cette action est irréversible. Le client sera définitivement supprimé."
       },
+      "customerDeleted": "Client supprimé",
       "form": {
         "businessCustomer": "Client professionnel",
         "businessCustomerDescription": "Cochez si ce client représente une entreprise",
@@ -3634,7 +3639,12 @@
         "save": "Enregistrer",
         "cancel": "Annuler",
         "infoCard": "Informations",
-        "emptyInfo": "Rien de renseigné pour l'instant."
+        "emptyInfo": "Rien de renseigné pour l'instant.",
+        "summary": "Résumé",
+        "spentScope": "Paiements encaissés",
+        "upcoming": "À venir / en cours",
+        "past": "Passées",
+        "showAllPast": "Voir les {count} réservations"
       },
       "pagination": {
         "showing": "{from}–{to} sur {total}",
@@ -7215,7 +7225,7 @@
     },
     "commandPalette": {
       "title": "Palette de commandes",
-      "trigger": "Rechercher une action…",
+      "trigger": "Rechercher…",
       "placeholder": "Rechercher une action ou une page…",
       "empty": "Aucune action trouvée.",
       "groups": {

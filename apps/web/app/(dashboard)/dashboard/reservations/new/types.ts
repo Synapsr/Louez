@@ -18,7 +18,8 @@ import type { SeasonalPricingConfig } from "@louez/utils";
 import type { DashboardCustomer } from "@/components/dashboard/customer.types";
 import type { DashboardCreationSource } from "@/lib/openreplay/events";
 
-export type Customer = DashboardCustomer;
+/** The picker's customer, with the note shown under it once chosen. */
+export type Customer = DashboardCustomer & { notes?: string | null };
 
 export interface ProductPricingTier {
   id: string;

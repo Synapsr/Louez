@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 import type { ComponentType } from "react";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -95,6 +95,8 @@ type CommandGroupDefinition = {
   value: string;
 };
 
+const subscribeToNothing = () => () => undefined;
+
 /** Announcement backing the contextual "New" dot on the palette triggers. */
 const SEARCH_FEATURE_ID = "navigation-refresh";
 
@@ -129,6 +131,14 @@ export const DashboardCommandPalette = ({
   const { getAbsoluteUrl } = useStorefrontUrl(storeSlug);
   const { dismissFeature } = useWhatsNew();
   const { billingEnabled } = useInstanceConfig();
+
+  // The server can't tell Mac from PC: the shortcut appears once hydrated,
+  // never as "Ctrl K" turning into "⌘ K".
+  const hydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
 
   const commandPaletteShortcut = useTrackedKeyboardHotkey(
     "commandPalette",
@@ -299,6 +309,24 @@ export const DashboardCommandPalette = ({
       });
     }
 
+    // A customer found by name comes before their reservations.
+    if (entityResults.customers.length > 0) {
+      entityGroups.push({
+        value: t("navigation.customers"),
+        items: entityResults.customers.map(
+          (customer): CommandAction => ({
+            value: `customer-${customer.id}`,
+            label: customer.name,
+            description: customer.email,
+            keywords: "",
+            icon: UsersIcon,
+            kind: "navigate",
+            href: `/dashboard/customers/${customer.id}`,
+          }),
+        ),
+      });
+    }
+
     if (entityResults.reservations.length > 0) {
       entityGroups.push({
         value: t("navigation.reservations"),
@@ -317,23 +345,6 @@ export const DashboardCommandPalette = ({
             icon: CalendarIcon,
             kind: "navigate",
             href: `/dashboard/reservations/${reservation.id}`,
-          }),
-        ),
-      });
-    }
-
-    if (entityResults.customers.length > 0) {
-      entityGroups.push({
-        value: t("navigation.customers"),
-        items: entityResults.customers.map(
-          (customer): CommandAction => ({
-            value: `customer-${customer.id}`,
-            label: customer.name,
-            description: customer.email,
-            keywords: "",
-            icon: UsersIcon,
-            kind: "navigate",
-            href: `/dashboard/customers/${customer.id}`,
           }),
         ),
       });
@@ -547,9 +558,12 @@ export const DashboardCommandPalette = ({
         >
           <Search className="size-4" />
           <span className="min-w-0 flex-1 truncate text-left">{t("commandPalette.trigger")}</span>
-          <kbd className="bg-muted text-muted-foreground/70 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium">
-            {commandPaletteShortcut.label}
-          </kbd>
+          {/* No keyboard on a touch screen, so no shortcut either. */}
+          {hydrated && (
+            <kbd className="bg-muted text-muted-foreground/70 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium pointer-coarse:hidden">
+              {commandPaletteShortcut.label}
+            </kbd>
+          )}
           {/* Corner dot: the trigger already carries a label and the shortcut hint. */}
           <NewFeatureBadge
             className="absolute -top-1 -right-1"
@@ -625,8 +639,10 @@ export const DashboardCommandPalette = ({
                             ) : (
                               <span className="min-w-0 flex-1 truncate">{action.label}</span>
                             )}
-                            {action.shortcut && (
-                              <CommandShortcut>{action.shortcut}</CommandShortcut>
+                            {hydrated && action.shortcut && (
+                              <CommandShortcut className="pointer-coarse:hidden">
+                                {action.shortcut}
+                              </CommandShortcut>
                             )}
                           </CommandItem>
                         )}
@@ -637,7 +653,7 @@ export const DashboardCommandPalette = ({
                 )}
               </CommandList>
             </CommandPanel>
-            <CommandFooter className="hidden sm:flex">
+            <CommandFooter className="hidden sm:flex pointer-coarse:hidden">
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">
                   <span className="flex items-center gap-1">

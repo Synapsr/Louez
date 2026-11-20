@@ -38,6 +38,8 @@
     "copy": "复制",
     "share": "分享",
     "refresh": "刷新",
+    "readMore": "展开",
+    "readLess": "收起",
     "reset": "重置",
     "apply": "申请",
     "all": "全部",
@@ -3437,6 +3439,7 @@
       "addCustomer": "添加客户",
       "newCustomer": "新客户",
       "newCustomerDescription": "将新客户添加到您的数据库中",
+      "customerCreated": "客户已创建",
       "editCustomer": "编辑客户",
       "editCustomerDescription": "编辑客户信息",
       "noCustomers": "没有顾客",
@@ -3505,8 +3508,10 @@
       },
       "deleteConfirm": {
         "title": "删除该客户？",
+        "titleWithName": "删除 {name}？",
         "description": "此操作是不可逆转的。该客户将被永久删除。"
       },
+      "customerDeleted": "客户已删除",
       "form": {
         "businessCustomer": "商业客户",
         "businessCustomerDescription": "检查该客户是否代表公司",
@@ -3634,7 +3639,12 @@
         "save": "保存",
         "cancel": "取消",
         "infoCard": "信息",
-        "emptyInfo": "尚未填写任何内容。"
+        "emptyInfo": "尚未填写任何内容。",
+        "summary": "概览",
+        "spentScope": "已收款项",
+        "upcoming": "即将 / 进行中",
+        "past": "过往",
+        "showAllPast": "查看全部 {count} 个预订"
       },
       "pagination": {
         "showing": "{from}–{to}，共 {total} 条",
@@ -7215,7 +7225,7 @@
     },
     "commandPalette": {
       "title": "命令面板",
-      "trigger": "搜索动作...",
+      "trigger": "搜索…",
       "placeholder": "搜索操作或页面...",
       "empty": "未发现任何操作。",
       "groups": {

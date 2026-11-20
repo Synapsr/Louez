@@ -38,6 +38,8 @@
     "copy": "コピー",
     "share": "シェアする",
     "refresh": "リフレッシュ",
+    "readMore": "続きを読む",
+    "readLess": "閉じる",
     "reset": "リセット",
     "apply": "申し込む",
     "all": "すべて",
@@ -3437,6 +3439,7 @@
       "addCustomer": "顧客を追加する",
       "newCustomer": "新規のお客様",
       "newCustomerDescription": "新しい顧客をデータベースに追加する",
+      "customerCreated": "顧客を作成しました",
       "editCustomer": "顧客の編集",
       "editCustomerDescription": "顧客情報の編集",
       "noCustomers": "客がいない",
@@ -3505,8 +3508,10 @@
       },
       "deleteConfirm": {
         "title": "この顧客を削除しますか?",
+        "titleWithName": "{name} を削除しますか？",
         "description": "この操作は元に戻せません。顧客は完全に削除されます。"
       },
+      "customerDeleted": "顧客を削除しました",
       "form": {
         "businessCustomer": "法人のお客様",
         "businessCustomerDescription": "この顧客が会社を代表しているかどうかを確認する",
@@ -3634,7 +3639,12 @@
         "save": "保存",
         "cancel": "キャンセル",
         "infoCard": "情報",
-        "emptyInfo": "まだ何も入力されていません。"
+        "emptyInfo": "まだ何も入力されていません。",
+        "summary": "概要",
+        "spentScope": "受領済みの支払い",
+        "upcoming": "予定 / 進行中",
+        "past": "過去",
+        "showAllPast": "{count} 件の予約をすべて表示"
       },
       "pagination": {
         "showing": "{from}–{to}件 / 全{total}件",
@@ -7215,7 +7225,7 @@
     },
     "commandPalette": {
       "title": "コマンドパレット",
-      "trigger": "アクションを検索…",
+      "trigger": "検索…",
       "placeholder": "アクションまたはページを検索します…",
       "empty": "アクションが見つかりませんでした。",
       "groups": {
