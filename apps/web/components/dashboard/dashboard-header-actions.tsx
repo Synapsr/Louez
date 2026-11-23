@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,12 +23,16 @@ import {
 import { cn } from "@louez/utils";
 
 import { UpgradeModal } from "@/components/dashboard/upgrade-modal";
+import { useInstanceConfig } from "@/components/instance-provider";
 import { useStoreShare } from "@/contexts/store-share-context";
 import { useKeyboardShortcutSequence } from "@/components/shared/keyboard-shortcuts-provider";
 
 import type { LimitStatus } from "@/lib/plan-limits";
 
+import { ChatModal } from "./ai-chat/chat-modal";
+import { ChatQuickAccess } from "./ai-chat/chat-quick-access";
 import { DashboardCommandPalette } from "./ai-chat/command-palette";
+import { chatAccessOf } from "./ai-chat/util.chat-access";
 import { DashboardNotificationsButton } from "./dashboard-notifications-button";
 
 export const DashboardHeaderActions = ({
@@ -54,6 +58,11 @@ export const DashboardHeaderActions = ({
   const isAtReservationLimit = reservationLimits.isAtLimit;
   const createReservationShortcut = useKeyboardShortcutSequence("createReservation");
   const share = useStoreShare();
+  const { billingEnabled } = useInstanceConfig();
+  // The copilot's modal: opened by Cmd+Shift+K, the palette and the mascot.
+  const [aiChatOpen, setAIChatOpen] = useState(false);
+  const [aiChatThinking, setAIChatThinking] = useState(false);
+  const openAIChat = useCallback(() => setAIChatOpen(true), []);
 
   const handleCreateReservation = () => {
     if (isAtReservationLimit) {
@@ -135,8 +144,10 @@ export const DashboardHeaderActions = ({
           electronicInvoicingEnabled={electronicInvoicingEnabled}
           showAIChat={showAIChat}
           onCreateReservation={handleCreateReservation}
+          onOpenAIChat={openAIChat}
         />
         <DashboardNotificationsButton />
+        {showAIChat && <ChatQuickAccess onOpen={openAIChat} thinking={aiChatThinking} />}
         {/* Phones create from the tab bar's + (mobile-tab-bar.tsx). Hidden with
             CSS, not useIsMobile, so the first paint never flashes this button. */}
         <div
@@ -181,6 +192,14 @@ export const DashboardHeaderActions = ({
           </DropdownMenu>
         </div>
       </div>
+      {showAIChat && (
+        <ChatModal
+          open={aiChatOpen}
+          onOpenChange={setAIChatOpen}
+          access={chatAccessOf({ planSlug, billingEnabled })}
+          onLoadingChange={setAIChatThinking}
+        />
+      )}
       <UpgradeModal
         open={showUpgradeModal}
         onOpenChange={setShowUpgradeModal}

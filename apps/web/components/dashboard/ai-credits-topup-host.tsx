@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -18,6 +18,29 @@ export const OPEN_TOPUP_EVENT = "ai-credits:open-topup";
 export const openAiCreditsTopup = () => {
   window.dispatchEvent(new Event(OPEN_TOPUP_EVENT));
 };
+
+// How many hosts currently listen, so a call to action knows whether the modal
+// can open in place or has to send the merchant to the credits page.
+let listeningHosts = 0;
+const hostListeners = new Set<() => void>();
+const subscribeToHosts = (listener: () => void) => {
+  hostListeners.add(listener);
+  return () => {
+    hostListeners.delete(listener);
+  };
+};
+const countHost = (delta: 1 | -1) => {
+  listeningHosts += delta;
+  for (const listener of hostListeners) listener();
+};
+
+/** True while a mounted host can open the recharge modal on this page. */
+export const useAiCreditsTopupAvailable = (): boolean =>
+  useSyncExternalStore(
+    subscribeToHosts,
+    () => listeningHosts > 0,
+    () => false,
+  );
 
 interface AiCreditsTopupHostProps {
   /** Empty ⇒ nothing to sell: no modal, no listener. */
@@ -53,6 +76,12 @@ export const AiCreditsTopupHost = ({
     window.addEventListener(OPEN_TOPUP_EVENT, openModal);
     return () => window.removeEventListener(OPEN_TOPUP_EVENT, openModal);
   }, [canTopup, searchParams]);
+
+  useEffect(() => {
+    if (!canTopup) return;
+    countHost(1);
+    return () => countHost(-1);
+  }, [canTopup]);
 
   if (!canTopup) {
     return null;

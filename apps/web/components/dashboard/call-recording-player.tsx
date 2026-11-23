@@ -32,6 +32,7 @@ export const CallRecordingPlayer = ({
   durationSeconds,
 }: CallRecordingPlayerProps) => {
   const t = useTranslations('dashboard.settings.aiAdvisor.conversations.recording')
+  const tCommon = useTranslations('common')
   const audioRef = useRef<HTMLAudioElement>(null)
 
   const [playing, setPlaying] = useState(false)
@@ -54,7 +55,13 @@ export const CallRecordingPlayer = ({
       audio.load()
     }
     if (audio.paused) {
-      void audio.play().catch(() => setError(true))
+      // Nothing is buffered before the first press (preload="none"): say so
+      // until the audio actually starts.
+      if (audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) setLoading(true)
+      void audio.play().catch(() => {
+        setError(true)
+        setLoading(false)
+      })
     } else {
       audio.pause()
     }
@@ -69,16 +76,18 @@ export const CallRecordingPlayer = ({
 
   const max = total
 
+  const label = error ? t('error') : loading ? tCommon('loading') : t('play')
+
   return (
-    <div className="flex items-center gap-3 rounded-lg border bg-muted/40 px-3 py-2">
+    <div className="bg-muted/50 flex items-center gap-3 rounded-xl px-3 py-2.5">
       <button
         type="button"
         onClick={toggle}
         aria-label={error ? t('retry') : playing ? t('pause') : t('play')}
         className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
+          'flex size-11 shrink-0 items-center justify-center rounded-full',
           'bg-primary text-primary-foreground transition-opacity hover:opacity-90',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
         )}
       >
         {error ? (
@@ -92,21 +101,32 @@ export const CallRecordingPlayer = ({
         )}
       </button>
 
-      <input
-        type="range"
-        min={0}
-        max={max || 1}
-        step={0.1}
-        value={Math.min(currentTime, max || 1)}
-        onChange={(event) => seek(Number(event.target.value))}
-        aria-label={t('seek')}
-        disabled={error || max === 0}
-        className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-muted accent-primary disabled:cursor-not-allowed disabled:opacity-50"
-      />
-
-      <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-        {error ? t('error') : `${formatTime(currentTime)} / ${formatTime(max)}`}
-      </span>
+      <div className="min-w-0 flex-1 space-y-1">
+        <p
+          aria-live="polite"
+          className={cn('text-sm font-medium', error && 'text-destructive')}
+        >
+          {label}
+        </p>
+        <div className="flex items-center gap-2">
+          <input
+            type="range"
+            min={0}
+            max={max || 1}
+            step={0.1}
+            value={Math.min(currentTime, max || 1)}
+            onChange={(event) => seek(Number(event.target.value))}
+            aria-label={t('seek')}
+            disabled={error || max === 0}
+            className="accent-primary bg-foreground/10 block h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full disabled:cursor-not-allowed disabled:opacity-50"
+          />
+          {!error && (
+            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+              {formatTime(currentTime)} / {formatTime(max)}
+            </span>
+          )}
+        </div>
+      </div>
 
       <audio
         ref={audioRef}
@@ -118,7 +138,10 @@ export const CallRecordingPlayer = ({
         }}
         onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
         onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
+        onPause={() => {
+          setPlaying(false)
+          setLoading(false)
+        }}
         onWaiting={() => setLoading(true)}
         onPlaying={() => setLoading(false)}
         onEnded={() => {

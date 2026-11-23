@@ -103,8 +103,8 @@ export const ProductReservationsSectionBody = ({
     router.refresh();
   };
 
-  const handleRejectAndRefresh = async () => {
-    await confirmDialogsProps.handleReject();
+  const handleRejectAndRefresh = async (reason: string | undefined) => {
+    await confirmDialogsProps.handleReject(reason);
     router.refresh();
   };
 

@@ -3412,7 +3412,9 @@
         "tipLink": "Product toevoegen",
         "viewStore": "Mijn winkel bekijken"
       },
-      "billedAs": "{duration} gefactureerd als {billed}"
+      "billedAs": "{duration} gefactureerd als {billed}",
+      "sourcePhone": "Telefonisch",
+      "emailNotProvided": "E-mail niet opgegeven"
     },
     "customers": {
       "title": "Klanten",
@@ -6524,7 +6526,7 @@
           "filterConverted": "Geconverteerd",
           "filterNotConverted": "Niet geconverteerd",
           "empty": "Nog geen gesprekken",
-          "emptyDescription": "Gesprekken verschijnen hier zodra klanten met de adviseur in uw winkel beginnen te chatten",
+          "emptyDescription": "Gesprekken verschijnen hier zodra klanten in uw winkel met de adviseur chatten of uw spraakagent bellen",
           "emptyFilteredDescription": "Geen gesprekken komen overeen met dit filter",
           "columnDate": "Datum",
           "columnFirstMessage": "Eerste bericht",
@@ -6546,7 +6548,40 @@
             "retry": "Opnieuw",
             "seek": "Positie",
             "error": "Opname niet beschikbaar"
+          },
+          "columnExchange": "Uitwisseling",
+          "messageCount": "{count, plural, one {# bericht} other {# berichten}}",
+          "silentCall": "Oproep zonder gesprek",
+          "noReservation": "zonder reservering",
+          "callEnded": "Oproep beëindigd",
+          "viewReservation": "Reservering bekijken",
+          "sourceActive": "Actief",
+          "sourceInactive": "Uitgeschakeld",
+          "sourceManage": "Beheren",
+          "callback": {
+            "title": "Een klant om terug te bellen",
+            "message": "Bericht",
+            "number": "Terugbelnummer",
+            "call": "Bellen"
           }
+        },
+        "launcherStyle": "Knop in de winkel",
+        "launcherStyleLabel": "Pictogram + tekst",
+        "launcherStyleIcon": "Alleen pictogram",
+        "productContextHint": "Voor een regel die voor één product geldt: <link>productpagina</link> › <b>{field}</b>",
+        "requiredNoCredits": "Zonder tegoed wordt de controle overgeslagen: de reservering gaat door zonder controle.",
+        "widgetPreview": {
+          "views": "Weergave van het voorbeeld",
+          "chat": "Gesprek",
+          "checkout": "Bij het reserveren",
+          "hidden": "Niet zichtbaar in uw winkel",
+          "optionalCheckout": "Bij het reserveren verandert er niets: uw klant kan de adviseur altijd openen."
+        },
+        "status": {
+          "online": "Online in uw winkel",
+          "pending": "<b>Nog niet zichtbaar in uw winkel.</b> Sla op om de adviseur online te zetten.",
+          "paused": "Niet zichtbaar in uw winkel. Uw instellingen blijven bewaard.",
+          "mode": "Modus: <b>{mode}</b>"
         }
       },
       "aiVoiceAgent": {
@@ -6576,7 +6611,7 @@
         },
         "disableConfirm": {
           "title": "Spraakagent uitschakelen?",
-          "description": "Bij het opslaan wordt het nummer {number} losgekoppeld en vrijgegeven — je krijgt het mogelijk niet terug. Inkomende oproepen worden niet meer beantwoord.",
+          "description": "Het nummer {number} wordt losgekoppeld en weer vrijgegeven — mogelijk krijgt u het niet terug. Inkomende oproepen worden niet meer beantwoord.",
           "confirm": "Uitschakelen en loskoppelen"
         },
         "numberReleaseFailed": "Het nummer kon niet worden losgekoppeld — het blijft gekoppeld, automatische nieuwe poging gepland",
@@ -6634,7 +6669,7 @@
         "answerModeAfterHours": "Antwoordapparaat",
         "answerModeAfterHoursDescription": "De AI ondersteunt je team — tijdens openingsuren gaan oproepen naar je menselijke lijn, daarbuiten antwoordt de AI",
         "greeting": "Begroeting",
-        "greetingDescription": "Toegevoegd na de verplichte geautomatiseerde melding",
+        "greetingDescription": "Leeg: de agent begroet met de naam van uw winkel en vraagt waarmee hij kan helpen.",
         "greetingPlaceholder": "Waarmee kan ik u helpen?",
         "transferNumber": "Doorschakelnummer",
         "transferNumberDescription": "Een nummer van een persoon voor doorschakelen en de modus buiten openingstijden (internationaal formaat)",
@@ -6652,7 +6687,33 @@
         "voiceRecommended": "Aanbevolen",
         "voiceMigrated": "Uw vorige stem is vervangen door de aanbevolen GPT-Live-stem. U kunt hieronder een andere kiezen.",
         "voicePreviewError": "Het voorbeeld is momenteel niet beschikbaar. Probeer het zo opnieuw.",
-        "voicePreviewUnavailable": "Voorbeelden zijn beschikbaar zodra de spraakdienst is ingesteld."
+        "voicePreviewUnavailable": "Voorbeelden zijn beschikbaar zodra de spraakdienst is ingesteld.",
+        "status": {
+          "online": "Spraakagent online",
+          "offline": "Spraakagent offline",
+          "answers": "Hij neemt de oproepen naar {number} aan."
+        },
+        "sections": {
+          "voiceLanguage": "Stem en taal",
+          "pickup": "Wat de agent zegt bij het opnemen",
+          "permissions": "Wat de agent mag doen",
+          "role": "Rol en doorschakeling"
+        },
+        "pickup": {
+          "notice": "Mededeling, omdat ‘{setting}’ is ingeschakeld",
+          "knowledgeTitle": "Wat hij weet over uw winkel",
+          "knowledgeBody": "Uw openingstijden, uw adres, uw producten en hun prijzen, en uw <strong>{instructions}</strong>, gedeeld met de online adviseur.",
+          "knowledgeLink": "Wijzigen in {page}"
+        },
+        "forwardBody": "Vanaf uw gebruikelijke nummer: schakel in de instellingen van uw provider of telefooncentrale het doorschakelen van oproepen naar {number} in. Uw klanten houden het nummer dat ze kennen.",
+        "transferRequired": "Vereist voor het antwoordapparaat",
+        "hoursCondition": "Het antwoordapparaat volgt deze tijden als ‘{setting}’ is ingeschakeld. Zonder doorschakelnummer of zonder openingstijden beantwoordt de agent alle oproepen, als een directe lijn.",
+        "stopDialog": {
+          "keptTitle": "Wat bewaard blijft",
+          "keptBody": "Uw instellingen (stem, taal, begroeting), uw gesprekken en de opnames ervan.",
+          "rentalStops": "De huur van het nummer stopt.",
+          "immediate": "Direct van kracht, zonder ‘Opslaan’."
+        }
       },
       "settingsNavigation": {
         "label": "Instellingennavigatie",
@@ -7291,7 +7352,7 @@
       },
       "error": "Er is een fout opgetreden. Probeer het opnieuw.",
       "limits": {
-        "rate_limit_minute": "Je stuurt berichten te snel. Upgrade je plan voor hogere limieten.",
+        "rate_limit_minute": "U verstuurt te snel berichten. Probeer het over een minuut opnieuw.",
         "rate_limit_hour": "Je hebt je uurlimiet bereikt. Upgrade voor meer gesprekken.",
         "rate_limit_day": "Je hebt al je berichten voor vandaag gebruikt. Upgrade om door te gaan.",
         "upgradeRequired": "AI Assistent is beschikbaar op Pro en Ultra plannen. Ontgrendel het om je productiviteit te verhogen.",
@@ -7326,6 +7387,43 @@
         },
         "continue": "Doorgaan",
         "followUp": "Goedgekeurd, we gaan verder"
+      },
+      "examples": "Voorbeeldvragen",
+      "answering": "Antwoord wordt opgesteld…",
+      "notSent": "Niet verzonden",
+      "lastActivity": "{day}, {time}",
+      "trace": {
+        "label": "Wat de assistent heeft gedaan",
+        "read": "Geraadpleegd: {topics}",
+        "write": "Gewijzigd: {what}",
+        "topics": {
+          "products": "producten",
+          "availability": "beschikbaarheid",
+          "reservations": "reserveringen",
+          "customers": "klanten",
+          "payments": "betalingen",
+          "stats": "statistieken",
+          "upcoming": "komende afhalingen en retouren",
+          "overdue": "te late retouren",
+          "categories": "categorieën",
+          "settings": "winkelinstellingen"
+        },
+        "writes": {
+          "reservationStatus": "status van reservering #{number} → {status}",
+          "reservationNotes": "notities van reservering #{number}",
+          "productCreated": "nieuw product {name}",
+          "productUpdated": "productgegevens",
+          "productArchived": "product {name} gearchiveerd",
+          "customerCreated": "nieuwe klant {name}",
+          "customerUpdated": "klantgegevens",
+          "categoryCreated": "nieuwe categorie {name}",
+          "categoryUpdated": "categorie",
+          "categoryDeleted": "categorie verwijderd",
+          "storeInfo": "winkelgegevens",
+          "paymentRecorded": "betaling geregistreerd op #{number}",
+          "paymentDeleted": "betaling verwijderd op #{number}",
+          "depositReturned": "borg terugbetaald op #{number}"
+        }
       }
     },
     "breadcrumbs": {
@@ -7390,7 +7488,9 @@
         "pending": "In afwachting",
         "toCheck": "Te controleren"
       },
-      "pendingEmptyTitle": "Geen openstaande aanvragen"
+      "pendingEmptyTitle": "Geen openstaande aanvragen",
+      "aiCreditsLow": "Uw AI-tegoed raakt op",
+      "aiCreditsEmpty": "AI-tegoed op"
     },
     "whatsNew": {
       "title": "Wat is er nieuw",
@@ -7491,7 +7591,7 @@
       "breakdown": "{monthly} deze maand inbegrepen · {prepaid} prepaid",
       "breakdownUnlimited": "Deze maand onbeperkt · {prepaid} prepaid",
       "breakdownPrepaidOnly": "{prepaid} prepaid",
-      "conversationsHint": "≈ {count} gesprekken",
+      "conversationsHint": "≈ {count, plural, one {# gesprek} other {# gesprekken}}",
       "recharge": "Opwaarderen",
       "autoTopup": {
         "title": "Automatisch opwaarderen",
@@ -7520,7 +7620,7 @@
         "rateNumber": "{credits} credits per maand",
         "valueTitle": "Wat je krijgt",
         "valueConversations": "Tot {count} adviesgesprekken",
-        "valueMinutes": "≈ {count} minuten spraakoproepen",
+        "valueMinutes": "≈ {count, plural, one {# minuut} other {# minuten}} spraakoproepen",
         "valueNumberMonths": "{count} maanden toegewijd nummer",
         "perCredit": "{amount} / credit",
         "savings": "-{percent}%",
@@ -7589,8 +7689,18 @@
         },
         "pagination": "Pagina {page} van {totalPages}",
         "previousPage": "Vorige pagina",
-        "nextPage": "Volgende pagina"
-      }
+        "nextPage": "Volgende pagina",
+        "perkEnabled": "Ingeschakeld",
+        "balanceValue": "{count, plural, one {<value>#</value> credit} other {<value>#</value> credits}}",
+        "viewImage": "Afbeelding bekijken",
+        "equivalentPhotos": "≈ {count, plural, one {# verbeterde foto} other {# verbeterde foto’s}}",
+        "equivalentMinutes": "≈ {count} min bellen",
+        "reassuranceNoDebit": "Geen afschrijving zonder actie van uw kant: de adviseur of de spraakagent inschakelen, een nummer kiezen, een foto verbeteren.",
+        "reassuranceAssistant": "Uw gesprekken met de AI-assistent in het dashboard kosten geen credits."
+      },
+      "manage": "Beheren",
+      "emptyBalance": "Op",
+      "emptyBalanceHint": "Uw AI-tegoed is op: de adviseur en de spraakagent antwoorden uw klanten niet meer totdat u opwaardeert."
     },
     "starPrompt": {
       "title": "Louez is gratis, voorgoed",
@@ -9198,7 +9308,8 @@
         "rateLimited": "Te veel berichten op dit moment — probeer het later opnieuw.",
         "unavailable": "De adviseur is momenteel niet beschikbaar. Probeer het later opnieuw."
       },
-      "typing": "De adviseur is aan het typen"
+      "typing": "De adviseur is aan het typen",
+      "viewCart": "Winkelwagen bekijken"
     },
     "meta": {
       "storeNotFound": "Winkel niet gevonden",

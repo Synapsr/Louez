@@ -9,15 +9,8 @@ import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { TriangleAlert } from "lucide-react";
 
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Card,
-  CardPanel,
-  toastManager,
-} from "@louez/ui";
+import { Alert, AlertDescription, AlertTitle, Button, toastManager } from "@louez/ui";
+import { PackageIcon, WarningIcon } from "@louez/ui/icons";
 import {
   AI_ADVISOR_DISPLAY_NAME_MAX_LENGTH,
   AI_ADVISOR_STORE_CONTEXT_MAX_LENGTH,
@@ -25,14 +18,23 @@ import {
   defaultAiAdvisorSettings,
 } from "@louez/validations";
 import type { AiAdvisorSettings } from "@louez/types";
+import { cn } from "@louez/utils";
 
 import { updateAiAdvisorSettings } from "./actions";
+import { AdvisorCharCount } from "./advisor-char-count";
+import { resolveAdvisorStatus, toAdvisorFormValues } from "./advisor-form-state";
+import { AdvisorStatusCard } from "./advisor-status-card";
 import { FeatureLockedCard } from "./feature-locked-card";
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { AdvisorVisual } from "@/components/dashboard/shared/feature-intro/advisor-visual";
 import { FeatureIntro } from "@/components/dashboard/shared/feature-intro/feature-intro";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
+import {
+  AdvisorWidgetPreview,
+  type AdvisorPreviewStore,
+} from "@/components/storefront/advisor/advisor-widget-preview";
 import { useAppForm } from "@/hooks/form/form";
 
 const createAiAdvisorSettingsSchema = (
@@ -59,6 +61,7 @@ const createAiAdvisorSettingsSchema = (
         AI_ADVISOR_DISPLAY_NAME_MAX_LENGTH,
         t("maxLength", { max: AI_ADVISOR_DISPLAY_NAME_MAX_LENGTH }),
       ),
+    launcherStyle: z.enum(["label", "icon"]),
   });
 
 interface Store {
@@ -68,11 +71,20 @@ interface Store {
 
 interface AiAdvisorFormProps {
   store: Store;
+  /** Name, logo and theme of the storefront, for the live widget preview. */
+  previewStore: AdvisorPreviewStore;
+  storefrontUrl: string;
   hasFeatureAccess: boolean;
   aiConfigured: boolean;
 }
 
-export const AiAdvisorForm = ({ store, hasFeatureAccess, aiConfigured }: AiAdvisorFormProps) => {
+export const AiAdvisorForm = ({
+  store,
+  previewStore,
+  storefrontUrl,
+  hasFeatureAccess,
+  aiConfigured,
+}: AiAdvisorFormProps) => {
   const router = useRouter();
   const t = useTranslations("dashboard.settings.aiAdvisor");
   const tValidation = useTranslations("validation");
@@ -80,10 +92,20 @@ export const AiAdvisorForm = ({ store, hasFeatureAccess, aiConfigured }: AiAdvis
   const tIntro = useTranslations("dashboard.aiAssistant.intro.advisor");
   const tHero = useTranslations("dashboard.aiAssistant.hero");
   const tPages = useTranslations("dashboard.aiAssistant.pages");
+  const tNav = useTranslations("dashboard.navigation");
+  const tProductForm = useTranslations("dashboard.products.form");
 
   const aiAdvisorSchema = createAiAdvisorSettingsSchema(tValidation);
 
-  const currentSettings = store.aiAdvisorSettings || defaultAiAdvisorSettings;
+  // What the storefront runs. Held here (not read from props) so the form's
+  // defaults move with each save: passing the old props back to the form
+  // after a save reset it to them (the page fell back to the intro).
+  const [savedValues, setSavedValues] = useState(() =>
+    toAdvisorFormValues(store.aiAdvisorSettings ?? defaultAiAdvisorSettings),
+  );
+  // A store that never saved the advisor gets the intro; one that paused it
+  // keeps its settings on screen.
+  const [hasSavedOnce, setHasSavedOnce] = useState(store.aiAdvisorSettings !== null);
 
   const [rootError, setRootError] = useState<string | null>(null);
   const updateSettingsMutation = useMutation({
@@ -91,13 +113,7 @@ export const AiAdvisorForm = ({ store, hasFeatureAccess, aiConfigured }: AiAdvis
   });
 
   const form = useAppForm({
-    defaultValues: {
-      enabled: currentSettings.enabled,
-      mode: currentSettings.mode,
-      storeContext: currentSettings.storeContext,
-      welcomeMessage: currentSettings.welcomeMessage || "",
-      displayName: currentSettings.displayName || "",
-    },
+    defaultValues: savedValues,
     validators: { onSubmit: aiAdvisorSchema },
     validationLogic: revalidateLogic({
       mode: "submit",
@@ -111,19 +127,26 @@ export const AiAdvisorForm = ({ store, hasFeatureAccess, aiConfigured }: AiAdvis
         return;
       }
       toastManager.add({ title: t("saved"), type: "success" });
-      form.options.defaultValues = value;
-      form.reset();
+      setSavedValues(value);
+      setHasSavedOnce(true);
+      form.reset(value);
       router.refresh();
     },
   });
 
   const isDirty = useStore(form.store, (s) => s.isDirty);
-  const isEnabled = useStore(form.store, (s) => s.values.enabled);
+  const values = useStore(form.store, (s) => s.values);
 
   // Locked state for plans without AI advisor access
   if (!hasFeatureAccess) {
     return <FeatureLockedCard variant="advisor" />;
   }
+
+  const status = resolveAdvisorStatus({
+    enabled: values.enabled,
+    savedEnabled: savedValues.enabled,
+  });
+  const showIntro = !hasSavedOnce && !values.enabled;
 
   return (
     <form.AppForm>
@@ -138,9 +161,9 @@ export const AiAdvisorForm = ({ store, hasFeatureAccess, aiConfigured }: AiAdvis
           </Alert>
         )}
 
-        {/* Disabled: what the advisor does, and the one action that turns it on
-            (in the form, saved with the save bar as before). */}
-        {!isEnabled && (
+        {/* Never saved: what the advisor does, and the one action that turns
+            it on (in the form, saved with the save bar as before). */}
+        {showIntro && (
           <FeatureIntro
             tags={[{ label: tHero("eyebrow") }, { label: tIntro("tagWhere"), tone: "neutral" }]}
             title={tIntro("title")}
@@ -184,96 +207,203 @@ export const AiAdvisorForm = ({ store, hasFeatureAccess, aiConfigured }: AiAdvis
           />
         )}
 
-        {/* Enabled: the page owns the heading; the card is the surface the form
-            sits on, and its switch is how the advisor is turned off. */}
-        {isEnabled && (
-          <Card className="flex min-w-0 flex-col">
-            <CardPanel className="flex-1 space-y-6 p-4 sm:p-5">
-              {/* Enable Switch */}
-              <form.AppField name="enabled">
-                {(field) => (
-                  <field.Switch label={t("enabled")} description={t("enabledDescription")} />
-                )}
-              </form.AppField>
-
-              {/* Configuration */}
-              <div className="space-y-6 border-t pt-6">
-                {/* Checkout mode */}
-                <form.Field name="mode">
-                  {(field) => (
-                    <FormRadioCardGroup
-                      value={field.state.value}
-                      onChange={(nextValue) => field.handleChange(nextValue)}
-                      label={t("mode")}
-                      helpText={t("modeDescription")}
-                      options={[
-                        {
-                          value: "optional",
-                          label: t("modeOptional"),
-                          description: t("modeOptionalDescription"),
-                        },
-                        {
-                          value: "recommended",
-                          label: t("modeRecommended"),
-                          description: t("modeRecommendedDescription"),
-                        },
-                        {
-                          value: "required",
-                          label: t("modeRequired"),
-                          description: t("modeRequiredDescription"),
-                        },
-                      ]}
-                      errors={field.state.meta.errors}
-                      className="grid-cols-1 lg:grid-cols-3"
-                    />
+        {/* Settings on the left; on the right, sticky, the state of the
+            advisor and the widget as customers see it. Below lg the right
+            column dissolves: state card first, preview after the settings. */}
+        {!showIntro && (
+          <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+            {/* Paused: still editable, only toned down until touched. */}
+            <div
+              className={cn(
+                "min-w-0 space-y-6 transition-opacity",
+                status === "paused" &&
+                  "opacity-60 focus-within:opacity-100 hover:opacity-100",
+              )}
+            >
+              <SettingsSection>
+                <SettingsRow label={t("mode")} description={t("modeDescription")} layout="stack" labelId="advisor-mode-label">
+                  <form.Field name="mode">
+                    {(field) => (
+                      <FormRadioCardGroup
+                        value={field.state.value}
+                        onChange={(nextValue) => field.handleChange(nextValue)}
+                        labelledBy="advisor-mode-label"
+                        columns={1}
+                        options={[
+                          {
+                            value: "optional",
+                            label: t("modeOptional"),
+                            description: t("modeOptionalDescription"),
+                          },
+                          {
+                            value: "recommended",
+                            label: t("modeRecommended"),
+                            description: t("modeRecommendedDescription"),
+                          },
+                          {
+                            value: "required",
+                            label: t("modeRequired"),
+                            description: t("modeRequiredDescription"),
+                          },
+                        ]}
+                        errors={field.state.meta.errors}
+                        className="gap-2 @2xl/section:grid-cols-3"
+                      />
+                    )}
+                  </form.Field>
+                  {values.mode === "required" && (
+                    <p className="bg-warning/10 flex items-start gap-2 rounded-xl px-3.5 py-3 text-sm">
+                      <WarningIcon aria-hidden className="text-warning mt-0.5 size-4 shrink-0" />
+                      <span>
+                        {t("requiredNoCredits")}{" "}
+                        <Link
+                          href="/dashboard/ai-credits"
+                          className="text-primary-ink font-medium underline-offset-2 hover:underline"
+                        >
+                          {tNav("aiCredits")}
+                        </Link>
+                      </span>
+                    </p>
                   )}
-                </form.Field>
+                </SettingsRow>
 
-                {/* Store context */}
-                <form.AppField name="storeContext">
-                  {(field) => (
-                    <field.Textarea
-                      label={t("storeContext")}
-                      description={t("storeContextDescription")}
-                      placeholder={t("storeContextPlaceholder")}
-                      rows={6}
-                      maxLength={AI_ADVISOR_STORE_CONTEXT_MAX_LENGTH}
+                <SettingsRow
+                  label={t("storeContext")}
+                  description={t("storeContextDescription")}
+                  htmlFor="storeContext"
+                  layout="stack"
+                >
+                  <div className="space-y-1.5">
+                    <form.AppField name="storeContext">
+                      {(field) => (
+                        <field.Textarea
+                          placeholder={t("storeContextPlaceholder")}
+                          rows={8}
+                          className="[&_textarea]:min-h-40"
+                          maxLength={AI_ADVISOR_STORE_CONTEXT_MAX_LENGTH}
+                        />
+                      )}
+                    </form.AppField>
+                    <AdvisorCharCount
+                      count={values.storeContext.length}
+                      max={AI_ADVISOR_STORE_CONTEXT_MAX_LENGTH}
                     />
-                  )}
-                </form.AppField>
-
-                {/* Personalization */}
-                <div className="border-t pt-6">
-                  <p className="text-sm font-medium mb-4 text-muted-foreground">
-                    {t("personalizationSection")}
+                  </div>
+                  <p className="bg-muted/60 text-muted-foreground flex items-start gap-2 rounded-xl px-3.5 py-3 text-sm">
+                    <PackageIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                    <span>
+                      {t.rich("productContextHint", {
+                        field: tProductForm("aiContext"),
+                        link: (chunks) => (
+                          <Link
+                            href="/dashboard/products"
+                            className="text-primary-ink font-medium underline-offset-2 hover:underline"
+                          >
+                            {chunks}
+                          </Link>
+                        ),
+                        b: (chunks) => (
+                          <span className="text-foreground font-medium">{chunks}</span>
+                        ),
+                      })}
+                    </span>
                   </p>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                </SettingsRow>
+              </SettingsSection>
+
+              <SettingsSection title={t("personalizationSection")}>
+                <SettingsRow
+                  label={`${t("displayName")} (${tCommon("optional")})`}
+                  description={t("displayNameDescription")}
+                  htmlFor="displayName"
+                  layout="stack"
+                  control={
                     <form.AppField name="displayName">
                       {(field) => (
                         <field.Input
-                          label={`${t("displayName")} (${tCommon("optional")})`}
-                          description={t("displayNameDescription")}
                           placeholder={t("displayNamePlaceholder")}
                           maxLength={AI_ADVISOR_DISPLAY_NAME_MAX_LENGTH}
                         />
                       )}
                     </form.AppField>
+                  }
+                />
 
-                    <form.AppField name="welcomeMessage">
-                      {(field) => (
-                        <field.Input
-                          label={`${t("welcomeMessage")} (${tCommon("optional")})`}
-                          description={t("welcomeMessageDescription")}
-                          placeholder={t("welcomeMessagePlaceholder")}
-                          maxLength={AI_ADVISOR_WELCOME_MESSAGE_MAX_LENGTH}
-                        />
-                      )}
-                    </form.AppField>
-                  </div>
-                </div>
-              </div>
-            </CardPanel>
-          </Card>
+                <SettingsRow
+                  label={`${t("welcomeMessage")} (${tCommon("optional")})`}
+                  description={t("welcomeMessageDescription")}
+                  htmlFor="welcomeMessage"
+                  layout="stack"
+                  control={
+                    <div className="space-y-1.5">
+                      <form.AppField name="welcomeMessage">
+                        {(field) => (
+                          <field.Textarea
+                            placeholder={t("welcomeMessagePlaceholder")}
+                            rows={2}
+                            maxLength={AI_ADVISOR_WELCOME_MESSAGE_MAX_LENGTH}
+                          />
+                        )}
+                      </form.AppField>
+                      <AdvisorCharCount
+                        count={values.welcomeMessage.length}
+                        max={AI_ADVISOR_WELCOME_MESSAGE_MAX_LENGTH}
+                      />
+                    </div>
+                  }
+                />
+
+                <SettingsRow label={t("launcherStyle")} layout="stack" labelId="advisor-launcher-label">
+                  <form.Field name="launcherStyle">
+                    {(field) => (
+                      <FormRadioCardGroup
+                        value={field.state.value}
+                        onChange={(nextValue) => field.handleChange(nextValue)}
+                        labelledBy="advisor-launcher-label"
+                        columns={2}
+                        options={[
+                          { value: "label", label: t("launcherStyleLabel") },
+                          { value: "icon", label: t("launcherStyleIcon") },
+                        ]}
+                        errors={field.state.meta.errors}
+                        className="grid-cols-2 gap-2"
+                      />
+                    )}
+                  </form.Field>
+                </SettingsRow>
+              </SettingsSection>
+            </div>
+
+            <aside className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-6">
+              <AdvisorStatusCard
+                className="order-first lg:order-none"
+                status={status}
+                mode={values.mode}
+                storefrontUrl={storefrontUrl}
+                toggle={
+                  <form.AppField name="enabled">
+                    {(field) => (
+                      <field.Switch
+                        variant="row"
+                        label={t("enabled")}
+                        description={t("enabledDescription")}
+                      />
+                    )}
+                  </form.AppField>
+                }
+              />
+              <AdvisorWidgetPreview
+                store={previewStore}
+                values={{
+                  enabled: values.enabled,
+                  mode: values.mode,
+                  displayName: values.displayName,
+                  welcomeMessage: values.welcomeMessage,
+                  launcherStyle: values.launcherStyle,
+                }}
+              />
+            </aside>
+          </div>
         )}
 
         <FloatingSaveBar

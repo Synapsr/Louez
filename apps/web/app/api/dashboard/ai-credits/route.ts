@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { getAiCreditsInfo, hasEverUsedAiCredits, microToCredits } from "@/lib/ai/advisor/credits";
-import { getImageBgRemovalCredits, getImageEnhanceCredits } from "@/lib/ai/pricing";
+import {
+  getImageBgRemovalCredits,
+  getImageEnhanceCredits,
+  getPhoneCreditsPerMinute,
+} from "@/lib/ai/pricing";
 import { auth } from "@/lib/auth";
 import { getStorePlan } from "@/lib/plan-limits";
 import { areAiCreditsEnabled } from "@/lib/plans";
@@ -23,6 +27,8 @@ export type AiCreditsBalanceResponse = {
   /** Flat per-image tariffs (0 = free), so spend surfaces can price upfront. */
   imageEnhanceCredits: number;
   imageBgRemovalCredits: number;
+  /** Flat call tariff in credits per started minute (0 = not billed per minute). */
+  voiceCreditsPerMinute: number;
 };
 
 /**
@@ -53,6 +59,7 @@ export async function GET() {
       hasUsedCredits: false,
       imageEnhanceCredits: 0,
       imageBgRemovalCredits: 0,
+      voiceCreditsPerMinute: 0,
     };
     return NextResponse.json(disabled);
   }
@@ -80,6 +87,7 @@ export async function GET() {
     hasUsedCredits,
     imageEnhanceCredits: getImageEnhanceCredits(),
     imageBgRemovalCredits: getImageBgRemovalCredits(),
+    voiceCreditsPerMinute: getPhoneCreditsPerMinute(),
   };
   return NextResponse.json(body);
 }

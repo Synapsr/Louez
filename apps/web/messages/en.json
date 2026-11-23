@@ -2532,6 +2532,8 @@
       "sourceOnline": "Online",
       "sourceManual": "Manual",
       "sourceMarketplace": "Marketplace",
+      "sourcePhone": "By phone",
+      "emailNotProvided": "Email not provided",
       "internalNotes": "Internal notes",
       "internalNotesPlaceholder": "Add notes about this reservation...",
       "internalNotesHelp": "These notes are not visible to the customer",
@@ -6509,6 +6511,24 @@
         "welcomeMessage": "Welcome message",
         "welcomeMessageDescription": "First message shown when the chat opens (defaults to a translated message)",
         "welcomeMessagePlaceholder": "E.g. Hi! Tell me about your project and I'll help you pick the right gear.",
+        "launcherStyle": "Button on the storefront",
+        "launcherStyleLabel": "Icon + text",
+        "launcherStyleIcon": "Icon only",
+        "productContextHint": "For a rule specific to one product: <link>product page</link> › <b>{field}</b>",
+        "requiredNoCredits": "Without credits, the check is skipped: the booking goes through unchecked.",
+        "widgetPreview": {
+          "views": "Preview view",
+          "chat": "Conversation",
+          "checkout": "At booking time",
+          "hidden": "Hidden on your storefront",
+          "optionalCheckout": "Nothing changes at booking time: your customer can still open the advisor."
+        },
+        "status": {
+          "online": "Live on your storefront",
+          "pending": "<b>Not visible on your storefront yet.</b> Save to put the advisor online.",
+          "paused": "Hidden from your storefront. Your settings are kept.",
+          "mode": "Mode: <b>{mode}</b>"
+        },
         "notConfigured": {
           "title": "AI provider not configured",
           "description": "The platform operator must set the AI_PROVIDER and AI_API_KEY environment variables before the advisor can answer customers. You can still prepare your settings below."
@@ -6524,7 +6544,7 @@
           "filterConverted": "Converted",
           "filterNotConverted": "Not converted",
           "empty": "No conversations yet",
-          "emptyDescription": "Conversations will appear here once customers start chatting with the advisor on your storefront",
+          "emptyDescription": "Conversations will appear here once customers start chatting with the advisor on your storefront or calling your voice agent",
           "emptyFilteredDescription": "No conversations match this filter",
           "columnDate": "Date",
           "columnFirstMessage": "First message",
@@ -6540,6 +6560,21 @@
           "transcriptError": "Unable to load this conversation",
           "channelPhone": "Phone call",
           "channelWeb": "Chat",
+          "columnExchange": "Exchange",
+          "messageCount": "{count, plural, one {# message} other {# messages}}",
+          "silentCall": "Call with no exchange",
+          "noReservation": "no reservation",
+          "callEnded": "Call ended",
+          "viewReservation": "View reservation",
+          "sourceActive": "Active",
+          "sourceInactive": "Off",
+          "sourceManage": "Manage",
+          "callback": {
+            "title": "A customer to call back",
+            "message": "Message",
+            "number": "Number to call back",
+            "call": "Call"
+          },
           "recording": {
             "play": "Play recording",
             "pause": "Pause",
@@ -6576,12 +6611,38 @@
         },
         "disableConfirm": {
           "title": "Disable the voice agent?",
-          "description": "When you save, the number {number} will be detached and released — you may not get it back. Incoming calls will no longer be answered.",
+          "description": "The number {number} will be detached and released — you may not get it back. Incoming calls will no longer be answered.",
           "confirm": "Disable and detach"
         },
         "numberReleaseFailed": "The number could not be detached — it is still attached, automatic retry scheduled",
         "enabled": "Enable the AI voice agent",
         "enabledDescription": "The AI answers inbound calls to your number",
+        "status": {
+          "online": "Voice agent online",
+          "offline": "Voice agent offline",
+          "answers": "It answers calls to {number}."
+        },
+        "sections": {
+          "voiceLanguage": "Voice and language",
+          "pickup": "What the agent says when it picks up",
+          "permissions": "What the agent is allowed to do",
+          "role": "Role and transfer"
+        },
+        "pickup": {
+          "notice": "Notice, because “{setting}” is on",
+          "knowledgeTitle": "What it knows about your store",
+          "knowledgeBody": "Your opening hours, address, products and their prices, and your <strong>{instructions}</strong>, shared with the online advisor.",
+          "knowledgeLink": "Edit in {page}"
+        },
+        "forwardBody": "From your usual number: in your carrier's or switchboard's settings, forward your calls to {number}. Your customers keep the number they know.",
+        "transferRequired": "Required for the answering service",
+        "hoursCondition": "The answering service follows these hours if “{setting}” is on. Without a transfer number or without hours, the agent answers every call, like a direct line.",
+        "stopDialog": {
+          "keptTitle": "What is kept",
+          "keptBody": "Your settings (voice, language, greeting), your conversations and their recordings.",
+          "rentalStops": "The number rental stops.",
+          "immediate": "Takes effect immediately, no need to “Save”."
+        },
         "number": {
           "title": "Phone number",
           "description": "Provision a number for your voice agent, or connect one you already own.",
@@ -6634,7 +6695,7 @@
         "answerModeAfterHours": "Receptionist",
         "answerModeAfterHoursDescription": "The AI backs up your team — during opening hours calls go to your human line, outside them the AI answers",
         "greeting": "Greeting",
-        "greetingDescription": "Added after the mandatory automated disclosure",
+        "greetingDescription": "Empty: the agent greets callers with your store's name and asks how it can help.",
         "greetingPlaceholder": "How can I help you?",
         "transferNumber": "Transfer number",
         "transferNumberDescription": "A human number for transfers and after-hours mode (international format)",
@@ -7281,6 +7342,43 @@
       "newConversation": "New conversation",
       "openFullPage": "Open full page",
       "opensInNewTab": "opens in a new tab",
+      "examples": "Example questions",
+      "answering": "Answering…",
+      "notSent": "Not sent",
+      "lastActivity": "{day}, {time}",
+      "trace": {
+        "label": "What the assistant did",
+        "read": "Looked up: {topics}",
+        "write": "Changed: {what}",
+        "topics": {
+          "products": "products",
+          "availability": "availability",
+          "reservations": "reservations",
+          "customers": "customers",
+          "payments": "payments",
+          "stats": "statistics",
+          "upcoming": "upcoming pickups and returns",
+          "overdue": "overdue returns",
+          "categories": "categories",
+          "settings": "store settings"
+        },
+        "writes": {
+          "reservationStatus": "status of reservation #{number} → {status}",
+          "reservationNotes": "notes of reservation #{number}",
+          "productCreated": "new product {name}",
+          "productUpdated": "product details",
+          "productArchived": "product {name} archived",
+          "customerCreated": "new customer {name}",
+          "customerUpdated": "customer details",
+          "categoryCreated": "new category {name}",
+          "categoryUpdated": "category",
+          "categoryDeleted": "category deleted",
+          "storeInfo": "store details",
+          "paymentRecorded": "payment recorded on #{number}",
+          "paymentDeleted": "payment deleted on #{number}",
+          "depositReturned": "deposit returned on #{number}"
+        }
+      },
       "history": {
         "title": "History",
         "empty": "No conversations yet",
@@ -7291,7 +7389,7 @@
       },
       "error": "An error occurred. Please try again.",
       "limits": {
-        "rate_limit_minute": "You're sending messages too fast. Upgrade your plan for higher limits.",
+        "rate_limit_minute": "You're sending messages too fast. Try again in a minute.",
         "rate_limit_hour": "You've reached your hourly message limit. Upgrade for more conversations.",
         "rate_limit_day": "You've used all your messages for today. Upgrade to keep the conversation going.",
         "upgradeRequired": "AI Assistant is available on Pro and Ultra plans. Unlock it to boost your productivity.",
@@ -7390,7 +7488,9 @@
         "pending": "Pending",
         "toCheck": "To check"
       },
-      "pendingEmptyTitle": "No pending requests"
+      "pendingEmptyTitle": "No pending requests",
+      "aiCreditsLow": "You're running low on AI credits",
+      "aiCreditsEmpty": "AI credits used up"
     },
     "whatsNew": {
       "title": "What's new",
@@ -7491,8 +7591,11 @@
       "breakdown": "{monthly} included this month · {prepaid} prepaid",
       "breakdownUnlimited": "Unlimited this month · {prepaid} prepaid",
       "breakdownPrepaidOnly": "{prepaid} prepaid",
-      "conversationsHint": "≈ {count} conversations",
+      "conversationsHint": "≈ {count, plural, one {# conversation} other {# conversations}}",
       "recharge": "Recharge",
+      "manage": "Manage",
+      "emptyBalance": "Used up",
+      "emptyBalanceHint": "Your AI credits are used up: the advisor and the voice agent stop answering your customers until you recharge.",
       "autoTopup": {
         "title": "Automatic recharge",
         "description": "Recharge automatically when your balance runs low.",
@@ -7520,7 +7623,7 @@
         "rateNumber": "{credits} credits per month",
         "valueTitle": "What you get",
         "valueConversations": "Up to {count} advisor conversations",
-        "valueMinutes": "≈ {count} minutes of voice calls",
+        "valueMinutes": "≈ {count, plural, one {# minute} other {# minutes}} of voice calls",
         "valueNumberMonths": "{count} months of dedicated number",
         "perCredit": "{amount} / credit",
         "savings": "-{percent}%",
@@ -7557,6 +7660,13 @@
         "perkImagesDescription": "Remove the background and polish your shots in one click, right from the product page.",
         "pitchSecondaryCta": "Explore the AI assistant",
         "pitchFootnote": "You only pay for what you use, and credits never expire.",
+        "perkEnabled": "On",
+        "balanceValue": "{count, plural, one {<value>#</value> credit} other {<value>#</value> credits}}",
+        "viewImage": "View image",
+        "equivalentPhotos": "≈ {count, plural, one {# enhanced photo} other {# enhanced photos}}",
+        "equivalentMinutes": "≈ {count} min of calls",
+        "reassuranceNoDebit": "Nothing is charged unless you act: turning on the advisor or the voice agent, choosing a number, enhancing a photo.",
+        "reassuranceAssistant": "Your chats with the dashboard AI Assistant don't use credits.",
         "recapTitle": "Your credits this month",
         "recapDescription": "What your credits have done for the shop since the start of the month.",
         "recapConversations": "Conversations",
@@ -9198,7 +9308,8 @@
         "rateLimited": "Too many messages for now — please try again later.",
         "unavailable": "The advisor isn't available right now. Please try again later or contact the store."
       },
-      "typing": "The advisor is typing"
+      "typing": "The advisor is typing",
+      "viewCart": "View cart"
     },
     "meta": {
       "storeNotFound": "Store not found",

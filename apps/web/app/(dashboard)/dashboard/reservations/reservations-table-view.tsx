@@ -50,6 +50,7 @@ import {
   XCircle,
   MoreHorizontal,
   Loader2,
+  Phone,
 } from "lucide-react";
 import type {
   Reservation,
@@ -257,6 +258,12 @@ export function ReservationsTableView({
                         {reservation.source === "marketplace" && (
                           <Badge variant="submitted" className="font-sans text-[10px]">
                             {t("sourceMarketplace")}
+                          </Badge>
+                        )}
+                        {reservation.source === "phone" && (
+                          <Badge variant="submitted" className="font-sans text-[10px]">
+                            <Phone />
+                            {t("sourcePhone")}
                           </Badge>
                         )}
                       </div>

@@ -216,9 +216,10 @@ const NavSubItemBadge = ({ alert, badgeCount }: { alert?: boolean; badgeCount?: 
             ),
       )}
     >
+      {/* Under 10 the decimal is kept: 0.7 credit is not "0". */}
       {badgeCount != null &&
-        format.number(Math.floor(badgeCount), {
-          maximumFractionDigits: 0,
+        format.number(badgeCount < 10 ? Math.floor(badgeCount * 10) / 10 : Math.floor(badgeCount), {
+          maximumFractionDigits: 1,
           useGrouping: false,
         })}
       {alert && <span className="sr-only">{t("aiCreditsLow")}</span>}

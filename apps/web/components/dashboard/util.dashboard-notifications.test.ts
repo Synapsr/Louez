@@ -119,6 +119,12 @@ describe("the bell's badge", () => {
     assert.equal(notificationsBadge({ polled: 0, toCheck: 0 }), null);
   });
 
+  test("an account alert (AI credits running out) counts in the badge on its own", () => {
+    assert.equal(notificationsBadge({ polled: 0, toCheck: 0, alerts: 1 }), "1");
+    assert.equal(notificationsBadge({ polled: 2, toCheck: 3, alerts: 1 }), "6");
+    assert.equal(notificationsBadge({ polled: 6, toCheck: 3, alerts: 1 }), "9+");
+  });
+
   test("the inbox never holds the badge back: loading, paused, failed or refused, the polled counts show", () => {
     for (const read of [
       { status: "pending" },

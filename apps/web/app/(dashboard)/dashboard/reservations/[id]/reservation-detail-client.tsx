@@ -27,6 +27,7 @@ import { AdvisorConversationCard } from "./advisor-conversation-card";
 import { CustomerNotePreview } from "@/components/dashboard/customer-note-preview";
 import { EmailContactPopover } from "@/components/dashboard/email-contact-popover";
 import { PhoneContactPopover } from "@/components/dashboard/phone-contact-popover";
+import { isPlaceholderCustomerEmail } from "@/components/dashboard/util.advisor-conversation";
 import { ReservationItemsCard } from "./reservation-items-card";
 import { ReservationItemDetailsCard } from "./reservation-item-details-card";
 import { ReservationHeader } from "./reservation-header";
@@ -280,6 +281,9 @@ export function ReservationDetailClient({
     hasOnlinePaymentPending,
   });
 
+  // Landing demos (read-only) have no session to read the conversation with.
+  const showAdvisorCardFirst = !readOnly && status === "pending";
+
   const actionCard = (
     <SmartReservationActions
       readOnly={readOnly}
@@ -321,6 +325,7 @@ export function ReservationDetailClient({
         onPreviewEmail={onPreviewEmail}
         reservationId={reservation.id}
         reservationNumber={reservation.number}
+        reservationSource={reservation.source}
         status={status}
         createdAt={toDate(reservation.createdAt) || new Date()}
         startDate={startDate}
@@ -353,9 +358,14 @@ export function ReservationDetailClient({
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-3 lg:grid-rows-[auto_1fr] lg:gap-y-4">
         <div
           id={RESERVATION_ACTION_CARD_ID}
-          className="min-w-0 scroll-mt-4 lg:col-start-3 lg:row-start-1"
+          className="min-w-0 scroll-mt-4 space-y-4 lg:col-start-3 lg:row-start-1"
         >
           {actionCard}
+          {/* A pending request is decided next to what the AI agreed with the
+              customer (on a phone: right after the items, see below). */}
+          {showAdvisorCardFirst && (
+            <AdvisorConversationCard reservationId={reservation.id} className="max-lg:hidden" />
+          )}
         </div>
 
         <div className="lg:col-span-2 lg:col-start-1 lg:row-span-2 lg:row-start-1 space-y-4 sm:space-y-6 min-w-0">
@@ -405,11 +415,16 @@ export function ReservationDetailClient({
 
                   {/* Contact (email + phone) */}
                   <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0 text-sm text-muted-foreground">
-                    <EmailContactPopover
-                      disabled={readOnly}
-                      email={reservation.customer.email}
-                      className="min-w-0 truncate"
-                    />
+                    {isPlaceholderCustomerEmail(reservation.customer.email) ? (
+                      // The voice agent's placeholder address is not the customer's.
+                      <span>{t("emailNotProvided")}</span>
+                    ) : (
+                      <EmailContactPopover
+                        disabled={readOnly}
+                        email={reservation.customer.email}
+                        className="min-w-0 truncate"
+                      />
+                    )}
                     {reservation.customer.phone && (
                       <PhoneContactPopover disabled={readOnly} phone={reservation.customer.phone} />
                     )}
@@ -499,6 +514,10 @@ export function ReservationDetailClient({
               ) : null
             }
           />
+
+          {showAdvisorCardFirst && (
+            <AdvisorConversationCard reservationId={reservation.id} className="lg:hidden" />
+          )}
 
           {/* Landing demos render this page without a session to read the details with. */}
           {!readOnly && (
@@ -721,7 +740,9 @@ export function ReservationDetailClient({
 
           <ReservationCustomerNotes notes={reservation.customerNotes || ""} />
 
-          {!readOnly && <AdvisorConversationCard reservationId={reservation.id} />}
+          {!readOnly && !showAdvisorCardFirst && (
+            <AdvisorConversationCard reservationId={reservation.id} />
+          )}
 
           <ReservationNotes
             readOnly={readOnly}

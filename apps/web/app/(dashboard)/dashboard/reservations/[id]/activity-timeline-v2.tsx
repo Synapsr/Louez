@@ -29,6 +29,7 @@ import {
   ClipboardX,
   PenLine,
   FileCheck2,
+  Phone,
 } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@louez/ui'
@@ -326,6 +327,7 @@ export function ActivityTimelineV2({
 }: ActivityTimelineV2Props) {
   const t = useTranslations('dashboard.reservations')
   const tCommon = useTranslations('common')
+  const tPages = useTranslations('dashboard.aiAssistant.pages')
   const { intl: formatLocale } = useFormatLocale()
   const timezone = useStoreTimezone()
   const [isExpanded, setIsExpanded] = useState(false)
@@ -431,8 +433,12 @@ export function ActivityTimelineV2({
   const renderActivityItem = (activity: Activity, index: number) => {
     const config = ACTIVITY_CONFIG[activity.activityType]
     const isCreationEvent = activity.activityType === 'created'
+    // A reservation the voice agent took says so, even when an older creation
+    // event recorded it as "online".
     const activitySource = isCreationEvent
-      ? (activity.metadata?.source as string) || reservationSource
+      ? reservationSource === 'phone'
+        ? 'phone'
+        : (activity.metadata?.source as string) || reservationSource
       : undefined
     // A capacity verdict: the booking was created, edited or confirmed over the stock.
     const isOverbooked = showsOverbookedBadge(activity)
@@ -442,7 +448,9 @@ export function ActivityTimelineV2({
     const Icon = isCreationEvent
       ? activitySource === 'manual'
         ? UserPlus
-        : Globe
+        : activitySource === 'phone'
+          ? Phone
+          : Globe
       : config.icon
 
     const paymentDisplay = getPaymentActivityDisplay(activity.activityType, activity.metadata)
@@ -512,8 +520,13 @@ export function ActivityTimelineV2({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="font-medium text-sm">{activityTitle}</p>
-              {/* Source badge for creation events */}
-              {activitySource && (
+              {/* Source badge for creation events: taken by the voice agent, by hand, or online */}
+              {activitySource === 'phone' ? (
+                <Badge variant="info" className="h-4 px-1.5 py-0 text-[10px]">
+                  <Phone className="h-2.5 w-2.5 mr-0.5" />
+                  {tPages('voice.title')}
+                </Badge>
+              ) : activitySource && (
                 <Badge
                   variant={activitySource === 'manual' ? 'progress' : 'success'}
                   className="h-4 px-1.5 py-0 text-[10px]"
@@ -729,6 +742,8 @@ export function ActivityTimelineV2({
                 >
                   {isManualCreation ? (
                     <UserPlus className="h-4 w-4 text-primary" />
+                  ) : reservationSource === 'phone' ? (
+                    <Phone className="h-4 w-4 text-primary" />
                   ) : (
                     <Globe className="h-4 w-4 text-primary" />
                   )}
@@ -737,6 +752,12 @@ export function ActivityTimelineV2({
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-medium text-sm">{t('reservationCreated')}</p>
+                      {reservationSource === 'phone' ? (
+                        <Badge variant="info" className="h-4 px-1.5 py-0 text-[10px]">
+                          <Phone className="h-2.5 w-2.5 mr-0.5" />
+                          {tPages('voice.title')}
+                        </Badge>
+                      ) : (
                       <Badge
                         variant={isManualCreation ? 'progress' : 'success'}
                         className="h-4 px-1.5 py-0 text-[10px]"
@@ -753,6 +774,7 @@ export function ActivityTimelineV2({
                           </>
                         )}
                       </Badge>
+                      )}
                     </div>
                     <time className="text-xs text-muted-foreground">
                       {formatStoreDate(

@@ -1,0 +1,735 @@
+/* AI assistant mascot: a glass + ink robot, drawn from the "Assistant IA"
+   Nucleo Glass icon. The deep ink (antennas, ears, head, neck) shows through
+   a frosted pane; the dark screen keeps its depth in both themes (never
+   lighten both the pane and what lies under it).
+
+   Each mood is a set of numbers (eye scale, glow, tilt, bob…) held in
+   registered custom properties, so a mood change eases instead of jumping.
+   Loops are CSS animations; JS only adds random blinks and glances
+   (see use-mascot-life.ts). */
+
+@property --mascot-sx {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --mascot-sy {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --mascot-dy {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-fx {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-fy {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-gx {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-gy {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-look {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --mascot-happy {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-squint {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-eq {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-glow {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.3;
+}
+@property --mascot-dim {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-blush {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-tilt {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-bob {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 2.2;
+}
+@property --mascot-bob-slow {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-bob-fast {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-blink {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --mascot-hover {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.root {
+  --mascot-c-ink-1: var(--glass-ink-1, #4fd6e3);
+  --mascot-c-ink-2: var(--glass-ink-2, #2846c8);
+  --mascot-c-pane-1: var(--glass-pane-1, #f2f5ffd9);
+  --mascot-c-pane-2: var(--glass-pane-2, #93a6d6c7);
+  --mascot-c-rim: var(--glass-rim, #ffffff);
+  --mascot-c-deep: #16217a;
+  --mascot-c-eye: #effdff;
+  --mascot-c-blush: #ff9cc0;
+  --mascot-c-dim: #8f98ad;
+
+  /* Idle */
+  --mascot-sx: 1;
+  --mascot-sy: 1;
+  --mascot-dy: 0;
+  --mascot-fx: 0;
+  --mascot-fy: 0;
+  --mascot-look: 1;
+  --mascot-happy: 0;
+  --mascot-squint: 0;
+  --mascot-eq: 0;
+  --mascot-glow: 0.3;
+  --mascot-dim: 0;
+  --mascot-blush: 0;
+  --mascot-tilt: 0;
+  --mascot-bob: 2.2;
+  --mascot-bob-slow: 0;
+  --mascot-bob-fast: 0;
+
+  display: inline-block;
+  position: relative;
+  flex: none;
+  line-height: 0;
+  vertical-align: middle;
+  transition:
+    --mascot-sx 0.35s ease-out,
+    --mascot-sy 0.35s ease-out,
+    --mascot-dy 0.35s ease-out,
+    --mascot-fx 0.4s ease-out,
+    --mascot-fy 0.4s ease-out,
+    --mascot-gx 0.4s ease-out,
+    --mascot-gy 0.4s ease-out,
+    --mascot-look 0.4s ease-out,
+    --mascot-happy 0.3s ease-out,
+    --mascot-squint 0.3s ease-out,
+    --mascot-eq 0.3s ease-out,
+    --mascot-glow 0.4s ease-out,
+    --mascot-dim 0.5s ease-out,
+    --mascot-blush 0.4s ease-out,
+    --mascot-tilt 0.5s ease-out,
+    --mascot-bob 0.6s ease-out,
+    --mascot-bob-slow 0.6s ease-out,
+    --mascot-bob-fast 0.6s ease-out,
+    --mascot-blink 0.085s ease-in-out,
+    --mascot-hover 0.25s ease-out;
+}
+
+:global(.dark) .root {
+  --mascot-c-dim: #5d6680;
+}
+
+.root svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* ---------- Moods ---------- */
+
+.root[data-state="listen"] {
+  --mascot-sx: 1.15;
+  --mascot-sy: 1.12;
+  --mascot-glow: 0.65;
+  --mascot-bob: 1.5;
+  --mascot-tilt: -3;
+  --mascot-look: 0.4;
+}
+
+.root[data-state="think"] {
+  --mascot-sy: 0.78;
+  --mascot-glow: 1;
+  --mascot-look: 0;
+  --mascot-fx: 4.5;
+  --mascot-fy: -4.5;
+  --mascot-bob: 1.4;
+}
+
+.root[data-state="speak"] {
+  --mascot-sy: 0.82;
+  --mascot-eq: 1;
+  --mascot-glow: 0.75;
+  --mascot-bob: 0;
+  --mascot-bob-fast: 2.2;
+}
+
+.root[data-state="happy"] {
+  --mascot-happy: 1;
+  --mascot-blush: 0.55;
+  --mascot-glow: 0.95;
+  --mascot-bob: 0;
+  --mascot-bob-fast: 4.2;
+}
+
+.root[data-state="tired"] {
+  --mascot-sy: 0.4;
+  --mascot-dy: 2.6;
+  --mascot-dim: 1;
+  --mascot-glow: 0;
+  --mascot-bob: 0;
+  --mascot-bob-slow: 0.8;
+  --mascot-tilt: -5;
+  --mascot-look: 0.25;
+}
+
+.root[data-state="oops"] {
+  --mascot-squint: 1;
+  --mascot-glow: 0.2;
+  --mascot-look: 0;
+}
+
+.root[data-state="sleep"] {
+  --mascot-sy: 0.1;
+  --mascot-dy: 2.4;
+  --mascot-glow: 0;
+  --mascot-dim: 0.45;
+  --mascot-bob: 0;
+  --mascot-bob-slow: 1.1;
+  --mascot-tilt: 6;
+  --mascot-look: 0;
+  --mascot-fy: 1;
+}
+
+.root[data-state="empty"] {
+  --mascot-sy: 0.1;
+  --mascot-dy: 2.4;
+  --mascot-glow: 0;
+  --mascot-dim: 1;
+  --mascot-bob: 0;
+  --mascot-bob-slow: 0.4;
+  --mascot-tilt: 8;
+  --mascot-look: 0;
+  --mascot-fy: 2;
+}
+
+.root[data-blink] {
+  --mascot-blink: 1;
+}
+
+.root:hover,
+:global(:is(a, button):hover) .root {
+  --mascot-hover: 1;
+}
+
+/* Icon size: as calm as the icons around it until something happens. */
+.root[data-calm][data-state="idle"] {
+  --mascot-bob: 0;
+}
+
+/* ---------- Gradients ---------- */
+
+.stopInk1 {
+  stop-color: var(--mascot-c-ink-1);
+}
+.stopInk2 {
+  stop-color: var(--mascot-c-ink-2);
+}
+.stopPane1 {
+  stop-color: var(--mascot-c-pane-1);
+}
+.stopPane2 {
+  stop-color: var(--mascot-c-pane-2);
+}
+.stopDeep {
+  stop-color: var(--mascot-c-deep);
+}
+.stopRim {
+  stop-color: var(--mascot-c-rim);
+}
+
+/* ---------- Body ---------- */
+
+.shadow {
+  fill: var(--mascot-c-ink-2);
+  opacity: 0.16;
+}
+
+.body {
+  transform-origin: 60px 64px;
+  transform: translateY(calc(var(--mascot-hover) * -1.5px))
+    rotate(calc(var(--mascot-tilt) * 1deg + var(--mascot-gx) * var(--mascot-look) * 0.6deg));
+}
+
+.root[data-calm] .body {
+  transform: rotate(calc(var(--mascot-tilt) * 0.5deg));
+}
+
+.bob {
+  animation: mascot-bob 2.5s ease-in-out infinite;
+}
+
+.bobSlow {
+  animation: mascot-bob-slow 5.6s ease-in-out infinite;
+}
+
+.bobFast {
+  animation: mascot-bob-fast 1.2s ease-in-out infinite;
+}
+
+@keyframes mascot-bob {
+  0%,
+  100% {
+    transform: translateY(calc(var(--mascot-bob) * -1px));
+  }
+  50% {
+    transform: translateY(calc(var(--mascot-bob) * 1px));
+  }
+}
+
+@keyframes mascot-bob-slow {
+  0%,
+  100% {
+    transform: translateY(calc(var(--mascot-bob-slow) * -1px));
+  }
+  50% {
+    transform: translateY(calc(var(--mascot-bob-slow) * 1px));
+  }
+}
+
+@keyframes mascot-bob-fast {
+  0%,
+  100% {
+    transform: translateY(calc(var(--mascot-bob-fast) * -1px));
+  }
+  50% {
+    transform: translateY(calc(var(--mascot-bob-fast) * 1px));
+  }
+}
+
+/* A short shake when an error lands, then still. */
+.root[data-state="oops"] .shake {
+  animation: mascot-shake 0.17s linear 4;
+}
+
+@keyframes mascot-shake {
+  25% {
+    transform: translateX(1.6px);
+  }
+  75% {
+    transform: translateX(-1.6px);
+  }
+}
+
+.screenShine {
+  fill: #ffffff;
+  opacity: 0.16;
+}
+
+/* ---------- Antennas ---------- */
+
+.antL {
+  transform-origin: 38px 37px;
+  transform: rotate(calc(var(--mascot-dim) * -7deg + var(--mascot-hover) * 5deg));
+}
+
+.antR {
+  transform-origin: 82px 37px;
+  transform: rotate(calc(var(--mascot-dim) * 7deg + var(--mascot-hover) * 6deg));
+}
+
+.wigL {
+  transform-origin: 38px 37px;
+}
+
+.wigR {
+  transform-origin: 82px 37px;
+}
+
+.root[data-state="think"] .wigL {
+  animation: mascot-wiggle 0.35s ease-in-out infinite alternate;
+}
+
+.root[data-state="think"] .wigR {
+  animation: mascot-wiggle 0.35s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes mascot-wiggle {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+.tip {
+  fill: var(--mascot-c-ink-1);
+  opacity: max(calc(var(--mascot-glow) * 0.75), calc(var(--mascot-hover) * 0.7));
+  animation: mascot-glow 2.9s ease-in-out infinite;
+}
+
+@keyframes mascot-glow {
+  50% {
+    opacity: max(var(--mascot-glow), calc(var(--mascot-hover) * 0.7));
+  }
+}
+
+/* Thinking: the two antenna tips take turns. */
+.root[data-state="think"] .tip {
+  animation: mascot-think 0.45s ease-in-out infinite alternate;
+}
+
+.root[data-state="think"] .wigR .tip {
+  animation-direction: alternate-reverse;
+}
+
+@keyframes mascot-think {
+  from {
+    opacity: 0.08;
+  }
+  to {
+    opacity: var(--mascot-glow);
+  }
+}
+
+.tipDim {
+  fill: var(--mascot-c-dim);
+  opacity: calc(var(--mascot-dim) * 0.85);
+}
+
+/* ---------- Face ---------- */
+
+.blush {
+  fill: var(--mascot-c-blush);
+  opacity: var(--mascot-blush);
+}
+
+.eyes {
+  fill: var(--mascot-c-eye);
+  stroke: var(--mascot-c-eye);
+}
+
+.eyeL,
+.eyeR {
+  --mascot-ey: calc(62 + var(--mascot-gy) * var(--mascot-look) + var(--mascot-fy) + var(--mascot-dy));
+  --mascot-ex: calc(var(--mascot-gx) * var(--mascot-look) + var(--mascot-fx));
+}
+
+.eyeL {
+  transform: translate(calc((46 + var(--mascot-ex)) * 1px), calc(var(--mascot-ey) * 1px));
+}
+
+.eyeR {
+  transform: translate(calc((74 + var(--mascot-ex)) * 1px), calc(var(--mascot-ey) * 1px));
+}
+
+.lid {
+  transform: scaleY(calc(1 - var(--mascot-blink) * 0.92));
+}
+
+.eyeShape {
+  transform: scale(
+    calc(var(--mascot-sx) * (1 + var(--mascot-hover) * 0.08)),
+    max(0.06, calc(var(--mascot-sy) * (1 + var(--mascot-hover) * 0.08)))
+  );
+}
+
+.pill {
+  stroke: none;
+  opacity: max(0, calc(1 - var(--mascot-happy) - var(--mascot-squint)));
+}
+
+.happy {
+  fill: none;
+  opacity: var(--mascot-happy);
+}
+
+.squint {
+  fill: none;
+  opacity: var(--mascot-squint);
+}
+
+.eq {
+  stroke: none;
+  opacity: var(--mascot-eq);
+}
+
+.eqBar {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleY(0.5);
+}
+.eqBar:nth-child(2) {
+  transform: scaleY(0.9);
+}
+.eqBar:nth-child(3) {
+  transform: scaleY(0.6);
+}
+.eqBar:nth-child(4) {
+  transform: scaleY(1);
+}
+.eqBar:nth-child(5) {
+  transform: scaleY(0.45);
+}
+
+.root[data-state="speak"] .eqBar {
+  animation: mascot-eq 0.42s ease-in-out infinite alternate;
+}
+.root[data-state="speak"] .eqBar:nth-child(2) {
+  animation-duration: 0.31s;
+  animation-delay: -0.12s;
+}
+.root[data-state="speak"] .eqBar:nth-child(3) {
+  animation-duration: 0.37s;
+  animation-delay: -0.2s;
+}
+.root[data-state="speak"] .eqBar:nth-child(4) {
+  animation-duration: 0.28s;
+  animation-delay: -0.05s;
+}
+.root[data-state="speak"] .eqBar:nth-child(5) {
+  animation-duration: 0.45s;
+  animation-delay: -0.3s;
+}
+
+@keyframes mascot-eq {
+  from {
+    transform: scaleY(0.22);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ---------- Costumes ---------- */
+
+.costume {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.root[data-role="assistant"] .assistant,
+.root[data-role="advisor"] .advisor,
+.root[data-role="voice"] .voice {
+  opacity: 1;
+}
+
+.earcupRim {
+  fill: none;
+  stroke: #ffffff;
+  stroke-opacity: 0.45;
+}
+
+.micTip {
+  fill: var(--mascot-c-ink-1);
+}
+
+.bubbleRim {
+  stroke: #ffffff;
+  stroke-opacity: 0.8;
+}
+
+.spark {
+  fill: var(--mascot-c-ink-1);
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.85);
+}
+
+.root:is([data-state="think"], [data-state="speak"], [data-state="happy"]) .spark {
+  animation: mascot-twinkle 1.6s ease-in-out infinite;
+}
+
+@keyframes mascot-twinkle {
+  0%,
+  60%,
+  100% {
+    transform: scale(0.75) rotate(0deg);
+    opacity: 0.65;
+  }
+  80% {
+    transform: scale(1.15) rotate(45deg);
+    opacity: 1;
+  }
+}
+
+.dot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.root:is([data-state="think"], [data-state="speak"]) .dot {
+  animation: mascot-typing 1.2s ease-in-out infinite;
+}
+.root:is([data-state="think"], [data-state="speak"]) .dot:nth-child(3) {
+  animation-delay: 0.15s;
+}
+.root:is([data-state="think"], [data-state="speak"]) .dot:nth-child(4) {
+  animation-delay: 0.3s;
+}
+
+@keyframes mascot-typing {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-2.2px);
+    opacity: 1;
+  }
+}
+
+/* Voice agent listening: sound rings at the ears. */
+.ring {
+  fill: none;
+  stroke: var(--mascot-c-ink-1);
+  opacity: 0;
+}
+
+.root[data-role="voice"][data-state="listen"] .ring {
+  animation: mascot-ring 1.6s ease-out infinite;
+}
+.root[data-role="voice"][data-state="listen"] .ring:nth-child(2) {
+  animation-delay: 0.25s;
+}
+.root[data-role="voice"][data-state="listen"] .ring:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+@keyframes mascot-ring {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Asleep: three z drift up, on the left when the chat bubble holds the right. */
+.root[data-role="advisor"] .zzz {
+  transform: translateX(-100px);
+}
+
+.z {
+  fill: var(--muted-foreground, #6b7590);
+  font-family: inherit;
+  font-weight: 800;
+  opacity: 0;
+  transform-box: fill-box;
+}
+
+.root[data-state="sleep"] .z {
+  animation: mascot-zzz 3s ease-in infinite;
+}
+.root[data-state="sleep"] .z:nth-child(2) {
+  animation-delay: 1s;
+}
+.root[data-state="sleep"] .z:nth-child(3) {
+  animation-delay: 2s;
+}
+
+@keyframes mascot-zzz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -10px);
+  }
+}
+
+/* ---------- Icon size (≤ 28 px): drop what would only blur ---------- */
+
+.root[data-calm] .shadow,
+.root[data-calm] .blush,
+.root[data-calm] .eq,
+.root[data-calm] .ring,
+.root[data-calm] .earcupRim {
+  display: none;
+}
+
+.root[data-calm] .z:not(:last-child) {
+  display: none;
+}
+
+.root[data-calm] .spark {
+  transform: scale(1.4);
+}
+
+.root[data-calm] .eyes,
+.root[data-calm] .spark,
+.root[data-calm] .micTip {
+  filter: none;
+}
+
+/* ---------- Reduced motion: a still picture of the mood ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .root * {
+    animation: none !important;
+  }
+
+  .root {
+    --mascot-hover: 0 !important;
+  }
+
+  .root[data-role="voice"][data-state="listen"] .ring {
+    opacity: 0.6;
+  }
+
+  .root[data-state="sleep"] .z {
+    opacity: 0.9;
+  }
+}

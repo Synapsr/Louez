@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { RefreshCw } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { Button, Input, Switch } from "@louez/ui";
 import { cn } from "@louez/utils";
@@ -20,8 +20,6 @@ interface AiCreditsAutoTopupProps {
   packages: AiCreditPackage[];
 }
 
-const formatPrice = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")}€`;
-
 /**
  * Off-session refill: below the threshold, the saved card buys the chosen pack
  * again so the assistant never goes silent mid-conversation.
@@ -33,6 +31,9 @@ export const AiCreditsAutoTopup = ({
   packages,
 }: AiCreditsAutoTopupProps) => {
   const t = useTranslations("dashboard.aiCredits");
+  const format = useFormatter();
+  const formatPrice = (cents: number) =>
+    format.number(cents / 100, { style: "currency", currency: "EUR" });
 
   const [autoEnabled, setAutoEnabled] = useState(enabled);
   const [threshold, setThreshold] = useState(String(thresholdCredits || ""));

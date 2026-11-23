@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Clock, FileText, TriangleAlert } from "lucide-react";
+import { Bell, Clock, FileText, Sparkles, TriangleAlert } from "lucide-react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 
 import {
@@ -30,12 +30,14 @@ import { NotificationsGlassIcon } from "@louez/ui/icons/glass";
 import { POPUP_GROUP_LABEL, POPUP_ITEM, POPUP_SEPARATOR } from "@louez/ui/lib/popup-styles";
 import { cn } from "@louez/utils";
 
+import { aiCreditsAlert } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { DASHBOARD_ACCENT_SURFACE } from "@/components/dashboard/shared/dashboard-accent";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { getCustomerNameInitials } from "@/components/dashboard/util.customer-initials";
 import { useReservationPolling } from "@/contexts/reservation-polling-context";
 import { useStore } from "@/contexts/store-context";
 import { useNeedsALookFormat } from "@/hooks/use-needs-a-look-format";
+import { aiCreditsQueries } from "@/lib/queries/ai-credits.queries";
 import { needsALookQueries } from "@/lib/queries/needs-a-look.queries";
 
 import {
@@ -104,6 +106,8 @@ export const DashboardNotificationsButton = () => {
   const { pendingCount, pendingReservations, pendingSupplierInvoices } = useReservationPolling();
   const t = useTranslations("dashboard.notificationsCenter");
   const tToCheck = useTranslations("dashboard.needsALook");
+  const tNav = useTranslations("dashboard.navigation");
+  const tProduct = useTranslations("dashboard.products.form");
   const format = useFormatter();
   // Re-renders every minute so "il y a 2 min" stays true while the menu is open.
   const now = useNow({ updateInterval: 60_000 });
@@ -122,12 +126,21 @@ export const DashboardNotificationsButton = () => {
   }, [pathname, queryClient, storeId]);
   const toCheck = needsALookInBell(needsALookQuery, useNeedsALookFormat());
 
+  // AI credits running low or used up: computed from the balance the sidebar
+  // already reads, listed first, and counted in the badge while it lasts.
+  const { data: aiCredits } = useQuery(aiCreditsQueries.balance());
+  const creditsAlert = aiCreditsAlert(aiCredits);
+
   const toCheckCount = toCheck?.count ?? 0;
   const waitingCount = pendingCount + pendingSupplierInvoices;
-  const badge = notificationsBadge({ polled: waitingCount, toCheck: toCheckCount });
+  const badge = notificationsBadge({
+    polled: waitingCount,
+    toCheck: toCheckCount,
+    alerts: creditsAlert ? 1 : 0,
+  });
   const hasReservations = pendingReservations.length > 0;
   const hasSupplierInvoices = pendingSupplierInvoices > 0;
-  const nothingAtAll = waitingCount === 0 && toCheckCount === 0;
+  const nothingAtAll = waitingCount === 0 && toCheckCount === 0 && !creditsAlert;
 
   const showWaiting = tab !== "toCheck";
   const showToCheck = tab !== "pending";
@@ -199,6 +212,32 @@ export const DashboardNotificationsButton = () => {
             </div>
           ) : (
             <div className={listClassName}>
+              {tab === "all" && creditsAlert && (
+                <parts.Group>
+                  <parts.Label>{tNav("aiCredits")}</parts.Label>
+                  <parts.Item href="/dashboard/ai-credits" className={ROW_CLASS_NAME}>
+                    <DashboardIconTile
+                      icon={Sparkles}
+                      accent="failed"
+                      className={cn(
+                        creditsAlert === "low" &&
+                          "bg-badge-warning-background text-badge-warning-foreground",
+                      )}
+                    />
+                    <span className="min-w-0 flex-1 space-y-0.5">
+                      <span className="block truncate text-sm font-semibold">
+                        {creditsAlert === "empty" ? t("aiCreditsEmpty") : t("aiCreditsLow")}
+                      </span>
+                      <span className="text-muted-foreground block truncate text-xs">
+                        {tProduct("aiCreditsBalance", {
+                          count: Math.round((aiCredits?.totalCredits ?? 0) * 10) / 10,
+                        })}
+                      </span>
+                    </span>
+                  </parts.Item>
+                </parts.Group>
+              )}
+
               {showWaiting && hasReservations && (
                 <parts.Group>
                   <parts.Label className="flex items-center gap-2">

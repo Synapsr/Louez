@@ -67,7 +67,6 @@ import {
   getSettingsSearchScore,
   normalizeSettingsSearchText,
 } from "../util.settings-search";
-import { ChatModal } from "./chat-modal";
 
 type CommandActionBase = {
   description?: string;
@@ -108,6 +107,8 @@ type DashboardCommandPaletteProps = {
   billingPagesEnabled?: boolean;
   electronicInvoicingEnabled?: boolean;
   onCreateReservation: () => void;
+  /** Opens the copilot's modal, which the header owns (its mascot opens it too). */
+  onOpenAIChat: () => void;
   showAIChat: boolean;
 };
 
@@ -117,11 +118,11 @@ export const DashboardCommandPalette = ({
   billingPagesEnabled = false,
   electronicInvoicingEnabled = true,
   onCreateReservation,
+  onOpenAIChat,
   showAIChat,
 }: DashboardCommandPaletteProps) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [aiChatOpen, setAIChatOpen] = useState(false);
   const router = useRouter();
   const t = useTranslations("dashboard");
   const tSettingsNavigation = useTranslations("dashboard.settings.settingsNavigation");
@@ -193,7 +194,7 @@ export const DashboardCommandPalette = ({
     "aiAssistant",
     () => {
       setOpen(false);
-      setAIChatOpen(true);
+      onOpenAIChat();
     },
     { enabled: showAIChat, requireReset: true },
   );
@@ -529,7 +530,7 @@ export const DashboardCommandPalette = ({
       return;
     }
 
-    setAIChatOpen(true);
+    onOpenAIChat();
   };
 
   return (
@@ -684,7 +685,6 @@ export const DashboardCommandPalette = ({
         </CommandDialogPopup>
       </CommandDialog>
 
-      {showAIChat && <ChatModal open={aiChatOpen} onOpenChange={setAIChatOpen} />}
     </>
   );
 };

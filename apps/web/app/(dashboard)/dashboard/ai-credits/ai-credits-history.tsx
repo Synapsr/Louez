@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import {
+  ArrowRight,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   History,
@@ -13,26 +15,16 @@ import {
   Phone,
   PhoneCall,
 } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
-import {
-  Badge,
-  Button,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Tabs,
-  TabsList,
-  TabsTab,
-} from "@louez/ui";
+import { Badge, Button, Tabs, TabsList, TabsTab } from "@louez/ui";
+import { cn } from "@louez/utils";
 
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { formatCredits, secondsToMinutes } from "@/components/dashboard/ai-credits/util.ai-credits";
 
-import { formatCredits, secondsToMinutes } from "./credits-format";
+import { AiCreditsUsageThumbnail } from "./ai-credits-usage-thumbnail";
 
 export type AiCreditsUsageRow = {
   id: string;
@@ -65,6 +57,17 @@ interface AiCreditsHistoryProps {
   purchases: AiCreditsPurchaseRow[];
 }
 
+/** Column names, shown from `sm` where the rows line up as columns. */
+const HEADER_ROW =
+  "text-muted-foreground hidden items-center gap-3 pb-2 text-xs font-medium sm:flex";
+
+/**
+ * The way from a row to what it paid for: visible, not a hidden link, and
+ * stretched over the whole row so a thumb never has to aim at it.
+ */
+const ROW_LINK =
+  "text-primary-ink hover:text-primary focus-visible:ring-ring/50 mt-0.5 inline-flex items-center gap-1 rounded-sm text-xs font-medium outline-none after:absolute after:inset-0 focus-visible:ring-[3px]";
+
 const STATUS_VARIANT: Record<AiCreditsPurchaseRow["status"], "success" | "pending" | "failed"> = {
   completed: "success",
   pending: "pending",
@@ -85,7 +88,12 @@ export const AiCreditsHistory = ({
   purchases,
 }: AiCreditsHistoryProps) => {
   const t = useTranslations("dashboard.aiCredits");
+  const tReservation = useTranslations("dashboard.reservations.advisor");
   const format = useFormatter();
+  const locale = useLocale();
+  const credits = (value: number) => formatCredits(value, locale);
+  const formatDate = (value: string) =>
+    format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
   const router = useRouter();
   const pathname = usePathname();
 
@@ -148,79 +156,64 @@ export const AiCreditsHistory = ({
             />
           ) : (
             <>
-              <div className="overflow-x-auto rounded-xl border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("page.columnDate")}</TableHead>
-                      <TableHead>{t("page.columnDetail")}</TableHead>
-                      <TableHead className="text-right">{t("page.columnCredits")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {usage.map((row) => {
-                      const { icon: Icon, label, detail } = describeUsage(row);
-                      return (
-                        <TableRow key={row.id}>
-                          <TableCell className="text-muted-foreground whitespace-nowrap text-sm">
-                            {format.dateTime(new Date(row.createdAt), {
-                              dateStyle: "medium",
-                              timeStyle: "short",
-                            })}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {row.kind === "image_enhancement" && row.imageUrl ? (
-                                <a
-                                  href={row.imageUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  aria-label={label}
-                                  title={label}
-                                  className="bg-muted focus-visible:ring-ring relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border focus-visible:ring-2 focus-visible:outline-none"
-                                >
-                                  <ImagePlus className="text-muted-foreground size-4" />
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={row.imageUrl}
-                                    alt={label}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="absolute inset-0 size-full object-contain"
-                                    onError={(event) => event.currentTarget.remove()}
-                                  />
-                                </a>
-                              ) : (
-                                <Icon className="text-muted-foreground h-4 w-4 shrink-0" />
-                              )}
-                              <div className="min-w-0">
-                                {row.conversationId ? (
-                                  <Link
-                                    href={`/dashboard/ai-assistant/conversations?conversation=${row.conversationId}`}
-                                    className="hover:text-primary truncate text-sm font-medium underline-offset-4 hover:underline"
-                                  >
-                                    {label}
-                                  </Link>
-                                ) : (
-                                  <p className="truncate text-sm font-medium">{label}</p>
-                                )}
-                                {detail && (
-                                  <p className="text-muted-foreground truncate text-xs tabular-nums">
-                                    {detail}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right text-sm font-medium tabular-nums">
-                            −{formatCredits(row.credits)}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              {/* A statement, not a table: rows split by hairlines, the date in
+                  its own column from `sm`, under the label on a phone. */}
+              <ul className="divide-border/70 divide-y">
+                <li aria-hidden className={cn(HEADER_ROW, "pt-0")}>
+                  <span className="w-36 shrink-0">{t("page.columnDate")}</span>
+                  <span className="flex-1">{t("page.columnDetail")}</span>
+                  <span className="text-right">{t("page.columnCredits")}</span>
+                </li>
+                {usage.map((row) => {
+                  const { icon: Icon, label, detail } = describeUsage(row);
+                  const date = formatDate(row.createdAt);
+                  return (
+                    <li key={row.id} className="relative flex items-center gap-3 py-3">
+                      <span className="text-muted-foreground hidden w-36 shrink-0 text-sm sm:block">
+                        {date}
+                      </span>
+                      {row.kind === "image_enhancement" && row.imageUrl ? (
+                        <AiCreditsUsageThumbnail src={row.imageUrl} label={label} />
+                      ) : (
+                        <span className="bg-muted/60 flex size-10 shrink-0 items-center justify-center rounded-lg">
+                          <Icon className="text-muted-foreground size-4" aria-hidden />
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{label}</p>
+                        <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs">
+                          <span className="sm:hidden">{date}</span>
+                          {detail && (
+                            <>
+                              <span aria-hidden className="sm:hidden">
+                                ·
+                              </span>
+                              <span className="tabular-nums">{detail}</span>
+                            </>
+                          )}
+                        </p>
+                        {row.conversationId ? (
+                          <Link
+                            href={`/dashboard/ai-assistant/conversations?conversation=${row.conversationId}`}
+                            className={ROW_LINK}
+                          >
+                            {tReservation("viewConversation")}
+                            <ArrowRight className="size-3" aria-hidden />
+                          </Link>
+                        ) : row.kind === "image_enhancement" && row.imageUrl ? (
+                          <a href={row.imageUrl} target="_blank" rel="noreferrer" className={ROW_LINK}>
+                            {t("page.viewImage")}
+                            <ArrowUpRight className="size-3" aria-hidden />
+                          </a>
+                        ) : null}
+                      </div>
+                      <span className="shrink-0 text-right text-sm font-semibold tabular-nums">
+                        −{credits(row.credits)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
 
               {usageTotal > pageSize && (
                 <div className="flex items-center justify-between">
@@ -231,7 +224,7 @@ export const AiCreditsHistory = ({
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-8 w-8"
+                      className="size-11 sm:size-8"
                       aria-label={t("page.previousPage")}
                       disabled={page <= 1}
                       render={page > 1 ? <Link href={hrefFor("usage", page - 1)} /> : undefined}
@@ -241,7 +234,7 @@ export const AiCreditsHistory = ({
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-8 w-8"
+                      className="size-11 sm:size-8"
                       aria-label={t("page.nextPage")}
                       disabled={page >= totalPages}
                       render={
@@ -262,52 +255,49 @@ export const AiCreditsHistory = ({
             description={t("page.purchasesEmptyDescription")}
           />
         ) : (
-          <div className="overflow-x-auto rounded-xl border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("page.columnDate")}</TableHead>
-                  <TableHead>{t("page.columnDetail")}</TableHead>
-                  <TableHead className="text-right">{t("page.columnCredits")}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">
-                    {t("page.columnAmount")}
-                  </TableHead>
-                  <TableHead className="text-right">{t("page.columnStatus")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {purchases.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="text-muted-foreground whitespace-nowrap text-sm">
-                      {format.dateTime(new Date(row.createdAt), {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </TableCell>
-                    <TableCell className="text-sm font-medium">
-                      {t(`history.type.${row.type}`)}
-                    </TableCell>
-                    <TableCell className="text-right text-sm font-medium tabular-nums">
-                      +{formatCredits(row.credits)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground hidden text-right text-sm tabular-nums sm:table-cell">
-                      {row.amountCents > 0
-                        ? format.number(row.amountCents / 100, {
-                            style: "currency",
-                            currency: row.currency.toUpperCase(),
-                          })
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Badge variant={STATUS_VARIANT[row.status]}>
-                        {t(`page.status.${row.status}`)}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <ul className="divide-border/70 divide-y">
+            <li aria-hidden className={cn(HEADER_ROW, "pt-0")}>
+              <span className="w-36 shrink-0">{t("page.columnDate")}</span>
+              <span className="flex-1">{t("page.columnDetail")}</span>
+              <span className="w-20 text-right">{t("page.columnCredits")}</span>
+              <span className="w-24 text-right">{t("page.columnAmount")}</span>
+              <span className="w-24 text-right">{t("page.columnStatus")}</span>
+            </li>
+            {purchases.map((row) => {
+              const date = formatDate(row.createdAt);
+              const amount =
+                row.amountCents > 0
+                  ? format.number(row.amountCents / 100, {
+                      style: "currency",
+                      currency: row.currency.toUpperCase(),
+                    })
+                  : null;
+              return (
+                <li key={row.id} className="flex items-center gap-3 py-3">
+                  <span className="text-muted-foreground hidden w-36 shrink-0 text-sm sm:block">
+                    {date}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{t(`history.type.${row.type}`)}</p>
+                    <p className="text-muted-foreground text-xs sm:hidden">
+                      {[date, amount].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-right text-sm font-semibold tabular-nums sm:w-20">
+                    +{credits(row.credits)}
+                  </span>
+                  <span className="text-muted-foreground hidden w-24 shrink-0 text-right text-sm tabular-nums sm:block">
+                    {amount ?? "—"}
+                  </span>
+                  <span className="flex shrink-0 justify-end sm:w-24">
+                    <Badge variant={STATUS_VARIANT[row.status]}>
+                      {t(`page.status.${row.status}`)}
+                    </Badge>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </>
     </DashboardSectionCard>

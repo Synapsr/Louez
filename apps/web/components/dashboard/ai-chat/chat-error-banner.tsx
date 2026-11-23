@@ -1,18 +1,23 @@
 "use client";
 
-import { AlertCircle, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { useInstanceConfig } from "@/components/instance-provider";
+
+import type { ChatLimitKind } from "./use-dashboard-chat";
 
 interface ChatErrorBannerProps {
   message: string;
-  /** Rate-limit / plan-gate errors get the softer tone and the upgrade CTA. */
-  isLimitError: boolean;
+  /** Rate-limit / plan-gate errors get the softer tone; null for a real failure. */
+  limitKind: ChatLimitKind | null;
+  /** A plan above this one exists (`chatAccessOf`): only then is one offered. */
+  canUpgrade: boolean;
   /** Called when the upgrade link is followed (e.g. to close the modal). */
   onUpgradeNavigate?: () => void;
   className?: string;
@@ -21,32 +26,38 @@ interface ChatErrorBannerProps {
 /**
  * The chat's error strip, shared by the modal and the full-page chat so both
  * surfaces answer a failed request with exactly the same voice: destructive
- * red for real failures, a neutral muted strip plus an upgrade button when the
- * merchant simply hit a plan limit.
+ * red for real failures, a neutral muted strip when the merchant hit a limit.
+ * The upgrade button only answers a plan's limit, and only when a plan above
+ * exists: sending too fast is not a reason to buy one. The mascot carries the
+ * mood (`oops`, `tired`), with no word of its own.
  */
 export const ChatErrorBanner = ({
   message,
-  isLimitError,
+  limitKind,
+  canUpgrade,
   onUpgradeNavigate,
   className,
 }: ChatErrorBannerProps) => {
   const t = useTranslations("dashboard.aiChat");
   // No plan to upgrade to on an instance that does not bill its stores.
   const { billingEnabled } = useInstanceConfig();
+  const isLimit = limitKind !== null;
+  const offersUpgrade = isLimit && limitKind !== "minute" && canUpgrade && billingEnabled;
 
   return (
     <div
+      role="alert"
       className={cn(
-        "flex items-center gap-2 rounded-xl border px-3 py-2 text-xs",
-        isLimitError
+        "flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs",
+        isLimit
           ? "bg-muted/50 text-foreground"
           : "border-destructive/20 bg-destructive/5 text-destructive",
         className,
       )}
     >
-      <AlertCircle className={cn("size-3.5 shrink-0", isLimitError && "text-muted-foreground")} />
-      <span className="flex-1">{message}</span>
-      {isLimitError && billingEnabled && (
+      <AiMascot state={isLimit ? "tired" : "oops"} size={24} />
+      <span className="flex-1 text-pretty">{message}</span>
+      {offersUpgrade && (
         <Button
           size="xs"
           className="shrink-0"

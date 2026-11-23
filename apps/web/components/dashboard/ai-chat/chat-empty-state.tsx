@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+
 import { motion, useReducedMotion } from "framer-motion";
 import {
   BarChart3,
@@ -7,12 +9,12 @@ import {
   CalendarDays,
   ClipboardList,
   Package,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { FeatureLockedCard } from "@/app/(dashboard)/dashboard/ai-assistant/feature-locked-card";
+import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 
 import { ChatDiscoveryCard } from "./chat-discovery-card";
 import { ChatSuggestionChip } from "./chat-suggestion-chip";
@@ -22,6 +24,11 @@ export type ChatDiscovery = "hidden" | "activate" | "upgrade";
 
 interface ChatEmptyStateProps {
   onPrompt: (text: string) => void;
+  /**
+   * The store's plan has no assistant (`chatAccessOf`): the welcome says so
+   * before any question, and the suggestions become examples.
+   */
+  locked?: boolean;
   /** Defaults to hidden so the modal can reuse this without the page's plan lookups. */
   advisorDiscovery?: ChatDiscovery;
   voiceDiscovery?: ChatDiscovery;
@@ -57,16 +64,20 @@ const itemVariants = {
  * The chat's welcome, shared by the full page and the modal: a greeting, the
  * most frequent actions as one-click chips, and — only while a customer-facing
  * surface is still disabled — a quiet footer pointing at it. Deliberately not
- * a marketing hero: the chips ARE the content.
+ * a marketing hero: the chips ARE the content. On a plan without the
+ * assistant, the greeting gives way to the "feature locked" card and the
+ * chips stay, greyed, as examples of what it would answer.
  */
 export const ChatEmptyState = ({
   onPrompt,
+  locked = false,
   advisorDiscovery = "hidden",
   voiceDiscovery = "hidden",
 }: ChatEmptyStateProps) => {
   const t = useTranslations("dashboard.aiChat");
   const tHero = useTranslations("dashboard.aiAssistant.hero");
   const reducedMotion = useReducedMotion();
+  const examplesId = useId();
 
   const showDiscovery = advisorDiscovery !== "hidden" || voiceDiscovery !== "hidden";
 
@@ -77,28 +88,48 @@ export const ChatEmptyState = ({
       animate="visible"
       variants={containerVariants}
     >
-      <motion.div variants={itemVariants} className="flex flex-col items-center gap-3 text-center">
-        <DashboardIconTile icon={Sparkles} accent="primary" />
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold tracking-tight text-balance sm:text-xl">
-            {t("emptyState")}
-          </h2>
-          <p className="text-muted-foreground text-sm text-balance">{t("emptyStateHint")}</p>
-        </div>
-      </motion.div>
+      {locked ? (
+        <motion.div variants={itemVariants}>
+          <FeatureLockedCard variant="assistant" />
+        </motion.div>
+      ) : (
+        <motion.div
+          variants={itemVariants}
+          className="flex flex-col items-center gap-3 text-center"
+        >
+          <AiMascot state="idle" size={48} />
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold tracking-tight text-balance sm:text-xl">
+              {t("emptyState")}
+            </h2>
+            <p className="text-muted-foreground text-sm text-balance">{t("emptyStateHint")}</p>
+          </div>
+        </motion.div>
+      )}
 
-      <motion.div variants={itemVariants} className="grid gap-2 sm:grid-cols-2">
-        {SUGGESTIONS.map(({ key, icon }) => {
-          const prompt = t(`suggestions.${key}`);
-          return (
-            <ChatSuggestionChip
-              key={key}
-              icon={icon}
-              label={prompt}
-              onClick={() => onPrompt(prompt)}
-            />
-          );
-        })}
+      <motion.div variants={itemVariants} className="space-y-2">
+        {locked && (
+          <p id={examplesId} className="text-muted-foreground px-1 text-xs font-medium">
+            {t("examples")}
+          </p>
+        )}
+        <div
+          className="grid gap-2 sm:grid-cols-2"
+          role={locked ? "group" : undefined}
+          aria-labelledby={locked ? examplesId : undefined}
+        >
+          {SUGGESTIONS.map(({ key, icon }) => {
+            const prompt = t(`suggestions.${key}`);
+            return (
+              <ChatSuggestionChip
+                key={key}
+                icon={icon}
+                label={prompt}
+                onClick={locked ? undefined : () => onPrompt(prompt)}
+              />
+            );
+          })}
+        </div>
       </motion.div>
 
       {showDiscovery && (

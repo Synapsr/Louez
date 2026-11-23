@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import type { CustomerFieldDefinition } from "@louez/types";
 import { Badge, Card } from "@louez/ui";
 
+import { isPlaceholderCustomerEmail } from "@/components/dashboard/util.advisor-conversation";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { useFormatMoney } from "@/hooks/use-format-money";
@@ -41,6 +42,7 @@ export const CustomersMobileList = ({
   getLinkProps,
   onDelete,
 }: CustomersMobileListProps) => {
+  const tReservations = useTranslations("dashboard.reservations");
   const t = useTranslations("dashboard.customers");
   const formatMoney = useFormatMoney();
   const { dateFns: dateLocale } = useFormatLocale();
@@ -55,7 +57,8 @@ export const CustomersMobileList = ({
           customer.phone ? formatPhoneForDisplay(customer.phone) : null,
         ].filter(Boolean);
         // Shown wider than a phone: the e-mail gives way, the date stays whole.
-        const wideEmail = details.length > 0 ? customer.email : null;
+        const hasEmail = !isPlaceholderCustomerEmail(customer.email);
+        const wideEmail = details.length > 0 && hasEmail ? customer.email : null;
         const lastReservation = customer.lastReservation
           ? `${t("lastReservation")} ${format(new Date(customer.lastReservation), "dd MMM yyyy", { locale: dateLocale })}`
           : null;
@@ -75,7 +78,11 @@ export const CustomersMobileList = ({
                 <span className="truncate">{getCustomerListName(customer)}</span>
               </Link>
               <p className="text-muted-foreground truncate text-sm">
-                {details.length > 0 ? details.join(" · ") : customer.email}
+                {details.length > 0
+                  ? details.join(" · ")
+                  : hasEmail
+                    ? customer.email
+                    : tReservations("emailNotProvided")}
               </p>
               {(wideEmail || lastReservation) && (
                 <p className="text-muted-foreground hidden min-w-0 gap-1 text-sm whitespace-nowrap @[26rem]/cards:flex">

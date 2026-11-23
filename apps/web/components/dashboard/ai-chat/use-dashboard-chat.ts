@@ -11,9 +11,13 @@ import { loadChatMessages } from "@/app/(dashboard)/dashboard/ai-chat-actions";
 import { approvalFollowUp, type ApprovalCard } from "@/lib/ai/approval-card";
 
 import type { ChatHistoryHandle } from "./chat-history";
+import { conversationTitleOf } from "./util.chat-activity";
 
 /** Error codes returned by the API route */
 const RATE_LIMIT_CODES = new Set(["rate_limit:minute", "rate_limit:hour", "rate_limit:day"]);
+
+/** Which limit the API answered, if the error is one. */
+export type ChatLimitKind = "upgrade" | "minute" | "hour" | "day";
 
 /**
  * The dashboard copilot's client wiring, shared by the Cmd+Shift+K modal and
@@ -53,14 +57,24 @@ export const useDashboardChat = () => {
     [customFetch],
   );
 
-  const { messages, sendMessage, status, setMessages, error, clearError } = useChat({ transport });
+  const { messages, sendMessage, regenerate, status, setMessages, error, clearError } = useChat({
+    transport,
+  });
 
   const isLoading = status === "submitted" || status === "streaming";
+  // When the conversation was last active: its last stored message when
+  // reopened, the last turn sent since.
+  const [lastActivityAt, setLastActivityAt] = useState<Date | null>(null);
 
   // Parse the error code from the SDK error message
   const errorCode = error?.message?.trim() ?? "";
   const isUpgradeRequired = errorCode === "upgrade_required";
   const isRateLimited = RATE_LIMIT_CODES.has(errorCode);
+  const limitKind: ChatLimitKind | null = isUpgradeRequired
+    ? "upgrade"
+    : isRateLimited
+      ? (errorCode.slice("rate_limit:".length) as ChatLimitKind)
+      : null;
 
   // Resolve the translated error message
   const errorMessage = error
@@ -75,6 +89,7 @@ export const useDashboardChat = () => {
     chatIdRef.current = null;
     setChatId(null);
     setMessages([]);
+    setLastActivityAt(null);
     clearError();
   }, [setMessages, clearError]);
 
@@ -100,6 +115,7 @@ export const useDashboardChat = () => {
         chatIdRef.current = selectedChatId;
         setChatId(selectedChatId);
         setMessages(uiMessages);
+        setLastActivityAt(new Date(result.messages[result.messages.length - 1].createdAt));
         clearError();
       });
     },
@@ -110,13 +126,24 @@ export const useDashboardChat = () => {
     (text: string) => {
       if (!text.trim() || isLoading) return;
       clearError();
+      setLastActivityAt(new Date());
       sendMessage({ text });
     },
     [isLoading, clearError, sendMessage],
   );
 
+  /** Sends the turn the API refused again, as it was: the question stays where it is. */
+  const retry = useCallback(() => {
+    if (isLoading) return;
+    clearError();
+    setLastActivityAt(new Date());
+    void regenerate();
+  }, [isLoading, clearError, regenerate]);
+
   // The approvals whose follow-up this chat sent: once each, on its own.
   const continuedRef = useRef(new Set<string>());
+  // The same, for the cards: "Continue" stays hidden once the follow-up left.
+  const [continuedIds, setContinuedIds] = useState<ReadonlySet<string>>(() => new Set());
   // The follow-up turns this chat sent, by the id it gave them: only these
   // read as "Approved, continuing", whatever any other message says.
   const [followUpIds, setFollowUpIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -133,7 +160,9 @@ export const useDashboardChat = () => {
       if (isLoading) return;
       if (!options.manual && continuedRef.current.has(card.approvalId)) return;
       continuedRef.current.add(card.approvalId);
+      setContinuedIds(new Set(continuedRef.current));
       clearError();
+      setLastActivityAt(new Date());
       const id = crypto.randomUUID();
       setFollowUpIds((sent) => new Set(sent).add(id));
       sendMessage({ id, role: "user", parts: [{ type: "text", text: approvalFollowUp(card) }] });
@@ -144,16 +173,25 @@ export const useDashboardChat = () => {
   return {
     messages,
     isLoading,
+    /** `submitted` until the answer's first chunk, `streaming` while it arrives. */
+    status,
     chatId,
+    /** The open conversation's title, as the server stores it, or null for a new one. */
+    title: conversationTitleOf(messages),
+    lastActivityAt,
     /** Attach to the ChatHistory that must refresh when a chat is created. */
     historyRef,
     errorMessage,
     /** Limit-shaped errors (rate limit / plan gate): softer banner + upgrade CTA. */
     isLimitError: isUpgradeRequired || isRateLimited,
+    limitKind,
     startNewChat,
     selectChat,
     send,
+    retry,
     continueApproval,
     followUpIds,
+    /** The approvals whose follow-up turn this chat sent. */
+    continuedIds,
   };
 };

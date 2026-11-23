@@ -57,17 +57,20 @@ export function needsALookInBell(
 /**
  * The bell's badge: the polled counts (pending requests, supplier invoices)
  * as soon as the poll gives them, plus the items to check once read
- * (`needsALookInBell`'s count: none while loading, paused or failed). The
+ * (`needsALookInBell`'s count: none while loading, paused or failed), plus
+ * the account alerts the bell lists on top (AI credits running out). The
  * inbox never holds the badge back.
  */
 export function notificationsBadge({
   polled,
   toCheck,
+  alerts = 0,
 }: {
   polled: number;
   toCheck: number;
+  alerts?: number;
 }): string | null {
-  const total = polled + toCheck;
+  const total = polled + toCheck + alerts;
   if (total <= 0) return null;
   return total > 9 ? "9+" : String(total);
 }

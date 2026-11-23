@@ -3451,7 +3451,9 @@
         "tipLink": "添加商品",
         "viewStore": "查看我的店铺"
       },
-      "billedAs": "{duration}按{billed}计费"
+      "billedAs": "{duration}按{billed}计费",
+      "sourcePhone": "电话",
+      "emailNotProvided": "未提供邮箱"
     },
     "customers": {
       "title": "客户",
@@ -6523,7 +6525,7 @@
           "filterConverted": "已转换",
           "filterNotConverted": "未转换",
           "empty": "还没有对话",
-          "emptyDescription": "一旦客户开始与您店面的顾问聊天，对话就会出现在此处",
+          "emptyDescription": "客户在您的店铺与顾问聊天或拨打您的语音代理后，对话将显示在这里",
           "emptyFilteredDescription": "没有对话符合此过滤器",
           "columnDate": "日期",
           "columnFirstMessage": "第一条消息",
@@ -6545,7 +6547,40 @@
             "retry": "重试",
             "seek": "寻找",
             "error": "无法录音"
+          },
+          "columnExchange": "交流",
+          "messageCount": "{count, plural, other {# 条消息}}",
+          "silentCall": "无交流的通话",
+          "noReservation": "无预订",
+          "callEnded": "通话已结束",
+          "viewReservation": "查看预订",
+          "sourceActive": "已启用",
+          "sourceInactive": "已停用",
+          "sourceManage": "管理",
+          "callback": {
+            "title": "需要回电的客户",
+            "message": "留言",
+            "number": "回电号码",
+            "call": "拨打"
           }
+        },
+        "launcherStyle": "店铺上的按钮",
+        "launcherStyleLabel": "图标 + 文字",
+        "launcherStyleIcon": "仅图标",
+        "productContextHint": "针对单个商品的规则：<link>商品页面</link> › <b>{field}</b>",
+        "requiredNoCredits": "没有额度时将跳过核实：预订会在未经核实的情况下完成。",
+        "widgetPreview": {
+          "views": "预览视图",
+          "chat": "对话",
+          "checkout": "预订时",
+          "hidden": "在您的店铺中不可见",
+          "optionalCheckout": "预订流程不变：您的客户仍可随时打开顾问。"
+        },
+        "status": {
+          "online": "已在您的店铺上线",
+          "pending": "<b>尚未在您的店铺中显示。</b>保存后顾问即可上线。",
+          "paused": "在您的店铺中不可见。您的设置会保留。",
+          "mode": "模式：<b>{mode}</b>"
         }
       },
       "aiVoiceAgent": {
@@ -6575,7 +6610,7 @@
         },
         "disableConfirm": {
           "title": "禁用语音代理？",
-          "description": "当您保存时，号码 {number} 将被分离并释放 - 您可能无法取回它。将不再接听来电。",
+          "description": "号码 {number} 将被解绑并释放 — 您可能无法再取回。来电将不再有人接听。",
           "confirm": "禁用和分离"
         },
         "numberReleaseFailed": "该号码无法分离 - 它仍然连接，已安排自动重试",
@@ -6633,7 +6668,7 @@
         "answerModeAfterHours": "接待员",
         "answerModeAfterHoursDescription": "人工智能为您的团队提供支持——在开放时间，呼叫转至您的人工热线，人工智能在人工热线之外接听电话",
         "greeting": "问候语",
-        "greetingDescription": "在强制自动披露之后添加",
+        "greetingDescription": "留空：代理会用您店铺的名称问候，并询问能提供什么帮助。",
         "greetingPlaceholder": "我能帮你什么忙？",
         "transferNumber": "转账号码",
         "transferNumberDescription": "用于转接和下班后模式的人工号码（国际格式）",
@@ -6651,7 +6686,33 @@
         "voiceRecommended": "推荐",
         "voicePreviewUnavailable": "配置语音服务后即可试听。",
         "voiceMigrated": "您之前的声音已替换为推荐的 GPT-Live 声音。您可以在下方选择其他声音。",
-        "voicePreviewError": "暂时无法试听，请稍后重试。"
+        "voicePreviewError": "暂时无法试听，请稍后重试。",
+        "status": {
+          "online": "语音代理在线",
+          "offline": "语音代理离线",
+          "answers": "它接听拨打 {number} 的电话。"
+        },
+        "sections": {
+          "voiceLanguage": "声音和语言",
+          "pickup": "代理接听时说的话",
+          "permissions": "代理可以执行的操作",
+          "role": "角色和转接"
+        },
+        "pickup": {
+          "notice": "提示语，因为“{setting}”已开启",
+          "knowledgeTitle": "它对您店铺的了解",
+          "knowledgeBody": "您的营业时间、地址、商品及价格，以及与在线顾问共用的<strong>{instructions}</strong>。",
+          "knowledgeLink": "在{page}中修改"
+        },
+        "forwardBody": "从您常用的号码设置：在运营商或总机的设置中，开启呼叫转移到 {number}。您的客户仍拨打他们熟悉的号码。",
+        "transferRequired": "接待员模式必填",
+        "hoursCondition": "如果“{setting}”已开启，接待员模式将按此时间运行。没有转接号码或营业时间时，代理会像直拨线路一样接听所有来电。",
+        "stopDialog": {
+          "keptTitle": "保留的内容",
+          "keptBody": "您的设置（声音、语言、问候语）、对话及其录音。",
+          "rentalStops": "号码租用将停止。",
+          "immediate": "立即生效，无需点击“保存”。"
+        }
       },
       "settingsNavigation": {
         "label": "设置导航",
@@ -7291,7 +7352,7 @@
       },
       "error": "发生错误。请再试一次。",
       "limits": {
-        "rate_limit_minute": "您发送消息的速度太快了。升级您的计划以获得更高的限额。",
+        "rate_limit_minute": "您发送消息的速度过快。请一分钟后再试。",
         "rate_limit_hour": "您已达到每小时消息限制。升级以获得更多对话。",
         "rate_limit_day": "您已用完今天的所有消息。升级以保持对话继续。",
         "upgradeRequired": "AI Assistant 适用于 Pro 和 Ultra 套餐。解锁它可以提高您的工作效率。",
@@ -7326,6 +7387,43 @@
         },
         "continue": "继续",
         "followUp": "已批准，继续"
+      },
+      "examples": "问题示例",
+      "answering": "正在回答…",
+      "notSent": "未发送",
+      "lastActivity": "{day}，{time}",
+      "trace": {
+        "label": "助手执行的操作",
+        "read": "已查看：{topics}",
+        "write": "已修改：{what}",
+        "topics": {
+          "products": "商品",
+          "availability": "可用情况",
+          "reservations": "预订",
+          "customers": "客户",
+          "payments": "付款",
+          "stats": "统计数据",
+          "upcoming": "即将到来的取件和归还",
+          "overdue": "逾期归还",
+          "categories": "类别",
+          "settings": "店铺设置"
+        },
+        "writes": {
+          "reservationStatus": "预订 #{number} 的状态 → {status}",
+          "reservationNotes": "预订 #{number} 的备注",
+          "productCreated": "新商品 {name}",
+          "productUpdated": "商品信息",
+          "productArchived": "商品 {name} 已存档",
+          "customerCreated": "新客户 {name}",
+          "customerUpdated": "客户信息",
+          "categoryCreated": "新类别 {name}",
+          "categoryUpdated": "类别",
+          "categoryDeleted": "类别已删除",
+          "storeInfo": "店铺信息",
+          "paymentRecorded": "已为 #{number} 记录付款",
+          "paymentDeleted": "已删除 #{number} 的付款",
+          "depositReturned": "已退还 #{number} 的押金"
+        }
       }
     },
     "breadcrumbs": {
@@ -7390,7 +7488,9 @@
         "pending": "待处理",
         "toCheck": "待核查"
       },
-      "pendingEmptyTitle": "没有待处理的请求"
+      "pendingEmptyTitle": "没有待处理的请求",
+      "aiCreditsLow": "您的 AI 额度即将用完",
+      "aiCreditsEmpty": "AI 额度已用完"
     },
     "whatsNew": {
       "title": "有什么新消息",
@@ -7491,7 +7591,7 @@
       "breakdown": "本月包含 {monthly} · {prepaid} 预付费",
       "breakdownUnlimited": "本月无限·{prepaid} 预付",
       "breakdownPrepaidOnly": "{prepaid} 预付费",
-      "conversationsHint": "≈ {count} 对话",
+      "conversationsHint": "≈ {count, plural, other {# 次对话}}",
       "recharge": "充值",
       "autoTopup": {
         "title": "自动回充",
@@ -7520,7 +7620,7 @@
         "rateNumber": "每月 {credits} 积分",
         "valueTitle": "你得到什么",
         "valueConversations": "最多 {count} 顾问对话",
-        "valueMinutes": "≈ {count} 分钟语音通话",
+        "valueMinutes": "≈ {count, plural, other {# 分钟}}语音通话",
         "valueNumberMonths": "{count}月专用号",
         "perCredit": "{amount} / 信用",
         "savings": "-{percent}%",
@@ -7589,8 +7689,18 @@
         },
         "pagination": "{totalPages} 的页面 {page}",
         "previousPage": "上一页",
-        "nextPage": "下一页"
-      }
+        "nextPage": "下一页",
+        "perkEnabled": "已启用",
+        "balanceValue": "{count, plural, other {<value>#</value> 积分}}",
+        "viewImage": "查看图片",
+        "equivalentPhotos": "≈ {count, plural, other {# 张优化照片}}",
+        "equivalentMinutes": "≈ {count} 分钟通话",
+        "reassuranceNoDebit": "未经您操作不会扣费：启用顾问或语音代理、选择号码、优化照片。",
+        "reassuranceAssistant": "您与控制台中人工智能助手的对话不消耗积分。"
+      },
+      "manage": "管理",
+      "emptyBalance": "已用完",
+      "emptyBalanceHint": "您的 AI 额度已用完：在您充值之前，顾问和语音代理将不再回复您的客户。"
     },
     "starPrompt": {
       "title": "Louez 永久免费",
@@ -9198,7 +9308,8 @@
         "rateLimited": "目前消息太多 - 请稍后再试。",
         "unavailable": "该顾问现在没空。请稍后再试或联系商店。"
       },
-      "typing": "顾问正在打字"
+      "typing": "顾问正在打字",
+      "viewCart": "查看购物车"
     },
     "meta": {
       "storeNotFound": "未找到商店",

@@ -1,15 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useImperativeHandle, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import type { Ref } from "react";
 
 import { MessageSquare, PenSquare, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { Button, Skeleton } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { listChats, type ChatSummary } from "@/app/(dashboard)/dashboard/ai-chat-actions";
+
+import { activityDay, isDefaultChatTitle } from "./util.chat-activity";
 
 export interface ChatHistoryHandle {
   refresh: () => void;
@@ -21,6 +30,8 @@ interface ChatHistoryProps {
   onSelectChat: (chatId: string) => void;
   onNewChat: () => void;
   open: boolean;
+  /** Called with the conversations each time they are read (the modal opens its panel when there are some). */
+  onLoaded?: (chats: ChatSummary[]) => void;
   /**
    * 'modal' (default) is the collapsible sidebar inside the chat modal, whose
    * width animates with `open`. 'page' is the always-open rail of the
@@ -71,27 +82,42 @@ export const ChatHistory = ({
   onSelectChat,
   onNewChat,
   open,
+  onLoaded,
   variant = "modal",
   className,
 }: ChatHistoryProps) => {
   const t = useTranslations("dashboard.aiChat");
+  const format = useFormatter();
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [isPending, startTransition] = useTransition();
+  const onLoadedRef = useRef(onLoaded);
+  onLoadedRef.current = onLoaded;
 
   const fetchChats = useCallback(() => {
     startTransition(async () => {
       const result = await listChats();
-      if (result.chats) setChats(result.chats);
+      if (result.chats) {
+        setChats(result.chats);
+        onLoadedRef.current?.(result.chats);
+      }
     });
   }, []);
 
   // Expose refresh to parent
   useImperativeHandle(ref, () => ({ refresh: fetchChats }), [fetchChats]);
 
-  // Fetch on open
+  // Read once on arrival (the modal decides from it whether to show the
+  // panel), then again each time the panel opens.
   useEffect(() => {
-    if (open) fetchChats();
+    if (open || onLoadedRef.current) fetchChats();
   }, [open, fetchChats]);
+
+  const now = new Date();
+  // The last activity: the time on recent days, the date further back.
+  const activityLabel = (updatedAt: Date) =>
+    activityDay(new Date(updatedAt), now) === "earlier"
+      ? format.dateTime(updatedAt, { day: "numeric", month: "short" })
+      : format.dateTime(updatedAt, { hour: "2-digit", minute: "2-digit" });
 
   const groups = groupByDate(chats, {
     today: t("history.today"),
@@ -163,6 +189,7 @@ export const ChatHistory = ({
                     <button
                       key={chat.id}
                       type="button"
+                      aria-current={chat.id === activeChatId ? "true" : undefined}
                       onClick={() => onSelectChat(chat.id)}
                       className={cn(
                         "focus-visible:ring-ring flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none",
@@ -173,7 +200,12 @@ export const ChatHistory = ({
                           : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                       )}
                     >
-                      <span className="min-w-0 flex-1 truncate">{chat.title}</span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {isDefaultChatTitle(chat.title) ? t("newConversation") : chat.title}
+                      </span>
+                      <span className="text-muted-foreground/70 shrink-0 text-xs font-normal tabular-nums">
+                        {activityLabel(chat.updatedAt)}
+                      </span>
                     </button>
                   ))}
                 </div>

@@ -5,6 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { isAIChatConfigured } from "@/lib/ai/provider";
 import { getStorePlan } from "@/lib/plan-limits";
 import { getCurrentStore } from "@/lib/store-context";
+import { getStorefrontUrl } from "@/lib/storefront-url";
+import { DEFAULT_STORE_THEME, type StoreThemeInput } from "@/lib/theme/util.store-theme";
 import { StoreSettingsAccess } from "@/components/dashboard/store-settings-access";
 
 import { AiAdvisorForm } from "../ai-advisor-form";
@@ -36,6 +38,11 @@ export default async function AiAdvisorPage({
     getStorePlan(store.id),
   ]);
 
+  // The live preview wears the storefront's own colors and logo, as the
+  // storefront shell picks them.
+  const theme: StoreThemeInput = store.theme ?? DEFAULT_STORE_THEME;
+  const logoUrl = theme.mode === "dark" && store.darkLogoUrl ? store.darkLogoUrl : store.logoUrl;
+
   return (
     <AiAssistantSettingsChrome
       topup={topup}
@@ -45,6 +52,12 @@ export default async function AiAdvisorPage({
       <StoreSettingsAccess>
         <AiAdvisorForm
           store={{ id: store.id, aiAdvisorSettings: store.aiAdvisorSettings }}
+          previewStore={{
+            name: store.name,
+            logoUrl,
+            theme: { mode: theme.mode, primaryColor: theme.primaryColor },
+          }}
+          storefrontUrl={getStorefrontUrl(store.slug)}
           hasFeatureAccess={plan.features.aiAdvisor}
           aiConfigured={isAIChatConfigured()}
         />

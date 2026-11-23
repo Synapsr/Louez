@@ -15,6 +15,8 @@ import {
 } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { isPlaceholderCustomerEmail } from "@/components/dashboard/util.advisor-conversation";
+
 interface EmailContactPopoverProps {
   email: string;
   className?: string;
@@ -27,6 +29,17 @@ export const EmailContactPopover = ({
   disabled = false,
 }: EmailContactPopoverProps) => {
   const t = useTranslations("dashboard.emailContact");
+  const tReservations = useTranslations("dashboard.reservations");
+
+  // Customers created by the voice agent carry a technical address nobody reads.
+  if (isPlaceholderCustomerEmail(email)) {
+    return (
+      <span className={cn("text-sm text-muted-foreground", className)}>
+        {tReservations("emailNotProvided")}
+      </span>
+    );
+  }
+
   const encodedEmail = encodeURIComponent(email);
 
   const handleCopyEmail = async () => {

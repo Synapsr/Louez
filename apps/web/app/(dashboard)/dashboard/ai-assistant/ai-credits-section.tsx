@@ -3,12 +3,16 @@
 import { useState } from "react";
 
 import { AlertTriangle, CheckCircle2, CreditCard, Sparkles, Wallet } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { Badge, Button, Input, Switch } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { AiCreditsTopupModal } from "@/components/dashboard/ai-credits-topup-modal";
+import {
+  formatCredits,
+  LOW_BALANCE_CREDITS,
+} from "@/components/dashboard/ai-credits/util.ai-credits";
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import type { AiCreditPackage } from "@/lib/plans";
 
@@ -42,15 +46,6 @@ export type AiCreditsSectionProps = {
   numberRentalCredits?: number | null;
 };
 
-const LOW_BALANCE_CREDITS = 5;
-
-function fmtCredits(n: number): string {
-  const r = Math.round(n * 10) / 10;
-  return Number.isInteger(r) ? String(r) : r.toFixed(1);
-}
-function fmtPrice(cents: number): string {
-  return (cents / 100).toFixed(2).replace(".", ",") + "€";
-}
 
 export function AiCreditsSection({
   monthlyIncludedCredits,
@@ -67,6 +62,10 @@ export function AiCreditsSection({
 }: AiCreditsSectionProps) {
   const t = useTranslations("dashboard.aiCredits");
   const format = useFormatter();
+  const locale = useLocale();
+  const fmtCredits = (credits: number) => formatCredits(credits, locale);
+  const fmtPrice = (cents: number) =>
+    format.number(cents / 100, { style: "currency", currency: "EUR" });
   const [modalOpen, setModalOpen] = useState(false);
 
   const [autoEnabled, setAutoEnabled] = useState(autoTopup.enabled);

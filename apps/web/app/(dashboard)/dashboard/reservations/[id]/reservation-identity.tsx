@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { Phone } from "lucide-react";
 import { Badge } from "@louez/ui";
 import type { ComponentProps } from "react";
 import {
@@ -14,12 +15,15 @@ export interface ReservationIdentityProps extends Omit<
   "className" | "status"
 > {
   reservationNumber: string;
+  /** "phone" when the voice agent took the reservation. */
+  reservationSource?: string | null;
   status: keyof typeof STATUS_CONFIG;
   contractSignature?: ComponentProps<typeof ContractSignatureBadge>;
 }
 
 export const ReservationIdentity = ({
   reservationNumber,
+  reservationSource,
   status,
   rentalAmount,
   rentalPaid,
@@ -51,6 +55,12 @@ export const ReservationIdentity = ({
         />
         {contractSignature && showsContractSignature(status, contractSignature.signedAt) && (
           <ContractSignatureBadge {...contractSignature} />
+        )}
+        {reservationSource === "phone" && (
+          <Badge variant="submitted">
+            <Phone />
+            {t("sourcePhone")}
+          </Badge>
         )}
       </div>
     </div>

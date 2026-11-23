@@ -12,7 +12,7 @@ import { AdvisorPanel } from './advisor-panel';
  * one chat surface is ever visible.
  */
 export const AdvisorWidget = () => {
-  const { isOpen, open, close, intent, clearIntent, inlineActive } =
+  const { isOpen, open, close, intent, clearIntent, inlineActive, launcherStyle } =
     useAdvisor();
   const {
     messages,
@@ -29,7 +29,11 @@ export const AdvisorWidget = () => {
 
   return (
     <>
-      <AdvisorLauncher isOpen={isOpen} onClick={() => open()} />
+      <AdvisorLauncher
+        isOpen={isOpen}
+        onClick={() => open()}
+        launcherStyle={launcherStyle}
+      />
       <AdvisorPanel
         isOpen={isOpen}
         onClose={close}

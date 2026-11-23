@@ -40,6 +40,7 @@ export async function updateAiAdvisorSettings(data: AiAdvisorSettingsInput) {
     storeContext: validated.data.storeContext,
     welcomeMessage: validated.data.welcomeMessage || undefined,
     displayName: validated.data.displayName || undefined,
+    launcherStyle: validated.data.launcherStyle,
   }
 
   await db

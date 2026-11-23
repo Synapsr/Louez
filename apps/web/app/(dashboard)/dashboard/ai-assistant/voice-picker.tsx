@@ -17,11 +17,14 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-  Label,
 } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { isLocale, localeNames } from "@/i18n/config";
+
+/** Above this many voices, a gender filter helps; below, the list reads at a glance. */
+const GENDER_FILTER_MIN_VOICES = 4;
 
 interface VoicePickerProps {
   value: string;
@@ -35,8 +38,8 @@ interface VoicePickerProps {
 /**
  * Compact voice control: a single row showing the voice in use (the operator's
  * per-language recommendation until the store picks one), with the full picker
- * (gender filter + audio previews) in a dedicated dialog — the settings form
- * stays short, choosing a voice becomes a focused moment.
+ * (audio previews, a gender filter on long lists) in a dedicated dialog — the
+ * settings form stays short, choosing a voice becomes a focused moment.
  */
 export const VoicePicker = ({
   value,
@@ -69,14 +72,14 @@ export const VoicePicker = ({
     setModalOpen(open);
   };
 
+  const languageName = isLocale(language) ? localeNames[language] : language;
+  const languageScope = `${t("voiceModal.languageVoices")} · ${languageName}`;
+
   return (
     <div className="space-y-2">
-      <Label>
-        {t("voice")} <span className="text-muted-foreground text-xs">GPT-Live</span>
-      </Label>
-
-      {/* Current voice, one compact row */}
-      <div className="flex items-center justify-between gap-2 rounded-lg border p-2.5">
+      {/* Current voice, one compact row (label and description come from the
+          settings row around it) */}
+      <div className="bg-well flex items-center justify-between gap-2 rounded-xl p-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="bg-primary/10 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
             <AudioLinesIcon className="h-4 w-4" />
@@ -116,7 +119,6 @@ export const VoicePicker = ({
         </div>
       </div>
 
-      <p className="text-muted-foreground text-sm">{t("voiceDescription")}</p>
       {!previewEnabled && (
         <p className="text-muted-foreground text-sm">{t("voicePreviewUnavailable")}</p>
       )}
@@ -130,7 +132,8 @@ export const VoicePicker = ({
       <Dialog open={modalOpen} onOpenChange={closeModal}>
         <DialogPopup className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2.5">
+            {/* pe-10 keeps the title clear of the close button */}
+            <DialogTitle className="flex items-center gap-2.5 pe-10">
               <DashboardIconTile icon={AudioLinesIcon} accent="primary" />
               {t("voiceModal.title")}
             </DialogTitle>
@@ -147,65 +150,45 @@ export const VoicePicker = ({
               <p className="text-muted-foreground text-sm">{t("voicePreviewUnavailable")}</p>
             )}
             <div className="space-y-3 pt-1">
-              <div className="flex flex-wrap gap-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={showAllVoices ? "outline" : "default"}
-                  aria-pressed={!showAllVoices}
-                  onClick={() => {
-                    preview.stop();
-                    setShowAllVoices(false);
-                    setGender(null);
-                  }}
-                >
-                  {t("voiceModal.languageVoices")}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={showAllVoices ? "default" : "outline"}
-                  aria-pressed={showAllVoices}
-                  onClick={() => {
-                    preview.stop();
-                    setShowAllVoices(true);
-                    setGender(null);
-                  }}
-                >
-                  {t("voiceModal.allVoices")}
-                </Button>
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {([null, "female", "male"] as const).map((option) => {
-                  if (option !== null && !voices.some((voice) => voice.gender === option))
-                    return null;
-                  return (
-                    <Button
-                      key={option ?? "all"}
-                      type="button"
-                      size="sm"
-                      variant={activeGender === option ? "default" : "outline"}
-                      aria-pressed={activeGender === option}
-                      onClick={() => {
-                        preview.stop();
-                        setGender(option);
-                      }}
-                    >
-                      {option === null ? t("voiceGender.all") : t(`voiceGender.${option}`)}
-                    </Button>
-                  );
-                })}
-              </div>
+              <p className="text-muted-foreground text-sm">
+                {showAllVoices ? t("voiceModal.allVoices") : languageScope}
+              </p>
 
-              <div className="max-h-72 divide-y overflow-y-auto rounded-lg border">
+              {/* Choosing between a handful of voices is listening, not
+                  filtering: the gender filter only helps on a long list. */}
+              {voices.length > GENDER_FILTER_MIN_VOICES && (
+                <div className="flex flex-wrap gap-1">
+                  {([null, "female", "male"] as const).map((option) => {
+                    if (option !== null && !voices.some((voice) => voice.gender === option))
+                      return null;
+                    return (
+                      <Button
+                        key={option ?? "all"}
+                        type="button"
+                        size="sm"
+                        variant={activeGender === option ? "default" : "outline"}
+                        aria-pressed={activeGender === option}
+                        onClick={() => {
+                          preview.stop();
+                          setGender(option);
+                        }}
+                      >
+                        {option === null ? t("voiceGender.all") : t(`voiceGender.${option}`)}
+                      </Button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="bg-well max-h-80 divide-y overflow-y-auto rounded-xl">
                 {filtered.map((voice) => {
                   const isSelected = effectiveId === voice.id;
                   return (
                     <div
                       key={voice.id}
                       className={cn(
-                        "flex items-center justify-between gap-2 p-2.5",
-                        isSelected && "bg-accent/50",
+                        "flex min-h-12 items-center justify-between gap-2 px-3 py-1",
+                        isSelected && "bg-primary/5",
                       )}
                     >
                       <Button
@@ -216,7 +199,7 @@ export const VoicePicker = ({
                           preview.stop();
                           onChange(voice.id);
                         }}
-                        className="h-auto min-w-0 flex-1 justify-start gap-2 px-0 py-1 text-left [&>span]:min-w-0"
+                        className="h-auto min-h-10 min-w-0 flex-1 justify-start gap-2 px-0 py-1 text-left hover:bg-transparent [&>span]:min-w-0"
                       >
                         {isSelected ? (
                           <CheckCircleIcon className="text-primary h-4 w-4 shrink-0" />
@@ -242,11 +225,26 @@ export const VoicePicker = ({
                         playing={preview.playingId === voice.id}
                         loading={preview.loadingId === voice.id}
                         onToggle={preview.toggle}
+                        className="size-10 rounded-full"
                       />
                     </div>
                   );
                 })}
               </div>
+
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="px-0 in-[.theme-lagon]:px-0"
+                onClick={() => {
+                  preview.stop();
+                  setShowAllVoices((value) => !value);
+                  setGender(null);
+                }}
+              >
+                {showAllVoices ? languageScope : t("voiceModal.allVoices")}
+              </Button>
             </div>
           </DialogPanel>
 

@@ -25,6 +25,7 @@ import {
   CheckCircle,
   ChevronRight,
   Loader2,
+  Phone,
   User,
   XCircle,
 } from "lucide-react";
@@ -162,6 +163,12 @@ export function ReservationsCardView({
                         {reservation.source === "marketplace" && (
                           <Badge variant="submitted" className="text-[10px]">
                             {t("sourceMarketplace")}
+                          </Badge>
+                        )}
+                        {reservation.source === "phone" && (
+                          <Badge variant="submitted" className="text-[10px]">
+                            <Phone />
+                            {t("sourcePhone")}
                           </Badge>
                         )}
                         <Badge

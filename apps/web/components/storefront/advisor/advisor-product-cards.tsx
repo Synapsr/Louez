@@ -57,7 +57,7 @@ export const AdvisorProductCards = ({ products }: AdvisorProductCardsProps) => {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-foreground">{product.name}</p>
+            <p className="line-clamp-2 text-sm font-medium text-foreground">{product.name}</p>
             <p className="text-xs text-muted-foreground tabular-nums">
               {formatMoney(Number(product.price))}
               {isFixedPriceProduct(product)

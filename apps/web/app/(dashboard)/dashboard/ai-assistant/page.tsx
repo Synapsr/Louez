@@ -2,9 +2,13 @@ import { redirect } from "next/navigation";
 
 import { ChatPage } from "@/components/dashboard/ai-chat/chat-page";
 import type { ChatDiscovery } from "@/components/dashboard/ai-chat/chat-empty-state";
+import { chatAccessOf } from "@/components/dashboard/ai-chat/util.chat-access";
 import { isAIChatConfigured } from "@/lib/ai/provider";
+import { resolveChatLimits } from "@/lib/ai/rate-limit";
+import { isBillingEnabled } from "@/lib/billing/mode";
 import { getStorePlan } from "@/lib/plan-limits";
 import { getCurrentStore } from "@/lib/store-context";
+import { getCurrentPlanSlug } from "@/lib/stripe/subscriptions";
 
 import {
   resolveAiAssistantLegacyRedirect,
@@ -54,10 +58,20 @@ export default async function AiAssistantPage({
     redirect("/dashboard/ai-assistant/advisor");
   }
 
-  const plan = await getStorePlan(store.id);
+  const [plan, planSlug, chatLimits] = await Promise.all([
+    getStorePlan(store.id),
+    getCurrentPlanSlug(store.id),
+    resolveChatLimits(store.id),
+  ]);
 
   return (
     <ChatPage
+      // The API's own rule decides (`resolveChatLimits`): a plan without the
+      // assistant learns it on arrival, before typing a question.
+      access={{
+        available: chatLimits !== null,
+        canUpgrade: chatAccessOf({ planSlug, billingEnabled: isBillingEnabled() }).canUpgrade,
+      }}
       advisorDiscovery={resolveDiscovery(store.aiAdvisorSettings?.enabled, plan.features.aiAdvisor)}
       voiceDiscovery={resolveDiscovery(store.aiPhoneSettings?.enabled, plan.features.aiPhone)}
     />

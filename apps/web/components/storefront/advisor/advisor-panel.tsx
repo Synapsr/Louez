@@ -3,16 +3,16 @@
 import { useEffect, useRef } from "react";
 
 import type { UIMessage } from "@ai-sdk/react";
-import { RotateCcwIcon, ShieldCheckIcon, SparklesIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Sheet, SheetClose, SheetDescription, SheetPopup, SheetTitle } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { Sheet, SheetPopup } from "@louez/ui";
 
 import type { AdvisorIntent } from "@/contexts/advisor-context";
 
-import { AdvisorInput } from "./advisor-input";
+import { AdvisorComposer } from "./advisor-composer";
 import { AdvisorMessages } from "./advisor-messages";
+import { AdvisorPanelHeader } from "./advisor-panel-header";
+import { AdvisorSuggestions } from "./advisor-suggestions";
 
 interface AdvisorPanelProps {
   isOpen: boolean;
@@ -30,9 +30,6 @@ interface AdvisorPanelProps {
   onSend: (text: string) => void;
   onRestart: () => void;
 }
-
-const SUGGESTION_CLASS_NAME =
-  "min-h-11 rounded-full border px-4 text-left text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-9";
 
 /**
  * The advisor conversation, on the shared Sheet: full screen on phones,
@@ -64,7 +61,7 @@ export const AdvisorPanel = ({
     if (element && isOpen) {
       element.scrollTo({ top: element.scrollHeight, behavior: "smooth" });
     }
-  }, [messages, isOpen]);
+  }, [messages, isLoading, isOpen]);
 
   const handleSuggestion = (text: string) => {
     onIntentConsumed();
@@ -81,11 +78,7 @@ export const AdvisorPanel = ({
         : t("errors.generic")
     : null;
 
-  const suggestions = [
-    { key: "recommend", prompt: t("suggestions.recommend") },
-    { key: "question", prompt: t("suggestions.question") },
-    { key: "practical", prompt: t("suggestions.practical") },
-  ] as const;
+  const title = displayName || t("title");
 
   return (
     <Sheet
@@ -101,52 +94,24 @@ export const AdvisorPanel = ({
         side="right"
         variant="inset"
         showCloseButton={false}
-        aria-label={displayName || t("title")}
+        aria-label={title}
         className="max-sm:w-full max-sm:max-w-none sm:h-[min(640px,100%)] sm:w-100 sm:self-end sm:shadow-overlay"
       >
-        <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div
-              aria-hidden
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10"
-            >
-              <SparklesIcon className="size-4 text-primary" />
-            </div>
-            <div className="min-w-0">
-              <SheetTitle className="truncate text-base leading-tight">
-                {displayName || t("title")}
-              </SheetTitle>
-              <SheetDescription className="text-xs">{t("subtitle")}</SheetDescription>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center">
-            {messages.length > 0 ? (
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                className="text-muted-foreground sm:size-9"
-                onClick={onRestart}
-                aria-label={t("restart")}
-              >
-                <RotateCcwIcon className="size-4" />
-              </Button>
-            ) : null}
-            <SheetClose
-              aria-label={t("close")}
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-lg"
-                  className="text-muted-foreground sm:size-9"
-                />
-              }
-            >
-              <XIcon className="size-5" />
-            </SheetClose>
-          </div>
-        </div>
+        <AdvisorPanelHeader
+          title={title}
+          inSheet
+          onRestart={messages.length > 0 ? onRestart : undefined}
+        />
 
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        {/* The thread is a log: new replies are announced to screen readers. */}
+        <div
+          ref={scrollRef}
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions text"
+          aria-label={title}
+          className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
+        >
           <AdvisorMessages
             messages={messages}
             isLoading={isLoading}
@@ -154,46 +119,11 @@ export const AdvisorPanel = ({
           />
 
           {messages.length === 0 ? (
-            <div data-slot="advisor-suggestions" className="mt-4 flex flex-col items-start gap-2">
-              {intent === "checkout" ? (
-                <button
-                  type="button"
-                  onClick={() => handleSuggestion(t("validateChip"))}
-                  className={cn(
-                    SUGGESTION_CLASS_NAME,
-                    "flex items-center gap-2 border-primary/40 bg-primary/5 font-medium text-primary hover:bg-primary/10 hover:text-primary",
-                  )}
-                >
-                  <ShieldCheckIcon aria-hidden className="size-4 shrink-0" />
-                  {t("validateChip")}
-                </button>
-              ) : null}
-              {suggestions.map((suggestion) => (
-                <button
-                  key={suggestion.key}
-                  type="button"
-                  onClick={() => handleSuggestion(suggestion.prompt)}
-                  className={SUGGESTION_CLASS_NAME}
-                >
-                  {suggestion.prompt}
-                </button>
-              ))}
-            </div>
+            <AdvisorSuggestions intent={intent} onPick={handleSuggestion} />
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-2 border-t px-3 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(2))]">
-          {errorMessage ? (
-            <p
-              role="alert"
-              className="rounded-lg bg-destructive/8 px-3 py-2 text-xs text-destructive"
-            >
-              {errorMessage}
-            </p>
-          ) : null}
-          <AdvisorInput onSend={onSend} isLoading={isLoading} className="mx-0" />
-          <p className="text-center text-xs text-muted-foreground">{t("disclaimer")}</p>
-        </div>
+        <AdvisorComposer errorMessage={errorMessage} onSend={onSend} isLoading={isLoading} />
       </SheetPopup>
     </Sheet>
   );

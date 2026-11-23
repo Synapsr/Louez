@@ -3451,7 +3451,9 @@
         "tipLink": "Tambah produk",
         "viewStore": "Lihat toko saya"
       },
-      "billedAs": "{duration} ditagih sebagai {billed}"
+      "billedAs": "{duration} ditagih sebagai {billed}",
+      "sourcePhone": "Melalui telepon",
+      "emailNotProvided": "Email tidak diberikan"
     },
     "customers": {
       "title": "Pelanggan",
@@ -6523,7 +6525,7 @@
           "filterConverted": "Berkonversi",
           "filterNotConverted": "Tidak dikonversi",
           "empty": "Belum ada percakapan",
-          "emptyDescription": "Percakapan akan muncul di sini setelah pelanggan mulai mengobrol dengan penasihat di etalase Anda",
+          "emptyDescription": "Percakapan akan muncul di sini setelah pelanggan mengobrol dengan penasihat di toko Anda atau menelepon agen suara Anda",
           "emptyFilteredDescription": "Tidak ada percakapan yang cocok dengan filter ini",
           "columnDate": "Tanggal",
           "columnFirstMessage": "Pesan pertama",
@@ -6545,7 +6547,40 @@
             "retry": "Coba lagi",
             "seek": "Carilah",
             "error": "Rekaman tidak tersedia"
+          },
+          "columnExchange": "Interaksi",
+          "messageCount": "{count, plural, other {# pesan}}",
+          "silentCall": "Panggilan tanpa percakapan",
+          "noReservation": "tanpa reservasi",
+          "callEnded": "Panggilan berakhir",
+          "viewReservation": "Lihat reservasi",
+          "sourceActive": "Aktif",
+          "sourceInactive": "Nonaktif",
+          "sourceManage": "Kelola",
+          "callback": {
+            "title": "Pelanggan yang perlu ditelepon balik",
+            "message": "Pesan",
+            "number": "Nomor untuk ditelepon balik",
+            "call": "Telepon"
           }
+        },
+        "launcherStyle": "Tombol di toko",
+        "launcherStyleLabel": "Ikon + teks",
+        "launcherStyleIcon": "Hanya ikon",
+        "productContextHint": "Untuk aturan khusus satu produk: <link>halaman produk</link> › <b>{field}</b>",
+        "requiredNoCredits": "Tanpa kredit, verifikasi dilewati: reservasi tetap berjalan tanpa pemeriksaan.",
+        "widgetPreview": {
+          "views": "Tampilan pratinjau",
+          "chat": "Percakapan",
+          "checkout": "Saat reservasi",
+          "hidden": "Tidak terlihat di toko Anda",
+          "optionalCheckout": "Tidak ada yang berubah saat reservasi: pelanggan Anda tetap dapat membuka penasihat."
+        },
+        "status": {
+          "online": "Aktif di toko Anda",
+          "pending": "<b>Belum terlihat di toko Anda.</b> Simpan untuk mengaktifkan penasihat.",
+          "paused": "Tidak terlihat di toko Anda. Pengaturan Anda tetap tersimpan.",
+          "mode": "Mode: <b>{mode}</b>"
         }
       },
       "aiVoiceAgent": {
@@ -6575,7 +6610,7 @@
         },
         "disableConfirm": {
           "title": "Nonaktifkan agen suara?",
-          "description": "Saat Anda menyimpan, nomor {number} akan terlepas dan dilepaskan — Anda mungkin tidak mendapatkannya kembali. Panggilan masuk tidak akan dijawab lagi.",
+          "description": "Nomor {number} akan dilepas dan dikembalikan — Anda mungkin tidak bisa mendapatkannya kembali. Panggilan masuk tidak akan dijawab lagi.",
           "confirm": "Nonaktifkan dan lepaskan"
         },
         "numberReleaseFailed": "Nomornya tidak dapat dilepas — masih terpasang, percobaan ulang otomatis dijadwalkan",
@@ -6633,7 +6668,7 @@
         "answerModeAfterHours": "Resepsionis",
         "answerModeAfterHoursDescription": "AI mendukung tim Anda — selama jam buka, panggilan masuk ke saluran manusia Anda, di luar panggilan tersebut AI menjawab",
         "greeting": "Salam",
-        "greetingDescription": "Ditambahkan setelah pengungkapan otomatis wajib",
+        "greetingDescription": "Kosong: agen menyapa dengan nama toko Anda dan menanyakan apa yang bisa dibantu.",
         "greetingPlaceholder": "Apa yang bisa saya bantu?",
         "transferNumber": "Nomor transfer",
         "transferNumberDescription": "Nomor manusia untuk transfer dan mode setelah jam kerja (format internasional)",
@@ -6651,7 +6686,33 @@
         "voiceRecommended": "Direkomendasikan",
         "voicePreviewUnavailable": "Pratinjau tersedia setelah layanan suara dikonfigurasi.",
         "voiceMigrated": "Suara sebelumnya telah diganti dengan suara GPT-Live yang direkomendasikan. Anda dapat memilih suara lain di bawah.",
-        "voicePreviewError": "Pratinjau sedang tidak tersedia. Coba lagi sebentar lagi."
+        "voicePreviewError": "Pratinjau sedang tidak tersedia. Coba lagi sebentar lagi.",
+        "status": {
+          "online": "Agen suara aktif",
+          "offline": "Agen suara nonaktif",
+          "answers": "Agen menjawab panggilan ke {number}."
+        },
+        "sections": {
+          "voiceLanguage": "Suara dan bahasa",
+          "pickup": "Yang diucapkan agen saat menjawab",
+          "permissions": "Yang boleh dilakukan agen",
+          "role": "Peran dan pengalihan"
+        },
+        "pickup": {
+          "notice": "Pemberitahuan, karena “{setting}” aktif",
+          "knowledgeTitle": "Yang diketahuinya tentang toko Anda",
+          "knowledgeBody": "Jam buka, alamat, produk beserta harganya, dan <strong>{instructions}</strong> Anda, yang juga digunakan penasihat daring.",
+          "knowledgeLink": "Ubah di {page}"
+        },
+        "forwardBody": "Dari nomor yang biasa Anda gunakan: di pengaturan operator atau sentral telepon Anda, aktifkan pengalihan panggilan ke {number}. Pelanggan Anda tetap menghubungi nomor yang mereka kenal.",
+        "transferRequired": "Wajib untuk mode Resepsionis",
+        "hoursCondition": "Mode Resepsionis mengikuti jam ini jika “{setting}” aktif. Tanpa nomor transfer atau tanpa jam buka, agen menjawab semua panggilan, seperti jalur langsung.",
+        "stopDialog": {
+          "keptTitle": "Yang tetap disimpan",
+          "keptBody": "Pengaturan Anda (suara, bahasa, salam), percakapan Anda beserta rekamannya.",
+          "rentalStops": "Sewa nomor berhenti.",
+          "immediate": "Berlaku segera, tanpa perlu “Simpan”."
+        }
       },
       "settingsNavigation": {
         "label": "Navigasi pengaturan",
@@ -7291,7 +7352,7 @@
       },
       "error": "Terjadi kesalahan. Silakan coba lagi.",
       "limits": {
-        "rate_limit_minute": "Anda mengirim pesan terlalu cepat. Tingkatkan paket Anda ke batas yang lebih tinggi.",
+        "rate_limit_minute": "Anda mengirim pesan terlalu cepat. Coba lagi dalam satu menit.",
         "rate_limit_hour": "Anda telah mencapai batas pesan per jam. Tingkatkan versi untuk lebih banyak percakapan.",
         "rate_limit_day": "Anda telah menggunakan semua pesan Anda untuk hari ini. Tingkatkan versi agar percakapan tetap berjalan.",
         "upgradeRequired": "Asisten AI tersedia pada paket Pro dan Ultra. Buka kuncinya untuk meningkatkan produktivitas Anda.",
@@ -7326,6 +7387,43 @@
         },
         "continue": "Lanjutkan",
         "followUp": "Disetujui, melanjutkan"
+      },
+      "examples": "Contoh pertanyaan",
+      "answering": "Sedang menjawab…",
+      "notSent": "Tidak terkirim",
+      "lastActivity": "{day}, {time}",
+      "trace": {
+        "label": "Yang dilakukan asisten",
+        "read": "Dilihat: {topics}",
+        "write": "Diubah: {what}",
+        "topics": {
+          "products": "produk",
+          "availability": "ketersediaan",
+          "reservations": "reservasi",
+          "customers": "pelanggan",
+          "payments": "pembayaran",
+          "stats": "statistik",
+          "upcoming": "pengambilan dan pengembalian mendatang",
+          "overdue": "pengembalian terlambat",
+          "categories": "kategori",
+          "settings": "pengaturan toko"
+        },
+        "writes": {
+          "reservationStatus": "status reservasi #{number} → {status}",
+          "reservationNotes": "catatan reservasi #{number}",
+          "productCreated": "produk baru {name}",
+          "productUpdated": "detail produk",
+          "productArchived": "produk {name} diarsipkan",
+          "customerCreated": "pelanggan baru {name}",
+          "customerUpdated": "detail pelanggan",
+          "categoryCreated": "kategori baru {name}",
+          "categoryUpdated": "kategori",
+          "categoryDeleted": "kategori dihapus",
+          "storeInfo": "info toko",
+          "paymentRecorded": "pembayaran dicatat pada #{number}",
+          "paymentDeleted": "pembayaran dihapus pada #{number}",
+          "depositReturned": "uang jaminan dikembalikan pada #{number}"
+        }
       }
     },
     "breadcrumbs": {
@@ -7390,7 +7488,9 @@
         "pending": "Menunggu",
         "toCheck": "Perlu dicek"
       },
-      "pendingEmptyTitle": "Tidak ada permintaan tertunda"
+      "pendingEmptyTitle": "Tidak ada permintaan tertunda",
+      "aiCreditsLow": "Kredit AI Anda hampir habis",
+      "aiCreditsEmpty": "Kredit AI habis"
     },
     "whatsNew": {
       "title": "Apa yang baru",
@@ -7491,7 +7591,7 @@
       "breakdown": "{monthly} termasuk bulan ini · {prepaid} prabayar",
       "breakdownUnlimited": "Tidak terbatas bulan ini · prabayar {prepaid}",
       "breakdownPrepaidOnly": "{prepaid} prabayar",
-      "conversationsHint": "≈ percakapan {count}",
+      "conversationsHint": "≈ {count, plural, other {# percakapan}}",
       "recharge": "Isi ulang",
       "autoTopup": {
         "title": "Isi ulang otomatis",
@@ -7520,7 +7620,7 @@
         "rateNumber": "Kredit {credits} per bulan",
         "valueTitle": "Apa yang Anda dapatkan",
         "valueConversations": "Hingga percakapan penasihat {count}",
-        "valueMinutes": "≈ {count} menit panggilan suara",
+        "valueMinutes": "≈ {count, plural, other {# menit}} panggilan suara",
         "valueNumberMonths": "{count} bulan nomor khusus",
         "perCredit": "{amount} / kredit",
         "savings": "-{percent}%",
@@ -7589,8 +7689,18 @@
         },
         "pagination": "Halaman {page} dari {totalPages}",
         "previousPage": "Halaman sebelumnya",
-        "nextPage": "Halaman berikutnya"
-      }
+        "nextPage": "Halaman berikutnya",
+        "perkEnabled": "Aktif",
+        "balanceValue": "{count, plural, other {<value>#</value> kredit}}",
+        "viewImage": "Lihat gambar",
+        "equivalentPhotos": "≈ {count, plural, other {# foto disempurnakan}}",
+        "equivalentMinutes": "≈ {count} menit panggilan",
+        "reassuranceNoDebit": "Tidak ada pemotongan tanpa tindakan Anda: mengaktifkan penasihat atau agen suara, memilih nomor, menyempurnakan foto.",
+        "reassuranceAssistant": "Percakapan Anda dengan Asisten AI di dasbor tidak menggunakan kredit."
+      },
+      "manage": "Kelola",
+      "emptyBalance": "Habis",
+      "emptyBalanceHint": "Kredit AI Anda habis: penasihat dan agen suara tidak lagi menjawab pelanggan Anda sampai Anda mengisi ulang."
     },
     "starPrompt": {
       "title": "Louez gratis — selamanya",
@@ -9198,7 +9308,8 @@
         "rateLimited": "Terlalu banyak pesan untuk saat ini — coba lagi nanti.",
         "unavailable": "Penasihat tidak tersedia saat ini. Silakan coba lagi nanti atau hubungi toko."
       },
-      "typing": "Penasihat sedang mengetik"
+      "typing": "Penasihat sedang mengetik",
+      "viewCart": "Lihat keranjang"
     },
     "meta": {
       "storeNotFound": "Toko tidak ditemukan",

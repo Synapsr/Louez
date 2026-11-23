@@ -55,6 +55,10 @@ export const useStickToBottom = (messages: UIMessage[]) => {
     lastMessageIdRef.current = lastId;
     firstMessageIdRef.current = firstId;
 
+    // No conversation: the welcome reads from its top (on a phone it is
+    // taller than the screen), there is no latest message to follow.
+    if (!lastMessage) return;
+
     // What the merchant just sent — and a conversation they just opened from
     // the history — always outrank wherever they had scrolled to.
     if (isNewConversation || (isNewMessage && lastMessage?.role === "user")) {

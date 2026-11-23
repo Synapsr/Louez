@@ -1,37 +1,34 @@
 "use client";
 
-import { MessageCircleQuestionIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
-
-import { Button } from "@louez/ui";
+import type { AiAdvisorLauncherStyle } from "@louez/types";
 import { cn } from "@louez/utils";
+
+import { AdvisorLauncherButton } from "./advisor-launcher-button";
+import { useAdvisorLauncherExpanded } from "./use-advisor-launcher-expanded";
 
 interface AdvisorLauncherProps {
   isOpen: boolean;
   onClick: () => void;
+  launcherStyle: AiAdvisorLauncherStyle;
 }
 
 /**
  * The one floating element of the storefront: bottom-right, above the home
  * indicator, lifted over a sticky action bar when a page has one.
  */
-export const AdvisorLauncher = ({ isOpen, onClick }: AdvisorLauncherProps) => {
-  const t = useTranslations("storefront.advisor");
+export const AdvisorLauncher = ({ isOpen, onClick, launcherStyle }: AdvisorLauncherProps) => {
+  const expanded = useAdvisorLauncherExpanded(launcherStyle === "label");
 
   return (
-    <Button
-      type="button"
-      size="icon-xl"
+    <AdvisorLauncherButton
+      launcherStyle={launcherStyle}
+      expanded={expanded}
       onClick={onClick}
-      aria-label={t("open")}
       className={cn(
-        "fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] z-40 size-14 rounded-full shadow-raised",
+        "fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] z-40",
         "[body:has([data-slot=sticky-action-bar])_&]:bottom-[calc(env(safe-area-inset-bottom,0px)+--spacing(24))] lg:[body:has([data-slot=sticky-action-bar])_&]:bottom-4",
-        "transition-[opacity,transform] duration-200 motion-safe:hover:scale-105 motion-safe:active:scale-95",
         isOpen && "pointer-events-none scale-90 opacity-0",
       )}
-    >
-      <MessageCircleQuestionIcon className="size-6" />
-    </Button>
+    />
   );
 };

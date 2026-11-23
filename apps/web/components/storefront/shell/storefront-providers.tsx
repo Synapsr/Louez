@@ -80,6 +80,7 @@ export const StorefrontProviders = ({
                     enabled={advisorEnabled}
                     displayName={store.aiAdvisorSettings?.displayName}
                     welcomeMessage={store.aiAdvisorSettings?.welcomeMessage}
+                    launcherStyle={store.aiAdvisorSettings?.launcherStyle}
                   >
                     <QuickAddProvider>{children}</QuickAddProvider>
                   </AdvisorProvider>

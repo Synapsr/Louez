@@ -713,7 +713,11 @@ export interface AiAdvisorSettings {
   welcomeMessage?: string;
   /** Widget title (falls back to i18n) */
   displayName?: string;
+  /** Storefront launcher: icon + "Ask for advice" label (default) or the icon alone. */
+  launcherStyle?: AiAdvisorLauncherStyle;
 }
+
+export type AiAdvisorLauncherStyle = "label" | "icon";
 
 /**
  * Cart snapshot frozen when the advisor validates a conversation

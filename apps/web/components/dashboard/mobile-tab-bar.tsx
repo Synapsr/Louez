@@ -5,6 +5,8 @@ import { useId, useState, type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
+import { useQuery } from "@tanstack/react-query";
+
 import { Lock, PackagePlus, Plus, Share2, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -17,11 +19,13 @@ import {
 } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
+import { aiCreditsAlert } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { UpgradeModal } from "@/components/dashboard/upgrade-modal";
 import { useReservationPolling } from "@/contexts/reservation-polling-context";
 import { useStoreShare } from "@/contexts/store-share-context";
 import { useSaveBarVisible } from "@/hooks/use-save-bar";
 import { useMobileTabBarHidden } from "@/hooks/use-mobile-tab-bar-hidden";
+import { aiCreditsQueries } from "@/lib/queries/ai-credits.queries";
 
 import type { LimitStatus } from "@/lib/plan-limits";
 
@@ -115,6 +119,8 @@ export const MobileTabBar = ({
   const saveBarVisible = useSaveBarVisible() || pageHidesTabBar;
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const isAtReservationLimit = reservationLimits.isAtLimit;
+  // The sidebar's "credits running low" dot, relayed on Menu (which opens it).
+  const creditsAlert = aiCreditsAlert(useQuery(aiCreditsQueries.balance()).data) !== null;
 
   // Any page that is not one of the three tabs lives in "Menu": lighting it
   // up tells you where you are now that there is no breadcrumb of tabs.
@@ -228,8 +234,17 @@ export const MobileTabBar = ({
               onClick={() => setOpenMobile(true)}
               className={tabClassName}
             >
-              <TabIcon icon={MenuGlassIcon} />
+              <span className="relative">
+                <TabIcon icon={MenuGlassIcon} />
+                {creditsAlert && (
+                  <span
+                    aria-hidden
+                    className="bg-badge-warning-foreground ring-sidebar absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2"
+                  />
+                )}
+              </span>
               <TabLabel active={menuActive}>{t("navigation.menu")}</TabLabel>
+              {creditsAlert && <span className="sr-only">{t("sidebar.aiCreditsLow")}</span>}
             </button>
           </div>
 

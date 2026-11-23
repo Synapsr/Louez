@@ -13,17 +13,23 @@ import {
   getAiCreditsInfo,
   microToCredits,
 } from "@/lib/ai/advisor/credits";
-import { getNumberRentalCredits, getPhoneCreditsPerMinute } from "@/lib/ai/pricing";
+import {
+  getImageBgRemovalCredits,
+  getImageEnhanceCredits,
+  getNumberRentalCredits,
+  getPhoneCreditsPerMinute,
+} from "@/lib/ai/pricing";
+import { isAIChatConfigured } from "@/lib/ai/provider";
 import { getStorePlan } from "@/lib/plan-limits";
 import { areAiCreditsEnabled, getAiCreditPackages } from "@/lib/plans";
 import { getImageFiles } from "@/lib/storage/files";
 import { getCurrentStore } from "@/lib/store-context";
 
 import { AiCreditsAutoTopup } from "./ai-credits-auto-topup";
+import { AiCreditsBalanceCard } from "./ai-credits-balance-card";
 import { AiCreditsHistory, type AiCreditsHistoryTab } from "./ai-credits-history";
-import { AiCreditsOverview } from "./ai-credits-overview";
-import { AiCreditsValue } from "./ai-credits-value";
-import { RechargeButton } from "./recharge-button";
+import { AiCreditsPerks } from "./ai-credits-perks";
+import { AiCreditsRecap } from "./ai-credits-recap";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -34,8 +40,10 @@ const USAGE_PAGE_SIZE = 20;
 const PURCHASE_HISTORY_LIMIT = 30;
 
 /**
- * The AI wallet's own page: one balance, one recharge button, and the two
- * ledgers behind them. Extracted from the assistant page because credits are
+ * The AI wallet's own page: management on one side (the balance and its
+ * recharge, this month's recap, automatic recharge, the two ledgers), and on
+ * the other what credits unlock and what is never charged, for the merchant
+ * who does not use AI yet. Extracted from the assistant page because credits are
  * shared by every AI surface (storefront advisor, voice agent, number rental,
  * product-image enhancement) — not by the assistant alone.
  *
@@ -102,14 +110,13 @@ export default async function AiCreditsPage({
     })),
   );
 
+  const canTopup = packages.length > 0;
+  const advisorEnabled = Boolean(store.aiAdvisorSettings?.enabled);
+  const voiceEnabled = Boolean(store.aiPhoneSettings?.enabled);
+  const photoCredits = getImageEnhanceCredits();
+
   return (
-    <SettingsPageShell
-      title={t("page.title")}
-      description={t("page.subtitle")}
-      width="wide"
-      // The wallet's own page is the one place a recharge belongs in the header.
-      actions={packages.length > 0 ? <RechargeButton label={t("recharge")} /> : undefined}
-    >
+    <SettingsPageShell title={t("page.title")} description={t("page.subtitle")} width="wide">
       <AiCreditsTopupBanners topup={topup} />
 
       <AiCreditsTopupHost
@@ -118,56 +125,85 @@ export default async function AiCreditsPage({
         numberRentalCredits={numberRentalCredits > 0 ? numberRentalCredits : null}
       />
 
-      <AiCreditsOverview
-        monthlyIncludedCredits={monthlyIncludedCredits}
-        monthlyRemainingCredits={monthlyRemainingCredits}
-        prepaidCredits={prepaidCredits}
-        isNewcomer={isNewcomer}
-        canTopup={packages.length > 0}
-      />
+      {/* Management on the left, what credits unlock on the right (beside it
+          from a wide page; between the balance and the rest below that). */}
+      <div className="@container/credits">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 @4xl/credits:grid-cols-[minmax(0,1fr)_20rem] @4xl/credits:items-start">
+          <AiCreditsBalanceCard
+            balance={{
+              totalCredits:
+                monthlyRemainingCredits === null ? null : monthlyRemainingCredits + prepaidCredits,
+              monthlyIncludedCredits,
+              monthlyRemainingCredits,
+              prepaidCredits,
+            }}
+            hasPurchased={hasPurchased}
+            isNewcomer={isNewcomer}
+            justRecharged={topup === "success"}
+            canTopup={canTopup}
+            photoCredits={photoCredits}
+            voiceCreditsPerMinute={voiceCreditsPerMinute}
+          />
 
-      <AiCreditsValue
-        isNewcomer={isNewcomer}
-        summary={{
-          conversations: summary.conversations,
-          calls: summary.calls,
-          callSeconds: summary.callSeconds,
-          images: summary.images,
-          credits: microToCredits(summary.creditsMicro),
-        }}
-      />
+          <aside className="@4xl/credits:sticky @4xl/credits:top-4 @4xl/credits:col-start-2 @4xl/credits:row-span-4 @4xl/credits:row-start-1">
+            <AiCreditsPerks
+              advisorEnabled={advisorEnabled}
+              voiceEnabled={voiceEnabled}
+              photoCredits={photoCredits}
+              bgRemovalCredits={getImageBgRemovalCredits()}
+              voiceCreditsPerMinute={voiceCreditsPerMinute}
+              numberRentalCredits={numberRentalCredits}
+              assistantAvailable={isAIChatConfigured()}
+            />
+          </aside>
 
-      {packages.length > 0 && (
-        <AiCreditsAutoTopup
-          enabled={info.autoTopupEnabled}
-          thresholdCredits={
-            info.autoTopupThresholdMicro ? microToCredits(info.autoTopupThresholdMicro) : 0
-          }
-          packIndex={packages.findIndex(
-            (pack) =>
-              pack.credits === info.autoTopupCredits &&
-              pack.priceCents === info.autoTopupPriceCents,
+          {!isNewcomer && (
+            <AiCreditsRecap
+              summary={{
+                conversations: summary.conversations,
+                calls: summary.calls,
+                callSeconds: summary.callSeconds,
+                images: summary.images,
+                credits: microToCredits(summary.creditsMicro),
+              }}
+              advisorEnabled={advisorEnabled}
+              voiceEnabled={voiceEnabled}
+            />
           )}
-          packages={packages}
-        />
-      )}
 
-      <AiCreditsHistory
-        tab={tab}
-        page={page}
-        pageSize={USAGE_PAGE_SIZE}
-        usageTotal={debits.total}
-        usage={usageRows}
-        purchases={purchases.map((row) => ({
-          id: row.id,
-          type: row.type,
-          credits: microToCredits(row.creditsMicro),
-          amountCents: row.amountCents,
-          currency: row.currency,
-          status: row.status,
-          createdAt: row.createdAt.toISOString(),
-        }))}
-      />
+          {canTopup && (
+            <AiCreditsAutoTopup
+              enabled={info.autoTopupEnabled}
+              thresholdCredits={
+                info.autoTopupThresholdMicro ? microToCredits(info.autoTopupThresholdMicro) : 0
+              }
+              packIndex={packages.findIndex(
+                (pack) =>
+                  pack.credits === info.autoTopupCredits &&
+                  pack.priceCents === info.autoTopupPriceCents,
+              )}
+              packages={packages}
+            />
+          )}
+
+          <AiCreditsHistory
+            tab={tab}
+            page={page}
+            pageSize={USAGE_PAGE_SIZE}
+            usageTotal={debits.total}
+            usage={usageRows}
+            purchases={purchases.map((row) => ({
+              id: row.id,
+              type: row.type,
+              credits: microToCredits(row.creditsMicro),
+              amountCents: row.amountCents,
+              currency: row.currency,
+              status: row.status,
+              createdAt: row.createdAt.toISOString(),
+            }))}
+          />
+        </div>
+      </div>
     </SettingsPageShell>
   );
 }

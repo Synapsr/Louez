@@ -31,6 +31,7 @@ export const aiAdvisorSettingsSchema = z.object({
     .max(AI_ADVISOR_WELCOME_MESSAGE_MAX_LENGTH)
     .optional(),
   displayName: z.string().max(AI_ADVISOR_DISPLAY_NAME_MAX_LENGTH).optional(),
+  launcherStyle: z.enum(['label', 'icon']).optional(),
 })
 
 export type AiAdvisorSettingsInput = z.infer<typeof aiAdvisorSettingsSchema>

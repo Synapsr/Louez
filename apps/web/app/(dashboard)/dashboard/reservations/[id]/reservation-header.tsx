@@ -58,6 +58,8 @@ interface Customer {
 interface ReservationHeaderProps {
   reservationId: string;
   reservationNumber: string;
+  /** "phone" when the voice agent took the reservation. */
+  reservationSource?: string | null;
   status: ReservationStatus;
   createdAt: Date;
   startDate: Date;
@@ -87,6 +89,7 @@ interface ReservationHeaderProps {
 export function ReservationHeader({
   reservationId,
   reservationNumber,
+  reservationSource,
   status,
   createdAt: _createdAt,
   startDate: _startDate,
@@ -237,6 +240,7 @@ export function ReservationHeader({
 
             <ReservationIdentity
               reservationNumber={reservationNumber}
+              reservationSource={reservationSource}
               status={status}
               rentalAmount={rentalAmount}
               rentalPaid={rentalPaid}

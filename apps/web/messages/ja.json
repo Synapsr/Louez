@@ -3451,7 +3451,9 @@
         "tipLink": "商品を追加",
         "viewStore": "ストアを見る"
       },
-      "billedAs": "{duration}を{billed}として請求"
+      "billedAs": "{duration}を{billed}として請求",
+      "sourcePhone": "電話",
+      "emailNotProvided": "メールアドレス未登録"
     },
     "customers": {
       "title": "お客様",
@@ -6523,7 +6525,7 @@
           "filterConverted": "変換されました",
           "filterNotConverted": "変換されませんでした",
           "empty": "まだ会話はありません",
-          "emptyDescription": "顧客が店頭でアドバイザーとチャットを開始すると、会話がここに表示されます",
+          "emptyDescription": "お客様がストアでアドバイザーとチャットしたり、音声エージェントに電話したりすると、会話がここに表示されます",
           "emptyFilteredDescription": "このフィルターに一致する会話はありません",
           "columnDate": "日付",
           "columnFirstMessage": "最初のメッセージ",
@@ -6545,7 +6547,40 @@
             "retry": "再試行",
             "seek": "シーク",
             "error": "録音不可"
+          },
+          "columnExchange": "やり取り",
+          "messageCount": "{count, plural, other {# 件のメッセージ}}",
+          "silentCall": "会話のない通話",
+          "noReservation": "予約なし",
+          "callEnded": "通話終了",
+          "viewReservation": "予約を表示",
+          "sourceActive": "有効",
+          "sourceInactive": "無効",
+          "sourceManage": "管理",
+          "callback": {
+            "title": "折り返し電話が必要なお客様",
+            "message": "メッセージ",
+            "number": "折り返し先の番号",
+            "call": "電話する"
           }
+        },
+        "launcherStyle": "ストアのボタン",
+        "launcherStyleLabel": "アイコン + テキスト",
+        "launcherStyleIcon": "アイコンのみ",
+        "productContextHint": "特定の商品だけのルールは：<link>商品ページ</link> › <b>{field}</b>",
+        "requiredNoCredits": "クレジットがない場合、確認はスキップされ、予約はチェックなしで成立します。",
+        "widgetPreview": {
+          "views": "プレビューの表示",
+          "chat": "会話",
+          "checkout": "予約時",
+          "hidden": "ストアには表示されません",
+          "optionalCheckout": "予約時の流れは変わりません。お客様はいつでもアドバイザーを開けます。"
+        },
+        "status": {
+          "online": "ストアで公開中",
+          "pending": "<b>まだストアに表示されていません。</b>保存するとアドバイザーが公開されます。",
+          "paused": "ストアには表示されません。設定は保持されます。",
+          "mode": "モード：<b>{mode}</b>"
         }
       },
       "aiVoiceAgent": {
@@ -6575,7 +6610,7 @@
         },
         "disableConfirm": {
           "title": "音声エージェントを無効にしますか?",
-          "description": "保存すると、番号 {number} が切り離されて解放されますが、元に戻せない場合があります。かかってきた電話には応答できなくなります。",
+          "description": "番号 {number} は切り離されて解放されます — 再取得できない場合があります。着信には応答しなくなります。",
           "confirm": "無効化して切り離す"
         },
         "numberReleaseFailed": "番号を切り離せませんでした - まだ接続されており、自動再試行がスケジュールされています",
@@ -6633,7 +6668,7 @@
         "answerModeAfterHours": "受付係",
         "answerModeAfterHoursDescription": "AI がチームをバックアップします。営業時間中は電話が人員の回線につながり、時間外では AI が応答します。",
         "greeting": "ご挨拶",
-        "greetingDescription": "自動開示の義務化後に追加",
+        "greetingDescription": "空欄の場合：エージェントがストア名を名乗って挨拶し、ご用件を伺います。",
         "greetingPlaceholder": "どうすればお手伝いできますか?",
         "transferNumber": "転送番号",
         "transferNumberDescription": "転送および営業時間外モード用の人間番号 (国際形式)",
@@ -6651,7 +6686,33 @@
         "voiceRecommended": "おすすめ",
         "voicePreviewUnavailable": "音声サービスの設定が完了すると試聴できます。",
         "voiceMigrated": "以前の声は推奨の GPT-Live 音声に置き換えられました。下で別の声を選べます。",
-        "voicePreviewError": "現在プレビューを利用できません。しばらくしてからもう一度お試しください。"
+        "voicePreviewError": "現在プレビューを利用できません。しばらくしてからもう一度お試しください。",
+        "status": {
+          "online": "音声エージェント稼働中",
+          "offline": "音声エージェント停止中",
+          "answers": "{number} への電話に応答します。"
+        },
+        "sections": {
+          "voiceLanguage": "音声と言語",
+          "pickup": "電話に出たときにエージェントが話す内容",
+          "permissions": "エージェントに許可する操作",
+          "role": "役割と転送"
+        },
+        "pickup": {
+          "notice": "「{setting}」が有効なため流れるアナウンス",
+          "knowledgeTitle": "ストアについて把握している情報",
+          "knowledgeBody": "営業時間、住所、商品と価格、そしてオンラインアドバイザーと共有している<strong>{instructions}</strong>。",
+          "knowledgeLink": "{page}で変更"
+        },
+        "forwardBody": "普段お使いの番号から：通信事業者または電話交換機の設定で、{number} への転送を有効にしてください。お客様は今までどおりの番号にかけられます。",
+        "transferRequired": "受付係モードに必須",
+        "hoursCondition": "「{setting}」が有効な場合、受付係モードはこの営業時間に従います。転送番号または営業時間がない場合、エージェントは直通回線としてすべての電話に応答します。",
+        "stopDialog": {
+          "keptTitle": "保持されるもの",
+          "keptBody": "設定（音声、言語、ご挨拶）、会話とその録音。",
+          "rentalStops": "番号のレンタルが終了します。",
+          "immediate": "「保存」を押さなくても、すぐに反映されます。"
+        }
       },
       "settingsNavigation": {
         "label": "設定ナビゲーション",
@@ -7291,7 +7352,7 @@
       },
       "error": "エラーが発生しました。もう一度試してください。",
       "limits": {
-        "rate_limit_minute": "メッセージの送信が速すぎます。プランをアップグレードして制限を増やしてください。",
+        "rate_limit_minute": "メッセージの送信が速すぎます。1分後にもう一度お試しください。",
         "rate_limit_hour": "1 時間あたりのメッセージ制限に達しました。アップグレードすると、より多くの会話が可能になります。",
         "rate_limit_day": "今日のメッセージはすべて使い切りました。会話を続けるためにアップグレードしてください。",
         "upgradeRequired": "AI アシスタントは Pro プランと Ultra プランで利用できます。ロックを解除して生産性を向上させましょう。",
@@ -7326,6 +7387,43 @@
         },
         "continue": "続ける",
         "followUp": "承認済み、続行します"
+      },
+      "examples": "質問の例",
+      "answering": "回答中…",
+      "notSent": "未送信",
+      "lastActivity": "{day}、{time}",
+      "trace": {
+        "label": "アシスタントが行ったこと",
+        "read": "参照：{topics}",
+        "write": "変更：{what}",
+        "topics": {
+          "products": "商品",
+          "availability": "空き状況",
+          "reservations": "予約",
+          "customers": "お客様",
+          "payments": "支払い",
+          "stats": "統計",
+          "upcoming": "今後の受け渡しと返却",
+          "overdue": "返却遅れ",
+          "categories": "カテゴリー",
+          "settings": "ストア設定"
+        },
+        "writes": {
+          "reservationStatus": "予約 #{number} のステータス → {status}",
+          "reservationNotes": "予約 #{number} のメモ",
+          "productCreated": "新しい商品 {name}",
+          "productUpdated": "商品情報",
+          "productArchived": "商品 {name} をアーカイブ",
+          "customerCreated": "新しいお客様 {name}",
+          "customerUpdated": "お客様情報",
+          "categoryCreated": "新しいカテゴリー {name}",
+          "categoryUpdated": "カテゴリー",
+          "categoryDeleted": "カテゴリーを削除",
+          "storeInfo": "ストア情報",
+          "paymentRecorded": "#{number} に支払いを記録",
+          "paymentDeleted": "#{number} の支払いを削除",
+          "depositReturned": "#{number} の保証金を返却"
+        }
       }
     },
     "breadcrumbs": {
@@ -7390,7 +7488,9 @@
         "pending": "保留中",
         "toCheck": "要確認"
       },
-      "pendingEmptyTitle": "保留中のリクエストはありません"
+      "pendingEmptyTitle": "保留中のリクエストはありません",
+      "aiCreditsLow": "AIクレジットが残り少なくなっています",
+      "aiCreditsEmpty": "AIクレジットがなくなりました"
     },
     "whatsNew": {
       "title": "新機能",
@@ -7491,7 +7591,7 @@
       "breakdown": "今月は {monthly} が含まれます · {prepaid} プリペイド",
       "breakdownUnlimited": "今月無制限・{prepaid}プリペイド",
       "breakdownPrepaidOnly": "{prepaid} プリペイド",
-      "conversationsHint": "≈ {count} の会話",
+      "conversationsHint": "≈ {count, plural, other {# 件の会話}}",
       "recharge": "リチャージ",
       "autoTopup": {
         "title": "自動リチャージ",
@@ -7520,7 +7620,7 @@
         "rateNumber": "{credits} クレジット/月",
         "valueTitle": "得られるもの",
         "valueConversations": "最大 {count} アドバイザーの会話",
-        "valueMinutes": "≈ {count} 分の音声通話",
+        "valueMinutes": "≈ 音声通話 {count, plural, other {# 分}}",
         "valueNumberMonths": "{count}月の専用番号",
         "perCredit": "{amount} / クレジット",
         "savings": "-{percent}%",
@@ -7589,8 +7689,18 @@
         },
         "pagination": "ページ {page}/{totalPages}",
         "previousPage": "前のページへ",
-        "nextPage": "次のページ"
-      }
+        "nextPage": "次のページ",
+        "perkEnabled": "有効",
+        "balanceValue": "{count, plural, other {<value>#</value> クレジット}}",
+        "viewImage": "画像を表示",
+        "equivalentPhotos": "≈ {count, plural, other {写真 # 枚の補正}}",
+        "equivalentMinutes": "≈ 通話 {count} 分",
+        "reassuranceNoDebit": "ご自身で操作しない限り、クレジットが引き落とされることはありません（アドバイザーまたは音声エージェントの有効化、番号の選択、写真の補正）。",
+        "reassuranceAssistant": "ダッシュボードのAIアシスタントとのやり取りでは、クレジットは消費されません。"
+      },
+      "manage": "管理",
+      "emptyBalance": "残高なし",
+      "emptyBalanceHint": "AIクレジットがなくなりました。チャージするまで、アドバイザーと音声エージェントはお客様に応答しません。"
     },
     "starPrompt": {
       "title": "Louez は永久に無料です",
@@ -9198,7 +9308,8 @@
         "rateLimited": "現時点ではメッセージが多すぎます。後でもう一度お試しください。",
         "unavailable": "アドバイザーは現在不在です。しばらくしてからもう一度お試しいただくか、ストアまでお問い合わせください。"
       },
-      "typing": "アドバイザーが入力中です"
+      "typing": "アドバイザーが入力中です",
+      "viewCart": "カートを見る"
     },
     "meta": {
       "storeNotFound": "ストアが見つかりません",

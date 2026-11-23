@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { MouseEvent } from "react";
 
-import { History, Maximize2, PenSquare, X } from "lucide-react";
+import { Maximize2, PanelLeftClose, PanelLeftOpen, PenSquare, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -20,6 +20,8 @@ import {
 } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import type { ChatSummary } from "@/app/(dashboard)/dashboard/ai-chat-actions";
+
 import { ChatEmptyState } from "./chat-empty-state";
 import { ChatErrorBanner } from "./chat-error-banner";
 import { ChatHistory } from "./chat-history";
@@ -27,37 +29,93 @@ import { ChatInput } from "./chat-input";
 import { ChatMessages } from "./chat-messages";
 import { useDashboardChat } from "./use-dashboard-chat";
 import { useStickToBottom } from "./use-stick-to-bottom";
+import type { ChatAccess } from "./util.chat-access";
+import { readHistoryPanelPreference, writeHistoryPanelPreference } from "./util.history-panel";
 
 interface ChatModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Whether the store's plan has the assistant (`chatAccessOf`). */
+  access: ChatAccess;
+  /** Follows whether an answer is on its way (the header's mascot thinks meanwhile). */
+  onLoadingChange?: (loading: boolean) => void;
 }
 
+/** Below `sm` the dialog is a bottom sheet: the panel covers the chat rather than squeezing it. */
+const PHONE_QUERY = "(max-width: 639px)";
+
 /**
- * The copilot behind Cmd+Shift+K — the same chat as `/dashboard/ai-assistant`
- * in a dialog, down to the shared empty state, chips and composer. Only the
- * chrome differs, so the two surfaces can never drift apart visually.
+ * The copilot behind Cmd+Shift+K and the header's mascot — the same chat as
+ * `/dashboard/ai-assistant` in a dialog, down to the shared empty state, chips
+ * and composer. Only the chrome differs: the header names the open
+ * conversation, and the history panel folds away with a labelled button. It
+ * opens by itself when there are conversations to go back to, unless the
+ * person folded it, which is remembered.
  */
-export const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
+export const ChatModal = ({ open, onOpenChange, access, onLoadingChange }: ChatModalProps) => {
   const t = useTranslations("dashboard.aiChat");
   const router = useRouter();
-  const [historyOpen, setHistoryOpen] = useState(false);
+  // null until the person chooses: then the conversations decide.
+  const [historyPreference, setHistoryPreference] = useState<boolean | null>(
+    readHistoryPanelPreference,
+  );
+  const [hasChats, setHasChats] = useState(false);
+  const [isPhone, setIsPhone] = useState(false);
+  const historyOpen = historyPreference ?? (hasChats && !isPhone);
 
   const {
     messages,
     isLoading,
     continueApproval,
     followUpIds,
+    continuedIds,
     chatId,
+    title,
     historyRef,
     errorMessage,
-    isLimitError,
+    limitKind,
     startNewChat,
     selectChat,
     send,
+    retry,
   } = useDashboardChat();
 
   const { scrollRef, onScroll } = useStickToBottom(messages);
+
+  useEffect(() => {
+    onLoadingChange?.(isLoading);
+  }, [isLoading, onLoadingChange]);
+
+  useEffect(() => {
+    if (!open) return;
+    const query = window.matchMedia(PHONE_QUERY);
+    const sync = () => setIsPhone(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, [open]);
+
+  const toggleHistory = () => {
+    const next = !historyOpen;
+    // A phone's choice is for this visit only: the panel covers the chat there.
+    if (!isPhone) writeHistoryPanelPreference(next);
+    setHistoryPreference(next);
+  };
+
+  const handleHistoryLoaded = useCallback((chats: ChatSummary[]) => {
+    setHasChats(chats.length > 0);
+  }, []);
+
+  const handleSelectChat = (id: string) => {
+    selectChat(id);
+    // On a phone the panel covers the conversation: show it.
+    if (isPhone) setHistoryPreference(false);
+  };
+
+  const handleNewChat = () => {
+    startNewChat();
+    if (isPhone) setHistoryPreference(false);
+  };
 
   const handleOpenFullPage = () => {
     onOpenChange(false);
@@ -73,6 +131,9 @@ export const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
     }
   };
 
+  const failed = errorMessage !== null && messages[messages.length - 1]?.role === "user";
+  const HistoryIcon = historyOpen ? PanelLeftClose : PanelLeftOpen;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup
@@ -80,17 +141,18 @@ export const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
         bottomStickOnMobile
         className={cn(
           "dashboard flex h-[min(80vh,720px)] w-full flex-col overflow-hidden",
-          historyOpen ? "max-w-3xl" : "max-w-2xl",
+          historyOpen ? "sm:max-w-3xl" : "sm:max-w-2xl",
           "transition-[max-width] duration-200",
         )}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b px-4 py-3 sm:px-5">
+        <div className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
           <div className="min-w-0">
             <DialogTitle className="truncate text-sm leading-none font-semibold">
               {t("title")}
             </DialogTitle>
-            <p className="text-muted-foreground mt-1 truncate text-xs">{t("subtitle")}</p>
+            {/* The open conversation, by its title; a new one keeps the invitation. */}
+            <p className="text-muted-foreground mt-1 truncate text-xs">{title ?? t("subtitle")}</p>
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
@@ -101,8 +163,8 @@ export const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                   render={
                     <Button
                       variant="ghost"
-                      size="icon-xs"
-                      className="text-muted-foreground hover:text-foreground"
+                      size="icon-sm"
+                      className="text-muted-foreground hover:text-foreground max-sm:size-11"
                       onClick={handleOpenFullPage}
                       aria-label={t("openFullPage")}
                     />
@@ -113,26 +175,21 @@ export const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                 <TooltipContent>{t("openFullPage")}</TooltipContent>
               </Tooltip>
 
-              {/* History toggle */}
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      className={cn(
-                        "text-muted-foreground hover:text-foreground",
-                        historyOpen && "bg-muted text-foreground",
-                      )}
-                      onClick={() => setHistoryOpen((prev) => !prev)}
-                      aria-label={t("history.title")}
-                    />
-                  }
-                >
-                  <History className="size-3.5" />
-                </TooltipTrigger>
-                <TooltipContent>{t("history.title")}</TooltipContent>
-              </Tooltip>
+              {/* History panel: named, and it says whether it is shown. */}
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn(
+                  "text-muted-foreground hover:text-foreground gap-1.5 px-2 max-sm:h-11",
+                  historyOpen && "bg-muted text-foreground",
+                )}
+                onClick={toggleHistory}
+                aria-expanded={historyOpen}
+                aria-controls="ai-chat-modal-history"
+              >
+                <HistoryIcon className="size-4" />
+                {t("history.title")}
+              </Button>
 
               {/* New conversation */}
               {messages.length > 0 && (
@@ -141,9 +198,9 @@ export const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                     render={
                       <Button
                         variant="ghost"
-                        size="icon-xs"
-                        className="text-muted-foreground hover:text-foreground"
-                        onClick={startNewChat}
+                        size="icon-sm"
+                        className="text-muted-foreground hover:text-foreground max-sm:size-11"
+                        onClick={handleNewChat}
                         aria-label={t("newConversation")}
                       />
                     }
@@ -162,8 +219,8 @@ export const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                       render={
                         <Button
                           variant="ghost"
-                          size="icon-xs"
-                          className="text-muted-foreground hover:text-foreground"
+                          size="icon-sm"
+                          className="text-muted-foreground hover:text-foreground max-sm:size-11"
                           aria-label={t("close")}
                         />
                       }
@@ -179,15 +236,22 @@ export const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
         </div>
 
         {/* Body: sidebar + chat */}
-        <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1">
           {/* History sidebar */}
-          <ChatHistory
-            ref={historyRef}
-            activeChatId={chatId}
-            onSelectChat={selectChat}
-            onNewChat={startNewChat}
-            open={historyOpen}
-          />
+          <div id="ai-chat-modal-history" className="contents">
+            <ChatHistory
+              ref={historyRef}
+              activeChatId={chatId}
+              onSelectChat={handleSelectChat}
+              onNewChat={handleNewChat}
+              onLoaded={handleHistoryLoaded}
+              open={historyOpen}
+              className={cn(
+                "max-sm:bg-popover max-sm:absolute max-sm:inset-y-0 max-sm:left-0 max-sm:z-10",
+                historyOpen && "max-sm:w-full",
+              )}
+            />
+          </div>
 
           {/* Chat area */}
           <div className="flex min-w-0 flex-1 flex-col">
@@ -205,9 +269,13 @@ export const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
                     isLoading={isLoading}
                     onApprovalContinue={continueApproval}
                     followUpIds={followUpIds}
+                    continuedIds={continuedIds}
+                    failed={failed}
+                    onRetry={limitKind === "upgrade" ? undefined : retry}
+                    hideMascot={errorMessage !== null}
                   />
                 ) : (
-                  <ChatEmptyState onPrompt={send} />
+                  <ChatEmptyState onPrompt={send} locked={!access.available} />
                 )}
               </div>
             </div>
@@ -216,14 +284,22 @@ export const ChatModal = ({ open, onOpenChange }: ChatModalProps) => {
             {errorMessage && (
               <ChatErrorBanner
                 message={errorMessage}
-                isLimitError={isLimitError}
+                limitKind={limitKind}
+                canUpgrade={access.canUpgrade}
                 onUpgradeNavigate={() => onOpenChange(false)}
                 className="mx-4 mb-2"
               />
             )}
 
-            {/* Input */}
-            <ChatInput onSend={send} isLoading={isLoading} />
+            {/* Input: none on a plan without the assistant, it would only be refused. */}
+            {access.available && (
+              <>
+                <ChatInput onSend={send} isLoading={isLoading} className="mb-1.5" />
+                <p className="text-muted-foreground px-4 pb-2.5 text-center text-xs text-balance">
+                  {t("disclaimer")}
+                </p>
+              </>
+            )}
           </div>
         </div>
       </DialogPopup>

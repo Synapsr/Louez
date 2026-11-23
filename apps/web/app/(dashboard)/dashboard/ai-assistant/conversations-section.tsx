@@ -1,20 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { useFormatter, useTranslations } from "next-intl";
-import { Bot, ChevronLeft, ChevronRight, Loader2, MessagesSquare, Phone } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Bot, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 
 import {
-  Badge,
   Button,
   Card,
   CardPanel,
   Table,
   TableBody,
-  TableCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -28,11 +25,24 @@ import { AdvisorConversationSheet } from "@/components/dashboard/advisor-convers
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { orpc } from "@/lib/orpc/react";
 
+import { ConversationCard } from "./conversations/conversation-card";
+import { ConversationRow } from "./conversations/conversation-row";
+import { ConversationsEmptyState } from "./conversations/conversations-empty-state";
+
 const PAGE_SIZE = 20;
 
-export const AdvisorConversationsSection = () => {
+interface AdvisorConversationsSectionProps {
+  /** Whether each source that feeds this page is switched on (empty state). */
+  advisorEnabled: boolean;
+  voiceEnabled: boolean;
+}
+
+export const AdvisorConversationsSection = ({
+  advisorEnabled,
+  voiceEnabled,
+}: AdvisorConversationsSectionProps) => {
   const t = useTranslations("dashboard.settings.aiAdvisor.conversations");
-  const format = useFormatter();
+  const tNeedsALook = useTranslations("dashboard.needsALook");
   const searchParams = useSearchParams();
 
   const [filter, setFilter] = useState<AdvisorConversationFilter>("all");
@@ -56,6 +66,8 @@ export const AdvisorConversationsSection = () => {
   const conversations = conversationsQuery.data?.conversations ?? [];
   const totalCount = conversationsQuery.data?.totalCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  // No conversation at all: explain what feeds the page instead of showing filters.
+  const hasNoConversation = !conversationsQuery.isPending && filter === "all" && totalCount === 0;
 
   const handleFilterChange = (value: unknown) => {
     if (value === "all" || value === "converted" || value === "not_converted") {
@@ -64,11 +76,31 @@ export const AdvisorConversationsSection = () => {
     }
   };
 
+  const sheet = (
+    <AdvisorConversationSheet
+      conversationId={selectedConversationId}
+      onOpenChange={(open) => {
+        if (!open) setSelectedConversationId(null);
+      }}
+    />
+  );
+
+  if (hasNoConversation) {
+    return (
+      <>
+        <ConversationsEmptyState advisorEnabled={advisorEnabled} voiceEnabled={voiceEnabled} />
+        {sheet}
+      </>
+    );
+  }
+
   // The page owns the heading; the card is just the surface the list sits on.
   return (
     <Card className="flex min-w-0 flex-col">
       <CardPanel className="flex-1 space-y-4 p-4 sm:p-5">
-        <Tabs value={filter} onValueChange={handleFilterChange}>
+        {/* Filters wait for the first answer: with no conversation at all they never show. */}
+        {!(filter === "all" && conversationsQuery.isPending) && (
+        <Tabs value={filter} onValueChange={handleFilterChange} className="sm:items-start">
           <TabsList className="w-full sm:w-auto">
             <TabsTab value="all" className="flex-1 sm:flex-none">
               {t("filterAll")}
@@ -81,118 +113,71 @@ export const AdvisorConversationsSection = () => {
             </TabsTab>
           </TabsList>
         </Tabs>
+        )}
 
         {conversationsQuery.isPending ? (
           <div className="flex justify-center py-10">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            <Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
           </div>
         ) : conversations.length === 0 ? (
-          <DashboardEmptyState
-            icon={Bot}
-            title={t("empty")}
-            description={filter === "all" ? t("emptyDescription") : t("emptyFilteredDescription")}
-          />
+          <div className="flex flex-col items-center pb-4">
+            <DashboardEmptyState
+              icon={Bot}
+              title={t("empty")}
+              description={t("emptyFilteredDescription")}
+            />
+            <Button variant="outline" className="h-11 sm:h-9" onClick={() => handleFilterChange("all")}>
+              {tNeedsALook("viewAll")}
+            </Button>
+          </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border">
+          <>
+            <div className="hidden md:block">
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="hover:bg-transparent">
                   <TableHead>{t("columnDate")}</TableHead>
                   <TableHead>{t("columnFirstMessage")}</TableHead>
-                  <TableHead className="hidden text-center md:table-cell">
-                    {t("columnMessages")}
-                  </TableHead>
-                  <TableHead className="hidden text-center md:table-cell">
-                    {t("columnCredits")}
-                  </TableHead>
+                  <TableHead>{t("columnExchange")}</TableHead>
+                  <TableHead>{t("columnCredits")}</TableHead>
                   <TableHead>{t("columnStatus")}</TableHead>
+                  <TableHead>
+                    <span className="sr-only">{t("transcriptTitle")}</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {conversations.map((conversation) => (
-                  <TableRow
+                  <ConversationRow
                     key={conversation.id}
-                    className="cursor-pointer"
-                    onClick={() => setSelectedConversationId(conversation.id)}
-                  >
-                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                      {format.dateTime(new Date(conversation.createdAt), {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </TableCell>
-                    <TableCell className="max-w-70">
-                      <div className="flex items-center gap-2">
-                        {conversation.channel === "phone" ? (
-                          <Phone
-                            className="h-4 w-4 shrink-0 text-muted-foreground"
-                            aria-label={t("channelPhone")}
-                          />
-                        ) : (
-                          <MessagesSquare
-                            className="h-4 w-4 shrink-0 text-muted-foreground"
-                            aria-label={t("channelWeb")}
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <p className="truncate text-sm">
-                            {conversation.firstUserMessage ||
-                              (conversation.channel === "phone" ? t("channelPhone") : "—")}
-                          </p>
-                          {conversation.customerName && (
-                            <p className="truncate text-xs text-muted-foreground">
-                              {conversation.customerName}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden text-center md:table-cell">
-                      <Badge variant="expired" className="tabular-nums">
-                        {conversation.messageCount}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground hidden text-center text-sm tabular-nums md:table-cell">
-                      {conversation.creditsUsed > 0
-                        ? t("creditsUsed", {
-                            count: Math.round(conversation.creditsUsed * 10) / 10,
-                          })
-                        : "—"}
-                    </TableCell>
-                    <TableCell>
-                      {conversation.reservationId ? (
-                        <Badge
-                          variant="success"
-                          render={
-                            <Link
-                              href={`/dashboard/reservations/${conversation.reservationId}`}
-                              onClick={(e) => e.stopPropagation()}
-                            />
-                          }
-                        >
-                          {conversation.reservationNumber || t("statusConverted")}
-                        </Badge>
-                      ) : conversation.validatedAt ? (
-                        <Badge variant="info">{t("statusValidated")}</Badge>
-                      ) : (
-                        <Badge variant="outline">{t("statusNotConverted")}</Badge>
-                      )}
-                    </TableCell>
-                  </TableRow>
+                    conversation={conversation}
+                    onOpen={setSelectedConversationId}
+                  />
                 ))}
               </TableBody>
             </Table>
-          </div>
+            </div>
+
+            <ul className="divide-y md:hidden">
+              {conversations.map((conversation) => (
+                <ConversationCard
+                  key={conversation.id}
+                  conversation={conversation}
+                  onOpen={setSelectedConversationId}
+                />
+              ))}
+            </ul>
+          </>
         )}
 
         {totalCount > PAGE_SIZE && (
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">{t("pagination", { page, totalPages })}</p>
-            <div className="flex items-center gap-1">
+            <p className="text-muted-foreground text-sm">{t("pagination", { page, totalPages })}</p>
+            <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="icon"
-                className="h-8 w-8"
+                className="size-11"
                 aria-label={t("previousPage")}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={page <= 1}
@@ -202,7 +187,7 @@ export const AdvisorConversationsSection = () => {
               <Button
                 variant="outline"
                 size="icon"
-                className="h-8 w-8"
+                className="size-11"
                 aria-label={t("nextPage")}
                 onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                 disabled={page >= totalPages}
@@ -212,12 +197,7 @@ export const AdvisorConversationsSection = () => {
             </div>
           </div>
         )}
-        <AdvisorConversationSheet
-          conversationId={selectedConversationId}
-          onOpenChange={(open) => {
-            if (!open) setSelectedConversationId(null);
-          }}
-        />
+        {sheet}
       </CardPanel>
     </Card>
   );

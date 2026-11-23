@@ -3451,7 +3451,9 @@
         "tipLink": "Añadir un producto",
         "viewStore": "Ver mi tienda"
       },
-      "billedAs": "{duration} facturado como {billed}"
+      "billedAs": "{duration} facturado como {billed}",
+      "sourcePhone": "Por teléfono",
+      "emailNotProvided": "Correo electrónico no indicado"
     },
     "customers": {
       "title": "Clientes",
@@ -6524,7 +6526,7 @@
           "filterConverted": "Convertidas",
           "filterNotConverted": "No convertidas",
           "empty": "Aún no hay conversaciones",
-          "emptyDescription": "Las conversaciones aparecerán aquí cuando los clientes empiecen a hablar con el asesor en su tienda",
+          "emptyDescription": "Las conversaciones aparecerán aquí en cuanto tus clientes hablen con el asesor en tu tienda o llamen a tu agente de voz",
           "emptyFilteredDescription": "Ninguna conversación coincide con este filtro",
           "columnDate": "Fecha",
           "columnFirstMessage": "Primer mensaje",
@@ -6546,7 +6548,40 @@
             "retry": "Reintentar",
             "seek": "Posición",
             "error": "Grabación no disponible"
+          },
+          "columnExchange": "Intercambio",
+          "messageCount": "{count, plural, one {# mensaje} other {# mensajes}}",
+          "silentCall": "Llamada sin conversación",
+          "noReservation": "sin reserva",
+          "callEnded": "Llamada finalizada",
+          "viewReservation": "Ver la reserva",
+          "sourceActive": "Activo",
+          "sourceInactive": "Desactivado",
+          "sourceManage": "Gestionar",
+          "callback": {
+            "title": "Un cliente al que devolver la llamada",
+            "message": "Mensaje",
+            "number": "Número al que llamar",
+            "call": "Llamar"
           }
+        },
+        "launcherStyle": "Botón en la tienda",
+        "launcherStyleLabel": "Icono + texto",
+        "launcherStyleIcon": "Solo icono",
+        "productContextHint": "Para una regla propia de un producto: <link>ficha de producto</link> › <b>{field}</b>",
+        "requiredNoCredits": "Sin créditos, se omite la verificación: la reserva se realiza sin control.",
+        "widgetPreview": {
+          "views": "Vista de la previsualización",
+          "chat": "Conversación",
+          "checkout": "Al reservar",
+          "hidden": "No visible en tu tienda",
+          "optionalCheckout": "Nada cambia al reservar: tu cliente puede seguir abriendo el asesor."
+        },
+        "status": {
+          "online": "En línea en tu tienda",
+          "pending": "<b>Todavía no es visible en tu tienda.</b> Guarda para poner el asesor en línea.",
+          "paused": "No visible en tu tienda. Tus ajustes se conservan.",
+          "mode": "Modo: <b>{mode}</b>"
         }
       },
       "aiVoiceAgent": {
@@ -6576,7 +6611,7 @@
         },
         "disableConfirm": {
           "title": "¿Desactivar el agente de voz?",
-          "description": "Al guardar, el número {number} será desvinculado y liberado — puede que no lo recuperes. Las llamadas entrantes dejarán de atenderse.",
+          "description": "El número {number} se desvinculará y volverá a estar disponible — es posible que no puedas recuperarlo. Las llamadas entrantes ya no se atenderán.",
           "confirm": "Desactivar y desvincular"
         },
         "numberReleaseFailed": "No se pudo desvincular el número — sigue vinculado, reintento automático programado",
@@ -6634,7 +6669,7 @@
         "answerModeAfterHours": "Contestador",
         "answerModeAfterHoursDescription": "La IA respalda a tu equipo — en horario de apertura las llamadas van a tu línea humana, fuera de él responde la IA",
         "greeting": "Mensaje de bienvenida",
-        "greetingDescription": "Se añade tras el aviso automático obligatorio",
+        "greetingDescription": "Vacío: el agente saluda con el nombre de tu tienda y pregunta en qué puede ayudar.",
         "greetingPlaceholder": "¿En qué puedo ayudarle?",
         "transferNumber": "Número de transferencia",
         "transferNumberDescription": "Número de una persona para transferencias y el modo fuera de horario (formato internacional)",
@@ -6652,7 +6687,33 @@
         "voiceRecommended": "Recomendada",
         "voiceMigrated": "La voz anterior se ha sustituido por la voz GPT-Live recomendada. Puedes elegir otra a continuación.",
         "voicePreviewError": "La vista previa no está disponible ahora. Vuelve a intentarlo en unos instantes.",
-        "voicePreviewUnavailable": "Las muestras estarán disponibles cuando se configure el servicio de voz."
+        "voicePreviewUnavailable": "Las muestras estarán disponibles cuando se configure el servicio de voz.",
+        "status": {
+          "online": "Agente de voz en línea",
+          "offline": "Agente de voz fuera de línea",
+          "answers": "Atiende las llamadas al {number}."
+        },
+        "sections": {
+          "voiceLanguage": "Voz e idioma",
+          "pickup": "Lo que dice el agente al descolgar",
+          "permissions": "Lo que el agente puede hacer",
+          "role": "Función y transferencia"
+        },
+        "pickup": {
+          "notice": "Aviso, porque «{setting}» está activado",
+          "knowledgeTitle": "Lo que sabe de tu tienda",
+          "knowledgeBody": "Tu horario, tu dirección, tus productos y sus precios, y tus <strong>{instructions}</strong>, compartidas con el asesor en línea.",
+          "knowledgeLink": "Modificar en {page}"
+        },
+        "forwardBody": "Desde tu número habitual: en los ajustes de tu operador o de tu centralita, activa el desvío de llamadas al {number}. Tus clientes conservan el número que ya conocen.",
+        "transferRequired": "Obligatorio para el contestador",
+        "hoursCondition": "El contestador sigue este horario si «{setting}» está activado. Sin número de transferencia o sin horario, el agente atiende todas las llamadas, como una línea directa.",
+        "stopDialog": {
+          "keptTitle": "Lo que se conserva",
+          "keptBody": "Tus ajustes (voz, idioma, mensaje de bienvenida), tus conversaciones y sus grabaciones.",
+          "rentalStops": "El alquiler del número se detiene.",
+          "immediate": "Efecto inmediato, sin pasar por «Guardar»."
+        }
       },
       "settingsNavigation": {
         "label": "Navegación de configuración",
@@ -7291,7 +7352,7 @@
       },
       "error": "Se produjo un error. Por favor, inténtelo de nuevo.",
       "limits": {
-        "rate_limit_minute": "Estás enviando mensajes demasiado rápido. Mejora tu plan para límites más altos.",
+        "rate_limit_minute": "Estás enviando mensajes demasiado rápido. Vuelve a intentarlo dentro de un minuto.",
         "rate_limit_hour": "Has alcanzado tu límite de mensajes por hora. Mejora tu plan para más conversaciones.",
         "rate_limit_day": "Has utilizado todos tus mensajes de hoy. Mejora tu plan para seguir conversando.",
         "upgradeRequired": "El Asistente IA está disponible en los planes Pro y Ultra. Desbloquéalo para aumentar tu productividad.",
@@ -7326,6 +7387,43 @@
         },
         "continue": "Continuar",
         "followUp": "Aprobado, seguimos"
+      },
+      "examples": "Ejemplos de preguntas",
+      "answering": "Respondiendo…",
+      "notSent": "No enviado",
+      "lastActivity": "{day}, {time}",
+      "trace": {
+        "label": "Lo que ha hecho el asistente",
+        "read": "Consultado: {topics}",
+        "write": "Modificado: {what}",
+        "topics": {
+          "products": "productos",
+          "availability": "disponibilidad",
+          "reservations": "reservas",
+          "customers": "clientes",
+          "payments": "pagos",
+          "stats": "estadísticas",
+          "upcoming": "próximas entregas y devoluciones",
+          "overdue": "devoluciones con retraso",
+          "categories": "categorías",
+          "settings": "ajustes de la tienda"
+        },
+        "writes": {
+          "reservationStatus": "estado de la reserva #{number} → {status}",
+          "reservationNotes": "notas de la reserva #{number}",
+          "productCreated": "nuevo producto {name}",
+          "productUpdated": "ficha de producto",
+          "productArchived": "producto {name} archivado",
+          "customerCreated": "nuevo cliente {name}",
+          "customerUpdated": "ficha de cliente",
+          "categoryCreated": "nueva categoría {name}",
+          "categoryUpdated": "categoría",
+          "categoryDeleted": "categoría eliminada",
+          "storeInfo": "datos de la tienda",
+          "paymentRecorded": "pago registrado en #{number}",
+          "paymentDeleted": "pago eliminado en #{number}",
+          "depositReturned": "depósito devuelto en #{number}"
+        }
       }
     },
     "breadcrumbs": {
@@ -7390,7 +7488,9 @@
         "pending": "Pendientes",
         "toCheck": "Por revisar"
       },
-      "pendingEmptyTitle": "No hay solicitudes pendientes"
+      "pendingEmptyTitle": "No hay solicitudes pendientes",
+      "aiCreditsLow": "Tus créditos IA se están agotando",
+      "aiCreditsEmpty": "Créditos IA agotados"
     },
     "whatsNew": {
       "title": "Novedades",
@@ -7491,7 +7591,7 @@
       "breakdown": "{monthly} incluidos este mes · {prepaid} prepago",
       "breakdownUnlimited": "Ilimitado este mes · {prepaid} prepago",
       "breakdownPrepaidOnly": "{prepaid} prepago",
-      "conversationsHint": "≈ {count} conversaciones",
+      "conversationsHint": "≈ {count, plural, one {# conversación} other {# conversaciones}}",
       "recharge": "Recargar",
       "autoTopup": {
         "title": "Recarga automática",
@@ -7520,7 +7620,7 @@
         "rateNumber": "{credits} créditos al mes",
         "valueTitle": "Lo que representa",
         "valueConversations": "Hasta {count} conversaciones de asesoría",
-        "valueMinutes": "≈ {count} minutos de llamadas de voz",
+        "valueMinutes": "≈ {count, plural, one {# minuto} other {# minutos}} de llamadas de voz",
         "valueNumberMonths": "{count} meses de número dedicado",
         "perCredit": "{amount} / crédito",
         "savings": "-{percent} %",
@@ -7589,8 +7689,18 @@
         },
         "pagination": "Página {page} de {totalPages}",
         "previousPage": "Página anterior",
-        "nextPage": "Página siguiente"
-      }
+        "nextPage": "Página siguiente",
+        "perkEnabled": "Activado",
+        "balanceValue": "{count, plural, one {<value>#</value> crédito} other {<value>#</value> créditos}}",
+        "viewImage": "Ver la imagen",
+        "equivalentPhotos": "≈ {count, plural, one {# foto mejorada} other {# fotos mejoradas}}",
+        "equivalentMinutes": "≈ {count} min de llamada",
+        "reassuranceNoDebit": "Ningún cargo sin una acción tuya: activar el asesor o el agente de voz, elegir un número, mejorar una foto.",
+        "reassuranceAssistant": "Tus conversaciones con el Asistente IA del panel no consumen créditos."
+      },
+      "manage": "Gestionar",
+      "emptyBalance": "Agotado",
+      "emptyBalanceHint": "Tus créditos IA están agotados: el asesor y el agente de voz dejan de responder a tus clientes hasta que recargues."
     },
     "starPrompt": {
       "title": "Louez es gratis, para siempre",
@@ -9198,7 +9308,8 @@
         "rateLimited": "Demasiados mensajes por ahora — inténtelo de nuevo más tarde.",
         "unavailable": "El asesor no está disponible en este momento. Inténtalo de nuevo más tarde."
       },
-      "typing": "El asesor está escribiendo"
+      "typing": "El asesor está escribiendo",
+      "viewCart": "Ver el carrito"
     },
     "meta": {
       "storeNotFound": "Tienda no encontrada",
