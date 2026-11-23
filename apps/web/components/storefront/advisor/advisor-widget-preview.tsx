@@ -50,6 +50,12 @@ export interface AdvisorWidgetPreviewProps {
 export const AdvisorWidgetPreview = ({ store, values, className }: AdvisorWidgetPreviewProps) => {
   const t = useTranslations("dashboard.settings.aiAdvisor.widgetPreview");
   const [view, setView] = useState<AdvisorPreviewView>("chat");
+  // Picking a mode shows what it changes at checkout; the tabs stay free after.
+  const [shownMode, setShownMode] = useState(values.mode);
+  if (shownMode !== values.mode) {
+    setShownMode(values.mode);
+    setView("checkout");
+  }
 
   if (!values.enabled) {
     return (
