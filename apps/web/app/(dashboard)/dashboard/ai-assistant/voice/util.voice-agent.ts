@@ -46,3 +46,26 @@ export const formatOpeningHoursLines = (rows: OpeningHoursRow[]): string[] =>
  * compact international form the server validates ("+33123456789").
  */
 export const compactPhoneNumber = (value: string): string => value.replace(/[\s.()-]/g, "");
+
+/** The two shapes of the voice agent page. */
+export type VoicePageView = "setup" | "manage";
+
+/**
+ * Which page the owner lands on. The guided setup (the presentation, then
+ * "choose your number" and "customise the agent") stays until the agent was
+ * saved switched on with its number. Saving it switched off hands the number
+ * back (phone-actions), so a bound number with a saved "off" can only be one
+ * bound since that save: its setup is not finished either. Bound during this
+ * visit and not saved since also still has its last step to go.
+ */
+export const voicePageView = ({
+  hasNumber,
+  savedEnabled,
+  justBound,
+}: {
+  hasNumber: boolean;
+  /** `store.aiPhoneSettings.enabled` as saved. */
+  savedEnabled: boolean;
+  /** A number was provisioned or linked on this visit, not saved since. */
+  justBound: boolean;
+}): VoicePageView => (hasNumber && savedEnabled && !justBound ? "manage" : "setup");

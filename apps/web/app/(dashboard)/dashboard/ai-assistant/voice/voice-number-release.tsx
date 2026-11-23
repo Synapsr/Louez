@@ -1,0 +1,130 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPanel,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  Button,
+  toastManager,
+} from "@louez/ui";
+import { cn } from "@louez/utils";
+
+import { releaseVoiceNumber } from "../voice-provisioning-actions";
+import { VoiceStopDialogNotes } from "./voice-stop-dialog-notes";
+
+interface VoiceNumberReleaseProps {
+  /** The bound number, formatted for reading. */
+  displayNumber: string;
+  /** Provisioned numbers are released (rental ends), linked ones unlinked. */
+  isProvisioned: boolean;
+  disabled: boolean;
+  /** Called once the number is gone, before the page refreshes. */
+  onReleased?: () => void;
+  className?: string;
+}
+
+/**
+ * The guarded "release / unlink the number" action: a destructive button and
+ * its confirmation, which takes effect at once (outside the save bar). Used at
+ * the foot of the management page and in the setup's "Modifier" panel.
+ */
+export const VoiceNumberRelease = ({
+  displayNumber,
+  isProvisioned,
+  disabled,
+  onReleased,
+  className,
+}: VoiceNumberReleaseProps) => {
+  const tNumber = useTranslations("dashboard.settings.aiVoiceAgent.number");
+  const tErrors = useTranslations("errors");
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+
+  /** Translate an 'errors.*' key, falling back to the raw key. */
+  const showError = (key: string): string => {
+    const short = key.replace(/^errors\./, "");
+    return tErrors.has(short) ? tErrors(short) : key;
+  };
+
+  const releaseMutation = useMutation({
+    mutationFn: releaseVoiceNumber,
+    onError: () => setError(showError("errors.unexpected")),
+    onSuccess: (result) => {
+      if ("error" in result) {
+        setError(showError(result.error));
+        return;
+      }
+      toastManager.add({ title: tNumber("released"), type: "success" });
+      onReleased?.();
+      router.refresh();
+    },
+  });
+
+  const releaseLabel = isProvisioned ? tNumber("release") : tNumber("unlink");
+
+  return (
+    <div className={cn("flex flex-col items-end gap-2", className)}>
+      {error && (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
+        </p>
+      )}
+      <AlertDialog>
+        <AlertDialogTrigger
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="text-destructive max-sm:h-11"
+              disabled={disabled || releaseMutation.isPending}
+              isPending={releaseMutation.isPending}
+            />
+          }
+        >
+          {releaseLabel}
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {isProvisioned ? tNumber("releaseConfirmTitle") : tNumber("unlinkConfirmTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {isProvisioned
+                ? tNumber("releaseConfirmBody", { number: displayNumber })
+                : tNumber("unlinkConfirmBody", { number: displayNumber })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogPanel>
+            <VoiceStopDialogNotes isProvisioned={isProvisioned} />
+          </AlertDialogPanel>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" />}>
+              {tNumber("cancel")}
+            </AlertDialogClose>
+            <AlertDialogClose
+              render={<Button variant="destructive" />}
+              onClick={() => {
+                setError(null);
+                releaseMutation.mutate();
+              }}
+            >
+              {releaseLabel}
+            </AlertDialogClose>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+};

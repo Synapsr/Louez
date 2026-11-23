@@ -6,6 +6,7 @@ import {
   formatOpeningHoursLines,
   getVoiceAgentMascotState,
   hasChangedValues,
+  voicePageView,
 } from "./util.voice-agent";
 
 const balance = (totalCredits: number | null) => ({ enabled: true, totalCredits });
@@ -57,4 +58,18 @@ test("compactPhoneNumber strips display separators", () => {
   assert.equal(compactPhoneNumber("+33 1 23 45 67 89"), "+33123456789");
   assert.equal(compactPhoneNumber("+33 (0)1.23-45"), "+33012345");
   assert.equal(compactPhoneNumber(""), "");
+});
+
+test("voicePageView keeps the setup until the agent was saved on with its number", () => {
+  assert.equal(voicePageView({ hasNumber: false, savedEnabled: false, justBound: false }), "setup");
+  // Saved on earlier, number released since: back to choosing one.
+  assert.equal(voicePageView({ hasNumber: false, savedEnabled: true, justBound: false }), "setup");
+  // Number bound, agent never saved on (or saved off before this number).
+  assert.equal(voicePageView({ hasNumber: true, savedEnabled: false, justBound: false }), "setup");
+  // Number bound on this visit, not saved since.
+  assert.equal(voicePageView({ hasNumber: true, savedEnabled: true, justBound: true }), "setup");
+});
+
+test("voicePageView manages an agent saved on with its number", () => {
+  assert.equal(voicePageView({ hasNumber: true, savedEnabled: true, justBound: false }), "manage");
 });

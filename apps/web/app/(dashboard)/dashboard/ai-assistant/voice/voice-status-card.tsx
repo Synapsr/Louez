@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@louez/ui";
+import { cn } from "@louez/utils";
 
 import { getVoiceAgentMascotState } from "./util.voice-agent";
 import { AiCreditsMeter } from "@/components/dashboard/ai-credits/ai-credits-meter";
@@ -17,22 +18,29 @@ interface VoiceStatusCardProps {
   online: boolean;
   /** The agent's number, formatted for reading. */
   displayNumber: string;
-  /** The on/off switch (owned by the form). */
+  /** The on/off switch (owned by the form), shown with its visible label. */
   control: ReactNode;
+  /** The setup's last step: framed, since switching it on is what is left to do. */
+  emphasis?: boolean;
 }
 
 /**
- * The first question on the page, "is it answering?": the voice mascot, the
- * agent's state and number, the switch that turns it off, and the balance its
- * calls are paid from.
+ * "Is it answering?": the voice mascot, the agent's state and number, the
+ * switch that turns it on or off, and the balance its calls are paid from.
+ * First on the management page; the closing step of the setup.
  */
-export const VoiceStatusCard = ({ online, displayNumber, control }: VoiceStatusCardProps) => {
+export const VoiceStatusCard = ({
+  online,
+  displayNumber,
+  control,
+  emphasis = false,
+}: VoiceStatusCardProps) => {
   const t = useTranslations("dashboard.settings.aiVoiceAgent");
   const { data: balance } = useQuery(aiCreditsQueries.balance());
 
   return (
-    <SettingsSection>
-      <div className="flex items-center gap-3 sm:gap-4">
+    <SettingsSection className={cn(emphasis && "ring-primary/45 ring-2")}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-3 sm:flex-nowrap sm:gap-x-4">
         <AiMascot
           role="voice"
           state={getVoiceAgentMascotState({ online, balance })}
@@ -49,7 +57,12 @@ export const VoiceStatusCard = ({ online, displayNumber, control }: VoiceStatusC
             {online ? t("status.answers", { number: displayNumber }) : t("enabledDescription")}
           </p>
         </div>
-        <div className="shrink-0">{control}</div>
+        {/* The switch's name stays readable beside it; on a phone it takes
+            its own line, under a hairline, so the status text keeps the width. */}
+        <label className="flex shrink-0 cursor-pointer items-center justify-between gap-3 max-sm:min-h-11 max-sm:w-full max-sm:border-t max-sm:pt-3">
+          <span className="text-sm font-medium">{t("enabled")}</span>
+          {control}
+        </label>
       </div>
       {/* Only where calls are metered (the meter hides itself otherwise, and
           an empty row would still draw its hairline). */}
