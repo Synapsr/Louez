@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import { Card, CardPanel } from "@louez/ui";
-import { ExternalLinkIcon } from "@louez/ui/icons";
+import { Button, Card, CardPanel } from "@louez/ui";
+import { ChatIcon, ExternalLinkIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { AiCreditsMeter } from "@/components/dashboard/ai-credits/ai-credits-meter";
@@ -23,9 +23,6 @@ interface AdvisorStatusCardProps {
   toggle: ReactNode;
   className?: string;
 }
-
-const LINK_CLASS =
-  "text-primary-ink hover:text-primary focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded-sm font-medium outline-none focus-visible:ring-[3px]";
 
 /**
  * Whether the advisor is on the storefront right now, in one line: the mascot
@@ -49,8 +46,8 @@ export const AdvisorStatusCard = ({
 
   return (
     <Card className={cn("min-w-0", className)}>
-      <CardPanel className="space-y-4 p-4 sm:p-5">
-        <div className="flex items-center gap-3">
+      <CardPanel className="space-y-3 p-4 sm:p-5">
+        <div className="flex items-start gap-3">
           <AiMascot role="advisor" state={mascotState} size={44} />
           <div className="min-w-0 flex-1 space-y-0.5" aria-live="polite">
             {status === "pending" ? (
@@ -71,20 +68,7 @@ export const AdvisorStatusCard = ({
                   />
                   {status === "live" ? t("status.online") : tChannels("status.values.paused")}
                 </p>
-                {status === "live" ? (
-                  <p className="flex flex-wrap items-center gap-x-1.5 text-sm">
-                    <a href={storefrontUrl} target="_blank" rel="noreferrer" className={LINK_CLASS}>
-                      {tChannels("channels.storefront.viewAction")}
-                      <ExternalLinkIcon className="size-3.5" aria-hidden />
-                    </a>
-                    <span aria-hidden className="text-muted-foreground">
-                      ·
-                    </span>
-                    <Link href="/dashboard/ai-assistant/conversations" className={LINK_CLASS}>
-                      {tPages("conversations.title")}
-                    </Link>
-                  </p>
-                ) : (
+                {status === "paused" && (
                   <p className="text-muted-foreground text-sm">{t("status.paused")}</p>
                 )}
               </>
@@ -92,6 +76,29 @@ export const AdvisorStatusCard = ({
           </div>
           {toggle}
         </div>
+
+        {status === "live" && (
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:ps-14">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="max-sm:h-10 max-sm:px-2.5"
+              render={<a href={storefrontUrl} target="_blank" rel="noreferrer" />}
+            >
+              <ExternalLinkIcon className="size-4" aria-hidden />
+              {tChannels("channels.storefront.viewAction")}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="max-sm:h-10 max-sm:px-2.5"
+              render={<Link href="/dashboard/ai-assistant/conversations" />}
+            >
+              <ChatIcon className="size-4" aria-hidden />
+              {tPages("conversations.title")}
+            </Button>
+          </div>
+        )}
 
         {creditsAlert && <AiCreditsMeter usage="advisor" />}
       </CardPanel>
