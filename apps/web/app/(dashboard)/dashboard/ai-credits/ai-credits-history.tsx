@@ -1,12 +1,13 @@
 "use client";
 
-import type { ComponentType } from "react";
+import { useId, useState, type ComponentType } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import {
   ArrowRight,
   ArrowUpRight,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   History,
@@ -57,6 +58,9 @@ interface AiCreditsHistoryProps {
   purchases: AiCreditsPurchaseRow[];
 }
 
+/** Rows a tab shows before "Show more" unrolls the rest of its page. */
+const PREVIEW_ROWS = 5;
+
 /**
  * The ledgers are grids whose rows share their columns (subgrid): the date
  * column is as narrow as its longest date, like a table's `w-px` column.
@@ -81,8 +85,10 @@ const STATUS_VARIANT: Record<AiCreditsPurchaseRow["status"], "success" | "pendin
 
 /**
  * The wallet's two ledgers side by side: what was spent (with a way back into
- * the conversation that spent it) and what was bought. Paging lives in the URL
- * so a shared or reloaded link lands on the same page of the same tab.
+ * the conversation that spent it) and what was bought. Each tab opens on its
+ * last few rows; "Show more" unrolls the rest of the page, and only then does
+ * the paging show. Paging lives in the URL so a shared or reloaded link lands
+ * on the same page of the same tab (unrolled from page 2 on).
  */
 export const AiCreditsHistory = ({
   tab,
@@ -119,6 +125,39 @@ export const AiCreditsHistory = ({
   const pathname = usePathname();
 
   const totalPages = Math.max(1, Math.ceil(usageTotal / pageSize));
+
+  // The tab whose list was unrolled; any page past the first comes unrolled.
+  const [expandedTab, setExpandedTab] = useState<AiCreditsHistoryTab | null>(null);
+  const expanded = page > 1 || expandedTab === tab;
+  const listId = useId();
+  const firstMoreId = `${listId}-more`;
+  const preview = <Row,>(rows: Row[]) => (expanded ? rows : rows.slice(0, PREVIEW_ROWS));
+
+  const handleShowMore = () => {
+    setExpandedTab(tab);
+    // The button goes away: the reader lands on the first row it revealed.
+    requestAnimationFrame(() => document.getElementById(firstMoreId)?.focus());
+  };
+
+  const showMore = (rows: unknown[]) =>
+    !expanded &&
+    rows.length > PREVIEW_ROWS && (
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full max-sm:h-11"
+        aria-expanded={false}
+        aria-controls={listId}
+        onClick={handleShowMore}
+      >
+        {t("page.showMore")}
+        <ChevronDown aria-hidden />
+      </Button>
+    );
+
+  /** On the first revealed row: where focus goes once the list unrolls. */
+  const revealedRowProps = (index: number) =>
+    index === PREVIEW_ROWS ? { id: firstMoreId, tabIndex: -1 } : {};
 
   const hrefFor = (nextTab: AiCreditsHistoryTab, nextPage: number) =>
     `${pathname}?tab=${nextTab}${nextPage > 1 ? `&page=${nextPage}` : ""}`;
@@ -180,16 +219,23 @@ export const AiCreditsHistory = ({
               {/* A statement, not a table: rows split by hairlines, the date in
                   its own narrow column from `sm` (day over time), under the
                   label on a phone. */}
-              <ul className="divide-border/70 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 divide-y sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5">
+              <ul
+                id={listId}
+                className="divide-border/70 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 divide-y sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5"
+              >
                 <li aria-hidden className={cn(HEADER_ROW, "pt-0")}>
                   <span>{t("page.columnDate")}</span>
                   <span>{t("page.columnDetail")}</span>
                   <span className="text-right">{t("page.columnCredits")}</span>
                 </li>
-                {usage.map((row) => {
+                {preview(usage).map((row, index) => {
                   const { icon: Icon, label, detail } = describeUsage(row);
                   return (
-                    <li key={row.id} className={cn(ROW, "relative py-3")}>
+                    <li
+                      key={row.id}
+                      {...revealedRowProps(index)}
+                      className={cn(ROW, "relative py-3 outline-none")}
+                    >
                       {dateCell(row.createdAt)}
                       <div className="flex min-w-0 items-center gap-3">
                         {row.kind === "image_enhancement" && row.imageUrl ? (
@@ -236,7 +282,9 @@ export const AiCreditsHistory = ({
                 })}
               </ul>
 
-              {usageTotal > pageSize && (
+              {showMore(usage)}
+
+              {expanded && usageTotal > pageSize && (
                 <div className="flex items-center justify-between">
                   <p className="text-muted-foreground text-sm">
                     {t("page.pagination", { page, totalPages })}
@@ -276,48 +324,60 @@ export const AiCreditsHistory = ({
             description={t("page.purchasesEmptyDescription")}
           />
         ) : (
-          <ul className="divide-border/70 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 divide-y sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] sm:gap-x-5">
-            <li aria-hidden className={cn(HEADER_ROW, "pt-0")}>
-              <span>{t("page.columnDate")}</span>
-              <span>{t("page.columnDetail")}</span>
-              <span className="text-right">{t("page.columnCredits")}</span>
-              <span className="text-right">{t("page.columnAmount")}</span>
-              <span className="text-right">{t("page.columnStatus")}</span>
-            </li>
-            {purchases.map((row) => {
-              const amount =
-                row.amountCents > 0
-                  ? format.number(row.amountCents / 100, {
-                      style: "currency",
-                      currency: row.currency.toUpperCase(),
-                    })
-                  : null;
-              return (
-                <li key={row.id} className={cn(ROW, "py-3")}>
-                  {dateCell(row.createdAt)}
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{t(`history.type.${row.type}`)}</p>
-                    <p className="text-muted-foreground text-xs sm:hidden">
-                      {inlineDate(row.createdAt)}
-                      {amount && <span className="tabular-nums"> · {amount}</span>}
-                    </p>
-                  </div>
-                  <span className="text-right text-sm font-semibold tabular-nums">
-                    {/* An adjustment can take credits back: its sign is its own. */}
-                    {row.credits < 0 ? `−${credits(-row.credits)}` : `+${credits(row.credits)}`}
-                  </span>
-                  <span className="text-muted-foreground hidden text-right text-sm tabular-nums sm:block">
-                    {amount ?? "—"}
-                  </span>
-                  <span className="flex justify-end">
-                    <Badge variant={STATUS_VARIANT[row.status]}>
-                      {t(`page.status.${row.status}`)}
-                    </Badge>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <ul
+              id={listId}
+              className="divide-border/70 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 divide-y sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] sm:gap-x-5"
+            >
+              <li aria-hidden className={cn(HEADER_ROW, "pt-0")}>
+                <span>{t("page.columnDate")}</span>
+                <span>{t("page.columnDetail")}</span>
+                <span className="text-right">{t("page.columnCredits")}</span>
+                <span className="text-right">{t("page.columnAmount")}</span>
+                <span className="text-right">{t("page.columnStatus")}</span>
+              </li>
+              {preview(purchases).map((row, index) => {
+                const amount =
+                  row.amountCents > 0
+                    ? format.number(row.amountCents / 100, {
+                        style: "currency",
+                        currency: row.currency.toUpperCase(),
+                      })
+                    : null;
+                return (
+                  <li
+                    key={row.id}
+                    {...revealedRowProps(index)}
+                    className={cn(ROW, "py-3 outline-none")}
+                  >
+                    {dateCell(row.createdAt)}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {t(`history.type.${row.type}`)}
+                      </p>
+                      <p className="text-muted-foreground text-xs sm:hidden">
+                        {inlineDate(row.createdAt)}
+                        {amount && <span className="tabular-nums"> · {amount}</span>}
+                      </p>
+                    </div>
+                    <span className="text-right text-sm font-semibold tabular-nums">
+                      {/* An adjustment can take credits back: its sign is its own. */}
+                      {row.credits < 0 ? `−${credits(-row.credits)}` : `+${credits(row.credits)}`}
+                    </span>
+                    <span className="text-muted-foreground hidden text-right text-sm tabular-nums sm:block">
+                      {amount ?? "—"}
+                    </span>
+                    <span className="flex justify-end">
+                      <Badge variant={STATUS_VARIANT[row.status]}>
+                        {t(`page.status.${row.status}`)}
+                      </Badge>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            {showMore(purchases)}
+          </>
         )}
       </>
     </DashboardSectionCard>

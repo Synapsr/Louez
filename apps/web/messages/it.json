@@ -7705,7 +7705,8 @@
         "recapRunwayMonths": "A questo ritmo, il tuo saldo dura circa {count, plural, one {# mese} other {# mesi}}.",
         "recapRunwayLessThanDay": "A questo ritmo, il tuo saldo dura meno di un giorno.",
         "recapRunwayOverYear": "A questo ritmo, il tuo saldo dura più di un anno.",
-        "recapSuggestAutoTopup": "Attiva la ricarica automatica"
+        "recapSuggestAutoTopup": "Attiva la ricarica automatica",
+        "showMore": "Mostra altro"
       },
       "manage": "Gestisci",
       "emptyBalance": "Esaurito",

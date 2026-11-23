@@ -7705,7 +7705,8 @@
         "recapRunwayMonths": "按此速度，您的余额大约可用 {count, plural, other {# 个月}}。",
         "recapRunwayLessThanDay": "按此速度，您的余额可用不到一天。",
         "recapRunwayOverYear": "按此速度，您的余额可用一年以上。",
-        "recapSuggestAutoTopup": "开启自动回充"
+        "recapSuggestAutoTopup": "开启自动回充",
+        "showMore": "显示更多"
       },
       "manage": "管理",
       "emptyBalance": "已用完",

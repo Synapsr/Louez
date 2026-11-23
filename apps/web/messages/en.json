@@ -7708,7 +7708,8 @@
         },
         "pagination": "Page {page} of {totalPages}",
         "previousPage": "Previous page",
-        "nextPage": "Next page"
+        "nextPage": "Next page",
+        "showMore": "Show more"
       }
     },
     "starPrompt": {

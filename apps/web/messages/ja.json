@@ -7705,7 +7705,8 @@
         "recapRunwayMonths": "このペースでは、残高は約 {count, plural, other {# か月}} もちます。",
         "recapRunwayLessThanDay": "このペースでは、残高は 1 日ももちません。",
         "recapRunwayOverYear": "このペースでは、残高は 1 年以上もちます。",
-        "recapSuggestAutoTopup": "自動リチャージを有効にする"
+        "recapSuggestAutoTopup": "自動リチャージを有効にする",
+        "showMore": "もっと見る"
       },
       "manage": "管理",
       "emptyBalance": "残高なし",

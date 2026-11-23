@@ -7705,7 +7705,8 @@
         "recapRunwayMonths": "W tym tempie Twoje saldo wystarczy na około {count, plural, one {# miesiąc} few {# miesiące} many {# miesięcy} other {# miesiąca}}.",
         "recapRunwayLessThanDay": "W tym tempie Twoje saldo wystarczy na mniej niż jeden dzień.",
         "recapRunwayOverYear": "W tym tempie Twoje saldo wystarczy na ponad rok.",
-        "recapSuggestAutoTopup": "Włącz automatyczne doładowanie"
+        "recapSuggestAutoTopup": "Włącz automatyczne doładowanie",
+        "showMore": "Pokaż więcej"
       },
       "manage": "Zarządzaj",
       "emptyBalance": "Wyczerpane",

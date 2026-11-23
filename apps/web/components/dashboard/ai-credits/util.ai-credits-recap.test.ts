@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import {
   aiCreditsRunway,
   aiCreditsSpendParts,
+  splitAroundFirst,
   type AiCreditsSpendByUse,
 } from "./util.ai-credits-recap";
 
@@ -82,5 +83,33 @@ describe("aiCreditsRunway", () => {
     assert.equal(aiCreditsRunway({ balance: null, spentThisMonth: 5, now: on23rd }), null);
     assert.equal(aiCreditsRunway({ balance: 0, spentThisMonth: 5, now: on23rd }), null);
     assert.equal(aiCreditsRunway({ balance: 10, spentThisMonth: 0, now: on23rd }), null);
+  });
+});
+
+describe("splitAroundFirst", () => {
+  test("sets the number and its unit apart, the sentence unchanged around them", () => {
+    assert.deepEqual(splitAroundFirst("À ce rythme, votre solde couvre environ 9 jours.", "9"), {
+      before: "À ce rythme, votre solde couvre environ ",
+      match: "9 jours",
+      after: ".",
+    });
+  });
+
+  test("no word right after the number: the number alone", () => {
+    assert.deepEqual(splitAroundFirst("約9日分です。", "9"), {
+      before: "約",
+      match: "9",
+      after: "日分です。",
+    });
+    assert.deepEqual(splitAroundFirst("Covers 12, roughly.", "12"), {
+      before: "Covers ",
+      match: "12",
+      after: ", roughly.",
+    });
+  });
+
+  test("no match, or nothing to look for: null", () => {
+    assert.equal(splitAroundFirst("Moins d'un jour.", "9"), null);
+    assert.equal(splitAroundFirst("Moins d'un jour.", ""), null);
   });
 });

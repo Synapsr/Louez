@@ -82,3 +82,24 @@ export const aiCreditsRunway = ({
   if (days < 365) return { unit: "months", count: Math.floor(days / 30) };
   return { unit: "overYear" };
 };
+
+/**
+ * Splits a translated sentence around the first occurrence of `part` (the
+ * formatted number it carries) and the word right after it (its unit: « 9
+ * jours »), so the duration can be set apart without touching the message
+ * itself. `null` when the sentence does not contain it.
+ */
+export const splitAroundFirst = (
+  text: string,
+  part: string,
+): { before: string; match: string; after: string } | null => {
+  const index = part ? text.indexOf(part) : -1;
+  if (index < 0) return null;
+  const rest = text.slice(index + part.length);
+  const unit = /^[ \u00a0\u202f]\p{L}+/u.exec(rest)?.[0] ?? "";
+  return {
+    before: text.slice(0, index),
+    match: part + unit,
+    after: rest.slice(unit.length),
+  };
+};

@@ -7705,7 +7705,8 @@
         "recapRunwayMonths": "In dit tempo is uw saldo voldoende voor ongeveer {count, plural, one {# maand} other {# maanden}}.",
         "recapRunwayLessThanDay": "In dit tempo is uw saldo voldoende voor minder dan een dag.",
         "recapRunwayOverYear": "In dit tempo is uw saldo voldoende voor meer dan een jaar.",
-        "recapSuggestAutoTopup": "Automatisch opwaarderen inschakelen"
+        "recapSuggestAutoTopup": "Automatisch opwaarderen inschakelen",
+        "showMore": "Meer tonen"
       },
       "manage": "Beheren",
       "emptyBalance": "Op",

@@ -7705,7 +7705,8 @@
         "recapRunwayMonths": "이 속도라면 잔액은 약 {count, plural, other {#개월}} 동안 유지됩니다.",
         "recapRunwayLessThanDay": "이 속도라면 잔액은 하루도 유지되지 않습니다.",
         "recapRunwayOverYear": "이 속도라면 잔액은 1년 이상 유지됩니다.",
-        "recapSuggestAutoTopup": "자동충전 켜기"
+        "recapSuggestAutoTopup": "자동충전 켜기",
+        "showMore": "더 보기"
       },
       "manage": "관리",
       "emptyBalance": "소진됨",

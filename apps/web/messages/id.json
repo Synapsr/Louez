@@ -7705,7 +7705,8 @@
         "recapRunwayMonths": "Dengan laju ini, saldo Anda cukup untuk sekitar {count, plural, other {# bulan}}.",
         "recapRunwayLessThanDay": "Dengan laju ini, saldo Anda cukup untuk kurang dari sehari.",
         "recapRunwayOverYear": "Dengan laju ini, saldo Anda cukup untuk lebih dari setahun.",
-        "recapSuggestAutoTopup": "Aktifkan isi ulang otomatis"
+        "recapSuggestAutoTopup": "Aktifkan isi ulang otomatis",
+        "showMore": "Tampilkan lebih banyak"
       },
       "manage": "Kelola",
       "emptyBalance": "Habis",

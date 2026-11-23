@@ -7705,7 +7705,8 @@
         "recapRunwayMonths": "При таком темпе вашего баланса хватит примерно на {count, plural, one {# месяц} few {# месяца} many {# месяцев} other {# месяца}}.",
         "recapRunwayLessThanDay": "При таком темпе вашего баланса хватит меньше чем на день.",
         "recapRunwayOverYear": "При таком темпе вашего баланса хватит больше чем на год.",
-        "recapSuggestAutoTopup": "Включить автоматическую перезарядку"
+        "recapSuggestAutoTopup": "Включить автоматическую перезарядку",
+        "showMore": "Показать ещё"
       },
       "manage": "Управлять",
       "emptyBalance": "Закончились",

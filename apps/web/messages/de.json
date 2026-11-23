@@ -7705,7 +7705,8 @@
         "recapRunwayMonths": "Bei diesem Tempo reicht Ihr Guthaben etwa {count, plural, one {# Monat} other {# Monate}}.",
         "recapRunwayLessThanDay": "Bei diesem Tempo reicht Ihr Guthaben weniger als einen Tag.",
         "recapRunwayOverYear": "Bei diesem Tempo reicht Ihr Guthaben länger als ein Jahr.",
-        "recapSuggestAutoTopup": "Automatische Aufladung aktivieren"
+        "recapSuggestAutoTopup": "Automatische Aufladung aktivieren",
+        "showMore": "Mehr anzeigen"
       },
       "manage": "Verwalten",
       "emptyBalance": "Aufgebraucht",

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Check, CreditCard } from "lucide-react";
+import { Check, CreditCard, RefreshCw } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Button, Input, Radio, RadioGroup, Switch } from "@louez/ui";
@@ -10,6 +10,7 @@ import { Button, Input, Radio, RadioGroup, Switch } from "@louez/ui";
 import { updateAiCreditsAutoTopup } from "@/app/(dashboard)/dashboard/ai-assistant/credit-actions";
 import { LOW_BALANCE_CREDITS } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import type { AiCreditPackage } from "@/lib/plans";
 
 import { RechargeButton } from "./recharge-button";
@@ -103,19 +104,24 @@ export const AiCreditsAutoTopup = ({
 
   return (
     <SettingsSection id={AUTO_TOPUP_SECTION_ID} className="scroll-mt-24">
-      <SettingsRow
-        layout="inline"
-        labelId={LABEL_ID}
-        label={t("autoTopup.title")}
-        description={t("autoTopup.description")}
-        control={
-          <Switch
-            aria-labelledby={LABEL_ID}
-            checked={form.enabled}
-            onCheckedChange={(checked) => update({ enabled: Boolean(checked) })}
-          />
-        }
-      />
+      {/* The same icon tile as the page's other cards, before the switch's row. */}
+      <div className="flex items-center gap-3">
+        <DashboardIconTile icon={RefreshCw} accent="progress" />
+        <SettingsRow
+          layout="inline"
+          labelId={LABEL_ID}
+          label={t("autoTopup.title")}
+          description={t("autoTopup.description")}
+          className="flex-1"
+          control={
+            <Switch
+              aria-labelledby={LABEL_ID}
+              checked={form.enabled}
+              onCheckedChange={(checked) => update({ enabled: Boolean(checked) })}
+            />
+          }
+        />
+      </div>
 
       {form.enabled && (
         <>
