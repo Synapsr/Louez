@@ -28,9 +28,9 @@ interface AiCreditsPerksProps {
  * costs, whether it is on, where to turn it on, the way to discover the
  * assistant, and that only what is used is paid.
  *
- * One list, three shapes, chosen by the page's width (`@container/credits`):
- * a column beside the wallet on a wide page, three tiles on a tablet, and a
- * swipeable row on a phone, with a position marker under it.
+ * One list, two shapes, chosen by the page's width (`@container/credits`):
+ * a swipeable row of cards with a position marker under it, on a phone and in
+ * the column beside the wallet on a wide page; three tiles on a tablet.
  */
 export const AiCreditsPerks = ({
   advisorEnabled,
@@ -126,8 +126,8 @@ export const AiCreditsPerks = ({
             "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] sm:-mx-5 sm:scroll-px-5 sm:px-5 [&::-webkit-scrollbar]:hidden",
             // Tablet: three tiles side by side.
             "@2xl/credits:mx-0 @2xl/credits:grid @2xl/credits:grid-cols-3 @2xl/credits:overflow-visible @2xl/credits:px-0",
-            // Beside the wallet: one column, rows split by hairlines.
-            "@4xl/credits:divide-border/70 @4xl/credits:grid-cols-1 @4xl/credits:gap-0 @4xl/credits:divide-y",
+            // Beside the wallet: the phone's swipeable row again.
+            "@4xl/credits:-mx-5 @4xl/credits:flex @4xl/credits:scroll-px-5 @4xl/credits:overflow-x-auto @4xl/credits:px-5",
           )}
         >
           {perks.map(({ key, icon, title, description, rates, enabled, href, link }) => (
@@ -136,7 +136,7 @@ export const AiCreditsPerks = ({
               className={cn(
                 "bg-muted/40 flex w-[80%] shrink-0 snap-start flex-col gap-2 rounded-xl p-3.5 @lg/credits:w-[46%]",
                 "@2xl/credits:w-auto",
-                "@4xl/credits:rounded-none @4xl/credits:bg-transparent @4xl/credits:px-0 @4xl/credits:py-4 @4xl/credits:first:pt-0 @4xl/credits:last:pb-0",
+                "@4xl/credits:w-[80%]",
               )}
             >
               <div className="flex items-center gap-2.5">
@@ -166,7 +166,7 @@ export const AiCreditsPerks = ({
         </ul>
 
         {/* Where the phone's row stands; each dot also jumps to its card. */}
-        <div className="-my-2 flex justify-center @2xl/credits:hidden">
+        <div className="-my-2 flex justify-center @2xl/credits:hidden @4xl/credits:flex">
           {perks.map(({ key, title }, index) => (
             <button
               key={key}
