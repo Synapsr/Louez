@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Clock, RefreshCw } from "lucide-react";
+import { Clock, Infinity as InfinityIcon, RefreshCw } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { Button, Card, CardPanel } from "@louez/ui";
@@ -78,10 +78,12 @@ interface AiCreditsBalanceCardProps {
 
 /**
  * The wallet, first on the page and the hero of it: the balance in large on
- * the primary colour, its state (Low, Used up), the monthly and prepaid
- * pockets as two frosted tiles, then a footer band with what helps decide:
- * how long the balance lasts at this month's pace, the warning when it runs
- * low, "Recharge", and automatic recharge while it is off.
+ * the primary colour, with what it means right under it (about how many
+ * conversations, how long at this month's pace). The monthly and prepaid
+ * pockets show as two frosted tiles only when the plan includes monthly
+ * credits; otherwise the balance is all prepaid and the card says it never
+ * expires. "Recharge" and automatic recharge sit beside the balance. When it
+ * runs low, a footer band carries the state and its warning as one message.
  *
  * It follows the live balance the sidebar already reads, so a recharge in
  * another tab or a conversation billed meanwhile shows without a reload.
@@ -118,6 +120,9 @@ export const AiCreditsBalanceCard = ({
 
   const credits = (value: number) => formatCredits(value, locale);
 
+  // With no monthly credits in the plan, the balance is the prepaid pocket
+  // alone: two tiles would repeat it next to a "0".
+  const showsPockets = monthlyIncludedCredits !== 0;
   const pockets = [
     {
       key: "monthly",
@@ -162,21 +167,15 @@ export const AiCreditsBalanceCard = ({
         ? t("lowBalanceHint")
         : null;
   const offerAutoTopup = canTopup && !autoTopupEnabled && level !== "unlimited";
-  const hasMessage = Boolean(alert || runwayText);
   // The runway's duration in bold, the sentence itself untouched.
   const runwayParts =
     runwayText && runway && "count" in runway
       ? splitAroundFirst(runwayText, format.number(runway.count))
       : null;
 
-  // Beside the band's text they stack in a column; alone, they sit in a row.
+  // A row on a small card, a column beside the balance on a wide one.
   const buttons = canTopup && (
-    <div
-      className={cn(
-        "flex flex-col gap-2 @sm/balance:flex-row @sm/balance:flex-wrap",
-        hasMessage && "@2xl/balance:flex-col @2xl/balance:flex-nowrap",
-      )}
-    >
+    <div className="flex flex-col gap-2 @sm/balance:flex-row @sm/balance:flex-wrap @2xl/balance:w-72 @2xl/balance:flex-col @2xl/balance:flex-nowrap">
       <RechargeButton
         label={t("recharge")}
         variant="ghost"
@@ -222,21 +221,7 @@ export const AiCreditsBalanceCard = ({
             />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <p className="text-sm font-medium text-white/90">{t("page.totalTitle")}</p>
-              {(shownLevel === "low" || shownLevel === "empty") && (
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-xs font-semibold",
-                    shownLevel === "low"
-                      ? "bg-amber-100 text-amber-900"
-                      : "bg-red-100 text-red-800",
-                  )}
-                >
-                  {shownLevel === "low" ? t("lowBalance") : t("emptyBalance")}
-                </span>
-              )}
-            </div>
+            <p className="text-sm font-medium text-white/90">{t("page.totalTitle")}</p>
             <p className="mt-1.5 text-xl font-medium text-white/90">
               {totalCredits === null ? (
                 <span className="text-4xl leading-none font-bold tracking-tight text-white @md/balance:text-5xl">
@@ -258,12 +243,46 @@ export const AiCreditsBalanceCard = ({
                 ? t("page.totalUnlimitedHint")
                 : t("conversationsHint", { count: creditsEquivalent(totalCredits, 1) ?? 0 })}
             </p>
+            {(runwayText || !showsPockets) && (
+              <ul className="mt-3 space-y-1.5 text-sm leading-snug text-white/90">
+                {runwayText && (
+                  <li className="flex items-start gap-2">
+                    <Clock aria-hidden className="mt-0.5 size-4 shrink-0" />
+                    <span>
+                      {runwayParts ? (
+                        <>
+                          {runwayParts.before}
+                          <strong className="font-bold whitespace-nowrap text-white">
+                            {runwayParts.match}
+                          </strong>
+                          {runwayParts.after}
+                        </>
+                      ) : (
+                        runwayText
+                      )}
+                    </span>
+                  </li>
+                )}
+                {!showsPockets && (
+                  <li className="flex items-start gap-2">
+                    <InfinityIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                    {t("topup.noExpiry")}
+                  </li>
+                )}
+              </ul>
+            )}
           </div>
         </div>
 
-        {/* The two pockets the balance is made of, as small frosted tiles
-            (white type: the tint lightens the blue under it). */}
-        <dl className="grid grid-cols-2 gap-2.5 @2xl/balance:w-80 @2xl/balance:shrink-0">
+        {/* Wide: the buttons beside the balance. Narrower, they follow the
+            warning, in the footer. */}
+        {buttons && <div className="hidden shrink-0 @2xl/balance:block">{buttons}</div>}
+      </CardPanel>
+
+      {/* The two pockets the balance is made of, when the plan includes
+          monthly credits, as small frosted tiles. */}
+      {showsPockets && (
+        <dl className="relative grid grid-cols-2 gap-2.5 px-4 pb-4 sm:px-6 sm:pb-6 @2xl/balance:max-w-2xl">
           {pockets.map(({ key, title, value, hint }) => (
             <div
               key={key}
@@ -277,48 +296,30 @@ export const AiCreditsBalanceCard = ({
             </div>
           ))}
         </dl>
-      </CardPanel>
+      )}
 
-      {hasMessage ? (
-        // What to decide, as the card's own footer band: how long the balance
-        // lasts first, the warning under it, the buttons beside them.
-        <div className="relative flex flex-col gap-3.5 bg-black/18 px-4 py-4 sm:px-6 @2xl/balance:flex-row @2xl/balance:items-center @2xl/balance:gap-6">
-          <div className="min-w-0 flex-1 space-y-1.5" role={alert ? "status" : undefined}>
-            {runwayText && (
-              <p className="flex items-start gap-2 text-[15px] leading-snug font-medium">
-                <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-white/90" />
-                <span>
-                  {runwayParts ? (
-                    <>
-                      {runwayParts.before}
-                      <strong className="text-lg leading-none font-bold whitespace-nowrap">
-                        {runwayParts.match}
-                      </strong>
-                      {runwayParts.after}
-                    </>
-                  ) : (
-                    runwayText
-                  )}
-                </span>
-              </p>
-            )}
-            {alert && (
-              <p className="flex items-start gap-2 text-sm leading-relaxed text-white/90">
-                <AlertTriangle
-                  aria-hidden
-                  className={cn(
-                    "mt-0.5 size-4 shrink-0",
-                    shownLevel === "empty" ? "text-red-200" : "text-amber-200",
-                  )}
-                />
-                {alert}
-              </p>
-            )}
-          </div>
-          {buttons}
+      {alert ? (
+        // When it runs low, the card's own footer band: the state and its
+        // warning (then the buttons, on a narrow card).
+        <div className="relative flex flex-col gap-3.5 bg-black/18 px-4 py-4 sm:px-6">
+          {/* The state and what it means, read as one message. */}
+          <p role="status" className="text-sm leading-relaxed">
+            <span
+              className={cn(
+                "me-2 inline-block rounded-full px-2 py-0.5 align-[1px] text-xs leading-normal font-semibold",
+                shownLevel === "empty" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-900",
+              )}
+            >
+              {shownLevel === "empty" ? t("emptyBalance") : t("lowBalance")}
+            </span>
+            {alert}
+          </p>
+          {buttons && <div className="@2xl/balance:hidden">{buttons}</div>}
         </div>
       ) : (
-        buttons && <div className="relative px-4 pb-4 sm:px-6 sm:pb-6">{buttons}</div>
+        buttons && (
+          <div className="relative px-4 pb-4 sm:px-6 sm:pb-6 @2xl/balance:hidden">{buttons}</div>
+        )
       )}
     </Card>
   );

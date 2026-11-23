@@ -134,10 +134,10 @@ export default async function AiCreditsPage({
         numberRentalCredits={numberRentalCredits > 0 ? numberRentalCredits : null}
       />
 
-      {/* Management on the left, what credits unlock on the right (beside it
-          from a wide page; between the balance and the rest below that). */}
+      {/* One column of sections: the wallet, what it did this month, what
+          credits unlock, then its settings and ledgers. */}
       <div className="@container/credits">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 @4xl/credits:grid-cols-[minmax(0,1fr)_20rem] @4xl/credits:items-start">
+        <div className="flex flex-col gap-4 sm:gap-6">
           <AiCreditsBalanceCard
             balance={{
               totalCredits,
@@ -153,17 +153,6 @@ export default async function AiCreditsPage({
             spentThisMonth={spentThisMonth}
           />
 
-          <aside className="@4xl/credits:sticky @4xl/credits:top-4 @4xl/credits:col-start-2 @4xl/credits:row-span-4 @4xl/credits:row-start-1">
-            <AiCreditsPerks
-              advisorEnabled={Boolean(store.aiAdvisorSettings?.enabled)}
-              voiceEnabled={Boolean(store.aiPhoneSettings?.enabled)}
-              photoCredits={getImageEnhanceCredits()}
-              bgRemovalCredits={getImageBgRemovalCredits()}
-              voiceCreditsPerMinute={voiceCreditsPerMinute}
-              numberRentalCredits={numberRentalCredits}
-            />
-          </aside>
-
           {!isNewcomer && (
             <AiCreditsRecap
               summary={{
@@ -177,6 +166,15 @@ export default async function AiCreditsPage({
               convertedConversations={convertedConversations}
             />
           )}
+
+          <AiCreditsPerks
+            advisorEnabled={Boolean(store.aiAdvisorSettings?.enabled)}
+            voiceEnabled={Boolean(store.aiPhoneSettings?.enabled)}
+            photoCredits={getImageEnhanceCredits()}
+            bgRemovalCredits={getImageBgRemovalCredits()}
+            voiceCreditsPerMinute={voiceCreditsPerMinute}
+            numberRentalCredits={numberRentalCredits}
+          />
 
           {canTopup && (
             <AiCreditsAutoTopup

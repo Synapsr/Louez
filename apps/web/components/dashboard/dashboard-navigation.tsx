@@ -182,6 +182,10 @@ const buildNavigationItems = (
 /** Entries the phone's tab bar already shows, so its "Menu" sheet leaves them out. */
 const TAB_BAR_KEYS = new Set(["home", "reservations", "customers"]);
 
+/** A row of the rail's flyout. */
+const FLYOUT_ROW =
+  "hover:bg-accent data-active:bg-accent flex h-8 items-center gap-2 rounded-md px-2 text-[13px] transition-colors";
+
 const isNavigationItemActive = (pathname: string, href: string) => {
   if (href === "/dashboard") {
     return pathname === "/dashboard";
@@ -285,15 +289,28 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
           <PreviewCardTrigger delay={80} closeDelay={120} render={button} />
           <PreviewCardPopup side="right" align="start" sideOffset={8} className="w-48 p-1">
             <div className="flex w-full min-w-0 flex-col gap-1">
-              <span className="text-muted-foreground px-2 py-1.5 text-xs font-medium">
-                {t(item.key)}
-              </span>
+              {/* The section's name. When the section has a page of its own
+                  that no row lists (the assistant's chat), the name is that
+                  page's link, as the row is in the expanded sidebar. */}
+              {item.items.some((subItem) => subItem.href === item.href) ? (
+                <span className="text-muted-foreground px-2 py-1.5 text-xs font-medium">
+                  {t(item.key)}
+                </span>
+              ) : (
+                <NavigationLink
+                  href={item.href}
+                  data-active={pathname === item.href || undefined}
+                  className={cn(FLYOUT_ROW, "text-foreground font-medium")}
+                >
+                  {t(item.key)}
+                </NavigationLink>
+              )}
               {item.items.map((subItem) => (
                 <NavigationLink
                   key={subItem.href}
                   href={subItem.href}
                   data-active={isNavigationItemActive(pathname, subItem.href) || undefined}
-                  className="text-foreground/70 hover:bg-accent data-active:bg-accent data-active:text-foreground flex h-8 items-center gap-2 rounded-md px-2 text-[13px] transition-colors data-active:font-medium"
+                  className={cn(FLYOUT_ROW, "text-foreground/70 data-active:text-foreground data-active:font-medium")}
                 >
                   {t(subItem.key)}
                   <NavSubItemBadge alert={subItem.alert} badgeCount={subItem.badgeCount} />
