@@ -2,10 +2,12 @@
 
 import { Button } from "@louez/ui";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
-import { ArrowDownRight, ArrowUpRight, Check } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, ChevronUp } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+
+import { useHideMobileTabBar } from "@/hooks/use-mobile-tab-bar-hidden";
 
 import { reservationAnalyticsActions } from "@/lib/product-analytics/analytics-events";
 import {
@@ -19,10 +21,16 @@ interface MobileReservationQuickActionsProps {
   reservationId: string;
   status: string;
   rentalRemaining: number;
+  /** The deposit still to collect before the pickup; 0 once covered. */
+  depositRemaining: number;
+  /** "2 points avant le retrait": the action card's lines still to tick. */
+  pickupPointsLeft: number;
   hasOnlinePaymentPending: boolean;
   currency: string;
   disabled: boolean;
-  onRecordPayment: () => void;
+  onRecordPayment: (kind: "rental" | "deposit", amount: number) => void;
+  /** Brings the action card into view. */
+  onShowPickupPoints: () => void;
   onStatusAction: () => void;
 }
 
@@ -30,10 +38,13 @@ export const MobileReservationQuickActions = ({
   reservationId,
   status,
   rentalRemaining,
+  depositRemaining,
+  pickupPointsLeft,
   hasOnlinePaymentPending,
   currency,
   disabled,
   onRecordPayment,
+  onShowPickupPoints,
   onStatusAction,
 }: MobileReservationQuickActionsProps) => {
   const t = useTranslations("dashboard.reservations");
@@ -44,6 +55,7 @@ export const MobileReservationQuickActions = ({
   const actions = getMobileReservationQuickActions({
     status,
     rentalRemaining,
+    depositRemaining,
     hasOnlinePaymentPending,
   });
 
@@ -59,6 +71,10 @@ export const MobileReservationQuickActions = ({
   useEffect(() => {
     setPortalRoot(document.body);
   }, []);
+
+  // On a phone the action bar is the useful one at the counter: it takes the
+  // tab bar's place, and the page's ← leads back to the list.
+  useHideMobileTabBar(actions.statusAction !== null);
 
   useEffect(() => {
     const viewKey = `${status}:${actions.showPaymentAction}`;
@@ -94,10 +110,13 @@ export const MobileReservationQuickActions = ({
       : actions.statusAction === "return"
         ? t("actions.markReturned")
         : t("acceptRequest");
-  const formattedRemaining = format.number(rentalRemaining, {
-    style: "currency",
-    currency,
-  });
+  const { paymentAction } = actions;
+  const formattedPayment =
+    paymentAction &&
+    format.number(paymentAction.amount, {
+      style: "currency",
+      currency,
+    });
 
   const handleRecordPayment = () => {
     captureReservationQuickActionClicked({
@@ -107,7 +126,7 @@ export const MobileReservationQuickActions = ({
       slot: "primary",
       properties: { rental_remaining: rentalRemaining },
     });
-    onRecordPayment();
+    if (paymentAction) onRecordPayment(paymentAction.kind, paymentAction.amount);
   };
 
   const handleStatusAction = () => {
@@ -129,6 +148,16 @@ export const MobileReservationQuickActions = ({
       className="fixed inset-x-0 bottom-[var(--dashboard-tabbar-h,0px)] z-40 border-t bg-background/95 px-4 pt-2 pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(5)),--spacing(6))] shadow-lg backdrop-blur md:hidden [:root:has([data-mobile-tabbar])_&]:pb-2"
       data-testid="mobile-reservation-quick-actions"
     >
+      {actions.statusAction === "pickup" && pickupPointsLeft > 0 && (
+        <button
+          type="button"
+          className="mx-auto flex min-h-11 w-full max-w-xl items-center gap-1.5 rounded-md text-left text-xs font-medium text-muted-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={onShowPickupPoints}
+        >
+          <ChevronUp className="size-3.5 shrink-0" aria-hidden />
+          {t("smartActions.pointsBeforePickup", { count: pickupPointsLeft })}
+        </button>
+      )}
       <div className="mx-auto flex w-full max-w-xl gap-2">
         {actions.showPaymentAction && (
           <Button
@@ -138,7 +167,7 @@ export const MobileReservationQuickActions = ({
             onClick={handleRecordPayment}
           >
             <span className="truncate">
-              {t("payment.record")} {formattedRemaining}
+              {t("payment.record")} {formattedPayment}
             </span>
           </Button>
         )}

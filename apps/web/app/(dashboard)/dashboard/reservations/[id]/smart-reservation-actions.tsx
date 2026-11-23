@@ -3,7 +3,6 @@
 import { toastManager } from "@louez/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
   Ban,
@@ -12,15 +11,20 @@ import {
   Clock,
   CreditCard,
   FileClock,
+  FileText,
   Loader2,
   Package,
+  PenLine,
+  Send,
   Shield,
+  TriangleAlert,
   XCircle,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { usePostHog } from "posthog-js/react";
-import { useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import {
   AlertDialog,
@@ -29,11 +33,11 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogPanel,
   AlertDialogTitle,
   Button,
   Card,
   CardContent,
-  Checkbox,
   Dialog,
   DialogDescription,
   DialogFooter,
@@ -41,17 +45,17 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-  Label,
-  Textarea,
 } from "@louez/ui";
 import type { ContractSignatureMode } from "@louez/types";
-import { cn, formatCurrency } from "@louez/utils";
+import { cn } from "@louez/utils";
 
-import { CustomerNotePreview } from "@/components/dashboard/customer-note-preview";
 import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-dialog";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
+import { getStoreDay } from "@/lib/dashboard/util.store-day";
+import { getPendingUrgency } from "@/lib/dashboard/util.pending-urgency";
+import { generateInvoiceForReservation } from "@/lib/invoicing/actions";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
@@ -77,8 +81,19 @@ import {
 import { getReservationStatusAnalyticsAction } from "@/lib/product-analytics/reservation-analytics";
 import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 
+import { ActionChecklist, ActionChecklistItem } from "./action-checklist";
 import { ContractInStoreSignDialog } from "./contract-in-store-sign-dialog";
 import { MobileReservationQuickActions } from "./mobile-reservation-quick-actions";
+import { PickupConfirmDialog } from "./pickup-confirm-dialog";
+import { RejectRequestDialog } from "./reject-request-dialog";
+import { ReturnConfirmDialog } from "./return-confirm-dialog";
+import { useReservationMoney } from "./use-reservation-money";
+import type { PaymentActionKind, PaymentActionOutcome } from "./util.payment-action";
+import { getPickupChecklist } from "./util.pickup-checklist";
+import {
+  readReservationLinkAction,
+  withoutReservationLinkAction,
+} from "./util.reservation-link-action";
 
 type ReservationStatus =
   | "pending"
@@ -122,8 +137,37 @@ interface SmartReservationActionsProps {
   customerName: string;
   /** The customer's own note, shown again at the pickup. */
   customerNote?: string | null;
-  onRecordPayment: () => void;
+  /** When the request came in: "Demandée il y a 5 minutes". */
+  createdAt: Date;
+  // Closing: what the payments say once the rental is back
+  damageFees: number;
+  /** The deposit held: collected, less what was given back. */
+  depositHeld: number;
+  /** The deposit held less the damages, as "Restituer la caution" suggests it. */
+  depositStillToReturn: number;
+  invoiceCount: number;
+  canGenerateInvoice: boolean;
+  /**
+   * Opens one of the payments card's own dialogs (amount prefilled), and
+   * calls back with how it closed.
+   */
+  onPaymentAction: (
+    kind: PaymentActionKind,
+    amount?: number,
+    onClosed?: (outcome: PaymentActionOutcome) => void,
+  ) => void;
 }
+
+/** The home's tones for how soon a request starts (`PendingListItem`). */
+const URGENCY_TONE = {
+  past: "text-muted-foreground",
+  today: "text-badge-failed-foreground",
+  tomorrow: "text-badge-failed-foreground",
+  soon: "text-badge-warning-foreground",
+} as const;
+
+/** Where the mobile bar's "2 points avant le retrait" scrolls to. */
+export const RESERVATION_ACTION_CARD_ID = "reservation-action-card";
 
 export function SmartReservationActions({
   reservationId,
@@ -146,14 +190,22 @@ export function SmartReservationActions({
   contractSignatureMode,
   customerName,
   customerNote,
-  onRecordPayment,
+  createdAt,
+  damageFees,
+  depositHeld,
+  depositStillToReturn,
+  invoiceCount,
+  canGenerateInvoice,
+  onPaymentAction,
   readOnly = false,
 }: SmartReservationActionsProps) {
   const t = useTranslations("dashboard.reservations");
   const tInspection = useTranslations("dashboard.settings.inspection");
   const tCommon = useTranslations("common");
+  const tHomePending = useTranslations("dashboard.home.pending");
   const tErrors = useTranslations("errors");
   const { intl: formatLocale } = useFormatLocale();
+  const money = useReservationMoney(currency);
   const timezone = useStoreTimezone();
   const queryClient = useQueryClient();
   const posthog = usePostHog();
@@ -173,8 +225,11 @@ export function SmartReservationActions({
   const [inspectionPromptOpen, setInspectionPromptOpen] = useState<"departure" | "return" | null>(
     null,
   );
-  const [rejectionReason, setRejectionReason] = useState("");
   const [acknowledgeWarnings, setAcknowledgeWarnings] = useState(false);
+  const [isGeneratingInvoice, startInvoiceGeneration] = useTransition();
+  const router = useRouter();
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   // Signing from the pickup warning goes back to the pickup confirmation when done.
   const [signDialog, setSignDialog] = useState<{ open: boolean; fromPickup: boolean }>({
     open: false,
@@ -246,25 +301,35 @@ export function SmartReservationActions({
     inspectionEnabled && !hasReturnInspection && inspectionMode !== "optional";
   const inspectionRequired = inspectionMode === "required";
 
-  // Calculate payment states
-  const isRentalFullyPaid = rentalPaid >= rentalAmount;
-  const isDepositFullyCollected = depositCollected >= depositAmount;
-  const isDepositCovered = depositAmount === 0 || isDepositFullyCollected || hasActiveAuthorization;
-  const rentalRemaining = Math.max(0, rentalAmount - rentalPaid);
-  const depositRemaining = Math.max(0, depositAmount - depositCollected);
-  const depositToReturn = depositCollected - depositReturned;
-
-  // Determine warnings
-  const hasPaymentWarning = !isRentalFullyPaid && status === "confirmed";
-  const hasDepositWarning = !isDepositCovered && status === "confirmed";
-  const hasContractWarning =
-    !contractSigned && status === "confirmed" && contractSignatureMode !== "optional";
-  // The store refuses the pickup until the customer signs: no "continue anyway".
-  const isContractBlocking = hasContractWarning && contractSignatureMode === "required";
-  const hasWarnings = hasPaymentWarning || hasDepositWarning || hasContractWarning;
-  const needsAcknowledgement =
-    hasPaymentWarning || hasDepositWarning || (hasContractWarning && !isContractBlocking);
+  // What the pickup still lacks: the action card, its dialog and the mobile bar
+  // read the same list, amounts counted in whole cents.
+  const pickup = getPickupChecklist({
+    rentalAmount,
+    rentalPaid,
+    depositAmount,
+    depositCollected,
+    hasActiveAuthorization,
+    contractSigned,
+    contractSignatureMode,
+  });
+  const isRentalFullyPaid = pickup.rental.done;
+  const rentalRemaining = pickup.rental.remaining;
+  const depositRemaining = pickup.deposit.remaining;
+  const hasWarnings = status === "confirmed" && pickup.hasWarnings;
   const canSignInStore = !contractSigned && (status === "confirmed" || status === "ongoing");
+  // The card lists the contract when the store asks for it, or while it is unsigned.
+  const showContractLine = pickup.contract.shown || !contractSigned;
+  const departureInspectionPending = inspectionEnabled && !hasDepartureInspection;
+  // "2 points avant le retrait": the card's lines still to tick.
+  const pickupPointsLeft =
+    status === "confirmed"
+      ? [
+          showContractLine && !contractSigned,
+          pickup.rental.shown && !pickup.rental.done,
+          pickup.deposit.shown && !pickup.deposit.done,
+          departureInspectionPending,
+        ].filter(Boolean).length
+      : 0;
 
   const updateStatusMutation = useMutation(
     orpc.dashboard.reservations.updateStatus.mutationOptions({
@@ -362,6 +427,7 @@ export function SmartReservationActions({
 
       toastManager.add({ title: t("statusUpdated"), type: "success" });
       await invalidateReservationAll(queryClient, reservationId);
+      return true;
     } catch (error) {
       if (analyticsAction) {
         captureReservationActionFailed({
@@ -388,6 +454,7 @@ export function SmartReservationActions({
           type: "error",
         });
       }
+      return false;
     } finally {
       setIsLoading(false);
       setAcknowledgeWarnings(false);
@@ -408,10 +475,9 @@ export function SmartReservationActions({
     await handleStatusChange("confirmed", undefined, overridesAfter(refusal, sent));
   };
 
-  const handleReject = async () => {
-    await handleStatusChange("rejected", rejectionReason || undefined);
+  const handleReject = async (reason: string | undefined) => {
+    await handleStatusChange("rejected", reason);
     setRejectDialogOpen(false);
-    setRejectionReason("");
   };
 
   const handleCancel = async () => {
@@ -459,6 +525,28 @@ export function SmartReservationActions({
     }
   };
 
+  // A payment recorded from the pickup dialog comes back to it, its block ticked.
+  const recordFromPickup = (kind: "rental" | "deposit", amount: number) => {
+    setPickupConfirmOpen(false);
+    onPaymentAction(kind, amount, () => setPickupConfirmOpen(true));
+  };
+
+  // "Déclarer des dommages" on the return: the damage first (the server takes it
+  // on a rental still out), then the return, then the deposit back with the
+  // damage taken off. Closing the damage dialog unsaved goes back to the return.
+  const handleReturnWithDamage = () => {
+    setReturnConfirmOpen(false);
+    onPaymentAction("damage", undefined, (outcome) => {
+      if (!outcome.done) {
+        setReturnConfirmOpen(true);
+        return;
+      }
+      void handleStatusChange("completed").then((returned) => {
+        if (returned && depositHeld > 0) onPaymentAction("depositReturn");
+      });
+    });
+  };
+
   const openSignInStore = (fromPickup: boolean) => {
     if (fromPickup) setPickupConfirmOpen(false);
     setSignDialog({ open: true, fromPickup });
@@ -485,37 +573,6 @@ export function SmartReservationActions({
     }
   };
 
-  const contractActionClassName =
-    "text-xs font-medium underline underline-offset-2 hover:text-amber-700 disabled:opacity-50 dark:hover:text-amber-300";
-
-  const renderContractUnsignedRow = () => (
-    <div className="space-y-1 text-amber-600 dark:text-amber-400">
-      <div className="flex items-center gap-1.5">
-        <FileClock className="h-3 w-3 shrink-0" />
-        <p className="text-xs">{t("smartActions.contractUnsigned")}</p>
-      </div>
-      {!readOnly && (
-        <div className="flex flex-wrap gap-x-3 gap-y-1 pl-[18px]">
-          <button
-            type="button"
-            className={contractActionClassName}
-            onClick={() => openSignInStore(false)}
-          >
-            {t("contract.signInStore")}
-          </button>
-          <button
-            type="button"
-            className={contractActionClassName}
-            disabled={sendSignatureLinkMutation.isPending}
-            onClick={() => void sendSignatureLink()}
-          >
-            {t("contract.sendSignatureLink")}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-
   const handleReturnIntent = () => {
     if (shouldPromptReturnInspection) {
       setInspectionPromptOpen("return");
@@ -524,7 +581,117 @@ export function SmartReservationActions({
     }
   };
 
+  const handleGenerateInvoice = () =>
+    startInvoiceGeneration(async () => {
+      const result = await generateInvoiceForReservation(reservationId);
+      if (result.status === "error") {
+        toastManager.add({ title: t("invoiceDocuments.generationError"), type: "error" });
+        return;
+      }
+      toastManager.add({ title: t("invoiceDocuments.generationSuccess"), type: "success" });
+      router.refresh();
+    });
+
+  // A link from the list ("Enregistrer 142,05 €", "Déclarer des dommages") lands
+  // here with what to open; once run, it leaves the address.
+  const linkActionRun = useRef(false);
+  useEffect(() => {
+    if (readOnly || linkActionRun.current) return;
+    linkActionRun.current = true;
+    const action = readReservationLinkAction(window.location.search);
+    if (!action) return;
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${withoutReservationLinkAction(window.location.search)}`,
+    );
+    if (action === "damage") {
+      if (status === "ongoing") handleReturnWithDamage();
+      else onPaymentAction("damage");
+    } else {
+      onPaymentAction(action, action === "rental" ? rentalRemaining : depositRemaining);
+    }
+    // Runs once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const touchTarget = "max-md:h-11";
+
+  const recordButton = (kind: "rental" | "deposit", amount: number) => (
+    <Button
+      size="sm"
+      variant="outline"
+      className={touchTarget}
+      disabled={readOnly}
+      onClick={() => onPaymentAction(kind, amount)}
+    >
+      {t("payment.record")}
+    </Button>
+  );
+
+  const contractLine = (
+    <ActionChecklistItem
+      done={contractSigned}
+      icon={FileClock}
+      label={contractSigned ? t("contract.signedBadge") : t("smartActions.contractUnsigned")}
+      actionBelow
+      action={
+        canSignInStore && !readOnly ? (
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              className={touchTarget}
+              onClick={() => openSignInStore(false)}
+            >
+              <PenLine data-slot="icon" />
+              {t("contract.signInStore")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className={touchTarget}
+              isPending={sendSignatureLinkMutation.isPending}
+              onClick={() => void sendSignatureLink()}
+            >
+              <Send data-slot="icon" />
+              {t("contract.sendSignatureLink")}
+            </Button>
+          </>
+        ) : undefined
+      }
+    />
+  );
+
+  const rentalLine = (
+    <ActionChecklistItem
+      done={isRentalFullyPaid}
+      icon={CreditCard}
+      label={
+        isRentalFullyPaid
+          ? `${t("payment.rental")} · ${t("smartActions.fullyPaid")}`
+          : t("smartActions.paymentIncomplete", { remaining: money(rentalRemaining) })
+      }
+      action={recordButton("rental", rentalRemaining)}
+    />
+  );
+
   const canCancel = !["cancelled", "completed", "rejected", "declined"].includes(status);
+
+  const cancelLink = canCancel && (
+    <div className="border-t pt-3">
+      <button
+        className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors"
+        onClick={() => setCancelDialogOpen(true)}
+        disabled={readOnly || isLoading}
+      >
+        {t("cancelReservation")}
+      </button>
+    </div>
+  );
+
+  const storeDay = getStoreDay(now, timezone);
+  const urgency = status === "pending" ? getPendingUrgency(storeDay, startDate) : null;
 
   // Render based on status
   const renderContent = () => {
@@ -573,6 +740,22 @@ export function SmartReservationActions({
                   <p className="mt-0.5 text-sm text-muted-foreground">
                     {t("pendingCard.description")}
                   </p>
+                  {/* When it came in and how soon it starts, as the home's list says it. */}
+                  <p className="mt-1 text-sm text-muted-foreground" suppressHydrationWarning>
+                    {tHomePending("requested", { relative: format.relativeTime(createdAt, now) })}
+                    {urgency && (
+                      <>
+                        <span aria-hidden className="text-muted-foreground/60">
+                          {" · "}
+                        </span>
+                        <span className={cn("font-semibold", URGENCY_TONE[urgency.kind])}>
+                          {urgency.kind === "soon"
+                            ? tHomePending("urgency.soon", { count: urgency.days })
+                            : tHomePending(`urgency.${urgency.kind}`)}
+                        </span>
+                      </>
+                    )}
+                  </p>
                 </div>
               </div>
               <div className="space-y-2">
@@ -596,17 +779,7 @@ export function SmartReservationActions({
                   {t("rejectRequest")}
                 </Button>
               </div>
-              {canCancel && (
-                <div className="border-t pt-3">
-                  <button
-                    className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors"
-                    onClick={() => setCancelDialogOpen(true)}
-                    disabled={readOnly || isLoading}
-                  >
-                    {t("cancelReservation")}
-                  </button>
-                </div>
-              )}
+              <p className="text-center text-xs text-muted-foreground">{t("pendingCard.notified")}</p>
             </CardContent>
           </Card>
         );
@@ -629,6 +802,47 @@ export function SmartReservationActions({
                 </div>
               </div>
 
+              <ActionChecklist title={t("confirmedCard.beforePickup")}>
+                {showContractLine && contractLine}
+                {pickup.rental.shown && rentalLine}
+                {pickup.deposit.shown && (
+                  <ActionChecklistItem
+                    done={pickup.deposit.done}
+                    icon={Shield}
+                    label={
+                      !pickup.deposit.done
+                        ? t("smartActions.depositNotCollected", { amount: money(depositRemaining) })
+                        : pickup.deposit.authorized
+                          ? `${t("payment.deposit")} · ${t("smartActions.authorized")}`
+                          : t("payment.depositCollected")
+                    }
+                    action={recordButton("deposit", depositRemaining)}
+                  />
+                )}
+                {inspectionEnabled && (
+                  <ActionChecklistItem
+                    done={hasDepartureInspection}
+                    icon={ClipboardCheck}
+                    label={`${tInspection("title")} · ${tInspection("types.departure")}`}
+                    action={
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className={touchTarget}
+                        disabled={readOnly}
+                        render={
+                          readOnly ? undefined : (
+                            <Link href={`/dashboard/reservations/${reservationId}/inspection/departure`} />
+                          )
+                        }
+                      >
+                        {tInspection("card.start")}
+                      </Button>
+                    }
+                  />
+                )}
+              </ActionChecklist>
+
               <Button
                 disabled={readOnly}
                 className="w-full"
@@ -639,49 +853,13 @@ export function SmartReservationActions({
                 {t("actions.markPickedUp")}
               </Button>
 
-              {/* Inline warnings */}
-              {(hasPaymentWarning || hasDepositWarning) && (
-                <div className="space-y-1.5 pt-1">
-                  {hasPaymentWarning && (
-                    <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-                      <CreditCard className="h-3 w-3 shrink-0" />
-                      <p className="text-xs">
-                        {t("smartActions.paymentIncomplete", {
-                          remaining: formatCurrency(rentalRemaining, currency, formatLocale),
-                        })}
-                      </p>
-                    </div>
-                  )}
-                  {hasDepositWarning && (
-                    <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-                      <Shield className="h-3 w-3 shrink-0" />
-                      <p className="text-xs">
-                        {t("smartActions.depositNotCollected", {
-                          amount: formatCurrency(depositRemaining, currency, formatLocale),
-                        })}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-              {canSignInStore && renderContractUnsignedRow()}
-
-              {canCancel && (
-                <div className="border-t pt-3">
-                  <button
-                    className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors"
-                    onClick={() => setCancelDialogOpen(true)}
-                    disabled={readOnly || isLoading}
-                  >
-                    {t("cancelReservation")}
-                  </button>
-                </div>
-              )}
+              {cancelLink}
             </CardContent>
           </Card>
         );
 
-      case "ongoing":
+      case "ongoing": {
+        const showChecklist = canSignInStore || rentalRemaining > 0 || depositHeld > 0;
         return (
           <Card>
             <CardContent className="space-y-4">
@@ -699,6 +877,24 @@ export function SmartReservationActions({
                 </div>
               </div>
 
+              {showChecklist && (
+                <ActionChecklist>
+                  {canSignInStore && contractLine}
+                  {rentalRemaining > 0 && rentalLine}
+                  {/* The deposit taken at the pickup, to give back at the return. */}
+                  {depositHeld > 0 && (
+                    <ActionChecklistItem
+                      done
+                      icon={Shield}
+                      label={t("payment.depositCollected")}
+                      detail={t("paymentBadge.depositToReturnAmount", {
+                        formattedAmount: money(depositHeld),
+                      })}
+                    />
+                  )}
+                </ActionChecklist>
+              )}
+
               <Button
                 disabled={readOnly}
                 className="w-full"
@@ -709,27 +905,22 @@ export function SmartReservationActions({
                 {t("actions.markReturned")}
               </Button>
 
-              {canSignInStore && <div className="pt-1">{renderContractUnsignedRow()}</div>}
-
-              {canCancel && (
-                <div className="border-t pt-3">
-                  <button
-                    className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors"
-                    onClick={() => setCancelDialogOpen(true)}
-                    disabled={readOnly || isLoading}
-                  >
-                    {t("cancelReservation")}
-                  </button>
-                </div>
-              )}
+              {cancelLink}
             </CardContent>
           </Card>
         );
+      }
 
-      case "completed":
+      case "completed": {
+        const depositWasCollected = depositCollected > 0 || depositHeld > 0;
+        const showInvoice = canGenerateInvoice || invoiceCount > 0;
+        const allSettled =
+          (rentalAmount <= 0 || isRentalFullyPaid) &&
+          depositStillToReturn <= 0 &&
+          !canGenerateInvoice;
         return (
           <Card>
-            <CardContent>
+            <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
                   <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -739,14 +930,79 @@ export function SmartReservationActions({
                   <p className="text-sm text-muted-foreground">{t("completedCard.description")}</p>
                 </div>
               </div>
+
+              <ActionChecklist title={t("completedCard.toClose")}>
+                {rentalAmount > 0 && rentalLine}
+                {damageFees > 0 && (
+                  <ActionChecklistItem
+                    done
+                    icon={TriangleAlert}
+                    label={`${t("payment.damages")} · ${money(damageFees)}`}
+                  />
+                )}
+                {depositWasCollected && (
+                  <ActionChecklistItem
+                    done={depositStillToReturn <= 0}
+                    icon={Shield}
+                    label={
+                      depositStillToReturn > 0 ? t("payment.deposit") : t("payment.depositReturned")
+                    }
+                    detail={
+                      depositStillToReturn > 0
+                        ? t("paymentBadge.depositToReturnAmount", {
+                            formattedAmount: money(depositStillToReturn),
+                          })
+                        : undefined
+                    }
+                    action={
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className={touchTarget}
+                        disabled={readOnly}
+                        onClick={() => onPaymentAction("depositReturn")}
+                      >
+                        {t("payment.returnDeposit")}
+                      </Button>
+                    }
+                  />
+                )}
+                {showInvoice && (
+                  <ActionChecklistItem
+                    done={!canGenerateInvoice}
+                    icon={FileText}
+                    label={t("invoiceDocuments.types.invoice")}
+                    action={
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className={touchTarget}
+                        disabled={readOnly}
+                        isPending={isGeneratingInvoice}
+                        onClick={handleGenerateInvoice}
+                      >
+                        {t("invoiceDocuments.generate")}
+                      </Button>
+                    }
+                  />
+                )}
+              </ActionChecklist>
+
+              {allSettled && (
+                <p className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle className="size-4 shrink-0" aria-hidden />
+                  {t("completedCard.allSettled")}
+                </p>
+              )}
             </CardContent>
           </Card>
         );
+      }
 
       case "cancelled":
         return (
           <Card>
-            <CardContent>
+            <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
                   <Ban className="h-4 w-4 text-red-600 dark:text-red-400" />
@@ -756,6 +1012,38 @@ export function SmartReservationActions({
                   <p className="text-sm text-muted-foreground">{t("cancelledCard.description")}</p>
                 </div>
               </div>
+
+              {/* Money still with the store after the cancellation, and the way back. */}
+              {rentalPaid > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/60 p-3 text-sm">
+                  <span>{t("cancelledCard.collected", { amount: money(rentalPaid) })}</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className={touchTarget}
+                    disabled={readOnly}
+                    onClick={() => onPaymentAction("refund")}
+                  >
+                    {t("payment.refundAction")}
+                  </Button>
+                </div>
+              )}
+              {depositHeld > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/60 p-3 text-sm">
+                  <span>
+                    {t("payment.depositCollected")} · {money(depositHeld)}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className={touchTarget}
+                    disabled={readOnly}
+                    onClick={() => onPaymentAction("depositReturn")}
+                  >
+                    {t("payment.returnDeposit")}
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         );
@@ -849,10 +1137,17 @@ export function SmartReservationActions({
         reservationId={reservationId}
         status={status}
         rentalRemaining={rentalRemaining}
+        depositRemaining={pickup.deposit.done ? 0 : depositRemaining}
+        pickupPointsLeft={pickupPointsLeft}
         hasOnlinePaymentPending={hasOnlinePaymentPending}
         currency={currency}
         disabled={readOnly || isLoading}
-        onRecordPayment={onRecordPayment}
+        onRecordPayment={(kind, amount) => onPaymentAction(kind, amount)}
+        onShowPickupPoints={() =>
+          document
+            .getElementById(RESERVATION_ACTION_CARD_ID)
+            ?.scrollIntoView({ behavior: "smooth", block: "start" })
+        }
         onStatusAction={
           status === "confirmed"
             ? handlePickupIntent
@@ -862,45 +1157,13 @@ export function SmartReservationActions({
         }
       />
 
-      {/* Reject Dialog */}
-      <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
-        <DialogPopup>
-          <DialogHeader>
-            <DialogTitle>{t("rejectDialog.title")}</DialogTitle>
-            <DialogDescription>{t("rejectDialog.description")}</DialogDescription>
-          </DialogHeader>
-          <DialogPanel>
-            <div className="space-y-2">
-              <Label htmlFor="rejection-reason">{t("rejectDialog.reasonLabel")}</Label>
-              <Textarea
-                id="rejection-reason"
-                value={rejectionReason}
-                onChange={(e) => setRejectionReason(e.target.value)}
-                placeholder={t("rejectDialog.reasonPlaceholder")}
-                rows={3}
-              />
-              <p className="text-xs text-muted-foreground">{t("rejectDialog.reasonHint")}</p>
-            </div>
-          </DialogPanel>
-          <DialogFooter>
-            <Button
-              disabled={readOnly}
-              variant="outline"
-              onClick={() => setRejectDialogOpen(false)}
-            >
-              {tCommon("cancel")}
-            </Button>
-            <Button
-              disabled={readOnly}
-              variant="destructive"
-              onClick={handleReject}
-              isPending={isLoading}
-            >
-              {t("rejectRequest")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
+      <RejectRequestDialog
+        open={rejectDialogOpen}
+        onOpenChange={setRejectDialogOpen}
+        onConfirm={handleReject}
+        isPending={isLoading}
+        readOnly={readOnly}
+      />
 
       {/* Cancel Dialog */}
       <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
@@ -909,6 +1172,21 @@ export function SmartReservationActions({
             <AlertDialogTitle>{t("cancelConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>{t("cancelConfirmDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
+          {/* Cancelling keeps the money: say how much is in, before the click. */}
+          {(rentalPaid > 0 || depositHeld > 0) && (
+            <AlertDialogPanel>
+              <div className="space-y-1.5 rounded-xl bg-muted/60 p-3 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">{t("smartActions.alreadyCollected")}</span>
+                  <span className="font-medium tabular-nums">{money(rentalPaid)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground">{t("payment.depositCollected")}</span>
+                  <span className="font-medium tabular-nums">{money(depositHeld)}</span>
+                </div>
+              </div>
+            </AlertDialogPanel>
+          )}
           <AlertDialogFooter>
             <AlertDialogClose render={<Button disabled={readOnly} variant="outline" />}>
               {tCommon("back")}
@@ -924,229 +1202,38 @@ export function SmartReservationActions({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Pickup Confirmation with Warnings */}
-      <Dialog open={pickupConfirmOpen} onOpenChange={setPickupConfirmOpen}>
-        <DialogPopup className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-500" />
-              {t("smartActions.pickupConfirmTitle")}
-            </DialogTitle>
-            <DialogDescription>{t("smartActions.pickupConfirmDescription")}</DialogDescription>
-          </DialogHeader>
+      <PickupConfirmDialog
+        open={pickupConfirmOpen}
+        onOpenChange={setPickupConfirmOpen}
+        checklist={pickup}
+        rentalAmount={rentalAmount}
+        rentalPaid={rentalPaid}
+        currency={currency}
+        customerNote={customerNote}
+        acknowledged={acknowledgeWarnings}
+        onAcknowledgedChange={setAcknowledgeWarnings}
+        onSignInStore={() => openSignInStore(true)}
+        onRecord={recordFromPickup}
+        onConfirm={handlePickup}
+        isPending={isLoading}
+        readOnly={readOnly}
+      />
 
-          <DialogPanel>
-            <div className="space-y-4">
-              <CustomerNotePreview note={customerNote} />
-
-              {/* Warnings Box */}
-              {hasWarnings && (
-                <div className="p-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 space-y-3">
-                  {hasContractWarning && (
-                    <div className="flex items-start gap-3">
-                      <div className="p-1.5 rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
-                        <FileClock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                      </div>
-                      <div className="space-y-2">
-                        <div>
-                          <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
-                            {t("smartActions.warningContractTitle")}
-                          </p>
-                          <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-                            {isContractBlocking
-                              ? t("smartActions.warningContractRequiredDescription")
-                              : t("smartActions.warningContractDescription")}
-                          </p>
-                        </div>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={readOnly}
-                          onClick={() => openSignInStore(true)}
-                        >
-                          {t("contract.signInStore")}
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-
-                  {hasPaymentWarning && (
-                    <div className="flex items-start gap-3">
-                      <div className="p-1.5 rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
-                        <CreditCard className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
-                          {t("smartActions.warningPaymentTitle")}
-                        </p>
-                        <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-                          {t("smartActions.warningPaymentDescription", {
-                            paid: formatCurrency(rentalPaid, currency, formatLocale),
-                            total: formatCurrency(rentalAmount, currency, formatLocale),
-                            remaining: formatCurrency(rentalRemaining, currency, formatLocale),
-                          })}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {hasDepositWarning && (
-                    <div className="flex items-start gap-3">
-                      <div className="p-1.5 rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
-                        <Shield className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
-                          {t("smartActions.warningDepositTitle")}
-                        </p>
-                        <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-                          {t("smartActions.warningDepositDescription", {
-                            amount: formatCurrency(depositRemaining, currency, formatLocale),
-                          })}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Acknowledgment checkbox */}
-              {needsAcknowledgement && (
-                <div className="flex items-start space-x-3">
-                  <Checkbox
-                    id="acknowledge-pickup"
-                    checked={acknowledgeWarnings}
-                    onCheckedChange={(checked) => setAcknowledgeWarnings(checked === true)}
-                  />
-                  <label
-                    htmlFor="acknowledge-pickup"
-                    className="text-sm text-muted-foreground leading-tight cursor-pointer"
-                  >
-                    {hasContractWarning && !isContractBlocking
-                      ? t("smartActions.acknowledgePickupWithoutSignature")
-                      : t("smartActions.acknowledgePickupWarnings")}
-                  </label>
-                </div>
-              )}
-            </div>
-          </DialogPanel>
-
-          <DialogFooter className="flex-col sm:flex-row gap-2">
-            <Button
-              disabled={readOnly}
-              variant="outline"
-              onClick={() => setPickupConfirmOpen(false)}
-              className="sm:flex-1"
-            >
-              {tCommon("cancel")}
-            </Button>
-            <Button
-              onClick={handlePickup}
-              isPending={isLoading}
-              disabled={
-                readOnly || isContractBlocking || (needsAcknowledgement && !acknowledgeWarnings)
-              }
-              className={cn(
-                "sm:flex-1",
-                needsAcknowledgement && acknowledgeWarnings && !isContractBlocking
-                  ? "bg-amber-600 hover:bg-amber-700 text-white"
-                  : "",
-              )}
-            >
-              <ArrowUpRight data-slot="icon" />
-              {t("smartActions.confirmPickup")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
-
-      {/* Return Confirmation */}
-      <Dialog open={returnConfirmOpen} onOpenChange={setReturnConfirmOpen}>
-        <DialogPopup className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ArrowDownRight className="h-5 w-5 text-blue-500" />
-              {t("smartActions.returnConfirmTitle")}
-            </DialogTitle>
-            <DialogDescription>{t("smartActions.returnConfirmDescription")}</DialogDescription>
-          </DialogHeader>
-
-          <DialogPanel>
-            <div className="space-y-4">
-              {/* Status summary */}
-              <div className="p-4 rounded-lg bg-muted/50 space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">{t("payment.rental")}</span>
-                  <span
-                    className={cn(
-                      "font-medium",
-                      isRentalFullyPaid ? "text-emerald-600" : "text-amber-600",
-                    )}
-                  >
-                    {isRentalFullyPaid
-                      ? t("smartActions.fullyPaid")
-                      : t("smartActions.partiallyPaid", {
-                          paid: formatCurrency(rentalPaid, currency, formatLocale),
-                          total: formatCurrency(rentalAmount, currency, formatLocale),
-                        })}
-                  </span>
-                </div>
-
-                {depositAmount > 0 && (
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">{t("payment.deposit")}</span>
-                    <span
-                      className={cn(
-                        "font-medium",
-                        isDepositCovered ? "text-emerald-600" : "text-amber-600",
-                      )}
-                    >
-                      {isDepositFullyCollected
-                        ? `${formatCurrency(depositCollected, currency, formatLocale)} ${t("smartActions.collected")}`
-                        : hasActiveAuthorization
-                          ? t("smartActions.authorized")
-                          : t("smartActions.notCollected")}
-                    </span>
-                  </div>
-                )}
-
-                {depositToReturn > 0 && (
-                  <div className="flex items-center justify-between text-sm pt-2 border-t">
-                    <span className="text-muted-foreground">
-                      {t("smartActions.toReturnToCustomer")}
-                    </span>
-                    <span className="font-medium text-blue-600">
-                      {formatCurrency(depositToReturn, currency, formatLocale)}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <p className="text-sm text-muted-foreground">{t("smartActions.returnQuestion")}</p>
-            </div>
-          </DialogPanel>
-
-          <DialogFooter className="flex-col sm:flex-row gap-2">
-            <Button
-              disabled={readOnly}
-              variant="outline"
-              onClick={() => setReturnConfirmOpen(false)}
-              className="sm:flex-1"
-            >
-              {tCommon("cancel")}
-            </Button>
-            <Button
-              disabled={readOnly}
-              onClick={handleReturn}
-              isPending={isLoading}
-              className="sm:flex-1"
-            >
-              <CheckCircle data-slot="icon" />
-              {t("smartActions.confirmReturn")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
+      <ReturnConfirmDialog
+        open={returnConfirmOpen}
+        onOpenChange={setReturnConfirmOpen}
+        rentalAmount={rentalAmount}
+        rentalPaid={rentalPaid}
+        depositAmount={depositAmount}
+        depositCollected={depositCollected}
+        depositReturned={depositReturned}
+        hasActiveAuthorization={hasActiveAuthorization}
+        currency={currency}
+        onConfirm={handleReturn}
+        onDeclareDamage={handleReturnWithDamage}
+        isPending={isLoading}
+        readOnly={readOnly}
+      />
 
       {/* Inspection Prompt Dialog */}
       <Dialog open={!!inspectionPromptOpen} onOpenChange={() => setInspectionPromptOpen(null)}>

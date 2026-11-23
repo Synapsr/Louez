@@ -56,6 +56,7 @@ import { formatStoreDate } from "@/lib/utils/store-date";
 import { useAppForm } from "@/hooks/form/form";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useHideMobileTabBar } from "@/hooks/use-mobile-tab-bar-hidden";
 
 import { useStoreTimezone } from "@/contexts/store-context";
 
@@ -135,6 +136,8 @@ export function NewReservationForm({
   const tValidation = useTranslations("validation");
   const { intl: formatLocale } = useFormatLocale();
   const posthog = usePostHog();
+  // On the phone the action bar below is the only bar: the tab bar steps aside.
+  useHideMobileTabBar();
 
   useEffect(() => {
     trackOpenReplayEvent(openReplayEvents.dashboardReservationCreationStarted, {
@@ -226,6 +229,8 @@ export function NewReservationForm({
     quantity: number;
     mode: PriceOverrideMode;
     value: number | null;
+    /** How the line's price is reached, as its product card says it. */
+    note: string | null;
   }>({
     isOpen: false,
     lineId: null,
@@ -235,6 +240,7 @@ export function NewReservationForm({
     quantity: 1,
     mode: "unit",
     value: null,
+    note: null,
   });
 
   const createReservationMutation = useMutation({
@@ -468,12 +474,21 @@ export function NewReservationForm({
         source: openReplaySource,
       });
 
+      // Says who was written to, so the call can end on it.
+      const recipient = selectedCustomer?.email;
       toastManager.add({
-        title: sendAsQuoteRef.current ? t("quoteSent") : t("reservationCreated"),
+        title: sendAsQuoteRef.current
+          ? recipient
+            ? t("quoteSentTo", { email: recipient })
+            : t("quoteSent")
+          : sendConfirmationEmail && recipient
+            ? t("reservationCreatedEmailSent", { email: recipient })
+            : t("reservationCreated"),
         type: "success",
       });
       onReservationCreated();
-      router.replace(`/dashboard/reservations/${result.reservationId}`);
+      // Back to the list the reservation now sits in, ready for the next call.
+      router.replace("/dashboard/reservations");
     } catch (error) {
       posthog.capture(productAnalyticsEvents.dashboardReservationCreationFailed, {
         ...dashboardReservationAnalyticsBaseProperties,
@@ -539,8 +554,10 @@ export function NewReservationForm({
 
       // The recap is a confirmation, not a validation step: it only opens
       // once the payload is known-good, so confirming it can never bounce
-      // the user back into the form.
-      if (isSummaryBelowFold) {
+      // the user back into the form. A quote leaves for the customer: it is
+      // read over at every width; a reservation only where the summary is
+      // out of sight.
+      if (isSummaryBelowFold || sendAsQuoteRef.current) {
         pendingSubmitValuesRef.current = value;
         setConfirmDrawer({ isOpen: true, asQuote: sendAsQuoteRef.current });
         return;
@@ -567,6 +584,11 @@ export function NewReservationForm({
   const handleCustomerCreated = (customer: Customer) => {
     setCreatedCustomers((prev) => [customer, ...prev]);
     form.setFieldValue("customerId", customer.id);
+    clearStepFieldError("customerId");
+  };
+
+  const handleExistingCustomerChosen = (customerId: string) => {
+    form.setFieldValue("customerId", customerId);
     clearStepFieldError("customerId");
   };
 
@@ -1172,7 +1194,11 @@ export function NewReservationForm({
 
   const resolveOverrideUnitPrice = (state: typeof priceOverrideDialog): number | null => {
     if (state.value == null) return null;
-    if (state.mode === "unit") return state.value;
+    // The calculated price, shown rounded, stays exact: 171,50 € over 3 days
+    // is 57,1666… a day, not 57,17 € (171,51 €), so the dialog and the line agree.
+    if (state.mode === "unit") {
+      return state.value === roundCurrency(state.currentPrice) ? state.currentPrice : state.value;
+    }
     if (state.mode === "total") {
       const divisor = state.duration * state.quantity;
       return divisor > 0 ? state.value / divisor : state.value;
@@ -1188,6 +1214,7 @@ export function NewReservationForm({
     pricingMode: PricingMode,
     duration: number,
     quantity: number,
+    pricingNote?: string,
   ) => {
     const existingOverride = selectedProducts.find((line) => line.lineId === lineId)?.priceOverride;
     setPriceOverrideDialog({
@@ -1199,6 +1226,7 @@ export function NewReservationForm({
       quantity: Math.max(1, quantity),
       mode: "unit",
       value: roundCurrency(existingOverride ? existingOverride.unitPrice : calculatedPrice),
+      note: pricingNote ?? null,
     });
   };
 
@@ -1243,6 +1271,7 @@ export function NewReservationForm({
       quantity: 1,
       mode: "unit",
       value: null,
+      note: null,
     });
   };
 
@@ -1378,7 +1407,9 @@ export function NewReservationForm({
       <form.AppForm>
         <form.Form className="space-y-6">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-            <div className="min-w-0 flex-1 space-y-6">
+            {/* Stacked, the column dissolves into the page's flex so the
+                amounts can come before the notes (order-last below). */}
+            <div className="min-w-0 flex-1 max-lg:contents lg:space-y-6">
               <div id="section-customer" className="scroll-mt-8">
                 <NewReservationStepCustomer
                   form={form as unknown as NewReservationFormComponentApi}
@@ -1386,6 +1417,7 @@ export function NewReservationForm({
                   clearStepFieldError={clearStepFieldError}
                   getFieldErrorMessage={getFieldErrorMessage}
                   onCustomerCreated={handleCustomerCreated}
+                  onExistingCustomerChosen={handleExistingCustomerChosen}
                 />
               </div>
 
@@ -1580,10 +1612,6 @@ export function NewReservationForm({
                   periodAvailability={periodAvailability}
                   hasSelectedPeriod={hasSelectedPeriod}
                   hasItems={hasItems}
-                  subtotal={subtotal}
-                  originalSubtotal={originalSubtotal}
-                  totalSavings={totalSavings}
-                  deposit={deposit}
                   addProduct={addProduct}
                   updateQuantity={updateQuantity}
                   updateSelectedAttributes={updateSelectedAttributes}
@@ -1632,7 +1660,7 @@ export function NewReservationForm({
                 </div>
               )}
 
-              <div id="section-notes" className="scroll-mt-8">
+              <div id="section-notes" className="scroll-mt-8 max-lg:order-last">
                 <Card>
                   <CardHeader>
                     <CardTitle>{t("internalNotes")}</CardTitle>
@@ -1665,6 +1693,8 @@ export function NewReservationForm({
                 isDeliveryEnabled={isDeliveryEnabled}
                 isDeliveryReady={delivery.canContinue}
                 subtotal={subtotal}
+                originalSubtotal={originalSubtotal}
+                totalSavings={totalSavings}
                 tulipInsuranceAmount={tulipInsuranceAmount}
                 isTulipInsuranceQuoteLoading={isTulipInsuranceQuoteLoading}
                 deliveryFee={delivery.totalFee}
@@ -1728,7 +1758,13 @@ export function NewReservationForm({
                 className="max-sm:flex-1 max-sm:px-4"
               >
                 <Check data-slot="icon" className="max-sm:hidden" />
-                {t("create")}
+                {/* On the phone the bar sums up: what creating commits to. */}
+                <span className={cn(hasItems && "max-sm:hidden")}>{t("create")}</span>
+                {hasItems && (
+                  <span className="tabular-nums sm:hidden">
+                    {t("createWithTotal", { total: formatCurrency(total) })}
+                  </span>
+                )}
               </Button>
             </div>
           </StepActions>
@@ -1739,6 +1775,7 @@ export function NewReservationForm({
         open={confirmDrawer.isOpen}
         onOpenChange={(open) => setConfirmDrawer((current) => ({ ...current, isOpen: open }))}
         asQuote={confirmDrawer.asQuote}
+        position={isSummaryBelowFold ? "bottom" : "right"}
         isSubmitting={isSaving}
         onConfirm={handleConfirmDrawerSubmit}
         customer={selectedCustomer}
@@ -1885,7 +1922,7 @@ export function NewReservationForm({
                             : "dayUnit",
                         { count: customItemDuration },
                       )}{" "}
-                      × {customItemForm.quantity || 1} {t("customItem.units")}
+                      × {customItemForm.quantity || 1}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -1975,13 +2012,20 @@ export function NewReservationForm({
           </DialogHeader>
           <DialogPanel>
             <div className="space-y-4">
-              {/* Display calculated price for reference */}
-              <div className="bg-muted/50 rounded-lg p-3">
-                <div className="flex items-center justify-between text-sm">
+              {/* The calculated price for reference: the line's amount and how
+                  it is reached, as the product card says it, then per period. */}
+              <div className="bg-muted/50 space-y-1 rounded-lg p-3">
+                <div className="flex items-center justify-between gap-3 text-sm">
                   <span className="text-muted-foreground">
                     {t("priceOverride.calculatedPrice")}
                   </span>
-                  <span className="font-medium">
+                  <span className="font-medium tabular-nums">
+                    {formatCurrency(priceOverrideDialog.currentPrice * priceOverrideDivisor)}
+                  </span>
+                </div>
+                <div className="text-muted-foreground flex items-start justify-between gap-3 text-xs">
+                  <span>{priceOverrideDialog.note}</span>
+                  <span className="shrink-0 tabular-nums">
                     {formatCurrency(priceOverrideDialog.currentPrice)}/
                     {getPricingUnitLabel(priceOverrideDialog.pricingMode)}
                   </span>

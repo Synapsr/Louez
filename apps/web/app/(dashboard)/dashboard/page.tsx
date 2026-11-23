@@ -5,7 +5,7 @@ import { storeHasAgentConnection } from "@louez/api/services/agent-grants";
 import { salesStore, type SalesStore } from "@louez/api/services/sales-analytics";
 import { db, reservations, users } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
-import { and, asc, count, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, lt, or } from "drizzle-orm";
 import { env } from "@/env";
 import { parseDismissedNotices, type DismissibleNoticeId } from "@louez/api/contracts/dismissed-notices";
 import {
@@ -100,6 +100,22 @@ async function getTodaysReturnsList(storeId: string, day: StoreDay) {
   // Same reading on the way back: still `ongoing` past its return time means
   // the gear is not back yet.
   return rows.map((row) => ({ ...row, isOverdue: row.endDate < day.now }));
+}
+
+/** Hand-overs and returns recorded today, late or on time: the day's done work. */
+async function getHandledTodayCount(storeId: string, day: StoreDay) {
+  const handledToday = (column: typeof reservations.pickedUpAt | typeof reservations.returnedAt) =>
+    and(gte(column, day.todayStart), lt(column, day.tomorrowStart));
+  const [row] = await db
+    .select({ count: count() })
+    .from(reservations)
+    .where(
+      and(
+        eq(reservations.storeId, storeId),
+        or(handledToday(reservations.pickedUpAt), handledToday(reservations.returnedAt)),
+      ),
+    );
+  return row?.count ?? 0;
 }
 
 /**
@@ -341,11 +357,20 @@ async function DashboardContent({
   stripeAccountId,
   stripeOnboardingComplete,
 }: DashboardContentProps) {
-  const [metrics, departures, returns, overdue, pendingList, user, hasAgentConnection] =
-    await Promise.all([
+  const [
+    metrics,
+    departures,
+    returns,
+    handledTodayCount,
+    overdue,
+    pendingList,
+    user,
+    hasAgentConnection,
+  ] = await Promise.all([
     getStoreMetrics(sales, day),
     getTodaysDeparturesList(storeId, day),
     getTodaysReturnsList(storeId, day),
+    getHandledTodayCount(storeId, day),
     getOverdueList(storeId, day),
     getPendingReservationsList(storeId, day),
     userId
@@ -409,6 +434,7 @@ async function DashboardContent({
         pastPendingCount={pendingList.pastCount}
         departures={departures}
         returns={returns}
+        hasHandledToday={handledTodayCount > 0}
         overdue={overdue}
         week={week}
         nextActivity={nextActivity}

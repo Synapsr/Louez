@@ -6,7 +6,7 @@ import { PenLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingMode } from "@louez/types";
-import { Button, Card, CardContent } from "@louez/ui";
+import { Button, Card, CardContent, CardTitle } from "@louez/ui";
 import type { StockQuantityLimit } from "@louez/utils";
 
 import { ProductAddCombobox } from "@/components/dashboard/product-add-combobox";
@@ -90,7 +90,9 @@ export function EditReservationItemsSection({
     <Card>
       <CardContent className="p-4 sm:p-6">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-muted-foreground text-sm font-medium">{t("edit.items")}</h2>
+          <CardTitle render={<h2 />} className="text-base">
+            {t("edit.items")}
+          </CardTitle>
           {/* Same row as the new-reservation step: the custom item takes only
               what its label needs, the product picker gets the rest. */}
           <div className="flex items-center gap-2">

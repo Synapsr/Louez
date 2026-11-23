@@ -32,9 +32,10 @@ import {
   ContractSignatureBadge,
   showsContractSignature,
 } from "@/components/dashboard/contract-signature-badge";
+import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { getCurrencySymbol } from "@louez/utils";
+import { formatCurrency } from "@louez/utils";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -42,6 +43,8 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  ArrowDownRight,
+  ArrowUpRight,
   CheckCircle,
   Package,
   XCircle,
@@ -55,7 +58,12 @@ import type {
   SortDirection,
 } from "./reservations-types";
 import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
-import { PAYMENT_STATUS_VARIANTS, STATUS_CONFIG, getPaymentStatus } from "./reservations-utils";
+import {
+  PAYMENT_STATUS_VARIANTS,
+  STATUS_CONFIG,
+  getPaymentStatus,
+  getTodayOperation,
+} from "./reservations-utils";
 import {
   getReservationDetailHref,
   isReservationAnalyticsSource,
@@ -81,6 +89,8 @@ interface ReservationsTableViewProps {
   timezone?: string;
   /** Dashboard path the reservation detail page should send the user back to. */
   returnTo?: string | null;
+  /** The "today" period: each row says whether it leaves or comes back today. */
+  showTodayOperation?: boolean;
   currentSort?: SortField;
   currentSortDirection?: SortDirection;
   onSortChange: (field: SortField) => void;
@@ -127,6 +137,7 @@ export function ReservationsTableView({
   currency = "EUR",
   timezone,
   returnTo,
+  showTodayOperation = false,
   currentSort,
   currentSortDirection,
   onSortChange,
@@ -138,13 +149,15 @@ export function ReservationsTableView({
 }: ReservationsTableViewProps) {
   const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.reservations");
+  const tAgenda = useTranslations("dashboard.home.today.agenda");
+  const storeTimezone = resolveStoreTimezone(timezone);
+  const now = new Date();
   const router = useRouter();
   const searchParams = useSearchParams();
   const sourceParam = searchParams.get("source");
   const reservationSource = isReservationAnalyticsSource(sourceParam)
     ? sourceParam
     : "reservations_list";
-  const currencySymbol = getCurrencySymbol(currency);
 
   return (
     <TooltipProvider>
@@ -208,6 +221,9 @@ export function ReservationsTableView({
                 const isPending = status === "pending";
                 const isConfirmed = status === "confirmed";
                 const isOngoing = status === "ongoing";
+                const todayOperation = showTodayOperation
+                  ? getTodayOperation(reservation, now, storeTimezone)
+                  : null;
                 const reservationHref =
                   getReservationHref?.(reservation) ??
                   getReservationDetailHref(reservation.id, reservationSource, returnTo);
@@ -304,6 +320,16 @@ export function ReservationsTableView({
 
                     {/* Dates */}
                     <TableCell className="whitespace-nowrap text-sm">
+                      {todayOperation && (
+                        <span className="flex items-center gap-1 font-medium">
+                          {todayOperation === "departure" ? (
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          ) : (
+                            <ArrowDownRight className="h-3.5 w-3.5" />
+                          )}
+                          {tAgenda(todayOperation)}
+                        </span>
+                      )}
                       {formatStoreDateRange(
                         reservation.startDate,
                         reservation.endDate,
@@ -314,7 +340,7 @@ export function ReservationsTableView({
 
                     {/* Amount */}
                     <TableCell className="text-right font-medium">
-                      {parseFloat(reservation.totalAmount).toFixed(2)} {currencySymbol}
+                      {formatCurrency(parseFloat(reservation.totalAmount), currency)}
                     </TableCell>
 
                     {/* Status */}
@@ -347,13 +373,16 @@ export function ReservationsTableView({
                           <TooltipContent>
                             <div className="text-xs">
                               <p>
-                                {paymentInfo.totalPaid.toFixed(2)} {currencySymbol} /{" "}
-                                {paymentInfo.totalDue.toFixed(2)} {currencySymbol}
+                                {formatCurrency(paymentInfo.totalPaid, currency)} /{" "}
+                                {formatCurrency(paymentInfo.totalDue, currency)}
                               </p>
                               {paymentInfo.status !== "paid" && (
                                 <p className="text-red-400">
                                   {t("payment.unpaidWarning", {
-                                    formattedAmount: `${(paymentInfo.totalDue - paymentInfo.totalPaid).toFixed(2)} ${currencySymbol}`,
+                                    formattedAmount: formatCurrency(
+                                      paymentInfo.totalDue - paymentInfo.totalPaid,
+                                      currency,
+                                    ),
                                   })}
                                 </p>
                               )}

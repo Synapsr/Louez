@@ -334,7 +334,10 @@ export function SendEmailModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">{t("title")}</DialogTitle>
           <DialogDescription>
-            {t("description", { name: customer.firstName, email: customer.email })}
+            {t("description", {
+              name: `${customer.firstName} ${customer.lastName}`.trim(),
+              email: customer.email,
+            })}
           </DialogDescription>
         </DialogHeader>
 

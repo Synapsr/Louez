@@ -64,6 +64,8 @@ export const CheckoutAddressFields = withForm({
                   ariaInvalid={hasError}
                   showMapPicker={false}
                   autoComplete="address-line1"
+                  // The customer's words stay: only a picked suggestion fills the address.
+                  resolveOnBlur={false}
                 />
                 {hasError && (
                   <p className="text-xs text-destructive">

@@ -14,6 +14,8 @@ import { HomeEmptyState } from "./home-empty-state";
 import type { HomeNextActivity } from "./home-types";
 
 interface NothingPlannedProps {
+  /** Replaces "nothing planned", e.g. for a day whose work is all done. */
+  title?: string;
   /** The first day after this one with something on it, if any is known. */
   nextActivity: HomeNextActivity | null;
   /** Said when no next day is known. */
@@ -30,6 +32,7 @@ interface NothingPlannedProps {
  * right here, in the card.
  */
 export const NothingPlanned = ({
+  title,
   nextActivity,
   noneText,
   action,
@@ -44,7 +47,7 @@ export const NothingPlanned = ({
       size="compact"
       illustration={{ main: HomeGlassIcon, companions: [WhatsNewGlassIcon] }}
       story="quietDay"
-      title={t("today.otherDay.emptyTitle")}
+      title={title ?? t("today.otherDay.emptyTitle")}
       description={
         nextActivity ? (
           <button

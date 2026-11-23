@@ -8,6 +8,7 @@ import { AnnouncementBar } from "@/components/storefront/shell/announcement-bar"
 import type { StorefrontShellVariant } from "@/components/storefront/shell/storefront-providers";
 import { StoreFooter } from "@/components/storefront/store-footer";
 import { StoreHeader } from "@/components/storefront/store-header";
+import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import type { StorefrontStore } from "@/lib/storefront/get-store-by-slug";
 import {
   buildStoreThemeStyle,
@@ -97,6 +98,8 @@ export const StorefrontShell = ({
         channelBadge={channelBadge}
         periodRules={periodRules}
         showAccount={!isMarketplace}
+        // A request is sent, not paid: no "secure payment" promise then.
+        showSecurePayment={getEffectiveReservationMode(store) === "payment"}
       />
       <main className="flex-1 pb-[env(safe-area-inset-bottom,0px)]">{children}</main>
       <StoreFooter

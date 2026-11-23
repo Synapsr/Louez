@@ -2855,7 +2855,9 @@
           "descriptionQuote": "見積もりを送信する前に概要を確認してください。",
           "warningsTitle": "チェックする価値があります",
           "emailOn": "確認メールがお客様に送信されます。",
-          "emailOff": "顧客に電子メールは送信されません。"
+          "emailOff": "顧客に電子メールは送信されません。",
+          "emailQuote": "お客様は <strong>{email}</strong> 宛てにメールで見積もりを受け取り、承認または辞退できます。",
+          "quoteHoldsNoStock": "見積もりは承認されるまで在庫を確保しません。"
         },
         "adjustmentsTitle": "金額とオプション",
         "adjustmentsDescription": "割引、デポジット、確認メールを調整します。",
@@ -2925,7 +2927,7 @@
           "dialogTitle": "カスタム項目を追加する",
           "dialogDescription": "この予約に対して例外的なアイテムを作成する",
           "name": "項目名",
-          "namePlaceholder": "例: ビンテージサウンドコンソール",
+          "namePlaceholder": "例：クリーニング料",
           "description": "説明 (オプション)",
           "descriptionPlaceholder": "商品説明...",
           "unitPrice": "価格/単位",
@@ -3003,8 +3005,14 @@
         "globalDiscount": {
           "label": "割引",
           "add": "割引を追加する",
-          "remove": "割引を削除する"
-        }
+          "remove": "割引を削除する",
+          "edit": "割引を編集"
+        },
+        "createWithTotal": "作成 · {total}",
+        "addAxisLine": "{axis}を追加",
+        "depositEdit": "保証金を編集",
+        "reservationCreatedEmailSent": "予約を作成しました · {email} に確認を送信しました",
+        "quoteSentTo": "お客様に見積もりを送信しました · {email}"
       },
       "rejectDialog": {
         "title": "リクエストを拒否する",
@@ -3128,7 +3136,9 @@
         "returnQuestion": "機器が良好な状態で返却されたことを確認しますか?",
         "confirmReturn": "返却を確認",
         "skipInspectionPickup": "検品をスキップして受け取りを確認",
-        "skipInspectionReturn": "検品をスキップして返却を確認"
+        "skipInspectionReturn": "検品をスキップして返却を確認",
+        "alreadyCollected": "受領済み",
+        "pointsBeforePickup": "{count, plural, other {受け渡し前に#件}}"
       },
       "activityBy": "によって",
       "activitySystem": "自動アクション",
@@ -3312,11 +3322,13 @@
         "depositReturned": "保証金返金済み",
         "depositToCollectAmount": "残り {formattedAmount} を回収します",
         "depositToReturnAmount": "{formattedAmount} を返す",
-        "depositFullyReturned": "デポジットは全額返還されました"
+        "depositFullyReturned": "デポジットは全額返還されました",
+        "toRefund": "返金待ち"
       },
       "pendingCard": {
         "title": "保留中のリクエスト",
-        "description": "このお客様は予約を希望しています。要求を受け入れるか拒否します。"
+        "description": "このお客様は予約を希望しています。要求を受け入れるか拒否します。",
+        "notified": "お客様にメールで通知されます。"
       },
       "paymentPendingCard": {
         "title": "支払い中です",
@@ -3326,7 +3338,8 @@
         "title": "予約を確認しました",
         "pickupOn": "{date}に引き取り予定",
         "depositWarning": "引き渡し前にデポジットを忘れずに回収してください",
-        "paymentWarning": "レンタル料金がまだ支払われていない"
+        "paymentWarning": "レンタル料金がまだ支払われていない",
+        "beforePickup": "受け渡し前"
       },
       "ongoingCard": {
         "title": "継続レンタル",
@@ -3334,11 +3347,14 @@
       },
       "completedCard": {
         "title": "予約完了",
-        "description": "機器は返却されました"
+        "description": "機器は返却されました",
+        "toClose": "完了するには",
+        "allSettled": "すべて精算済み"
       },
       "cancelledCard": {
         "title": "キャンセルされた予約",
-        "description": "この予約はキャンセルされました"
+        "description": "この予約はキャンセルされました",
+        "collected": "{amount} 受領済み"
       },
       "rejectedCard": {
         "title": "拒否されたリクエスト",
@@ -3434,7 +3450,8 @@
         "tip": "商品をカタログに一度登録すれば、予約のたびに候補として表示されます。",
         "tipLink": "商品を追加",
         "viewStore": "ストアを見る"
-      }
+      },
+      "billedAs": "{duration}を{billed}として請求"
     },
     "customers": {
       "title": "お客様",
@@ -3577,7 +3594,8 @@
       },
       "quickCreate": {
         "title": "新規のお客様",
-        "description": "顧客は自動的に作成され、選択されます。"
+        "description": "顧客は自動的に作成され、選択されます。",
+        "useExisting": "この顧客を使用"
       },
       "emptyState": {
         "title": "未来の常連客がここに集まります",

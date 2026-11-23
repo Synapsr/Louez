@@ -55,6 +55,7 @@ import { analyticsEventIdentity, enqueueEffects } from "../platform/effects";
 import { platformErrors } from "../platform/errors";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import { customerNameSearchCondition, customerSearchCondition } from "./customer-search";
+import { storeTodayBounds, TODAY_OPERATION_DATES } from "./util.reservation-period";
 
 /**
  * The reservations follow-up reads: the list, the detail, the counters, the
@@ -72,6 +73,8 @@ export interface ReservationReader {
   customers: boolean;
   /** The same for payments: their rows, notes and Stripe ids. */
   payments: boolean;
+  /** The store's time zone, for the list's "today". */
+  timezone?: string | null;
 }
 
 /** What settles the rental (`getRentalPaid`), in its currency, as a decimal string. */
@@ -240,15 +243,8 @@ const reservationStatusIndex = (status: string) =>
     status as (typeof reservations.status.enumValues)[number],
   ) + 1;
 
-/** The bounds of today, this week (Monday to Sunday) or this month, in the server's time. */
-function periodBounds(period: "today" | "week" | "month", now = new Date()) {
-  if (period === "today") {
-    const start = new Date(now);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(now);
-    end.setHours(23, 59, 59, 999);
-    return { start, end };
-  }
+/** The bounds of this week (Monday to Sunday) or this month, in the server's time. */
+function periodBounds(period: "week" | "month", now = new Date()) {
   if (period === "week") {
     const start = new Date(now);
     start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
@@ -342,6 +338,14 @@ export async function listReservations(reader: ReservationReader, input: ListRes
           ? lateReturn
           : or(lateDeparture, lateReturn)!,
     );
+  } else if (input.period === "today") {
+    // On the store's clock. Without an operation, one list: what leaves or
+    // comes back today, and what was handed over or returned today.
+    const { start, end } = storeTodayBounds(new Date(), reader.timezone);
+    const columns = input.operation
+      ? [input.operation === "return" ? reservations.endDate : reservations.startDate]
+      : TODAY_OPERATION_DATES.map((key) => reservations[key]);
+    conditions.push(or(...columns.map((column) => and(gte(column, start), lt(column, end))))!);
   } else if (input.period) {
     const { start, end } = periodBounds(input.period);
     const column = input.operation === "return" ? reservations.endDate : reservations.startDate;

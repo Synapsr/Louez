@@ -7,7 +7,9 @@ import { Badge, Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import { ShieldSolidIcon } from "@louez/ui/icons";
 import type { BookingAttributeAxis } from "@louez/types";
 import { formatCurrency, formatNumber } from "@louez/utils";
+import { useBillingNoteLabel } from "@/hooks/use-billing-note-label";
 import { useFormatLocale } from "@/hooks/use-format-locale";
+import { getRecordedBilledMinutes } from "@/lib/reservations/util.billed-duration";
 import { subtotalInclTaxOf } from "@/lib/reservations/util.subtotal-incl-tax";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
@@ -18,11 +20,14 @@ export interface ReservationDisplayItem {
   unitPrice: string;
   totalPrice: string;
   selectedAttributes?: Record<string, string> | null;
+  /** How the line was priced, as recorded: read for the billed length only. */
+  pricingBreakdown?: Record<string, unknown> | null;
   productSnapshot?: { name?: string; selectedAttributes?: Record<string, string> | null } | null;
   product?: {
     name: string;
     bookingAttributeAxes?: BookingAttributeAxis[] | null;
     trackUnits?: boolean | null;
+    basePeriodMinutes?: number | null;
   } | null;
   assignedUnits?: { productUnitId: string }[];
 }
@@ -66,6 +71,13 @@ export const ReservationItemsCard = ({
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
   const subtotalInclTax = subtotalInclTaxOf(reservation);
+  const formatBillingNote = useBillingNoteLabel();
+  const durationLabel = [
+    durationDays > 0 && tCommon("days", { count: durationDays }),
+    durationHours > 0 && tCommon("hours", { count: durationHours }),
+  ]
+    .filter(Boolean)
+    .join(` ${tCommon("and")} `);
   return (
     <Card>
       <CardHeader>
@@ -117,6 +129,17 @@ export const ReservationItemsCard = ({
                 ) || null;
               const unitPrice = formatCurrency(parseFloat(item.unitPrice), currency, formatLocale);
               const unitAssignment = renderUnitAssignment?.(item);
+              // "2 jours et 20 heures facturés 3 jours", when the recorded line says so.
+              const billedMinutes = getRecordedBilledMinutes({
+                breakdown: item.pricingBreakdown,
+                basePeriodMinutes: item.product?.basePeriodMinutes,
+                startDate,
+                endDate,
+              });
+              const [billingNote] = formatBillingNote(
+                billedMinutes === null ? null : { detail: null, billedMinutes },
+                durationLabel,
+              );
 
               return (
                 <li
@@ -155,6 +178,7 @@ export const ReservationItemsCard = ({
                           ))}
                       </div>
                     )}
+                    {billingNote && <p className="text-xs text-muted-foreground">{billingNote}</p>}
                     {/* Narrow card: quantity and unit price under the name. */}
                     <p className="@lg:hidden text-xs text-muted-foreground tabular-nums">
                       {item.quantity} × {unitPrice}
@@ -221,7 +245,10 @@ export const ReservationItemsCard = ({
               <div className="flex justify-between text-green-600">
                 <span className="flex items-center gap-1.5">
                   <Tag className="h-3.5 w-3.5" />
-                  {t("promoDiscount")}
+                  {/* The discount typed at creation keeps its name; "Réduction promo" is a code's. */}
+                  {reservation.promoCodeSnapshot
+                    ? t("promoDiscount")
+                    : t("manualForm.globalDiscount.label")}
                   {reservation.promoCodeSnapshot && (
                     <Badge variant="success" className="ml-1 text-xs">
                       {reservation.promoCodeSnapshot.code}

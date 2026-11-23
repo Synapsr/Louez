@@ -11,7 +11,7 @@ import { STATUS_CONFIG } from "../reservations-utils";
 
 export interface ReservationIdentityProps extends Omit<
   ComponentProps<typeof PaymentStatusBadge>,
-  "className" | "showDetails"
+  "className" | "status"
 > {
   reservationNumber: string;
   status: keyof typeof STATUS_CONFIG;
@@ -26,6 +26,8 @@ export const ReservationIdentity = ({
   depositAmount,
   depositCollected,
   depositReturned,
+  depositStillToReturn,
+  currency,
   contractSignature,
 }: ReservationIdentityProps) => {
   const t = useTranslations("dashboard.reservations");
@@ -43,6 +45,9 @@ export const ReservationIdentity = ({
           depositAmount={depositAmount}
           depositCollected={depositCollected}
           depositReturned={depositReturned}
+          depositStillToReturn={depositStillToReturn}
+          status={status}
+          currency={currency}
         />
         {contractSignature && showsContractSignature(status, contractSignature.signedAt) && (
           <ContractSignatureBadge {...contractSignature} />

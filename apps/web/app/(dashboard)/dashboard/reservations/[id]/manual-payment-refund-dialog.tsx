@@ -31,8 +31,10 @@ import { currencyMinorDigits } from "@louez/utils";
 import { orpc } from "@/lib/orpc/react";
 import { typedAmount } from "@/lib/reservations/util.typed-amount";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { useReservationMoney } from "./use-reservation-money";
+import { formatAmountInput, parseAmountInput } from "./util.payment-amount-input";
 import {
   isManualPaymentMethod,
   type ManualPaymentMethod,
@@ -45,6 +47,8 @@ interface ManualPaymentRefundDialogProps {
   /** The payment's own currency, else its reservation's: the refund's. */
   currency: string;
   defaultMethod: ManualPaymentMethod;
+  /** Called once the refund is recorded, before `onClose`. */
+  onRefunded?: () => void;
   onClose: () => void;
 }
 
@@ -54,15 +58,20 @@ export const ManualPaymentRefundDialog = ({
   remainingAmount,
   currency,
   defaultMethod,
+  onRefunded,
   onClose,
 }: ManualPaymentRefundDialogProps) => {
   const t = useTranslations("dashboard.reservations");
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const money = useReservationMoney(currency);
+  const { intl: formatLocale } = useFormatLocale();
   const queryClient = useQueryClient();
   const router = useRouter();
-  const [amount, setAmount] = useState(remainingAmount.toFixed(2));
+  // As the store writes it ("119,78"), with the currency's decimals.
+  const [amount, setAmount] = useState(() =>
+    formatAmountInput(remainingAmount, formatLocale, currencyMinorDigits(currency) ?? 2),
+  );
   const [method, setMethod] = useState<ManualPaymentMethod>(defaultMethod);
   const [notes, setNotes] = useState("");
 
@@ -79,7 +88,7 @@ export const ManualPaymentRefundDialog = ({
   const handleRefund = async () => {
     // As typed, judged by the writer's own function before anything is sent:
     // 19.999 is too precise in euros, never 20.00.
-    const typed = typedAmount(amount) ?? "";
+    const typed = typedAmount(parseAmountInput(amount)) ?? "";
     const verdict = refundAmount(typed, currency, Math.round(remainingAmount * 100));
     if (!verdict.ok) {
       const title =
@@ -110,6 +119,7 @@ export const ManualPaymentRefundDialog = ({
         type: "success",
       });
       router.refresh();
+      onRefunded?.();
       onClose();
     } catch (error) {
       const title =
@@ -145,10 +155,9 @@ export const ManualPaymentRefundDialog = ({
               <Label htmlFor="manual-refund-amount">{t("payment.amount")}</Label>
               <Input
                 id="manual-refund-amount"
-                type="number"
-                min={decimals === 0 ? "1" : "0.01"}
-                max={remainingAmount.toFixed(2)}
-                step={decimals === 0 ? "1" : "0.01"}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
               />

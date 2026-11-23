@@ -21,6 +21,7 @@ import { UpgradeModal } from "@/components/dashboard/upgrade-modal";
 import { useReservationPolling } from "@/contexts/reservation-polling-context";
 import { useStoreShare } from "@/contexts/store-share-context";
 import { useSaveBarVisible } from "@/hooks/use-save-bar";
+import { useMobileTabBarHidden } from "@/hooks/use-mobile-tab-bar-hidden";
 
 import type { LimitStatus } from "@/lib/plan-limits";
 
@@ -109,7 +110,9 @@ export const MobileTabBar = ({
   const [createOpen, setCreateOpen] = useState(false);
   // Unsaved changes are saved or dropped before going elsewhere: the save bar
   // takes the island's place instead of piling on top of it.
-  const saveBarVisible = useSaveBarVisible();
+  // A page whose own action bar is the useful one hides the island the same way.
+  const pageHidesTabBar = useMobileTabBarHidden();
+  const saveBarVisible = useSaveBarVisible() || pageHidesTabBar;
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const isAtReservationLimit = reservationLimits.isAtLimit;
 

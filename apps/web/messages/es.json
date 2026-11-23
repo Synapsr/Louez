@@ -2855,7 +2855,9 @@
           "descriptionQuote": "Revise el resumen antes de enviar el presupuesto.",
           "warningsTitle": "Puntos a revisar",
           "emailOn": "Se enviará un email de confirmación al cliente.",
-          "emailOff": "No se enviará ningún email al cliente."
+          "emailOff": "No se enviará ningún email al cliente.",
+          "emailQuote": "El cliente recibirá el presupuesto por correo en <strong>{email}</strong> y podrá aceptarlo o rechazarlo.",
+          "quoteHoldsNoStock": "Un presupuesto no bloquea el stock mientras no sea aceptado."
         },
         "adjustmentsTitle": "Importes y opciones",
         "adjustmentsDescription": "Ajuste el descuento, el depósito y el envío de la confirmación.",
@@ -2925,7 +2927,7 @@
           "dialogTitle": "Agregar un artículo personalizado",
           "dialogDescription": "Cree un artículo excepcional para esta reserva",
           "name": "Nombre del artículo",
-          "namePlaceholder": "Ej: Consola de sonido vintage",
+          "namePlaceholder": "Ej.: Gastos de limpieza",
           "description": "Descripción (opcional)",
           "descriptionPlaceholder": "Descripción del artículo...",
           "unitPrice": "Precio / unidad",
@@ -3003,8 +3005,14 @@
         "globalDiscount": {
           "label": "Descuento",
           "add": "Añadir un descuento",
-          "remove": "Quitar el descuento"
-        }
+          "remove": "Quitar el descuento",
+          "edit": "Editar el descuento"
+        },
+        "createWithTotal": "Crear · {total}",
+        "addAxisLine": "Añadir {axis}",
+        "depositEdit": "Editar la fianza",
+        "reservationCreatedEmailSent": "Reserva creada · confirmación enviada a {email}",
+        "quoteSentTo": "Presupuesto enviado al cliente · {email}"
       },
       "rejectDialog": {
         "title": "Rechazar solicitud",
@@ -3128,7 +3136,9 @@
         "returnQuestion": "¿Confirma que el equipo fue devuelto en buen estado?",
         "confirmReturn": "Confirmar devolución",
         "skipInspectionPickup": "Omitir y confirmar recogida",
-        "skipInspectionReturn": "Omitir y confirmar devolución"
+        "skipInspectionReturn": "Omitir y confirmar devolución",
+        "alreadyCollected": "Ya cobrado",
+        "pointsBeforePickup": "{count, plural, one {# punto antes de la recogida} other {# puntos antes de la recogida}}"
       },
       "activityBy": "por",
       "activitySystem": "Acción automática",
@@ -3312,11 +3322,13 @@
         "depositReturned": "Depósito devuelto",
         "depositToCollectAmount": "{formattedAmount} restante por cobrar",
         "depositToReturnAmount": "{formattedAmount} por devolver",
-        "depositFullyReturned": "El depósito ha sido devuelto en su totalidad"
+        "depositFullyReturned": "El depósito ha sido devuelto en su totalidad",
+        "toRefund": "A reembolsar"
       },
       "pendingCard": {
         "title": "Solicitud pendiente",
-        "description": "Este cliente quiere reservar. Acepte o rechace su solicitud."
+        "description": "Este cliente quiere reservar. Acepte o rechace su solicitud.",
+        "notified": "El cliente será notificado por correo."
       },
       "paymentPendingCard": {
         "title": "Pago en curso",
@@ -3326,7 +3338,8 @@
         "title": "Reserva confirmada",
         "pickupOn": "Recogida programada para {date}",
         "depositWarning": "Recuerde cobrar el depósito antes de la entrega",
-        "paymentWarning": "El alquiler aún no ha sido pagado"
+        "paymentWarning": "El alquiler aún no ha sido pagado",
+        "beforePickup": "Antes de la recogida"
       },
       "ongoingCard": {
         "title": "Alquiler en curso",
@@ -3334,11 +3347,14 @@
       },
       "completedCard": {
         "title": "Reserva completada",
-        "description": "El equipo ha sido devuelto"
+        "description": "El equipo ha sido devuelto",
+        "toClose": "Para cerrar",
+        "allSettled": "Todo está saldado"
       },
       "cancelledCard": {
         "title": "Reserva cancelada",
-        "description": "Esta reserva ha sido cancelada"
+        "description": "Esta reserva ha sido cancelada",
+        "collected": "{amount} cobrados"
       },
       "rejectedCard": {
         "title": "Solicitud rechazada",
@@ -3434,7 +3450,8 @@
         "tip": "Añade tus productos al catálogo una sola vez: se te propondrán en cada reserva.",
         "tipLink": "Añadir un producto",
         "viewStore": "Ver mi tienda"
-      }
+      },
+      "billedAs": "{duration} facturado como {billed}"
     },
     "customers": {
       "title": "Clientes",
@@ -3577,7 +3594,8 @@
       },
       "quickCreate": {
         "title": "Nuevo cliente",
-        "description": "El cliente se creará y se seleccionará automáticamente."
+        "description": "El cliente se creará y se seleccionará automáticamente.",
+        "useExisting": "Usar este cliente"
       },
       "emptyState": {
         "title": "Aquí se instalarán tus futuros clientes habituales",

@@ -16,7 +16,7 @@ import {
   DrawerTitle,
   Separator,
 } from "@louez/ui";
-import { formatCurrency } from "@louez/utils";
+import { cn, formatCurrency } from "@louez/utils";
 
 import { getCustomerDisplayName } from "@/components/dashboard/util.customer-display-name";
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -28,8 +28,10 @@ import type { ReservationRecapDeliveryLeg, ReservationRecapItemLine } from "../u
 interface NewReservationConfirmDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Quote mode only relabels the sheet — the recap itself is identical. */
+  /** Quote mode relabels the sheet and says what a quote does; the recap itself is identical. */
   asQuote: boolean;
+  /** A bottom sheet on the stacked layout, a side panel next to the form on a wide screen. */
+  position: "bottom" | "right";
   isSubmitting: boolean;
   onConfirm: () => void;
 
@@ -66,13 +68,15 @@ interface NewReservationConfirmDrawerProps {
 /**
  * Last-mile recap before a reservation is written, shown on the stacked
  * layout where the summary panel sits below the fold and the action bar is
- * the only thing in reach. Read-only by design: correcting anything means
- * closing the sheet and going back to the field that owns it.
+ * the only thing in reach, and before any quote, which leaves for a customer.
+ * Read-only by design: correcting anything means closing the sheet and going
+ * back to the field that owns it.
  */
 export function NewReservationConfirmDrawer({
   open,
   onOpenChange,
   asQuote,
+  position,
   isSubmitting,
   onConfirm,
   customer,
@@ -100,7 +104,9 @@ export function NewReservationConfirmDrawer({
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
 
-  const hasWarnings = periodWarnings.length > 0 || availabilityWarnings.length > 0;
+  const hasRuleWarnings = periodWarnings.length > 0 || availabilityWarnings.length > 0;
+  // A quote always has one: it holds no stock until accepted.
+  const hasWarnings = asQuote || hasRuleWarnings;
   const hasDelivery = Boolean(outboundLeg || returnLeg);
   const legs = [
     { id: "outbound", label: t("outboundLeg"), leg: outboundLeg },
@@ -108,7 +114,7 @@ export function NewReservationConfirmDrawer({
   ].filter((entry) => entry.leg !== null);
 
   return (
-    <Drawer position="bottom" open={open} onOpenChange={onOpenChange}>
+    <Drawer position={position} open={open} onOpenChange={onOpenChange}>
       <DrawerPopup>
         <DrawerHeader>
           <DrawerTitle>
@@ -122,9 +128,20 @@ export function NewReservationConfirmDrawer({
         <DrawerPanel className="space-y-4">
           {/* Warnings lead: they are the only reason to back out of this sheet. */}
           {hasWarnings && (
-            <div className="bg-warning/10 space-y-2 rounded-xl px-3 py-2.5">
+            // Amber only for a real warning: the quote's note alone is information.
+            <div
+              className={cn(
+                "space-y-2 rounded-xl px-3 py-2.5",
+                hasRuleWarnings ? "bg-warning/10" : "bg-muted/60",
+              )}
+            >
               <p className="flex items-center gap-2 text-xs font-semibold">
-                <AlertTriangle className="text-warning h-3.5 w-3.5 shrink-0" />
+                <AlertTriangle
+                  className={cn(
+                    "h-3.5 w-3.5 shrink-0",
+                    hasRuleWarnings ? "text-warning" : "text-muted-foreground",
+                  )}
+                />
                 {t("confirmDrawer.warningsTitle")}
               </p>
               <ul className="space-y-1.5">
@@ -145,6 +162,11 @@ export function NewReservationConfirmDrawer({
                     })}
                   </li>
                 ))}
+                {asQuote && (
+                  <li className="text-muted-foreground text-xs">
+                    {t("confirmDrawer.quoteHoldsNoStock")}
+                  </li>
+                )}
               </ul>
             </div>
           )}
@@ -283,6 +305,12 @@ export function NewReservationConfirmDrawer({
               </div>
             )}
 
+            {/* The deposit sits above the total, as in the summary panel. */}
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-muted-foreground">{t("deposit")}</span>
+              <span className="tabular-nums">{formatCurrency(deposit)}</span>
+            </div>
+
             <Separator className="my-2" />
 
             <div className="flex items-baseline justify-between gap-3 text-lg font-semibold">
@@ -296,10 +324,6 @@ export function NewReservationConfirmDrawer({
                 )}
               </p>
             )}
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-muted-foreground">{t("deposit")}</span>
-              <span className="tabular-nums">{formatCurrency(deposit)}</span>
-            </div>
           </div>
 
           {/* What happens on confirm, spelled out — the toggle itself lives in
@@ -310,7 +334,16 @@ export function NewReservationConfirmDrawer({
             ) : (
               <MailX className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             )}
-            {willSendConfirmationEmail ? t("confirmDrawer.emailOn") : t("confirmDrawer.emailOff")}
+            <span className="min-w-0 break-words">
+              {asQuote && customer?.email
+                ? t.rich("confirmDrawer.emailQuote", {
+                    email: customer.email,
+                    strong: (chunks) => <strong className="text-foreground">{chunks}</strong>,
+                  })
+                : willSendConfirmationEmail
+                  ? t("confirmDrawer.emailOn")
+                  : t("confirmDrawer.emailOff")}
+            </span>
           </p>
         </DrawerPanel>
 

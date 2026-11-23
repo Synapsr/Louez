@@ -48,6 +48,8 @@ interface ProductAddComboboxProps {
   doneLabel: string;
   /** Quantity already on the reservation, shown per row so the list doubles as a recap. */
   selectedQuantityByProduct?: Map<string, number>;
+  /** Price of one unit for the chosen period, already formatted, shown under the name. */
+  priceLabelByProduct?: Map<string, string>;
   disabled?: boolean;
   /** Return false to keep the popover closed (e.g. a prerequisite is missing). */
   onBeforeOpen?: () => boolean;
@@ -66,6 +68,7 @@ export function ProductAddCombobox({
   availableLabel,
   doneLabel,
   selectedQuantityByProduct,
+  priceLabelByProduct,
   disabled = false,
   onBeforeOpen,
   className,
@@ -152,13 +155,21 @@ export function ProductAddCombobox({
       <CommandEmpty>{emptyLabel}</CommandEmpty>
       {/* The list owns the scrolling in both shells, so the sheet never stacks
           its own scroll container on top of this one. */}
-      <CommandList className={cn("max-h-80 not-empty:pt-0", isMobile && "max-h-[50vh]")}>
+      {/* On a desktop the popover keeps clear of the form's sticky action bar
+          at the bottom of the window instead of running under it. */}
+      <CommandList
+        className={cn(
+          "max-h-[max(10rem,min(20rem,calc(var(--available-height)-8rem)))] not-empty:pt-0",
+          isMobile && "max-h-[50vh]",
+        )}
+      >
         <CommandGroup>
           {filteredProducts.map((product) => {
             const remaining = availableQuantityByProduct.get(product.id);
             const isUnavailable =
               remaining !== undefined && remaining !== null && remaining <= 0;
             const selectedQuantity = selectedQuantityByProduct?.get(product.id) ?? 0;
+            const priceLabel = priceLabelByProduct?.get(product.id);
 
             return (
               <CommandItem
@@ -183,13 +194,22 @@ export function ProductAddCombobox({
                   containerClassName="w-8 shrink-0 rounded-md"
                 />
 
-                <span
-                  className={cn(
-                    "min-w-0 flex-1 truncate",
-                    isUnavailable && "text-muted-foreground",
+                {/* The whole name, on two lines if it needs them: products of one
+                    range often differ only by their last words. */}
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={cn(
+                      "line-clamp-2 leading-snug",
+                      isUnavailable && "text-muted-foreground",
+                    )}
+                  >
+                    {product.name}
+                  </span>
+                  {priceLabel && (
+                    <span className="text-muted-foreground block text-xs tabular-nums">
+                      {priceLabel}
+                    </span>
                   )}
-                >
-                  {product.name}
                 </span>
                 {selectedQuantity > 0 && (
                   <Badge

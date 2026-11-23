@@ -85,6 +85,7 @@ export function CustomerCombobox({
   const [open, setOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
   const scrollPositionRef = React.useRef<{ x: number; y: number } | null>(null);
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
   // Set while closing to hand over to a dialog, so the popover doesn't steal focus back.
   const skipFinalFocusRef = React.useRef(false);
 
@@ -178,6 +179,7 @@ export function CustomerCombobox({
     // would call a phone or a reversed name "not found" above its results.
     <Command open items={filteredCustomers} filter={null}>
       <CommandInput
+        ref={searchInputRef}
         autoFocus={false}
         placeholder={t("placeholder")}
         value={searchQuery}
@@ -241,7 +243,8 @@ export function CustomerCombobox({
     return (
       <Drawer open={open} onOpenChange={handleOpenChange} position="bottom">
         <DrawerTrigger render={trigger}>{triggerChildren}</DrawerTrigger>
-        <DrawerPopup showCloseButton finalFocus={finalFocus}>
+        {/* The search takes the first keystroke: the sheet would focus its close button. */}
+        <DrawerPopup showCloseButton initialFocus={searchInputRef} finalFocus={finalFocus}>
           <DrawerHeader className="pb-2">
             <DrawerTitle>{t("selectCustomer")}</DrawerTitle>
           </DrawerHeader>

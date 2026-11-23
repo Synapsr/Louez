@@ -2855,7 +2855,9 @@
           "descriptionQuote": "견적을 보내기 전에 요약을 검토하세요.",
           "warningsTitle": "확인해 볼 가치가 있는",
           "emailOn": "고객에게 확인 이메일이 전송됩니다.",
-          "emailOff": "고객에게 이메일이 전송되지 않습니다."
+          "emailOff": "고객에게 이메일이 전송되지 않습니다.",
+          "emailQuote": "고객은 <strong>{email}</strong>(으)로 견적서를 이메일로 받고 수락하거나 거절할 수 있습니다.",
+          "quoteHoldsNoStock": "견적서는 수락되기 전까지 재고를 확보하지 않습니다."
         },
         "adjustmentsTitle": "금액 및 옵션",
         "adjustmentsDescription": "할인, 보증금, 확인 이메일을 조정하세요.",
@@ -2925,7 +2927,7 @@
           "dialogTitle": "맞춤 항목 추가",
           "dialogDescription": "이 예약에 대한 예외 항목 만들기",
           "name": "품목 이름",
-          "namePlaceholder": "예: 빈티지 사운드 콘솔",
+          "namePlaceholder": "예: 세탁 비용",
           "description": "설명(선택사항)",
           "descriptionPlaceholder": "아이템 설명...",
           "unitPrice": "가격 / 단위",
@@ -3003,8 +3005,14 @@
         "globalDiscount": {
           "label": "할인",
           "add": "할인 추가",
-          "remove": "할인 삭제"
-        }
+          "remove": "할인 삭제",
+          "edit": "할인 수정"
+        },
+        "createWithTotal": "생성 · {total}",
+        "addAxisLine": "{axis} 추가",
+        "depositEdit": "보증금 수정",
+        "reservationCreatedEmailSent": "예약 생성됨 · {email}(으)로 확인 메일 발송",
+        "quoteSentTo": "고객에게 견적서 발송됨 · {email}"
       },
       "rejectDialog": {
         "title": "요청 거부",
@@ -3128,7 +3136,9 @@
         "returnQuestion": "장비가 양호한 상태로 반환되었는지 확인합니까?",
         "confirmReturn": "반납 확인",
         "skipInspectionPickup": "검사를 건너뛰고 수령 확인",
-        "skipInspectionReturn": "검사를 건너뛰고 반납 확인"
+        "skipInspectionReturn": "검사를 건너뛰고 반납 확인",
+        "alreadyCollected": "이미 수납됨",
+        "pointsBeforePickup": "{count, plural, other {수령 전 #개 항목}}"
       },
       "activityBy": "에 의해",
       "activitySystem": "자동 조치",
@@ -3312,11 +3322,13 @@
         "depositReturned": "보증금 반환 완료",
         "depositToCollectAmount": "수집할 남은 {formattedAmount}",
         "depositToReturnAmount": "{formattedAmount} 반환",
-        "depositFullyReturned": "보증금이 전액 반환되었습니다."
+        "depositFullyReturned": "보증금이 전액 반환되었습니다.",
+        "toRefund": "환불 필요"
       },
       "pendingCard": {
         "title": "요청 대기 중",
-        "description": "이 고객은 예약을 원합니다. 요청을 수락하거나 거부합니다."
+        "description": "이 고객은 예약을 원합니다. 요청을 수락하거나 거부합니다.",
+        "notified": "고객에게 이메일로 알림이 전송됩니다."
       },
       "paymentPendingCard": {
         "title": "결제 진행 중",
@@ -3326,7 +3338,8 @@
         "title": "예약 확인됨",
         "pickupOn": "{date}로 픽업 예정",
         "depositWarning": "인계 전에 보증금을 징수하는 것을 잊지 마세요",
-        "paymentWarning": "아직 임대료가 지불되지 않았습니다."
+        "paymentWarning": "아직 임대료가 지불되지 않았습니다.",
+        "beforePickup": "수령 전"
       },
       "ongoingCard": {
         "title": "임대 진행 중",
@@ -3334,11 +3347,14 @@
       },
       "completedCard": {
         "title": "예약완료",
-        "description": "장비가 반환되었습니다"
+        "description": "장비가 반환되었습니다",
+        "toClose": "마감하려면",
+        "allSettled": "모두 정산됨"
       },
       "cancelledCard": {
         "title": "취소된 예약",
-        "description": "이 예약은 취소되었습니다"
+        "description": "이 예약은 취소되었습니다",
+        "collected": "{amount} 수납됨"
       },
       "rejectedCard": {
         "title": "거부된 요청",
@@ -3434,7 +3450,8 @@
         "tip": "상품을 카탈로그에 한 번만 등록하세요. 예약할 때마다 제안됩니다.",
         "tipLink": "상품 추가",
         "viewStore": "내 스토어 보기"
-      }
+      },
+      "billedAs": "{duration}, {billed}(으)로 청구"
     },
     "customers": {
       "title": "고객",
@@ -3577,7 +3594,8 @@
       },
       "quickCreate": {
         "title": "신규 고객",
-        "description": "고객이 자동으로 생성되고 선택됩니다."
+        "description": "고객이 자동으로 생성되고 선택됩니다.",
+        "useExisting": "이 고객 사용"
       },
       "emptyState": {
         "title": "미래의 단골 고객이 여기에 모입니다",

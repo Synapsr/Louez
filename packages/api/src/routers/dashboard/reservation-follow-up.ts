@@ -68,6 +68,7 @@ const reader = (context: ProductContext): ReservationReader => ({
   currency: context.store.settings?.currency ?? "EUR",
   customers: mayRead(context, "customers"),
   payments: mayRead(context, "payments"),
+  timezone: context.store.settings?.timezone,
 });
 
 const statusCaller = (context: ProductContext): StatusChangeCaller => ({

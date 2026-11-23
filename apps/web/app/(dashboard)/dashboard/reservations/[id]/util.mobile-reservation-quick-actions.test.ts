@@ -13,7 +13,11 @@ test("offers payment then pickup for an unpaid confirmed reservation", () => {
       rentalRemaining: 132,
       hasOnlinePaymentPending: false,
     }),
-    { showPaymentAction: true, statusAction: "pickup" },
+    {
+      showPaymentAction: true,
+      paymentAction: { kind: "rental", amount: 132 },
+      statusAction: "pickup",
+    },
   );
 });
 
@@ -24,7 +28,7 @@ test("keeps only the status action once the rental is paid", () => {
       rentalRemaining: 0,
       hasOnlinePaymentPending: false,
     }),
-    { showPaymentAction: false, statusAction: "return" },
+    { showPaymentAction: false, paymentAction: null, statusAction: "return" },
   );
 });
 
@@ -35,7 +39,7 @@ test("does not offer a duplicate manual payment while an online payment is pendi
       rentalRemaining: 132,
       hasOnlinePaymentPending: true,
     }),
-    { showPaymentAction: false, statusAction: "pickup" },
+    { showPaymentAction: false, paymentAction: null, statusAction: "pickup" },
   );
 });
 
@@ -46,7 +50,7 @@ test("offers accepting a pending request, without a payment shortcut", () => {
       rentalRemaining: 132,
       hasOnlinePaymentPending: false,
     }),
-    { showPaymentAction: false, statusAction: "confirm" },
+    { showPaymentAction: false, paymentAction: null, statusAction: "confirm" },
   );
 });
 
@@ -57,7 +61,7 @@ test("stays out of the way while a pending request awaits its online payment", (
       rentalRemaining: 132,
       hasOnlinePaymentPending: true,
     }),
-    { showPaymentAction: false, statusAction: null },
+    { showPaymentAction: false, paymentAction: null, statusAction: null },
   );
 });
 
@@ -69,5 +73,30 @@ test("hides the bar when the reservation has no operational status action", () =
       hasOnlinePaymentPending: false,
     }),
     false,
+  );
+});
+
+
+test("offers the deposit next, once the rental is paid, before the pickup", () => {
+  assert.deepEqual(
+    getMobileReservationQuickActions({
+      status: "confirmed",
+      rentalRemaining: 0,
+      depositRemaining: 950,
+      hasOnlinePaymentPending: false,
+    }).paymentAction,
+    { kind: "deposit", amount: 950 },
+  );
+});
+
+test("never offers the deposit on the return", () => {
+  assert.equal(
+    getMobileReservationQuickActions({
+      status: "ongoing",
+      rentalRemaining: 0,
+      depositRemaining: 950,
+      hasOnlinePaymentPending: false,
+    }).paymentAction,
+    null,
   );
 });

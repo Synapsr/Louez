@@ -1,27 +1,18 @@
 "use client";
 
-import { useState } from "react";
-
-import { CheckCircle2, Circle, Loader2, PenLine, RotateCcw, X } from "lucide-react";
+import { CheckCircle2, Circle, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
   Badge,
-  Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
   Checkbox,
-  InputPrice,
   Label,
   Separator,
-  ToggleGroup,
-  ToggleGroupItem,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from "@louez/ui";
 import { formatCurrency } from "@louez/utils";
 
@@ -31,6 +22,8 @@ import { formatStoreDate } from "@/lib/utils/store-date";
 
 import { useReservationDurationLabel } from "../hooks/use-reservation-duration-label";
 import type { Customer, DetailedDuration, ReservationStepId } from "../types";
+import { NewReservationSummaryDepositRow } from "./new-reservation-summary-deposit-row";
+import { NewReservationSummaryDiscountRow } from "./new-reservation-summary-discount-row";
 
 export type ReservationSectionId = Exclude<ReservationStepId, "confirm">;
 
@@ -58,6 +51,9 @@ interface NewReservationSummaryPanelProps {
   isDeliveryEnabled: boolean;
   isDeliveryReady: boolean;
   subtotal: number;
+  /** Before tiered rates and packages; equal to the subtotal when nothing was saved. */
+  originalSubtotal: number;
+  totalSavings: number;
   tulipInsuranceAmount: number;
   isTulipInsuranceQuoteLoading: boolean;
   deliveryFee: number;
@@ -89,6 +85,8 @@ export function NewReservationSummaryPanel({
   isDeliveryEnabled,
   isDeliveryReady,
   subtotal,
+  originalSubtotal,
+  totalSavings,
   tulipInsuranceAmount,
   isTulipInsuranceQuoteLoading,
   deliveryFee,
@@ -107,10 +105,6 @@ export function NewReservationSummaryPanel({
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCheckout = useTranslations("storefront.checkout");
   const { intl: formatLocale } = useFormatLocale();
-  const [isEditingDiscount, setIsEditingDiscount] = useState(false);
-  const [isEditingDeposit, setIsEditingDeposit] = useState(false);
-
-  const effectiveDeposit = depositOverride ?? deposit;
 
   const isCustomerDone = Boolean(selectedCustomer);
   const isPeriodDone = Boolean(startDate && endDate && endDate >= startDate);
@@ -227,8 +221,23 @@ export function NewReservationSummaryPanel({
         {/* Nothing to separate from once the recap above is hidden. */}
         <Separator className="max-lg:hidden" />
 
-        {/* Totals */}
+        {/* The page's only amounts: subtotal, discount, deposit, then the
+            total last. Discount and deposit are edited in their own row. */}
         <div className="space-y-1.5 text-sm">
+          {totalSavings > 0 && (
+            <>
+              <div className="flex justify-between gap-2">
+                <span className="text-muted-foreground">{t("originalPrice")}</span>
+                <span className="text-muted-foreground tabular-nums line-through">
+                  {formatCurrency(originalSubtotal)}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2 text-green-600 dark:text-green-500">
+                <span>{t("totalSavings")}</span>
+                <span className="tabular-nums">-{formatCurrency(totalSavings)}</span>
+              </div>
+            </>
+          )}
           <div className="flex justify-between gap-2">
             <span className="text-muted-foreground">{t("subtotal")}</span>
             <span className="tabular-nums">{formatCurrency(subtotal)}</span>
@@ -250,136 +259,11 @@ export function NewReservationSummaryPanel({
             </div>
           )}
 
-          {/* Commercial discount */}
-          {isEditingDiscount || discount.value != null ? (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">{t("globalDiscount.label")}</span>
-                <span className="flex items-center gap-1">
-                  {discountAmount > 0 && (
-                    <span className="tabular-nums text-green-600">
-                      -{formatCurrency(discountAmount)}
-                    </span>
-                  )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground hover:text-destructive h-6 w-6"
-                    aria-label={t("globalDiscount.remove")}
-                    onClick={() => {
-                      onDiscountChange({ mode: discount.mode, value: null });
-                      setIsEditingDiscount(false);
-                    }}
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <ToggleGroup
-                  value={[discount.mode]}
-                  onValueChange={(groupValue) => {
-                    const mode = groupValue[0] as ReservationDiscount["mode"] | undefined;
-                    if (mode) onDiscountChange({ mode, value: discount.value });
-                  }}
-                >
-                  <ToggleGroupItem value="amount" aria-label="€">
-                    €
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="percent" aria-label="%">
-                    %
-                  </ToggleGroupItem>
-                </ToggleGroup>
-                <InputPrice
-                  value={discount.value ?? 0}
-                  displayEmpty={discount.value == null}
-                  onValueCommitted={(value) =>
-                    onDiscountChange({ mode: discount.mode, value: Math.max(0, value) })
-                  }
-                  onEmptyCommitted={() => onDiscountChange({ mode: discount.mode, value: null })}
-                  placeholder="0.00"
-                  suffix={discount.mode === "amount" ? "€" : "%"}
-                  ariaLabel={t("globalDiscount.label")}
-                  className="min-w-0 flex-1"
-                />
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setIsEditingDiscount(true)}
-              className="text-muted-foreground hover:text-foreground text-xs underline-offset-2 hover:underline"
-            >
-              + {t("globalDiscount.add")}
-            </button>
-          )}
-
-          {/* Deposit, editable */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">{t("deposit")}</span>
-            {isEditingDeposit ? (
-              <InputPrice
-                value={effectiveDeposit}
-                onValueCommitted={(value) => {
-                  onDepositOverrideChange(Math.max(0, value));
-                  setIsEditingDeposit(false);
-                }}
-                placeholder="0.00"
-                suffix="€"
-                ariaLabel={t("deposit")}
-                className="w-32"
-              />
-            ) : (
-              <span className="flex items-center gap-1">
-                {depositOverride != null && (
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="text-muted-foreground hover:text-foreground h-6 w-6"
-                          aria-label={t("priceOverride.resetAuto")}
-                          onClick={() => onDepositOverrideChange(null)}
-                        />
-                      }
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                    </TooltipTrigger>
-                    <TooltipContent>{t("priceOverride.resetAuto")}</TooltipContent>
-                  </Tooltip>
-                )}
-                {depositOverride != null ? (
-                  /* Orange says "set by hand"; the tooltip says it in words,
-                     with the amount the automatic calculation would give. */
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={<span className="cursor-help font-medium text-orange-600 tabular-nums" />}
-                    >
-                      {formatCurrency(effectiveDeposit)}
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-64">
-                      {t("priceOverride.depositModified", { amount: formatCurrency(deposit) })}
-                    </TooltipContent>
-                  </Tooltip>
-                ) : (
-                  <span className="tabular-nums">{formatCurrency(effectiveDeposit)}</span>
-                )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground hover:text-foreground h-6 w-6"
-                  aria-label={t("priceOverride.dialogTitle")}
-                  onClick={() => setIsEditingDeposit(true)}
-                >
-                  <PenLine className="h-3 w-3" />
-                </Button>
-              </span>
-            )}
-          </div>
+          <NewReservationSummaryDiscountRow
+            discount={discount}
+            discountAmount={discountAmount}
+            onDiscountChange={onDiscountChange}
+          />
 
           {taxDisplay?.mode === "exclusive" && (
             <div className="flex justify-between gap-2">
@@ -387,6 +271,13 @@ export function NewReservationSummaryPanel({
               <span className="tabular-nums">{formatCurrency(taxDisplay.taxOnTop)}</span>
             </div>
           )}
+
+          {/* The deposit is held, not charged: shown last before the total, outside it. */}
+          <NewReservationSummaryDepositRow
+            deposit={deposit}
+            depositOverride={depositOverride}
+            onDepositOverrideChange={onDepositOverrideChange}
+          />
           <Separator className="my-2" />
           <div className="flex justify-between gap-2 text-base font-semibold">
             <span>{t("total")}</span>

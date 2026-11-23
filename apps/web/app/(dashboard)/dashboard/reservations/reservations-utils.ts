@@ -1,3 +1,4 @@
+import { storeDayKey } from '@/lib/dashboard/util.store-day';
 import {
   getRentalRemaining,
   getReservationRentalAmount,
@@ -102,3 +103,32 @@ export const PAYMENT_STATUS_VARIANTS: Record<PaymentStatusType, 'success' | 'pen
     partial: 'pending',
     unpaid: 'failed',
   }
+
+export type TodayOperation = 'departure' | 'return';
+
+/** Statuses with a hand-over or a return to do, or done. */
+const OPERATION_STATUSES: readonly ReservationStatus[] = ['pending', 'confirmed', 'ongoing', 'completed'];
+
+/**
+ * What brings a reservation into the "today" list, on the store's clock: it
+ * leaves or comes back today. Out and back the same day, the return once it
+ * is out. Neither date today, it was picked up or returned today, late or
+ * early: its status tells which.
+ */
+export function getTodayOperation(
+  reservation: Pick<Reservation, 'status' | 'startDate' | 'endDate'>,
+  now: Date,
+  timezone: string,
+): TodayOperation | null {
+  const status = reservation.status ?? 'pending';
+  if (!OPERATION_STATUSES.includes(status)) return null;
+  const today = storeDayKey(now, timezone);
+  const departsToday = storeDayKey(reservation.startDate, timezone) === today;
+  const returnsToday = storeDayKey(reservation.endDate, timezone) === today;
+  const isOut = status === 'ongoing' || status === 'completed';
+  if (returnsToday && (isOut || !departsToday)) return 'return';
+  if (departsToday) return 'departure';
+  if (status === 'completed') return 'return';
+  if (status === 'ongoing') return 'departure';
+  return null;
+}

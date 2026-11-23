@@ -2144,9 +2144,10 @@ export const manifest: Manifest = {
           "enum": [
             "today",
             "week",
-            "month"
+            "month",
+            "overdue"
           ],
-          "description": "Only reservations that start (or end, with operation return) today, this week (Monday to Sunday) or this month."
+          "description": "Only reservations that start (or end, with operation return) today, this week (Monday to Sunday) or this month. today, without an operation, on the store's clock: what starts or ends today, and what was picked up or returned today. overdue: a hand-over (confirmed, start passed) or a return (ongoing, end passed) that was never recorded."
         },
         {
           "name": "operation",

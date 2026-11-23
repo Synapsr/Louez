@@ -114,6 +114,89 @@ export const getDamageFees = (payments: readonly PaymentLike[]): number =>
   getSettledPaymentAmount(payments, "damage");
 
 /**
+ * The deposit still owed back to the customer: what is held, less the damages
+ * declared, as "Restituer la caution" already suggests it. Once that suggested
+ * amount is returned, nothing is left to return.
+ */
+export const getDepositStillToReturn = (payments: readonly PaymentLike[]): number =>
+  Math.max(0, getDepositTotals(payments).held - getDamageFees(payments));
+
+/** Less than a cent: what float sums of decimal amounts leave behind. */
+const MONEY_EPSILON = 0.005;
+
+/**
+ * The statuses in which the store collects money. A request or a quote owes
+ * nothing yet; a cancelled, refused or declined reservation owes nothing more.
+ * Without a status (a caller that does not pass it), money is read as owed.
+ */
+export const isMoneyCollectedInStatus = (status?: string | null): boolean =>
+  !status || ["confirmed", "ongoing", "completed"].includes(status);
+
+/** A reservation that ended without a rental: whatever the store still holds goes back. */
+export const isClosedWithoutRental = (status?: string | null): boolean =>
+  status === "cancelled" || status === "rejected" || status === "declined";
+
+export type ReservationMoneyBadge =
+  | "paid"
+  | "partial"
+  | "unpaid"
+  | "depositToCollect"
+  | "depositToReturn"
+  | "depositReturned"
+  | "toRefund";
+
+export interface ReservationMoneyReading {
+  status?: string | null;
+  rentalAmount: number;
+  rentalPaid: number;
+  depositAmount: number;
+  depositCollected: number;
+  depositReturned: number;
+  /** `getDepositStillToReturn`: the deposit held, less the damages declared. */
+  depositStillToReturn: number;
+}
+
+/**
+ * The one money badge a reservation shows, in its header and on its payments
+ * card: what the store has to do next with the money, or that it is settled.
+ * Nothing is asked of a request or a quote, and nothing is collected on a
+ * cancelled, refused or declined reservation: there, money still held reads
+ * "to refund". The deposit is "to return" once the items are back, never
+ * before. Null when there is nothing to say.
+ */
+export const getReservationMoneyBadge = ({
+  status,
+  rentalAmount,
+  rentalPaid,
+  depositAmount,
+  depositCollected,
+  depositReturned,
+  depositStillToReturn,
+}: ReservationMoneyReading): ReservationMoneyBadge | null => {
+  const rentalSettled = rentalPaid + MONEY_EPSILON >= rentalAmount;
+  if (isClosedWithoutRental(status)) {
+    return rentalPaid + depositStillToReturn > MONEY_EPSILON ? "toRefund" : null;
+  }
+  if (!isMoneyCollectedInStatus(status)) {
+    if (rentalPaid <= MONEY_EPSILON) return null;
+    return rentalSettled ? "paid" : "partial";
+  }
+  if (!rentalSettled) return rentalPaid > MONEY_EPSILON ? "partial" : "unpaid";
+  if (depositAmount > 0) {
+    // Once the items are back, a deposit never collected is no longer asked for.
+    const depositOwed = depositCollected + MONEY_EPSILON < depositAmount;
+    if (depositOwed && status !== "completed") return "depositToCollect";
+    // Before the items are back, a deposit collected is simply held.
+    const itemsBack = !status || status === "completed";
+    if (itemsBack && depositStillToReturn > MONEY_EPSILON) return "depositToReturn";
+    if (depositReturned > MONEY_EPSILON && depositStillToReturn <= MONEY_EPSILON) {
+      return "depositReturned";
+    }
+  }
+  return "paid";
+};
+
+/**
  * The payment rows worth listing to the customer. Of the deposit holds, only the
  * one their card carries for the reservation, `depositPaymentIntentId`, with its
  * release: an authorization the store asked for and Stripe never confirmed, a

@@ -158,6 +158,80 @@ function getProductSelectableQuantity(product: Product) {
   return Math.max(0, activeUnits.length || product.quantity);
 }
 
+export interface AxisValueOption {
+  value: string;
+  /** Units of this value this line can still take, after the form's other lines. */
+  available: number;
+  /** Every unit of this value is taken by other reservations over the period. */
+  reserved: boolean;
+}
+
+const sameOtherAxes = (
+  axisKey: string,
+  attributes: Record<string, string> | undefined,
+  selected: Record<string, string> | undefined,
+) =>
+  Object.entries(selected ?? {}).every(
+    ([key, value]) => key === axisKey || !value || !attributes?.[key] || attributes[key] === value,
+  );
+
+/**
+ * Every value of one booking axis, as the line's picker lists it: the full
+ * list, reserved values included, each with what is left for this line once
+ * the form's other lines are served. Values are matched within the line's
+ * other chosen axes, so a product with several axes narrows as it is filled.
+ */
+export function getAxisValueOptions(
+  product: Product,
+  axisKey: string,
+  line: SelectedProduct,
+  productLines: SelectedProduct[],
+  combinations: CombinationAvailability[],
+): AxisValueOption[] {
+  const values = new Set<string>();
+  const addValue = (raw: string | undefined) => {
+    if (raw?.trim()) values.add(raw.trim());
+  };
+
+  for (const unit of product.units || []) {
+    if ((unit.lifecycleStatus || 'active') === 'active') {
+      addValue(unit.attributes?.[axisKey]);
+    }
+  }
+  for (const combination of combinations) {
+    addValue(combination.selectedAttributes?.[axisKey]);
+  }
+  for (const productLine of productLines) {
+    addValue(productLine.selectedAttributes?.[axisKey]);
+  }
+
+  return [...values]
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+    .map((value) => {
+      const periodAvailable = combinations
+        .filter(
+          (combination) =>
+            combination.selectedAttributes?.[axisKey]?.trim() === value &&
+            sameOtherAxes(axisKey, combination.selectedAttributes, line.selectedAttributes),
+        )
+        .reduce((sum, combination) => sum + Math.max(0, combination.availableQuantity || 0), 0);
+      const usedByOtherLines = productLines
+        .filter(
+          (other) =>
+            other.lineId !== line.lineId &&
+            other.selectedAttributes?.[axisKey]?.trim() === value &&
+            sameOtherAxes(axisKey, other.selectedAttributes, line.selectedAttributes),
+        )
+        .reduce((sum, other) => sum + other.quantity, 0);
+
+      return {
+        value,
+        available: Math.max(0, periodAvailable - usedByOtherLines),
+        reserved: periodAvailable === 0,
+      };
+    });
+}
+
 export function getLineQuantityConstraints(
   product: Product,
   line: SelectedProduct,

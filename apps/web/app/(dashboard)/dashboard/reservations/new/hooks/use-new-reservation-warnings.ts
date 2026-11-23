@@ -14,7 +14,8 @@ import {
   isWithinBusinessHours,
 } from '@louez/utils';
 import { getMinStartDateTime } from '@louez/utils';
-import { formatDurationFromMinutes } from '@louez/utils';
+
+import { usePeriodLabel } from '@/hooks/use-period-label';
 
 import type {
   AvailabilityWarning,
@@ -115,6 +116,8 @@ export function useNewReservationWarnings({
   serviceAvailability,
 }: UseNewReservationWarningsParams) {
   const t = useTranslations('dashboard.reservations.manualForm');
+  // "1 jour", "2 heures": a notice read in words, never "1d".
+  const formatPeriod = usePeriodLabel();
 
   const minDateTime = useMemo(
     () => getMinStartDateTime(advanceNoticeMinutes),
@@ -131,7 +134,7 @@ export function useNewReservationWarnings({
           field: 'start',
           message: t('warnings.advanceNotice'),
           details: t('warnings.advanceNoticeDetails', {
-            duration: formatDurationFromMinutes(advanceNoticeMinutes),
+            duration: formatPeriod(advanceNoticeMinutes, { alwaysShowCount: true }),
           }),
         });
       }
@@ -209,7 +212,7 @@ export function useNewReservationWarnings({
     }
 
     return warnings;
-  }, [advanceNoticeMinutes, businessHours, endDate, minDateTime, startDate, t]);
+  }, [advanceNoticeMinutes, businessHours, endDate, formatPeriod, minDateTime, startDate, t]);
 
   const availabilityWarnings = useMemo<AvailabilityWarning[]>(() => {
     if (!startDate || !endDate || selectedProducts.length === 0) {

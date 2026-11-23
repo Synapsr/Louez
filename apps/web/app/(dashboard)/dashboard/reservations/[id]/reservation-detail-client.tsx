@@ -32,10 +32,15 @@ import { ReservationItemDetailsCard } from "./reservation-item-details-card";
 import { ReservationHeader } from "./reservation-header";
 import { ReservationBillingDialog } from "./reservation-billing-dialog";
 import { ReservationCustomerNotes, ReservationNotes } from "./reservation-notes";
-import { SmartReservationActions } from "./smart-reservation-actions";
+import { RESERVATION_ACTION_CARD_ID, SmartReservationActions } from "./smart-reservation-actions";
 import { UnifiedPaymentSection, type PaymentMethod } from "./unified-payment-section";
 import { hasMobileReservationQuickActions } from "./util.mobile-reservation-quick-actions";
-import { getDepositTotals, getRentalPaid } from "@/lib/reservations/util.payment-status";
+import {
+  getDamageFees,
+  getDepositStillToReturn,
+  getDepositTotals,
+  getRentalPaid,
+} from "@/lib/reservations/util.payment-status";
 import { UnitAssignmentSelector } from "@/components/dashboard/unit-assignment-selector";
 import { InspectionStatusCard } from "@/components/dashboard/inspection-status-card";
 import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
@@ -46,6 +51,12 @@ import {
 } from "@/lib/reservations/util.rental-amount";
 import { InvoiceDocumentsCard, type ReservationInvoiceDocument } from "./invoice-documents-card";
 import { getReservationDeliveryDisplayMode } from "./util.reservation-delivery-display";
+import {
+  paymentActionRequest,
+  type PaymentActionKind,
+  type PaymentActionOutcome,
+  type PaymentActionRequest,
+} from "./util.payment-action";
 
 type ReservationStatus =
   | "pending"
@@ -141,6 +152,26 @@ export function ReservationDetailClient({
   const hasCapturedReservationView = useRef(false);
   const [isBillingDialogOpen, setIsBillingDialogOpen] = useState(false);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  // A payments-card dialog asked for from elsewhere on the page (the action
+  // card, its dialogs, the mobile bar), and who to tell when it closes.
+  const [paymentAction, setPaymentAction] = useState<PaymentActionRequest | null>(null);
+  const paymentActionClosed = useRef<((outcome: PaymentActionOutcome) => void) | null>(null);
+
+  const requestPaymentAction = (
+    kind: PaymentActionKind,
+    amount?: number,
+    onClosed?: (outcome: PaymentActionOutcome) => void,
+  ) => {
+    paymentActionClosed.current = onClosed ?? null;
+    setPaymentAction(paymentActionRequest(kind, amount));
+  };
+
+  const handlePaymentActionClosed = (outcome: PaymentActionOutcome) => {
+    const onClosed = paymentActionClosed.current;
+    paymentActionClosed.current = null;
+    setPaymentAction(null);
+    onClosed?.(outcome);
+  };
 
   const reservationQuery = useQuery({
     ...reservationsQueries.detail(reservationId),
@@ -197,9 +228,11 @@ export function ReservationDetailClient({
   const rentalPaid = getRentalPaid(reservation.payments || [], currency);
 
   // The deposit by the shared refund rule, as the payment section reads it.
-  const { collected: depositCollected, returned: depositReturned } = getDepositTotals(
-    reservation.payments || [],
-  );
+  const {
+    collected: depositCollected,
+    returned: depositReturned,
+    held: depositHeld,
+  } = getDepositTotals(reservation.payments || []);
 
   const hasOnlinePaymentPending = (reservation.payments || []).some(
     (p: any) => p.method === "stripe" && p.type === "rental" && p.status === "pending",
@@ -247,8 +280,41 @@ export function ReservationDetailClient({
     hasOnlinePaymentPending,
   });
 
+  const actionCard = (
+    <SmartReservationActions
+      readOnly={readOnly}
+      reservationId={reservation.id}
+      status={status}
+      startDate={startDate}
+      endDate={endDate}
+      rentalAmount={rental}
+      rentalPaid={rentalPaid}
+      depositAmount={deposit}
+      depositCollected={depositCollected}
+      depositReturned={depositReturned}
+      hasOnlinePaymentPending={hasOnlinePaymentPending}
+      hasActiveAuthorization={hasActiveDepositAuthorization}
+      currency={currency}
+      inspectionEnabled={inspectionSettings.enabled}
+      inspectionMode={inspectionSettings.mode}
+      hasDepartureInspection={!!departureInspection}
+      hasReturnInspection={!!returnInspection}
+      contractSigned={!!reservation.signedAt}
+      contractSignatureMode={contractSignatureMode}
+      customerName={`${reservation.customer.firstName} ${reservation.customer.lastName}`.trim()}
+      customerNote={customerNote}
+      createdAt={toDate(reservation.createdAt) || new Date()}
+      damageFees={getDamageFees(reservation.payments || [])}
+      depositHeld={depositHeld}
+      depositStillToReturn={getDepositStillToReturn(reservation.payments || [])}
+      invoiceCount={invoices.length}
+      canGenerateInvoice={canGenerateInvoice}
+      onPaymentAction={requestPaymentAction}
+    />
+  );
+
   return (
-    <div className={cn("space-y-4 sm:space-y-6", showMobileQuickActions && "pb-28 md:pb-0")}>
+    <div className={cn("space-y-4 sm:space-y-6", showMobileQuickActions && "pb-36 md:pb-0")}>
       <ReservationHeader
         readOnly={readOnly}
         onBack={onBack}
@@ -271,6 +337,7 @@ export function ReservationDetailClient({
         depositAmount={deposit}
         depositCollected={depositCollected}
         depositReturned={depositReturned}
+        depositStillToReturn={getDepositStillToReturn(reservation.payments || [])}
         totalAmount={parseFloat(reservation.totalAmount)}
         contractSignature={{
           signedAt: reservation.signedAt,
@@ -280,8 +347,18 @@ export function ReservationDetailClient({
         sentEmails={reservation.sentEmails || []}
       />
 
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0">
+      {/* The action card comes first: right under the header on a phone, at the
+          top of the right column on a wide screen (rows: the card, then the
+          rest of the column, the left column spanning both). */}
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3 lg:grid-rows-[auto_1fr] lg:gap-y-4">
+        <div
+          id={RESERVATION_ACTION_CARD_ID}
+          className="min-w-0 scroll-mt-4 lg:col-start-3 lg:row-start-1"
+        >
+          {actionCard}
+        </div>
+
+        <div className="lg:col-span-2 lg:col-start-1 lg:row-span-2 lg:row-start-1 space-y-4 sm:space-y-6 min-w-0">
           <Card>
             <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
               <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -443,7 +520,42 @@ export function ReservationDetailClient({
           </div>
         </div>
 
-        <div className="space-y-4 min-w-0">
+        <div className="space-y-4 min-w-0 lg:col-start-3 lg:row-start-2">
+          <UnifiedPaymentSection
+            readOnly={readOnly}
+            reservationId={reservation.id}
+            reservationNumber={reservation.number}
+            depositAmount={reservation.depositAmount}
+            totalAmount={reservation.totalAmount}
+            payments={reservation.payments}
+            status={status}
+            currency={currency}
+            depositStatus={reservation.depositStatus as DepositStatus | null}
+            depositAuthorizationExpiresAt={depositAuthorizationExpiresAt}
+            stripePaymentMethodId={reservation.stripePaymentMethodId}
+            customer={{
+              firstName: reservation.customer.firstName,
+              lastName: reservation.customer.lastName,
+              email: reservation.customer.email,
+              phone: reservation.customer.phone,
+            }}
+            stripeConfigured={stripeConfigured}
+            defaultPaymentMethod={defaultPaymentMethod}
+            paymentModalOpen={paymentModalOpen}
+            onPaymentModalOpenChange={setPaymentModalOpen}
+            paymentAction={paymentAction}
+            onPaymentActionClosed={handlePaymentActionClosed}
+          />
+
+          <InspectionStatusCard
+            reservationId={reservation.id}
+            reservationStatus={status}
+            departureInspection={formattedDepartureInspection}
+            returnInspection={formattedReturnInspection}
+            inspectionEnabled={inspectionSettings.enabled}
+            inspectionMode={inspectionSettings.mode}
+          />
+
           <InvoiceDocumentsCard
             readOnly={readOnly}
             reservationId={reservation.id}
@@ -475,33 +587,6 @@ export function ReservationDetailClient({
               </CardContent>
             </Card>
           )}
-
-          <SmartReservationActions
-            readOnly={readOnly}
-            reservationId={reservation.id}
-            status={status}
-            startDate={startDate}
-            endDate={endDate}
-            rentalAmount={rental}
-            rentalPaid={rentalPaid}
-            depositAmount={deposit}
-            depositCollected={depositCollected}
-            depositReturned={depositReturned}
-            hasOnlinePaymentPending={hasOnlinePaymentPending}
-            hasActiveAuthorization={hasActiveDepositAuthorization}
-            currency={currency}
-            inspectionEnabled={inspectionSettings.enabled}
-            inspectionMode={inspectionSettings.mode}
-            hasDepartureInspection={!!departureInspection}
-            hasReturnInspection={!!returnInspection}
-            contractSigned={!!reservation.signedAt}
-            contractSignatureMode={contractSignatureMode}
-            customerName={`${reservation.customer.firstName} ${reservation.customer.lastName}`.trim()}
-            customerNote={customerNote}
-            onRecordPayment={() => setPaymentModalOpen(true)}
-          />
-
-          <ReservationCustomerNotes notes={reservation.customerNotes || ""} />
 
           {deliveryDisplayMode === "compact" && (
             <Card>
@@ -634,37 +719,7 @@ export function ReservationDetailClient({
             </Card>
           )}
 
-          <InspectionStatusCard
-            reservationId={reservation.id}
-            reservationStatus={status}
-            departureInspection={formattedDepartureInspection}
-            returnInspection={formattedReturnInspection}
-            inspectionEnabled={inspectionSettings.enabled}
-            inspectionMode={inspectionSettings.mode}
-          />
-
-          <UnifiedPaymentSection
-            readOnly={readOnly}
-            reservationId={reservation.id}
-            reservationNumber={reservation.number}
-            depositAmount={reservation.depositAmount}
-            totalAmount={reservation.totalAmount}
-            payments={reservation.payments}
-            status={status}
-            currency={currency}
-            depositStatus={reservation.depositStatus as DepositStatus | null}
-            depositAuthorizationExpiresAt={depositAuthorizationExpiresAt}
-            stripePaymentMethodId={reservation.stripePaymentMethodId}
-            customer={{
-              firstName: reservation.customer.firstName,
-              email: reservation.customer.email,
-              phone: reservation.customer.phone,
-            }}
-            stripeConfigured={stripeConfigured}
-            defaultPaymentMethod={defaultPaymentMethod}
-            paymentModalOpen={paymentModalOpen}
-            onPaymentModalOpenChange={setPaymentModalOpen}
-          />
+          <ReservationCustomerNotes notes={reservation.customerNotes || ""} />
 
           {!readOnly && <AdvisorConversationCard reservationId={reservation.id} />}
 

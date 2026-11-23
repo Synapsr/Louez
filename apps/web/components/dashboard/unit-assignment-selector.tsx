@@ -94,6 +94,7 @@ export function UnitAssignmentSelector({
 }: UnitAssignmentSelectorProps) {
   const t = useTranslations('dashboard.reservations.unitAssignment');
   const tErrors = useTranslations('errors');
+  const tCommon = useTranslations('common');
   const queryClient = useQueryClient();
 
   const formatWarning = (warning: ActionWarning) => {
@@ -416,7 +417,7 @@ export function UnitAssignmentSelector({
     return (
       <div className="text-muted-foreground mt-2 flex items-center gap-2 text-sm">
         <Loader2 className="h-3 w-3 animate-spin" />
-        <span>Loading units...</span>
+        <span>{tCommon('loading')}</span>
       </div>
     );
   }

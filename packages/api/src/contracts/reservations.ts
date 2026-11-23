@@ -132,7 +132,7 @@ export const listReservationsInput = z.object({
     .enum(["today", "week", "month", "overdue"])
     .optional()
     .describe(
-      "Only reservations that start (or end, with operation return) today, this week (Monday to Sunday) or this month. overdue: a hand-over (confirmed, start passed) or a return (ongoing, end passed) that was never recorded.",
+      "Only reservations that start (or end, with operation return) today, this week (Monday to Sunday) or this month. today, without an operation, on the store's clock: what starts or ends today, and what was picked up or returned today. overdue: a hand-over (confirmed, start passed) or a return (ongoing, end passed) that was never recorded.",
     ),
   operation: z
     .enum(["departure", "return"])

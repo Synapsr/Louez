@@ -1,0 +1,140 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+import { Plus, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { Button, InputPrice, ToggleGroup, ToggleGroupItem } from "@louez/ui";
+import { formatCurrency, formatPercent } from "@louez/utils";
+
+import { useFormatLocale } from "@/hooks/use-format-locale";
+
+import { NewReservationInlineEdit } from "./new-reservation-inline-edit";
+import type { ReservationDiscount } from "./new-reservation-summary-panel";
+
+interface NewReservationSummaryDiscountRowProps {
+  discount: ReservationDiscount;
+  /** Discount resolved in currency units, already clamped to the subtotal. */
+  discountAmount: number;
+  onDiscountChange: (discount: ReservationDiscount) => void;
+}
+
+/**
+ * The commercial discount, set where it is read: "+ Ajouter une remise"
+ * opens a field in the row itself, and a set discount ("Remise (10 %)") is
+ * changed by clicking its amount. Enter or leaving the row applies it,
+ * Escape leaves it as it was.
+ */
+export const NewReservationSummaryDiscountRow = ({
+  discount,
+  discountAmount,
+  onDiscountChange,
+}: NewReservationSummaryDiscountRowProps) => {
+  const t = useTranslations("dashboard.reservations.manualForm");
+  const { intl: formatLocale } = useFormatLocale();
+  const [isEditing, setIsEditing] = useState(false);
+  // The unit chosen while editing; applied with the amount, dropped by Escape.
+  const [draftMode, setDraftMode] = useState(discount.mode);
+  // Escape unmounts the field: a blur fired on the way out must not apply the draft.
+  const cancelledRef = useRef(false);
+
+  const startEditing = () => {
+    cancelledRef.current = false;
+    setDraftMode(discount.mode);
+    setIsEditing(true);
+  };
+
+  if (isEditing) {
+    return (
+      <NewReservationInlineEdit
+        onClose={() => setIsEditing(false)}
+        className="flex items-center justify-between gap-2"
+      >
+        <span className="text-muted-foreground">{t("globalDiscount.label")}</span>
+        <span className="flex items-center gap-1.5">
+          {/* Keeps the focus in the field, so switching the unit does not end the edit. */}
+          <span onMouseDown={(event) => event.preventDefault()}>
+            <ToggleGroup
+              value={[draftMode]}
+              onValueChange={(groupValue) => {
+                const mode = groupValue[0] as ReservationDiscount["mode"] | undefined;
+                if (mode) setDraftMode(mode);
+              }}
+            >
+              <ToggleGroupItem value="amount" aria-label="€" className="h-8 min-w-8 px-2">
+                €
+              </ToggleGroupItem>
+              <ToggleGroupItem value="percent" aria-label="%" className="h-8 min-w-8 px-2">
+                %
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </span>
+          <InputPrice
+            value={discount.value ?? 0}
+            displayEmpty={discount.value == null}
+            autoFocus
+            onValueCommitted={(value) => {
+              if (!cancelledRef.current) {
+                onDiscountChange({ mode: draftMode, value: Math.max(0, value) });
+              }
+            }}
+            onEmptyCommitted={() => {
+              if (!cancelledRef.current) onDiscountChange({ mode: draftMode, value: null });
+            }}
+            onCancel={() => {
+              cancelledRef.current = true;
+            }}
+            placeholder="0.00"
+            suffix={draftMode === "amount" ? "€" : "%"}
+            ariaLabel={t("globalDiscount.label")}
+            className="h-8 w-24"
+          />
+        </span>
+      </NewReservationInlineEdit>
+    );
+  }
+
+  if (discount.value == null) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        className="text-primary hover:text-primary -ml-2.5 text-sm max-sm:h-11"
+        onClick={startEditing}
+      >
+        <Plus data-slot="icon" className="size-4" />
+        {t("globalDiscount.add")}
+      </Button>
+    );
+  }
+
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-muted-foreground">
+        {t("globalDiscount.label")}
+        {discount.mode === "percent" && ` (${formatPercent(discount.value, formatLocale)})`}
+      </span>
+      <span className="flex items-center">
+        <button
+          type="button"
+          onClick={startEditing}
+          aria-label={t("globalDiscount.edit")}
+          className="rounded-md px-1 text-green-600 tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:min-h-11 dark:text-green-500"
+        >
+          -{formatCurrency(discountAmount)}
+        </button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground hover:text-destructive size-11 sm:size-7"
+          aria-label={t("globalDiscount.remove")}
+          onClick={() => onDiscountChange({ mode: discount.mode, value: null })}
+        >
+          <X className="size-3.5" />
+        </Button>
+      </span>
+    </div>
+  );
+};

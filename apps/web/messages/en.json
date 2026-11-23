@@ -2624,6 +2624,7 @@
       "storeReturn": "Store return",
       "deliveryFeeLabel": "Delivery fee",
       "promoDiscount": "Promo discount",
+      "billedAs": "{duration} billed as {billed}",
       "pickupAtStore": "Store pickup",
       "tulipInsuredBadge": "Tulip insured",
       "tulipPastStartWarning": "This reservation has already started: no Tulip contract was created. Adjust the rental period if insurance coverage still needs to be created.",
@@ -2782,6 +2783,7 @@
         "selectPeriod": "Select period",
         "addProduct": "Add a product",
         "create": "Create reservation",
+        "createWithTotal": "Create · {total}",
         "sendConfirmationEmail": "Send confirmation to customer",
         "customer": "Customer",
         "customerStepDescription": "Select an existing customer or create a new one",
@@ -2810,6 +2812,8 @@
         "bookingAttributesNoOptions": "No available values for {attribute}",
         "bookingAttributesHelp": "Select options (size, color, etc.) to target a specific combination.",
         "addOptionLine": "Add option line",
+        "addAxisLine": "Another {axis}",
+        "depositEdit": "Edit deposit",
         "lineLabel": "Line {index}",
         "availableForSelection": "Available for this option: {count}",
         "lineMaxReached": "Max reached for this option. Add another option line.",
@@ -2843,6 +2847,7 @@
         "durationHours": "{count, plural, one {# hour} other {# hours}}",
         "durationWeeks": "{count, plural, one {# week} other {# weeks}}",
         "reservationCreated": "Reservation created",
+        "reservationCreatedEmailSent": "Reservation created · confirmation sent to {email}",
         "selectDatesError": "Please select dates",
         "addProductError": "Please add at least one product",
         "selectCustomerError": "Please select a customer",
@@ -2855,7 +2860,9 @@
           "descriptionQuote": "Review the summary before sending the quote.",
           "warningsTitle": "Worth checking",
           "emailOn": "A confirmation email will be sent to the customer.",
-          "emailOff": "No email will be sent to the customer."
+          "emailOff": "No email will be sent to the customer.",
+          "emailQuote": "The customer will receive the quote by email at <strong>{email}</strong> and can accept or decline it.",
+          "quoteHoldsNoStock": "A quote does not hold stock until it is accepted."
         },
         "adjustmentsTitle": "Amounts and options",
         "adjustmentsDescription": "Adjust the discount, the deposit and the confirmation email.",
@@ -2925,7 +2932,7 @@
           "dialogTitle": "Add a custom item",
           "dialogDescription": "Create an exceptional item for this reservation",
           "name": "Item name",
-          "namePlaceholder": "E.g.: Vintage sound console",
+          "namePlaceholder": "E.g.: Cleaning fee",
           "description": "Description (optional)",
           "descriptionPlaceholder": "Item description...",
           "unitPrice": "Price / unit",
@@ -2980,6 +2987,7 @@
         "addItemError": "Please add at least one product or custom item",
         "sendAsQuote": "Send as quote",
         "quoteSent": "Quote sent to customer",
+        "quoteSentTo": "Quote sent to customer · {email}",
         "overbooking": {
           "title": "Insufficient capacity",
           "description": "Some products are no longer available for the selected period. You can still create the reservation and track the override in the timeline.",
@@ -3003,7 +3011,8 @@
         "globalDiscount": {
           "label": "Discount",
           "add": "Add a discount",
-          "remove": "Remove discount"
+          "remove": "Remove discount",
+          "edit": "Edit discount"
         }
       },
       "rejectDialog": {
@@ -3128,7 +3137,9 @@
         "returnQuestion": "Confirm that the equipment was returned in good condition?",
         "confirmReturn": "Confirm return",
         "skipInspectionPickup": "Skip and confirm pickup",
-        "skipInspectionReturn": "Skip and confirm return"
+        "skipInspectionReturn": "Skip and confirm return",
+        "alreadyCollected": "Already collected",
+        "pointsBeforePickup": "{count, plural, one {# thing left before pickup} other {# things left before pickup}}"
       },
       "activityBy": "by",
       "activitySystem": "Automatic action",
@@ -3312,11 +3323,13 @@
         "depositReturned": "Deposit returned",
         "depositToCollectAmount": "{formattedAmount} remaining to collect",
         "depositToReturnAmount": "{formattedAmount} to return",
-        "depositFullyReturned": "The deposit has been fully returned"
+        "depositFullyReturned": "The deposit has been fully returned",
+        "toRefund": "To refund"
       },
       "pendingCard": {
         "title": "Pending request",
-        "description": "This customer wants to book. Accept or reject their request."
+        "description": "This customer wants to book. Accept or reject their request.",
+        "notified": "The customer will be notified by email."
       },
       "paymentPendingCard": {
         "title": "Payment in progress",
@@ -3326,7 +3339,8 @@
         "title": "Confirmed reservation",
         "pickupOn": "Pickup scheduled for {date}",
         "depositWarning": "Remember to collect the deposit before handover",
-        "paymentWarning": "The rental has not been paid yet"
+        "paymentWarning": "The rental has not been paid yet",
+        "beforePickup": "Before pickup"
       },
       "ongoingCard": {
         "title": "Ongoing rental",
@@ -3334,11 +3348,14 @@
       },
       "completedCard": {
         "title": "Completed reservation",
-        "description": "The equipment has been returned"
+        "description": "The equipment has been returned",
+        "toClose": "To close",
+        "allSettled": "All settled"
       },
       "cancelledCard": {
         "title": "Cancelled reservation",
-        "description": "This reservation has been cancelled"
+        "description": "This reservation has been cancelled",
+        "collected": "{amount} collected"
       },
       "rejectedCard": {
         "title": "Rejected request",
@@ -3577,7 +3594,8 @@
       },
       "quickCreate": {
         "title": "New customer",
-        "description": "The customer will be created and selected automatically."
+        "description": "The customer will be created and selected automatically.",
+        "useExisting": "Use this customer"
       },
       "emptyState": {
         "title": "Your future regulars will settle in here",

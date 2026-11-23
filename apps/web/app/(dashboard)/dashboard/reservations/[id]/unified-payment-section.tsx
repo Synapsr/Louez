@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ArrowDownLeftSolidIcon, CheckSolidIcon, ReviewSolidIcon } from "@louez/ui/icons";
-import { useState, useEffect } from "react";
+import { CheckSolidIcon } from "@louez/ui/icons";
+import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -19,11 +19,11 @@ import {
   Receipt,
   ChevronDown,
   ChevronUp,
-  Shield,
   ShieldCheck,
   Clock,
   Wifi,
   Send,
+  MoreHorizontal,
 } from "lucide-react";
 import { toastManager } from "@louez/ui";
 import {
@@ -45,6 +45,12 @@ import {
   DialogTitle,
 } from "@louez/ui";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@louez/ui";
+import {
   AlertDialog,
   AlertDialogClose,
   AlertDialogContent,
@@ -57,7 +63,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Textarea } from "@louez/ui";
-import { Progress } from "@louez/ui";
+import { Progress, ProgressIndicator, ProgressTrack } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
 import {
   cn,
@@ -81,9 +87,13 @@ import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { paymentRefusalKey } from "@/lib/reservations/util.payment-refusal";
 import { typedAmount } from "@/lib/reservations/util.typed-amount";
 import {
+  getDamageFees,
+  getDepositStillToReturn,
   getDepositTotals,
   getRentalPaid,
+  isClosedWithoutRental,
   isFailedRefundRow,
+  isMoneyCollectedInStatus,
   isRefundRow,
   isStripeRefundRow,
 } from "@/lib/reservations/util.payment-status";
@@ -94,10 +104,16 @@ import {
 } from "@/lib/product-analytics/reservation-analytics-client";
 import { DepositAttemptDialog } from "./deposit-attempt-dialog";
 import { ManualPaymentRefundDialog } from "./manual-payment-refund-dialog";
+import { PaymentStatusBadge } from "./payment-status-badge";
 import { RequestPaymentModal } from "./request-payment-modal";
 import { useReservationMoney } from "./use-reservation-money";
+import type {
+  PaymentActionKind,
+  PaymentActionOutcome,
+  PaymentActionRequest,
+} from "./util.payment-action";
+import { formatAmountInput, parseAmountInput } from "./util.payment-amount-input";
 import {
-  getNetCompletedPaymentAmount,
   getRemainingRefundableAmount,
   isManualPaymentMethod,
   isManualPaymentRefundEligible,
@@ -181,13 +197,19 @@ interface UnifiedPaymentSectionProps {
   // Request payment props
   customer: {
     firstName: string;
+    lastName?: string;
     email: string;
     phone?: string | null;
   };
   stripeConfigured: boolean;
   defaultPaymentMethod?: PaymentMethod;
-  paymentModalOpen: boolean;
-  onPaymentModalOpenChange: (open: boolean) => void;
+  /** "Enregistrer un paiement", opened by the page; the section keeps its own state without them. */
+  paymentModalOpen?: boolean;
+  onPaymentModalOpenChange?: (open: boolean) => void;
+  /** A money dialog the page asks for (util.payment-action.ts); each new `key` opens it. */
+  paymentAction?: PaymentActionRequest | null;
+  /** How the requested dialog closed. */
+  onPaymentActionClosed?: (outcome: PaymentActionOutcome) => void;
 }
 
 const METHOD_ICONS: Record<string, React.ReactNode> = {
@@ -225,8 +247,10 @@ export function UnifiedPaymentSection({
   customer,
   stripeConfigured,
   defaultPaymentMethod = "cash",
-  paymentModalOpen,
-  onPaymentModalOpenChange: setPaymentModalOpen,
+  paymentModalOpen: paymentModalOpenProp,
+  onPaymentModalOpenChange,
+  paymentAction,
+  onPaymentActionClosed,
   readOnly = false,
 }: UnifiedPaymentSectionProps) {
   const t = useTranslations("dashboard.reservations");
@@ -237,9 +261,11 @@ export function UnifiedPaymentSection({
   const currencySymbol = getCurrencySymbol(currency);
   // Every amount the section and its dialogs show, as the items card writes them.
   const money = useReservationMoney(currency);
-  // The amount inputs take the currency's decimals: whole units in yen.
-  const amountStep = currencyMinorDigits(currency) === 0 ? "1" : "0.01";
-  const amountPlaceholder = currencyMinorDigits(currency) === 0 ? "0" : "0.00";
+  // The amount inputs are text in the user's format ("142,05"), with the
+  // currency's decimals: whole units in yen.
+  const amountDecimals = currencyMinorDigits(currency) ?? 2;
+  const amountInput = (amount: number) => formatAmountInput(amount, formatLocale, amountDecimals);
+  const amountPlaceholder = amountInput(0);
   /**
    * What the form says of an amount the write would refuse, judged by the
    * write's own functions (`recordedPaymentAmount`, `depositReturnAmount`)
@@ -273,6 +299,9 @@ export function UnifiedPaymentSection({
   const router = useRouter();
 
   const [isLoading, setIsLoading] = useState(false);
+  const [ownPaymentModalOpen, setOwnPaymentModalOpen] = useState(false);
+  const paymentModalOpen = paymentModalOpenProp ?? ownPaymentModalOpen;
+  const setPaymentModalOpen = onPaymentModalOpenChange ?? setOwnPaymentModalOpen;
   const [depositReturnModalOpen, setDepositReturnModalOpen] = useState(false);
   const [damageModalOpen, setDamageModalOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -315,23 +344,33 @@ export function UnifiedPaymentSection({
   const rentalPaid = getRentalPaid(payments, currency);
 
   // The deposit by the shared refund rule, as the cancellation preview reads it.
-  const {
-    collected: depositCollected,
-    returned: depositReturned,
-    held: depositToReturn,
-  } = getDepositTotals(payments);
+  const { collected: depositCollected, returned: depositReturned } = getDepositTotals(payments);
 
-  const damagesPaid = getNetCompletedPaymentAmount(payments, "damage");
+  const damagesPaid = getDamageFees(payments);
+  // What "Restituer la caution" suggests: the deposit held, less the damages declared.
+  const depositToReturn = getDepositStillToReturn(payments);
 
   const rentalRemaining = getRentalRemaining({ totalAmount }, rentalPaid);
   const depositRemaining = Math.max(0, deposit - depositCollected);
   const rentalProgress = rental > 0 ? Math.min(100, (rentalPaid / rental) * 100) : 100;
+  const depositProgress = deposit > 0 ? Math.min(100, (depositCollected / deposit) * 100) : 100;
 
   const isRentalFullyPaid = rentalRemaining === 0;
   const isDepositFullyCollected = depositRemaining === 0;
-  const isDepositFullyReturned = depositToReturn <= 0 && depositCollected > 0;
+  // Given back, damages kept: nothing is left to return.
+  const isDepositFullyReturned =
+    depositCollected > 0 && depositToReturn <= 0 && (depositReturned > 0 || damagesPaid > 0);
 
-  const isReservationFinished = ["completed", "cancelled", "rejected"].includes(status);
+  // Money is collected on a confirmed, ongoing or completed reservation only: a
+  // request or a quote owes nothing yet, a cancelled or refused one gives back
+  // what it still holds (RG8).
+  const collectsMoney = isMoneyCollectedInStatus(status);
+  const closedWithoutRental = isClosedWithoutRental(status);
+  // The deposit is "to return" once the items are back or the rental is off.
+  const depositDue = status === "completed" || closedWithoutRental;
+  const refundablePayments = payments.filter((payment) =>
+    isManualPaymentRefundEligible(payment, payments),
+  );
 
   // Stripe payment info
   const stripeRentalPayment = payments.find(
@@ -457,7 +496,7 @@ export function UnifiedPaymentSection({
   // Payment handlers
   const handleRecordPayment = async () => {
     // As typed, normalised as the action does it: the write judges this text.
-    const amount = typedAmount(paymentAmount) ?? "";
+    const amount = typedAmount(parseAmountInput(paymentAmount)) ?? "";
     const verdict = recordedPaymentAmount(amount, paymentType, currency);
     if (!verdict.ok) {
       toastManager.add({ title: amountRefusal(verdict.refusal), type: "error" });
@@ -492,7 +531,7 @@ export function UnifiedPaymentSection({
       // The invoices card is server-rendered; RPC revalidation alone does not
       // refresh it.
       router.refresh();
-      setPaymentModalOpen(false);
+      handlePaymentModalOpenChange(false, true);
       resetForm();
     } catch (error) {
       captureReservationActionFailed({
@@ -510,7 +549,7 @@ export function UnifiedPaymentSection({
   };
 
   const handleReturnDeposit = async () => {
-    const amount = typedAmount(paymentAmount) ?? "";
+    const amount = typedAmount(parseAmountInput(paymentAmount)) ?? "";
     const verdict = depositReturnAmount(amount, currency, depositBalance(payments).returnable);
     if (!verdict.ok) {
       toastManager.add({ title: amountRefusal(verdict.refusal), type: "error" });
@@ -536,7 +575,7 @@ export function UnifiedPaymentSection({
       });
 
       toastManager.add({ title: t("payment.depositReturned"), type: "success" });
-      setDepositReturnModalOpen(false);
+      handleDepositReturnModalOpenChange(false, true);
       resetForm();
     } catch (error) {
       captureReservationActionFailed({
@@ -554,7 +593,7 @@ export function UnifiedPaymentSection({
   };
 
   const handleRecordDamage = async () => {
-    const amount = typedAmount(paymentAmount) ?? "";
+    const amount = typedAmount(parseAmountInput(paymentAmount)) ?? "";
     const verdict = recordedPaymentAmount(amount, "damage", currency);
     if (!verdict.ok) {
       // A damage charge is never negative: the amount is simply not valid.
@@ -588,7 +627,7 @@ export function UnifiedPaymentSection({
       });
 
       toastManager.add({ title: t("payment.damageRecorded"), type: "success" });
-      setDamageModalOpen(false);
+      handleDamageModalOpenChange(false, true);
       resetForm();
     } catch (error) {
       captureReservationActionFailed({
@@ -676,7 +715,7 @@ export function UnifiedPaymentSection({
   const handleCapture = async () => {
     // As typed, judged by the capture's own function: the currency's decimals,
     // then the deposit, both in the currency's minor units, never a float.
-    const amount = typedAmount(captureAmount) ?? "";
+    const amount = typedAmount(parseAmountInput(captureAmount)) ?? "";
     const verdict = recordedPaymentAmount(amount, "damage", currency);
     if (!verdict.ok) {
       const title =
@@ -757,16 +796,89 @@ export function UnifiedPaymentSection({
 
   const openPaymentModal = (type: PaymentType, suggestedAmount?: number) => {
     setPaymentType(type);
-    setPaymentAmount(suggestedAmount?.toFixed(2) || "");
+    setPaymentAmount(suggestedAmount ? amountInput(suggestedAmount) : "");
     setPaymentModalOpen(true);
   };
 
-  const suggestedReturnAmount = Math.max(0, depositToReturn - damagesPaid);
+  const suggestedReturnAmount = depositToReturn;
 
-  const openDepositReturnModal = () => {
-    setPaymentAmount(suggestedReturnAmount.toFixed(2));
+  const openDepositReturnModal = (amount = suggestedReturnAmount) => {
+    setPaymentAmount(amountInput(amount));
     setDepositReturnModalOpen(true);
   };
+
+  const openDamageModal = (amount?: number) => {
+    setPaymentAmount(amount ? amountInput(amount) : "");
+    setPaymentNotes("");
+    setDamageModalOpen(true);
+  };
+
+  // The dialog another part of the page asked for (`paymentAction`), until it closes.
+  const requestedActionRef = useRef<PaymentActionKind | null>(null);
+  // Effects run again when the page comes back from the Activity it was hidden
+  // in: a request already handled is never opened twice.
+  const handledActionKeyRef = useRef<number | null>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
+
+  const settleRequestedAction = (kinds: PaymentActionKind[], done: boolean) => {
+    const kind = requestedActionRef.current;
+    if (!kind || !kinds.includes(kind)) return;
+    requestedActionRef.current = null;
+    onPaymentActionClosed?.({ kind, done });
+  };
+
+  const handlePaymentModalOpenChange = (open: boolean, done = false) => {
+    setPaymentModalOpen(open);
+    if (!open) settleRequestedAction(["rental", "deposit"], done);
+  };
+  const handleDepositReturnModalOpenChange = (open: boolean, done = false) => {
+    setDepositReturnModalOpen(open);
+    if (!open) settleRequestedAction(["depositReturn"], done);
+  };
+  const handleDamageModalOpenChange = (open: boolean, done = false) => {
+    setDamageModalOpen(open);
+    if (!open) settleRequestedAction(["damage"], done);
+  };
+
+  /** "Rembourser": the one refundable payment's dialog, else the history to pick from. */
+  const openRefund = () => {
+    if (refundablePayments.length === 1) {
+      setPaymentToRefund(refundablePayments[0]);
+      return true;
+    }
+    setHistoryExpanded(true);
+    historyRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return false;
+  };
+
+  const openRequestedAction = useEffectEvent((request: PaymentActionRequest) => {
+    if (handledActionKeyRef.current === request.key) return;
+    handledActionKeyRef.current = request.key;
+    requestedActionRef.current = request.kind;
+    switch (request.kind) {
+      case "rental":
+        openPaymentModal("rental", request.amount ?? rentalRemaining);
+        return;
+      case "deposit":
+        openPaymentModal("deposit", request.amount ?? depositRemaining);
+        return;
+      case "damage":
+        openDamageModal(request.amount);
+        return;
+      case "depositReturn":
+        openDepositReturnModal(request.amount);
+        return;
+      case "refund":
+        // With several payments, the history opens and no dialog will close.
+        if (!openRefund()) settleRequestedAction(["refund"], false);
+    }
+  });
+
+  const paymentActionKey = paymentAction?.key;
+  useEffect(() => {
+    // Once per request: a new request has a new key.
+    if (paymentAction) openRequestedAction(paymentAction);
+  }, [paymentActionKey]);
 
   const getTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
@@ -783,34 +895,29 @@ export function UnifiedPaymentSection({
 
   // Global payment status
   const isFullyPaid = isRentalFullyPaid && (deposit === 0 || isDepositFullyCollected);
-  const hasDepositToReturn = deposit > 0 && depositToReturn > 0 && !isDepositFullyReturned;
+  const hasDepositToReturn = deposit > 0 && depositToReturn > 0;
 
   return (
     <TooltipProvider>
       {/* `#payment`: where "needs a look" opens a money item (dashboard/inbox). */}
       <Card id="payment" className="scroll-mt-20">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <CardTitle className="text-base flex items-center gap-2">
               <CreditCard className="h-4 w-4" />
               {t("payment.title")}
             </CardTitle>
-            {!readOnly && isFullyPaid && !hasDepositToReturn ? (
-              <Badge variant="success" className="">
-                <CheckSolidIcon className="h-3 w-3 mr-1" />
-                {t("payment.allPaidBadge")}
-              </Badge>
-            ) : hasDepositToReturn ? (
-              <Badge variant="progress" className="">
-                <ArrowDownLeftSolidIcon className="h-3 w-3 mr-1" />
-                {t("payment.depositToReturnBadge")}
-              </Badge>
-            ) : (
-              <Badge variant="pending" className="">
-                <ReviewSolidIcon className="h-3 w-3 mr-1" />
-                {t("payment.pendingBadge")}
-              </Badge>
-            )}
+            {/* The header's own money badge: one reading of the money (RG8). */}
+            <PaymentStatusBadge
+              status={status}
+              rentalAmount={rental}
+              rentalPaid={rentalPaid}
+              depositAmount={deposit}
+              depositCollected={depositCollected}
+              depositReturned={depositReturned}
+              depositStillToReturn={depositToReturn}
+              currency={currency}
+            />
           </div>
         </CardHeader>
 
@@ -866,83 +973,113 @@ export function UnifiedPaymentSection({
             </div>
           )}
 
-          {/* Rental Payment Row */}
+          {/* Rental: one line once paid; collected out of due, with its gauge, while owed */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-sm font-medium">{t("payment.rental")}</span>
-              <span className="text-sm text-muted-foreground">
-                {money(rentalPaid)} / {money(rental)}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Progress
-                // Server and browser would format the percentage each in its own locale.
-                locale={formatLocale}
-                value={rentalProgress}
-                className={cn(
-                  "h-2 flex-1",
-                  isRentalFullyPaid ? "[&>div]:bg-emerald-500" : "[&>div]:bg-amber-500",
-                )}
-              />
               {isRentalFullyPaid ? (
-                <Badge variant="success" className="text-xs px-2">
-                  <CheckSolidIcon className="h-3 w-3 mr-1" />
-                  {t("payment.paid")}
-                </Badge>
+                <span className="flex items-center gap-2 text-sm tabular-nums">
+                  {money(rental)}
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                    <CheckSolidIcon className="h-3 w-3" />
+                    {t("payment.paid")}
+                  </span>
+                </span>
               ) : (
-                <div className="flex items-center gap-1.5">
-                  <Badge variant="failed" className="font-mono text-xs">
-                    -{money(rentalRemaining)}
-                  </Badge>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          disabled={readOnly}
-                          size="icon"
-                          variant="outline"
-                          className="h-7 w-7"
-                          aria-label={t("payment.recordRental")}
-                          onClick={() => openPaymentModal("rental", rentalRemaining)}
-                        />
-                      }
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </TooltipTrigger>
-                    <TooltipContent>{t("payment.recordRental")}</TooltipContent>
-                  </Tooltip>
-                </div>
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {collectsMoney ? `${money(rentalPaid)} / ${money(rental)}` : money(rental)}
+                </span>
               )}
             </div>
+            {collectsMoney && !isRentalFullyPaid && (
+              <div className="flex items-center gap-2">
+                {/* Grey track, green for the money collected */}
+                <Progress
+                  // Server and browser would format the percentage each in its own locale.
+                  locale={formatLocale}
+                  value={rentalProgress}
+                  aria-label={t("payment.rental")}
+                  className="flex-1"
+                >
+                  <ProgressTrack className="h-2">
+                    <ProgressIndicator className="bg-emerald-500 dark:bg-emerald-400" />
+                  </ProgressTrack>
+                </Progress>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        disabled={readOnly}
+                        size="icon"
+                        variant="outline"
+                        className="h-7 w-7"
+                        aria-label={t("payment.recordRental")}
+                        onClick={() => openPaymentModal("rental", rentalRemaining)}
+                      />
+                    }
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </TooltipTrigger>
+                  <TooltipContent>{t("payment.recordRental")}</TooltipContent>
+                </Tooltip>
+              </div>
+            )}
+            {/* Cancelled or refused: what the store still holds goes back */}
+            {closedWithoutRental && rentalPaid > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/50 p-2.5 text-sm">
+                <span>
+                  {t("paymentBadge.toRefund")}
+                  <span className="ml-2 font-medium tabular-nums">{money(rentalPaid)}</span>
+                </span>
+                {refundablePayments.length > 0 && (
+                  <Button
+                    disabled={readOnly}
+                    size="sm"
+                    variant="outline"
+                    className="max-sm:h-11"
+                    onClick={() => openRefund()}
+                  >
+                    {t("payment.refundAction")}
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Deposit Section */}
+          {/* Deposit: collected out of due while owed; then held, then returned */}
           {deposit > 0 && (
-            <div data-reservation-deposit className="space-y-3 pt-3 border-t">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">{t("payment.deposit")}</span>
-                </div>
-                <span className="text-sm font-medium">{money(deposit)}</span>
+            <div data-reservation-deposit className="space-y-2 pt-3 border-t">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium">{t("payment.deposit")}</span>
+                {depositCollected > 0 && (isDepositFullyCollected || !collectsMoney) ? (
+                  <span className="flex items-center gap-2 text-sm tabular-nums">
+                    {money(depositCollected)}
+                    <span className="inline-flex items-center gap-1 text-xs font-medium capitalize text-emerald-600 dark:text-emerald-400">
+                      <CheckSolidIcon className="h-3 w-3" />
+                      {isDepositFullyReturned ? t("payment.returned") : t("payment.collected")}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-sm text-muted-foreground tabular-nums">
+                    {collectsMoney
+                      ? `${money(depositCollected)} / ${money(deposit)}`
+                      : money(deposit)}
+                  </span>
+                )}
               </div>
 
-              {/* Deposit Collection Status */}
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/50">
+              {collectsMoney && !isDepositFullyCollected && (
                 <div className="flex items-center gap-2">
-                  <div
-                    className={cn(
-                      "w-2 h-2 rounded-full",
-                      isDepositFullyCollected ? "bg-emerald-500" : "bg-red-500",
-                    )}
-                  />
-                  <span className="text-sm text-muted-foreground">
-                    {isDepositFullyCollected
-                      ? `${t("payment.collected")}: ${money(depositCollected)}`
-                      : `${t("payment.toCollect")}: ${money(depositRemaining)}`}
-                  </span>
-                </div>
-                {!isDepositFullyCollected && (
+                  <Progress
+                    locale={formatLocale}
+                    value={depositProgress}
+                    aria-label={t("payment.deposit")}
+                    className="flex-1"
+                  >
+                    <ProgressTrack className="h-2">
+                      <ProgressIndicator className="bg-emerald-500 dark:bg-emerald-400" />
+                    </ProgressTrack>
+                  </Progress>
                   <Tooltip>
                     <TooltipTrigger
                       render={
@@ -960,44 +1097,61 @@ export function UnifiedPaymentSection({
                     </TooltipTrigger>
                     <TooltipContent>{t("payment.recordDeposit")}</TooltipContent>
                   </Tooltip>
-                )}
-              </div>
+                </div>
+              )}
 
-              {/* Deposit Return Status */}
-              {depositCollected > 0 && (
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/50">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className={cn(
-                        "w-2 h-2 rounded-full",
-                        isDepositFullyReturned ? "bg-gray-400" : "bg-blue-500",
-                      )}
-                    />
-                    <span className="text-sm text-muted-foreground">
-                      {isDepositFullyReturned
-                        ? t("payment.fullyReturned")
-                        : `${t("payment.toReturn")}: ${money(depositToReturn)}`}
-                    </span>
-                  </div>
-                  {depositToReturn > 0 && (
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            disabled={readOnly}
-                            size="icon"
-                            variant="outline"
-                            className="h-7 w-7"
-                            aria-label={t("payment.returnDeposit")}
-                            onClick={openDepositReturnModal}
-                          />
-                        }
-                      >
-                        <ArrowDownLeft className="h-3.5 w-3.5" />
-                      </TooltipTrigger>
-                      <TooltipContent>{t("payment.returnDeposit")}</TooltipContent>
-                    </Tooltip>
+              {/* What left the deposit, and what is still to give back once due */}
+              {((depositCollected > 0 && (depositReturned > 0 || damagesPaid > 0)) ||
+                (depositDue && depositToReturn > 0)) && (
+                <div className="space-y-1.5 rounded-xl bg-muted/50 p-2.5 text-sm">
+                  {depositCollected > 0 && damagesPaid > 0 && (
+                    <div className="flex justify-between gap-3">
+                      <span className="text-muted-foreground">{t("payment.damagesDeducted")}</span>
+                      <span className="tabular-nums">-{money(damagesPaid)}</span>
+                    </div>
                   )}
+                  {depositReturned > 0 && (
+                    <div className="flex justify-between gap-3">
+                      <span className="text-muted-foreground">
+                        {t("payment.types.depositReturn")}
+                      </span>
+                      <span className="tabular-nums">-{money(depositReturned)}</span>
+                    </div>
+                  )}
+                  {depositDue && depositToReturn > 0 && (
+                    <div className="flex justify-between gap-3 font-medium">
+                      <span>{t("payment.amountToReturn")}</span>
+                      <span className="tabular-nums">{money(depositToReturn)}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {depositToReturn > 0 && (
+                <div className="flex flex-wrap justify-end gap-2">
+                  {status === "completed" && (
+                    <Button
+                      disabled={readOnly}
+                      size="sm"
+                      variant="outline"
+                      className="max-sm:h-11"
+                      onClick={() => openDamageModal()}
+                    >
+                      <AlertCircle data-slot="icon" />
+                      {t("payment.recordDamage")}
+                    </Button>
+                  )}
+                  {/* Before the items are back, returning the deposit is the odd case */}
+                  <Button
+                    disabled={readOnly}
+                    size="sm"
+                    variant={depositDue ? "outline" : "ghost"}
+                    className="max-sm:h-11"
+                    onClick={() => openDepositReturnModal()}
+                  >
+                    <ArrowDownLeft data-slot="icon" />
+                    {t("payment.returnDeposit")}
+                  </Button>
                 </div>
               )}
 
@@ -1062,7 +1216,12 @@ export function UnifiedPaymentSection({
                         </span>
                       </div>
                       {!authorizationExpired && (
-                        <Progress value={getAuthorizationProgress()} className="h-1" />
+                        <Progress
+                          locale={formatLocale}
+                          // Whole percent: the server and the browser read the clock apart.
+                          value={Math.round(getAuthorizationProgress())}
+                          className="h-1"
+                        />
                       )}
                     </div>
                   )}
@@ -1115,7 +1274,7 @@ export function UnifiedPaymentSection({
                         <Button
                           variant="destructive"
                           onClick={() => {
-                            setCaptureAmount(deposit.toFixed(2));
+                            setCaptureAmount(amountInput(deposit));
                             setCaptureModalOpen(true);
                           }}
                           disabled={readOnly || isLoading}
@@ -1151,38 +1310,20 @@ export function UnifiedPaymentSection({
             </div>
           )}
 
-          {/* Damages row if any */}
-          {damagesPaid > 0 && (
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-red-50 dark:bg-red-950/30">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 text-red-500" />
-                <span className="text-sm font-medium text-red-700 dark:text-red-400">
-                  {t("payment.damages")}
-                </span>
-              </div>
-              <Badge variant="failed" className="font-mono">
-                +{money(damagesPaid)}
-              </Badge>
+          {/* Damages with no deposit to take them from */}
+          {damagesPaid > 0 && (deposit === 0 || depositCollected === 0) && (
+            <div className="flex items-center justify-between gap-3 pt-3 border-t text-sm">
+              <span className="font-medium">{t("payment.damages")}</span>
+              <span className="tabular-nums">{money(damagesPaid)}</span>
             </div>
           )}
 
-          {/* Damage button for finished reservations */}
-          {isReservationFinished && depositToReturn > 0 && (
-            <Button
-              disabled={readOnly}
-              variant="destructive"
-              className="w-full text-xs"
-              onClick={() => setDamageModalOpen(true)}
-            >
-              <AlertCircle className="h-3.5 w-3.5 mr-1.5" />
-              {t("payment.recordDamage")}
-            </Button>
-          )}
-
-          {/* Request Payment Button */}
-          {stripeConfigured &&
+          {/* Request Payment Button: only while money is owed */}
+          {collectsMoney &&
+            stripeConfigured &&
             (rentalRemaining >= 0.5 ||
               (deposit > 0 &&
+                !isDepositFullyCollected &&
                 depositStatusVal !== "authorized" &&
                 depositStatusVal !== "captured")) && (
               <Button
@@ -1213,30 +1354,30 @@ export function UnifiedPaymentSection({
                 )}
               </button>
 
-              <div className="relative">
+              <div ref={historyRef} className="relative scroll-mt-24">
                 <div className="divide-y">
                   {visiblePayments.map((payment, index) => (
                     <div
                       key={payment.id}
                       className={cn(
-                        "flex items-center justify-between gap-2 py-2.5 text-xs transition-opacity",
+                        "flex items-center gap-3 py-2.5 text-xs transition-opacity",
                         !historyExpanded &&
                           index === VISIBLE_HISTORY_COUNT - 1 &&
                           hasMorePayments &&
                           "opacity-50",
                       )}
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
                         <div
                           className={cn(
-                            "flex items-center justify-center w-6 h-6 rounded-full",
+                            "flex shrink-0 items-center justify-center w-6 h-6 rounded-full",
                             payment.method === "stripe" ? "bg-[#635BFF]/10" : "bg-muted",
                           )}
                         >
                           {METHOD_ICONS[payment.method]}
                         </div>
-                        <div>
-                          <div className="flex items-center gap-1.5">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-medium">{getTypeLabel(payment.type)}</span>
                             {payment.method === "stripe" && (
                               <Badge variant="submitted" className="h-4 px-1 text-[9px] border-0">
@@ -1276,7 +1417,7 @@ export function UnifiedPaymentSection({
                               </Badge>
                             )}
                           </div>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="truncate text-[10px] text-muted-foreground">
                             {payment.paidAt
                               ? formatStoreDate(
                                   new Date(payment.paidAt),
@@ -1288,72 +1429,75 @@ export function UnifiedPaymentSection({
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={cn(
-                            "font-mono font-medium",
-                            isRefundRow(payment) &&
-                              !isFailedRefundRow(payment) &&
-                              "text-emerald-600 dark:text-emerald-400",
-                            payment.type === "damage" && "text-red-600 dark:text-red-400",
-                            payment.type === "deposit_capture" && "text-red-600 dark:text-red-400",
-                            payment.type === "adjustment" &&
-                              parseFloat(payment.amount) < 0 &&
-                              "text-red-600 dark:text-red-400",
-                            payment.type === "adjustment" &&
-                              parseFloat(payment.amount) > 0 &&
-                              "text-emerald-600 dark:text-emerald-400",
-                            (payment.status === "cancelled" ||
-                              depositHoldRowKind(payment) === "failed" ||
-                              isFailedRefundRow(payment)) &&
-                              "text-muted-foreground line-through",
-                            depositHoldRowKind(payment) === "release_pending" &&
-                              "text-muted-foreground",
-                          )}
-                        >
-                          {isRefundRow(payment)
-                            ? "-"
-                            : payment.type === "adjustment"
-                              ? parseFloat(payment.amount) < 0
-                                ? ""
-                                : "+"
-                              : "+"}
-                          {money(payment.amount)}
-                        </span>
-                        {isManualPaymentRefundEligible(payment, payments) && (
-                          <Button
+                      {/* The amount in its own column, right-aligned */}
+                      <span
+                        className={cn(
+                          "shrink-0 text-right font-medium tabular-nums whitespace-nowrap",
+                          // Green is money collected; money given back stays neutral.
+                          payment.status === "completed" &&
+                            payment.type !== "deposit_hold" &&
+                            !isRefundRow(payment) &&
+                            parseFloat(payment.amount) > 0 &&
+                            "text-emerald-600 dark:text-emerald-400",
+                          (payment.status === "cancelled" ||
+                            depositHoldRowKind(payment) === "failed" ||
+                            isFailedRefundRow(payment)) &&
+                            "text-muted-foreground line-through",
+                          depositHoldRowKind(payment) === "release_pending" &&
+                            "text-muted-foreground",
+                        )}
+                      >
+                        {isRefundRow(payment)
+                          ? "-"
+                          : payment.type === "adjustment"
+                            ? parseFloat(payment.amount) < 0
+                              ? ""
+                              : "+"
+                            : "+"}
+                        {money(payment.amount)}
+                      </span>
+                      {/* Refund and delete, grouped in the row's own menu */}
+                      {isManualPaymentRefundEligible(payment, payments) ||
+                      payment.method !== "stripe" ? (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
                             disabled={readOnly}
-                            size="sm"
-                            variant="ghost"
-                            className="h-6 px-2 text-xs"
-                            onClick={() => setPaymentToRefund(payment)}
+                            render={
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-7 w-7 shrink-0 text-muted-foreground max-sm:size-11"
+                                aria-label={`${tCommon("actions")} · ${getTypeLabel(payment.type)} ${money(payment.amount)}`}
+                              />
+                            }
                           >
-                            {t("payment.refundAction")}
-                          </Button>
-                        )}
-                        {payment.method !== "stripe" && (
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Button
-                                  disabled={readOnly}
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                                  aria-label={tCommon("delete")}
-                                  onClick={() => {
-                                    setPaymentToDelete(payment);
-                                    setDeleteDialogOpen(true);
-                                  }}
-                                />
-                              }
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </TooltipTrigger>
-                            <TooltipContent>{tCommon("delete")}</TooltipContent>
-                          </Tooltip>
-                        )}
-                      </div>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-44">
+                            {isManualPaymentRefundEligible(payment, payments) && (
+                              <DropdownMenuItem onClick={() => setPaymentToRefund(payment)}>
+                                <ArrowDownLeft className="h-4 w-4 mr-2" />
+                                {t("payment.refundAction")}
+                              </DropdownMenuItem>
+                            )}
+                            {payment.method !== "stripe" && (
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => {
+                                  setPaymentToDelete(payment);
+                                  setDeleteDialogOpen(true);
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                {tCommon("delete")}
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : (
+                        // Keeps the amounts aligned on a row without actions.
+                        <span aria-hidden className="h-7 w-7 shrink-0 max-sm:w-11" />
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1382,7 +1526,7 @@ export function UnifiedPaymentSection({
       {!readOnly && isFullyPaid && !hasDepositToReturn ? <ReferralNudge className="mt-4" /> : null}
 
       {/* Record Payment Modal */}
-      <Dialog open={paymentModalOpen} onOpenChange={setPaymentModalOpen}>
+      <Dialog open={paymentModalOpen} onOpenChange={(open) => handlePaymentModalOpenChange(open)}>
         <DialogPopup className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{t("payment.recordPayment")}</DialogTitle>
@@ -1424,9 +1568,11 @@ export function UnifiedPaymentSection({
                 <Label>{t("payment.amount")}</Label>
                 <div className="relative">
                   <Input
-                    type="number"
-                    step={amountStep}
-                    min={paymentType === "adjustment" ? undefined : "0"}
+                    type="text"
+                    // A negative adjustment needs the minus key a decimal pad lacks.
+                    inputMode={paymentType === "adjustment" ? "text" : "decimal"}
+                    autoComplete="off"
+                    aria-label={t("payment.amount")}
                     value={paymentAmount}
                     onChange={(e) => setPaymentAmount(e.target.value)}
                     placeholder={
@@ -1498,7 +1644,7 @@ export function UnifiedPaymentSection({
             <Button
               disabled={readOnly}
               variant="outline"
-              onClick={() => setPaymentModalOpen(false)}
+              onClick={() => handlePaymentModalOpenChange(false)}
             >
               {tCommon("cancel")}
             </Button>
@@ -1510,7 +1656,10 @@ export function UnifiedPaymentSection({
       </Dialog>
 
       {/* Return Deposit Modal */}
-      <Dialog open={depositReturnModalOpen} onOpenChange={setDepositReturnModalOpen}>
+      <Dialog
+        open={depositReturnModalOpen}
+        onOpenChange={(open) => handleDepositReturnModalOpenChange(open)}
+      >
         <DialogPopup className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{t("payment.returnDeposit")}</DialogTitle>
@@ -1548,10 +1697,10 @@ export function UnifiedPaymentSection({
                 <Label>{t("payment.amountToReturn")}</Label>
                 <div className="relative">
                   <Input
-                    type="number"
-                    step={amountStep}
-                    min="0"
-                    max={depositToReturn}
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    aria-label={t("payment.amountToReturn")}
                     value={paymentAmount}
                     onChange={(e) => setPaymentAmount(e.target.value)}
                     placeholder={amountPlaceholder}
@@ -1608,7 +1757,7 @@ export function UnifiedPaymentSection({
             <Button
               disabled={readOnly}
               variant="outline"
-              onClick={() => setDepositReturnModalOpen(false)}
+              onClick={() => handleDepositReturnModalOpenChange(false)}
             >
               {tCommon("cancel")}
             </Button>
@@ -1620,7 +1769,7 @@ export function UnifiedPaymentSection({
       </Dialog>
 
       {/* Record Damage Modal */}
-      <Dialog open={damageModalOpen} onOpenChange={setDamageModalOpen}>
+      <Dialog open={damageModalOpen} onOpenChange={(open) => handleDamageModalOpenChange(open)}>
         <DialogPopup className="max-w-sm">
           <DialogHeader>
             <DialogTitle>{t("payment.recordDamage")}</DialogTitle>
@@ -1633,9 +1782,10 @@ export function UnifiedPaymentSection({
                 <Label>{t("payment.damageAmount")}</Label>
                 <div className="relative">
                   <Input
-                    type="number"
-                    step={amountStep}
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    aria-label={t("payment.damageAmount")}
                     value={paymentAmount}
                     onChange={(e) => setPaymentAmount(e.target.value)}
                     placeholder={amountPlaceholder}
@@ -1687,7 +1837,11 @@ export function UnifiedPaymentSection({
           </DialogPanel>
 
           <DialogFooter>
-            <Button disabled={readOnly} variant="outline" onClick={() => setDamageModalOpen(false)}>
+            <Button
+              disabled={readOnly}
+              variant="outline"
+              onClick={() => handleDamageModalOpenChange(false)}
+            >
               {tCommon("cancel")}
             </Button>
             <Button
@@ -1709,7 +1863,11 @@ export function UnifiedPaymentSection({
           remainingAmount={getRemainingRefundableAmount(paymentToRefund, payments)}
           currency={normalizeCurrency(paymentToRefund.currency, currency)}
           defaultMethod={paymentToRefund.method}
-          onClose={() => setPaymentToRefund(null)}
+          onRefunded={() => settleRequestedAction(["refund"], true)}
+          onClose={() => {
+            setPaymentToRefund(null);
+            settleRequestedAction(["refund"], false);
+          }}
         />
       )}
 
@@ -1760,10 +1918,9 @@ export function UnifiedPaymentSection({
                 <div className="relative">
                   <Input
                     id="captureAmount"
-                    type="number"
-                    step={amountStep}
-                    min={amountStep}
-                    max={deposit}
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
                     value={captureAmount}
                     onChange={(e) => setCaptureAmount(e.target.value)}
                     placeholder={amountPlaceholder}

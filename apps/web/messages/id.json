@@ -2855,7 +2855,9 @@
           "descriptionQuote": "Tinjau ringkasan sebelum mengirim penawaran.",
           "warningsTitle": "Layak untuk diperiksa",
           "emailOn": "Email konfirmasi akan dikirim ke pelanggan.",
-          "emailOff": "Tidak ada email yang akan dikirim ke pelanggan."
+          "emailOff": "Tidak ada email yang akan dikirim ke pelanggan.",
+          "emailQuote": "Pelanggan akan menerima penawaran melalui email di <strong>{email}</strong> dan dapat menerima atau menolaknya.",
+          "quoteHoldsNoStock": "Penawaran tidak menahan stok sampai diterima."
         },
         "adjustmentsTitle": "Jumlah dan pilihan",
         "adjustmentsDescription": "Sesuaikan diskon, deposit dan email konfirmasi.",
@@ -2925,7 +2927,7 @@
           "dialogTitle": "Tambahkan item khusus",
           "dialogDescription": "Buat item luar biasa untuk reservasi ini",
           "name": "Nama barang",
-          "namePlaceholder": "Misalnya: Konsol suara antik",
+          "namePlaceholder": "Contoh: Biaya pembersihan",
           "description": "Deskripsi (opsional)",
           "descriptionPlaceholder": "Deskripsi barang...",
           "unitPrice": "Harga / satuan",
@@ -3003,8 +3005,14 @@
         "globalDiscount": {
           "label": "Diskon",
           "add": "Tambahkan diskon",
-          "remove": "Hapus diskon"
-        }
+          "remove": "Hapus diskon",
+          "edit": "Ubah diskon"
+        },
+        "createWithTotal": "Buat · {total}",
+        "addAxisLine": "Tambah {axis}",
+        "depositEdit": "Ubah deposit",
+        "reservationCreatedEmailSent": "Reservasi dibuat · konfirmasi dikirim ke {email}",
+        "quoteSentTo": "Penawaran dikirim ke pelanggan · {email}"
       },
       "rejectDialog": {
         "title": "Tolak permintaan",
@@ -3128,7 +3136,9 @@
         "returnQuestion": "Pastikan peralatan dikembalikan dalam kondisi baik?",
         "confirmReturn": "Konfirmasi pengembalian",
         "skipInspectionPickup": "Lewati pemeriksaan dan konfirmasi pengambilan",
-        "skipInspectionReturn": "Lewati pemeriksaan dan konfirmasi pengembalian"
+        "skipInspectionReturn": "Lewati pemeriksaan dan konfirmasi pengembalian",
+        "alreadyCollected": "Sudah diterima",
+        "pointsBeforePickup": "{count, plural, other {# hal sebelum pengambilan}}"
       },
       "activityBy": "oleh",
       "activitySystem": "Tindakan otomatis",
@@ -3312,11 +3322,13 @@
         "depositReturned": "Uang jaminan sudah dikembalikan",
         "depositToCollectAmount": "{formattedAmount} tersisa untuk dikumpulkan",
         "depositToReturnAmount": "{formattedAmount} untuk kembali",
-        "depositFullyReturned": "Deposit telah dikembalikan seluruhnya"
+        "depositFullyReturned": "Deposit telah dikembalikan seluruhnya",
+        "toRefund": "Perlu dikembalikan"
       },
       "pendingCard": {
         "title": "Permintaan tertunda",
-        "description": "Pelanggan ini ingin memesan. Menerima atau menolak permintaan mereka."
+        "description": "Pelanggan ini ingin memesan. Menerima atau menolak permintaan mereka.",
+        "notified": "Pelanggan akan diberi tahu melalui email."
       },
       "paymentPendingCard": {
         "title": "Pembayaran sedang berlangsung",
@@ -3326,7 +3338,8 @@
         "title": "Reservasi yang dikonfirmasi",
         "pickupOn": "Penjemputan dijadwalkan pada {date}",
         "depositWarning": "Ingatlah untuk mengumpulkan deposit sebelum serah terima",
-        "paymentWarning": "Sewa belum dibayar"
+        "paymentWarning": "Sewa belum dibayar",
+        "beforePickup": "Sebelum pengambilan"
       },
       "ongoingCard": {
         "title": "Penyewaan yang sedang berlangsung",
@@ -3334,11 +3347,14 @@
       },
       "completedCard": {
         "title": "Reservasi selesai",
-        "description": "Peralatan telah dikembalikan"
+        "description": "Peralatan telah dikembalikan",
+        "toClose": "Untuk menutup",
+        "allSettled": "Semua sudah lunas"
       },
       "cancelledCard": {
         "title": "Reservasi dibatalkan",
-        "description": "Reservasi ini telah dibatalkan"
+        "description": "Reservasi ini telah dibatalkan",
+        "collected": "{amount} diterima"
       },
       "rejectedCard": {
         "title": "Permintaan ditolak",
@@ -3434,7 +3450,8 @@
         "tip": "Tambahkan produk ke katalog sekali saja: produk akan ditawarkan di setiap pemesanan.",
         "tipLink": "Tambah produk",
         "viewStore": "Lihat toko saya"
-      }
+      },
+      "billedAs": "{duration} ditagih sebagai {billed}"
     },
     "customers": {
       "title": "Pelanggan",
@@ -3577,7 +3594,8 @@
       },
       "quickCreate": {
         "title": "Pelanggan baru",
-        "description": "Pelanggan akan dibuat dan dipilih secara otomatis."
+        "description": "Pelanggan akan dibuat dan dipilih secara otomatis.",
+        "useExisting": "Gunakan pelanggan ini"
       },
       "emptyState": {
         "title": "Pelanggan setia Anda nanti akan ada di sini",

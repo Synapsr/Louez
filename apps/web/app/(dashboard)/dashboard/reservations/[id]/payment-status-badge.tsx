@@ -4,13 +4,21 @@ import { useTranslations } from 'next-intl'
 
 import { Badge } from '@louez/ui'
 import {
+  ArrowDownLeftSolidIcon,
   CreditCardSolidIcon,
   ReviewSolidIcon,
   SuccessSolidIcon,
   XCircleSolidIcon,
 } from '@louez/ui/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@louez/ui'
-import { cn, getCurrencySymbol } from '@louez/utils'
+import { cn } from '@louez/utils'
+
+import {
+  getReservationMoneyBadge,
+  type ReservationMoneyBadge,
+} from '@/lib/reservations/util.payment-status'
+
+import { useReservationMoney } from './use-reservation-money'
 
 interface PaymentStatusBadgeProps {
   rentalAmount: number
@@ -18,174 +26,123 @@ interface PaymentStatusBadgeProps {
   depositAmount: number
   depositCollected: number
   depositReturned: number
+  /**
+   * The deposit held, less the damages declared (`getDepositStillToReturn`).
+   * Without it, the deposit collected less the deposit returned.
+   */
+  depositStillToReturn?: number
+  /** The reservation's status: a request, a quote or a cancelled reservation asks for no money. */
+  status?: string
   className?: string
-  showDetails?: boolean
   currency?: string
 }
 
+const BADGE_CONFIG = {
+  paid: { label: 'paymentBadge.paid', icon: SuccessSolidIcon, variant: 'success' },
+  partial: { label: 'paymentBadge.partial', icon: ReviewSolidIcon, variant: 'pending' },
+  unpaid: { label: 'paymentBadge.unpaid', icon: XCircleSolidIcon, variant: 'failed' },
+  depositToCollect: {
+    label: 'paymentBadge.depositToCollect',
+    icon: CreditCardSolidIcon,
+    variant: 'pending',
+  },
+  depositToReturn: {
+    label: 'paymentBadge.depositToReturn',
+    icon: ArrowDownLeftSolidIcon,
+    variant: 'progress',
+  },
+  depositReturned: {
+    label: 'paymentBadge.depositReturned',
+    icon: SuccessSolidIcon,
+    variant: 'success',
+  },
+  toRefund: { label: 'paymentBadge.toRefund', icon: ArrowDownLeftSolidIcon, variant: 'progress' },
+} as const satisfies Record<
+  ReservationMoneyBadge,
+  { label: string; icon: typeof SuccessSolidIcon; variant: string }
+>
+
+/**
+ * The one money badge of a reservation (`getReservationMoneyBadge`), the same
+ * in its header and on its payments card. Its tooltip holds the detail: rental
+ * and deposit, collected out of due.
+ */
 export function PaymentStatusBadge({
   rentalAmount,
   rentalPaid,
   depositAmount,
   depositCollected,
   depositReturned,
+  depositStillToReturn = Math.max(0, depositCollected - depositReturned),
+  status,
   className,
-  showDetails = true,
   currency = 'EUR',
 }: PaymentStatusBadgeProps) {
   const t = useTranslations('dashboard.reservations')
-  const currencySymbol = getCurrencySymbol(currency)
+  const money = useReservationMoney(currency)
 
-  const isRentalFullyPaid = rentalPaid >= rentalAmount
-  const isDepositFullyCollected = depositCollected >= depositAmount
-  const depositToReturn = depositCollected - depositReturned
+  const badge = getReservationMoneyBadge({
+    status,
+    rentalAmount,
+    rentalPaid,
+    depositAmount,
+    depositCollected,
+    depositReturned,
+    depositStillToReturn,
+  })
+  if (!badge) return null
 
-  // Calcul du statut global de paiement
-  const getPaymentStatus = () => {
-    if (isRentalFullyPaid) {
-      return 'paid'
-    }
-    if (rentalPaid > 0) {
-      return 'partial'
-    }
-    return 'unpaid'
-  }
-
-  const paymentStatus = getPaymentStatus()
-
-  // Calcul du statut de la caution
-  const getDepositStatus = () => {
-    if (depositAmount === 0) return null
-    if (!isDepositFullyCollected) return 'to_collect'
-    if (depositToReturn > 0) return 'to_return'
-    return 'returned'
-  }
-
-  const depositStatus = getDepositStatus()
-
-  const paymentStatusConfig = {
-    paid: {
-      label: t('paymentBadge.paid'),
-      icon: SuccessSolidIcon,
-      variant: 'success' as const,
-    },
-    partial: {
-      label: t('paymentBadge.partial'),
-      icon: ReviewSolidIcon,
-      variant: 'pending' as const,
-    },
-    unpaid: {
-      label: t('paymentBadge.unpaid'),
-      icon: XCircleSolidIcon,
-      variant: 'failed' as const,
-    },
-  }
-
-  const depositStatusConfig = {
-    to_collect: {
-      label: t('paymentBadge.depositToCollect'),
-      variant: 'pending' as const,
-    },
-    to_return: {
-      label: t('paymentBadge.depositToReturn'),
-      variant: 'submitted' as const,
-    },
-    returned: {
-      label: t('paymentBadge.depositReturned'),
-      variant: 'success' as const,
-    },
-  }
-
-  const currentPaymentConfig = paymentStatusConfig[paymentStatus]
-  const currentDepositConfig = depositStatus ? depositStatusConfig[depositStatus] : null
-  const PaymentIcon = currentPaymentConfig.icon
-
-  const tooltipContent = (
-    <div className="space-y-1.5 text-xs">
-      <div className="flex items-center justify-between gap-4">
-        <span>{t('payment.rental')}:</span>
-        <span className="font-mono">
-          {rentalPaid.toFixed(2)}{currencySymbol} / {rentalAmount.toFixed(2)}{currencySymbol}
-        </span>
-      </div>
-      {depositAmount > 0 && (
-        <>
-          <div className="flex items-center justify-between gap-4">
-            <span>{t('payment.deposit')}:</span>
-            <span className="font-mono">
-              {depositCollected.toFixed(2)}{currencySymbol} / {depositAmount.toFixed(2)}{currencySymbol}
-            </span>
-          </div>
-          {depositReturned > 0 && (
-            <div className="flex items-center justify-between gap-4">
-              <span>{t('payment.returned')}:</span>
-              <span className="font-mono text-emerald-600">
-                -{depositReturned.toFixed(2)}{currencySymbol}
-              </span>
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  )
+  const config = BADGE_CONFIG[badge]
+  const Icon = config.icon
 
   return (
     <TooltipProvider>
-      <div className={cn('flex items-center gap-1.5 flex-wrap', className)}>
-        {/* Badge statut paiement principal */}
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Badge
-                variant={currentPaymentConfig.variant}
-                className="cursor-default transition-colors"
-              />
-            }
-          >
-            <PaymentIcon className="h-3 w-3" />
-            {currentPaymentConfig.label}
-          </TooltipTrigger>
-          <TooltipContent side="bottom" className="max-w-xs">
-            {tooltipContent}
-          </TooltipContent>
-        </Tooltip>
-
-        {/* Badge statut caution */}
-        {showDetails && currentDepositConfig && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Badge
-                  variant={currentDepositConfig.variant}
-                  className="cursor-default transition-colors"
-                />
-              }
-            >
-              <CreditCardSolidIcon className="h-3 w-3" />
-              {currentDepositConfig.label}
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              {depositStatus === 'to_collect' && (
-                <span>
-                  {t('paymentBadge.depositToCollectAmount', {
-                    formattedAmount: `${(depositAmount - depositCollected).toFixed(2)}${currencySymbol}`,
-                  })}
-                </span>
-              )}
-              {depositStatus === 'to_return' && (
-                <span>
-                  {t('paymentBadge.depositToReturnAmount', {
-                    formattedAmount: `${depositToReturn.toFixed(2)}${currencySymbol}`,
-                  })}
-                </span>
-              )}
-              {depositStatus === 'returned' && (
-                <span>{t('paymentBadge.depositFullyReturned')}</span>
-              )}
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </div>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Badge
+              variant={config.variant}
+              className={cn('cursor-default transition-colors', className)}
+            />
+          }
+        >
+          <Icon className="h-3 w-3" />
+          {t(config.label)}
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="max-w-xs">
+          <div className="space-y-1.5 text-xs">
+            <div className="flex items-center justify-between gap-4">
+              <span>{t('payment.rental')}</span>
+              <span className="tabular-nums">
+                {money(rentalPaid)} / {money(rentalAmount)}
+              </span>
+            </div>
+            {depositAmount > 0 && (
+              <>
+                <div className="flex items-center justify-between gap-4">
+                  <span>{t('payment.deposit')}</span>
+                  <span className="tabular-nums">
+                    {money(depositCollected)} / {money(depositAmount)}
+                  </span>
+                </div>
+                {depositReturned > 0 && (
+                  <div className="flex items-center justify-between gap-4">
+                    <span>{t('payment.types.depositReturn')}</span>
+                    <span className="tabular-nums">-{money(depositReturned)}</span>
+                  </div>
+                )}
+                {depositStillToReturn > 0 &&
+                  (badge === 'depositToReturn' || badge === 'toRefund') && (
+                  <div className="flex items-center justify-between gap-4">
+                    <span>{t('payment.amountToReturn')}</span>
+                    <span className="tabular-nums">{money(depositStillToReturn)}</span>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </TooltipContent>
+      </Tooltip>
     </TooltipProvider>
   )
 }

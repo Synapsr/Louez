@@ -45,6 +45,11 @@ import {
   showsTurnoverBufferOverriddenBadge,
 } from './utils/capacity-verdict-badge'
 import { formatPaymentFailureDescription } from './utils/payment-failure-description'
+import {
+  getPaymentActivityDisplay,
+  isHiddenActivity,
+  type PaymentActivityTone,
+} from './util.activity-timeline'
 
 type ActivityType =
   | 'created'
@@ -133,45 +138,19 @@ const PAYMENT_AMOUNT_ACTIVITY_TYPES = new Set<ActivityType>([
   'deposit_failed',
 ])
 
-function parseActivityAmount(amount: unknown): number | null {
-  if (typeof amount === 'number') {
-    return Number.isFinite(amount) ? amount : null
-  }
+// Green is money collected; money given back or deleted stays neutral.
+const PAYMENT_TONE_VARIANT = {
+  in: 'success',
+  out: 'expired',
+  neutral: 'expired',
+  pending: 'submitted',
+  failed: 'failed',
+  request: 'progress',
+} as const satisfies Record<PaymentActivityTone, string>
 
-  if (typeof amount === 'string') {
-    const parsed = parseFloat(amount)
-    return Number.isFinite(parsed) ? parsed : null
-  }
-
-  return null
-}
-
-function getPaymentAmountVariant(
-  activityType: ActivityType,
-  amount: number,
-  isPaymentRequest: boolean,
-) {
-  if (isPaymentRequest) {
-    return 'progress'
-  }
-
-  if (
-    activityType === 'payment_failed' ||
-    activityType === 'payment_expired' ||
-    activityType === 'deposit_failed'
-  ) {
-    return 'failed'
-  }
-
-  if (activityType === 'payment_initiated' || activityType === 'deposit_authorized') {
-    return 'submitted'
-  }
-
-  if (amount < 0 || activityType === 'deposit_captured' || activityType === 'payment_updated') {
-    return 'review'
-  }
-
-  return 'success'
+const NEUTRAL_ICON = {
+  bgColor: 'bg-gray-100 dark:bg-gray-900/50',
+  iconColor: 'text-gray-600 dark:text-gray-400',
 }
 
 const ACTIVITY_CONFIG: Record<
@@ -352,10 +331,10 @@ export function ActivityTimelineV2({
   const [isExpanded, setIsExpanded] = useState(false)
   const [expandedTechnicalDetails, setExpandedTechnicalDetails] = useState<Record<string, boolean>>({})
 
-  // Sort activities by date (most recent first)
-  const sortedActivities = [...activities].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  )
+  // Sort activities by date (most recent first), without the ones the history leaves out
+  const sortedActivities = activities
+    .filter((activity) => !isHiddenActivity(activity.activityType, activity.metadata))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 
   // Build synthetic "payment_received" events from completed Stripe payments when
   // historical activity is missing (legacy data or webhook race edge-cases).
@@ -466,7 +445,8 @@ export function ActivityTimelineV2({
         : Globe
       : config.icon
 
-    const paymentAmount = parseActivityAmount(activity.metadata?.amount)
+    const paymentDisplay = getPaymentActivityDisplay(activity.activityType, activity.metadata)
+    const paymentAmount = paymentDisplay.amount
     const paymentCurrency =
       typeof activity.metadata?.currency === 'string' ? activity.metadata.currency : currency
     const isStripePayment = activity.metadata?.method === 'stripe'
@@ -482,20 +462,22 @@ export function ActivityTimelineV2({
         : null
     const isPickupWithoutSignature =
       activity.activityType === 'picked_up' && activity.metadata?.contractUnsigned === true
+    // Money given back or deleted is titled with the payments card's own words.
     const activityTitle = isPaymentRequest
       ? t('requestPaymentModal.success')
-      : t(`activity.${activity.activityType}`)
-    const showPositivePaymentPrefix =
-      paymentAmount !== null &&
-      paymentAmount > 0 &&
-      !isPaymentRequest &&
-      ![
-        'payment_initiated',
-        'payment_failed',
-        'payment_expired',
-        'deposit_authorized',
-        'deposit_failed',
-      ].includes(activity.activityType)
+      : paymentDisplay.title === 'depositReturn'
+        ? t('payment.types.depositReturn')
+        : paymentDisplay.title === 'refund'
+          ? t('payment.refundBadge')
+          : paymentDisplay.title === 'deleted'
+            ? t('payment.deleted')
+            : t(`activity.${activity.activityType}`)
+    const paymentTypeLabel =
+      activity.activityType === 'payment_added' && paymentDisplay.paymentType
+        ? t(`payment.types.${paymentDisplay.paymentType}`)
+        : null
+    const iconColors =
+      paymentDisplay.tone === 'out' || paymentDisplay.title === 'deleted' ? NEUTRAL_ICON : config
 
     const isLastVisibleBeforeFade =
       !isExpanded && index === initialVisibleCount - 1 && hasMoreActivities
@@ -519,10 +501,10 @@ export function ActivityTimelineV2({
         <div
           className={cn(
             'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-            config.bgColor
+            iconColors.bgColor
           )}
         >
-          <Icon className={cn('h-4 w-4', config.iconColor)} />
+          <Icon className={cn('h-4 w-4', iconColors.iconColor)} />
         </div>
 
         {/* Content */}
@@ -579,18 +561,20 @@ export function ActivityTimelineV2({
                     Stripe
                   </Badge>
                 )}
+              {/* Type of the money recorded */}
+              {paymentTypeLabel && (
+                <Badge variant="tertiary" className="text-[10px] px-1.5 py-0 h-4 border-0">
+                  {paymentTypeLabel}
+                </Badge>
+              )}
               {/* Payment amount badge */}
               {paymentAmount !== null &&
                 PAYMENT_AMOUNT_ACTIVITY_TYPES.has(activity.activityType) && (
                   <Badge
-                    variant={getPaymentAmountVariant(
-                      activity.activityType,
-                      paymentAmount,
-                      isPaymentRequest,
-                    )}
+                    variant={PAYMENT_TONE_VARIANT[paymentDisplay.tone]}
                     className="h-4 px-1.5 py-0 font-mono text-[10px]"
                   >
-                    {showPositivePaymentPrefix ? '+' : ''}
+                    {paymentDisplay.sign}
                     {formatCurrency(paymentAmount, paymentCurrency, formatLocale)}
                   </Badge>
                 )}
@@ -610,7 +594,7 @@ export function ActivityTimelineV2({
                     {(activity.metadata.difference as number) >= 0 ? '+' : ''}
                     {formatCurrency(
                       activity.metadata.difference as number,
-                      'EUR',
+                      currency,
                       formatLocale,
                     )}
                   </Badge>
@@ -626,8 +610,8 @@ export function ActivityTimelineV2({
             </time>
           </div>
 
-          {/* User info */}
-          {activity.user && (
+          {/* User info; a contract signed in store names its signer instead */}
+          {activity.user && !contractSignerName && (
             <div className="flex items-center gap-2 mt-1">
               <Avatar className="h-4 w-4">
                 <AvatarImage
@@ -647,15 +631,23 @@ export function ActivityTimelineV2({
             </div>
           )}
 
-          {/* Signer of a contract signed in store, on the renter's device */}
+          {/* Signer of a contract signed in store, on the renter's device: "par …",
+              as any other author, under the "Contrat signé" title */}
           {contractSignerName && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t('activity.signedBy', { name: contractSignerName })}
-            </p>
+            <div className="flex items-center gap-2 mt-1">
+              <div className="flex h-4 w-4 items-center justify-center rounded-full bg-muted">
+                <User className="h-2.5 w-2.5 text-muted-foreground" />
+              </div>
+              <span className="text-xs text-muted-foreground">
+                {t('activityBy')}{' '}
+                <span className="font-medium text-foreground">{contractSignerName}</span>
+              </span>
+            </div>
           )}
 
           {/* Show "by customer" for online reservations/payments */}
           {!activity.user &&
+            !contractSignerName &&
             (activitySource === 'online' || CUSTOMER_ACTIVITY_TYPES.has(activity.activityType)) && (
               <div className="flex items-center gap-2 mt-1">
                 <div className="flex h-4 w-4 items-center justify-center rounded-full bg-muted">

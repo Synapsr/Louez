@@ -223,14 +223,11 @@ export const DashboardNotificationsButton = () => {
                         {getCustomerNameInitials(reservation.customerName ?? "")}
                         <span className="bg-badge-pending-foreground ring-popover absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2" />
                       </span>
+                      {/* The name on its own line, so two requests never read the same;
+                          the number and the pickup below. */}
                       <span className="min-w-0 flex-1 space-y-0.5">
-                        <span className="flex min-w-0 items-baseline justify-between gap-2">
-                          <span className="truncate text-sm font-semibold">
-                            {reservation.customerName}
-                          </span>
-                          <span className="text-muted-foreground shrink-0 text-xs">
-                            {format.relativeTime(new Date(reservation.createdAt), now)}
-                          </span>
+                        <span className="block truncate text-sm font-semibold">
+                          {reservation.customerName}
                         </span>
                         <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
                           <span className="text-foreground/70 shrink-0 font-medium tabular-nums">
@@ -246,6 +243,9 @@ export const DashboardNotificationsButton = () => {
                               minute: "2-digit",
                             })}
                           </span>
+                        </span>
+                        <span className="text-muted-foreground block truncate text-xs">
+                          {format.relativeTime(new Date(reservation.createdAt), now)}
                         </span>
                       </span>
                     </parts.Item>

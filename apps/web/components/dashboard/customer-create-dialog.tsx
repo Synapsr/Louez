@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { useStore } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
+import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -36,6 +37,8 @@ interface CustomerCreateDialogProps {
   /** Values guessed from the search query the user already typed. */
   prefill: CustomerQueryPrefill;
   onCreated: (customer: DashboardCustomer) => void;
+  /** The e-mail already belongs to a customer: book them instead (by id). */
+  onUseExisting: (customerId: string) => void;
 }
 
 /** Until the store's layout loads: the Louez fields in their default order. */
@@ -55,6 +58,7 @@ export const CustomerCreateDialog = ({
   onOpenChange,
   prefill,
   onCreated,
+  onUseExisting,
 }: CustomerCreateDialogProps) => {
   const t = useTranslations("dashboard.customers");
   const tCommon = useTranslations("common");
@@ -63,8 +67,11 @@ export const CustomerCreateDialog = ({
   );
   const items = layout ? selectCustomerFormItems(layout) : DEFAULT_ITEMS;
 
-  const { form, rootError, fieldIssues, reset } = useCustomerForm({
+  const { form, rootError, fieldIssues, emailOwner, reset } = useCustomerForm({
     initialCustomFields: {},
+    // Also the form's defaults: re-rendered without it, an untouched form would
+    // fall back to blank defaults and drop what the search had typed.
+    prefill,
     items,
     save: { kind: "create" },
     onSaved: (customerId, values) => {
@@ -81,6 +88,9 @@ export const CustomerCreateDialog = ({
     },
   });
   const customerType = useStore(form.store, (state) => state.values.customerType);
+  // The e-mail as refused: once changed, the existing customer is no longer the point.
+  const email = useStore(form.store, (state) => state.values.email);
+  const existingCustomer = emailOwner?.email === email ? emailOwner : null;
 
   // The dialog stays mounted between openings: restart from the current prefill each time.
   useEffect(() => {
@@ -101,7 +111,31 @@ export const CustomerCreateDialog = ({
             </DialogHeader>
 
             <DialogPanel className="space-y-6">
-              <RootError error={rootError} />
+              {existingCustomer ? (
+                <div
+                  role="alert"
+                  className="bg-destructive/10 text-destructive flex flex-col gap-3 rounded-lg p-4 text-sm sm:flex-row sm:items-center"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0 max-sm:hidden" />
+                  <p className="min-w-0 flex-1">
+                    {rootError} · <span className="font-semibold">{existingCustomer.name}</span>
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 max-sm:h-11"
+                    onClick={() => {
+                      onUseExisting(existingCustomer.id);
+                      onOpenChange(false);
+                    }}
+                  >
+                    {t("quickCreate.useExisting")}
+                  </Button>
+                </div>
+              ) : (
+                <RootError error={rootError} />
+              )}
               <CustomerFormTypeSwitch form={form} />
               <CustomerFormFields
                 form={form}

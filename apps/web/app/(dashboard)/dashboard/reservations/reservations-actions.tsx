@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { usePostHog } from "posthog-js/react";
@@ -18,7 +18,13 @@ import {
   toastManager,
 } from "@louez/ui";
 
+import { DEFAULT_CONTRACT_SIGNATURE_MODE } from "@louez/types";
+
 import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-dialog";
+import { useStore } from "@/contexts/store-context";
+import { reservationsQueries } from "@/lib/queries/reservations.queries";
+import { getDepositTotals, getRentalPaid } from "@/lib/reservations/util.payment-status";
+import { getReservationRentalAmount } from "@/lib/reservations/util.rental-amount";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
 import { isContractSignatureRequiredRefusal } from "@/lib/reservations/contract-signature-refusal";
@@ -43,7 +49,91 @@ import {
 import { getReservationStatusAnalyticsAction } from "@/lib/product-analytics/reservation-analytics";
 import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 
+import { ContractInStoreSignDialog } from "./[id]/contract-in-store-sign-dialog";
+import { PickupConfirmDialog } from "./[id]/pickup-confirm-dialog";
+import { RejectRequestDialog } from "./[id]/reject-request-dialog";
+import { ReturnConfirmDialog } from "./[id]/return-confirm-dialog";
+import { getPickupChecklist, type PickupChecklist } from "./[id]/util.pickup-checklist";
+import { reservationLinkActionHref } from "./[id]/util.reservation-link-action";
 import type { Reservation, ReservationStatus, ReservationsPage } from "./reservations-types";
+
+/**
+ * What the pickup and return dialogs show, read from the reservation itself
+ * (as its page reads it) when the list's button is pressed.
+ */
+interface ReservationMoneyState {
+  reservation: Reservation;
+  customerName: string;
+  rentalAmount: number;
+  rentalPaid: number;
+  depositAmount: number;
+  depositCollected: number;
+  depositReturned: number;
+  depositHeld: number;
+  hasActiveAuthorization: boolean;
+  checklist: PickupChecklist;
+}
+
+/** What the closed pickup dialog renders while it fades out. */
+const EMPTY_CHECKLIST = getPickupChecklist({
+  rentalAmount: 0,
+  rentalPaid: 0,
+  depositAmount: 0,
+  depositCollected: 0,
+  hasActiveAuthorization: false,
+  contractSigned: true,
+  contractSignatureMode: DEFAULT_CONTRACT_SIGNATURE_MODE,
+});
+
+const readReservationMoneyState = async (
+  queryClient: QueryClient,
+  reservation: Reservation,
+  currency: string,
+): Promise<ReservationMoneyState> => {
+  const [detail, contractSignatureMode] = await Promise.all([
+    queryClient.fetchQuery({ ...reservationsQueries.detail(reservation.id), staleTime: 0 }),
+    // The store's signature rule; a member who may not read the settings gets the default.
+    queryClient
+      .fetchQuery({
+        ...orpc.dashboard.settings.get.queryOptions({ input: {} }),
+        staleTime: 5 * 60_000,
+      })
+      .then((settings) => settings.reservationRules.contractSignatureMode)
+      .catch(() => DEFAULT_CONTRACT_SIGNATURE_MODE),
+  ]);
+  const payments = detail.payments ?? [];
+  const rentalAmount = getReservationRentalAmount(detail);
+  const rentalPaid = getRentalPaid(payments, currency);
+  const depositAmount = Number.parseFloat(detail.depositAmount || "0");
+  const { collected, returned, held } = getDepositTotals(payments);
+  const authorizationExpiresAt = detail.depositAuthorizationExpiresAt
+    ? new Date(detail.depositAuthorizationExpiresAt)
+    : null;
+  const hasActiveAuthorization =
+    detail.depositStatus === "authorized" &&
+    (!authorizationExpiresAt || authorizationExpiresAt > new Date());
+
+  return {
+    reservation,
+    customerName: `${detail.customer?.firstName ?? ""} ${detail.customer?.lastName ?? ""}`.trim(),
+    rentalAmount,
+    rentalPaid,
+    depositAmount,
+    depositCollected: collected,
+    depositReturned: returned,
+    depositHeld: held,
+    hasActiveAuthorization,
+    checklist: getPickupChecklist({
+      rentalAmount,
+      rentalPaid,
+      depositAmount,
+      depositCollected: collected,
+      hasActiveAuthorization,
+      contractSigned: Boolean(detail.signedAt),
+      contractSignatureMode,
+    }),
+  };
+};
 
 interface UseReservationActionsReturn {
   loadingAction: string | null;
@@ -64,7 +154,7 @@ interface ConfirmDialogsProps {
   setCancelDialogOpen: (open: boolean) => void;
   gateDialogOpen: boolean;
   setGateDialogOpen: (open: boolean) => void;
-  handleReject: () => Promise<void>;
+  handleReject: (reason: string | undefined) => Promise<void>;
   handleCancel: () => Promise<void>;
   loadingAction: string | null;
   /**
@@ -78,6 +168,19 @@ interface ConfirmDialogsProps {
   } | null;
   setStockRefusal: (stockRefusal: ConfirmDialogsProps["stockRefusal"]) => void;
   handleConfirmAnyway: () => Promise<void>;
+  /** "Confirmer le retrait" / "Confirmer le retour", as on the reservation's page. */
+  pickup: ReservationMoneyState | null;
+  returning: ReservationMoneyState | null;
+  closePickup: () => void;
+  closeReturn: () => void;
+  acknowledged: boolean;
+  setAcknowledged: (acknowledged: boolean) => void;
+  confirmPickup: () => Promise<void>;
+  confirmReturn: () => Promise<void>;
+  signDialogOpen: boolean;
+  openSignInStore: () => void;
+  handleSignDialogChange: (open: boolean) => void;
+  currency: string;
 }
 
 type ActionWarning = {
@@ -90,6 +193,7 @@ export function useReservationActions(): UseReservationActionsReturn {
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   const posthog = usePostHog();
+  const { currency } = useStore();
 
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [stockRefusal, setStockRefusal] = useState<ConfirmDialogsProps["stockRefusal"]>(null);
@@ -97,6 +201,10 @@ export function useReservationActions(): UseReservationActionsReturn {
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [gateDialogOpen, setGateDialogOpen] = useState(false);
   const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
+  const [pickup, setPickup] = useState<ReservationMoneyState | null>(null);
+  const [returning, setReturning] = useState<ReservationMoneyState | null>(null);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [signDialogOpen, setSignDialogOpen] = useState(false);
 
   const formatWarning = (warning: ActionWarning) => {
     const key = warning.key.replace("errors.", "");
@@ -288,6 +396,9 @@ export function useReservationActions(): UseReservationActionsReturn {
     }
   };
 
+  // The pickup and the return ask first, as on the reservation's page, when
+  // something is left to settle (the bug was a list that handed over without a
+  // word); with nothing left, the button acts at once.
   const handleStatusChange = async (
     e: React.MouseEvent,
     reservation: Reservation,
@@ -295,7 +406,55 @@ export function useReservationActions(): UseReservationActionsReturn {
   ) => {
     e.preventDefault();
     e.stopPropagation();
-    await changeStatus(reservation, newStatus);
+    if (newStatus !== "ongoing" && newStatus !== "completed") {
+      await changeStatus(reservation, newStatus);
+      return;
+    }
+
+    setLoadingAction(`${reservation.id}-${newStatus}`);
+    let state: ReservationMoneyState | null = null;
+    try {
+      state = await readReservationMoneyState(queryClient, reservation, currency);
+    } catch {
+      // Unreadable: the status change answers for itself, as before.
+    } finally {
+      setLoadingAction(null);
+    }
+
+    if (newStatus === "ongoing" && state?.checklist.hasWarnings) {
+      setAcknowledged(false);
+      setPickup(state);
+    } else if (
+      newStatus === "completed" &&
+      state &&
+      (state.rentalPaid < state.rentalAmount || state.depositHeld > 0)
+    ) {
+      setReturning(state);
+    } else {
+      await changeStatus(reservation, newStatus);
+    }
+  };
+
+  const confirmPickup = async () => {
+    if (!pickup) return;
+    await changeStatus(pickup.reservation, "ongoing");
+    setPickup(null);
+  };
+
+  const confirmReturn = async () => {
+    if (!returning) return;
+    await changeStatus(returning.reservation, "completed");
+    setReturning(null);
+  };
+
+  // Signing from the pickup dialog comes back to it, read again.
+  const openSignInStore = () => setSignDialogOpen(true);
+  const handleSignDialogChange = (open: boolean) => {
+    setSignDialogOpen(open);
+    if (open || !pickup) return;
+    void readReservationMoneyState(queryClient, pickup.reservation, currency)
+      .then(setPickup)
+      .catch(() => undefined);
   };
 
   const handleConfirmAnyway = async () => {
@@ -312,7 +471,7 @@ export function useReservationActions(): UseReservationActionsReturn {
     await changeStatus(reservation, "confirmed", overridesAfter(refusal, sent));
   };
 
-  const handleReject = async () => {
+  const handleReject = async (reason: string | undefined) => {
     if (!selectedReservation) return;
 
     captureReservationActionStarted({
@@ -328,6 +487,7 @@ export function useReservationActions(): UseReservationActionsReturn {
       const result = await updateStatusMutation.mutateAsync({
         id: selectedReservation.id,
         status: "rejected",
+        rejectionReason: reason,
       });
 
       const warnings =
@@ -417,6 +577,18 @@ export function useReservationActions(): UseReservationActionsReturn {
       stockRefusal,
       setStockRefusal,
       handleConfirmAnyway,
+      pickup,
+      returning,
+      closePickup: () => setPickup(null),
+      closeReturn: () => setReturning(null),
+      acknowledged,
+      setAcknowledged,
+      confirmPickup,
+      confirmReturn,
+      signDialogOpen,
+      openSignInStore,
+      handleSignDialogChange,
+      currency,
     },
   };
 }
@@ -434,32 +606,78 @@ export function ReservationConfirmDialogs({
   stockRefusal,
   setStockRefusal,
   handleConfirmAnyway,
+  pickup,
+  returning,
+  closePickup,
+  closeReturn,
+  acknowledged,
+  setAcknowledged,
+  confirmPickup,
+  confirmReturn,
+  signDialogOpen,
+  openSignInStore,
+  handleSignDialogChange,
+  currency,
 }: ConfirmDialogsProps) {
   const t = useTranslations("dashboard.reservations");
   const tCommon = useTranslations("common");
 
   return (
     <>
-      {/* Reject Dialog */}
-      <AlertDialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("rejectConfirmTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("rejectConfirmDescription")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
-              {tCommon("back")}
-            </AlertDialogClose>
-            <AlertDialogClose render={<Button variant="destructive" />} onClick={handleReject}>
-              {loadingAction?.includes("reject") ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : null}
-              {t("rejectRequest")}
-            </AlertDialogClose>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* The same dialog as the reservation's page, with the reason for the e-mail. */}
+      <RejectRequestDialog
+        open={rejectDialogOpen}
+        onOpenChange={setRejectDialogOpen}
+        onConfirm={handleReject}
+        isPending={loadingAction?.includes("reject") ?? false}
+      />
+
+      {/* The payment dialogs live on the reservation's page: "Enregistrer" leads
+          there and opens them, amount prefilled. */}
+      <PickupConfirmDialog
+        open={pickup !== null && !signDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) closePickup();
+        }}
+        checklist={pickup?.checklist ?? EMPTY_CHECKLIST}
+        rentalAmount={pickup?.rentalAmount ?? 0}
+        rentalPaid={pickup?.rentalPaid ?? 0}
+        currency={currency}
+        acknowledged={acknowledged}
+        onAcknowledgedChange={setAcknowledged}
+        onSignInStore={openSignInStore}
+        recordHref={(kind) => reservationLinkActionHref(pickup?.reservation.id ?? "", kind)}
+        onConfirm={() => void confirmPickup()}
+        isPending={loadingAction?.endsWith("-ongoing") ?? false}
+      />
+
+      {pickup && (
+        <ContractInStoreSignDialog
+          open={signDialogOpen}
+          onOpenChange={handleSignDialogChange}
+          reservationId={pickup.reservation.id}
+          customerName={pickup.customerName}
+        />
+      )}
+
+      <ReturnConfirmDialog
+        open={returning !== null}
+        onOpenChange={(open) => {
+          if (!open) closeReturn();
+        }}
+        rentalAmount={returning?.rentalAmount ?? 0}
+        rentalPaid={returning?.rentalPaid ?? 0}
+        depositAmount={returning?.depositAmount ?? 0}
+        depositCollected={returning?.depositCollected ?? 0}
+        depositReturned={returning?.depositReturned ?? 0}
+        hasActiveAuthorization={returning?.hasActiveAuthorization ?? false}
+        currency={currency}
+        onConfirm={() => void confirmReturn()}
+        damageHref={
+          returning ? reservationLinkActionHref(returning.reservation.id, "damage") : undefined
+        }
+        isPending={loadingAction?.endsWith("-completed") ?? false}
+      />
 
       {/* Cancel Dialog */}
       <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>

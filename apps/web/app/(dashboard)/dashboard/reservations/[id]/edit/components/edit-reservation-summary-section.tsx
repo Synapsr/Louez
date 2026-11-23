@@ -3,7 +3,7 @@
 import { AlertTriangle, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Card, CardContent, Checkbox, Separator } from "@louez/ui";
+import { Button, Card, CardContent, CardTitle, Checkbox, Separator } from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -65,7 +65,9 @@ export const EditReservationSummarySection = ({
   return (
     <Card className="lg:sticky lg:top-24">
       <CardContent className="p-4 sm:p-6">
-        <h2 className="mb-4 text-sm font-medium text-muted-foreground">{t("edit.summary")}</h2>
+        <CardTitle render={<h2 />} className="mb-4 text-base">
+          {t("edit.summary")}
+        </CardTitle>
 
         <div className="space-y-3">
           <div className="flex justify-between text-sm">
@@ -193,8 +195,9 @@ export const EditReservationSummarySection = ({
         <label
           htmlFor="notifyCustomerByEmailSummary"
           className={cn(
-            "flex items-start gap-3 rounded-lg border p-3 text-sm",
-            hasChanges ? "cursor-pointer bg-background" : "cursor-not-allowed bg-muted/40",
+            // A tinted surface, no frame inside the card.
+            "flex items-start gap-3 rounded-xl p-3 text-sm",
+            hasChanges ? "cursor-pointer bg-muted/50" : "cursor-not-allowed bg-muted/30",
           )}
         >
           <Checkbox
@@ -206,13 +209,16 @@ export const EditReservationSummarySection = ({
           />
           <span className="space-y-1">
             <span className="block font-medium">{t("edit.notifyCustomerByEmail")}</span>
-            <span className="block text-xs text-muted-foreground">
-              {hasChanges
-                ? hasScheduleChanges
-                  ? t("edit.notifyCustomerScheduleHelp")
-                  : t("edit.notifyCustomerHelp")
-                : t("edit.notifyCustomerDisabledHelp")}
-            </span>
+            {/* What the e-mail will say, only once it is going to be sent. */}
+            {(!hasChanges || notifyCustomerByEmail) && (
+              <span className="block text-xs text-muted-foreground">
+                {!hasChanges
+                  ? t("edit.notifyCustomerDisabledHelp")
+                  : hasScheduleChanges
+                    ? t("edit.notifyCustomerScheduleHelp")
+                    : t("edit.notifyCustomerHelp")}
+              </span>
+            )}
           </span>
         </label>
 

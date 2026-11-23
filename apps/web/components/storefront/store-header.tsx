@@ -40,6 +40,8 @@ interface StoreHeaderProps {
   /** Disable account prefetching in previews with no live customer routes. */
   accountPrefetch?: boolean;
   showCart?: boolean;
+  /** The checkout's "secure payment" line: off when the store only takes requests. */
+  showSecurePayment?: boolean;
   /** Controlled alternatives for previews that have no live cart or router state. */
   searchControl?: ReactNode;
   cartControl?: ReactNode;
@@ -60,6 +62,7 @@ export const StoreHeader = ({
   showAccount = true,
   accountPrefetch,
   showCart = true,
+  showSecurePayment = true,
   searchControl,
   cartControl,
 }: StoreHeaderProps) => {
@@ -110,10 +113,12 @@ export const StoreHeader = ({
           </div>
 
           {variant === "compact" ? (
-            <div className="order-2 ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
-              <LockIcon aria-hidden className="size-4" />
-              <span className="hidden sm:inline">{t("header.secure")}</span>
-            </div>
+            showSecurePayment ? (
+              <div className="order-2 ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
+                <LockIcon aria-hidden className="size-4" />
+                <span className="hidden sm:inline">{t("header.secure")}</span>
+              </div>
+            ) : null
           ) : (
             <>
               {showCapsule ? (

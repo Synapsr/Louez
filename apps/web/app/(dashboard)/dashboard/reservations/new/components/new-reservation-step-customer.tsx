@@ -22,6 +22,8 @@ interface NewReservationStepCustomerProps {
   clearStepFieldError: (name: StepFieldName) => void;
   getFieldErrorMessage: (error: unknown) => string;
   onCustomerCreated: (customer: Customer) => void;
+  /** The new customer's e-mail was already known: that customer is booked instead. */
+  onExistingCustomerChosen: (customerId: string) => void;
 }
 
 export function NewReservationStepCustomer({
@@ -30,6 +32,7 @@ export function NewReservationStepCustomer({
   clearStepFieldError,
   getFieldErrorMessage,
   onCustomerCreated,
+  onExistingCustomerChosen,
 }: NewReservationStepCustomerProps) {
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCustomerSearch = useTranslations("common.customerSearch");
@@ -102,6 +105,7 @@ export function NewReservationStepCustomer({
         onOpenChange={(isOpen) => setCreateDialog((prev) => ({ ...prev, isOpen }))}
         prefill={parseCustomerQuery(createDialog.query)}
         onCreated={onCustomerCreated}
+        onUseExisting={onExistingCustomerChosen}
       />
     </>
   );

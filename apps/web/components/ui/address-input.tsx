@@ -57,6 +57,11 @@ interface AddressInputProps {
    * password managers are kept away so they do not cover the suggestions.
    */
   autoComplete?: string;
+  /**
+   * Whether leaving the field swaps a typed address for the geocoder's best
+   * match. Off where the words typed must stay, such as a customer's own address.
+   */
+  resolveOnBlur?: boolean;
 }
 
 export const AddressInput = ({
@@ -78,6 +83,7 @@ export const AddressInput = ({
   source,
   autoFocus = true,
   autoComplete,
+  resolveOnBlur = true,
 }: AddressInputProps) => {
   const t = useTranslations('common.addressInput');
   const queryClient = useQueryClient();
@@ -337,7 +343,7 @@ export const AddressInput = ({
       }
 
       setIsOpen(false);
-      void resolveTypedAddress();
+      if (resolveOnBlur) void resolveTypedAddress();
     }, 120);
   };
 

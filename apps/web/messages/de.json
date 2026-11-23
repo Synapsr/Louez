@@ -2855,7 +2855,9 @@
           "descriptionQuote": "Überprüfen Sie die Zusammenfassung vor dem Senden des Angebots.",
           "warningsTitle": "Zu beachten",
           "emailOn": "Eine Bestätigungs-E-Mail wird an den Kunden gesendet.",
-          "emailOff": "Es wird keine E-Mail an den Kunden gesendet."
+          "emailOff": "Es wird keine E-Mail an den Kunden gesendet.",
+          "emailQuote": "Der Kunde erhält das Angebot per E-Mail an <strong>{email}</strong> und kann es annehmen oder ablehnen.",
+          "quoteHoldsNoStock": "Ein Angebot blockiert keinen Bestand, solange es nicht angenommen ist."
         },
         "adjustmentsTitle": "Beträge und Optionen",
         "adjustmentsDescription": "Passen Sie Rabatt, Kaution und Bestätigungsversand an.",
@@ -2925,7 +2927,7 @@
           "dialogTitle": "Benutzerdefinierten Artikel hinzufügen",
           "dialogDescription": "Erstellen Sie einen Sonderartikel für diese Reservierung",
           "name": "Artikelname",
-          "namePlaceholder": "z.B. Vintage-Soundkonsole",
+          "namePlaceholder": "Z. B.: Reinigungsgebühr",
           "description": "Beschreibung (optional)",
           "descriptionPlaceholder": "Artikelbeschreibung...",
           "unitPrice": "Preis / Einheit",
@@ -3003,8 +3005,14 @@
         "globalDiscount": {
           "label": "Rabatt",
           "add": "Rabatt hinzufügen",
-          "remove": "Rabatt entfernen"
-        }
+          "remove": "Rabatt entfernen",
+          "edit": "Rabatt bearbeiten"
+        },
+        "createWithTotal": "Erstellen · {total}",
+        "addAxisLine": "{axis} hinzufügen",
+        "depositEdit": "Kaution bearbeiten",
+        "reservationCreatedEmailSent": "Reservierung erstellt · Bestätigung gesendet an {email}",
+        "quoteSentTo": "Angebot an den Kunden gesendet · {email}"
       },
       "rejectDialog": {
         "title": "Anfrage ablehnen",
@@ -3128,7 +3136,9 @@
         "returnQuestion": "Bestätigen, dass das Equipment in gutem Zustand zurückgegeben wurde?",
         "confirmReturn": "Rückgabe bestätigen",
         "skipInspectionPickup": "Überspringen und Abholung bestätigen",
-        "skipInspectionReturn": "Überspringen und Rückgabe bestätigen"
+        "skipInspectionReturn": "Überspringen und Rückgabe bestätigen",
+        "alreadyCollected": "Bereits kassiert",
+        "pointsBeforePickup": "{count, plural, one {# Punkt vor der Abholung} other {# Punkte vor der Abholung}}"
       },
       "activityBy": "von",
       "activitySystem": "Automatische Aktion",
@@ -3312,11 +3322,13 @@
         "depositReturned": "Kaution zurückgegeben",
         "depositToCollectAmount": "{formattedAmount} noch einzuziehen",
         "depositToReturnAmount": "{formattedAmount} zurückzugeben",
-        "depositFullyReturned": "Die Kaution wurde vollständig zurückgegeben"
+        "depositFullyReturned": "Die Kaution wurde vollständig zurückgegeben",
+        "toRefund": "Zu erstatten"
       },
       "pendingCard": {
         "title": "Ausstehende Anfrage",
-        "description": "Dieser Kunde möchte buchen. Nehmen Sie die Anfrage an oder lehnen Sie sie ab."
+        "description": "Dieser Kunde möchte buchen. Nehmen Sie die Anfrage an oder lehnen Sie sie ab.",
+        "notified": "Der Kunde wird per E-Mail benachrichtigt."
       },
       "paymentPendingCard": {
         "title": "Zahlung läuft",
@@ -3326,7 +3338,8 @@
         "title": "Bestätigte Reservierung",
         "pickupOn": "Abholung geplant für {date}",
         "depositWarning": "Denken Sie daran, die Kaution vor der Übergabe einzuziehen",
-        "paymentWarning": "Die Miete wurde noch nicht bezahlt"
+        "paymentWarning": "Die Miete wurde noch nicht bezahlt",
+        "beforePickup": "Vor der Abholung"
       },
       "ongoingCard": {
         "title": "Laufende Miete",
@@ -3334,11 +3347,14 @@
       },
       "completedCard": {
         "title": "Abgeschlossene Reservierung",
-        "description": "Die Ausrüstung wurde zurückgegeben"
+        "description": "Die Ausrüstung wurde zurückgegeben",
+        "toClose": "Zum Abschließen",
+        "allSettled": "Alles erledigt"
       },
       "cancelledCard": {
         "title": "Stornierte Reservierung",
-        "description": "Diese Reservierung wurde storniert"
+        "description": "Diese Reservierung wurde storniert",
+        "collected": "{amount} kassiert"
       },
       "rejectedCard": {
         "title": "Abgelehnte Anfrage",
@@ -3434,7 +3450,8 @@
         "tip": "Legen Sie Ihre Produkte einmal im Katalog an: Sie werden bei jeder Buchung vorgeschlagen.",
         "tipLink": "Produkt hinzufügen",
         "viewStore": "Meinen Shop ansehen"
-      }
+      },
+      "billedAs": "{duration} abgerechnet als {billed}"
     },
     "customers": {
       "title": "Kunden",
@@ -3577,7 +3594,8 @@
       },
       "quickCreate": {
         "title": "Neuer Kunde",
-        "description": "Der Kunde wird erstellt und automatisch ausgewählt."
+        "description": "Der Kunde wird erstellt und automatisch ausgewählt.",
+        "useExisting": "Diesen Kunden verwenden"
       },
       "emptyState": {
         "title": "Hier finden Ihre künftigen Stammkunden ihren Platz",

@@ -2628,6 +2628,7 @@
       "storeReturn": "Retour en magasin",
       "deliveryFeeLabel": "Frais de livraison",
       "promoDiscount": "Réduction promo",
+      "billedAs": "{duration} facturés {billed}",
       "pickupAtStore": "Retrait en magasin",
       "manageStatus": "Gérez le statut de la réservation",
       "acceptRequest": "Accepter la demande",
@@ -2791,6 +2792,7 @@
         "selectPeriod": "Sélectionner la période",
         "addProduct": "Ajouter un produit",
         "create": "Créer la réservation",
+        "createWithTotal": "Créer · {total}",
         "sendConfirmationEmail": "Envoyer la confirmation au client",
         "customer": "Client",
         "customerStepDescription": "Sélectionnez un client existant ou créez-en un nouveau",
@@ -2819,6 +2821,8 @@
         "bookingAttributesNoOptions": "Aucune valeur disponible pour {attribute}",
         "bookingAttributesHelp": "Sélectionnez des options (taille, couleur, etc.) pour cibler une combinaison précise.",
         "addOptionLine": "Ajouter une ligne d'option",
+        "addAxisLine": "Autre {axis}",
+        "depositEdit": "Modifier la caution",
         "lineLabel": "Ligne {index}",
         "availableForSelection": "Disponible pour cette option : {count}",
         "lineMaxReached": "Limite atteinte pour cette option. Ajoutez une autre ligne d'option.",
@@ -2852,6 +2856,7 @@
         "durationHours": "{count, plural, one {# heure} other {# heures}}",
         "durationWeeks": "{count, plural, one {# semaine} other {# semaines}}",
         "reservationCreated": "Réservation créée",
+        "reservationCreatedEmailSent": "Réservation créée · confirmation envoyée à {email}",
         "selectDatesError": "Veuillez sélectionner les dates",
         "addProductError": "Veuillez ajouter au moins un produit",
         "selectCustomerError": "Veuillez sélectionner un client",
@@ -2864,7 +2869,9 @@
           "descriptionQuote": "Vérifiez le récapitulatif avant d'envoyer le devis.",
           "warningsTitle": "Points d'attention",
           "emailOn": "Un email de confirmation sera envoyé au client.",
-          "emailOff": "Aucun email ne sera envoyé au client."
+          "emailOff": "Aucun email ne sera envoyé au client.",
+          "emailQuote": "Le client recevra le devis par e-mail à <strong>{email}</strong> et pourra l'accepter ou le refuser.",
+          "quoteHoldsNoStock": "Un devis ne bloque pas le stock tant qu'il n'est pas accepté."
         },
         "adjustmentsTitle": "Montants et options",
         "adjustmentsDescription": "Ajustez la remise, la caution et l'envoi de la confirmation.",
@@ -2934,7 +2941,7 @@
           "dialogTitle": "Ajouter un article personnalisé",
           "dialogDescription": "Créez un article exceptionnel pour cette réservation",
           "name": "Nom de l'article",
-          "namePlaceholder": "Ex: Console de son vintage",
+          "namePlaceholder": "Ex: Frais de nettoyage",
           "description": "Description (optionnelle)",
           "descriptionPlaceholder": "Description de l'article...",
           "unitPrice": "Prix / unité",
@@ -2989,6 +2996,7 @@
         "addItemError": "Veuillez ajouter au moins un produit ou article personnalisé",
         "sendAsQuote": "Envoyer un devis",
         "quoteSent": "Devis envoyé au client",
+        "quoteSentTo": "Devis envoyé au client · {email}",
         "overbooking": {
           "title": "Capacité insuffisante",
           "description": "Certains produits ne sont plus disponibles sur la période sélectionnée. Vous pouvez tout de même créer la réservation : ce choix sera visible dans l'historique.",
@@ -3012,7 +3020,8 @@
         "globalDiscount": {
           "label": "Remise",
           "add": "Ajouter une remise",
-          "remove": "Retirer la remise"
+          "remove": "Retirer la remise",
+          "edit": "Modifier la remise"
         }
       },
       "rejectDialog": {
@@ -3137,7 +3146,9 @@
         "returnQuestion": "Confirmez-vous que le matériel a été rendu en bon état ?",
         "confirmReturn": "Confirmer le retour",
         "skipInspectionPickup": "Passer et confirmer le retrait",
-        "skipInspectionReturn": "Passer et confirmer le retour"
+        "skipInspectionReturn": "Passer et confirmer le retour",
+        "alreadyCollected": "Déjà encaissé",
+        "pointsBeforePickup": "{count, plural, one {# point avant le retrait} other {# points avant le retrait}}"
       },
       "activityBy": "par",
       "activitySystem": "Action automatique",
@@ -3321,11 +3332,13 @@
         "depositReturned": "Caution rendue",
         "depositToCollectAmount": "{formattedAmount} restant à encaisser",
         "depositToReturnAmount": "{formattedAmount} à restituer",
-        "depositFullyReturned": "La caution a été intégralement restituée"
+        "depositFullyReturned": "La caution a été intégralement restituée",
+        "toRefund": "À rembourser"
       },
       "pendingCard": {
         "title": "Demande en attente",
-        "description": "Ce client souhaite réserver. Acceptez ou refusez sa demande."
+        "description": "Ce client souhaite réserver. Acceptez ou refusez sa demande.",
+        "notified": "Le client sera notifié par email."
       },
       "paymentPendingCard": {
         "title": "Paiement en cours",
@@ -3335,7 +3348,8 @@
         "title": "Réservation confirmée",
         "pickupOn": "Retrait prévu le {date}",
         "depositWarning": "Pensez à encaisser la caution avant la remise",
-        "paymentWarning": "La location n'a pas encore été réglée"
+        "paymentWarning": "La location n'a pas encore été réglée",
+        "beforePickup": "Avant le retrait"
       },
       "ongoingCard": {
         "title": "Location en cours",
@@ -3343,11 +3357,14 @@
       },
       "completedCard": {
         "title": "Réservation terminée",
-        "description": "Le matériel a été rendu"
+        "description": "Le matériel a été rendu",
+        "toClose": "Pour clôturer",
+        "allSettled": "Tout est réglé"
       },
       "cancelledCard": {
         "title": "Réservation annulée",
-        "description": "Cette réservation a été annulée"
+        "description": "Cette réservation a été annulée",
+        "collected": "{amount} encaissés"
       },
       "rejectedCard": {
         "title": "Demande refusée",
@@ -3577,7 +3594,8 @@
       },
       "quickCreate": {
         "title": "Nouveau client",
-        "description": "Le client sera créé et sélectionné automatiquement."
+        "description": "Le client sera créé et sélectionné automatiquement.",
+        "useExisting": "Utiliser ce client"
       },
       "emptyState": {
         "title": "Vos futurs habitués s'installeront ici",

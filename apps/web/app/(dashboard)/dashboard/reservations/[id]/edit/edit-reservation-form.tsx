@@ -9,10 +9,19 @@ import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 import { toastManager } from "@louez/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Plus, PenLine, AlertTriangle, Check, Mail } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Loader2,
+  Plus,
+  PenLine,
+  AlertTriangle,
+  Check,
+  Mail,
+} from "lucide-react";
 
 import { Button } from "@louez/ui";
-import { Card, CardContent } from "@louez/ui";
+import { Card, CardContent, CardTitle } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Textarea } from "@louez/ui";
@@ -35,7 +44,6 @@ import { ReservationOverbookingDialog } from "@/components/dashboard/reservation
 import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
 import { cn, formatCurrency, getCurrencySymbol } from "@louez/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { calculateDuration } from "@/lib/utils/duration";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { evaluateReservationRules, type ReservationValidationWarning } from "@louez/utils";
 import { formatStoreDate } from "@/lib/utils/store-date";
@@ -410,12 +418,24 @@ export function EditReservationForm({
   const originalSubtotal = parseFloat(reservation.subtotalAmount);
   const originalDeposit = parseFloat(reservation.depositAmount);
   const originalDeliveryFee = parseFloat(reservation.deliveryFee ?? "0");
-  const originalDuration = calculateDuration(
+  // The detail's wording ("2 jours et 19 heures"), not the billed day count.
+  const formatDuration = (start: Date, end: Date) => {
+    const totalHours = Math.floor((end.getTime() - start.getTime()) / 3_600_000);
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    return [
+      days > 0 && tCommon("days", { count: days }),
+      hours > 0 && tCommon("hours", { count: hours }),
+    ]
+      .filter(Boolean)
+      .join(` ${tCommon("and")} `);
+  };
+  const originalDurationLabel = formatDuration(
     new Date(reservation.startDate),
     new Date(reservation.endDate),
-    "day",
   );
-  const { getDurationForMode, getDurationUnit, newDuration, calculations } =
+  const newDurationLabel = startDate && endDate ? formatDuration(startDate, endDate) : "";
+  const { getDurationForMode, getDurationUnit, calculations } =
     useEditReservationPricing({
       startDate,
       endDate,
@@ -1172,9 +1192,9 @@ export function EditReservationForm({
               {/* Dates Card */}
               <Card>
                 <CardContent className="p-4 sm:p-6">
-                  <h2 className="text-sm font-medium text-muted-foreground mb-4">
+                  <CardTitle render={<h2 />} className="mb-4 text-base">
                     {t("edit.dates")}
-                  </h2>
+                  </CardTitle>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label className="text-xs">{t("edit.startDate")}</Label>
@@ -1212,17 +1232,18 @@ export function EditReservationForm({
                       />
                     </div>
                   </div>
-                  {newDuration > 0 && (
-                    <div className="mt-4 flex items-center gap-2">
-                      <Badge variant="expired" className="font-mono">
-                        {newDuration} {getDurationUnit("day")}
-                      </Badge>
-                      {newDuration !== originalDuration && (
-                        <span className="text-xs text-muted-foreground">
-                          (avant: {originalDuration} {getDurationUnit("day")})
-                        </span>
+                  {newDurationLabel && (
+                    <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                      {newDurationLabel !== originalDurationLabel && (
+                        <>
+                          <span className="text-muted-foreground line-through">
+                            {originalDurationLabel}
+                          </span>
+                          <ArrowRight className="text-muted-foreground h-3.5 w-3.5" />
+                        </>
                       )}
-                    </div>
+                      <span className="font-medium">{newDurationLabel}</span>
+                    </p>
                   )}
                 </CardContent>
               </Card>
@@ -1273,7 +1294,9 @@ export function EditReservationForm({
               {tulipInsuranceMode !== "no_public" && (
                 <Card>
                   <CardContent className="p-4 sm:p-6 space-y-3">
-                    <h2 className="text-sm font-medium">{tForm("tulipInsurance.title")}</h2>
+                    <CardTitle render={<h2 />} className="text-base">
+                      {tForm("tulipInsurance.title")}
+                    </CardTitle>
                     <p className="text-xs text-muted-foreground">
                       {tForm("tulipInsurance.appliesMappedProducts")}
                     </p>

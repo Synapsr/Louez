@@ -2855,7 +2855,9 @@
           "descriptionQuote": "在发送报价之前查看摘要。",
           "warningsTitle": "值得检查",
           "emailOn": "确认电子邮件将发送给客户。",
-          "emailOff": "不会向客户发送任何电子邮件。"
+          "emailOff": "不会向客户发送任何电子邮件。",
+          "emailQuote": "客户将通过邮件 <strong>{email}</strong> 收到报价，并可接受或拒绝。",
+          "quoteHoldsNoStock": "报价在被接受之前不会占用库存。"
         },
         "adjustmentsTitle": "金额和选项",
         "adjustmentsDescription": "调整折扣、押金和确认电子邮件。",
@@ -2925,7 +2927,7 @@
           "dialogTitle": "添加自定义项目",
           "dialogDescription": "为这次预订创造一个特殊的项目",
           "name": "商品名称",
-          "namePlaceholder": "例如：老式调音台",
+          "namePlaceholder": "例如：清洁费",
           "description": "说明（可选）",
           "descriptionPlaceholder": "物品描述...",
           "unitPrice": "价格/单位",
@@ -3003,8 +3005,14 @@
         "globalDiscount": {
           "label": "折扣",
           "add": "添加折扣",
-          "remove": "删除折扣"
-        }
+          "remove": "删除折扣",
+          "edit": "编辑折扣"
+        },
+        "createWithTotal": "创建 · {total}",
+        "addAxisLine": "添加{axis}",
+        "depositEdit": "编辑押金",
+        "reservationCreatedEmailSent": "预订已创建 · 确认邮件已发送至 {email}",
+        "quoteSentTo": "报价已发送给客户 · {email}"
       },
       "rejectDialog": {
         "title": "拒绝请求",
@@ -3128,7 +3136,9 @@
         "returnQuestion": "确认退回的设备状况良好？",
         "confirmReturn": "确认归还",
         "skipInspectionPickup": "跳过检查并确认取件",
-        "skipInspectionReturn": "跳过检查并确认归还"
+        "skipInspectionReturn": "跳过检查并确认归还",
+        "alreadyCollected": "已收款",
+        "pointsBeforePickup": "{count, plural, other {取件前还有 # 项}}"
       },
       "activityBy": "通过",
       "activitySystem": "自动动作",
@@ -3312,11 +3322,13 @@
         "depositReturned": "押金已退还",
         "depositToCollectAmount": "{formattedAmount} 剩余待领取",
         "depositToReturnAmount": "{formattedAmount} 返回",
-        "depositFullyReturned": "押金已全额退还"
+        "depositFullyReturned": "押金已全额退还",
+        "toRefund": "待退款"
       },
       "pendingCard": {
         "title": "待处理的请求",
-        "description": "这位顾客想要预订。接受或拒绝他们的请求。"
+        "description": "这位顾客想要预订。接受或拒绝他们的请求。",
+        "notified": "客户将收到邮件通知。"
       },
       "paymentPendingCard": {
         "title": "付款正在进行中",
@@ -3326,7 +3338,8 @@
         "title": "已确认预订",
         "pickupOn": "安排取件 {date}",
         "depositWarning": "记得交房前先收取押金",
-        "paymentWarning": "租金还没付"
+        "paymentWarning": "租金还没付",
+        "beforePickup": "取件前"
       },
       "ongoingCard": {
         "title": "持续出租",
@@ -3334,11 +3347,14 @@
       },
       "completedCard": {
         "title": "已完成预订",
-        "description": "装备已归还"
+        "description": "装备已归还",
+        "toClose": "待结清",
+        "allSettled": "全部结清"
       },
       "cancelledCard": {
         "title": "取消预订",
-        "description": "该预订已被取消"
+        "description": "该预订已被取消",
+        "collected": "已收 {amount}"
       },
       "rejectedCard": {
         "title": "请求被拒绝",
@@ -3434,7 +3450,8 @@
         "tip": "只需将商品添加到目录一次：每次预订时都会为您推荐。",
         "tipLink": "添加商品",
         "viewStore": "查看我的店铺"
-      }
+      },
+      "billedAs": "{duration}按{billed}计费"
     },
     "customers": {
       "title": "客户",
@@ -3577,7 +3594,8 @@
       },
       "quickCreate": {
         "title": "新客户",
-        "description": "将自动创建并选择客户。"
+        "description": "将自动创建并选择客户。",
+        "useExisting": "使用此客户"
       },
       "emptyState": {
         "title": "您未来的常客将在这里落脚",

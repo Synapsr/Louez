@@ -2816,7 +2816,9 @@
           "descriptionQuote": "Controleer het overzicht voordat u de offerte verstuurt.",
           "warningsTitle": "Aandachtspunten",
           "emailOn": "Er wordt een bevestigingsmail naar de klant verzonden.",
-          "emailOff": "Er wordt geen e-mail naar de klant verzonden."
+          "emailOff": "Er wordt geen e-mail naar de klant verzonden.",
+          "emailQuote": "De klant ontvangt de offerte per e-mail op <strong>{email}</strong> en kan deze accepteren of weigeren.",
+          "quoteHoldsNoStock": "Een offerte reserveert geen voorraad zolang ze niet is geaccepteerd."
         },
         "adjustmentsTitle": "Bedragen en opties",
         "adjustmentsDescription": "Pas de korting, de borg en het verzenden van de bevestiging aan.",
@@ -2886,7 +2888,7 @@
           "dialogTitle": "Aangepast artikel toevoegen",
           "dialogDescription": "Maak een uitzonderlijk artikel aan voor deze reservering",
           "name": "Artikelnaam",
-          "namePlaceholder": "Bijv. Vintage mengpaneel",
+          "namePlaceholder": "Bv.: Schoonmaakkosten",
           "description": "Beschrijving (optioneel)",
           "descriptionPlaceholder": "Artikelbeschrijving...",
           "unitPrice": "Prijs / eenheid",
@@ -2964,8 +2966,14 @@
         "globalDiscount": {
           "label": "Korting",
           "add": "Korting toevoegen",
-          "remove": "Korting verwijderen"
-        }
+          "remove": "Korting verwijderen",
+          "edit": "Korting bewerken"
+        },
+        "createWithTotal": "Aanmaken · {total}",
+        "addAxisLine": "{axis} toevoegen",
+        "depositEdit": "Borg bewerken",
+        "reservationCreatedEmailSent": "Reservering aangemaakt · bevestiging verzonden naar {email}",
+        "quoteSentTo": "Offerte verzonden naar de klant · {email}"
       },
       "rejectDialog": {
         "title": "Aanvraag afwijzen",
@@ -3089,7 +3097,9 @@
         "returnQuestion": "Bevestigen dat het materiaal in goede staat is teruggebracht?",
         "confirmReturn": "Retour bevestigen",
         "skipInspectionPickup": "Overslaan en ophaling bevestigen",
-        "skipInspectionReturn": "Overslaan en retour bevestigen"
+        "skipInspectionReturn": "Overslaan en retour bevestigen",
+        "alreadyCollected": "Al geïnd",
+        "pointsBeforePickup": "{count, plural, one {# punt vóór het ophalen} other {# punten vóór het ophalen}}"
       },
       "activityBy": "door",
       "activitySystem": "Automatische actie",
@@ -3273,11 +3283,13 @@
         "depositReturned": "Borg geretourneerd",
         "depositToCollectAmount": "{formattedAmount} nog te innen",
         "depositToReturnAmount": "{formattedAmount} te retourneren",
-        "depositFullyReturned": "De borg is volledig geretourneerd"
+        "depositFullyReturned": "De borg is volledig geretourneerd",
+        "toRefund": "Terug te betalen"
       },
       "pendingCard": {
         "title": "Aanvraag in behandeling",
-        "description": "Deze klant wil reserveren. Accepteer of wijs de aanvraag af."
+        "description": "Deze klant wil reserveren. Accepteer of wijs de aanvraag af.",
+        "notified": "De klant wordt per e-mail op de hoogte gebracht."
       },
       "paymentPendingCard": {
         "title": "Betaling bezig",
@@ -3287,7 +3299,8 @@
         "title": "Bevestigde reservering",
         "pickupOn": "Ophalen gepland voor {date}",
         "depositWarning": "Vergeet niet de borg te innen voor overdracht",
-        "paymentWarning": "De verhuur is nog niet betaald"
+        "paymentWarning": "De verhuur is nog niet betaald",
+        "beforePickup": "Vóór het ophalen"
       },
       "ongoingCard": {
         "title": "Lopende verhuur",
@@ -3295,11 +3308,14 @@
       },
       "completedCard": {
         "title": "Voltooide reservering",
-        "description": "Het materiaal is geretourneerd"
+        "description": "Het materiaal is geretourneerd",
+        "toClose": "Om af te sluiten",
+        "allSettled": "Alles is afgehandeld"
       },
       "cancelledCard": {
         "title": "Geannuleerde reservering",
-        "description": "Deze reservering is geannuleerd"
+        "description": "Deze reservering is geannuleerd",
+        "collected": "{amount} geïnd"
       },
       "rejectedCard": {
         "title": "Afgewezen aanvraag",
@@ -3395,7 +3411,8 @@
         "tip": "Voeg je producten één keer toe aan de catalogus: ze worden bij elke reservering voorgesteld.",
         "tipLink": "Product toevoegen",
         "viewStore": "Mijn winkel bekijken"
-      }
+      },
+      "billedAs": "{duration} gefactureerd als {billed}"
     },
     "customers": {
       "title": "Klanten",
@@ -3538,7 +3555,8 @@
       },
       "quickCreate": {
         "title": "Nieuwe klant",
-        "description": "De klant wordt aangemaakt en automatisch geselecteerd."
+        "description": "De klant wordt aangemaakt en automatisch geselecteerd.",
+        "useExisting": "Deze klant gebruiken"
       },
       "emptyState": {
         "title": "Hier komen je toekomstige vaste klanten",

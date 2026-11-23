@@ -56,6 +56,7 @@ interface RequestPaymentModalProps {
   reservationNumber: string;
   customer: {
     firstName: string;
+    lastName?: string;
     email: string;
     phone?: string | null;
   };
@@ -352,7 +353,11 @@ export function RequestPaymentModal({
             <CreditCard className="h-5 w-5" />
             {t("title")}
           </DialogTitle>
-          <DialogDescription>{t("description", { name: customer.firstName })}</DialogDescription>
+          <DialogDescription>
+            {t("description", {
+              name: `${customer.firstName} ${customer.lastName ?? ""}`.trim(),
+            })}
+          </DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
@@ -502,7 +507,7 @@ export function RequestPaymentModal({
                   <Label htmlFor="message">
                     {t("customMessage")}
                     <span className="text-muted-foreground font-normal ml-1">
-                      ({tCommon("other").toLowerCase()})
+                      ({tCommon("optional")})
                     </span>
                   </Label>
                   <Textarea

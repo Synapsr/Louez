@@ -1,0 +1,102 @@
+"use client";
+
+import { Minus, PenLine, Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { Badge, Button } from "@louez/ui";
+import { cn, formatCurrency } from "@louez/utils";
+
+import type { CustomItem } from "../types";
+
+interface NewReservationCustomItemRowProps {
+  item: CustomItem;
+  /** Billed periods in the item's own pricing mode; 0 before a period is chosen. */
+  duration: number;
+  total: number;
+  onQuantityChange: (delta: number) => void;
+  onRemove: () => void;
+}
+
+/**
+ * A made-to-measure item, the full width of the list like a product: its
+ * whole name, its rate and how many periods it is billed, then the same
+ * quantity, price and remove controls as a product line.
+ */
+export const NewReservationCustomItemRow = ({
+  item,
+  duration,
+  total,
+  onQuantityChange,
+  onRemove,
+}: NewReservationCustomItemRowProps) => {
+  const t = useTranslations("dashboard.reservations.manualForm");
+  const tCommon = useTranslations("common");
+  const tCart = useTranslations("storefront.cart");
+  const iconButtonClass = "size-11 sm:size-8";
+  const unitLabel = (count: number) => tCommon(`${item.pricingMode}Unit`, { count });
+
+  return (
+    <li className="bg-muted/40 min-w-0 rounded-xl p-3 sm:p-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="bg-background text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md sm:size-12">
+          <PenLine className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="text-sm leading-tight font-medium wrap-break-word sm:text-base">
+              {item.name}
+            </p>
+            <Badge variant="expired" className="shrink-0 text-xs">
+              {t("customItem.badge")}
+            </Badge>
+          </div>
+          {item.description && (
+            <p className="text-muted-foreground mt-0.5 line-clamp-2 text-xs">{item.description}</p>
+          )}
+          <p className="text-muted-foreground mt-0.5 text-xs tabular-nums">
+            {formatCurrency(item.unitPrice)}/{unitLabel(1)}
+            {duration > 0 && ` · ${item.quantity} × ${duration} ${unitLabel(duration)}`}
+          </p>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center border-t pt-3">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          className={iconButtonClass}
+          aria-label={tCart("decreaseQuantity", { name: item.name })}
+          onClick={() => onQuantityChange(-1)}
+        >
+          <Minus className="size-3.5" />
+        </Button>
+        <span className="w-8 text-center text-sm font-medium tabular-nums">{item.quantity}</span>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          className={iconButtonClass}
+          aria-label={tCart("increaseQuantity", { name: item.name })}
+          onClick={() => onQuantityChange(1)}
+        >
+          <Plus className="size-3.5" />
+        </Button>
+        <span className="ml-auto pr-1 text-sm font-semibold tabular-nums">
+          {duration > 0 ? formatCurrency(total) : null}
+        </span>
+        {/* Where a product line has its price pencil: prices line up in one column. */}
+        <span aria-hidden className={iconButtonClass} />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className={cn(iconButtonClass, "text-muted-foreground hover:text-destructive")}
+          aria-label={`${tCommon("remove")} ${item.name}`}
+          onClick={onRemove}
+        >
+          <Trash2 className="size-3.5" />
+        </Button>
+      </div>
+    </li>
+  );
+};

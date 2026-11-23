@@ -9,6 +9,7 @@ import {
   Badge,
   Card,
   CardContent,
+  CardTitle,
   Label,
   Select,
   SelectContent,
@@ -270,9 +271,9 @@ export function EditReservationDeliverySection({
     return (
       <Card>
         <CardContent className="p-4 sm:p-6">
-          <h2 className="mb-4 text-sm font-medium text-muted-foreground">
+          <CardTitle render={<h2 />} className="mb-4 text-base">
             {t('title')}
-          </h2>
+          </CardTitle>
           <ReservationStoreLegsSummary
             pickupLocation={resolveStoreLegLocation({
               locations,
@@ -296,9 +297,9 @@ export function EditReservationDeliverySection({
   return (
     <Card>
       <CardContent className="p-4 sm:p-6">
-        <h2 className="mb-4 text-sm font-medium text-muted-foreground">
+        <CardTitle render={<h2 />} className="mb-4 text-base">
           {t('title')}
-        </h2>
+        </CardTitle>
 
         <div className="space-y-4 sm:space-y-6">
           {deliveryMinimumWarning && (

@@ -10,9 +10,10 @@ import {
   SuccessSolidIcon,
   XCircleSolidIcon,
 } from "@louez/ui/icons";
+import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { cn, getCurrencySymbol } from "@louez/utils";
+import { cn, formatCurrency } from "@louez/utils";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -46,7 +47,12 @@ import {
   ContractSignatureBadge,
   showsContractSignature,
 } from "@/components/dashboard/contract-signature-badge";
-import { PAYMENT_STATUS_VARIANTS, STATUS_CONFIG, getPaymentStatus } from "./reservations-utils";
+import {
+  PAYMENT_STATUS_VARIANTS,
+  STATUS_CONFIG,
+  getPaymentStatus,
+  getTodayOperation,
+} from "./reservations-utils";
 import {
   getReservationDetailHref,
   isReservationAnalyticsSource,
@@ -69,6 +75,8 @@ interface ReservationsCardViewProps {
   timezone?: string;
   /** Dashboard path the reservation detail page should send the user back to. */
   returnTo?: string | null;
+  /** The "today" period: each row says whether it leaves or comes back today. */
+  showTodayOperation?: boolean;
   loadingAction: string | null;
   handleStatusChange: (
     e: React.MouseEvent,
@@ -83,18 +91,21 @@ export function ReservationsCardView({
   currency = "EUR",
   timezone,
   returnTo,
+  showTodayOperation = false,
   loadingAction,
   handleStatusChange,
   openRejectDialog,
 }: ReservationsCardViewProps) {
   const t = useTranslations("dashboard.reservations");
+  const tAgenda = useTranslations("dashboard.home.today.agenda");
+  const storeTimezone = resolveStoreTimezone(timezone);
+  const now = new Date();
   const { intl: formatLocale } = useFormatLocale();
   const searchParams = useSearchParams();
   const sourceParam = searchParams.get("source");
   const reservationSource = isReservationAnalyticsSource(sourceParam)
     ? sourceParam
     : "reservations_list";
-  const currencySymbol = getCurrencySymbol(currency);
 
   return (
     <TooltipProvider>
@@ -121,6 +132,9 @@ export function ReservationsCardView({
           const hasPendingOnlinePayment = reservation.payments.some(
             (p) => p.method === "stripe" && p.status === "pending" && p.type === "rental",
           );
+          const todayOperation = showTodayOperation
+            ? getTodayOperation(reservation, now, storeTimezone)
+            : null;
 
           return (
             <Link
@@ -178,13 +192,16 @@ export function ReservationsCardView({
                             <TooltipContent>
                               <div className="text-xs">
                                 <p>
-                                  {paymentInfo.totalPaid.toFixed(2)} {currencySymbol} /{" "}
-                                  {paymentInfo.totalDue.toFixed(2)} {currencySymbol}
+                                  {formatCurrency(paymentInfo.totalPaid, currency)} /{" "}
+                                  {formatCurrency(paymentInfo.totalDue, currency)}
                                 </p>
                                 {paymentInfo.status !== "paid" && (
                                   <p className="text-red-400">
                                     {t("payment.unpaidWarning", {
-                                      formattedAmount: `${(paymentInfo.totalDue - paymentInfo.totalPaid).toFixed(2)} ${currencySymbol}`,
+                                      formattedAmount: formatCurrency(
+                                        paymentInfo.totalDue - paymentInfo.totalPaid,
+                                        currency,
+                                      ),
                                     })}
                                   </p>
                                 )}
@@ -209,15 +226,28 @@ export function ReservationsCardView({
                         <span className="text-muted-foreground truncate">{itemsText}</span>
                       </div>
 
-                      {/* Dates */}
+                      {/* Dates, after what the day holds for it on the "today" list */}
                       <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                        <Calendar className="h-3.5 w-3.5" />
-                        {formatStoreDateRange(
-                          reservation.startDate,
-                          reservation.endDate,
-                          timezone,
-                          formatLocale,
+                        {todayOperation === "departure" ? (
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-foreground" />
+                        ) : todayOperation === "return" ? (
+                          <ArrowDownRight className="h-3.5 w-3.5 shrink-0 text-foreground" />
+                        ) : (
+                          <Calendar className="h-3.5 w-3.5 shrink-0" />
                         )}
+                        <span>
+                          {todayOperation && (
+                            <span className="font-medium text-foreground">
+                              {tAgenda(todayOperation)} ·{" "}
+                            </span>
+                          )}
+                          {formatStoreDateRange(
+                            reservation.startDate,
+                            reservation.endDate,
+                            timezone,
+                            formatLocale,
+                          )}
+                        </span>
                       </div>
                     </div>
 
@@ -225,7 +255,7 @@ export function ReservationsCardView({
                     <div className="flex flex-col items-end gap-2 flex-shrink-0">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-lg">
-                          {parseFloat(reservation.totalAmount).toFixed(2)} {currencySymbol}
+                          {formatCurrency(parseFloat(reservation.totalAmount), currency)}
                         </span>
                         <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
                       </div>

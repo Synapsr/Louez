@@ -115,3 +115,23 @@ test("prices with tax: the subtotal tax included has a line of its own", () => {
   const html = render(reservation);
   assert.match(html, /Sous-total TTC/);
 });
+
+test("a discount typed by hand is a « Remise »; « Réduction promo » stays a promo code's", () => {
+  assert.match(render({ ...reservation, promoCodeSnapshot: null }), /Remise/);
+  assert.doesNotMatch(render({ ...reservation, promoCodeSnapshot: null }), /Réduction promo/);
+  assert.match(render(reservation), /Réduction promo/);
+});
+
+test("a line billed longer than the rental says so", () => {
+  const html = render({
+    ...reservation,
+    items: [
+      {
+        ...reservation.items![0]!,
+        // 9 hours billed as one day.
+        pricingBreakdown: { duration: 1, pricingMode: "day" },
+      },
+    ],
+  });
+  assert.match(html, /9 heures facturés 1 jour/);
+});

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useQuery } from "@tanstack/react-query";
-import { LayoutGrid, List, Plus } from "lucide-react";
+import { LayoutGrid, List, Plus, SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsStringLiteral, useQueryState, useQueryStates } from "nuqs";
 
@@ -23,6 +23,7 @@ import { CalendarSyncIcon } from "@louez/ui/icons";
 import { CustomersGlassIcon, ProductGlassIcon, ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
+import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { DashboardPageEmptyState } from "@/components/dashboard/shared/dashboard-page-empty-state";
 import { BlurOverlay, LimitBanner, UpgradeModal } from "@/components/dashboard/upgrade-modal";
 import { createDashboardReturnTo } from "@/lib/dashboard/util.reservation-navigation";
@@ -262,8 +263,17 @@ export function ReservationsPageContent({
     hasLimit && isOverLimit ? reservations.slice(0, displayLimit) : reservations;
   const blurredReservations = hasLimit && isOverLimit ? reservations.slice(displayLimit) : [];
 
-  // Empty state
-  const isEmpty = reservations.length === 0 && !search;
+  // A store without any reservation gets the first-reservation story; a
+  // filter or a search that finds nothing only says so.
+  const isEmpty = reservationsQuery.data !== undefined && reservations.length === 0;
+  const isTodayPeriod = period === "today";
+
+  const renderNoResults = () => (
+    <section className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:py-16">
+      <DashboardIconTile icon={SearchX} accent="neutral" />
+      <h2 className="font-semibold text-balance">{t("noReservations")}</h2>
+    </section>
+  );
 
   const renderEmptyState = () => (
     <DashboardPageEmptyState
@@ -304,6 +314,7 @@ export function ReservationsPageContent({
         currency={currency}
         timezone={timezone}
         returnTo={listReturnTo}
+        showTodayOperation={isTodayPeriod}
         loadingAction={loadingAction}
         handleStatusChange={handleStatusChange}
         openRejectDialog={openRejectDialog}
@@ -323,6 +334,7 @@ export function ReservationsPageContent({
             currency={currency}
             timezone={timezone}
             returnTo={listReturnTo}
+            showTodayOperation={isTodayPeriod}
             currentSort={currentSort}
             currentSortDirection={currentSortDirection}
             onSortChange={handleSortChange}
@@ -452,7 +464,11 @@ export function ReservationsPageContent({
 
           {/* Reservations List */}
           {isEmpty ? (
-            renderEmptyState()
+            storeHasReservations ? (
+              renderNoResults()
+            ) : (
+              renderEmptyState()
+            )
           ) : (
             <>
               {renderReservations(visibleReservations)}

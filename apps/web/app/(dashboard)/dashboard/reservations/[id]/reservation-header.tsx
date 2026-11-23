@@ -70,6 +70,8 @@ interface ReservationHeaderProps {
   depositAmount: number;
   depositCollected: number;
   depositReturned: number;
+  /** `getDepositStillToReturn`: the deposit held, less the damages declared. */
+  depositStillToReturn?: number;
   totalAmount: number;
   contractSignature?: ReservationIdentityProps["contractSignature"];
   // Optional
@@ -96,10 +98,11 @@ export function ReservationHeader({
   depositAmount,
   depositCollected,
   depositReturned,
+  depositStillToReturn,
   totalAmount: _totalAmount,
   contractSignature,
   sentEmails = [],
-  currency: _currency = "EUR",
+  currency = "EUR",
   readOnly = false,
   onBack,
   onDownloadContract,
@@ -240,6 +243,8 @@ export function ReservationHeader({
               depositAmount={depositAmount}
               depositCollected={depositCollected}
               depositReturned={depositReturned}
+              depositStillToReturn={depositStillToReturn}
+              currency={currency}
               contractSignature={contractSignature}
             />
           </div>

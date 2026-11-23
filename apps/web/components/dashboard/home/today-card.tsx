@@ -53,6 +53,8 @@ interface TodayCardProps {
   metrics: StoreMetrics;
   departures: HomeReservation[];
   returns: HomeReservation[];
+  /** A hand-over or a return was recorded today: an empty agenda is a day done. */
+  hasHandledToday: boolean;
   /** The oldest of what previous days left behind, per kind. */
   overdue: OverdueHomeReservation[];
   /** Today and the six days after it, always seven days. */
@@ -83,6 +85,7 @@ export const TodayCard = ({
   metrics,
   departures,
   returns,
+  hasHandledToday,
   overdue,
   week,
   nextActivity,
@@ -213,6 +216,10 @@ export const TodayCard = ({
     }
     return (
       <NothingPlanned
+        // Everything of the day recorded, nothing late: said as done, not as empty.
+        title={
+          hasHandledToday && overdueSummary.total === 0 ? t("today.agenda.allDone") : undefined
+        }
         nextActivity={nextActivity}
         noneText={t("today.quiet.none")}
         onGoToDay={goToDay}

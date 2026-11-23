@@ -38,6 +38,8 @@ export interface HomeViewProps {
   pastPendingCount: number;
   departures: HomeReservation[];
   returns: HomeReservation[];
+  /** A hand-over or a return was recorded today. */
+  hasHandledToday: boolean;
   /** The oldest of what previous days left behind, per kind. */
   overdue: OverdueHomeReservation[];
   /** Today and the six days after it, always seven days. */
@@ -76,6 +78,7 @@ export const HomeView = ({
   pastPendingCount,
   departures,
   returns,
+  hasHandledToday,
   overdue,
   week,
   nextActivity,
@@ -146,6 +149,7 @@ export const HomeView = ({
             metrics={metrics}
             departures={departures}
             returns={returns}
+            hasHandledToday={hasHandledToday}
             overdue={overdue}
             week={week}
             nextActivity={nextActivity}

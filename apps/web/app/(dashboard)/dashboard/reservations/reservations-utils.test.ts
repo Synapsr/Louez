@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { getRentalPaid } from '@louez/utils';
 
 import type { Reservation } from './reservations-types';
-import { getPaymentStatus } from './reservations-utils';
+import { getPaymentStatus, getTodayOperation } from './reservations-utils';
 
 const createReservation = (overrides: Partial<Reservation>): Reservation => ({
   id: 'reservation-1',
@@ -194,4 +194,59 @@ test('reservation list payment status subtracts refunds and ignores Stripe refun
   );
   assert.equal(stripeRefund.totalPaid, 70);
   assert.equal(stripeRefund.status, 'partial');
+});
+
+test('today list: a departure and a return of the day, on the store clock', () => {
+  const now = new Date('2026-11-20T10:00:00Z');
+  const tz = 'Europe/Paris';
+  const leaves = {
+    status: 'confirmed' as const,
+    startDate: new Date('2026-11-20T16:00:00Z'),
+    endDate: new Date('2026-11-23T11:00:00Z'),
+  };
+  const comesBack = {
+    status: 'ongoing' as const,
+    startDate: new Date('2026-11-17T09:00:00Z'),
+    endDate: new Date('2026-11-20T17:00:00Z'),
+  };
+  assert.equal(getTodayOperation(leaves, now, tz), 'departure');
+  assert.equal(getTodayOperation(comesBack, now, tz), 'return');
+  // Done stays what it was: picked up, returned.
+  assert.equal(getTodayOperation({ ...leaves, status: 'ongoing' }, now, tz), 'departure');
+  assert.equal(getTodayOperation({ ...comesBack, status: 'completed' }, now, tz), 'return');
+  // 23:30 UTC on the 19th is already the 20th in Paris.
+  assert.equal(
+    getTodayOperation({ ...leaves, startDate: new Date('2026-11-19T23:30:00Z') }, now, tz),
+    'departure',
+  );
+});
+
+test('today list: out and back the same day, the return once it is out', () => {
+  const now = new Date('2026-11-20T10:00:00Z');
+  const sameDay = {
+    startDate: new Date('2026-11-20T08:00:00Z'),
+    endDate: new Date('2026-11-20T17:00:00Z'),
+  };
+  assert.equal(getTodayOperation({ ...sameDay, status: 'confirmed' }, now, 'UTC'), 'departure');
+  assert.equal(getTodayOperation({ ...sameDay, status: 'ongoing' }, now, 'UTC'), 'return');
+});
+
+test('today list: off its dates, the status tells what was done today', () => {
+  const now = new Date('2026-11-20T10:00:00Z');
+  const offDates = {
+    startDate: new Date('2026-11-18T08:00:00Z'),
+    endDate: new Date('2026-11-22T17:00:00Z'),
+  };
+  assert.equal(getTodayOperation({ ...offDates, status: 'ongoing' }, now, 'UTC'), 'departure');
+  assert.equal(getTodayOperation({ ...offDates, status: 'completed' }, now, 'UTC'), 'return');
+});
+
+test('today list: no operation for a quote or a closed reservation', () => {
+  const now = new Date('2026-11-20T10:00:00Z');
+  const dates = {
+    startDate: new Date('2026-11-20T08:00:00Z'),
+    endDate: new Date('2026-11-21T17:00:00Z'),
+  };
+  assert.equal(getTodayOperation({ ...dates, status: 'quote' }, now, 'UTC'), null);
+  assert.equal(getTodayOperation({ ...dates, status: 'cancelled' }, now, 'UTC'), null);
 });
