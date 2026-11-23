@@ -125,7 +125,8 @@ export default async function AiCreditsPage({
 
   const spentThisMonth = microToCredits(summary.creditsMicro);
   // The plan to suggest when one includes more monthly credits than the store's.
-  const upgrade = nextAiCreditsOffer(plan.features.aiCreditsPerMonth, getAiCreditsOffers());
+  const aiOffers = getAiCreditsOffers();
+  const upgrade = nextAiCreditsOffer(plan.features.aiCreditsPerMonth, aiOffers);
 
   return (
     <SettingsPageShell title={t("page.title")} description={t("page.subtitle")} width="wide">
@@ -179,6 +180,9 @@ export default async function AiCreditsPage({
             bgRemovalCredits={getImageBgRemovalCredits()}
             voiceCreditsPerMinute={voiceCreditsPerMinute}
             numberRentalCredits={numberRentalCredits}
+            plans={aiOffers.filter((offer) => offer.monthlyCredits > 0)}
+            currentPlanSlug={plan.slug}
+            canChangePlan={upgrade !== null}
           />
 
           {canTopup && (

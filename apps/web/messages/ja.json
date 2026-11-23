@@ -7710,7 +7710,8 @@
         "recapSuggestAutoTopup": "自動リチャージを有効にする",
         "showMore": "もっと見る",
         "monthlyRenewal": "毎月1日に更新",
-        "monthlyUsedValue": "{included}の<value>{used}</value>を使用"
+        "monthlyUsedValue": "{included}の<value>{used}</value>を使用",
+        "pitchFootnotePay": "使用した分だけお支払いいただきます。"
       },
       "manage": "管理",
       "emptyBalance": "残高なし",

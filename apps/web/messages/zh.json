@@ -7710,7 +7710,8 @@
         "recapSuggestAutoTopup": "开启自动回充",
         "showMore": "显示更多",
         "monthlyRenewal": "每月1日重置",
-        "monthlyUsedValue": "使用{included}的<value>{used}</value>"
+        "monthlyUsedValue": "使用{included}的<value>{used}</value>",
+        "pitchFootnotePay": "您只需为使用的内容付费。"
       },
       "manage": "管理",
       "emptyBalance": "已用完",

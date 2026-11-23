@@ -7710,7 +7710,8 @@
         "recapSuggestAutoTopup": "자동충전 켜기",
         "showMore": "더 보기",
         "monthlyRenewal": "매월 1일에 갱신",
-        "monthlyUsedValue": "{included}의 <value>{used}</value> 사용"
+        "monthlyUsedValue": "{included}의 <value>{used}</value> 사용",
+        "pitchFootnotePay": "사용한 만큼만 비용을 지불하면 됩니다."
       },
       "manage": "관리",
       "emptyBalance": "소진됨",

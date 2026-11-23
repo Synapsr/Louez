@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { Badge, Button, Card, CardPanel } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import type { AiCreditsOffer } from "@/components/dashboard/ai-credits/util.ai-credits-offer";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 
 interface AiCreditsPerksProps {
@@ -20,6 +21,11 @@ interface AiCreditsPerksProps {
   bgRemovalCredits: number;
   voiceCreditsPerMinute: number;
   numberRentalCredits: number;
+  /** The plans that include credits every month, cheapest first (empty: none does). */
+  plans: AiCreditsOffer[];
+  currentPlanSlug: string;
+  /** A plan includes more monthly credits than the store's: the note links to the plans. */
+  canChangePlan: boolean;
 }
 
 /**
@@ -39,11 +45,16 @@ export const AiCreditsPerks = ({
   bgRemovalCredits,
   voiceCreditsPerMinute,
   numberRentalCredits,
+  plans,
+  currentPlanSlug,
+  canChangePlan,
 }: AiCreditsPerksProps) => {
   const t = useTranslations("dashboard.aiCredits");
   const tNav = useTranslations("dashboard.navigation");
   const tProduct = useTranslations("dashboard.products.form");
   const tVoice = useTranslations("dashboard.settings.aiVoiceAgent.setup");
+  const tPlans = useTranslations("dashboard.settings.subscription.plans.features");
+  const tSms = useTranslations("dashboard.sms");
 
   const listRef = useRef<HTMLUListElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -194,10 +205,51 @@ export const AiCreditsPerks = ({
             {t("page.pitchSecondaryCta")}
           </Button>
 
-          <p className="bg-badge-success-background/40 text-foreground/80 flex items-start gap-2 rounded-xl p-3.5 text-xs leading-relaxed @2xl/credits:flex-1">
+          {/* How credits come: the prepaid ones never expire; the plans that
+              include some renew them on the 1st. Without such a plan, main's
+              one-line note. */}
+          <div className="bg-badge-success-background/40 text-foreground/80 flex items-start gap-2 rounded-xl p-3.5 text-xs leading-relaxed @2xl/credits:flex-1">
             <Check className="text-badge-success-foreground mt-0.5 size-3.5 shrink-0" aria-hidden />
-            {t("page.pitchFootnote")}
-          </p>
+            {plans.length === 0 ? (
+              <p>{t("page.pitchFootnote")}</p>
+            ) : (
+              <div className="min-w-0 space-y-1.5">
+                <p className="text-foreground font-medium">{t("page.pitchFootnotePay")}</p>
+                <ul className="space-y-1">
+                  <li>
+                    <span className="text-foreground font-medium">{t("page.prepaidTitle")}</span>
+                    {" · "}
+                    {t("page.prepaidHint")}
+                  </li>
+                  {plans.map((plan) => (
+                    <li key={plan.slug} className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                      <span>
+                        <span className="text-foreground font-medium">{plan.name}</span>
+                        {" · "}
+                        {tPlans("aiCreditsPerMonth", { count: plan.monthlyCredits })}
+                        {" · "}
+                        {t("page.monthlyRenewal")}
+                      </span>
+                      {plan.slug === currentPlanSlug && (
+                        <Badge variant="outline" size="sm">
+                          {tSms("topup.upsell.currentPlan")}
+                        </Badge>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {canChangePlan && (
+                  <Link
+                    href="/dashboard/settings/subscription"
+                    className="text-primary-ink hover:text-primary focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-1 rounded-sm font-medium outline-none focus-visible:ring-[3px] sm:min-h-0"
+                  >
+                    {tSms("quota.upgradePlan")}
+                    <ArrowRight className="size-3.5" aria-hidden />
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </CardPanel>
     </Card>

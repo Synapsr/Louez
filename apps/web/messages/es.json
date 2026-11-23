@@ -7710,7 +7710,8 @@
         "recapSuggestAutoTopup": "Activar la recarga automática",
         "showMore": "Mostrar más",
         "monthlyRenewal": "Se renuevan el día 1 de cada mes",
-        "monthlyUsedValue": "<value>{used}</value> de {included} usados"
+        "monthlyUsedValue": "<value>{used}</value> de {included} usados",
+        "pitchFootnotePay": "Solo pagas lo que consumes."
       },
       "manage": "Gestionar",
       "emptyBalance": "Agotado",

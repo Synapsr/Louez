@@ -7713,7 +7713,8 @@
         "nextPage": "Page suivante",
         "showMore": "Afficher plus",
         "monthlyRenewal": "Renouvelés le 1er de chaque mois",
-        "monthlyUsedValue": "<value>{used}</value> utilisés sur {included}"
+        "monthlyUsedValue": "<value>{used}</value> utilisés sur {included}",
+        "pitchFootnotePay": "Vous ne payez que ce que vous consommez."
       },
       "upsell": {
         "didYouKnow": "Le saviez-vous ?",
