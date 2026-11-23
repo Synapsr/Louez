@@ -35,9 +35,17 @@ export interface AdvisorPreviewStore {
   theme: StoreThemeInput;
 }
 
+/** A view the page asks for when the owner moves into a section (n changes each time). */
+export interface AdvisorPreviewFollow {
+  view: AdvisorPreviewView;
+  n: number;
+}
+
 export interface AdvisorWidgetPreviewProps {
   store: AdvisorPreviewStore;
   values: AdvisorPreviewValues;
+  /** The section being edited: the mode shows the checkout, the widget the conversation. */
+  follow?: AdvisorPreviewFollow;
   className?: string;
 }
 
@@ -47,14 +55,29 @@ export interface AdvisorWidgetPreviewProps {
  * real panel, then what the mode changes at checkout. Built from the live
  * storefront components, updated as the form is typed, no network.
  */
-export const AdvisorWidgetPreview = ({ store, values, className }: AdvisorWidgetPreviewProps) => {
+export const AdvisorWidgetPreview = ({
+  store,
+  values,
+  follow,
+  className,
+}: AdvisorWidgetPreviewProps) => {
   const t = useTranslations("dashboard.settings.aiAdvisor.widgetPreview");
   const [view, setView] = useState<AdvisorPreviewView>("chat");
-  // Picking a mode shows what it changes at checkout; the tabs stay free after.
-  const [shownMode, setShownMode] = useState(values.mode);
-  if (shownMode !== values.mode) {
-    setShownMode(values.mode);
-    setView("checkout");
+  // The preview follows what is being edited: picking a mode shows the
+  // checkout, editing the widget (name, welcome, launcher) shows the
+  // conversation. The tabs stay free in between.
+  const widgetKey = JSON.stringify([values.displayName, values.welcomeMessage, values.launcherStyle]);
+  const followN = follow?.n ?? 0;
+  const [shown, setShown] = useState({ mode: values.mode, widgetKey, followN });
+  if (shown.mode !== values.mode || shown.widgetKey !== widgetKey || shown.followN !== followN) {
+    setShown({ mode: values.mode, widgetKey, followN });
+    setView(
+      shown.mode !== values.mode
+        ? "checkout"
+        : shown.widgetKey !== widgetKey
+          ? "chat"
+          : (follow?.view ?? view),
+    );
   }
 
   if (!values.enabled) {
@@ -128,6 +151,9 @@ export const AdvisorWidgetPreview = ({ store, values, className }: AdvisorWidget
 
       {isCheckout && values.mode === "optional" ? (
         <p className="text-xs text-muted-foreground">{t("optionalCheckout")}</p>
+      ) : null}
+      {isCheckout && values.mode === "required" ? (
+        <p className="text-xs text-muted-foreground">{t("requiredCheckout")}</p>
       ) : null}
     </div>
   );

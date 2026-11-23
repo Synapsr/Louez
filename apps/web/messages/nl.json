@@ -6563,7 +6563,8 @@
             "message": "Bericht",
             "number": "Terugbelnummer",
             "call": "Bellen"
-          }
+          },
+          "columnChannel": "Kanaal"
         },
         "launcherStyle": "Knop in de winkel",
         "launcherStyleLabel": "Pictogram + tekst",
@@ -6575,7 +6576,8 @@
           "chat": "Gesprek",
           "checkout": "Bij het reserveren",
           "hidden": "Niet zichtbaar in uw winkel",
-          "optionalCheckout": "Bij het reserveren verandert er niets: uw klant kan de adviseur altijd openen."
+          "optionalCheckout": "Bij het reserveren verandert er niets: uw klant kan de adviseur altijd openen.",
+          "requiredCheckout": "Uw klant hoeft niets te raden: de adviseur opent de controle en stelt zijn vragen op basis van uw instructies. Uw klant hoeft alleen te antwoorden."
         },
         "status": {
           "online": "Online in uw winkel",
@@ -7601,7 +7603,12 @@
         "pack": "{credits} cr · {amount}",
         "cardNote": "Vereist een opgeslagen kaart (toegevoegd bij je eerste opwaardering).",
         "save": "Opslaan",
-        "saved": "Opgeslagen"
+        "saved": "Opgeslagen",
+        "thresholdTitle": "Opwaarderen zodra het saldo lager is dan",
+        "thresholdHint": "{count, plural, one {# credit} other {# credits}} = drempel “Laag”",
+        "packTitle": "Toegevoegd pakket",
+        "summary": "Wanneer uw saldo onder <strong>{threshold, plural, one {# credit} other {# credits}}</strong> daalt, voegt Louez <strong>{credits, plural, one {# credit} other {# credits}}</strong> toe en schrijft <strong>{amount}</strong> af van uw kaart.",
+        "noCard": "Nog geen kaart opgeslagen: automatisch opwaarderen gebruikt de kaart van uw eerste opwaardering."
       },
       "history": {
         "title": "Recente activiteit",
@@ -7615,7 +7622,7 @@
       "topup": {
         "valueIntro": "Vrij te besteden — bijvoorbeeld:",
         "valueOr": "of",
-        "rateConversations": "1 credit per gesprek",
+        "rateConversations": "Maximaal 1 credit per gesprek",
         "rateMinutes": "{credits} credits per minuut",
         "rateNumber": "{credits} credits per maand",
         "valueTitle": "Wat je krijgt",
@@ -7666,8 +7673,8 @@
         "recapCallTime": "Samen {minutes} min beltijd.",
         "historyTitle": "Geschiedenis",
         "historyDescription": "Alles wat je hebt verbruikt en gekocht.",
-        "tabUsage": "Verbruik",
-        "tabPurchases": "Aankopen",
+        "tabUsage": "Gebruikte credits",
+        "tabPurchases": "Toegevoegde credits",
         "usageEmpty": "Nog niets verbruikt",
         "usageEmptyDescription": "Zodra de AI voor je aan de slag gaat, verschijnt hier elke afboeking.",
         "purchasesEmpty": "Nog geen aankopen",
@@ -7696,7 +7703,20 @@
         "equivalentPhotos": "≈ {count, plural, one {# verbeterde foto} other {# verbeterde foto’s}}",
         "equivalentMinutes": "≈ {count} min bellen",
         "reassuranceNoDebit": "Geen afschrijving zonder actie van uw kant: de adviseur of de spraakagent inschakelen, een nummer kiezen, een foto verbeteren.",
-        "reassuranceAssistant": "Uw gesprekken met de AI-assistent in het dashboard kosten geen credits."
+        "reassuranceAssistant": "Uw gesprekken met de AI-assistent in het dashboard kosten geen credits.",
+        "recapLead": "Deze maand is uw tegoed gebruikt voor {uses}.",
+        "recapLeadConversations": "{count, plural, one {# gesprek} other {# gesprekken}}",
+        "recapLeadConversationsConverted": "{count, plural, one {# gesprek} other {# gesprekken}} (waarvan {converted, plural, one {# leidde} other {# leidden}} tot een reservering)",
+        "recapLeadCalls": "{count, plural, one {# oproep} other {# oproepen}}",
+        "recapLeadImages": "{count, plural, one {# verbeterde foto} other {# verbeterde foto's}}",
+        "recapLeadCreditsOnly": "Deze maand heeft u {count, plural, one {# credit} other {# credits}} besteed.",
+        "recapQuiet": "Deze maand geen credits besteed: uw saldo is onaangeroerd.",
+        "recapRunwayDays": "In dit tempo is uw saldo voldoende voor ongeveer {count, plural, one {# dag} other {# dagen}}.",
+        "recapRunwayMonths": "In dit tempo is uw saldo voldoende voor ongeveer {count, plural, one {# maand} other {# maanden}}.",
+        "recapRunwayLessThanDay": "In dit tempo is uw saldo voldoende voor minder dan een dag.",
+        "recapRunwayOverYear": "In dit tempo is uw saldo voldoende voor meer dan een jaar.",
+        "recapSuggestAutoTopup": "Automatisch opwaarderen inschakelen",
+        "recapSuggestPhotos": "Een productfoto verbeteren"
       },
       "manage": "Beheren",
       "emptyBalance": "Op",

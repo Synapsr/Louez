@@ -136,6 +136,9 @@ export const AdvisorConversationsSection = ({
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-px pe-0">
+                    <span className="sr-only">{t("columnChannel")}</span>
+                  </TableHead>
                   <TableHead>{t("columnDate")}</TableHead>
                   <TableHead>{t("columnFirstMessage")}</TableHead>
                   <TableHead>{t("columnExchange")}</TableHead>

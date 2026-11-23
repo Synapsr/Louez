@@ -6563,7 +6563,8 @@
             "message": "Wiadomość",
             "number": "Numer do oddzwonienia",
             "call": "Zadzwoń"
-          }
+          },
+          "columnChannel": "Kanał"
         },
         "launcherStyle": "Przycisk w sklepie",
         "launcherStyleLabel": "Ikona + tekst",
@@ -6575,7 +6576,8 @@
           "chat": "Rozmowa",
           "checkout": "Podczas rezerwacji",
           "hidden": "Niewidoczny w Twoim sklepie",
-          "optionalCheckout": "Podczas rezerwacji nic się nie zmienia: klient nadal może otworzyć doradcę."
+          "optionalCheckout": "Podczas rezerwacji nic się nie zmienia: klient nadal może otworzyć doradcę.",
+          "requiredCheckout": "Twój klient nie musi niczego zgadywać: doradca otwiera weryfikację i zadaje pytania zgodnie z Twoimi instrukcjami. Wystarczy na nie odpowiedzieć."
         },
         "status": {
           "online": "Online w Twoim sklepie",
@@ -7601,7 +7603,12 @@
         "pack": "{credits} kr · {amount}",
         "cardNote": "Wymaga zapisanej karty (dodanej przy pierwszym doładowaniu).",
         "save": "Zapisz",
-        "saved": "Zapisano"
+        "saved": "Zapisano",
+        "thresholdTitle": "Doładuj, gdy saldo spadnie poniżej",
+        "thresholdHint": "{count, plural, one {# kredyt} few {# kredyty} many {# kredytów} other {# kredytu}} = próg „Niski”",
+        "packTitle": "Dodawany pakiet",
+        "summary": "Gdy Twoje saldo spadnie poniżej <strong>{threshold, plural, one {# kredytu} few {# kredytów} many {# kredytów} other {# kredytu}}</strong>, Louez doda <strong>{credits, plural, one {# kredyt} few {# kredyty} many {# kredytów} other {# kredytu}}</strong> i obciąży Twoją kartę kwotą <strong>{amount}</strong>.",
+        "noCard": "Brak zapisanej karty: automatyczne doładowanie użyje karty z Twojego pierwszego doładowania."
       },
       "history": {
         "title": "Ostatnia aktywność",
@@ -7615,7 +7622,7 @@
       "topup": {
         "valueIntro": "Do dowolnego wykorzystania — na przykład:",
         "valueOr": "lub",
-        "rateConversations": "1 kredyt za rozmowę",
+        "rateConversations": "Maksymalnie 1 kredyt za rozmowę",
         "rateMinutes": "{credits} kredyty za minutę",
         "rateNumber": "{credits} kredytów miesięcznie",
         "valueTitle": "Co to oznacza",
@@ -7666,8 +7673,8 @@
         "recapCallTime": "Łącznie {minutes} min połączeń.",
         "historyTitle": "Historia",
         "historyDescription": "Szczegóły tego, co zużyto i kupiono.",
-        "tabUsage": "Zużycie",
-        "tabPurchases": "Zakupy",
+        "tabUsage": "Wykorzystane kredyty",
+        "tabPurchases": "Dodane kredyty",
         "usageEmpty": "Brak zużycia",
         "usageEmptyDescription": "Gdy tylko AI zacznie dla Ciebie pracować, każdy wydatek pojawi się tutaj.",
         "purchasesEmpty": "Brak zakupów",
@@ -7696,7 +7703,20 @@
         "equivalentPhotos": "≈ {count, plural, one {# ulepszone zdjęcie} few {# ulepszone zdjęcia} many {# ulepszonych zdjęć} other {# ulepszonego zdjęcia}}",
         "equivalentMinutes": "≈ {count} min połączeń",
         "reassuranceNoDebit": "Żadnych obciążeń bez Twojego działania: włączenie doradcy lub agenta głosowego, wybór numeru, ulepszenie zdjęcia.",
-        "reassuranceAssistant": "Rozmowy z Asystentem AI w panelu nie zużywają kredytów."
+        "reassuranceAssistant": "Rozmowy z Asystentem AI w panelu nie zużywają kredytów.",
+        "recapLead": "W tym miesiącu Twoje kredyty posłużyły na: {uses}.",
+        "recapLeadConversations": "{count, plural, one {# rozmowa} few {# rozmowy} many {# rozmów} other {# rozmowy}}",
+        "recapLeadConversationsConverted": "{count, plural, one {# rozmowa} few {# rozmowy} many {# rozmów} other {# rozmowy}} (w tym {converted, plural, one {# zakończona} few {# zakończone} many {# zakończonych} other {# zakończone}} rezerwacją)",
+        "recapLeadCalls": "{count, plural, one {# połączenie} few {# połączenia} many {# połączeń} other {# połączenia}}",
+        "recapLeadImages": "{count, plural, one {# ulepszone zdjęcie} few {# ulepszone zdjęcia} many {# ulepszonych zdjęć} other {# ulepszonego zdjęcia}}",
+        "recapLeadCreditsOnly": "W tym miesiącu wykorzystano {count, plural, one {# kredyt} few {# kredyty} many {# kredytów} other {# kredytu}}.",
+        "recapQuiet": "W tym miesiącu nie wydano żadnych kredytów: Twoje saldo jest nienaruszone.",
+        "recapRunwayDays": "W tym tempie Twoje saldo wystarczy na około {count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}.",
+        "recapRunwayMonths": "W tym tempie Twoje saldo wystarczy na około {count, plural, one {# miesiąc} few {# miesiące} many {# miesięcy} other {# miesiąca}}.",
+        "recapRunwayLessThanDay": "W tym tempie Twoje saldo wystarczy na mniej niż jeden dzień.",
+        "recapRunwayOverYear": "W tym tempie Twoje saldo wystarczy na ponad rok.",
+        "recapSuggestAutoTopup": "Włącz automatyczne doładowanie",
+        "recapSuggestPhotos": "Ulepsz zdjęcie produktu"
       },
       "manage": "Zarządzaj",
       "emptyBalance": "Wyczerpane",

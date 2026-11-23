@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { MessagesSquare, Phone } from "lucide-react";
 
 import { cn } from "@louez/utils";
 
@@ -11,16 +10,14 @@ import type { ConversationListItem } from "./use-conversation-meta";
 
 interface ConversationFirstMessageProps {
   conversation: ConversationListItem;
-  /** Mobile cards give the message two lines and show the channel as an icon instead. */
+  /** Rows keep the message on one line, mobile cards give it two; both show the channel as an icon tile. */
   variant: "row" | "card";
 }
 
-/** The customer's first words (quoted, so italic), or "Call with no exchange", then the channel. */
+/** The customer's first words (quoted, so italic), or "Call with no exchange", then the customer's name when known. */
 export const ConversationFirstMessage = ({ conversation, variant }: ConversationFirstMessageProps) => {
   const t = useTranslations("dashboard.settings.aiAdvisor.conversations");
   const silent = isSilentCall(conversation);
-  const isPhone = conversation.channel === "phone";
-  const ChannelIcon = isPhone ? Phone : MessagesSquare;
 
   return (
     <div className="min-w-0 space-y-0.5">
@@ -33,21 +30,8 @@ export const ConversationFirstMessage = ({ conversation, variant }: Conversation
       >
         {silent ? t("silentCall") : conversation.firstUserMessage || "—"}
       </p>
-      {(variant === "row" || conversation.customerName) && (
-        <p className="text-foreground/70 flex min-w-0 items-center gap-1.5 text-xs font-medium">
-          {variant === "row" && (
-            <>
-              <ChannelIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="shrink-0">{isPhone ? t("channelPhone") : t("channelWeb")}</span>
-            </>
-          )}
-          {conversation.customerName && (
-            <span className="truncate">
-              {variant === "row" && "· "}
-              {conversation.customerName}
-            </span>
-          )}
-        </p>
+      {conversation.customerName && (
+        <p className="text-foreground/70 truncate text-xs font-medium">{conversation.customerName}</p>
       )}
     </div>
   );

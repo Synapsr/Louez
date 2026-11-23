@@ -24,12 +24,14 @@ import { getStorePlan } from "@/lib/plan-limits";
 import { areAiCreditsEnabled, getAiCreditPackages } from "@/lib/plans";
 import { getImageFiles } from "@/lib/storage/files";
 import { getCurrentStore } from "@/lib/store-context";
+import { hasStripeCustomer } from "@/lib/stripe/subscriptions";
 
 import { AiCreditsAutoTopup } from "./ai-credits-auto-topup";
 import { AiCreditsBalanceCard } from "./ai-credits-balance-card";
 import { AiCreditsHistory, type AiCreditsHistoryTab } from "./ai-credits-history";
 import { AiCreditsPerks } from "./ai-credits-perks";
 import { AiCreditsRecap } from "./ai-credits-recap";
+import { getMonthConvertedConversations } from "./converted-conversations";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -75,15 +77,22 @@ export default async function AiCreditsPage({
   const page = Number.isFinite(parsedPage) && parsedPage > 1 ? Math.trunc(parsedPage) : 1;
   const tab: AiCreditsHistoryTab = tabParam === "purchases" ? "purchases" : "usage";
 
-  const plan = await getStorePlan(store.id);
-  const [info, purchases, debits, summary] = await Promise.all([
-    getAiCreditsInfo(store.id, plan),
-    getAiCreditHistory(store.id, PURCHASE_HISTORY_LIMIT),
-    getAiCreditDebitHistory(store.id, { page, pageSize: USAGE_PAGE_SIZE }),
-    getAiCreditUsageSummary(store.id),
-  ]);
-
   const packages = getAiCreditPackages();
+  const canTopup = packages.length > 0;
+
+  const plan = await getStorePlan(store.id);
+  const [info, purchases, debits, summary, convertedConversations, hasBillingCustomer] =
+    await Promise.all([
+      getAiCreditsInfo(store.id, plan),
+      getAiCreditHistory(store.id, PURCHASE_HISTORY_LIMIT),
+      getAiCreditDebitHistory(store.id, { page, pageSize: USAGE_PAGE_SIZE }),
+      getAiCreditUsageSummary(store.id),
+      getMonthConvertedConversations(store.id),
+      // A database read (never Stripe): whether automatic recharge has a
+      // customer to charge yet. On doubt, the page keeps its usual card note.
+      canTopup ? hasStripeCustomer(store.id).catch(() => true) : true,
+    ]);
+
   const voiceCreditsPerMinute = getPhoneCreditsPerMinute();
   const numberRentalCredits = getNumberRentalCredits();
 
@@ -92,6 +101,8 @@ export default async function AiCreditsPage({
   const monthlyRemainingCredits =
     info.monthlyRemainingMicro === null ? null : microToCredits(info.monthlyRemainingMicro);
   const prepaidCredits = microToCredits(info.prepaidBalanceMicro);
+  const totalCredits =
+    monthlyRemainingCredits === null ? null : monthlyRemainingCredits + prepaidCredits;
 
   // A merchant who has never bought a pack AND never burned a credit gets the
   // pitch instead of an empty receipt.
@@ -110,7 +121,6 @@ export default async function AiCreditsPage({
     })),
   );
 
-  const canTopup = packages.length > 0;
   const advisorEnabled = Boolean(store.aiAdvisorSettings?.enabled);
   const voiceEnabled = Boolean(store.aiPhoneSettings?.enabled);
   const photoCredits = getImageEnhanceCredits();
@@ -131,8 +141,7 @@ export default async function AiCreditsPage({
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6 @4xl/credits:grid-cols-[minmax(0,1fr)_20rem] @4xl/credits:items-start">
           <AiCreditsBalanceCard
             balance={{
-              totalCredits:
-                monthlyRemainingCredits === null ? null : monthlyRemainingCredits + prepaidCredits,
+              totalCredits,
               monthlyIncludedCredits,
               monthlyRemainingCredits,
               prepaidCredits,
@@ -165,7 +174,11 @@ export default async function AiCreditsPage({
                 callSeconds: summary.callSeconds,
                 images: summary.images,
                 credits: microToCredits(summary.creditsMicro),
+                convertedConversations,
               }}
+              balance={totalCredits}
+              canTopup={canTopup}
+              autoTopupEnabled={info.autoTopupEnabled}
               advisorEnabled={advisorEnabled}
               voiceEnabled={voiceEnabled}
             />
@@ -183,6 +196,7 @@ export default async function AiCreditsPage({
                   pack.priceCents === info.autoTopupPriceCents,
               )}
               packages={packages}
+              hasBillingCustomer={hasBillingCustomer}
             />
           )}
 

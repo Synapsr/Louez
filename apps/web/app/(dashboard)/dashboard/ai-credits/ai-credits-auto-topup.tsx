@@ -2,15 +2,24 @@
 
 import { useState } from "react";
 
-import { RefreshCw } from "lucide-react";
+import { Check, CreditCard } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Button, Input, Switch } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { Button, Input, Radio, RadioGroup, Switch } from "@louez/ui";
 
 import { updateAiCreditsAutoTopup } from "@/app/(dashboard)/dashboard/ai-assistant/credit-actions";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { LOW_BALANCE_CREDITS } from "@/components/dashboard/ai-credits/util.ai-credits";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import type { AiCreditPackage } from "@/lib/plans";
+
+import { RechargeButton } from "./recharge-button";
+
+/** Where the month recap's "Turn on automatic recharge" takes the reader. */
+export const AUTO_TOPUP_SECTION_ID = "ai-credits-auto-topup";
+
+const THRESHOLD_ID = "ai-credits-auto-threshold";
+const LABEL_ID = "ai-credits-auto-label";
+const PACK_LABEL_ID = "ai-credits-auto-pack-label";
 
 interface AiCreditsAutoTopupProps {
   enabled: boolean;
@@ -18,122 +27,203 @@ interface AiCreditsAutoTopupProps {
   /** Index into `packages`, -1 when the saved pack no longer exists. */
   packIndex: number;
   packages: AiCreditPackage[];
+  /**
+   * The store already has a billing customer (read from the database, never
+   * from Stripe). Without one, the first recharge's card is the one charged.
+   */
+  hasBillingCustomer: boolean;
 }
 
+type AutoTopupForm = { enabled: boolean; threshold: string; pack: number };
+
 /**
- * Off-session refill: below the threshold, the saved card buys the chosen pack
- * again so the assistant never goes silent mid-conversation.
+ * Off-session refill, as a settings card: off, one row and its switch; on,
+ * the threshold, the pack (as radio cards), and a live sentence that says
+ * exactly what will happen and what it costs. "Save" shows only once
+ * something changed.
  */
 export const AiCreditsAutoTopup = ({
   enabled,
   thresholdCredits,
   packIndex,
   packages,
+  hasBillingCustomer,
 }: AiCreditsAutoTopupProps) => {
   const t = useTranslations("dashboard.aiCredits");
   const format = useFormatter();
   const formatPrice = (cents: number) =>
     format.number(cents / 100, { style: "currency", currency: "EUR" });
 
-  const [autoEnabled, setAutoEnabled] = useState(enabled);
-  const [threshold, setThreshold] = useState(String(thresholdCredits || ""));
-  const [selectedPack, setSelectedPack] = useState(
-    packIndex >= 0 ? packIndex : packages.length > 0 ? 0 : -1,
-  );
+  // The saved settings; an unset threshold starts at the "Low" one.
+  const [baseline, setBaseline] = useState<AutoTopupForm>({
+    enabled,
+    threshold: String(thresholdCredits || LOW_BALANCE_CREDITS),
+    pack: packIndex >= 0 ? packIndex : packages.length > 0 ? 0 : -1,
+  });
+  const [form, setForm] = useState(baseline);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState(false);
+
+  const dirty =
+    form.enabled !== baseline.enabled ||
+    (form.enabled && (form.threshold !== baseline.threshold || form.pack !== baseline.pack));
+
+  const update = (patch: Partial<AutoTopupForm>) => {
+    setForm((current) => ({ ...current, ...patch }));
+    setSaved(false);
+    setError(false);
+  };
 
   const handleSave = async () => {
     setSaving(true);
-    setSaved(false);
+    setError(false);
     try {
       const result = await updateAiCreditsAutoTopup({
-        enabled: autoEnabled,
-        thresholdCredits: Number(threshold) || 0,
-        packIndex: selectedPack,
+        enabled: form.enabled,
+        thresholdCredits: Number(form.threshold) || 0,
+        packIndex: form.pack,
       });
       if (result.success) {
+        setBaseline(form);
         setSaved(true);
         setTimeout(() => setSaved(false), 2500);
+      } else {
+        setError(true);
       }
+    } catch {
+      setError(true);
     } finally {
       setSaving(false);
     }
   };
 
-  return (
-    <DashboardSectionCard
-      title={t("autoTopup.title")}
-      description={t("autoTopup.description")}
-      icon={RefreshCw}
-      accent="progress"
-      action={
-        <Switch
-          checked={autoEnabled}
-          onCheckedChange={(checked) => setAutoEnabled(Boolean(checked))}
-        />
-      }
-      contentClassName="space-y-4"
-    >
-      <>
-        {autoEnabled && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="ai-credits-auto-threshold"
-                className="text-muted-foreground text-xs font-medium"
-              >
-                {t("autoTopup.thresholdLabel")}
-              </label>
-              <Input
-                id="ai-credits-auto-threshold"
-                type="number"
-                min={0}
-                value={threshold}
-                onChange={(event) => setThreshold(event.target.value)}
-                className="max-w-40"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-muted-foreground text-xs font-medium">
-                {t("autoTopup.packLabel")}
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {packages.map((pack, index) => (
-                  <button
-                    key={`${pack.credits}-${pack.priceCents}`}
-                    type="button"
-                    onClick={() => setSelectedPack(index)}
-                    className={cn(
-                      "rounded-lg border px-3 py-1.5 text-xs transition-colors",
-                      index === selectedPack
-                        ? "border-primary bg-primary/5 text-primary"
-                        : "border-border text-muted-foreground hover:border-primary/30",
-                    )}
-                  >
-                    {t("autoTopup.pack", {
-                      credits: pack.credits,
-                      amount: formatPrice(pack.priceCents),
-                    })}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+  const threshold = Math.trunc(Number(form.threshold));
+  const pack = packages[form.pack];
 
-        <div className="flex items-center gap-3">
-          <Button type="button" variant="outline" size="sm" onClick={handleSave} isPending={saving}>
-            {t("autoTopup.save")}
-          </Button>
-          {saved && <span className="text-success text-xs">{t("autoTopup.saved")}</span>}
-          {autoEnabled && (
-            <p className="text-muted-foreground/70 min-w-0 flex-1 text-xs">
-              {t("autoTopup.cardNote")}
+  return (
+    <SettingsSection id={AUTO_TOPUP_SECTION_ID} className="scroll-mt-24">
+      <SettingsRow
+        layout="inline"
+        labelId={LABEL_ID}
+        label={t("autoTopup.title")}
+        description={t("autoTopup.description")}
+        control={
+          <Switch
+            aria-labelledby={LABEL_ID}
+            checked={form.enabled}
+            onCheckedChange={(checked) => update({ enabled: Boolean(checked) })}
+          />
+        }
+      />
+
+      {form.enabled && (
+        <>
+          <SettingsRow
+            htmlFor={THRESHOLD_ID}
+            label={t("autoTopup.thresholdTitle")}
+            description={t("autoTopup.thresholdHint", { count: LOW_BALANCE_CREDITS })}
+            control={
+              <div className="flex items-center gap-2 @md/section:justify-end">
+                <Input
+                  id={THRESHOLD_ID}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  step={1}
+                  value={form.threshold}
+                  onChange={(event) => update({ threshold: event.target.value })}
+                  className="w-24"
+                />
+                <span className="text-muted-foreground text-sm">{t("creditsUnit")}</span>
+              </div>
+            }
+          />
+
+          <SettingsRow
+            layout="stack"
+            labelId={PACK_LABEL_ID}
+            label={t("autoTopup.packTitle")}
+            control={
+              <RadioGroup
+                aria-labelledby={PACK_LABEL_ID}
+                value={String(form.pack)}
+                onValueChange={(value) => update({ pack: Number(value) })}
+                className="grid grid-cols-2 gap-2 @md/section:grid-cols-3"
+              >
+                {packages.map((item, index) => (
+                  <label
+                    key={`${item.credits}-${item.priceCents}`}
+                    className="bg-muted/40 hover:bg-muted/70 has-data-checked:bg-primary/5 has-data-checked:ring-primary flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-3.5 py-3 ring-1 ring-transparent transition-[background-color,box-shadow] ring-inset"
+                  >
+                    <Radio value={String(index)} />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-sm font-semibold tabular-nums">
+                        {item.credits} {t("topup.credits")}
+                      </span>
+                      <span className="text-muted-foreground text-sm tabular-nums">
+                        {formatPrice(item.priceCents)}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </RadioGroup>
+            }
+          />
+
+          <div className="space-y-3">
+            {pack && threshold >= 1 && (
+              <p
+                aria-live="polite"
+                className="bg-primary/5 text-foreground rounded-xl px-3.5 py-3 text-sm leading-relaxed"
+              >
+                {t.rich("autoTopup.summary", {
+                  threshold,
+                  credits: pack.credits,
+                  amount: formatPrice(pack.priceCents),
+                  strong: (chunks) => <span className="font-semibold">{chunks}</span>,
+                })}
+              </p>
+            )}
+            {hasBillingCustomer ? (
+              <p className="text-muted-foreground text-xs">{t("autoTopup.cardNote")}</p>
+            ) : (
+              <div className="bg-muted/40 flex flex-col gap-3 rounded-xl px-3.5 py-3 @md/section:flex-row @md/section:items-center">
+                <p className="text-muted-foreground flex min-w-0 flex-1 items-start gap-2 text-sm">
+                  <CreditCard aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  {t("autoTopup.noCard")}
+                </p>
+                <RechargeButton
+                  label={t("recharge")}
+                  variant="outline"
+                  size="sm"
+                  className="self-start max-sm:h-11 @md/section:self-auto"
+                />
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {(dirty || saved || error) && (
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {t("topup.errors.generic")}
             </p>
           )}
+          {saved && !dirty ? (
+            <p role="status" className="text-success flex items-center gap-1.5 text-sm font-medium">
+              <Check aria-hidden className="size-4" />
+              {t("autoTopup.saved")}
+            </p>
+          ) : (
+            <Button type="button" onClick={handleSave} isPending={saving} className="max-sm:h-11">
+              {t("autoTopup.save")}
+            </Button>
+          )}
         </div>
-      </>
-    </DashboardSectionCard>
+      )}
+    </SettingsSection>
   );
 };

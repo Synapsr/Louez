@@ -6562,7 +6562,8 @@
             "message": "Pesan",
             "number": "Nomor untuk ditelepon balik",
             "call": "Telepon"
-          }
+          },
+          "columnChannel": "Saluran"
         },
         "launcherStyle": "Tombol di toko",
         "launcherStyleLabel": "Ikon + teks",
@@ -6574,7 +6575,8 @@
           "chat": "Percakapan",
           "checkout": "Saat reservasi",
           "hidden": "Tidak terlihat di toko Anda",
-          "optionalCheckout": "Tidak ada yang berubah saat reservasi: pelanggan Anda tetap dapat membuka penasihat."
+          "optionalCheckout": "Tidak ada yang berubah saat reservasi: pelanggan Anda tetap dapat membuka penasihat.",
+          "requiredCheckout": "Pelanggan Anda tidak perlu menebak apa pun: penasihat membuka verifikasi dan mengajukan pertanyaan sesuai instruksi Anda. Pelanggan cukup menjawabnya."
         },
         "status": {
           "online": "Aktif di toko Anda",
@@ -7601,7 +7603,12 @@
         "pack": "{credits} cr · {amount}",
         "cardNote": "Membutuhkan kartu yang disimpan (ditambahkan pada pengisian ulang pertama Anda).",
         "save": "Simpan",
-        "saved": "Disimpan"
+        "saved": "Disimpan",
+        "thresholdTitle": "Isi ulang saat saldo turun di bawah",
+        "thresholdHint": "{count, plural, other {# kredit}} = ambang “Rendah”",
+        "packTitle": "Paket yang ditambahkan",
+        "summary": "Saat saldo Anda turun di bawah <strong>{threshold, plural, other {# kredit}}</strong>, Louez menambahkan <strong>{credits, plural, other {# kredit}}</strong> dan menagih <strong>{amount}</strong> ke kartu Anda.",
+        "noCard": "Belum ada kartu tersimpan: isi ulang otomatis akan memakai kartu dari isi ulang pertama Anda."
       },
       "history": {
         "title": "Aktivitas terkini",
@@ -7615,7 +7622,7 @@
       "topup": {
         "valueIntro": "Belanjakan sesuka Anda — misalnya:",
         "valueOr": "atau",
-        "rateConversations": "1 kredit per percakapan",
+        "rateConversations": "Maksimal 1 kredit per percakapan",
         "rateMinutes": "{credits} kredit per menit",
         "rateNumber": "Kredit {credits} per bulan",
         "valueTitle": "Apa yang Anda dapatkan",
@@ -7666,8 +7673,8 @@
         "recapCallTime": "Itu adalah total panggilan {minutes} min.",
         "historyTitle": "Sejarah",
         "historyDescription": "Segala sesuatu yang telah Anda gunakan dan segala sesuatu yang telah Anda beli.",
-        "tabUsage": "Penggunaan",
-        "tabPurchases": "Pembelian",
+        "tabUsage": "Kredit terpakai",
+        "tabPurchases": "Kredit ditambahkan",
         "usageEmpty": "Belum ada yang digunakan",
         "usageEmptyDescription": "Segera setelah AI bekerja untuk Anda, setiap pembelanjaan akan muncul di sini.",
         "purchasesEmpty": "Belum ada pembelian",
@@ -7696,7 +7703,20 @@
         "equivalentPhotos": "≈ {count, plural, other {# foto disempurnakan}}",
         "equivalentMinutes": "≈ {count} menit panggilan",
         "reassuranceNoDebit": "Tidak ada pemotongan tanpa tindakan Anda: mengaktifkan penasihat atau agen suara, memilih nomor, menyempurnakan foto.",
-        "reassuranceAssistant": "Percakapan Anda dengan Asisten AI di dasbor tidak menggunakan kredit."
+        "reassuranceAssistant": "Percakapan Anda dengan Asisten AI di dasbor tidak menggunakan kredit.",
+        "recapLead": "Bulan ini, kredit Anda digunakan untuk {uses}.",
+        "recapLeadConversations": "{count, plural, other {# percakapan}}",
+        "recapLeadConversationsConverted": "{count, plural, other {# percakapan}} ({converted, plural, other {# di antaranya}} berujung pada reservasi)",
+        "recapLeadCalls": "{count, plural, other {# panggilan}}",
+        "recapLeadImages": "{count, plural, other {# foto yang ditingkatkan}}",
+        "recapLeadCreditsOnly": "Bulan ini, Anda menghabiskan {count, plural, other {# kredit}}.",
+        "recapQuiet": "Tidak ada kredit yang dihabiskan bulan ini: saldo Anda masih utuh.",
+        "recapRunwayDays": "Dengan laju ini, saldo Anda cukup untuk sekitar {count, plural, other {# hari}}.",
+        "recapRunwayMonths": "Dengan laju ini, saldo Anda cukup untuk sekitar {count, plural, other {# bulan}}.",
+        "recapRunwayLessThanDay": "Dengan laju ini, saldo Anda cukup untuk kurang dari sehari.",
+        "recapRunwayOverYear": "Dengan laju ini, saldo Anda cukup untuk lebih dari setahun.",
+        "recapSuggestAutoTopup": "Aktifkan isi ulang otomatis",
+        "recapSuggestPhotos": "Tingkatkan foto produk"
       },
       "manage": "Kelola",
       "emptyBalance": "Habis",

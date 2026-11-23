@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 import Link from "next/link";
 
-import { ArrowRight, Check, ImagePlus, MessagesSquare, PhoneCall, Sparkles } from "lucide-react";
+import { ArrowRight, Check, ImagePlus, MessagesSquare, PhoneCall } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge, Card, CardPanel } from "@louez/ui";
@@ -119,10 +119,7 @@ export const AiCreditsPerks = ({
   return (
     <Card className="min-w-0">
       <CardPanel className="flex flex-col gap-4 p-4 sm:p-5">
-        <div className="flex items-center gap-3">
-          <DashboardIconTile icon={Sparkles} accent="primary" />
-          <h3 className="text-base leading-snug font-semibold">{t("page.pitchTitle")}</h3>
-        </div>
+        <h3 className="text-base leading-snug font-semibold">{t("page.pitchTitle")}</h3>
 
         <ul
           ref={listRef}

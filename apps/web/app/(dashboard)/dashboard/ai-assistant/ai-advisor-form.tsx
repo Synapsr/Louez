@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FocusEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { revalidateLogic, useStore } from "@tanstack/react-form";
@@ -33,6 +33,7 @@ import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
 import {
   AdvisorWidgetPreview,
+  type AdvisorPreviewFollow,
   type AdvisorPreviewStore,
 } from "@/components/storefront/advisor/advisor-widget-preview";
 import { useAppForm } from "@/hooks/form/form";
@@ -100,6 +101,12 @@ export const AiAdvisorForm = ({
   // What the storefront runs. Held here (not read from props) so the form's
   // defaults move with each save: passing the old props back to the form
   // after a save reset it to them (the page fell back to the intro).
+  // Moving into the mode or the widget's personalisation turns the preview to match.
+  const [previewFollow, setPreviewFollow] = useState<AdvisorPreviewFollow>({ view: "chat", n: 0 });
+  const followPreview = (view: AdvisorPreviewFollow["view"]) => (event: FocusEvent<HTMLElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget)) return;
+    setPreviewFollow((current) => ({ view, n: current.n + 1 }));
+  };
   const [savedValues, setSavedValues] = useState(() =>
     toAdvisorFormValues(store.aiAdvisorSettings ?? defaultAiAdvisorSettings),
   );
@@ -241,35 +248,37 @@ export const AiAdvisorForm = ({
               >
                 <SettingsSection>
                   <SettingsRow label={t("mode")} description={t("modeDescription")} layout="stack" labelId="advisor-mode-label">
-                    <form.Field name="mode">
-                      {(field) => (
-                        <FormRadioCardGroup
-                          value={field.state.value}
-                          onChange={(nextValue) => field.handleChange(nextValue)}
-                          labelledBy="advisor-mode-label"
-                          columns={1}
-                          options={[
-                            {
-                              value: "optional",
-                              label: t("modeOptional"),
-                              description: t("modeOptionalDescription"),
-                            },
-                            {
-                              value: "recommended",
-                              label: t("modeRecommended"),
-                              description: t("modeRecommendedDescription"),
-                            },
-                            {
-                              value: "required",
-                              label: t("modeRequired"),
-                              description: t("modeRequiredDescription"),
-                            },
-                          ]}
-                          errors={field.state.meta.errors}
-                          className="gap-2 @2xl/section:grid-cols-3"
-                        />
-                      )}
-                    </form.Field>
+                    <div onFocus={followPreview("checkout")}>
+                      <form.Field name="mode">
+                        {(field) => (
+                          <FormRadioCardGroup
+                            value={field.state.value}
+                            onChange={(nextValue) => field.handleChange(nextValue)}
+                            labelledBy="advisor-mode-label"
+                            columns={1}
+                            options={[
+                              {
+                                value: "optional",
+                                label: t("modeOptional"),
+                                description: t("modeOptionalDescription"),
+                              },
+                              {
+                                value: "recommended",
+                                label: t("modeRecommended"),
+                                description: t("modeRecommendedDescription"),
+                              },
+                              {
+                                value: "required",
+                                label: t("modeRequired"),
+                                description: t("modeRequiredDescription"),
+                              },
+                            ]}
+                            errors={field.state.meta.errors}
+                            className="gap-2 @2xl/section:grid-cols-3"
+                          />
+                        )}
+                      </form.Field>
+                    </div>
                     {values.mode === "required" && (
                       <p className="bg-warning/10 flex items-start gap-2 rounded-xl px-3.5 py-3 text-sm">
                         <WarningIcon aria-hidden className="text-warning mt-0.5 size-4 shrink-0" />
@@ -330,73 +339,76 @@ export const AiAdvisorForm = ({
                   </SettingsRow>
                 </SettingsSection>
 
-                <SettingsSection title={t("personalizationSection")}>
-                  <SettingsRow
-                    label={`${t("displayName")} (${tCommon("optional")})`}
-                    description={t("displayNameDescription")}
-                    htmlFor="displayName"
-                    layout="stack"
-                    control={
-                      <form.AppField name="displayName">
-                        {(field) => (
-                          <field.Input
-                            placeholder={t("displayNamePlaceholder")}
-                            maxLength={AI_ADVISOR_DISPLAY_NAME_MAX_LENGTH}
-                          />
-                        )}
-                      </form.AppField>
-                    }
-                  />
-
-                  <SettingsRow
-                    label={`${t("welcomeMessage")} (${tCommon("optional")})`}
-                    description={t("welcomeMessageDescription")}
-                    htmlFor="welcomeMessage"
-                    layout="stack"
-                    control={
-                      <div className="space-y-1.5">
-                        <form.AppField name="welcomeMessage">
+                <div onFocus={followPreview("chat")}>
+                  <SettingsSection title={t("personalizationSection")}>
+                    <SettingsRow
+                      label={`${t("displayName")} (${tCommon("optional")})`}
+                      description={t("displayNameDescription")}
+                      htmlFor="displayName"
+                      layout="stack"
+                      control={
+                        <form.AppField name="displayName">
                           {(field) => (
-                            <field.Textarea
-                              placeholder={t("welcomeMessagePlaceholder")}
-                              rows={2}
-                              maxLength={AI_ADVISOR_WELCOME_MESSAGE_MAX_LENGTH}
+                            <field.Input
+                              placeholder={t("displayNamePlaceholder")}
+                              maxLength={AI_ADVISOR_DISPLAY_NAME_MAX_LENGTH}
                             />
                           )}
                         </form.AppField>
-                        <AdvisorCharCount
-                          count={values.welcomeMessage.length}
-                          max={AI_ADVISOR_WELCOME_MESSAGE_MAX_LENGTH}
-                        />
-                      </div>
-                    }
-                  />
+                      }
+                    />
 
-                  <SettingsRow label={t("launcherStyle")} layout="stack" labelId="advisor-launcher-label">
-                    <form.Field name="launcherStyle">
-                      {(field) => (
-                        <FormRadioCardGroup
-                          value={field.state.value}
-                          onChange={(nextValue) => field.handleChange(nextValue)}
-                          labelledBy="advisor-launcher-label"
-                          columns={2}
-                          options={[
-                            { value: "label", label: t("launcherStyleLabel") },
-                            { value: "icon", label: t("launcherStyleIcon") },
-                          ]}
-                          errors={field.state.meta.errors}
-                          className="grid-cols-2 gap-2"
-                        />
-                      )}
-                    </form.Field>
-                  </SettingsRow>
-                </SettingsSection>
+                    <SettingsRow
+                      label={`${t("welcomeMessage")} (${tCommon("optional")})`}
+                      description={t("welcomeMessageDescription")}
+                      htmlFor="welcomeMessage"
+                      layout="stack"
+                      control={
+                        <div className="space-y-1.5">
+                          <form.AppField name="welcomeMessage">
+                            {(field) => (
+                              <field.Textarea
+                                placeholder={t("welcomeMessagePlaceholder")}
+                                rows={2}
+                                maxLength={AI_ADVISOR_WELCOME_MESSAGE_MAX_LENGTH}
+                              />
+                            )}
+                          </form.AppField>
+                          <AdvisorCharCount
+                            count={values.welcomeMessage.length}
+                            max={AI_ADVISOR_WELCOME_MESSAGE_MAX_LENGTH}
+                          />
+                        </div>
+                      }
+                    />
+
+                    <SettingsRow label={t("launcherStyle")} layout="stack" labelId="advisor-launcher-label">
+                      <form.Field name="launcherStyle">
+                        {(field) => (
+                          <FormRadioCardGroup
+                            value={field.state.value}
+                            onChange={(nextValue) => field.handleChange(nextValue)}
+                            labelledBy="advisor-launcher-label"
+                            columns={2}
+                            options={[
+                              { value: "label", label: t("launcherStyleLabel") },
+                              { value: "icon", label: t("launcherStyleIcon") },
+                            ]}
+                            errors={field.state.meta.errors}
+                            className="grid-cols-2 gap-2"
+                          />
+                        )}
+                      </form.Field>
+                    </SettingsRow>
+                  </SettingsSection>
+                </div>
               </div>
             </div>
 
             <aside className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100svh-9rem)] lg:overflow-y-auto lg:overscroll-contain">
               <AdvisorWidgetPreview
                 store={previewStore}
+                follow={previewFollow}
                 values={{
                   enabled: values.enabled,
                   mode: values.mode,

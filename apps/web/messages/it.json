@@ -6563,7 +6563,8 @@
             "message": "Messaggio",
             "number": "Numero da richiamare",
             "call": "Chiama"
-          }
+          },
+          "columnChannel": "Canale"
         },
         "launcherStyle": "Pulsante sul negozio",
         "launcherStyleLabel": "Icona + testo",
@@ -6575,7 +6576,8 @@
           "chat": "Conversazione",
           "checkout": "Al momento della prenotazione",
           "hidden": "Non visibile nel tuo negozio",
-          "optionalCheckout": "Nulla cambia al momento della prenotazione: il tuo cliente può sempre aprire il consulente."
+          "optionalCheckout": "Nulla cambia al momento della prenotazione: il tuo cliente può sempre aprire il consulente.",
+          "requiredCheckout": "Il tuo cliente non deve indovinare nulla: il consulente apre la verifica e pone le sue domande in base alle tue istruzioni. Basta rispondere."
         },
         "status": {
           "online": "Online nel tuo negozio",
@@ -7601,7 +7603,12 @@
         "pack": "{credits} cr · {amount}",
         "cardNote": "Richiede una carta salvata (aggiunta alla prima ricarica).",
         "save": "Salva",
-        "saved": "Salvato"
+        "saved": "Salvato",
+        "thresholdTitle": "Ricarica quando il saldo scende sotto",
+        "thresholdHint": "{count, plural, one {# credito} other {# crediti}} = soglia «Basso»",
+        "packTitle": "Pacchetto aggiunto",
+        "summary": "Quando il tuo saldo scende sotto <strong>{threshold, plural, one {# credito} other {# crediti}}</strong>, Louez aggiunge <strong>{credits, plural, one {# credito} other {# crediti}}</strong> e addebita <strong>{amount}</strong> sulla tua carta.",
+        "noCard": "Nessuna carta salvata: la ricarica automatica userà la carta della tua prima ricarica."
       },
       "history": {
         "title": "Attività recente",
@@ -7615,7 +7622,7 @@
       "topup": {
         "valueIntro": "Da usare liberamente — ad esempio:",
         "valueOr": "oppure",
-        "rateConversations": "1 credito per conversazione",
+        "rateConversations": "Massimo 1 credito per conversazione",
         "rateMinutes": "{credits} crediti al minuto",
         "rateNumber": "{credits} crediti al mese",
         "valueTitle": "Cosa rappresenta",
@@ -7666,8 +7673,8 @@
         "recapCallTime": "In totale {minutes} min di chiamate.",
         "historyTitle": "Cronologia",
         "historyDescription": "Il dettaglio di ciò che hai consumato e acquistato.",
-        "tabUsage": "Utilizzo",
-        "tabPurchases": "Acquisti",
+        "tabUsage": "Crediti utilizzati",
+        "tabPurchases": "Crediti aggiunti",
         "usageEmpty": "Nessun consumo",
         "usageEmptyDescription": "Appena l'IA lavorerà per te, ogni spesa comparirà qui.",
         "purchasesEmpty": "Nessun acquisto",
@@ -7696,7 +7703,20 @@
         "equivalentPhotos": "≈ {count, plural, one {# foto migliorata} other {# foto migliorate}}",
         "equivalentMinutes": "≈ {count} min di chiamata",
         "reassuranceNoDebit": "Nessun addebito senza una tua azione: attivare il consulente o l'agente vocale, scegliere un numero, migliorare una foto.",
-        "reassuranceAssistant": "Le tue conversazioni con l'Assistente IA della dashboard non consumano crediti."
+        "reassuranceAssistant": "Le tue conversazioni con l'Assistente IA della dashboard non consumano crediti.",
+        "recapLead": "Questo mese i tuoi crediti sono serviti per {uses}.",
+        "recapLeadConversations": "{count, plural, one {# conversazione} other {# conversazioni}}",
+        "recapLeadConversationsConverted": "{count, plural, one {# conversazione} other {# conversazioni}} (di cui {converted, plural, one {# conclusa} other {# concluse}} con una prenotazione)",
+        "recapLeadCalls": "{count, plural, one {# chiamata} other {# chiamate}}",
+        "recapLeadImages": "{count, plural, one {# foto migliorata} other {# foto migliorate}}",
+        "recapLeadCreditsOnly": "Questo mese hai speso {count, plural, one {# credito} other {# crediti}}.",
+        "recapQuiet": "Nessun credito speso questo mese: il tuo saldo è intatto.",
+        "recapRunwayDays": "A questo ritmo, il tuo saldo dura circa {count, plural, one {# giorno} other {# giorni}}.",
+        "recapRunwayMonths": "A questo ritmo, il tuo saldo dura circa {count, plural, one {# mese} other {# mesi}}.",
+        "recapRunwayLessThanDay": "A questo ritmo, il tuo saldo dura meno di un giorno.",
+        "recapRunwayOverYear": "A questo ritmo, il tuo saldo dura più di un anno.",
+        "recapSuggestAutoTopup": "Attiva la ricarica automatica",
+        "recapSuggestPhotos": "Migliora una foto prodotto"
       },
       "manage": "Gestisci",
       "emptyBalance": "Esaurito",

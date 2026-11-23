@@ -6562,7 +6562,8 @@
             "message": "메시지",
             "number": "회신할 번호",
             "call": "전화하기"
-          }
+          },
+          "columnChannel": "채널"
         },
         "launcherStyle": "매장의 버튼",
         "launcherStyleLabel": "아이콘 + 텍스트",
@@ -6574,7 +6575,8 @@
           "chat": "대화",
           "checkout": "예약 시",
           "hidden": "매장에 표시되지 않음",
-          "optionalCheckout": "예약 과정은 바뀌지 않습니다. 고객은 언제든 어드바이저를 열 수 있습니다."
+          "optionalCheckout": "예약 과정은 바뀌지 않습니다. 고객은 언제든 어드바이저를 열 수 있습니다.",
+          "requiredCheckout": "고객은 아무것도 짐작할 필요가 없습니다. 어드바이저가 확인 절차를 열고 설정하신 지침에 따라 질문합니다. 고객은 답하기만 하면 됩니다."
         },
         "status": {
           "online": "매장에서 운영 중",
@@ -7601,7 +7603,12 @@
         "pack": "{credits} cr · {amount}",
         "cardNote": "저장된 카드가 필요합니다(첫 번째 충전 시 추가됨).",
         "save": "저장",
-        "saved": "저장됨"
+        "saved": "저장됨",
+        "thresholdTitle": "잔액이 다음 값 아래로 떨어지면 충전",
+        "thresholdHint": "{count, plural, other {#크레딧}} = ‘낮음’ 기준",
+        "packTitle": "추가되는 팩",
+        "summary": "잔액이 <strong>{threshold, plural, other {#크레딧}}</strong> 아래로 떨어지면 Louez가 <strong>{credits, plural, other {#크레딧}}</strong>을 추가하며, 카드로 결제되는 금액은 <strong>{amount}</strong>입니다.",
+        "noCard": "저장된 카드가 없습니다. 자동충전에는 첫 충전 때 사용한 카드가 사용됩니다."
       },
       "history": {
         "title": "최근 활동",
@@ -7615,7 +7622,7 @@
       "topup": {
         "valueIntro": "원하는 대로 사용하세요. 예를 들면 다음과 같습니다.",
         "valueOr": "또는",
-        "rateConversations": "대화당 1크레딧",
+        "rateConversations": "대화당 최대 1크레딧",
         "rateMinutes": "분당 {credits} 크레딧",
         "rateNumber": "월별 {credits} 크레딧",
         "valueTitle": "당신이 얻는 것",
@@ -7666,8 +7673,8 @@
         "recapCallTime": "총 통화 수는 {minutes}분입니다.",
         "historyTitle": "역사",
         "historyDescription": "당신이 사용한 모든 것과 당신이 구입한 모든 것.",
-        "tabUsage": "사용법",
-        "tabPurchases": "구매",
+        "tabUsage": "사용한 크레딧",
+        "tabPurchases": "추가된 크레딧",
         "usageEmpty": "아직 사용된 항목이 없습니다.",
         "usageEmptyDescription": "AI가 작동하면 모든 지출이 여기에 표시됩니다.",
         "purchasesEmpty": "아직 구매한 내역이 없습니다.",
@@ -7696,7 +7703,20 @@
         "equivalentPhotos": "≈ {count, plural, other {사진 #장 보정}}",
         "equivalentMinutes": "≈ 통화 {count}분",
         "reassuranceNoDebit": "직접 실행하지 않는 한 차감되지 않습니다: 어드바이저 또는 음성 에이전트 활성화, 번호 선택, 사진 보정.",
-        "reassuranceAssistant": "대시보드의 AI 어시스턴트와 나누는 대화에는 크레딧이 사용되지 않습니다."
+        "reassuranceAssistant": "대시보드의 AI 어시스턴트와 나누는 대화에는 크레딧이 사용되지 않습니다.",
+        "recapLead": "이번 달 크레딧은 {uses}에 사용되었습니다.",
+        "recapLeadConversations": "{count, plural, other {대화 #건}}",
+        "recapLeadConversationsConverted": "{count, plural, other {대화 #건}}(그중 {converted, plural, other {#건}}은 예약으로 이어짐)",
+        "recapLeadCalls": "{count, plural, other {통화 #건}}",
+        "recapLeadImages": "{count, plural, other {보정된 사진 #장}}",
+        "recapLeadCreditsOnly": "이번 달에 {count, plural, other {#크레딧}}을 사용했습니다.",
+        "recapQuiet": "이번 달에는 사용한 크레딧이 없습니다. 잔액이 그대로입니다.",
+        "recapRunwayDays": "이 속도라면 잔액은 약 {count, plural, other {#일}} 동안 유지됩니다.",
+        "recapRunwayMonths": "이 속도라면 잔액은 약 {count, plural, other {#개월}} 동안 유지됩니다.",
+        "recapRunwayLessThanDay": "이 속도라면 잔액은 하루도 유지되지 않습니다.",
+        "recapRunwayOverYear": "이 속도라면 잔액은 1년 이상 유지됩니다.",
+        "recapSuggestAutoTopup": "자동충전 켜기",
+        "recapSuggestPhotos": "상품 사진 보정하기"
       },
       "manage": "관리",
       "emptyBalance": "소진됨",

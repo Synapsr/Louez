@@ -6562,7 +6562,8 @@
             "message": "メッセージ",
             "number": "折り返し先の番号",
             "call": "電話する"
-          }
+          },
+          "columnChannel": "チャネル"
         },
         "launcherStyle": "ストアのボタン",
         "launcherStyleLabel": "アイコン + テキスト",
@@ -6574,7 +6575,8 @@
           "chat": "会話",
           "checkout": "予約時",
           "hidden": "ストアには表示されません",
-          "optionalCheckout": "予約時の流れは変わりません。お客様はいつでもアドバイザーを開けます。"
+          "optionalCheckout": "予約時の流れは変わりません。お客様はいつでもアドバイザーを開けます。",
+          "requiredCheckout": "お客様が迷うことはありません。アドバイザーが確認を開き、ご指定の指示に沿って質問します。お客様は答えるだけです。"
         },
         "status": {
           "online": "ストアで公開中",
@@ -7601,7 +7603,12 @@
         "pack": "{credits} cr・{amount}",
         "cardNote": "保存されたカードが必要です (最初のリチャージ時に追加)。",
         "save": "保存",
-        "saved": "保存されました"
+        "saved": "保存されました",
+        "thresholdTitle": "残高が次の値を下回ったらリチャージ",
+        "thresholdHint": "{count, plural, other {# クレジット}} = しきい値「低い」",
+        "packTitle": "追加されるパック",
+        "summary": "残高が <strong>{threshold, plural, other {# クレジット}}</strong> を下回ると、Louez が <strong>{credits, plural, other {# クレジット}}</strong> を追加し、カードに <strong>{amount}</strong> を請求します。",
+        "noCard": "カードが保存されていません。自動リチャージには最初のリチャージで使用したカードが使われます。"
       },
       "history": {
         "title": "最近の活動",
@@ -7615,7 +7622,7 @@
       "topup": {
         "valueIntro": "好きなように使ってください — たとえば:",
         "valueOr": "または",
-        "rateConversations": "会話ごとに 1 クレジット",
+        "rateConversations": "会話ごとに最大 1 クレジット",
         "rateMinutes": "{credits} クレジット/分",
         "rateNumber": "{credits} クレジット/月",
         "valueTitle": "得られるもの",
@@ -7666,8 +7673,8 @@
         "recapCallTime": "これは合計 {minutes} 分の通話数です。",
         "historyTitle": "歴史",
         "historyDescription": "あなたが使ったもの、買ったものすべて。",
-        "tabUsage": "使用法",
-        "tabPurchases": "購入品",
+        "tabUsage": "使用したクレジット",
+        "tabPurchases": "追加されたクレジット",
         "usageEmpty": "まだ何も使用されていません",
         "usageEmptyDescription": "AI が機能するとすぐに、すべての支出がここに表示されます。",
         "purchasesEmpty": "まだ購入はありません",
@@ -7696,7 +7703,20 @@
         "equivalentPhotos": "≈ {count, plural, other {写真 # 枚の補正}}",
         "equivalentMinutes": "≈ 通話 {count} 分",
         "reassuranceNoDebit": "ご自身で操作しない限り、クレジットが引き落とされることはありません（アドバイザーまたは音声エージェントの有効化、番号の選択、写真の補正）。",
-        "reassuranceAssistant": "ダッシュボードのAIアシスタントとのやり取りでは、クレジットは消費されません。"
+        "reassuranceAssistant": "ダッシュボードのAIアシスタントとのやり取りでは、クレジットは消費されません。",
+        "recapLead": "今月、クレジットは {uses} に使われました。",
+        "recapLeadConversations": "{count, plural, other {# 件の会話}}",
+        "recapLeadConversationsConverted": "{count, plural, other {# 件の会話}}（うち {converted, plural, other {# 件}} が予約に至りました）",
+        "recapLeadCalls": "{count, plural, other {# 件の通話}}",
+        "recapLeadImages": "{count, plural, other {# 枚の写真補正}}",
+        "recapLeadCreditsOnly": "今月は {count, plural, other {# クレジット}} を使用しました。",
+        "recapQuiet": "今月はクレジットを使用していません。残高はそのままです。",
+        "recapRunwayDays": "このペースでは、残高は約 {count, plural, other {# 日}} もちます。",
+        "recapRunwayMonths": "このペースでは、残高は約 {count, plural, other {# か月}} もちます。",
+        "recapRunwayLessThanDay": "このペースでは、残高は 1 日ももちません。",
+        "recapRunwayOverYear": "このペースでは、残高は 1 年以上もちます。",
+        "recapSuggestAutoTopup": "自動リチャージを有効にする",
+        "recapSuggestPhotos": "商品写真を補正する"
       },
       "manage": "管理",
       "emptyBalance": "残高なし",

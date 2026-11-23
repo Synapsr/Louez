@@ -6563,7 +6563,8 @@
             "message": "Nachricht",
             "number": "Rückrufnummer",
             "call": "Anrufen"
-          }
+          },
+          "columnChannel": "Kanal"
         },
         "launcherStyle": "Schaltfläche im Shop",
         "launcherStyleLabel": "Symbol + Text",
@@ -6575,7 +6576,8 @@
           "chat": "Chat",
           "checkout": "Bei der Reservierung",
           "hidden": "In Ihrem Shop nicht sichtbar",
-          "optionalCheckout": "Bei der Reservierung ändert sich nichts: Ihr Kunde kann den Berater weiterhin öffnen."
+          "optionalCheckout": "Bei der Reservierung ändert sich nichts: Ihr Kunde kann den Berater weiterhin öffnen.",
+          "requiredCheckout": "Ihr Kunde muss nichts erraten: Der Berater öffnet die Prüfung und stellt seine Fragen anhand Ihrer Anweisungen. Er muss sie nur beantworten."
         },
         "status": {
           "online": "Online in Ihrem Shop",
@@ -7601,7 +7603,12 @@
         "pack": "{credits} Cr · {amount}",
         "cardNote": "Erfordert eine gespeicherte Karte (bei der ersten Aufladung hinterlegt).",
         "save": "Speichern",
-        "saved": "Gespeichert"
+        "saved": "Gespeichert",
+        "thresholdTitle": "Aufladen bei einem Guthaben unter",
+        "thresholdHint": "{count, plural, one {# Credit} other {# Credits}} = Schwelle „Niedrig“",
+        "packTitle": "Hinzugefügtes Paket",
+        "summary": "Wenn Ihr Guthaben unter <strong>{threshold, plural, one {# Credit} other {# Credits}}</strong> fällt, fügt Louez <strong>{credits, plural, one {# Credit} other {# Credits}}</strong> hinzu und belastet Ihre Karte mit <strong>{amount}</strong>.",
+        "noCard": "Noch keine Karte gespeichert: Die automatische Aufladung verwendet die Karte Ihrer ersten Aufladung."
       },
       "history": {
         "title": "Letzte Aktivität",
@@ -7615,7 +7622,7 @@
       "topup": {
         "valueIntro": "Frei einsetzbar — zum Beispiel:",
         "valueOr": "oder",
-        "rateConversations": "1 Credit pro Gespräch",
+        "rateConversations": "Maximal 1 Credit pro Gespräch",
         "rateMinutes": "{credits} Credits pro Minute",
         "rateNumber": "{credits} Credits pro Monat",
         "valueTitle": "Das steckt drin",
@@ -7666,8 +7673,8 @@
         "recapCallTime": "Das sind insgesamt {minutes} Min. Gesprächszeit.",
         "historyTitle": "Verlauf",
         "historyDescription": "Alles, was Sie verbraucht und gekauft haben.",
-        "tabUsage": "Verbrauch",
-        "tabPurchases": "Käufe",
+        "tabUsage": "Verbrauchte Credits",
+        "tabPurchases": "Hinzugefügte Credits",
         "usageEmpty": "Noch nichts verbraucht",
         "usageEmptyDescription": "Sobald die KI für Sie arbeitet, erscheint hier jede Buchung.",
         "purchasesEmpty": "Noch keine Käufe",
@@ -7696,7 +7703,20 @@
         "equivalentPhotos": "≈ {count, plural, one {# verbessertes Foto} other {# verbesserte Fotos}}",
         "equivalentMinutes": "≈ {count} Min. Anrufzeit",
         "reassuranceNoDebit": "Keine Abbuchung ohne Ihr Zutun: Berater oder Sprachagent aktivieren, eine Nummer wählen, ein Foto verbessern.",
-        "reassuranceAssistant": "Ihre Gespräche mit dem KI-Assistenten im Dashboard verbrauchen keine Credits."
+        "reassuranceAssistant": "Ihre Gespräche mit dem KI-Assistenten im Dashboard verbrauchen keine Credits.",
+        "recapLead": "Diesen Monat wurden Ihre Credits für {uses} genutzt.",
+        "recapLeadConversations": "{count, plural, one {# Gespräch} other {# Gespräche}}",
+        "recapLeadConversationsConverted": "{count, plural, one {# Gespräch} other {# Gespräche}} (davon {converted, plural, one {# mit einer Reservierung abgeschlossen} other {# mit einer Reservierung abgeschlossen}})",
+        "recapLeadCalls": "{count, plural, one {# Anruf} other {# Anrufe}}",
+        "recapLeadImages": "{count, plural, one {# optimiertes Foto} other {# optimierte Fotos}}",
+        "recapLeadCreditsOnly": "Diesen Monat haben Sie {count, plural, one {# Credit} other {# Credits}} verbraucht.",
+        "recapQuiet": "Diesen Monat wurden keine Credits verbraucht: Ihr Guthaben ist unverändert.",
+        "recapRunwayDays": "Bei diesem Tempo reicht Ihr Guthaben etwa {count, plural, one {# Tag} other {# Tage}}.",
+        "recapRunwayMonths": "Bei diesem Tempo reicht Ihr Guthaben etwa {count, plural, one {# Monat} other {# Monate}}.",
+        "recapRunwayLessThanDay": "Bei diesem Tempo reicht Ihr Guthaben weniger als einen Tag.",
+        "recapRunwayOverYear": "Bei diesem Tempo reicht Ihr Guthaben länger als ein Jahr.",
+        "recapSuggestAutoTopup": "Automatische Aufladung aktivieren",
+        "recapSuggestPhotos": "Ein Produktfoto optimieren"
       },
       "manage": "Verwalten",
       "emptyBalance": "Aufgebraucht",

@@ -6,6 +6,7 @@ import type { AiAdvisorMode } from "@louez/types";
 import { Card, CardContent, Separator } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { AdvisorAssistantAvatar } from "../advisor-assistant-avatar";
 import { AdvisorInput } from "../advisor-input";
 import { AdvisorRecommendedCard } from "../advisor-recommended-card";
 import { AdvisorVerificationHeader } from "../advisor-verification-header";
@@ -39,6 +40,15 @@ export const AdvisorPreviewCheckout = ({ mode }: AdvisorPreviewCheckoutProps) =>
             <CardContent className="space-y-4 pt-6">
               <AdvisorVerificationHeader />
               <Separator />
+              {/* The advisor speaks first: it opens the check with its own
+                  question, drawn from the store's instructions. */}
+              <div className="flex">
+                <AdvisorAssistantAvatar />
+                <div className="flex flex-1 flex-col gap-1.5 pt-1.5" aria-hidden>
+                  <span className="h-2.5 w-4/5 rounded-full bg-foreground/15" />
+                  <span className="h-2.5 w-3/5 rounded-full bg-foreground/15" />
+                </div>
+              </div>
               <AdvisorInput
                 onSend={noop}
                 isLoading={false}
