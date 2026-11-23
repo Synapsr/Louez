@@ -238,12 +238,12 @@ export const AiAdvisorForm = ({
                 }
               />
 
-              {/* Paused: still editable, only toned down until touched. */}
+              {/* Paused: still editable, toned down until a field is being edited. */}
               <div
                 className={cn(
                   "space-y-6 transition-opacity",
                   status === "paused" &&
-                    "opacity-60 focus-within:opacity-100 hover:opacity-100",
+                    "opacity-40 focus-within:opacity-100",
                 )}
               >
                 <SettingsSection>
@@ -405,7 +405,12 @@ export const AiAdvisorForm = ({
               </div>
             </div>
 
-            <aside className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100svh-9rem)] lg:overflow-y-auto lg:overscroll-contain">
+            <aside
+              className={cn(
+                "min-w-0 transition-opacity lg:sticky lg:top-4 lg:max-h-[calc(100svh-9rem)] lg:overflow-y-auto lg:overscroll-contain",
+                status === "paused" && "opacity-40",
+              )}
+            >
               <AdvisorWidgetPreview
                 store={previewStore}
                 follow={previewFollow}
