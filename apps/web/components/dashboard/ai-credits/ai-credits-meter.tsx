@@ -22,7 +22,7 @@ const CREDITS_PAGE = "/dashboard/ai-credits";
 export type AiCreditsMeterUsage = "advisor" | "voice" | "photos";
 
 export interface AiCreditsMeterProps {
-  /** Expresses the balance in this usage (≈ N conversations / minutes / photos). */
+  /** Expresses the balance in this usage (≈ N conversations / minutes of calls). */
   usage?: AiCreditsMeterUsage;
   className?: string;
 }
@@ -53,14 +53,13 @@ export const AiCreditsMeter = ({ usage = "advisor", className }: AiCreditsMeterP
         : 1;
   const count = data.totalCredits === null ? null : creditsEquivalent(data.totalCredits, perUnit);
   // "≈ 0" under a positive balance reads as broken: the state badge says it.
+  // Photos have no equivalence wording of their own: the balance alone.
   const equivalent =
-    count === null || count === 0
+    count === null || count === 0 || usage === "photos"
       ? null
       : usage === "voice"
-        ? t("page.equivalentMinutes", { count })
-        : usage === "photos"
-          ? t("page.equivalentPhotos", { count })
-          : t("conversationsHint", { count });
+        ? t("topup.valueMinutes", { count })
+        : t("conversationsHint", { count });
 
   return (
     <div

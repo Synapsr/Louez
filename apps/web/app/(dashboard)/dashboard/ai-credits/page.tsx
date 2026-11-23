@@ -19,7 +19,6 @@ import {
   getNumberRentalCredits,
   getPhoneCreditsPerMinute,
 } from "@/lib/ai/pricing";
-import { isAIChatConfigured } from "@/lib/ai/provider";
 import { getStorePlan } from "@/lib/plan-limits";
 import { areAiCreditsEnabled, getAiCreditPackages } from "@/lib/plans";
 import { getImageFiles } from "@/lib/storage/files";
@@ -32,6 +31,7 @@ import { AiCreditsHistory, type AiCreditsHistoryTab } from "./ai-credits-history
 import { AiCreditsPerks } from "./ai-credits-perks";
 import { AiCreditsRecap } from "./ai-credits-recap";
 import { getMonthConvertedConversations } from "./converted-conversations";
+import { getMonthSpendByUse } from "./month-spend-by-use";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -44,7 +44,7 @@ const PURCHASE_HISTORY_LIMIT = 30;
 /**
  * The AI wallet's own page: management on one side (the balance and its
  * recharge, this month's recap, automatic recharge, the two ledgers), and on
- * the other what credits unlock and what is never charged, for the merchant
+ * the other what credits unlock and what each use costs, for the merchant
  * who does not use AI yet. Extracted from the assistant page because credits are
  * shared by every AI surface (storefront advisor, voice agent, number rental,
  * product-image enhancement) — not by the assistant alone.
@@ -81,12 +81,13 @@ export default async function AiCreditsPage({
   const canTopup = packages.length > 0;
 
   const plan = await getStorePlan(store.id);
-  const [info, purchases, debits, summary, convertedConversations, hasBillingCustomer] =
+  const [info, purchases, debits, summary, spend, convertedConversations, hasBillingCustomer] =
     await Promise.all([
       getAiCreditsInfo(store.id, plan),
       getAiCreditHistory(store.id, PURCHASE_HISTORY_LIMIT),
       getAiCreditDebitHistory(store.id, { page, pageSize: USAGE_PAGE_SIZE }),
       getAiCreditUsageSummary(store.id),
+      getMonthSpendByUse(store.id),
       getMonthConvertedConversations(store.id),
       // A database read (never Stripe): whether automatic recharge has a
       // customer to charge yet. On doubt, the page keeps its usual card note.
@@ -121,9 +122,7 @@ export default async function AiCreditsPage({
     })),
   );
 
-  const advisorEnabled = Boolean(store.aiAdvisorSettings?.enabled);
-  const voiceEnabled = Boolean(store.aiPhoneSettings?.enabled);
-  const photoCredits = getImageEnhanceCredits();
+  const spentThisMonth = microToCredits(summary.creditsMicro);
 
   return (
     <SettingsPageShell title={t("page.title")} description={t("page.subtitle")} width="wide">
@@ -150,19 +149,18 @@ export default async function AiCreditsPage({
             isNewcomer={isNewcomer}
             justRecharged={topup === "success"}
             canTopup={canTopup}
-            photoCredits={photoCredits}
-            voiceCreditsPerMinute={voiceCreditsPerMinute}
+            autoTopupEnabled={info.autoTopupEnabled}
+            spentThisMonth={spentThisMonth}
           />
 
           <aside className="@4xl/credits:sticky @4xl/credits:top-4 @4xl/credits:col-start-2 @4xl/credits:row-span-4 @4xl/credits:row-start-1">
             <AiCreditsPerks
-              advisorEnabled={advisorEnabled}
-              voiceEnabled={voiceEnabled}
-              photoCredits={photoCredits}
+              advisorEnabled={Boolean(store.aiAdvisorSettings?.enabled)}
+              voiceEnabled={Boolean(store.aiPhoneSettings?.enabled)}
+              photoCredits={getImageEnhanceCredits()}
               bgRemovalCredits={getImageBgRemovalCredits()}
               voiceCreditsPerMinute={voiceCreditsPerMinute}
               numberRentalCredits={numberRentalCredits}
-              assistantAvailable={isAIChatConfigured()}
             />
           </aside>
 
@@ -173,14 +171,10 @@ export default async function AiCreditsPage({
                 calls: summary.calls,
                 callSeconds: summary.callSeconds,
                 images: summary.images,
-                credits: microToCredits(summary.creditsMicro),
-                convertedConversations,
+                credits: spentThisMonth,
               }}
-              balance={totalCredits}
-              canTopup={canTopup}
-              autoTopupEnabled={info.autoTopupEnabled}
-              advisorEnabled={advisorEnabled}
-              voiceEnabled={voiceEnabled}
+              spend={spend}
+              convertedConversations={convertedConversations}
             />
           )}
 

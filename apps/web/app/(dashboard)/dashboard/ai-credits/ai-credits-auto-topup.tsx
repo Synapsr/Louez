@@ -14,7 +14,7 @@ import type { AiCreditPackage } from "@/lib/plans";
 
 import { RechargeButton } from "./recharge-button";
 
-/** Where the month recap's "Turn on automatic recharge" takes the reader. */
+/** Where the balance card's "Turn on automatic recharge" takes the reader. */
 export const AUTO_TOPUP_SECTION_ID = "ai-credits-auto-topup";
 
 const THRESHOLD_ID = "ai-credits-auto-threshold";
@@ -143,7 +143,7 @@ export const AiCreditsAutoTopup = ({
           <SettingsRow
             layout="stack"
             labelId={PACK_LABEL_ID}
-            label={t("autoTopup.packTitle")}
+            label={t("autoTopup.packLabel")}
             control={
               <RadioGroup
                 aria-labelledby={PACK_LABEL_ID}

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ArrowRight, Check, ImagePlus, MessagesSquare, PhoneCall } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Badge, Card, CardPanel } from "@louez/ui";
+import { Badge, Button, Card, CardPanel } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
@@ -20,14 +20,13 @@ interface AiCreditsPerksProps {
   bgRemovalCredits: number;
   voiceCreditsPerMinute: number;
   numberRentalCredits: number;
-  /** The dashboard chat exists on this deployment (it never spends credits). */
-  assistantAvailable: boolean;
 }
 
 /**
  * The informative side of the wallet, for the merchant who does not use AI
  * yet as much as for the one who does: what credits unlock, what each use
- * costs, whether it is on, where to turn it on, and what is never charged.
+ * costs, whether it is on, where to turn it on, the way to discover the
+ * assistant, and that only what is used is paid.
  *
  * One list, three shapes, chosen by the page's width (`@container/credits`):
  * a column beside the wallet on a wide page, three tiles on a tablet, and a
@@ -40,7 +39,6 @@ export const AiCreditsPerks = ({
   bgRemovalCredits,
   voiceCreditsPerMinute,
   numberRentalCredits,
-  assistantAvailable,
 }: AiCreditsPerksProps) => {
   const t = useTranslations("dashboard.aiCredits");
   const tNav = useTranslations("dashboard.navigation");
@@ -91,12 +89,6 @@ export const AiCreditsPerks = ({
       link: tNav("products"),
     },
   ];
-
-  const reassurances = [
-    t("page.pitchFootnote"),
-    t("page.reassuranceNoDebit"),
-    assistantAvailable ? t("page.reassuranceAssistant") : null,
-  ].filter((line): line is string => line !== null);
 
   // The phone's row: the card whose left edge is nearest the row's is current.
   const handleScroll = () => {
@@ -194,14 +186,18 @@ export const AiCreditsPerks = ({
           ))}
         </div>
 
-        <ul className="bg-badge-success-background/40 space-y-2 rounded-xl p-3.5">
-          {reassurances.map((line) => (
-            <li key={line} className="text-foreground/80 flex items-start gap-2 text-xs leading-relaxed">
-              <Check className="text-badge-success-foreground mt-0.5 size-3.5 shrink-0" aria-hidden />
-              {line}
-            </li>
-          ))}
-        </ul>
+        <Button
+          variant="outline"
+          className="max-sm:h-11"
+          render={<Link href="/dashboard/ai-assistant/advisor" />}
+        >
+          {t("page.pitchSecondaryCta")}
+        </Button>
+
+        <p className="bg-badge-success-background/40 text-foreground/80 flex items-start gap-2 rounded-xl p-3.5 text-xs leading-relaxed">
+          <Check className="text-badge-success-foreground mt-0.5 size-3.5 shrink-0" aria-hidden />
+          {t("page.pitchFootnote")}
+        </p>
       </CardPanel>
     </Card>
   );

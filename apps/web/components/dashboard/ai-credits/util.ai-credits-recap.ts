@@ -1,32 +1,57 @@
-/** Pure rules behind the credits page's month recap: its lead, runway and suggestions. */
+/** Pure rules behind the credits page's month recap: where the credits went, and the runway. */
 
-import { aiCreditsLevel } from "./util.ai-credits";
-
-/** This calendar month's spend, as the recap reads it. */
-export interface AiCreditsMonthSummary {
+/** This calendar month's spend per use, in credits, as the billed ledger reads it. */
+export interface AiCreditsSpendByUse {
+  /** Storefront advisor conversations (text). */
   conversations: number;
-  /** Of those conversations, the ones that ended in a reservation. */
-  convertedConversations: number;
+  /** Voice agent calls (billed per minute). */
   calls: number;
-  images: number;
-  credits: number;
+  /** The voice agent's dedicated number (monthly rental). */
+  numberRental: number;
+  /** Enhanced product photos. */
+  photos: number;
 }
 
-export type AiCreditsRecapUse = "conversations" | "calls" | "images";
+/** One part of the month's spend: the voice agent's calls and number count as one use. */
+export type AiCreditsSpendUse = "conversations" | "voice" | "photos";
+
+export interface AiCreditsSpendPart {
+  use: AiCreditsSpendUse;
+  credits: number;
+  /** Whole percent of the month's spend; the parts always add up to 100. */
+  share: number;
+}
+
+/** Fixed order: a use keeps its place (and its color) whatever the others spend. */
+const SPEND_USES: AiCreditsSpendUse[] = ["conversations", "voice", "photos"];
 
 /**
- * What the lead sentence says: nothing spent, credits spent on nothing the
- * recap counts (a number's rental), or the uses it paid for, in this order.
+ * The month's spend split by use, in a fixed order, without the uses that
+ * spent nothing. Shares are rounded by largest remainder so they add up to
+ * exactly 100. Empty when nothing was spent.
  */
-export type AiCreditsRecapLead =
-  | { kind: "quiet" }
-  | { kind: "creditsOnly" }
-  | { kind: "uses"; uses: AiCreditsRecapUse[] };
+export const aiCreditsSpendParts = (spend: AiCreditsSpendByUse): AiCreditsSpendPart[] => {
+  const credits: Record<AiCreditsSpendUse, number> = {
+    conversations: spend.conversations,
+    voice: spend.calls + spend.numberRental,
+    photos: spend.photos,
+  };
+  const uses = SPEND_USES.filter((use) => credits[use] > 0);
+  const total = uses.reduce((sum, use) => sum + credits[use], 0);
+  if (total <= 0) return [];
 
-export const aiCreditsRecapLead = (summary: AiCreditsMonthSummary): AiCreditsRecapLead => {
-  const uses = (["conversations", "calls", "images"] as const).filter((use) => summary[use] > 0);
-  if (uses.length > 0) return { kind: "uses", uses };
-  return summary.credits > 0 ? { kind: "creditsOnly" } : { kind: "quiet" };
+  const exact = uses.map((use) => (credits[use] / total) * 100);
+  const shares = exact.map(Math.floor);
+  const missing = 100 - shares.reduce((sum, share) => sum + share, 0);
+  exact
+    .map((value, index) => ({ index, remainder: value - Math.floor(value) }))
+    .sort((a, b) => b.remainder - a.remainder)
+    .slice(0, missing)
+    .forEach(({ index }) => {
+      shares[index] += 1;
+    });
+
+  return uses.map((use, index) => ({ use, credits: credits[use], share: shares[index] }));
 };
 
 /** How long the balance lasts at this month's pace, rounded down. */
@@ -35,9 +60,6 @@ export type AiCreditsRunway =
   | { unit: "days"; count: number }
   | { unit: "months"; count: number }
   | { unit: "overYear" };
-
-/** Under this many days, a runway counts as short, whatever the balance. */
-export const SHORT_RUNWAY_DAYS = 7;
 
 /**
  * Balance ÷ average spend per day elapsed this month (today included). Null
@@ -59,54 +81,4 @@ export const aiCreditsRunway = ({
   if (days < 60) return { unit: "days", count: Math.floor(days) };
   if (days < 365) return { unit: "months", count: Math.floor(days / 30) };
   return { unit: "overYear" };
-};
-
-export type AiCreditsSuggestion = "recharge" | "autoTopup" | "advisor" | "photos" | "voice";
-
-export const MAX_RECAP_SUGGESTIONS = 2;
-
-/**
- * At most two next steps, from the shop's real state. A balance that runs out
- * (low, used up, or a short runway) asks for money first: automatic recharge
- * when it is off, a recharge when nothing is left. Only a comfortable balance
- * suggests a use the shop does not make yet: the advisor, a product photo,
- * then the voice agent.
- */
-export const aiCreditsSuggestions = ({
-  balance,
-  runway,
-  canTopup,
-  autoTopupEnabled,
-  advisorEnabled,
-  voiceEnabled,
-  imagesThisMonth,
-}: {
-  balance: number | null;
-  runway: AiCreditsRunway | null;
-  canTopup: boolean;
-  autoTopupEnabled: boolean;
-  advisorEnabled: boolean;
-  voiceEnabled: boolean;
-  imagesThisMonth: number;
-}): AiCreditsSuggestion[] => {
-  const level = aiCreditsLevel(balance);
-  const shortRunway =
-    runway !== null &&
-    (runway.unit === "lessThanDay" || (runway.unit === "days" && runway.count < SHORT_RUNWAY_DAYS));
-
-  if (level === "empty") {
-    if (!canTopup) return [];
-    return autoTopupEnabled ? ["recharge"] : ["recharge", "autoTopup"];
-  }
-  if (level === "low") {
-    // With automatic recharge on, a low balance refills itself.
-    return canTopup && !autoTopupEnabled ? ["autoTopup", "recharge"] : [];
-  }
-
-  const suggestions: AiCreditsSuggestion[] = [];
-  if (shortRunway && canTopup && !autoTopupEnabled) suggestions.push("autoTopup");
-  if (!advisorEnabled) suggestions.push("advisor");
-  if (imagesThisMonth === 0) suggestions.push("photos");
-  if (!voiceEnabled) suggestions.push("voice");
-  return suggestions.slice(0, MAX_RECAP_SUGGESTIONS);
 };
