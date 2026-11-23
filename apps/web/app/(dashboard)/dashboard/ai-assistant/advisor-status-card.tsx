@@ -5,40 +5,35 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import { Badge, Button, Card, CardPanel } from "@louez/ui";
-import { ChatIcon, ExternalLinkIcon } from "@louez/ui/icons";
-import type { AiAdvisorMode } from "@louez/types";
+import { Card, CardPanel } from "@louez/ui";
+import { ExternalLinkIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { AiCreditsMeter } from "@/components/dashboard/ai-credits/ai-credits-meter";
+import { aiCreditsLevel } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { aiCreditsQueries } from "@/lib/queries/ai-credits.queries";
 
 import { resolveAdvisorMascotState, type AdvisorStatus } from "./advisor-form-state";
 
-const MODE_LABEL_KEYS = {
-  optional: "modeOptional",
-  recommended: "modeRecommended",
-  required: "modeRequired",
-} as const;
-
 interface AdvisorStatusCardProps {
   status: AdvisorStatus;
-  mode: AiAdvisorMode;
   storefrontUrl: string;
   /** The "enable" switch: a form field, so the form renders it. */
   toggle: ReactNode;
   className?: string;
 }
 
+const LINK_CLASS =
+  "text-primary-ink hover:text-primary focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded-sm font-medium outline-none focus-visible:ring-[3px]";
+
 /**
- * Whether the advisor is on the storefront right now: online, not saved yet,
- * or paused. The mascot carries that state (and the credit level), the switch
- * pauses it, and the credit meter says how long it can keep answering.
+ * Whether the advisor is on the storefront right now, in one line: the mascot
+ * carries the state (and the credit level), one sentence names it, the switch
+ * pauses it. The credit meter only shows up when the balance runs low.
  */
 export const AdvisorStatusCard = ({
   status,
-  mode,
   storefrontUrl,
   toggle,
   className,
@@ -49,73 +44,56 @@ export const AdvisorStatusCard = ({
   const { data: balance } = useQuery(aiCreditsQueries.balance());
 
   const mascotState = resolveAdvisorMascotState(status, balance?.enabled ? balance : null);
+  const level = balance?.enabled ? aiCreditsLevel(balance.totalCredits) : "ok";
+  const creditsAlert = level === "low" || level === "empty";
 
   return (
-    <Card className={cn("@container/section min-w-0", className)}>
+    <Card className={cn("min-w-0", className)}>
       <CardPanel className="space-y-4 p-4 sm:p-5">
-        <div className="flex items-start gap-3">
-          <AiMascot role="advisor" state={mascotState} size={48} />
-          <div className="min-w-0 flex-1 space-y-1" aria-live="polite">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h3 className="font-semibold">{tPages("advisor.title")}</h3>
-              {status === "live" && (
-                <Badge variant="success" className="gap-1.5">
-                  <span aria-hidden className="size-1.5 rounded-full bg-current" />
-                  {t("status.online")}
-                </Badge>
-              )}
-              {status === "paused" && (
-                <Badge variant="tertiary">{tChannels("status.values.paused")}</Badge>
-              )}
-            </div>
-            <p className="text-muted-foreground text-sm">
-              {status === "paused"
-                ? t("status.paused")
-                : t.rich("status.mode", {
-                    mode: t(MODE_LABEL_KEYS[mode]),
-                    b: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
-                  })}
-            </p>
+        <div className="flex items-center gap-3">
+          <AiMascot role="advisor" state={mascotState} size={44} />
+          <div className="min-w-0 flex-1 space-y-0.5" aria-live="polite">
+            {status === "pending" ? (
+              <p className="text-sm">
+                {t.rich("status.pending", {
+                  b: (chunks) => <span className="block font-semibold">{chunks}</span>,
+                })}
+              </p>
+            ) : (
+              <>
+                <p className="flex items-center gap-2 font-semibold">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-2 shrink-0 rounded-full",
+                      status === "live" ? "bg-success" : "bg-muted-foreground/50",
+                    )}
+                  />
+                  {status === "live" ? t("status.online") : tChannels("status.values.paused")}
+                </p>
+                {status === "live" ? (
+                  <p className="flex flex-wrap items-center gap-x-1.5 text-sm">
+                    <a href={storefrontUrl} target="_blank" rel="noreferrer" className={LINK_CLASS}>
+                      {tChannels("channels.storefront.viewAction")}
+                      <ExternalLinkIcon className="size-3.5" aria-hidden />
+                    </a>
+                    <span aria-hidden className="text-muted-foreground">
+                      ·
+                    </span>
+                    <Link href="/dashboard/ai-assistant/conversations" className={LINK_CLASS}>
+                      {tPages("conversations.title")}
+                    </Link>
+                  </p>
+                ) : (
+                  <p className="text-muted-foreground text-sm">{t("status.paused")}</p>
+                )}
+              </>
+            )}
           </div>
-        </div>
-
-        {status === "pending" && (
-          <p className="bg-primary/8 dark:bg-primary/16 rounded-xl px-3.5 py-3 text-sm">
-            {t.rich("status.pending", {
-              b: (chunks) => <span className="font-semibold">{chunks}</span>,
-            })}
-          </p>
-        )}
-
-        <div className="divide-border/70 divide-y *:py-4 *:first:pt-0 *:last:pb-0 *:empty:hidden">
           {toggle}
-          <div>
-            <AiCreditsMeter usage="advisor" />
-          </div>
         </div>
 
-        <div className="grid gap-2 sm:flex sm:flex-wrap">
-          {status === "live" && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="max-sm:h-11"
-              render={<a href={storefrontUrl} target="_blank" rel="noreferrer" />}
-            >
-              <ExternalLinkIcon className="size-4" aria-hidden />
-              {tChannels("channels.storefront.viewAction")}
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="max-sm:h-11"
-            render={<Link href="/dashboard/ai-assistant/conversations" />}
-          >
-            <ChatIcon className="size-4" aria-hidden />
-            {tPages("conversations.title")}
-          </Button>
-        </div>
+        {creditsAlert && <AiCreditsMeter usage="advisor" />}
       </CardPanel>
     </Card>
   );

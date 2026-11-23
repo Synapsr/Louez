@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { TriangleAlert } from "lucide-react";
 
-import { Alert, AlertDescription, AlertTitle, Button, toastManager } from "@louez/ui";
+import { Alert, AlertDescription, AlertTitle, Button, Switch, toastManager } from "@louez/ui";
 import { PackageIcon, WarningIcon } from "@louez/ui/icons";
 import {
   AI_ADVISOR_DISPLAY_NAME_MAX_LENGTH,
@@ -223,18 +223,18 @@ export const AiAdvisorForm = ({
             <div className="min-w-0 space-y-6">
               <AdvisorStatusCard
                 status={status}
-                mode={values.mode}
                 storefrontUrl={storefrontUrl}
                 toggle={
-                  <form.AppField name="enabled">
+                  <form.Field name="enabled">
                     {(field) => (
-                      <field.Switch
-                        variant="row"
-                        label={t("enabled")}
-                        description={t("enabledDescription")}
+                      <Switch
+                        className="shrink-0"
+                        aria-label={t("enabled")}
+                        checked={field.state.value}
+                        onCheckedChange={(checked) => field.handleChange(checked)}
                       />
                     )}
-                  </form.AppField>
+                  </form.Field>
                 }
               />
 
