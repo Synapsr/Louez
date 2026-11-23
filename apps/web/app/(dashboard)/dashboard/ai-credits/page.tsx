@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 
 import { AiCreditsTopupBanners } from "@/components/dashboard/ai-credits-topup-banners";
 import { AiCreditsTopupHost } from "@/components/dashboard/ai-credits-topup-host";
+import { nextAiCreditsOffer } from "@/components/dashboard/ai-credits/util.ai-credits-offer";
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import {
   getAiCreditDebitHistory,
@@ -20,7 +21,7 @@ import {
   getPhoneCreditsPerMinute,
 } from "@/lib/ai/pricing";
 import { getStorePlan } from "@/lib/plan-limits";
-import { areAiCreditsEnabled, getAiCreditPackages } from "@/lib/plans";
+import { areAiCreditsEnabled, getAiCreditPackages, getAiCreditsOffers } from "@/lib/plans";
 import { getImageFiles } from "@/lib/storage/files";
 import { getCurrentStore } from "@/lib/store-context";
 import { hasStripeCustomer } from "@/lib/stripe/subscriptions";
@@ -123,6 +124,8 @@ export default async function AiCreditsPage({
   );
 
   const spentThisMonth = microToCredits(summary.creditsMicro);
+  // The plan to suggest when one includes more monthly credits than the store's.
+  const upgrade = nextAiCreditsOffer(plan.features.aiCreditsPerMonth, getAiCreditsOffers());
 
   return (
     <SettingsPageShell title={t("page.title")} description={t("page.subtitle")} width="wide">
@@ -132,6 +135,7 @@ export default async function AiCreditsPage({
         packages={packages}
         voiceCreditsPerMinute={voiceCreditsPerMinute > 0 ? voiceCreditsPerMinute : null}
         numberRentalCredits={numberRentalCredits > 0 ? numberRentalCredits : null}
+        upgrade={upgrade}
       />
 
       {/* One column of sections: the wallet, what it did this month, what
@@ -151,6 +155,7 @@ export default async function AiCreditsPage({
             canTopup={canTopup}
             autoTopupEnabled={info.autoTopupEnabled}
             spentThisMonth={spentThisMonth}
+            upgrade={upgrade}
           />
 
           {!isNewcomer && (

@@ -4408,7 +4408,9 @@
             "prioritySupport": "Dukungan prioritas",
             "customerPortal": "Portal pelanggan",
             "reviewBooster": "Tinjau penguat",
-            "smsPerMonth": "{count} SMS / bulan"
+            "smsPerMonth": "{count} SMS / bulan",
+            "aiCreditsPerMonth": "{count} kredit AI / bulan",
+            "aiAssistant": "Asisten AI"
           }
         },
         "usage": {
@@ -7706,11 +7708,18 @@
         "recapRunwayLessThanDay": "Dengan laju ini, saldo Anda cukup untuk kurang dari sehari.",
         "recapRunwayOverYear": "Dengan laju ini, saldo Anda cukup untuk lebih dari setahun.",
         "recapSuggestAutoTopup": "Aktifkan isi ulang otomatis",
-        "showMore": "Tampilkan lebih banyak"
+        "showMore": "Tampilkan lebih banyak",
+        "monthlyRenewal": "Diperbarui setiap tanggal 1",
+        "monthlyUsedValue": "<value>{used}</value> dari {included} digunakan"
       },
       "manage": "Kelola",
       "emptyBalance": "Habis",
-      "emptyBalanceHint": "Kredit AI Anda habis: penasihat dan agen suara tidak lagi menjawab pelanggan Anda sampai Anda mengisi ulang."
+      "emptyBalanceHint": "Kredit AI Anda habis: penasihat dan agen suara tidak lagi menjawab pelanggan Anda sampai Anda mengisi ulang.",
+      "upsell": {
+        "didYouKnow": "Tahukah kamu?",
+        "benefit": "Dengan {plan}, dapatkan {count, plural, other {# kredit AI}} yang disertakan setiap bulan.",
+        "upgrade": "Tingkatkan ke {plan}"
+      }
     },
     "starPrompt": {
       "title": "Louez gratis — selamanya",

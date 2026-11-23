@@ -4408,7 +4408,9 @@
             "prioritySupport": "우선 지원",
             "customerPortal": "고객포털",
             "reviewBooster": "리뷰 부스터",
-            "smsPerMonth": "{count} SMS/월"
+            "smsPerMonth": "{count} SMS/월",
+            "aiCreditsPerMonth": "{count} AI 크레딧/월",
+            "aiAssistant": "AI 어시스턴트"
           }
         },
         "usage": {
@@ -7706,11 +7708,18 @@
         "recapRunwayLessThanDay": "이 속도라면 잔액은 하루도 유지되지 않습니다.",
         "recapRunwayOverYear": "이 속도라면 잔액은 1년 이상 유지됩니다.",
         "recapSuggestAutoTopup": "자동충전 켜기",
-        "showMore": "더 보기"
+        "showMore": "더 보기",
+        "monthlyRenewal": "매월 1일에 갱신",
+        "monthlyUsedValue": "{included}의 <value>{used}</value> 사용"
       },
       "manage": "관리",
       "emptyBalance": "소진됨",
-      "emptyBalanceHint": "AI 크레딧이 모두 소진되었습니다. 충전하기 전까지 어드바이저와 음성 에이전트가 고객에게 응답하지 않습니다."
+      "emptyBalanceHint": "AI 크레딧이 모두 소진되었습니다. 충전하기 전까지 어드바이저와 음성 에이전트가 고객에게 응답하지 않습니다.",
+      "upsell": {
+        "didYouKnow": "알고 계셨나요?",
+        "benefit": "{plan}에서는 매달 {count, plural, other {# AI 크레딧}}이 포함됩니다.",
+        "upgrade": "{plan}(으)로 업그레이드"
+      }
     },
     "starPrompt": {
       "title": "Louez는 무료입니다 — 영원히",

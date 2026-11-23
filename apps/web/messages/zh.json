@@ -4408,7 +4408,9 @@
             "prioritySupport": "优先支持",
             "customerPortal": "客户门户",
             "reviewBooster": "评论助推器",
-            "smsPerMonth": "{count}短信/月"
+            "smsPerMonth": "{count}短信/月",
+            "aiCreditsPerMonth": "{count} AI 积分/月",
+            "aiAssistant": "人工智能助手"
           }
         },
         "usage": {
@@ -7706,11 +7708,18 @@
         "recapRunwayLessThanDay": "按此速度，您的余额可用不到一天。",
         "recapRunwayOverYear": "按此速度，您的余额可用一年以上。",
         "recapSuggestAutoTopup": "开启自动回充",
-        "showMore": "显示更多"
+        "showMore": "显示更多",
+        "monthlyRenewal": "每月1日重置",
+        "monthlyUsedValue": "使用{included}的<value>{used}</value>"
       },
       "manage": "管理",
       "emptyBalance": "已用完",
-      "emptyBalanceHint": "您的 AI 额度已用完：在您充值之前，顾问和语音代理将不再回复您的客户。"
+      "emptyBalanceHint": "您的 AI 额度已用完：在您充值之前，顾问和语音代理将不再回复您的客户。",
+      "upsell": {
+        "didYouKnow": "你知道吗？",
+        "benefit": "使用 {plan}，每月包含 {count, plural, other {# AI 积分}}。",
+        "upgrade": "升级至 {plan}"
+      }
     },
     "starPrompt": {
       "title": "Louez 永久免费",

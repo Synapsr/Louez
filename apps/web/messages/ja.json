@@ -4408,7 +4408,9 @@
             "prioritySupport": "優先サポート",
             "customerPortal": "カスタマーポータル",
             "reviewBooster": "レビューブースター",
-            "smsPerMonth": "{count} SMS / 月"
+            "smsPerMonth": "{count} SMS / 月",
+            "aiCreditsPerMonth": "{count} AIクレジット / 月",
+            "aiAssistant": "AIアシスタント"
           }
         },
         "usage": {
@@ -7706,11 +7708,18 @@
         "recapRunwayLessThanDay": "このペースでは、残高は 1 日ももちません。",
         "recapRunwayOverYear": "このペースでは、残高は 1 年以上もちます。",
         "recapSuggestAutoTopup": "自動リチャージを有効にする",
-        "showMore": "もっと見る"
+        "showMore": "もっと見る",
+        "monthlyRenewal": "毎月1日に更新",
+        "monthlyUsedValue": "{included}の<value>{used}</value>を使用"
       },
       "manage": "管理",
       "emptyBalance": "残高なし",
-      "emptyBalanceHint": "AIクレジットがなくなりました。チャージするまで、アドバイザーと音声エージェントはお客様に応答しません。"
+      "emptyBalanceHint": "AIクレジットがなくなりました。チャージするまで、アドバイザーと音声エージェントはお客様に応答しません。",
+      "upsell": {
+        "didYouKnow": "知っていましたか？",
+        "benefit": "{plan} なら、毎月 {count, plural, other {# AIクレジット}} が含まれます。",
+        "upgrade": "{plan} にアップグレード"
+      }
     },
     "starPrompt": {
       "title": "Louez は永久に無料です",

@@ -195,6 +195,7 @@ export default async function SubscriptionPage({
       <SubscriptionManagement
         subscription={subscription}
         plans={plans}
+        aiCreditsEnabled={areAiCreditsEnabled()}
         canAccessBillingPortal={canAccessBillingPortal}
         showSuccess={params.success === 'true'}
         showCanceled={params.canceled === 'true'}

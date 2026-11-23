@@ -4062,7 +4062,9 @@
             "prioritySupport": "Prioritäts-Support",
             "customerPortal": "Kundenportal",
             "reviewBooster": "Bewertungs-Booster",
-            "smsPerMonth": "{count} SMS / Monat"
+            "smsPerMonth": "{count} SMS / Monat",
+            "aiCreditsPerMonth": "{count} KI-Credits / Monat",
+            "aiAssistant": "KI-Assistent"
           }
         },
         "usage": {
@@ -7706,11 +7708,18 @@
         "recapRunwayLessThanDay": "Bei diesem Tempo reicht Ihr Guthaben weniger als einen Tag.",
         "recapRunwayOverYear": "Bei diesem Tempo reicht Ihr Guthaben länger als ein Jahr.",
         "recapSuggestAutoTopup": "Automatische Aufladung aktivieren",
-        "showMore": "Mehr anzeigen"
+        "showMore": "Mehr anzeigen",
+        "monthlyRenewal": "Am 1. jedes Monats erneuert",
+        "monthlyUsedValue": "<value>{used}</value> von {included} verbraucht"
       },
       "manage": "Verwalten",
       "emptyBalance": "Aufgebraucht",
-      "emptyBalanceHint": "Ihr KI-Guthaben ist aufgebraucht: Berater und Sprachagent antworten Ihren Kunden erst wieder, wenn Sie aufgeladen haben."
+      "emptyBalanceHint": "Ihr KI-Guthaben ist aufgebraucht: Berater und Sprachagent antworten Ihren Kunden erst wieder, wenn Sie aufgeladen haben.",
+      "upsell": {
+        "didYouKnow": "Wussten Sie schon?",
+        "benefit": "Mit {plan} erhalten Sie jeden Monat {count, plural, one {# KI-Credit} other {# KI-Credits}} inklusive.",
+        "upgrade": "Zu {plan} wechseln"
+      }
     },
     "starPrompt": {
       "title": "Louez ist kostenlos – für immer",

@@ -4062,7 +4062,9 @@
             "prioritySupport": "Suporte prioritário",
             "customerPortal": "Portal do cliente",
             "reviewBooster": "Impulsionador de avaliações",
-            "smsPerMonth": "{count} SMS / mês"
+            "smsPerMonth": "{count} SMS / mês",
+            "aiCreditsPerMonth": "{count} créditos de IA / mês",
+            "aiAssistant": "Assistente IA"
           }
         },
         "usage": {
@@ -7706,11 +7708,18 @@
         "recapRunwayLessThanDay": "A este ritmo, o seu saldo dura menos de um dia.",
         "recapRunwayOverYear": "A este ritmo, o seu saldo dura mais de um ano.",
         "recapSuggestAutoTopup": "Ativar a recarga automática",
-        "showMore": "Mostrar mais"
+        "showMore": "Mostrar mais",
+        "monthlyRenewal": "Renovados no dia 1 de cada mês",
+        "monthlyUsedValue": "<value>{used}</value> de {included} utilizados"
       },
       "manage": "Gerir",
       "emptyBalance": "Esgotado",
-      "emptyBalanceHint": "Os seus créditos IA estão esgotados: o consultor e o agente de voz deixam de responder aos seus clientes até recarregar."
+      "emptyBalanceHint": "Os seus créditos IA estão esgotados: o consultor e o agente de voz deixam de responder aos seus clientes até recarregar.",
+      "upsell": {
+        "didYouKnow": "Você sabia?",
+        "benefit": "Com {plan}, receba {count, plural, one {# crédito de IA incluído} other {# créditos de IA incluídos}} todo mês.",
+        "upgrade": "Mudar para {plan}"
+      }
     },
     "starPrompt": {
       "title": "O Louez é gratuito, para sempre",

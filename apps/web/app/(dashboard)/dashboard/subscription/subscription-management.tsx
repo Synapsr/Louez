@@ -59,6 +59,7 @@ import {
 import { cn } from '@louez/utils';
 
 import { readAffiliateReferral } from '@/lib/acquisition/klibon-browser';
+import { chatAccessOf } from '@/components/dashboard/ai-chat/util.chat-access'
 import {
   CURRENCY_SYMBOLS,
   PAY_AS_YOU_GO_PLAN,
@@ -141,6 +142,8 @@ export interface SubscriptionManagementProps {
   offerLabel?: string | null;
   /** The billing settings page, when the viewer may open the billing pages. */
   billingSettingsHref?: string;
+  /** The platform sells AI credits: plans list the credits they include. */
+  aiCreditsEnabled?: boolean;
 }
 
 /** A plan change waiting for the owner's confirmation, as its card showed it. */
@@ -180,6 +183,7 @@ export function SubscriptionManagement({
   hasLiveSubscription = false,
   offerLabel,
   billingSettingsHref,
+  aiCreditsEnabled = false,
 }: SubscriptionManagementProps) {
   const locale = useLocale();
   const [loading, setLoading] = useState<string | null>(null);
@@ -435,6 +439,15 @@ export function SubscriptionManagement({
       );
     }
 
+    // AI credits included every month, where the platform sells credits.
+    if (aiCreditsEnabled && features.aiCreditsPerMonth) {
+      list.push(
+        t('plans.features.aiCreditsPerMonth', {
+          count: features.aiCreditsPerMonth,
+        }),
+      );
+    }
+
     return list;
   };
 
@@ -446,6 +459,9 @@ export function SubscriptionManagement({
     if (features.analytics) list.push(t('plans.features.analytics'));
     if (features.customerPortal) list.push(t('plans.features.customerPortal'));
     if (features.reviewBooster) list.push(t('plans.features.reviewBooster'));
+    // The dashboard's AI assistant (chat) comes with the plans that have chat limits.
+    if (chatAccessOf({ planSlug: plan.slug, billingEnabled: true }).available)
+      list.push(t('plans.features.aiAssistant'));
     if (features.whiteLabel) list.push(t('plans.features.whiteLabel'));
     if (features.customDomain) list.push(t('plans.features.customDomain'));
     if (features.prioritySupport)

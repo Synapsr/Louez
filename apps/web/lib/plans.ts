@@ -224,3 +224,19 @@ export function getDefaultPlan(): Plan {
   return getPayAsYouGoPlan();
 }
 
+
+/**
+ * The paid plans as the AI-credit surfaces sell them (name and monthly
+ * included credits), cheapest first. Empty when the credit layer is off.
+ */
+export function getAiCreditsOffers(): { slug: string; name: string; monthlyCredits: number }[] {
+  if (!areAiCreditsEnabled()) return [];
+  return getPlans()
+    .filter((plan) => plan.features.aiCreditsPerMonth !== null)
+    .sort((a, b) => a.price - b.price)
+    .map((plan) => ({
+      slug: plan.slug,
+      name: plan.name,
+      monthlyCredits: plan.features.aiCreditsPerMonth ?? 0,
+    }));
+}

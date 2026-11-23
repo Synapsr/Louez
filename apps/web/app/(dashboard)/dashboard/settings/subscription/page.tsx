@@ -32,6 +32,7 @@ import {
 } from "@/lib/pay-as-you-go";
 import { canAddTeamMember, canSendSms, getStoreUsage } from "@/lib/plan-limits";
 import { isCurrentUserPlatformAdmin } from "@/lib/platform-admin";
+import { areAiCreditsEnabled } from "@/lib/plans";
 import { hasLiveSubscription } from "@/lib/stripe/subscription-status";
 import {
   getPlans,
@@ -197,6 +198,7 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
       <SubscriptionManagement
         {...grid}
         plans={plans}
+        aiCreditsEnabled={areAiCreditsEnabled()}
         showSuccess={params.success === "true"}
         showCanceled={params.canceled === "true"}
         usage={{

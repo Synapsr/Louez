@@ -2,9 +2,12 @@ import type { ReactNode } from "react";
 
 import { AiCreditsTopupBanners } from "@/components/dashboard/ai-credits-topup-banners";
 import { AiCreditsTopupHost } from "@/components/dashboard/ai-credits-topup-host";
+import { nextAiCreditsOffer } from "@/components/dashboard/ai-credits/util.ai-credits-offer";
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { getNumberRentalCredits, getPhoneCreditsPerMinute } from "@/lib/ai/pricing";
-import { areAiCreditsEnabled, getAiCreditPackages } from "@/lib/plans";
+import { getStorePlan } from "@/lib/plan-limits";
+import { areAiCreditsEnabled, getAiCreditPackages, getAiCreditsOffers } from "@/lib/plans";
+import { getCurrentStore } from "@/lib/store-context";
 import type { AiCreditPackage } from "@/lib/plans";
 
 interface AiAssistantSettingsChromeProps {
@@ -27,7 +30,7 @@ interface AiAssistantSettingsChromeProps {
  * The wallet balance deliberately does not appear here: the sidebar carries it
  * on every page, and `/dashboard/ai-credits` is one click away.
  */
-export const AiAssistantSettingsChrome = ({
+export const AiAssistantSettingsChrome = async ({
   topup,
   title,
   description,
@@ -41,6 +44,13 @@ export const AiAssistantSettingsChrome = ({
   const numberRentalCredits = getNumberRentalCredits();
   const voiceCreditsPerMinute = getPhoneCreditsPerMinute();
 
+  // The recharge modal suggests a plan that includes more monthly credits.
+  const store = packages.length > 0 ? await getCurrentStore() : null;
+  const plan = store ? await getStorePlan(store.id) : null;
+  const upgrade = plan
+    ? nextAiCreditsOffer(plan.features.aiCreditsPerMonth, getAiCreditsOffers())
+    : null;
+
   return (
     <SettingsPageShell title={title} description={description} width="wide">
       <AiCreditsTopupBanners topup={topup} />
@@ -49,6 +59,7 @@ export const AiAssistantSettingsChrome = ({
         packages={packages}
         voiceCreditsPerMinute={voiceCreditsPerMinute > 0 ? voiceCreditsPerMinute : null}
         numberRentalCredits={numberRentalCredits > 0 ? numberRentalCredits : null}
+        upgrade={upgrade}
       />
 
       {children}

@@ -4409,7 +4409,9 @@
             "prioritySupport": "Priority support",
             "customerPortal": "Customer portal",
             "reviewBooster": "Review booster",
-            "smsPerMonth": "{count} SMS / month"
+            "smsPerMonth": "{count} SMS / month",
+            "aiCreditsPerMonth": "{count} AI credits / month",
+            "aiAssistant": "AI Assistant"
           }
         },
         "usage": {
@@ -7709,7 +7711,14 @@
         "pagination": "Page {page} of {totalPages}",
         "previousPage": "Previous page",
         "nextPage": "Next page",
-        "showMore": "Show more"
+        "showMore": "Show more",
+        "monthlyRenewal": "Renewed on the 1st of each month",
+        "monthlyUsedValue": "<value>{used}</value> of {included} used"
+      },
+      "upsell": {
+        "didYouKnow": "Did you know?",
+        "benefit": "With {plan}, get {count, plural, one {# AI credit} other {# AI credits}} included every month.",
+        "upgrade": "Upgrade to {plan}"
       }
     },
     "starPrompt": {

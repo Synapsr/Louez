@@ -4062,7 +4062,9 @@
             "prioritySupport": "Priorytetowe wsparcie",
             "customerPortal": "Portal klienta",
             "reviewBooster": "Booster opinii",
-            "smsPerMonth": "{count} SMS / miesiąc"
+            "smsPerMonth": "{count} SMS / miesiąc",
+            "aiCreditsPerMonth": "{count} kredytów AI / miesiąc",
+            "aiAssistant": "Asystent AI"
           }
         },
         "usage": {
@@ -7706,11 +7708,18 @@
         "recapRunwayLessThanDay": "W tym tempie Twoje saldo wystarczy na mniej niż jeden dzień.",
         "recapRunwayOverYear": "W tym tempie Twoje saldo wystarczy na ponad rok.",
         "recapSuggestAutoTopup": "Włącz automatyczne doładowanie",
-        "showMore": "Pokaż więcej"
+        "showMore": "Pokaż więcej",
+        "monthlyRenewal": "Odnawiane 1. dnia każdego miesiąca",
+        "monthlyUsedValue": "Wykorzystano <value>{used}</value> z {included}"
       },
       "manage": "Zarządzaj",
       "emptyBalance": "Wyczerpane",
-      "emptyBalanceHint": "Twoje kredyty AI są wyczerpane: doradca i agent głosowy nie odpowiadają klientom, dopóki nie doładujesz konta."
+      "emptyBalanceHint": "Twoje kredyty AI są wyczerpane: doradca i agent głosowy nie odpowiadają klientom, dopóki nie doładujesz konta.",
+      "upsell": {
+        "didYouKnow": "Czy wiesz, że?",
+        "benefit": "Z {plan} otrzymujesz co miesiąc {count, plural, one {# kredyt AI} few {# kredyty AI} many {# kredytów AI} other {# kredytu AI}} w pakiecie.",
+        "upgrade": "Przejdź na {plan}"
+      }
     },
     "starPrompt": {
       "title": "Louez jest darmowy — na zawsze",

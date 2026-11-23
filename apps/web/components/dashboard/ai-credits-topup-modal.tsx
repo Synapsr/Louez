@@ -2,8 +2,11 @@
 
 import { useState } from 'react'
 
+import Link from 'next/link'
+
 import { motion } from 'framer-motion'
 import {
+  ArrowRight,
   BadgePercent,
   Check,
   CreditCard,
@@ -11,6 +14,7 @@ import {
   Phone,
   PhoneCall,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
@@ -27,6 +31,7 @@ import {
 import { cn } from '@louez/utils'
 
 import { createAiCreditTopupCheckout } from '@/app/(dashboard)/dashboard/ai-assistant/credit-actions'
+import type { AiCreditsOffer } from '@/components/dashboard/ai-credits/util.ai-credits-offer'
 import { DashboardIconTile } from '@/components/dashboard/shared/dashboard-icon-tile'
 import type { AiCreditPackage } from '@/lib/plans'
 
@@ -40,6 +45,8 @@ type AiCreditsTopupModalProps = {
   voiceCreditsPerMinute?: number | null
   /** Monthly number rental in credits — powers the "months of number" line. */
   numberRentalCredits?: number | null
+  /** A plan that includes more monthly credits than the store's: suggested above the packs. */
+  upgrade?: AiCreditsOffer | null
 }
 
 /**
@@ -55,8 +62,10 @@ export function AiCreditsTopupModal({
   returnPath,
   voiceCreditsPerMinute,
   numberRentalCredits,
+  upgrade,
 }: AiCreditsTopupModalProps) {
   const t = useTranslations('dashboard.aiCredits.topup')
+  const tUpsell = useTranslations('dashboard.aiCredits.upsell')
   const locale = useLocale()
   // Default to the middle pack (a mild "recommended" nudge).
   const popularIndex =
@@ -159,6 +168,28 @@ export function AiCreditsTopupModal({
         </DialogHeader>
 
         <DialogPanel>
+          {/* The same nudge as the SMS recharge: a plan that includes credits
+              every month, before paying for a pack. */}
+          {upgrade && (
+            <div className="border-primary/20 from-primary/5 via-primary/8 to-primary/5 mt-2 mb-2 flex items-start gap-3 rounded-xl border bg-gradient-to-r p-3.5">
+              <DashboardIconTile icon={Sparkles} accent="primary" size="sm" className="mt-0.5" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="text-primary text-sm font-medium">{tUpsell('didYouKnow')}</p>
+                <p className="text-muted-foreground text-xs leading-relaxed">
+                  {tUpsell('benefit', { plan: upgrade.name, count: upgrade.monthlyCredits })}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-primary/20 hover:bg-primary/5 hover:text-primary"
+                  render={<Link href="/dashboard/settings/subscription" />}
+                >
+                  {tUpsell('upgrade', { plan: upgrade.name })}
+                  <ArrowRight aria-hidden />
+                </Button>
+              </div>
+            </div>
+          )}
           <div className="grid gap-4 pt-2 sm:grid-cols-[1fr_240px]">
             {/* Packs */}
             <div className="space-y-2">

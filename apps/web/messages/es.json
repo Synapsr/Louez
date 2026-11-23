@@ -4062,7 +4062,9 @@
             "prioritySupport": "Soporte prioritario",
             "customerPortal": "Portal de clientes",
             "reviewBooster": "Impulsor de reseñas",
-            "smsPerMonth": "{count} SMS / mes"
+            "smsPerMonth": "{count} SMS / mes",
+            "aiCreditsPerMonth": "{count} créditos de IA / mes",
+            "aiAssistant": "Asistente IA"
           }
         },
         "usage": {
@@ -7706,11 +7708,18 @@
         "recapRunwayLessThanDay": "A este ritmo, tu saldo durará menos de un día.",
         "recapRunwayOverYear": "A este ritmo, tu saldo durará más de un año.",
         "recapSuggestAutoTopup": "Activar la recarga automática",
-        "showMore": "Mostrar más"
+        "showMore": "Mostrar más",
+        "monthlyRenewal": "Se renuevan el día 1 de cada mes",
+        "monthlyUsedValue": "<value>{used}</value> de {included} usados"
       },
       "manage": "Gestionar",
       "emptyBalance": "Agotado",
-      "emptyBalanceHint": "Tus créditos IA están agotados: el asesor y el agente de voz dejan de responder a tus clientes hasta que recargues."
+      "emptyBalanceHint": "Tus créditos IA están agotados: el asesor y el agente de voz dejan de responder a tus clientes hasta que recargues.",
+      "upsell": {
+        "didYouKnow": "¿Sabías que?",
+        "benefit": "Con {plan}, obtén {count, plural, one {# crédito de IA incluido} other {# créditos de IA incluidos}} cada mes.",
+        "upgrade": "Cambiar a {plan}"
+      }
     },
     "starPrompt": {
       "title": "Louez es gratis, para siempre",

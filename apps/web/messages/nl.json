@@ -4062,7 +4062,9 @@
             "prioritySupport": "Prioritaire ondersteuning",
             "customerPortal": "Klantenportaal",
             "reviewBooster": "Recensie booster",
-            "smsPerMonth": "{count} SMS / maand"
+            "smsPerMonth": "{count} SMS / maand",
+            "aiCreditsPerMonth": "{count} AI-credits / maand",
+            "aiAssistant": "AI-assistent"
           }
         },
         "usage": {
@@ -7706,11 +7708,18 @@
         "recapRunwayLessThanDay": "In dit tempo is uw saldo voldoende voor minder dan een dag.",
         "recapRunwayOverYear": "In dit tempo is uw saldo voldoende voor meer dan een jaar.",
         "recapSuggestAutoTopup": "Automatisch opwaarderen inschakelen",
-        "showMore": "Meer tonen"
+        "showMore": "Meer tonen",
+        "monthlyRenewal": "Vernieuwd op de 1e van elke maand",
+        "monthlyUsedValue": "<value>{used}</value> van {included} gebruikt"
       },
       "manage": "Beheren",
       "emptyBalance": "Op",
-      "emptyBalanceHint": "Uw AI-tegoed is op: de adviseur en de spraakagent antwoorden uw klanten niet meer totdat u opwaardeert."
+      "emptyBalanceHint": "Uw AI-tegoed is op: de adviseur en de spraakagent antwoorden uw klanten niet meer totdat u opwaardeert.",
+      "upsell": {
+        "didYouKnow": "Wist u dat?",
+        "benefit": "Met {plan} krijgt u elke maand {count, plural, one {# AI-credit} other {# AI-credits}} inbegrepen.",
+        "upgrade": "Upgrade naar {plan}"
+      }
     },
     "starPrompt": {
       "title": "Louez is gratis, voorgoed",

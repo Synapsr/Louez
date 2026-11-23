@@ -4408,7 +4408,9 @@
             "prioritySupport": "Приоритетная поддержка",
             "customerPortal": "Клиентский портал",
             "reviewBooster": "Ускоритель отзывов",
-            "smsPerMonth": "{count} СМС/месяц"
+            "smsPerMonth": "{count} СМС/месяц",
+            "aiCreditsPerMonth": "{count} ИИ-кредитов / месяц",
+            "aiAssistant": "ИИ-помощник"
           }
         },
         "usage": {
@@ -7706,11 +7708,18 @@
         "recapRunwayLessThanDay": "При таком темпе вашего баланса хватит меньше чем на день.",
         "recapRunwayOverYear": "При таком темпе вашего баланса хватит больше чем на год.",
         "recapSuggestAutoTopup": "Включить автоматическую перезарядку",
-        "showMore": "Показать ещё"
+        "showMore": "Показать ещё",
+        "monthlyRenewal": "Обновляются 1-го числа каждого месяца",
+        "monthlyUsedValue": "<value>{used}</value> из {included} б/у"
       },
       "manage": "Управлять",
       "emptyBalance": "Закончились",
-      "emptyBalanceHint": "Ваши кредиты ИИ закончились: консультант и голосовой агент не отвечают вашим клиентам, пока вы не пополните баланс."
+      "emptyBalanceHint": "Ваши кредиты ИИ закончились: консультант и голосовой агент не отвечают вашим клиентам, пока вы не пополните баланс.",
+      "upsell": {
+        "didYouKnow": "Вы знали?",
+        "benefit": "С {plan} вы получаете {count, plural, one {# ИИ-кредит} few {# ИИ-кредита} many {# ИИ-кредитов} other {# ИИ-кредита}} каждый месяц.",
+        "upgrade": "Перейти на {plan}"
+      }
     },
     "starPrompt": {
       "title": "Louez бесплатен — навсегда",

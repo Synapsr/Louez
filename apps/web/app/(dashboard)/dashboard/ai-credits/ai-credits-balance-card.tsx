@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+
+import Link from "next/link";
 
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Infinity as InfinityIcon, RefreshCw } from "lucide-react";
+import { ArrowRight, Clock, Infinity as InfinityIcon, RefreshCw } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { Button, Card, CardPanel } from "@louez/ui";
@@ -17,6 +19,10 @@ import {
   type AiCreditsLevel,
 } from "@/components/dashboard/ai-credits/util.ai-credits";
 import {
+  monthlyUsedShare,
+  type AiCreditsOffer,
+} from "@/components/dashboard/ai-credits/util.ai-credits-offer";
+import {
   aiCreditsRunway,
   splitAroundFirst,
 } from "@/components/dashboard/ai-credits/util.ai-credits-recap";
@@ -28,9 +34,19 @@ import { RechargeButton } from "./recharge-button";
 /** How long the mascot celebrates a recharge before showing the balance again. */
 const CELEBRATION_MS = 2400;
 
+const SUBSCRIPTION_PAGE = "/dashboard/settings/subscription";
+
 /** The hero's buttons: 44px on a phone, a white focus halo on the blue. */
 const HERO_BUTTON =
   "max-sm:h-11 focus-visible:ring-white/70 in-[.theme-lagon]:focus-visible:ring-white/70";
+const WHITE_BUTTON =
+  "text-lagon-700 bg-white hover:bg-white/90 hover:text-lagon-700 in-[.theme-lagon]:hover:bg-white/90 in-[.theme-lagon]:active:bg-lagon-50 shadow-[0_1px_2px_--theme(--color-black/18%)]";
+const GHOST_BUTTON =
+  "bg-white/12 text-white ring-1 ring-white/35 ring-inset hover:bg-white/20 hover:text-white in-[.theme-lagon]:hover:bg-white/20 in-[.theme-lagon]:active:bg-white/25";
+
+/** The frosted panel beside the main figure: the prepaid reserve, or the plan pitch. */
+const SIDE_PANEL =
+  "flex min-w-0 shrink-0 flex-col gap-3 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 ring-inset @2xl/balance:w-72";
 
 const MASCOT_STATE: Record<AiCreditsLevel, AiMascotState> = {
   unlimited: "idle",
@@ -74,19 +90,27 @@ interface AiCreditsBalanceCardProps {
   autoTopupEnabled: boolean;
   /** Credits spent since the 1st: the pace the runway is projected from. */
   spentThisMonth: number;
+  /** A plan that includes more monthly credits than the store's (`nextAiCreditsOffer`). */
+  upgrade: AiCreditsOffer | null;
 }
 
 /**
- * The wallet, first on the page and the hero of it: the balance in large on
- * the primary colour, with what it means right under it (about how many
- * conversations, how long at this month's pace). The monthly and prepaid
- * pockets show as two frosted tiles only when the plan includes monthly
- * credits; otherwise the balance is all prepaid and the card says it never
- * expires. "Recharge" and automatic recharge sit beside the balance. When it
- * runs low, a footer band carries the state and its warning as one message.
+ * The wallet, first on the page and the hero of it, shaped by the store's
+ * plan:
  *
- * It follows the live balance the sidebar already reads, so a recharge in
- * another tab or a conversation billed meanwhile shows without a reload.
+ * - A plan that includes credits every month (Pro, Ultra) leads with what the
+ *   merchant used: "12 used of 50" on a gauge, renewed on the 1st, like a
+ *   usage tab. The prepaid credits that take over once it is full sit beside
+ *   it as a reserve, with "Recharge" and automatic recharge, since that is
+ *   what a recharge fills. A higher plan, when one includes more, gets a line.
+ * - Pay as you go only has the prepaid credits: the balance is the figure,
+ *   with its buttons right under it, and the panel beside it pitches the
+ *   plan that includes credits.
+ *
+ * Under both, how long the balance lasts at this month's pace and, when it
+ * runs low, a footer band with the state and its warning as one message. It
+ * follows the live balance the sidebar already reads, so a recharge in another
+ * tab or a conversation billed meanwhile shows without a reload.
  */
 export const AiCreditsBalanceCard = ({
   balance,
@@ -96,8 +120,10 @@ export const AiCreditsBalanceCard = ({
   canTopup,
   autoTopupEnabled,
   spentThisMonth,
+  upgrade,
 }: AiCreditsBalanceCardProps) => {
   const t = useTranslations("dashboard.aiCredits");
+  const tUpsell = useTranslations("dashboard.aiCredits.upsell");
   const locale = useLocale();
   const format = useFormatter();
   const { data } = useQuery(aiCreditsQueries.balance());
@@ -120,31 +146,13 @@ export const AiCreditsBalanceCard = ({
 
   const credits = (value: number) => formatCredits(value, locale);
 
-  // With no monthly credits in the plan, the balance is the prepaid pocket
-  // alone: two tiles would repeat it next to a "0".
-  const showsPockets = monthlyIncludedCredits !== 0;
-  const pockets = [
-    {
-      key: "monthly",
-      title: t("page.monthlyTitle"),
-      value: monthlyRemainingCredits === null ? t("unlimited") : credits(monthlyRemainingCredits),
-      hint:
-        monthlyIncludedCredits === null
-          ? t("page.monthlyUnlimitedHint")
-          : monthlyIncludedCredits === 0
-            ? t("page.monthlyNoneHint")
-            : t("page.monthlyUsedHint", {
-                used: credits(Math.max(0, monthlyIncludedCredits - (monthlyRemainingCredits ?? 0))),
-                included: credits(monthlyIncludedCredits),
-              }),
-    },
-    {
-      key: "prepaid",
-      title: t("page.prepaidTitle"),
-      value: credits(prepaidCredits),
-      hint: t("page.prepaidHint"),
-    },
-  ];
+  // A plan with a monthly allowance shows its consumption first.
+  const included =
+    monthlyIncludedCredits !== null && monthlyIncludedCredits > 0 ? monthlyIncludedCredits : null;
+  const monthlyRemaining = monthlyRemainingCredits ?? 0;
+  const monthlyUsed = included === null ? 0 : Math.max(0, included - monthlyRemaining);
+  const usedShare = included === null ? 0 : monthlyUsedShare(included, monthlyRemaining);
+  const monthlyFull = included !== null && usedShare >= 1;
 
   const runway = newcomer
     ? null
@@ -159,6 +167,11 @@ export const AiCreditsBalanceCard = ({
           : runway.unit === "lessThanDay"
             ? t("page.recapRunwayLessThanDay")
             : t("page.recapRunwayOverYear");
+  // The runway's duration in bold, the sentence itself untouched.
+  const runwayParts =
+    runwayText && runway && "count" in runway
+      ? splitAroundFirst(runwayText, format.number(runway.count))
+      : null;
 
   const alert =
     shownLevel === "empty"
@@ -167,142 +180,227 @@ export const AiCreditsBalanceCard = ({
         ? t("lowBalanceHint")
         : null;
   const offerAutoTopup = canTopup && !autoTopupEnabled && level !== "unlimited";
-  // The runway's duration in bold, the sentence itself untouched.
-  const runwayParts =
-    runwayText && runway && "count" in runway
-      ? splitAroundFirst(runwayText, format.number(runway.count))
-      : null;
 
-  // A row on a small card, a column beside the balance on a wide one.
-  const buttons = canTopup && (
-    <div className="flex flex-col gap-2 @sm/balance:flex-row @sm/balance:flex-wrap @2xl/balance:w-72 @2xl/balance:flex-col @2xl/balance:flex-nowrap">
-      <RechargeButton
-        label={t("recharge")}
-        variant="ghost"
+  /** "Recharge" and automatic recharge: a row under the balance, a column in the reserve. */
+  const actions = (layout: "row" | "column") =>
+    canTopup && (
+      <div
         className={cn(
-          HERO_BUTTON,
-          "text-lagon-700 bg-white hover:bg-white/90 hover:text-lagon-700 in-[.theme-lagon]:hover:bg-white/90 in-[.theme-lagon]:active:bg-lagon-50 shadow-[0_1px_2px_--theme(--color-black/18%)]",
+          "flex flex-col gap-2",
+          layout === "row" && "@sm/balance:flex-row @sm/balance:flex-wrap",
         )}
-      />
-      {offerAutoTopup && (
-        <Button
-          type="button"
+      >
+        <RechargeButton
+          label={t("recharge")}
           variant="ghost"
-          className={cn(
-            HERO_BUTTON,
-            "bg-white/12 text-white ring-1 ring-white/35 ring-inset hover:bg-white/20 hover:text-white in-[.theme-lagon]:hover:bg-white/20 in-[.theme-lagon]:active:bg-white/25",
+          className={cn(HERO_BUTTON, WHITE_BUTTON)}
+        />
+        {offerAutoTopup && (
+          <Button
+            type="button"
+            variant="ghost"
+            className={cn(HERO_BUTTON, GHOST_BUTTON)}
+            onClick={focusAutoTopup}
+          >
+            <RefreshCw aria-hidden />
+            {t("page.recapSuggestAutoTopup")}
+          </Button>
+        )}
+      </div>
+    );
+
+  const facts: ReactNode[] = [];
+  if (runwayText) {
+    facts.push(
+      <li key="runway" className="flex items-start gap-2">
+        <Clock aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <span>
+          {runwayParts ? (
+            <>
+              {runwayParts.before}
+              <strong className="font-bold whitespace-nowrap text-white">{runwayParts.match}</strong>
+              {runwayParts.after}
+            </>
+          ) : (
+            runwayText
           )}
-          onClick={focusAutoTopup}
-        >
-          <RefreshCw aria-hidden />
-          {t("page.recapSuggestAutoTopup")}
-        </Button>
-      )}
-    </div>
+        </span>
+      </li>,
+    );
+  }
+  // Pay as you go: the whole balance is prepaid, so it never expires.
+  if (included === null && monthlyIncludedCredits === 0) {
+    facts.push(
+      <li key="expiry" className="flex items-start gap-2">
+        <InfinityIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+        {t("topup.noExpiry")}
+      </li>,
+    );
+  }
+  const factList =
+    facts.length > 0 ? (
+      <ul className="mt-3 space-y-1.5 text-sm leading-snug text-white/90">{facts}</ul>
+    ) : null;
+
+  const mascot = (
+    <span className="flex size-20 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25 ring-inset @md/balance:size-24">
+      <AiMascot
+        state={celebrating ? "happy" : MASCOT_STATE[shownLevel]}
+        role="none"
+        size={60}
+        className="@md/balance:scale-110"
+      />
+    </span>
   );
 
+  const upgradeLabel = upgrade ? tUpsell("upgrade", { plan: upgrade.name }) : null;
+  const upgradeBenefit = upgrade
+    ? tUpsell("benefit", { plan: upgrade.name, count: upgrade.monthlyCredits })
+    : null;
+
   return (
-    // The hero of the page, a wallet: the primary colour, white type, the
-    // balance as the one big number.
+    // The hero of the page, a wallet: the primary colour, white type.
     <Card className="@container/balance from-lagon-600 to-lagon-800 dark:from-lagon-700 dark:to-lagon-900 min-w-0 overflow-hidden bg-linear-135 text-white shadow-[0_14px_32px_-18px_color-mix(in_oklch,var(--primary)_80%,transparent)]">
       {/* A soft light in the corner, so the surface is not flat. */}
       <span
         aria-hidden
         className="pointer-events-none absolute -top-28 -right-20 size-72 rounded-full bg-white/10 blur-3xl"
       />
-      <CardPanel className="relative flex flex-col gap-5 p-4 sm:p-6 @2xl/balance:flex-row @2xl/balance:items-center @2xl/balance:justify-between">
-        <div className="flex min-w-0 items-center gap-4 @md/balance:gap-5">
-          <span className="flex size-20 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25 ring-inset @md/balance:size-24">
-            <AiMascot
-              state={celebrating ? "happy" : MASCOT_STATE[shownLevel]}
-              role="none"
-              size={60}
-              className="@md/balance:scale-110"
-            />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-white/90">{t("page.totalTitle")}</p>
-            <p className="mt-1.5 text-xl font-medium text-white/90">
-              {totalCredits === null ? (
-                <span className="text-4xl leading-none font-bold tracking-tight text-white @md/balance:text-5xl">
-                  {t("unlimited")}
-                </span>
-              ) : (
-                t.rich("page.balanceValue", {
-                  count: Math.round(totalCredits * 10) / 10,
-                  value: (chunks) => (
-                    <span className="text-6xl leading-none font-bold tracking-tight text-white @md/balance:text-7xl">
-                      {chunks}
-                    </span>
-                  ),
-                })
-              )}
-            </p>
-            <p className="mt-2 text-sm text-white/90">
-              {totalCredits === null
-                ? t("page.totalUnlimitedHint")
-                : t("conversationsHint", { count: creditsEquivalent(totalCredits, 1) ?? 0 })}
-            </p>
-            {(runwayText || !showsPockets) && (
-              <ul className="mt-3 space-y-1.5 text-sm leading-snug text-white/90">
-                {runwayText && (
-                  <li className="flex items-start gap-2">
-                    <Clock aria-hidden className="mt-0.5 size-4 shrink-0" />
-                    <span>
-                      {runwayParts ? (
-                        <>
-                          {runwayParts.before}
-                          <strong className="font-bold whitespace-nowrap text-white">
-                            {runwayParts.match}
-                          </strong>
-                          {runwayParts.after}
-                        </>
-                      ) : (
-                        runwayText
-                      )}
-                    </span>
-                  </li>
-                )}
-                {!showsPockets && (
-                  <li className="flex items-start gap-2">
-                    <InfinityIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-                    {t("topup.noExpiry")}
-                  </li>
-                )}
-              </ul>
-            )}
-          </div>
-        </div>
+      <CardPanel className="relative flex flex-col gap-5 p-4 sm:p-6 @2xl/balance:flex-row @2xl/balance:items-stretch @2xl/balance:gap-6">
+        {included !== null ? (
+          <>
+            {/* What the plan's credits did this month, as a usage gauge. */}
+            <div className="flex min-w-0 flex-1 items-center gap-4 @md/balance:gap-5">
+              {mascot}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-white/90">{t("page.monthlyTitle")}</p>
+                <p className="mt-1.5 text-xl font-medium text-white/90">
+                  {t.rich("page.monthlyUsedValue", {
+                    used: credits(monthlyUsed),
+                    included: credits(included),
+                    value: (chunks) => (
+                      <span className="text-6xl leading-none font-bold tracking-tight text-white tabular-nums @md/balance:text-7xl">
+                        {chunks}
+                      </span>
+                    ),
+                  })}
+                </p>
+                <div
+                  role="meter"
+                  aria-label={t("page.monthlyTitle")}
+                  aria-valuemin={0}
+                  aria-valuemax={included}
+                  aria-valuenow={Math.min(monthlyUsed, included)}
+                  aria-valuetext={t("page.monthlyUsedHint", {
+                    used: credits(monthlyUsed),
+                    included: credits(included),
+                  })}
+                  className="mt-4 h-2.5 max-w-md overflow-hidden rounded-full bg-white/20"
+                >
+                  <span
+                    className={cn(
+                      "block h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none",
+                      monthlyFull ? "bg-amber-200" : "bg-white",
+                    )}
+                    style={{ width: `${usedShare * 100}%` }}
+                  />
+                </div>
+                <div className="mt-2 flex max-w-md flex-wrap justify-between gap-x-3 gap-y-1 text-sm text-white/90">
+                  <span>{t("page.monthlyRenewal")}</span>
+                  <span className="ms-auto font-medium tabular-nums">
+                    {format.number(usedShare, { style: "percent" })}
+                  </span>
+                </div>
+                {factList}
+              </div>
+            </div>
 
-        {/* Wide: the buttons beside the balance. Narrower, they follow the
-            warning, in the footer. */}
-        {buttons && <div className="hidden shrink-0 @2xl/balance:block">{buttons}</div>}
+            {/* The prepaid reserve: what takes over once the month's credits
+                are used, and what a recharge fills. Lit up while it does. */}
+            <div className={cn(SIDE_PANEL, monthlyFull && "ring-2 ring-amber-200")}>
+              <div>
+                <p className="text-sm font-medium">{t("page.prepaidTitle")}</p>
+                <p className="mt-1 text-3xl leading-tight font-bold tabular-nums">
+                  {credits(prepaidCredits)}
+                </p>
+                <p className="text-sm text-white/90">{t("page.prepaidHint")}</p>
+              </div>
+              {actions("column")}
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Pay as you go: the prepaid balance is the figure, its buttons under it. */}
+            <div className="flex min-w-0 flex-1 items-center gap-4 @md/balance:gap-5">
+              {mascot}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-white/90">{t("page.totalTitle")}</p>
+                <p className="mt-1.5 text-xl font-medium text-white/90">
+                  {totalCredits === null ? (
+                    <span className="text-4xl leading-none font-bold tracking-tight text-white @md/balance:text-5xl">
+                      {t("unlimited")}
+                    </span>
+                  ) : (
+                    t.rich("page.balanceValue", {
+                      count: Math.round(totalCredits * 10) / 10,
+                      value: (chunks) => (
+                        <span className="text-6xl leading-none font-bold tracking-tight text-white @md/balance:text-7xl">
+                          {chunks}
+                        </span>
+                      ),
+                    })
+                  )}
+                </p>
+                <p className="mt-2 text-sm text-white/90">
+                  {totalCredits === null
+                    ? t("page.totalUnlimitedHint")
+                    : t("conversationsHint", { count: creditsEquivalent(totalCredits, 1) ?? 0 })}
+                </p>
+                {factList}
+                {canTopup && <div className="mt-4">{actions("row")}</div>}
+              </div>
+            </div>
+
+            {/* Where a plan would show its monthly credits, the plan that has them. */}
+            {upgrade && (
+              <div className={SIDE_PANEL}>
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold">{tUpsell("didYouKnow")}</p>
+                  <p className="text-sm leading-relaxed text-white/90">{upgradeBenefit}</p>
+                </div>
+                <Button
+                  variant="ghost"
+                  className={cn(HERO_BUTTON, WHITE_BUTTON, "mt-auto")}
+                  render={<Link href={SUBSCRIPTION_PAGE} />}
+                >
+                  {upgradeLabel}
+                  <ArrowRight aria-hidden />
+                </Button>
+              </div>
+            )}
+          </>
+        )}
       </CardPanel>
 
-      {/* The two pockets the balance is made of, when the plan includes
-          monthly credits, as small frosted tiles. */}
-      {showsPockets && (
-        <dl className="relative grid grid-cols-2 gap-2.5 px-4 pb-4 sm:px-6 sm:pb-6 @2xl/balance:max-w-2xl">
-          {pockets.map(({ key, title, value, hint }) => (
-            <div
-              key={key}
-              className="flex min-w-0 flex-col rounded-xl bg-white/10 p-3 ring-1 ring-white/15 ring-inset"
-            >
-              <dt className="text-xs font-medium">{title}</dt>
-              <dd className="mt-1 min-w-0">
-                <span className="block text-2xl leading-tight font-bold tabular-nums">{value}</span>
-                <span className="mt-0.5 block text-xs leading-snug">{hint}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+      {/* A plan below the top one: the next one, in one line. */}
+      {included !== null && upgrade && (
+        <p className="relative px-4 pb-4 text-sm leading-relaxed text-white/90 sm:px-6 sm:pb-5">
+          {upgradeBenefit}{" "}
+          <Link
+            href={SUBSCRIPTION_PAGE}
+            // A 44px tap target on a phone without spreading the lines.
+            className="-my-3 inline-flex items-center gap-1 rounded-sm py-3 font-semibold whitespace-nowrap text-white underline underline-offset-2 outline-none focus-visible:ring-[3px] focus-visible:ring-white/70 sm:my-0 sm:py-0"
+          >
+            {upgradeLabel}
+            <ArrowRight aria-hidden className="size-3.5" />
+          </Link>
+        </p>
       )}
 
-      {alert ? (
+      {alert && (
         // When it runs low, the card's own footer band: the state and its
-        // warning (then the buttons, on a narrow card).
-        <div className="relative flex flex-col gap-3.5 bg-black/18 px-4 py-4 sm:px-6">
-          {/* The state and what it means, read as one message. */}
+        // warning, read as one message.
+        <div className="relative bg-black/18 px-4 py-4 sm:px-6">
           <p role="status" className="text-sm leading-relaxed">
             <span
               className={cn(
@@ -314,12 +412,7 @@ export const AiCreditsBalanceCard = ({
             </span>
             {alert}
           </p>
-          {buttons && <div className="@2xl/balance:hidden">{buttons}</div>}
         </div>
-      ) : (
-        buttons && (
-          <div className="relative px-4 pb-4 sm:px-6 sm:pb-6 @2xl/balance:hidden">{buttons}</div>
-        )
       )}
     </Card>
   );

@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { AiCreditsTopupModal } from "@/components/dashboard/ai-credits-topup-modal";
+import type { AiCreditsOffer } from "@/components/dashboard/ai-credits/util.ai-credits-offer";
 import type { AiCreditPackage } from "@/lib/plans";
 
 /**
@@ -47,6 +48,8 @@ interface AiCreditsTopupHostProps {
   packages: AiCreditPackage[];
   voiceCreditsPerMinute: number | null;
   numberRentalCredits: number | null;
+  /** A plan that includes more monthly credits than the store's (`nextAiCreditsOffer`). */
+  upgrade?: AiCreditsOffer | null;
 }
 
 /**
@@ -60,6 +63,7 @@ export const AiCreditsTopupHost = ({
   packages,
   voiceCreditsPerMinute,
   numberRentalCredits,
+  upgrade = null,
 }: AiCreditsTopupHostProps) => {
   // Stripe has to hand the merchant back to the page the recharge started from
   // — that page is the only one that will show the `?topup=` banner.
@@ -95,6 +99,7 @@ export const AiCreditsTopupHost = ({
       returnPath={pathname}
       voiceCreditsPerMinute={voiceCreditsPerMinute}
       numberRentalCredits={numberRentalCredits}
+      upgrade={upgrade}
     />
   );
 };
