@@ -16,6 +16,11 @@ export const useConversationMeta = () => {
   return {
     date: (conversation: ConversationListItem) =>
       format.dateTime(new Date(conversation.createdAt), { dateStyle: "medium", timeStyle: "short" }),
+    // The table stacks them: the day, the time under it, so the column stays narrow.
+    day: (conversation: ConversationListItem) =>
+      format.dateTime(new Date(conversation.createdAt), { dateStyle: "medium" }),
+    time: (conversation: ConversationListItem) =>
+      format.dateTime(new Date(conversation.createdAt), { timeStyle: "short" }),
     // A chat is measured in messages, a call in minutes.
     exchange: (conversation: ConversationListItem) =>
       conversation.channel === "phone"

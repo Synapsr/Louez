@@ -44,7 +44,12 @@ export const ConversationRow = ({ conversation, onOpen }: ConversationRowProps) 
       )}
       onClick={() => onOpen(conversation.id)}
     >
-      <TableCell className="text-muted-foreground py-3 text-sm">{date}</TableCell>
+      <TableCell className="w-px py-3 text-sm whitespace-nowrap">
+        <time dateTime={new Date(conversation.createdAt).toISOString()} className="flex flex-col">
+          <span>{meta.day(conversation)}</span>
+          <span className="text-muted-foreground text-xs">{meta.time(conversation)}</span>
+        </time>
+      </TableCell>
       <TableCell className="max-w-0 w-full py-3">
         <ConversationFirstMessage conversation={conversation} variant="row" />
       </TableCell>
