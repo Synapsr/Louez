@@ -3,18 +3,24 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Card, CardPanel } from "@louez/ui";
+import { Badge, Button, Card, CardPanel } from "@louez/ui";
 import { ChatIcon, ExternalLinkIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
-import { AiCreditsMeter } from "@/components/dashboard/ai-credits/ai-credits-meter";
+import {
+  openAiCreditsTopup,
+  useAiCreditsTopupAvailable,
+} from "@/components/dashboard/ai-credits-topup-host";
 import { aiCreditsLevel } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { aiCreditsQueries } from "@/lib/queries/ai-credits.queries";
 
 import { resolveAdvisorMascotState, type AdvisorStatus } from "./advisor-form-state";
+
+const CREDITS_PAGE = "/dashboard/ai-credits";
 
 interface AdvisorStatusCardProps {
   status: AdvisorStatus;
@@ -25,9 +31,9 @@ interface AdvisorStatusCardProps {
 }
 
 /**
- * Whether the advisor is on the storefront right now, in one line: the mascot
- * carries the state (and the credit level), one sentence names it, the switch
- * pauses it. The credit meter only shows up when the balance runs low.
+ * Whether the advisor is on the storefront right now: the mascot carries the
+ * state (and the credit level), one line names it with the two ways to go and
+ * see it, the switch pauses it. Under a hairline, the AI credits it runs on.
  */
 export const AdvisorStatusCard = ({
   status,
@@ -36,71 +42,120 @@ export const AdvisorStatusCard = ({
   className,
 }: AdvisorStatusCardProps) => {
   const t = useTranslations("dashboard.settings.aiAdvisor");
+  const tCredits = useTranslations("dashboard.aiCredits");
+  const tNav = useTranslations("dashboard.navigation");
   const tPages = useTranslations("dashboard.aiAssistant.pages");
   const tChannels = useTranslations("dashboard.settings.salesChannels");
   const { data: balance } = useQuery(aiCreditsQueries.balance());
+  const canOpenTopup = useAiCreditsTopupAvailable();
 
   const mascotState = resolveAdvisorMascotState(status, balance?.enabled ? balance : null);
-  const level = balance?.enabled ? aiCreditsLevel(balance.totalCredits) : "ok";
+  const level = balance?.enabled ? aiCreditsLevel(balance.totalCredits) : null;
   const creditsAlert = level === "low" || level === "empty";
+
+  const links = (
+    <>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="max-sm:h-10 max-sm:px-2.5"
+        render={<a href={storefrontUrl} target="_blank" rel="noreferrer" />}
+      >
+        <ExternalLinkIcon className="size-4" aria-hidden />
+        {tChannels("channels.storefront.viewAction")}
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="max-sm:h-10 max-sm:px-2.5"
+        render={<Link href="/dashboard/ai-assistant/conversations" />}
+      >
+        <ChatIcon className="size-4" aria-hidden />
+        {tPages("conversations.title")}
+      </Button>
+    </>
+  );
 
   return (
     <Card className={cn("min-w-0", className)}>
-      <CardPanel className="space-y-3 p-4 sm:p-5">
-        <div className="flex items-start gap-3">
-          <AiMascot role="advisor" state={mascotState} size={44} />
-          <div className="min-w-0 flex-1 space-y-0.5" aria-live="polite">
-            {status === "pending" ? (
-              <p className="text-sm">
-                {t.rich("status.pending", {
-                  b: (chunks) => <span className="block font-semibold">{chunks}</span>,
-                })}
-              </p>
-            ) : (
-              <>
-                <p className="flex items-center gap-2 font-semibold">
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "size-2 shrink-0 rounded-full",
-                      status === "live" ? "bg-success" : "bg-muted-foreground/50",
-                    )}
-                  />
-                  {status === "live" ? t("status.online") : tChannels("status.values.paused")}
+      <CardPanel className="divide-border/70 divide-y p-0">
+        <div className="space-y-3 p-4 sm:p-5">
+          <div className="flex items-center gap-3">
+            <AiMascot role="advisor" state={mascotState} size={44} />
+            <div className="min-w-0 flex-1 space-y-2" aria-live="polite">
+              {status === "pending" ? (
+                <p className="text-sm">
+                  {t.rich("status.pending", {
+                    b: (chunks) => <span className="block font-semibold">{chunks}</span>,
+                  })}
                 </p>
-                {status === "paused" && (
-                  <p className="text-muted-foreground text-sm">{t("status.paused")}</p>
-                )}
-              </>
-            )}
+              ) : (
+                <div className="space-y-0.5">
+                  <p className="flex items-center gap-2 font-semibold">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "size-2 shrink-0 rounded-full",
+                        status === "live" ? "bg-success" : "bg-muted-foreground/50",
+                      )}
+                    />
+                    {status === "live" ? t("status.online") : tChannels("status.values.paused")}
+                  </p>
+                  {status === "paused" && (
+                    <p className="text-muted-foreground text-sm">{t("status.paused")}</p>
+                  )}
+                </div>
+              )}
+              {/* Beside the mascot from sm up, right under the state line. */}
+              {status === "live" && <div className="hidden flex-wrap gap-2 sm:flex">{links}</div>}
+            </div>
+            {toggle}
           </div>
-          {toggle}
+          {/* Phones: the two buttons share the card's width under the state. */}
+          {status === "live" && <div className="grid grid-cols-2 gap-2 sm:hidden">{links}</div>}
         </div>
 
-        {status === "live" && (
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:ps-14">
-            <Button
-              variant="secondary"
-              size="sm"
-              className="max-sm:h-10 max-sm:px-2.5"
-              render={<a href={storefrontUrl} target="_blank" rel="noreferrer" />}
-            >
-              <ExternalLinkIcon className="size-4" aria-hidden />
-              {tChannels("channels.storefront.viewAction")}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="max-sm:h-10 max-sm:px-2.5"
-              render={<Link href="/dashboard/ai-assistant/conversations" />}
-            >
-              <ChatIcon className="size-4" aria-hidden />
-              {tPages("conversations.title")}
-            </Button>
+        {level && (
+          <div
+            role={creditsAlert ? "status" : undefined}
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 sm:px-5"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">{tNav("aiCredits")}</p>
+              <p className="text-muted-foreground text-sm">
+                {balance?.totalCredits == null
+                  ? tCredits("unlimited")
+                  : tCredits.rich("page.balanceValue", {
+                      count: Math.round(balance.totalCredits * 10) / 10,
+                      value: (chunks) => (
+                        <span className="text-foreground font-semibold tabular-nums">{chunks}</span>
+                      ),
+                    })}
+              </p>
+            </div>
+            {level === "low" && <Badge variant="warning">{tCredits("lowBalance")}</Badge>}
+            {level === "empty" && <Badge variant="failed">{tCredits("emptyBalance")}</Badge>}
+            {creditsAlert ? (
+              canOpenTopup ? (
+                <Button type="button" size="sm" onClick={openAiCreditsTopup}>
+                  {tCredits("recharge")}
+                </Button>
+              ) : (
+                <Button size="sm" render={<Link href={`${CREDITS_PAGE}?recharge=1`} />}>
+                  {tCredits("recharge")}
+                </Button>
+              )
+            ) : (
+              <Link
+                href={CREDITS_PAGE}
+                className="text-primary-ink hover:text-primary focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-medium outline-none focus-visible:ring-[3px] sm:min-h-0"
+              >
+                {tCredits("manage")}
+                <ArrowRight aria-hidden className="size-3.5" />
+              </Link>
+            )}
           </div>
         )}
-
-        {creditsAlert && <AiCreditsMeter usage="advisor" />}
       </CardPanel>
     </Card>
   );
