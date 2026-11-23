@@ -7710,8 +7710,7 @@
         "recapSuggestAutoTopup": "Aktifkan isi ulang otomatis",
         "showMore": "Tampilkan lebih banyak",
         "monthlyRenewal": "Diperbarui setiap tanggal 1",
-        "monthlyUsedValue": "<value>{used}</value> dari {included} digunakan",
-        "pitchFootnotePay": "Anda hanya membayar untuk apa yang Anda gunakan."
+        "monthlyUsedValue": "<value>{used}</value> dari {included} digunakan"
       },
       "manage": "Kelola",
       "emptyBalance": "Habis",

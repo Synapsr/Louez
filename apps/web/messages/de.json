@@ -7710,8 +7710,7 @@
         "recapSuggestAutoTopup": "Automatische Aufladung aktivieren",
         "showMore": "Mehr anzeigen",
         "monthlyRenewal": "Am 1. jedes Monats erneuert",
-        "monthlyUsedValue": "<value>{used}</value> von {included} verbraucht",
-        "pitchFootnotePay": "Sie zahlen nur, was Sie verbrauchen."
+        "monthlyUsedValue": "<value>{used}</value> von {included} verbraucht"
       },
       "manage": "Verwalten",
       "emptyBalance": "Aufgebraucht",

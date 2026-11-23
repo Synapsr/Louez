@@ -180,9 +180,6 @@ export default async function AiCreditsPage({
             bgRemovalCredits={getImageBgRemovalCredits()}
             voiceCreditsPerMinute={voiceCreditsPerMinute}
             numberRentalCredits={numberRentalCredits}
-            plans={aiOffers.filter((offer) => offer.monthlyCredits > 0)}
-            currentPlanSlug={plan.slug}
-            canChangePlan={upgrade !== null}
           />
 
           {canTopup && (

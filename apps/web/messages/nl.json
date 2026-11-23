@@ -7710,8 +7710,7 @@
         "recapSuggestAutoTopup": "Automatisch opwaarderen inschakelen",
         "showMore": "Meer tonen",
         "monthlyRenewal": "Vernieuwd op de 1e van elke maand",
-        "monthlyUsedValue": "<value>{used}</value> van {included} gebruikt",
-        "pitchFootnotePay": "Je betaalt alleen wat je verbruikt."
+        "monthlyUsedValue": "<value>{used}</value> van {included} gebruikt"
       },
       "manage": "Beheren",
       "emptyBalance": "Op",

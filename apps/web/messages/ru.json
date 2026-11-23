@@ -7710,8 +7710,7 @@
         "recapSuggestAutoTopup": "Включить автоматическую перезарядку",
         "showMore": "Показать ещё",
         "monthlyRenewal": "Обновляются 1-го числа каждого месяца",
-        "monthlyUsedValue": "<value>{used}</value> из {included} б/у",
-        "pitchFootnotePay": "Вы платите только за то, что используете."
+        "monthlyUsedValue": "<value>{used}</value> из {included} б/у"
       },
       "manage": "Управлять",
       "emptyBalance": "Закончились",
