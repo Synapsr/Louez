@@ -128,6 +128,7 @@ export const CustomerReservationRow = ({
             depositAmount={balance.depositAmount}
             depositCollected={balance.depositCollected}
             depositReturned={balance.depositReturned}
+            status={reservation.status}
             currency={currency}
           />
           {balance.rentalPaid > 0 && balance.rentalRemaining > 0 && (
