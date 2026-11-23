@@ -1,6 +1,8 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useId } from "react";
+
+import { useTranslations } from "next-intl";
 import {
   Area,
   AreaChart,
@@ -17,6 +19,7 @@ import { ChartColumnIcon } from "@louez/ui/icons";
 import { formatCurrency } from "@louez/utils";
 
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 interface RevenueData {
   /** Pre-formatted bucket name — a day for the short periods, a month otherwise. */
@@ -34,7 +37,10 @@ interface RevenueChartProps {
 
 export const RevenueChart = ({ data, currency, initialDimension }: RevenueChartProps) => {
   const t = useTranslations("dashboard.statistics");
-  const locale = useLocale();
+  const { intl: locale } = useFormatLocale();
+  const gradientId = `revenue-fill-${useId().replace(/[^\w-]/g, "")}`;
+  // French typography puts a no-break space before the colon.
+  const labelSeparator = locale.startsWith("fr") ? "\u00A0:" : ":";
   const axisFormat = new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
@@ -55,17 +61,23 @@ export const RevenueChart = ({ data, currency, initialDimension }: RevenueChartP
           margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
         >
           <defs>
-            <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.3} />
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.24} />
               <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="var(--border)"
+            strokeOpacity={0.8}
+            vertical={false}
+          />
           <XAxis
             dataKey="label"
             tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
             tickLine={false}
             axisLine={false}
+            tickMargin={8}
             minTickGap={16}
           />
           <YAxis
@@ -76,16 +88,20 @@ export const RevenueChart = ({ data, currency, initialDimension }: RevenueChartP
             tickFormatter={(value: number) => axisFormat.format(value)}
           />
           <Tooltip
+            cursor={{ stroke: "var(--muted-foreground)", strokeOpacity: 0.4, strokeDasharray: "3 3" }}
             content={({ active, payload, label }: TooltipContentProps<ValueType, NameType>) => {
               if (active && payload && payload.length) {
                 return (
-                  <div className="bg-background rounded-lg border p-3 shadow-md">
-                    <p className="font-medium">{label}</p>
-                    <p className="text-muted-foreground text-sm">
-                      {t("revenueAbbrev")}:{" "}
-                      {formatCurrency(payload[0].value as number, currency, locale)}
+                  <div className="bg-popover text-popover-foreground space-y-0.5 rounded-xl border px-3 py-2 text-xs shadow-lg">
+                    <p className="text-sm font-medium">{label}</p>
+                    <p className="text-muted-foreground">
+                      {t("revenueAbbrev")}
+                      {labelSeparator}{" "}
+                      <span className="text-foreground font-semibold tabular-nums">
+                        {formatCurrency(payload[0].value as number, currency, locale)}
+                      </span>
                     </p>
-                    <p className="text-muted-foreground text-sm">
+                    <p className="text-muted-foreground tabular-nums">
                       {t("paymentsCount", { count: payload[0].payload.payments })}
                     </p>
                   </div>
@@ -100,7 +116,8 @@ export const RevenueChart = ({ data, currency, initialDimension }: RevenueChartP
             stroke="var(--primary)"
             strokeWidth={2}
             fillOpacity={1}
-            fill="url(#colorRevenue)"
+            fill={`url(#${gradientId})`}
+            activeDot={{ r: 4, fill: "var(--primary)", stroke: "var(--background)", strokeWidth: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>

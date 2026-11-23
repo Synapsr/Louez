@@ -20,12 +20,18 @@ export const RentalActivitySection = ({
   formatLocale,
 }: RentalActivitySectionProps) => {
   const t = useTranslations("dashboard.statistics");
+  // One decimal, in the locale's percent format ("1,8 %" in French).
+  const formattedRate = new Intl.NumberFormat(formatLocale, {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(occupancy.rate / 100);
   return (
     <div data-demo-target="analytics-occupancy" className="space-y-5">
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm font-medium">{t("occupancyRate")}</span>
-          <span className="text-sm font-semibold tabular-nums">{occupancy.rate.toFixed(1)}%</span>
+          <span className="text-sm font-semibold tabular-nums">{formattedRate}</span>
         </div>
         <div className="bg-muted h-2.5 w-full overflow-hidden rounded-full">
           <div

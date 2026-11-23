@@ -11,11 +11,12 @@ export const MultiStorePageShell = ({
   periodFilter: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="space-y-8">
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-        <p className="mt-1 text-muted-foreground">{description}</p>
+  <div className="space-y-4 sm:space-y-6">
+    {/* Same title block as the dashboard pages (Analyses, Clients…). */}
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="min-w-0 space-y-1">
+        <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
+        <p className="text-muted-foreground text-sm sm:text-base">{description}</p>
       </div>
       {periodFilter}
     </div>

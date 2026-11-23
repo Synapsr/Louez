@@ -57,11 +57,13 @@ async function RevenueHeroSection({ store, window }: { store: SalesStore; window
   return <RevenueHero stats={stats} window={window} currency={store.currency} formatLocale={formatLocale} />;
 }
 
+/** Amount, period line and payments line, at the hero's own heights. */
 function RevenueHeroSkeleton() {
   return (
-    <div className="space-y-2">
-      <Skeleton className="h-8 w-40" />
-      <Skeleton className="h-4 w-56" />
+    <div className="space-y-1.5">
+      <Skeleton className="h-8 w-44 rounded-md sm:h-9" />
+      <Skeleton className="h-3 w-64 max-w-full" />
+      <Skeleton className="h-4 w-56 max-w-full" />
     </div>
   );
 }
@@ -70,13 +72,53 @@ function StatStripSkeleton() {
   return (
     <StatStrip>
       {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} className="flex flex-col gap-1 p-4 sm:p-5">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-6 w-20" />
-          <Skeleton className="h-3 w-28" />
+        <div key={index} className="flex flex-col gap-1.5 p-4 sm:p-5">
+          <Skeleton className="h-4 w-28 sm:h-5" />
+          <Skeleton className="h-7 w-24 rounded-md sm:h-8" />
+          <Skeleton className="h-3 w-32" />
         </div>
       ))}
     </StatStrip>
+  );
+}
+
+/** The share bar and four method rows. */
+function PaymentMethodsSkeleton() {
+  return (
+    <div className="space-y-4">
+      <Skeleton className="h-2.5 w-full rounded-full" />
+      <div className="space-y-2">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Skeleton className="size-2.5 rounded-full" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+            <Skeleton className="h-4 w-20" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Header row and ranked rows, separated by the same hairlines as the table. */
+function RankingSkeleton() {
+  return (
+    <div className="divide-y">
+      <div className="flex h-10 items-center gap-4 px-2">
+        <Skeleton className="h-4 w-4" />
+        <Skeleton className="h-4 w-20" />
+        <Skeleton className="ml-auto h-4 w-16" />
+      </div>
+      {Array.from({ length: 5 }, (_, index) => (
+        <div key={index} className="flex h-12 items-center gap-4 px-2">
+          <Skeleton className="size-5 rounded-md" />
+          <Skeleton className="h-4 w-full max-w-56" />
+          <Skeleton className="ml-auto h-4 w-16 shrink-0" />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -224,12 +266,12 @@ export default async function SalesAnalyticsPage({ searchParams }: SalesAnalytic
         </Suspense>
       }
       revenueChart={
-        <Suspense fallback={<Skeleton className="h-64 w-full sm:h-72" />}>
+        <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl sm:h-72" />}>
           <RevenueChartSection store={sales} window={window} />
         </Suspense>
       }
       paymentMethods={
-        <Suspense fallback={<Skeleton className="h-50 w-full" />}>
+        <Suspense fallback={<PaymentMethodsSkeleton />}>
           <PaymentMethodsSection store={sales} window={window} />
         </Suspense>
       }
@@ -244,12 +286,12 @@ export default async function SalesAnalyticsPage({ searchParams }: SalesAnalytic
         </Suspense>
       }
       topProducts={
-        <Suspense fallback={<Skeleton className="h-75 w-full" />}>
+        <Suspense fallback={<RankingSkeleton />}>
           <TopProductsByRevenueSection store={sales} window={window} />
         </Suspense>
       }
       topCustomers={
-        <Suspense fallback={<Skeleton className="h-75 w-full" />}>
+        <Suspense fallback={<RankingSkeleton />}>
           <TopCustomersByRevenueSection store={sales} window={window} />
         </Suspense>
       }

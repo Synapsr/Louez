@@ -1049,8 +1049,8 @@
       "settings": "Einstellungen",
       "store": "Mein Shop",
       "analytics": "Analysen",
-      "analyticsSales": "Verkäufe",
-      "analyticsTraffic": "Traffic",
+      "analyticsSales": "Verkaufsanalyse",
+      "analyticsTraffic": "Traffic-Analyse",
       "multiStore": "Multi-Shop",
       "aiCredits": "KI-Guthaben",
       "menu": "Menü"
@@ -3900,6 +3900,8 @@
     "analytics": {
       "title": "Analytics",
       "description": "Verfolgen Sie Verkäufe, Traffic und Conversions Ihres Shops",
+      "salesDescription": "Ihre Einnahmen, Zahlungsarten und Top-Kunden im Zeitraum",
+      "trafficDescription": "Die Besuche Ihres Shops, vom ersten Aufruf bis zur Bestellung",
       "visitors": "Besucher",
       "productViews": "Produktansichten",
       "conversions": "Bestellungen",

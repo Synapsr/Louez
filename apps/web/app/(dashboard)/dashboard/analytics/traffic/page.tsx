@@ -24,7 +24,11 @@ import { getCurrentStore } from "@/lib/store-context";
 import { DeviceBreakdown } from "../device-breakdown";
 import { FunnelChart, type FunnelStep } from "../funnel-chart";
 import { parsePeriod, type Period } from "../period";
-import { STATS_GRID_CLASS_NAME, StatsGridSkeleton } from "../stats-grid";
+import {
+  createAnalyticsNumberFormat,
+  STATS_GRID_CLASS_NAME,
+  StatsGridSkeleton,
+} from "../stats-grid";
 import { TopProductsAnalytics } from "../top-products-analytics";
 import { TrendChart } from "../trend-chart";
 import { getRawEventStats, getTopProductsByViews, getTrafficStats, getTrendData } from "./queries";
@@ -39,6 +43,13 @@ interface TrafficAnalyticsPageProps {
 
 async function TrafficStatsSection({ storeId, period }: { storeId: string; period: Period }) {
   const t = await getTranslations("dashboard.analytics");
+  const { intl } = await getRequestFormatLocale();
+  const formatCount = createAnalyticsNumberFormat(intl);
+  const formatRate = createAnalyticsNumberFormat(intl, {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
   // Try aggregated stats first, fallback to raw events
   let stats = await getTrafficStats(storeId, period);
@@ -53,7 +64,7 @@ async function TrafficStatsSection({ storeId, period }: { storeId: string; perio
     <div className={STATS_GRID_CLASS_NAME}>
       <DashboardStatCard
         title={t("visitors")}
-        value={stats.visitors.toLocaleString()}
+        value={formatCount(Number(stats.visitors))}
         icon={ParticipantsSolidIcon}
         accent="progress"
         trend={stats.visitorsChange}
@@ -61,7 +72,7 @@ async function TrafficStatsSection({ storeId, period }: { storeId: string; perio
       />
       <DashboardStatCard
         title={t("productViews")}
-        value={stats.productViews.toLocaleString()}
+        value={formatCount(Number(stats.productViews))}
         icon={EyeIcon}
         accent="submitted"
         trend={stats.viewsChange}
@@ -69,16 +80,16 @@ async function TrafficStatsSection({ storeId, period }: { storeId: string; perio
       />
       <DashboardStatCard
         title={t("conversionRate")}
-        value={`${stats.conversionRate.toFixed(1)}%`}
-        icon={CartSolidIcon}
+        value={formatRate(Number(stats.conversionRate) / 100)}
+        icon={TrendingUpSolidIcon}
         accent="success"
         trend={stats.conversionRateChange}
         subtitle={t("vsPreviousPeriod")}
       />
       <DashboardStatCard
         title={t("conversions")}
-        value={stats.conversions.toLocaleString()}
-        icon={TrendingUpSolidIcon}
+        value={formatCount(Number(stats.conversions))}
+        icon={CartSolidIcon}
         accent="pending"
         trend={stats.conversionsChange}
         subtitle={t("vsPreviousPeriod")}
@@ -127,6 +138,56 @@ async function TopProductsByViewsSection({ storeId, period }: { storeId: string;
   return <TopProductsAnalytics products={products} />;
 }
 
+/** Suspense fallbacks drawn in the shape of the blocks they stand for. */
+function FunnelSkeleton() {
+  return (
+    <div className="space-y-3">
+      {Array.from({ length: 4 }, (_, index) => (
+        <div key={index} className="space-y-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-14" />
+          </div>
+          <Skeleton className="h-7 w-full rounded-lg" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TopProductsSkeleton() {
+  return (
+    <div className="divide-border/60 -mt-1 divide-y">
+      {Array.from({ length: 5 }, (_, index) => (
+        <div key={index} className="py-3">
+          <div className="flex items-center gap-2.5">
+            <Skeleton className="size-6 shrink-0 rounded-full" />
+            <Skeleton className="h-4 w-40 max-w-[50%]" />
+            <Skeleton className="ms-auto h-4 w-28" />
+          </div>
+          <Skeleton className="ms-8.5 mt-2 h-1 rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DevicesSkeleton() {
+  return (
+    <div className="space-y-4">
+      <Skeleton className="h-2.5 w-full rounded-full" />
+      <div className="space-y-2">
+        {Array.from({ length: 3 }, (_, index) => (
+          <div key={index} className="flex items-center justify-between gap-3">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-4 w-16" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnalyticsPageProps) {
   const t = await getTranslations("dashboard.analytics");
   const store = await getCurrentStore();
@@ -151,7 +212,7 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
           accent="progress"
           className="lg:col-span-2"
         >
-          <Suspense fallback={<Skeleton className="h-64 w-full sm:h-80" />}>
+          <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl sm:h-80" />}>
             <TrendChartSection storeId={store.id} period={period} />
           </Suspense>
         </DashboardSectionCard>
@@ -162,7 +223,7 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
           icon={CartSolidIcon}
           accent="submitted"
         >
-          <Suspense fallback={<Skeleton className="h-70 w-full" />}>
+          <Suspense fallback={<FunnelSkeleton />}>
             <FunnelSection storeId={store.id} period={period} />
           </Suspense>
         </DashboardSectionCard>
@@ -176,7 +237,7 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
           accent="success"
           className="lg:col-span-2"
         >
-          <Suspense fallback={<Skeleton className="h-75 w-full" />}>
+          <Suspense fallback={<TopProductsSkeleton />}>
             <TopProductsByViewsSection storeId={store.id} period={period} />
           </Suspense>
         </DashboardSectionCard>
@@ -187,7 +248,7 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
           icon={MonitorIcon}
           accent="neutral"
         >
-          <Suspense fallback={<Skeleton className="h-50 w-full" />}>
+          <Suspense fallback={<DevicesSkeleton />}>
             <DeviceSection storeId={store.id} period={period} />
           </Suspense>
         </DashboardSectionCard>

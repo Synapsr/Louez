@@ -9,6 +9,7 @@ import { ParticipantsSolidIcon } from "@louez/ui/icons";
 import { formatCurrency } from "@louez/utils";
 
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 interface TopCustomer {
   customerId: string;
@@ -43,6 +44,7 @@ export const TopCustomersTable = ({
   readOnly = false,
 }: TopCustomersTableProps) => {
   const t = useTranslations("dashboard.statistics");
+  const { intl: formatLocale } = useFormatLocale();
 
   if (customers.length === 0) {
     return <DashboardEmptyState icon={ParticipantsSolidIcon} description={t("noRevenueData")} />;
@@ -53,9 +55,11 @@ export const TopCustomersTable = ({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-12.5">#</TableHead>
+            <TableHead className="w-10 sm:w-12.5">#</TableHead>
             <TableHead>{t("topCustomers.customer")}</TableHead>
-            <TableHead className="text-center">{t("topCustomers.reservations")}</TableHead>
+            <TableHead className="hidden text-center md:table-cell">
+              {t("topCustomers.reservations")}
+            </TableHead>
             <TableHead className="hidden text-center md:table-cell">
               {t("topCustomers.payments")}
             </TableHead>
@@ -74,27 +78,39 @@ export const TopCustomersTable = ({
                   <span className="text-muted-foreground tabular-nums">{index + 1}</span>
                 )}
               </TableCell>
-              <TableCell className="max-w-55">
+              {/* Below `md` the name takes what the figures leave (`w-full max-w-0`)
+                  and the reservation and payment counts move under it, so the
+                  amount always fits. */}
+              <TableCell className="w-full max-w-0 md:w-auto md:max-w-55">
                 <Link
                   href={readOnly ? "#" : `/dashboard/customers/${customer.customerId}`}
                   prefetch={readOnly ? false : undefined}
                   onClick={readOnly ? (event) => event.preventDefault() : undefined}
                   aria-disabled={readOnly || undefined}
-                  className="block truncate font-medium hover:underline"
+                  title={getDisplayName(customer)}
+                  className="focus-visible:ring-ring block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
                 >
                   {getDisplayName(customer)}
                 </Link>
+                {/* Each count stays whole: the pair wraps between them, never inside. */}
+                <span className="text-muted-foreground block text-xs whitespace-normal tabular-nums md:hidden">
+                  <span className="whitespace-nowrap">
+                    {t("reservationsCount", { count: customer.reservationCount })}
+                  </span>{" "}
+                  ·{" "}
+                  <span className="whitespace-nowrap">
+                    {t("paymentsCount", { count: customer.paymentCount })}
+                  </span>
+                </span>
               </TableCell>
-              <TableCell className="text-center">
-                <Badge variant="expired" className="tabular-nums">
-                  {customer.reservationCount}
-                </Badge>
+              <TableCell className="hidden text-center tabular-nums md:table-cell">
+                {customer.reservationCount}
               </TableCell>
               <TableCell className="text-muted-foreground hidden text-center tabular-nums md:table-cell">
                 {customer.paymentCount}
               </TableCell>
               <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">
-                {formatCurrency(parseFloat(customer.totalRevenue), currency)}
+                {formatCurrency(parseFloat(customer.totalRevenue), currency, formatLocale)}
               </TableCell>
             </TableRow>
           ))}

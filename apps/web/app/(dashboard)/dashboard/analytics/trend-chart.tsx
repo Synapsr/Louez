@@ -18,6 +18,10 @@ import { ChartColumnIcon } from "@louez/ui/icons";
 
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 
+import { useFormatLocale } from "@/hooks/use-format-locale";
+
+import { createAnalyticsNumberFormat } from "./stats-grid";
+
 export interface TrendDataPoint {
   date: string;
   label: string;
@@ -37,6 +41,8 @@ const CONVERSIONS_COLOR = "var(--badge-success-foreground)";
 
 export const TrendChart = ({ data, showConversions = true }: TrendChartProps) => {
   const t = useTranslations("dashboard.analytics");
+  const { intl } = useFormatLocale();
+  const numberFormat = createAnalyticsNumberFormat(intl);
 
   if (data.every((point) => point.visitors === 0 && point.pageViews === 0)) {
     return <DashboardEmptyState icon={ChartColumnIcon} description={t("noData")} />;
@@ -71,22 +77,37 @@ export const TrendChart = ({ data, showConversions = true }: TrendChartProps) =>
             axisLine={false}
             width={40}
             allowDecimals={false}
+            tickFormatter={(value: number) => numberFormat(value)}
           />
           <Tooltip
+            cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
             content={({ active, payload, label }: TooltipContentProps<ValueType, NameType>) => {
               if (active && payload && payload.length) {
                 return (
-                  <div className="bg-background rounded-lg border p-3 shadow-lg">
-                    <p className="mb-2 font-medium">{label}</p>
-                    {payload.map((entry: Payload<ValueType, NameType>) => (
-                      <p
-                        key={String(entry.name)}
-                        className="text-sm"
-                        style={{ color: entry.color }}
-                      >
-                        {entry.name}: {entry.value?.toLocaleString()}
-                      </p>
-                    ))}
+                  <div className="bg-popover text-popover-foreground min-w-36 rounded-xl border p-3 shadow-lg">
+                    <p className="mb-1.5 text-sm font-medium">{label}</p>
+                    <div className="space-y-1">
+                      {payload.map((entry: Payload<ValueType, NameType>) => (
+                        <div
+                          key={String(entry.name)}
+                          className="flex items-center justify-between gap-4 text-sm"
+                        >
+                          <span className="text-muted-foreground flex items-center gap-1.5">
+                            <span
+                              aria-hidden="true"
+                              className="size-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: entry.color }}
+                            />
+                            {entry.name}
+                          </span>
+                          <span className="font-semibold tabular-nums">
+                            {typeof entry.value === "number"
+                              ? numberFormat(entry.value)
+                              : entry.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 );
               }
@@ -97,6 +118,8 @@ export const TrendChart = ({ data, showConversions = true }: TrendChartProps) =>
             verticalAlign="top"
             height={36}
             iconType="circle"
+            iconSize={8}
+            itemSorter={null}
             formatter={(value: string) => (
               <span className="text-muted-foreground text-sm">{value}</span>
             )}

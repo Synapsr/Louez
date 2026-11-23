@@ -1049,8 +1049,8 @@
       "settings": "Configuración",
       "store": "Mi tienda",
       "analytics": "Análisis",
-      "analyticsSales": "Ventas",
-      "analyticsTraffic": "Tráfico",
+      "analyticsSales": "Análisis de ventas",
+      "analyticsTraffic": "Análisis del tráfico",
       "multiStore": "Multi-tienda",
       "aiCredits": "Créditos IA",
       "menu": "Menú"
@@ -3900,6 +3900,8 @@
     "analytics": {
       "title": "Analíticas",
       "description": "Seguimiento de ventas, tráfico y conversiones de tu tienda",
+      "salesDescription": "Tus cobros, métodos de pago y mejores clientes en el periodo",
+      "trafficDescription": "Las visitas a tu tienda, de la primera vista al pedido",
       "visitors": "Visitantes",
       "productViews": "Vistas de productos",
       "conversions": "Pedidos",

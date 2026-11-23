@@ -289,14 +289,12 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
           <PreviewCardTrigger delay={80} closeDelay={120} render={button} />
           <PreviewCardPopup side="right" align="start" sideOffset={8} className="w-48 p-1">
             <div className="flex w-full min-w-0 flex-col gap-1">
-              {/* The section's name. When the section has a page of its own
-                  that no row lists (the assistant's chat), the name is that
-                  page's link, as the row is in the expanded sidebar. */}
-              {item.items.some((subItem) => subItem.href === item.href) ? (
-                <span className="text-muted-foreground px-2 py-1.5 text-xs font-medium">
-                  {t(item.key)}
-                </span>
-              ) : (
+              {/* The section's name, when it has a page of its own that no row
+                  lists (the assistant's chat): that page's link, as the row is in
+                  the expanded sidebar. A section whose page is already one of its
+                  rows (analytics) shows its rows alone — a name nobody can click
+                  above them read as a broken link, and the rows name the section. */}
+              {item.items.some((subItem) => subItem.href === item.href) ? null : (
                 <NavigationLink
                   href={item.href}
                   data-active={pathname === item.href || undefined}

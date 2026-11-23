@@ -32,10 +32,12 @@ export const SalesAnalyticsContent = ({
 }: SalesAnalyticsContentProps) => {
   const t = useTranslations("dashboard.statistics");
   return (
-    <div className="space-y-4 sm:space-y-6">
+    // Section descriptions may take two lines here (the shared card clamps them
+    // to one from `sm`): they explain what each figure counts.
+    <div className="space-y-4 sm:space-y-6 sm:[&_[data-slot=card-description]]:line-clamp-2">
       {/* Three columns only from `xl`: at `lg` the sidebar leaves the methods
           card a ~240px column where its amounts cannot fit. */}
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
         <DashboardSectionCard
           title={t("revenueChart")}
           description={t("revenueChartDescription")}

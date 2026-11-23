@@ -13,10 +13,11 @@ export const StatStripItem = ({
   trend?: number | null;
 }) => {
   return (
-    <div className="flex flex-col gap-1 p-4 sm:p-5">
-      <p className="text-muted-foreground text-xs font-medium">{label}</p>
+    // Same type scale as the dashboard's KPI tiles (`DashboardStatCard`).
+    <div className="flex min-w-0 flex-col gap-1.5 p-4 sm:p-5">
+      <p className="text-muted-foreground text-xs font-medium sm:text-sm">{label}</p>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-lg leading-tight font-semibold tracking-tight tabular-nums sm:text-xl">
+        <span className="text-xl leading-tight font-bold tracking-tight tabular-nums sm:text-2xl">
           {value}
         </span>
         <DashboardTrendBadge trend={trend} />

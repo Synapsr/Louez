@@ -55,15 +55,15 @@ export function MultiStorePeriodFilter({ className, value, onChange }: MultiStor
 
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      {/* Quick period buttons (desktop) */}
-      <div className="hidden items-center gap-1 md:flex">
+      {/* Quick period buttons (desktop): the segmented control of Analyses */}
+      <div className="bg-muted hidden items-center gap-0.5 rounded-lg p-0.5 md:flex">
         {periods.map((period) => (
           <Button
             key={period.value}
             data-demo-period={period.value}
+            size="sm"
             variant={currentPeriod === period.value ? 'default' : 'ghost'}
             onClick={() => handlePeriodChange(period.value)}
-            className="h-8 px-3"
           >
             {period.label}
           </Button>
@@ -71,9 +71,9 @@ export function MultiStorePeriodFilter({ className, value, onChange }: MultiStor
       </div>
 
       {/* Select (mobile) */}
-      <div className="md:hidden">
+      <div className="min-w-0 flex-1 sm:w-[140px] sm:flex-none md:hidden">
         <Select modal={onChange ? false : undefined} value={currentPeriod} onValueChange={(v) => { const period = periods.find((period) => period.value === v); if (period) handlePeriodChange(period.value) }}>
-          <SelectTrigger className="w-[140px]">
+          <SelectTrigger className="w-full">
             <SelectValue>{periods.find((p) => p.value === currentPeriod)?.label}</SelectValue>
           </SelectTrigger>
           <SelectContent finalFocus={onChange ? false : undefined}>
@@ -87,7 +87,7 @@ export function MultiStorePeriodFilter({ className, value, onChange }: MultiStor
       </div>
 
       {/* Refresh button */}
-      <Button variant="outline" size="icon" onClick={handleRefresh} className="h-8 w-8">
+      <Button variant="outline" size="icon" onClick={handleRefresh} className="shrink-0">
         <RefreshCw className="h-4 w-4" />
         <span className="sr-only">{t('refresh')}</span>
       </Button>

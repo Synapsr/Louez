@@ -7,7 +7,7 @@ import { authClient } from '@louez/auth/client'
 import { LogOut, Store, ChevronDown, Shield } from 'lucide-react'
 
 import { Button } from '@louez/ui'
-import { Logo } from '@louez/ui'
+import { Logo, LogoIcon } from '@louez/ui'
 import { Avatar, AvatarFallback, AvatarImage } from '@louez/ui'
 import { ThemeToggle } from '@/components/dashboard/theme-toggle'
 import { useInstanceConfig } from '@/components/instance-provider'
@@ -54,23 +54,26 @@ export function MultiStoreHeader({ stores, userEmail, userImage, isPlatformAdmin
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    // Sits on the page's blue ground, like the dashboard's sidebar brand row.
+    <header className="bg-sidebar/85 supports-[backdrop-filter]:bg-sidebar/70 sticky top-0 z-50 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
         {/* Logo */}
-        <div className="flex items-center gap-6">
-          <Link href="/multi-store" prefetch={readOnly ? false : undefined} onClick={readOnly ? (event) => event.preventDefault() : undefined} className="flex items-center gap-2">
-            <Logo className="h-6 w-auto" />
+        <div className="flex min-w-0 items-center gap-4 sm:gap-6">
+          <Link href="/multi-store" prefetch={readOnly ? false : undefined} onClick={readOnly ? (event) => event.preventDefault() : undefined} className="focus-visible:ring-ring/40 flex shrink-0 items-center gap-2 rounded-lg outline-hidden focus-visible:ring-[3px]">
+            {/* Phones get the monogram, as in the dashboard's top bar. */}
+            <LogoIcon size={26} className="size-[26px] sm:hidden" />
+            <Logo className="hidden h-6 w-auto sm:block" />
           </Link>
-          <span className="hidden text-sm font-medium text-muted-foreground sm:inline">
+          <span className="text-muted-foreground hidden truncate text-sm font-medium sm:inline">
             {t('title')}
           </span>
         </div>
 
         {/* Right side */}
-        <div className="flex items-center gap-2" inert={readOnly || undefined}>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2" inert={readOnly || undefined}>
           {/* Quick store access */}
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" className="gap-2" />}>
+            <DropdownMenuTrigger render={<Button variant="outline" className="gap-1 max-sm:in-[.theme-lagon]:gap-1 max-sm:in-[.theme-lagon]:px-2.5" />}>
                 <Store className="h-4 w-4" />
                 <span className="hidden sm:inline">{t('goToAStore')}</span>
                 <ChevronDown className="h-3 w-3 opacity-50" />
@@ -98,7 +101,7 @@ export function MultiStoreHeader({ stores, userEmail, userImage, isPlatformAdmin
           <ThemeToggle />
 
           {/* Language */}
-          <LanguageSwitcher variant="compact" />
+          <LanguageSwitcher variant="compact" className="max-sm:in-[.theme-lagon]:gap-1.5 max-sm:in-[.theme-lagon]:px-2" />
 
           {/* User menu */}
           <DropdownMenu>

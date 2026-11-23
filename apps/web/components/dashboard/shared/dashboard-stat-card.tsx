@@ -40,8 +40,9 @@ export const DashboardStatCard = ({
         href && "group-hover:border-primary/20 group-hover:bg-muted/50",
       )}
     >
-      <CardPanel className="flex h-full flex-col gap-3 p-4">
-        <div className="flex items-start justify-between gap-2">
+      {/* Tighter on phones so a two-word title ("Taux de conversion") stays on one line in a half-width tile. */}
+      <CardPanel className="flex h-full flex-col gap-3 p-3 sm:p-4">
+        <div className="flex items-start justify-between gap-1.5 sm:gap-2">
           <p className="text-muted-foreground min-w-0 text-xs font-medium sm:text-sm">{title}</p>
           <DashboardIconTile icon={icon} accent={accent} size="sm" />
         </div>

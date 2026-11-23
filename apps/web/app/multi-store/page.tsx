@@ -3,9 +3,12 @@ import { getTranslations } from 'next-intl/server'
 
 import { getUserStores } from '@/lib/store-context'
 import { getRequestFormatLocale } from '@/lib/i18n/format-locale.server'
-import { Skeleton } from '@louez/ui'
-import { Card, CardContent, CardHeader } from '@louez/ui'
 import { MultiStorePageShell } from './_components/multi-store-page-shell'
+import {
+  AggregateStatsSkeleton,
+  ChartSkeleton,
+  TableSkeleton,
+} from './_components/skeletons'
 
 import {
   getMultiStoreMetrics,
@@ -31,62 +34,6 @@ interface MultiStorePageProps {
   searchParams: Promise<{
     period?: string
   }>
-}
-
-function StatCardSkeleton() {
-  return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="flex items-start justify-between">
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-8 w-32" />
-            <Skeleton className="h-4 w-20" />
-          </div>
-          <Skeleton className="h-10 w-10 rounded-lg" />
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-function TableSkeleton() {
-  return (
-    <Card>
-      <CardHeader>
-        <Skeleton className="h-6 w-32" />
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center gap-4 py-2">
-              <Skeleton className="h-10 w-10 rounded-full shrink-0" />
-              <div className="flex-1">
-                <Skeleton className="h-4 w-32" />
-              </div>
-              <Skeleton className="h-5 w-16" />
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-8 w-20" />
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-function ChartSkeleton() {
-  return (
-    <Card>
-      <CardHeader>
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-4 w-56 mt-1" />
-      </CardHeader>
-      <CardContent>
-        <Skeleton className="h-[300px] w-full" />
-      </CardContent>
-    </Card>
-  )
 }
 
 async function AggregateStatsSection({
@@ -224,15 +171,7 @@ export default async function MultiStorePage({ searchParams }: MultiStorePagePro
     >
 
       {/* Aggregate Stats */}
-      <Suspense
-        fallback={
-          <div className="grid gap-4 md:grid-cols-3">
-            <StatCardSkeleton />
-            <StatCardSkeleton />
-            <StatCardSkeleton />
-          </div>
-        }
-      >
+      <Suspense fallback={<AggregateStatsSkeleton />}>
         <AggregateStatsSection storeIds={storeIds} period={period} />
       </Suspense>
 

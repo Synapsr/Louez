@@ -1,23 +1,23 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Card, CardContent, CardHeader, CardTitle } from '@louez/ui'
-import { Button } from '@louez/ui'
+import { useLocale } from 'next-intl'
+import { Badge, Button } from '@louez/ui'
 import { Avatar, AvatarFallback, AvatarImage } from '@louez/ui'
-import { cn, formatCurrency } from '@louez/utils'
+import { StoreIcon, TrendingDownSolidIcon, TrendingUpSolidIcon } from '@louez/ui/icons'
+import { formatCurrency } from '@louez/utils'
 import {
-  ArrowUpRight,
-  ArrowDownRight,
-  Minus,
   ExternalLink,
   Crown,
   Sparkles,
   AlertTriangle,
   Zap,
 } from 'lucide-react'
+import { DashboardSectionCard } from '@/components/dashboard/shared/dashboard-section-card'
 import { useInstanceConfig } from '@/components/instance-provider'
 import type { StorePerformance } from '@/lib/dashboard/multi-store-metrics'
 import { setCurrentStoreAction } from '../actions'
+import { formatCount, formatTrendPercent } from './format'
 
 interface StoresTableProps {
   stores: StorePerformance[]
@@ -36,61 +36,41 @@ interface StoresTableProps {
   readOnly?: boolean
 }
 
-function PlanBadge({ planSlug, planName }: { planSlug: string; planName: string }) {
-  const planConfig: Record<string, { className: string; icon: React.ReactNode }> = {
-    pro: {
-      className: 'bg-primary/10 text-primary',
-      icon: <Sparkles className="h-3 w-3" />,
-    },
-    ultra: {
-      className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-      icon: <Crown className="h-3 w-3" />,
-    },
-    pay_as_you_go: {
-      className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-      icon: <Zap className="h-3 w-3" />,
-    },
-  }
+/** Plan pills in the dashboard's badge palette; never wraps. */
+const PLAN_BADGES: Record<string, { variant: 'progress' | 'review' | 'success'; icon: React.ReactNode }> = {
+  pro: { variant: 'progress', icon: <Sparkles /> },
+  ultra: { variant: 'review', icon: <Crown /> },
+  pay_as_you_go: { variant: 'success', icon: <Zap /> },
+}
 
-  const config = planConfig[planSlug] || planConfig.pay_as_you_go
+function PlanBadge({ planSlug, planName }: { planSlug: string; planName: string }) {
+  const config = PLAN_BADGES[planSlug] || PLAN_BADGES.pay_as_you_go
 
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium',
-        config.className
-      )}
-    >
+    <Badge variant={config.variant} className="max-w-full max-sm:text-xs">
       {config.icon}
-      {planName}
-    </span>
+      <span className="truncate">{planName}</span>
+    </Badge>
   )
 }
 
 function ChangeIndicator({ change }: { change: number }) {
-  const isPositive = change > 0
-  const isNegative = change < 0
-  const isNeutral = change === 0
+  const locale = useLocale()
 
   return (
-    <div
-      className={cn(
-        'flex items-center gap-0.5 text-xs font-medium',
-        isPositive && 'text-emerald-600 dark:text-emerald-400',
-        isNegative && 'text-red-600 dark:text-red-400',
-        isNeutral && 'text-muted-foreground'
-      )}
+    <Badge
+      variant={change > 0 ? 'success' : change < 0 ? 'failed' : 'expired'}
+      className="gap-0.5 tabular-nums"
     >
-      {isPositive && <ArrowUpRight className="h-3 w-3" />}
-      {isNegative && <ArrowDownRight className="h-3 w-3" />}
-      {isNeutral && <Minus className="h-3 w-3" />}
-      <span>{isNeutral ? '0' : `${isPositive ? '+' : ''}${change.toFixed(1)}`}%</span>
-    </div>
+      {change > 0 ? <TrendingUpSolidIcon /> : change < 0 ? <TrendingDownSolidIcon /> : null}
+      {formatTrendPercent(change, locale)}
+    </Badge>
   )
 }
 
 export function StoresTable({ stores, translations, limitsMap = {}, readOnly = false }: StoresTableProps) {
   const router = useRouter()
+  const locale = useLocale()
   // Plans only exist on an instance that bills its stores.
   const { billingEnabled } = useInstanceConfig()
 
@@ -102,89 +82,95 @@ export function StoresTable({ stores, translations, limitsMap = {}, readOnly = f
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg font-semibold">{translations.title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b text-left text-sm text-muted-foreground">
-                <th className="pb-3 font-medium">{translations.store}</th>
-                {billingEnabled && <th className="pb-3 font-medium">{translations.plan}</th>}
-                <th className="pb-3 font-medium text-right">{translations.revenue}</th>
-                <th className="pb-3 font-medium text-right hidden sm:table-cell">{translations.reservations}</th>
-                <th className="pb-3 font-medium text-right hidden md:table-cell">{translations.customers}</th>
-                <th className="pb-3 font-medium text-right"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {stores.map((store) => (
-                <tr
-                  key={store.storeId}
-                  data-demo-store={store.storeId}
-                  className="group transition-colors hover:bg-accent/50"
-                >
-                  <td className="py-4">
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-10 w-10 shrink-0 border-2 border-border">
-                        <AvatarImage src={store.logoUrl || undefined} alt={store.storeName} />
-                        <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
-                          {store.storeName.slice(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-medium truncate">{store.storeName}</span>
+    <DashboardSectionCard title={translations.title} icon={StoreIcon} accent="primary">
+      {/* Phones: the plan moves under the store name and the amounts tighten,
+          so every remaining column fits without sideways scrolling. */}
+      <div className="-mx-1 overflow-x-auto px-1">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left">
+              <th className="h-10 px-2 pl-0 font-medium">{translations.store}</th>
+              {billingEnabled && (
+                <th className="hidden h-10 px-2 font-medium sm:table-cell">{translations.plan}</th>
+              )}
+              <th className="h-10 px-2 text-right font-medium whitespace-nowrap">{translations.revenue}</th>
+              <th className="hidden h-10 px-2 text-right font-medium whitespace-nowrap sm:table-cell">{translations.reservations}</th>
+              <th className="hidden h-10 px-2 text-right font-medium whitespace-nowrap md:table-cell">{translations.customers}</th>
+              <th className="h-10 px-2 pr-0 text-right font-medium"></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {stores.map((store) => (
+              <tr
+                key={store.storeId}
+                data-demo-store={store.storeId}
+                className="group hover:bg-muted/50 transition-colors"
+              >
+                <td className="w-full max-w-0 py-3 pr-2">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <Avatar className="size-8 shrink-0 sm:size-9">
+                      <AvatarImage src={store.logoUrl || undefined} alt={store.storeName} />
+                      <AvatarFallback className="bg-primary/10 text-primary-ink text-xs font-semibold">
+                        {store.storeName.slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate font-medium" title={store.storeName}>
+                          {store.storeName}
+                        </span>
                         {limitsMap[store.storeId] && (
-                          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+                          <AlertTriangle className="text-badge-pending-foreground size-4 shrink-0" />
                         )}
                       </div>
-                    </div>
-                  </td>
-                  {billingEnabled && (
-                    <td className="py-4">
-                      <PlanBadge planSlug={store.planSlug} planName={store.planName} />
-                    </td>
-                  )}
-                  <td className="py-4 text-right">
-                    <div className="space-y-1">
-                      <span className="font-medium">{formatCurrency(store.revenue)}</span>
-                      <div className="flex justify-end">
-                        <ChangeIndicator change={store.revenueChange} />
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-4 text-right hidden sm:table-cell">
-                    <div className="space-y-0.5">
-                      <span className="font-medium">{store.reservations}</span>
-                      {store.pendingReservations > 0 && (
-                        <p className="text-xs text-muted-foreground">
-                          ({store.pendingReservations} {translations.pending})
-                        </p>
+                      {billingEnabled && (
+                        <div className="flex min-w-0 sm:hidden">
+                          <PlanBadge planSlug={store.planSlug} planName={store.planName} />
+                        </div>
                       )}
                     </div>
+                  </div>
+                </td>
+                {billingEnabled && (
+                  <td className="hidden px-2 py-3 sm:table-cell">
+                    <PlanBadge planSlug={store.planSlug} planName={store.planName} />
                   </td>
-                  <td className="py-4 text-right hidden md:table-cell">
-                    <span className="font-medium">{store.customers}</span>
-                  </td>
-                  <td className="py-4 text-right">
-                    <Button
-                      variant="outline"
-                      disabled={readOnly}
-                      onClick={() => handleStoreClick(store.storeId)}
-                      className="group/btn border-primary/20 text-primary hover:bg-primary hover:text-primary-foreground"
-                    >
-                      {translations.goToStore}
-                      <ExternalLink className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-0.5" />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
+                )}
+                <td className="px-2 py-3 text-right">
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="font-medium whitespace-nowrap tabular-nums">{formatCurrency(store.revenue)}</span>
+                    <ChangeIndicator change={store.revenueChange} />
+                  </div>
+                </td>
+                <td className="hidden px-2 py-3 text-right sm:table-cell">
+                  <div className="space-y-0.5">
+                    <span className="font-medium tabular-nums">{formatCount(store.reservations, locale)}</span>
+                    {store.pendingReservations > 0 && (
+                      <p className="text-muted-foreground text-xs whitespace-nowrap">
+                        ({formatCount(store.pendingReservations, locale)} {translations.pending})
+                      </p>
+                    )}
+                  </div>
+                </td>
+                <td className="hidden px-2 py-3 text-right md:table-cell">
+                  <span className="font-medium tabular-nums">{formatCount(store.customers, locale)}</span>
+                </td>
+                <td className="py-3 pr-0 pl-2 text-right">
+                  <Button
+                    variant="outline"
+                    disabled={readOnly}
+                    onClick={() => handleStoreClick(store.storeId)}
+                    className="group/btn text-primary-ink max-sm:px-3"
+                  >
+                    {translations.goToStore}
+                    <ExternalLink className="hidden h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-0.5 sm:block" />
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </DashboardSectionCard>
   )
 }

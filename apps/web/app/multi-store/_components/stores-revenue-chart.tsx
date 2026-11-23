@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useId } from 'react'
+import { useLocale } from 'next-intl'
 import {
   AreaChart,
   Area,
@@ -12,44 +13,12 @@ import {
 } from 'recharts'
 import type { TooltipContentProps } from 'recharts'
 import type { NameType, ValueType, Payload } from 'recharts/types/component/DefaultTooltipContent'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@louez/ui'
-import { TrendingUp, Eye, EyeOff } from 'lucide-react'
-import { cn, formatCurrency, getCurrencySymbol } from '@louez/utils'
+import { ChartColumnIcon } from '@louez/ui/icons'
+import { Eye, EyeOff } from 'lucide-react'
+import { DashboardEmptyState } from '@/components/dashboard/shared/dashboard-empty-state'
+import { DashboardSectionCard } from '@/components/dashboard/shared/dashboard-section-card'
+import { cn, formatCurrency } from '@louez/utils'
 import type { StoreRevenueTrend } from '@/lib/dashboard/multi-store-metrics'
-
-function useThemeColors() {
-  const [colors, setColors] = useState({
-    mutedForeground: '#71717a',
-    border: '#e4e4e7',
-    muted: '#f4f4f5',
-  })
-
-  useEffect(() => {
-    const updateColors = () => {
-      const isDark = document.documentElement.classList.contains('dark')
-      setColors({
-        mutedForeground: isDark ? '#a1a1aa' : '#71717a',
-        border: isDark ? '#27272a' : '#e4e4e7',
-        muted: isDark ? '#27272a' : '#f4f4f5',
-      })
-    }
-
-    updateColors()
-
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.attributeName === 'class') {
-          updateColors()
-        }
-      })
-    })
-
-    observer.observe(document.documentElement, { attributes: true })
-    return () => observer.disconnect()
-  }, [])
-
-  return colors
-}
 
 interface StoresRevenueChartProps {
   data: StoreRevenueTrend[]
@@ -63,15 +32,19 @@ interface StoresRevenueChartProps {
   emptyMessage?: string
 }
 
+/**
+ * Series colours from the theme (the dashboard's accent inks), so they follow
+ * light and dark mode. The areas are washed out by their gradient.
+ */
 const CHART_COLORS = [
-  { stroke: '#3b82f6', fill: '#3b82f680' }, // blue-500
-  { stroke: '#10b981', fill: '#10b98180' }, // emerald-500
-  { stroke: '#f59e0b', fill: '#f59e0b80' }, // amber-500
-  { stroke: '#ef4444', fill: '#ef444480' }, // red-500
-  { stroke: '#8b5cf6', fill: '#8b5cf680' }, // violet-500
-  { stroke: '#ec4899', fill: '#ec489980' }, // pink-500
-  { stroke: '#06b6d4', fill: '#06b6d480' }, // cyan-500
-  { stroke: '#84cc16', fill: '#84cc1680' }, // lime-500
+  { stroke: 'var(--primary)' },
+  { stroke: 'var(--badge-success-foreground)' },
+  { stroke: 'var(--badge-pending-foreground)' },
+  { stroke: 'var(--badge-submitted-foreground)' },
+  { stroke: 'var(--badge-failed-foreground)' },
+  { stroke: 'var(--badge-progress-foreground)' },
+  { stroke: 'var(--badge-review-foreground)' },
+  { stroke: 'var(--chart-2)' },
 ]
 
 interface StoreLegendItemProps {
@@ -99,32 +72,33 @@ function StoreLegendItem({
       data-demo-store-toggle={index}
       aria-pressed={isVisible}
       onClick={onToggle}
+      title={name}
       className={cn(
-        'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-all',
+        'focus-visible:ring-ring/40 inline-flex max-w-full min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium outline-hidden transition-colors focus-visible:ring-[3px]',
         isVisible
-          ? 'border-transparent bg-accent/50 hover:bg-accent'
-          : 'border-dashed border-muted-foreground/30 text-muted-foreground hover:border-muted-foreground/50'
+          ? 'bg-well hover:bg-well-hover'
+          : 'text-muted-foreground hover:bg-muted/60'
       )}
     >
       <span
         className={cn(
-          'h-3 w-3 rounded-full transition-opacity',
+          'size-2.5 shrink-0 rounded-full transition-opacity',
           !isVisible && 'opacity-30'
         )}
         style={{ backgroundColor: color }}
       />
-      <span className="flex flex-col items-start gap-0.5">
-        <span className={cn('truncate max-w-[100px]', !isVisible && 'line-through')}>
+      <span className="flex min-w-0 flex-col items-start gap-0.5">
+        <span className={cn('max-w-60 truncate', !isVisible && 'line-through')}>
           {name}
         </span>
-        <span className="text-xs text-muted-foreground tabular-nums">
+        <span className="text-muted-foreground text-xs tabular-nums">
           {formatCurrency(totalRevenue, currency)}
         </span>
       </span>
       {isVisible ? (
-        <Eye className="h-3.5 w-3.5 text-muted-foreground ml-1" />
+        <Eye className="text-muted-foreground ml-1 size-3.5 shrink-0" />
       ) : (
-        <EyeOff className="h-3.5 w-3.5 ml-1" />
+        <EyeOff className="ml-1 size-3.5 shrink-0" />
       )}
     </button>
   )
@@ -147,7 +121,10 @@ export function StoresRevenueChart({
   const [visibleStores, setVisibleStores] = useState<Set<string>>(
     () => new Set(storesWithRevenue)
   )
-  const themeColors = useThemeColors()
+  const locale = useLocale()
+  // SVG ids cannot hold spaces, parentheses or quotes (a store named "Test (Option)"
+  // broke `url(#…)` and filled its area black): the gradients go by index.
+  const gradientPrefix = `store-gradient-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 
   // Update visible stores when storesWithRevenue changes
   useEffect(() => {
@@ -161,7 +138,16 @@ export function StoresRevenueChart({
     const currencies = new Set(storesWithRevenue.map((name) => storeCurrencies[name] ?? 'EUR'))
     return currencies.size === 1 ? [...currencies][0] : null
   }, [storesWithRevenue, storeCurrencies])
-  const currencySymbol = sharedCurrency ? getCurrencySymbol(sharedCurrency) : ''
+  // Axis like Analyses: "14 k €" in French, compact, in the shared currency.
+  const axisFormat = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        ...(sharedCurrency ? { style: 'currency' as const, currency: sharedCurrency } : {}),
+        notation: 'compact',
+        maximumFractionDigits: 2,
+      }),
+    [locale, sharedCurrency]
+  )
 
   const visibleStoreNames = useMemo(
     () => storesWithRevenue.filter((name) => visibleStores.has(name)),
@@ -194,31 +180,33 @@ export function StoresRevenueChart({
   }
 
   const getColor = (index: number) => CHART_COLORS[index % CHART_COLORS.length]
+  const gradientId = (index: number) => `${gradientPrefix}-${index}`
 
   if (!hasData) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{translations.title}</CardTitle>
-          <CardDescription>{translations.description}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex h-[300px] flex-col items-center justify-center text-muted-foreground">
-            <TrendingUp className="mb-2 h-8 w-8" />
-            <p>{emptyMessage}</p>
-          </div>
-        </CardContent>
-      </Card>
+      <DashboardSectionCard
+        title={translations.title}
+        description={translations.description}
+        icon={ChartColumnIcon}
+        accent="success"
+      >
+        <DashboardEmptyState
+          icon={ChartColumnIcon}
+          description={emptyMessage}
+          className="h-[300px]"
+        />
+      </DashboardSectionCard>
     )
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">{translations.title}</CardTitle>
-        <CardDescription>{translations.description}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <DashboardSectionCard
+      title={translations.title}
+      description={translations.description}
+      icon={ChartColumnIcon}
+      accent="success"
+      contentClassName="space-y-4"
+    >
         {/* Interactive Legend */}
         <div className="flex flex-wrap gap-2">
           {storesWithRevenue.map((name) => {
@@ -239,7 +227,7 @@ export function StoresRevenueChart({
         </div>
 
         {/* Chart */}
-        <div className="h-[300px] w-full">
+        <div className="h-64 w-full sm:h-[300px]">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={data}
@@ -257,39 +245,36 @@ export function StoresRevenueChart({
                   return (
                     <linearGradient
                       key={name}
-                      id={`gradient-${name.replace(/\s+/g, '-')}`}
+                      id={gradientId(originalIndex)}
                       x1="0"
                       y1="0"
                       x2="0"
                       y2="1"
                     >
-                      <stop offset="0%" stopColor={colors.stroke} stopOpacity={0.3} />
-                      <stop offset="100%" stopColor={colors.stroke} stopOpacity={0.05} />
+                      <stop offset="5%" stopColor={colors.stroke} stopOpacity={0.18} />
+                      <stop offset="95%" stopColor={colors.stroke} stopOpacity={0} />
                     </linearGradient>
                   )
                 })}
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke={themeColors.border}
+                stroke="var(--border)"
                 vertical={false}
               />
               <XAxis
                 dataKey="label"
-                tick={{ fontSize: 12, fill: themeColors.mutedForeground }}
+                tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
                 tickLine={false}
                 axisLine={false}
+                minTickGap={16}
               />
               <YAxis
-                tick={{ fontSize: 12, fill: themeColors.mutedForeground }}
+                tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
                 tickLine={false}
                 axisLine={false}
-                width={60}
-                tickFormatter={(value: number) =>
-                  value >= 1000
-                    ? `${(value / 1000).toFixed(0)}k${currencySymbol}`
-                    : `${value}${currencySymbol}`
-                }
+                width={64}
+                tickFormatter={(value: number) => axisFormat.format(value)}
               />
               <Tooltip
                 content={({ active, payload, label }: TooltipContentProps<ValueType, NameType>) => {
@@ -299,8 +284,8 @@ export function StoresRevenueChart({
                       0
                     )
                     return (
-                      <div className="rounded-lg border bg-background/95 backdrop-blur-sm p-3 shadow-lg">
-                        <p className="font-semibold text-sm mb-2">{label}</p>
+                      <div className="bg-background rounded-lg border p-3 shadow-md">
+                        <p className="mb-2 font-medium">{label}</p>
                         <div className="space-y-1.5">
                           {payload.map((entry: Payload<ValueType, NameType>, index: number) => (
                             <div
@@ -309,7 +294,7 @@ export function StoresRevenueChart({
                             >
                               <span className="flex items-center gap-2">
                                 <span
-                                  className="h-2.5 w-2.5 rounded-full"
+                                  className="size-2.5 shrink-0 rounded-full"
                                   style={{ backgroundColor: entry.stroke }}
                                 />
                                 <span className="text-muted-foreground">
@@ -349,7 +334,8 @@ export function StoresRevenueChart({
                     dataKey={name}
                     stroke={colors.stroke}
                     strokeWidth={2}
-                    fill={`url(#gradient-${name.replace(/\s+/g, '-')})`}
+                    fill={`url(#${gradientId(originalIndex)})`}
+                fillOpacity={1}
                     dot={false}
                     activeDot={{
                       r: 4,
@@ -363,7 +349,6 @@ export function StoresRevenueChart({
             </AreaChart>
           </ResponsiveContainer>
         </div>
-      </CardContent>
-    </Card>
+    </DashboardSectionCard>
   )
 }

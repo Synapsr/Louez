@@ -2,6 +2,10 @@
 
 import { cn } from "@louez/utils";
 
+import { useFormatLocale } from "@/hooks/use-format-locale";
+
+import { createAnalyticsNumberFormat } from "./stats-grid";
+
 export interface FunnelStep {
   label: string;
   value: number;
@@ -16,6 +20,13 @@ interface FunnelChartProps {
 const STEP_FILLS = ["bg-primary/90", "bg-primary/70", "bg-primary/50", "bg-primary/30"];
 
 export const FunnelChart = ({ steps, className }: FunnelChartProps) => {
+  const { intl } = useFormatLocale();
+  const numberFormat = createAnalyticsNumberFormat(intl);
+  const percentFormat = createAnalyticsNumberFormat(intl, {
+    style: "percent",
+    maximumFractionDigits: 0,
+  });
+
   if (steps.length === 0) {
     return null;
   }
@@ -35,8 +46,10 @@ export const FunnelChart = ({ steps, className }: FunnelChartProps) => {
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className="truncate font-medium">{step.label}</span>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="font-semibold tabular-nums">{step.value.toLocaleString()}</span>
-                <span className="text-muted-foreground tabular-nums">{percentage.toFixed(0)}%</span>
+                <span className="font-semibold tabular-nums">{numberFormat(step.value)}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {percentFormat(Math.round(percentage) / 100)}
+                </span>
               </div>
             </div>
             <div className="bg-muted relative h-7 w-full overflow-hidden rounded-lg">
@@ -49,7 +62,7 @@ export const FunnelChart = ({ steps, className }: FunnelChartProps) => {
               />
               {index > 0 && conversionRate < 100 && (
                 <span className="text-muted-foreground absolute inset-y-0 right-2 flex items-center text-xs tabular-nums">
-                  {conversionRate.toFixed(0)}%
+                  {percentFormat(Math.round(conversionRate) / 100)}
                 </span>
               )}
             </div>

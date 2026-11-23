@@ -1,13 +1,24 @@
 import { Card, CardPanel, Skeleton } from "@louez/ui";
 
+/**
+ * Locale number format of the analytics figures ("1 418", "10,3 %" in French).
+ * French groups thousands with a narrow no-break space (U+202F) that the
+ * dashboard font draws about 2 px wide, so "1 418" read as "1418"; the regular
+ * no-break space keeps the figure readable and still never wraps.
+ */
+export const createAnalyticsNumberFormat = (locale: string, options?: Intl.NumberFormatOptions) => {
+  const numberFormat = new Intl.NumberFormat(locale, options);
+  return (value: number) => numberFormat.format(value).replace(/\u202f/g, "\u00a0");
+};
+
 /** Same rhythm as the home KPIs: two columns on phones, four from `lg`. */
 export const STATS_GRID_CLASS_NAME = "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4";
 
 function StatCardSkeleton() {
   return (
     <Card>
-      <CardPanel className="flex flex-col gap-3 p-4">
-        <div className="flex items-start justify-between gap-2">
+      <CardPanel className="flex flex-col gap-3 p-3 sm:p-4">
+        <div className="flex items-start justify-between gap-1.5 sm:gap-2">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="size-8 rounded-lg" />
         </div>

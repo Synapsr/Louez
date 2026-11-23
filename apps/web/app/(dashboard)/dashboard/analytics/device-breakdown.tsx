@@ -12,6 +12,10 @@ import {
 } from "@/components/dashboard/shared/dashboard-accent";
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 
+import { useFormatLocale } from "@/hooks/use-format-locale";
+
+import { createAnalyticsNumberFormat } from "./stats-grid";
+
 export interface DeviceStats {
   mobile: number;
   tablet: number;
@@ -37,6 +41,12 @@ interface DeviceBreakdownProps {
 
 export const DeviceBreakdown = ({ data, className }: DeviceBreakdownProps) => {
   const t = useTranslations("dashboard.analytics");
+  const { intl } = useFormatLocale();
+  const numberFormat = createAnalyticsNumberFormat(intl);
+  const percentFormat = createAnalyticsNumberFormat(intl, {
+    style: "percent",
+    maximumFractionDigits: 0,
+  });
   const deviceValues = (Object.keys(DEVICE_ACCENTS) as Array<keyof DeviceStats>).map((key) => ({
     key,
     value: Number(data[key]) || 0,
@@ -90,8 +100,10 @@ export const DeviceBreakdown = ({ data, className }: DeviceBreakdownProps) => {
               <span className="truncate text-sm">{device.label}</span>
             </div>
             <div className="flex shrink-0 items-center gap-2 text-sm">
-              <span className="font-medium tabular-nums">{device.value.toLocaleString()}</span>
-              <span className="text-muted-foreground tabular-nums">({device.percentage}%)</span>
+              <span className="font-medium tabular-nums">{numberFormat(device.value)}</span>
+              <span className="text-muted-foreground tabular-nums">
+                ({percentFormat(device.percentage / 100)})
+              </span>
             </div>
           </div>
         ))}

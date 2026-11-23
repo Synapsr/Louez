@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import type { PaymentMethodKey, PaymentMethodTotal } from "@louez/api/services/sales-analytics";
 import { allocateSalesAmounts } from "@louez/api/services/sales-window";
 
@@ -12,6 +12,7 @@ import {
   type DashboardAccent,
 } from "@/components/dashboard/shared/dashboard-accent";
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 
 const METHOD_ACCENTS: Record<PaymentMethodKey, DashboardAccent> = {
   stripe: "primary",
@@ -36,6 +37,8 @@ export const PaymentMethodsBreakdown = ({
   className,
 }: PaymentMethodsBreakdownProps) => {
   const t = useTranslations("dashboard.statistics");
+  const format = useFormatter();
+  const { intl: formatLocale } = useFormatLocale();
   const total = data.reduce((sum, entry) => sum + entry.amount, 0);
 
   if (total === 0) {
@@ -103,10 +106,10 @@ export const PaymentMethodsBreakdown = ({
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-2 text-sm">
               <span className="font-medium tabular-nums">
-                {formatCurrency(method.amount, currency)}
+                {formatCurrency(method.amount, currency, formatLocale)}
               </span>
               <span className="text-muted-foreground hidden tabular-nums @min-[16rem]:inline">
-                ({method.percentage}%)
+                ({format.number(method.percentage / 100, { style: "percent" })})
               </span>
             </div>
           </div>
