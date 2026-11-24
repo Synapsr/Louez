@@ -606,19 +606,24 @@ export const VoiceAgentForm = ({
               }
             >
               {boundNumber && displayNumber ? (
-                <div id="voice-setup-step-1-number">
-                  {editingNumber ? (
+                // The line belongs to this step: the number, what it costs and
+                // how to forward calls to it stay here once it is chosen.
+                <div id="voice-setup-step-1-number" className="space-y-3">
+                  <VoiceNumberDetails
+                    number={boundNumber}
+                    displayNumber={displayNumber}
+                    rentalTariff={rentalTariff}
+                    perMinuteTariff={perMinuteTariff}
+                  />
+                  {editingNumber && (
                     <div className="flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-                      <div className="min-w-0 space-y-0.5">
-                        <p className="text-base font-bold tracking-tight tabular-nums">
+                      <p className="text-muted-foreground text-sm">
+                        <span className="text-foreground font-semibold tabular-nums">
                           {displayNumber}
-                        </p>
-                        <p className="text-muted-foreground text-sm">
-                          {isProvisioned
-                            ? [t("number.provisioned"), rentalTariff].filter(Boolean).join(" · ")
-                            : t("number.linked")}
-                        </p>
-                      </div>
+                        </span>
+                        {" · "}
+                        {isProvisioned ? t("number.provisioned") : t("number.linked")}
+                      </p>
                       <VoiceNumberRelease
                         displayNumber={displayNumber}
                         isProvisioned={isProvisioned}
@@ -627,14 +632,6 @@ export const VoiceAgentForm = ({
                         className="items-start sm:items-end"
                       />
                     </div>
-                  ) : (
-                    <p className="text-muted-foreground text-sm">
-                      <span className="text-foreground font-semibold tabular-nums">
-                        {displayNumber}
-                      </span>
-                      {" · "}
-                      {isProvisioned ? t("number.provisioned") : t("number.linked")}
-                    </p>
                   )}
                 </div>
               ) : (
@@ -657,15 +654,8 @@ export const VoiceAgentForm = ({
               state={boundNumber ? "current" : "upcoming"}
             >
               {boundNumber && displayNumber ? (
-                <div className="space-y-4">
-                  <VoiceNumberDetails
-                    number={boundNumber}
-                    displayNumber={displayNumber}
-                    rentalTariff={rentalTariff}
-                    perMinuteTariff={perMinuteTariff}
-                  />
-                  {settingsSections}
-                </div>
+                // Only the agent itself here: its line is step 1's.
+                <div className="space-y-4">{settingsSections}</div>
               ) : (
                 <p className="text-muted-foreground text-sm">{t("setup.step2Hint")}</p>
               )}
