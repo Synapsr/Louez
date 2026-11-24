@@ -523,10 +523,6 @@
             "voice": {
               "title": "Geben Sie ihm eine Stimme",
               "description": "Stimme, Sprache und was er tun darf."
-            },
-            "forward": {
-              "title": "Leiten Sie Ihre Anrufe weiter",
-              "description": "Von Ihrer gewohnten Nummer aus."
             }
           },
           "trust": {

@@ -44,7 +44,7 @@ interface FeatureIntroProps {
   visual: ReactNode;
   /** A full-width band under the hero, when the first action is a field. */
   action?: ReactNode;
-  /** How it works, three numbered steps; with statuses, the setup's progress. */
+  /** How it works, two or three numbered steps; with statuses, the setup's progress. */
   steps?: FeatureIntroStep[];
   /** "Vous gardez la main": what stays in the merchant's control. */
   trust?: FeatureIntroTrustItem[];
@@ -168,7 +168,15 @@ export const FeatureIntro = ({
       )}
 
       {steps && steps.length > 0 && (
-        <ol className="grid grid-cols-[minmax(0,1fr)] gap-4 @min-[40rem]/feature:grid-cols-3 @min-[40rem]/feature:gap-6">
+        <ol
+          className={cn(
+            "grid grid-cols-[minmax(0,1fr)] gap-4 @min-[40rem]/feature:gap-6",
+            // As many columns as steps, so two steps don't leave a gap.
+            steps.length === 2
+              ? "@min-[40rem]/feature:grid-cols-2"
+              : "@min-[40rem]/feature:grid-cols-3",
+          )}
+        >
           {steps.map((step, index) => (
             <li
               key={index}

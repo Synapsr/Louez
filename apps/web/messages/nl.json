@@ -523,10 +523,6 @@
             "voice": {
               "title": "Geef hem een stem",
               "description": "Stem, taal en wat hij mag doen."
-            },
-            "forward": {
-              "title": "Schakel je oproepen door",
-              "description": "Vanaf je gebruikelijke nummer."
             }
           },
           "trust": {

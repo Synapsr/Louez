@@ -523,10 +523,6 @@
             "voice": {
               "title": "Beri ia suara",
               "description": "Suara, bahasa, dan apa yang boleh ia lakukan."
-            },
-            "forward": {
-              "title": "Teruskan panggilan Anda",
-              "description": "Dari nomor Anda yang biasa."
             }
           },
           "trust": {

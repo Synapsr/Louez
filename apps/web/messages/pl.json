@@ -523,10 +523,6 @@
             "voice": {
               "title": "Nadaj mu głos",
               "description": "Głos, język i to, co może robić."
-            },
-            "forward": {
-              "title": "Przekieruj połączenia",
-              "description": "Z Twojego zwykłego numeru."
             }
           },
           "trust": {

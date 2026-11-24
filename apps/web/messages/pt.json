@@ -523,10 +523,6 @@
             "voice": {
               "title": "Dê-lhe uma voz",
               "description": "Voz, idioma e o que ele pode fazer."
-            },
-            "forward": {
-              "title": "Transfira as suas chamadas",
-              "description": "A partir do seu número habitual."
             }
           },
           "trust": {

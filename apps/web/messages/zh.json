@@ -523,10 +523,6 @@
             "voice": {
               "title": "为它设置声音",
               "description": "声音、语言以及它可以做的事。"
-            },
-            "forward": {
-              "title": "转接您的来电",
-              "description": "从您常用的号码转接。"
             }
           },
           "trust": {

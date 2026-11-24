@@ -523,10 +523,6 @@
             "voice": {
               "title": "声を設定",
               "description": "声、言語、対応できる内容。"
-            },
-            "forward": {
-              "title": "通話を転送",
-              "description": "いつもの番号から。"
             }
           },
           "trust": {

@@ -523,10 +523,6 @@
             "voice": {
               "title": "Donnez-lui une voix",
               "description": "Voix, langue et ce qu'il a le droit de faire."
-            },
-            "forward": {
-              "title": "Transférez vos appels",
-              "description": "Depuis votre numéro habituel."
             }
           },
           "trust": {

@@ -523,10 +523,6 @@
             "voice": {
               "title": "목소리 정하기",
               "description": "목소리, 언어, 할 수 있는 일."
-            },
-            "forward": {
-              "title": "통화 착신 전환",
-              "description": "평소 쓰는 번호에서."
             }
           },
           "trust": {

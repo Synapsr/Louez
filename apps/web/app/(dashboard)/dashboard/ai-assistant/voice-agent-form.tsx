@@ -555,7 +555,7 @@ export const VoiceAgentForm = ({
                 )
               }
               visual={<VoiceVisual />}
-              steps={(["line", "voice", "forward"] as const).map((key) => ({
+              steps={(["line", "voice"] as const).map((key) => ({
                 title: tIntro(`steps.${key}.title`),
                 description: tIntro(`steps.${key}.description`),
               }))}
