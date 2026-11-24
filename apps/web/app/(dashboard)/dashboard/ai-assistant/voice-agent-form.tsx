@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { isLiveVoice } from "@louez/voice/catalog";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -44,7 +44,7 @@ import { FeatureLockedCard } from "./feature-locked-card";
 import { VoiceNumberProvisioning } from "./voice-number-provisioning";
 import { VoicePicker } from "./voice-picker";
 import { compactPhoneNumber, hasChangedValues, voicePageView } from "./voice/util.voice-agent";
-import { VoiceNumberDetails, VoiceNumberSection } from "./voice/voice-number-section";
+import { VoiceNumberDetails } from "./voice/voice-number-section";
 import { VoiceNumberRelease } from "./voice/voice-number-release";
 import { VoiceOpeningHoursReminder } from "./voice/voice-opening-hours-reminder";
 import { VoiceSetupStep } from "./voice/voice-setup-step";
@@ -143,11 +143,6 @@ export const VoiceAgentForm = ({
   const [rootError, setRootError] = useState<string | null>(null);
   // Turning the agent off detaches the bound number — confirmed via a dialog.
   const [confirmDisableOpen, setConfirmDisableOpen] = useState(false);
-  // A number provisioned or linked on this visit keeps the setup on screen
-  // (its last steps: customise, switch on, save) until the form is saved.
-  const [justBound, setJustBound] = useState(false);
-  // The setup's folded step 1, reopened to release or unlink the number.
-  const [editingNumber, setEditingNumber] = useState(false);
   const updateMutation = useMutation({ mutationFn: updateAiPhoneSettings });
 
   const form = useAppForm({
@@ -192,7 +187,6 @@ export const VoiceAgentForm = ({
     toastManager.add({ title: t("saved"), type: "success" });
     form.options.defaultValues = value;
     form.reset();
-    setJustBound(false);
     router.refresh();
   };
 
@@ -232,11 +226,7 @@ export const VoiceAgentForm = ({
   const recordCalls = useStore(form.store, (s) => s.values.recordCalls);
   const answerMode = useStore(form.store, (s) => s.values.answerMode);
   const transferNumber = useStore(form.store, (s) => s.values.transferNumber);
-  const view = voicePageView({
-    hasNumber: Boolean(boundNumber),
-    savedEnabled: Boolean(store.aiPhoneSettings?.enabled),
-    justBound,
-  });
+  const view = voicePageView({ hasNumber: Boolean(boundNumber) });
   const displayNumber = boundNumber ? (boundNumberDisplay ?? boundNumber) : null;
   // The rental only applies to a number provisioned for the agent.
   const rentalTariff =
@@ -248,26 +238,24 @@ export const VoiceAgentForm = ({
       ? t("setup.perMinuteChip", { credits: voiceCreditsPerMinute })
       : null;
 
-  // A number just bound: the agent is switched on in the form (saved with the
-  // save bar, as before), and the setup moves on to its step 2.
-  const handleBound = () => {
-    setJustBound(true);
-    setEditingNumber(false);
-    form.setFieldValue("enabled", true);
-  };
+  // A number bound but the agent never saved on: the switch starts on in the
+  // form, so "Save" puts it online. Saving it off would hand the number back
+  // (updateAiPhoneSettings), which only the disable dialog may do. Right after
+  // provisioning or linking, and on coming back to such a number later.
+  const pendingFirstSwitchOn = Boolean(boundNumber) && !current.enabled;
+  useEffect(() => {
+    if (pendingFirstSwitchOn) form.setFieldValue("enabled", true);
+  }, [pendingFirstSwitchOn, form]);
+  const handleBound = () => form.setFieldValue("enabled", true);
 
-  // The number is gone: back to step 1, without edits made for it (its
+  // The number is gone: back to choosing one, without edits made for it (its
   // settings are no longer on screen, the save bar would show nothing).
-  const handleReleased = () => {
-    setJustBound(false);
-    setEditingNumber(false);
-    form.reset();
-  };
+  const handleReleased = () => form.reset();
 
   // The presentation's action leads to the step to do, below it: nothing is
   // switched on or saved from there.
   const goToSetup = () => {
-    const step = document.getElementById(boundNumber ? "voice-setup-step-2" : "voice-setup-step-1");
+    const step = document.getElementById("voice-setup-step-1");
     if (!step) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     step.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
@@ -277,11 +265,12 @@ export const VoiceAgentForm = ({
   // The agent's on/off switch. Turning off an agent that is answering
   // detaches its number: confirmed, then saved at once. Otherwise (never
   // saved on) the switch is an ordinary field of the form.
-  const statusCard = (number: string, emphasis: boolean) => (
+  const statusCard = (number: string, emphasis: boolean, line?: ReactNode) => (
     <VoiceStatusCard
       online={current.enabled}
       displayNumber={number}
       emphasis={emphasis}
+      line={line}
       control={
         <form.Field name="enabled">
           {(field) => (
@@ -300,11 +289,85 @@ export const VoiceAgentForm = ({
     />
   );
 
-  // The settings, in the order a merchant asks about them — how the agent
-  // sounds, what it says, what it may do, and who takes over. Step 2 of the
+  // The settings, in the order a merchant asks about them — when the agent
+  // answers (its role, and who takes over), how it sounds, what it says, and
+  // what it may do. Step 2 of the
   // setup and the body of the management page.
   const settingsSections = (
     <>
+      <SettingsSection title={t("sections.role")}>
+        <form.Field name="answerMode">
+          {(field) => (
+            <SettingsRow
+              layout="stack"
+              label={t("answerMode")}
+              labelId="voice-answer-mode-label"
+              description={t("answerModeDescription")}
+              control={
+                <FormRadioCardGroup
+                  value={field.state.value}
+                  onChange={(next) => field.handleChange(next)}
+                  labelledBy="voice-answer-mode-label"
+                  options={[
+                    {
+                      value: "always",
+                      label: t("answerModeAlways"),
+                      description: t("answerModeAlwaysDescription"),
+                      icon: <PhoneCallIcon className="h-4 w-4" />,
+                    },
+                    {
+                      value: "after_hours",
+                      label: t("answerModeAfterHours"),
+                      description: t("answerModeAfterHoursDescription"),
+                      icon: <VoicemailIcon className="h-4 w-4" />,
+                    },
+                  ]}
+                  errors={field.state.meta.errors}
+                />
+              }
+            />
+          )}
+        </form.Field>
+
+        <form.AppField name="transferNumber">
+          {(field) => (
+            <SettingsRow
+              layout="stack"
+              label={
+                answerMode === "after_hours" ? (
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {t("transferNumber")}
+                    <Badge variant={transferNumber.trim() ? "secondary" : "warning"}>
+                      {t("transferRequired")}
+                    </Badge>
+                  </span>
+                ) : (
+                  `${t("transferNumber")} (${tCommon("optional")})`
+                )
+              }
+              description={t("transferNumberDescription")}
+              htmlFor={field.name}
+              control={
+                <field.Input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="off"
+                  placeholder="+33 1 23 45 67 89"
+                />
+              }
+            >
+              {answerMode === "after_hours" && (
+                <VoiceOpeningHoursReminder
+                  hoursEnabled={openingHours.enabled}
+                  lines={openingHours.lines}
+                  hasTransferNumber={Boolean(transferNumber.trim())}
+                />
+              )}
+            </SettingsRow>
+          )}
+        </form.AppField>
+      </SettingsSection>
+
       <SettingsSection title={t("sections.voiceLanguage")}>
         <form.Field name="language">
           {(field) => (
@@ -426,78 +489,6 @@ export const VoiceAgentForm = ({
         </form.AppField>
       </SettingsSection>
 
-      <SettingsSection title={t("sections.role")}>
-        <form.Field name="answerMode">
-          {(field) => (
-            <SettingsRow
-              layout="stack"
-              label={t("answerMode")}
-              labelId="voice-answer-mode-label"
-              description={t("answerModeDescription")}
-              control={
-                <FormRadioCardGroup
-                  value={field.state.value}
-                  onChange={(next) => field.handleChange(next)}
-                  labelledBy="voice-answer-mode-label"
-                  options={[
-                    {
-                      value: "always",
-                      label: t("answerModeAlways"),
-                      description: t("answerModeAlwaysDescription"),
-                      icon: <PhoneCallIcon className="h-4 w-4" />,
-                    },
-                    {
-                      value: "after_hours",
-                      label: t("answerModeAfterHours"),
-                      description: t("answerModeAfterHoursDescription"),
-                      icon: <VoicemailIcon className="h-4 w-4" />,
-                    },
-                  ]}
-                  errors={field.state.meta.errors}
-                />
-              }
-            />
-          )}
-        </form.Field>
-
-        <form.AppField name="transferNumber">
-          {(field) => (
-            <SettingsRow
-              layout="stack"
-              label={
-                answerMode === "after_hours" ? (
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    {t("transferNumber")}
-                    <Badge variant={transferNumber.trim() ? "secondary" : "warning"}>
-                      {t("transferRequired")}
-                    </Badge>
-                  </span>
-                ) : (
-                  `${t("transferNumber")} (${tCommon("optional")})`
-                )
-              }
-              description={t("transferNumberDescription")}
-              htmlFor={field.name}
-              control={
-                <field.Input
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="off"
-                  placeholder="+33 1 23 45 67 89"
-                />
-              }
-            >
-              {answerMode === "after_hours" && (
-                <VoiceOpeningHoursReminder
-                  hoursEnabled={openingHours.enabled}
-                  lines={openingHours.lines}
-                  hasTransferNumber={Boolean(transferNumber.trim())}
-                />
-              )}
-            </SettingsRow>
-          )}
-        </form.AppField>
-      </SettingsSection>
     </>
   );
 
@@ -584,100 +575,47 @@ export const VoiceAgentForm = ({
               ]}
             />
 
-            <VoiceSetupStep
-              id="voice-setup-step-1"
-              index={1}
-              title={t("setup.step1")}
-              state={boundNumber ? "done" : "current"}
-              action={
-                boundNumber && (
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="px-0 max-sm:h-11 in-[.theme-lagon]:px-0"
-                    aria-expanded={editingNumber}
-                    aria-controls="voice-setup-step-1-number"
-                    onClick={() => setEditingNumber((open) => !open)}
-                  >
-                    {editingNumber ? tCommon("cancel") : tCommon("edit")}
-                  </Button>
-                )
-              }
-            >
-              {boundNumber && displayNumber ? (
-                // The line belongs to this step: the number, what it costs and
-                // how to forward calls to it stay here once it is chosen.
-                <div id="voice-setup-step-1-number" className="space-y-3">
-                  <VoiceNumberDetails
-                    number={boundNumber}
-                    displayNumber={displayNumber}
-                    rentalTariff={rentalTariff}
-                    perMinuteTariff={perMinuteTariff}
-                  />
-                  {editingNumber && (
-                    <div className="flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-                      <p className="text-muted-foreground text-sm">
-                        <span className="text-foreground font-semibold tabular-nums">
-                          {displayNumber}
-                        </span>
-                        {" · "}
-                        {isProvisioned ? t("number.provisioned") : t("number.linked")}
-                      </p>
-                      <VoiceNumberRelease
-                        displayNumber={displayNumber}
-                        isProvisioned={isProvisioned}
-                        disabled={!phoneConfigured}
-                        onReleased={handleReleased}
-                        className="items-start sm:items-end"
-                      />
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <VoiceNumberProvisioning
-                  webhookUrl={webhookUrl}
-                  defaultCountry={defaultCountry}
-                  disabled={!phoneConfigured}
-                  numberRentalCredits={numberRentalCredits}
-                  voiceCreditsPerMinute={voiceCreditsPerMinute}
-                  hasRentalFunds={hasRentalFunds}
-                  onBound={handleBound}
-                />
-              )}
+            {/* The one delicate part: choosing the line. Once bound, the page
+                becomes the agent's settings page. */}
+            <VoiceSetupStep id="voice-setup-step-1" index={1} title={t("setup.step1")} state="current">
+              <VoiceNumberProvisioning
+                webhookUrl={webhookUrl}
+                defaultCountry={defaultCountry}
+                disabled={!phoneConfigured}
+                numberRentalCredits={numberRentalCredits}
+                voiceCreditsPerMinute={voiceCreditsPerMinute}
+                hasRentalFunds={hasRentalFunds}
+                onBound={handleBound}
+              />
             </VoiceSetupStep>
 
             <VoiceSetupStep
               id="voice-setup-step-2"
               index={2}
               title={t("setup.step2")}
-              state={boundNumber ? "current" : "upcoming"}
+              state="upcoming"
             >
-              {boundNumber && displayNumber ? (
-                // Only the agent itself here: its line is step 1's.
-                <div className="space-y-4">{settingsSections}</div>
-              ) : (
-                <p className="text-muted-foreground text-sm">{t("setup.step2Hint")}</p>
-              )}
+              <p className="text-muted-foreground text-sm">{t("setup.step2Hint")}</p>
             </VoiceSetupStep>
-
-            {/* Last: switching the agent on, then saving with the save bar. */}
-            {boundNumber && displayNumber && statusCard(displayNumber, true)}
           </>
         ) : (
           boundNumber &&
           displayNumber && (
             <>
-              {/* Managing a saved agent: "is it answering?" first, then its
-                  line, its settings, and the release at the very end. */}
-              {statusCard(displayNumber, false)}
-
-              <VoiceNumberSection
-                number={boundNumber}
-                displayNumber={displayNumber}
-                rentalTariff={rentalTariff}
-                perMinuteTariff={perMinuteTariff}
-              />
+              {/* The agent's page once it has a line: one block for "is it
+                  answering?", its line (forwarding included) and its credits —
+                  framed while it is not online yet — then its settings, and
+                  the release at the very end. */}
+              {statusCard(
+                displayNumber,
+                !current.enabled,
+                <VoiceNumberDetails
+                  number={boundNumber}
+                  displayNumber={displayNumber}
+                  rentalTariff={rentalTariff}
+                  perMinuteTariff={perMinuteTariff}
+                />,
+              )}
 
               {settingsSections}
 

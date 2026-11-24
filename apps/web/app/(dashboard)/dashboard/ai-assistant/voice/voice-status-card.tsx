@@ -20,20 +20,23 @@ interface VoiceStatusCardProps {
   displayNumber: string;
   /** The on/off switch (owned by the form), shown with its visible label. */
   control: ReactNode;
-  /** The setup's last step: framed, since switching it on is what is left to do. */
+  /** Framed while the agent is not online yet: switching it on is what is left to do. */
   emphasis?: boolean;
+  /** The agent's line (number, tariffs, forwarding), shown in the same block. */
+  line?: ReactNode;
 }
 
 /**
  * "Is it answering?": the voice mascot, the agent's state and number, the
- * switch that turns it on or off, and the balance its calls are paid from.
- * First on the management page; the closing step of the setup.
+ * switch that turns it on or off, its line, and the balance its calls are
+ * paid from. The first block of the agent's page.
  */
 export const VoiceStatusCard = ({
   online,
   displayNumber,
   control,
   emphasis = false,
+  line,
 }: VoiceStatusCardProps) => {
   const t = useTranslations("dashboard.settings.aiVoiceAgent");
   const { data: balance } = useQuery(aiCreditsQueries.balance());
@@ -64,6 +67,7 @@ export const VoiceStatusCard = ({
           {control}
         </label>
       </div>
+      {line}
       {/* Only where calls are metered (the meter hides itself otherwise, and
           an empty row would still draw its hairline). */}
       {balance?.enabled && (

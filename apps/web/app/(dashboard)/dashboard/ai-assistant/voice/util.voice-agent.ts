@@ -51,21 +51,9 @@ export const compactPhoneNumber = (value: string): string => value.replace(/[\s.
 export type VoicePageView = "setup" | "manage";
 
 /**
- * Which page the owner lands on. The guided setup (the presentation, then
- * "choose your number" and "customise the agent") stays until the agent was
- * saved switched on with its number. Saving it switched off hands the number
- * back (phone-actions), so a bound number with a saved "off" can only be one
- * bound since that save: its setup is not finished either. Bound during this
- * visit and not saved since also still has its last step to go.
+ * Which page the owner lands on: the presentation and "choose your number"
+ * until the agent has a line — the one delicate step — then the agent's own
+ * page, online or not yet.
  */
-export const voicePageView = ({
-  hasNumber,
-  savedEnabled,
-  justBound,
-}: {
-  hasNumber: boolean;
-  /** `store.aiPhoneSettings.enabled` as saved. */
-  savedEnabled: boolean;
-  /** A number was provisioned or linked on this visit, not saved since. */
-  justBound: boolean;
-}): VoicePageView => (hasNumber && savedEnabled && !justBound ? "manage" : "setup");
+export const voicePageView = ({ hasNumber }: { hasNumber: boolean }): VoicePageView =>
+  hasNumber ? "manage" : "setup";

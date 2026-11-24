@@ -7,7 +7,6 @@ import { Button, toastManager } from "@louez/ui";
 import { CopyIcon } from "@louez/ui/icons";
 
 import { VoiceTariffChip } from "./voice-tariff-chip";
-import { SettingsSection } from "@/components/dashboard/settings-section";
 
 interface VoiceNumberDetailsProps {
   /** E.164, what gets copied (pastes as-is in a carrier's forwarding settings). */
@@ -84,18 +83,5 @@ export const VoiceNumberDetails = ({
         </div>
       </div>
     </div>
-  );
-};
-
-/** The number on the management page: its own section, titled like the setup's choice. */
-export const VoiceNumberSection = (props: VoiceNumberDetailsProps) => {
-  const tNumber = useTranslations("dashboard.settings.aiVoiceAgent.number");
-
-  return (
-    <SettingsSection title={tNumber("title")}>
-      <div>
-        <VoiceNumberDetails {...props} />
-      </div>
-    </SettingsSection>
   );
 };

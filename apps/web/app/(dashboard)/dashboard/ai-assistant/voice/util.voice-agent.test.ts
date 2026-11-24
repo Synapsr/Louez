@@ -60,16 +60,7 @@ test("compactPhoneNumber strips display separators", () => {
   assert.equal(compactPhoneNumber(""), "");
 });
 
-test("voicePageView keeps the setup until the agent was saved on with its number", () => {
-  assert.equal(voicePageView({ hasNumber: false, savedEnabled: false, justBound: false }), "setup");
-  // Saved on earlier, number released since: back to choosing one.
-  assert.equal(voicePageView({ hasNumber: false, savedEnabled: true, justBound: false }), "setup");
-  // Number bound, agent never saved on (or saved off before this number).
-  assert.equal(voicePageView({ hasNumber: true, savedEnabled: false, justBound: false }), "setup");
-  // Number bound on this visit, not saved since.
-  assert.equal(voicePageView({ hasNumber: true, savedEnabled: true, justBound: true }), "setup");
-});
-
-test("voicePageView manages an agent saved on with its number", () => {
-  assert.equal(voicePageView({ hasNumber: true, savedEnabled: true, justBound: false }), "manage");
+test("voicePageView: choosing a number until there is one, then the agent's page", () => {
+  assert.equal(voicePageView({ hasNumber: false }), "setup");
+  assert.equal(voicePageView({ hasNumber: true }), "manage");
 });
