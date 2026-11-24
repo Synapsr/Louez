@@ -2786,6 +2786,8 @@
         "title": "Nouvelle réservation manuelle",
         "selectCustomer": "Sélectionner un client",
         "newCustomerBadge": "Nouveau client",
+        "addNewCustomer": "Ajouter un nouveau client",
+        "ready": "Prêt",
         "selectProducts": "Sélectionner les produits",
         "selectPeriod": "Sélectionner la période",
         "addProduct": "Ajouter un produit",

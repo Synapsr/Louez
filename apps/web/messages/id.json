@@ -2774,6 +2774,8 @@
         "title": "Reservasi manual baru",
         "selectCustomer": "Pilih pelanggan",
         "newCustomerBadge": "Pelanggan baru",
+        "addNewCustomer": "Tambah pelanggan baru",
+        "ready": "Siap",
         "selectProducts": "Pilih produk",
         "selectPeriod": "Pilih periode",
         "addProduct": "Tambahkan produk",

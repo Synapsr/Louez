@@ -4,13 +4,52 @@ import { Minus, PenLine, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { BookingAttributeAxis } from "@louez/types";
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
+import {
+  Badge,
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
 
 import type { ProductPricingDetails, SelectedProduct } from "../types";
 import type { AxisValueOption } from "../utils/variant-lines";
 
 const NO_VALUE = "__none__";
+
+/**
+ * A line's discount, as a link under its price: "Ajouter une remise", then
+ * "Modifier la remise" once one is set. Shared by every line of the basket.
+ */
+export const DiscountLink = ({
+  hasDiscount,
+  onClick,
+}: {
+  hasDiscount: boolean;
+  onClick: () => void;
+}) => {
+  const t = useTranslations("dashboard.reservations.manualForm");
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="text-primary hover:text-primary -mr-2.5 max-sm:h-11"
+      onClick={onClick}
+    >
+      {hasDiscount ? (
+        <PenLine data-slot="icon" className="size-4" />
+      ) : (
+        <Plus data-slot="icon" className="size-4" />
+      )}
+      {hasDiscount ? t("globalDiscount.edit") : t("globalDiscount.add")}
+    </Button>
+  );
+};
 
 interface NewReservationProductLineRowProps {
   productName: string;
@@ -25,13 +64,21 @@ interface NewReservationProductLineRowProps {
   onDecrease: () => void;
   onIncrease: () => void;
   onAttributeChange: (axisKey: string, value: string | undefined) => void;
-  onEditPrice: () => void;
   onRemove: () => void;
+  /** This line's own discount (one size); absent when the product has no size to choose. */
+  onDiscount?: () => void;
+  /**
+   * The product's price said here, as the product's own: the price it had
+   * and its saving, above it. Absent: the line's discount alone is struck.
+   */
+  reference?: { original: number; percent: number | null };
+  /** False when the product's header already says this lone line's price. */
+  showPrice?: boolean;
 }
 
 /**
  * One line of a product: its option(s), quantity, price and actions on a
- * single row ("Pointure [38] · − 1 + · 171,50 € ✎ 🗑"). On a phone the
+ * single row ("Pointure [38] · − 1 + · 171,50 € 🗑"). On a phone the
  * options take the first row and the rest wraps under them.
  */
 export const NewReservationProductLineRow = ({
@@ -45,8 +92,10 @@ export const NewReservationProductLineRow = ({
   onDecrease,
   onIncrease,
   onAttributeChange,
-  onEditPrice,
   onRemove,
+  onDiscount,
+  reference,
+  showPrice = true,
 }: NewReservationProductLineRowProps) => {
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
@@ -140,37 +189,42 @@ export const NewReservationProductLineRow = ({
         </div>
 
         <div className="ml-auto flex items-center">
-          <span className="flex flex-col items-end pr-1 text-sm tabular-nums sm:flex-row sm:items-baseline sm:gap-2">
-            {pricing.hasPriceOverride && (
-              <span className="text-muted-foreground text-xs line-through">
-                {formatCurrency(
-                  pricing.calculatedPrice * line.quantity * pricing.productDuration,
-                )}
-              </span>
-            )}
-            <span
-              className={cn(
-                "font-semibold",
-                pricing.hasPriceOverride &&
-                  (pricing.effectivePrice < pricing.calculatedPrice
-                    ? "text-green-600 dark:text-green-500"
-                    : "text-orange-600 dark:text-orange-500"),
+          {/* One price column on every line of the basket: the price it had,
+              struck, above the price it has, so nothing wraps. A lone size
+              line leaves it to the product's header: no column left empty. */}
+          {showPrice && (
+            <span className="flex min-w-20 flex-col items-end pr-1 text-sm tabular-nums sm:w-24">
+              {reference && reference.original > pricing.lineSubtotal && (
+                <span className="flex items-center gap-1.5">
+                  {reference.percent != null && reference.percent >= 1 && (
+                    <Badge variant="success" className="text-xs">
+                      -{Math.floor(reference.percent)}%
+                    </Badge>
+                  )}
+                  <span className="text-muted-foreground text-xs line-through">
+                    {formatCurrency(reference.original)}
+                  </span>
+                </span>
               )}
-            >
-              {formatCurrency(pricing.lineSubtotal)}
+              {!reference && pricing.hasPriceOverride && (
+                <span className="text-muted-foreground text-xs line-through">
+                  {formatCurrency(
+                    pricing.calculatedPrice * line.quantity * pricing.productDuration,
+                  )}
+                </span>
+              )}
+              <span
+                className={cn(
+                  "font-semibold",
+                  pricing.hasPriceOverride &&
+                    (pricing.effectivePrice < pricing.calculatedPrice
+                      ? "text-green-600 dark:text-green-500"
+                      : "text-orange-600 dark:text-orange-500"),
+                )}
+              >
+                {formatCurrency(pricing.lineSubtotal)}
+              </span>
             </span>
-          </span>
-          {pricing.productDuration > 0 && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className={cn(iconButtonClass, "text-muted-foreground hover:text-foreground")}
-              aria-label={t("priceOverride.dialogTitle")}
-              onClick={onEditPrice}
-            >
-              <PenLine className="size-3.5" />
-            </Button>
           )}
           <Button
             type="button"
@@ -184,6 +238,12 @@ export const NewReservationProductLineRow = ({
           </Button>
         </div>
       </div>
+      {/* Under the price it changes, so the size picker keeps its room. */}
+      {onDiscount && (
+        <div className="flex justify-end pr-11 sm:pr-8">
+          <DiscountLink hasDiscount={pricing.hasPriceOverride} onClick={onDiscount} />
+        </div>
+      )}
       {showLimitReached && (
         <p role="status" className="mt-2 text-xs text-amber-600 dark:text-amber-500">
           {t("lineMaxReached")}

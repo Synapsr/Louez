@@ -2774,6 +2774,8 @@
         "title": "새로운 수동 예약",
         "selectCustomer": "고객을 선택하세요",
         "newCustomerBadge": "신규 고객",
+        "addNewCustomer": "신규 고객 추가",
+        "ready": "준비 완료",
         "selectProducts": "제품 선택",
         "selectPeriod": "기간 선택",
         "addProduct": "제품 추가",

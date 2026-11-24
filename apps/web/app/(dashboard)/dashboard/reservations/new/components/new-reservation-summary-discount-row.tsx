@@ -10,6 +10,7 @@ import { formatCurrency, formatPercent } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
+import { AmountActionSlot } from "./new-reservation-summary-amount-row";
 import { NewReservationInlineEdit } from "./new-reservation-inline-edit";
 import type { ReservationDiscount } from "./new-reservation-summary-panel";
 
@@ -100,7 +101,7 @@ export const NewReservationSummaryDiscountRow = ({
       <Button
         type="button"
         variant="ghost"
-        className="text-primary hover:text-primary -ml-2.5 text-sm max-sm:h-11"
+        className="text-primary hover:text-primary -ml-2.5 h-7 text-sm max-sm:h-11"
         onClick={startEditing}
       >
         <Plus data-slot="icon" className="size-4" />
@@ -110,20 +111,20 @@ export const NewReservationSummaryDiscountRow = ({
   }
 
   return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="text-muted-foreground">
+    <div className="flex min-h-7 items-center gap-2 text-green-600 dark:text-green-500">
+      <span className="min-w-0 flex-1">
         {t("globalDiscount.label")}
         {discount.mode === "percent" && ` (${formatPercent(discount.value, formatLocale)})`}
       </span>
-      <span className="flex items-center">
-        <button
-          type="button"
-          onClick={startEditing}
-          aria-label={t("globalDiscount.edit")}
-          className="rounded-md px-1 text-green-600 tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:min-h-11 dark:text-green-500"
-        >
-          -{formatCurrency(discountAmount)}
-        </button>
+      <button
+        type="button"
+        onClick={startEditing}
+        aria-label={t("globalDiscount.edit")}
+        className="rounded-sm tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:min-h-11"
+      >
+        -{formatCurrency(discountAmount)}
+      </button>
+      <AmountActionSlot>
         <Button
           type="button"
           variant="ghost"
@@ -134,7 +135,7 @@ export const NewReservationSummaryDiscountRow = ({
         >
           <X className="size-3.5" />
         </Button>
-      </span>
+      </AmountActionSlot>
     </div>
   );
 };

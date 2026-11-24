@@ -33,7 +33,7 @@ import type { DashboardCustomer } from "./customer.types";
 import { getCustomerDisplayName } from "./util.customer-display-name";
 
 /** Avatar, then the company (person second) or the person (email second). */
-function CustomerIdentity({ customer }: { customer: DashboardCustomer }) {
+export function CustomerIdentity({ customer }: { customer: DashboardCustomer }) {
   const personName = `${customer.firstName} ${customer.lastName}`.trim();
   const company = customer.customerType === "business" ? customer.companyName?.trim() : null;
   const title = getCustomerDisplayName(customer);
@@ -189,7 +189,10 @@ export function CustomerCombobox({
       {/* The list owns the scrolling in both shells, so the sheet never stacks
           its own scroll container on top of this one. */}
       <CommandList
-        className={cn("max-h-[min(calc(100vh-12rem),22rem)]", isMobile && "max-h-[50vh]")}
+        className={cn(
+          "max-h-[min(calc(var(--available-height,100vh)-8rem),22rem)]",
+          isMobile && "max-h-[50vh]",
+        )}
       >
         <CommandGroup>
           {filteredCustomers.map((customer) => (
@@ -277,8 +280,11 @@ export function CustomerCombobox({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger render={trigger}>{triggerChildren}</PopoverTrigger>
       <PopoverContent
-        className="max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-(--available-width) p-0 pt-2 *:p-0 sm:w-100"
+        className="max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-(--available-width) p-0 pt-2 *:p-0 sm:w-[max(var(--anchor-width),25rem)]"
         align="start"
+        // A list that drops from its field: under it, or above when the room is
+        // there, never beside it. The list shortens to the room it has.
+        collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
         finalFocus={finalFocus}
       >
         {command}

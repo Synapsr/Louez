@@ -2735,6 +2735,8 @@
         "title": "Nova reserva manual",
         "selectCustomer": "Selecionar um cliente",
         "newCustomerBadge": "Novo cliente",
+        "addNewCustomer": "Adicionar um novo cliente",
+        "ready": "Pronto",
         "selectProducts": "Selecionar produtos",
         "selectPeriod": "Selecionar período",
         "addProduct": "Adicionar um produto",

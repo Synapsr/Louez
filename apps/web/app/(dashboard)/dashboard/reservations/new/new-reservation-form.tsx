@@ -8,7 +8,6 @@ import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  Calendar,
   Check,
   FileText,
   PenLine,
@@ -52,6 +51,7 @@ import {
   productAnalyticsEvents,
 } from "@/lib/product-analytics/analytics-events";
 import { formatStoreDate } from "@/lib/utils/store-date";
+import { RentalPeriodTimeline } from "@/components/dashboard/rental-period-timeline";
 
 import { useAppForm } from "@/hooks/form/form";
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -222,7 +222,8 @@ export function NewReservationForm({
   // resolve to the same stored unit price.
   const [priceOverrideDialog, setPriceOverrideDialog] = useState<{
     isOpen: boolean;
-    lineId: string | null;
+    /** The product's lines the discount applies to, each with its own calculated price. */
+    lines: Array<{ lineId: string; calculatedPrice: number }>;
     currentPrice: number;
     pricingMode: PricingMode;
     duration: number;
@@ -233,7 +234,7 @@ export function NewReservationForm({
     note: string | null;
   }>({
     isOpen: false,
-    lineId: null,
+    lines: [],
     currentPrice: 0,
     pricingMode: "day",
     duration: 0,
@@ -769,6 +770,23 @@ export function NewReservationForm({
     subtotal: subtotal + tulipInsuranceAmount,
   });
 
+  // What the recap counts and when both actions may be used: a customer, the
+  // period, at least one item, and the delivery when the store offers it. The
+  // recap lists what is missing until then.
+  const itemCount =
+    selectedProducts.reduce((sum, line) => sum + line.quantity, 0) +
+    customItems.reduce((sum, item) => sum + item.quantity, 0);
+  // Dates the wrong way round: said under the fields, the buttons wait.
+  const isPeriodReversed = Boolean(
+    watchStartDate && watchEndDate && watchEndDate.getTime() <= watchStartDate.getTime(),
+  );
+  const isReady =
+    Boolean(selectedCustomer) &&
+    Boolean(watchStartDate && watchEndDate) &&
+    !isPeriodReversed &&
+    itemCount > 0 &&
+    (!isDeliveryEnabled || delivery.canContinue);
+
   // Commercial discount resolved in currency units; the % mode applies to the
   // pre-delivery subtotal (products + custom items + insurance), like the
   // server-side clamp.
@@ -1208,24 +1226,31 @@ export function NewReservationForm({
 
   const resolvedOverrideUnitPrice = resolveOverrideUnitPrice(priceOverrideDialog);
 
+  // A product's discount, from its "Ajouter une remise": it opens on the
+  // percentage and applies to every line (size) of the product.
   const openPriceOverrideDialog = (
-    lineId: string,
-    calculatedPrice: number,
+    lines: Array<{ lineId: string; calculatedPrice: number }>,
     pricingMode: PricingMode,
     duration: number,
     quantity: number,
     pricingNote?: string,
   ) => {
-    const existingOverride = selectedProducts.find((line) => line.lineId === lineId)?.priceOverride;
+    const calculatedPrice = lines[0]?.calculatedPrice ?? 0;
+    const existingOverride = selectedProducts.find(
+      (line) => line.lineId === lines[0]?.lineId,
+    )?.priceOverride;
     setPriceOverrideDialog({
       isOpen: true,
-      lineId,
+      lines,
       currentPrice: calculatedPrice,
       pricingMode,
       duration,
       quantity: Math.max(1, quantity),
-      mode: "unit",
-      value: roundCurrency(existingOverride ? existingOverride.unitPrice : calculatedPrice),
+      mode: "percent",
+      value:
+        existingOverride && calculatedPrice > 0
+          ? roundCurrency((1 - existingOverride.unitPrice / calculatedPrice) * 100)
+          : 0,
       note: pricingNote ?? null,
     });
   };
@@ -1264,7 +1289,7 @@ export function NewReservationForm({
   const closePriceOverrideDialog = () => {
     setPriceOverrideDialog({
       isOpen: false,
-      lineId: null,
+      lines: [],
       currentPrice: 0,
       pricingMode: "day",
       duration: 0,
@@ -1276,7 +1301,7 @@ export function NewReservationForm({
   };
 
   const applyPriceOverride = () => {
-    if (!priceOverrideDialog.lineId) return;
+    if (priceOverrideDialog.lines.length === 0) return;
 
     const unitPrice = resolvedOverrideUnitPrice;
     if (unitPrice == null || Number.isNaN(unitPrice) || unitPrice < 0) {
@@ -1284,18 +1309,26 @@ export function NewReservationForm({
       return;
     }
 
+    // Each line keeps the same share of its own calculated price.
+    const ratio =
+      priceOverrideDialog.currentPrice > 0 ? unitPrice / priceOverrideDialog.currentPrice : null;
+    const calculatedByLine = new Map(
+      priceOverrideDialog.lines.map((entry) => [entry.lineId, entry.calculatedPrice]),
+    );
+
     setSelectedProducts((prev) =>
       prev.map((line) => {
-        if (line.lineId === priceOverrideDialog.lineId) {
-          // Removing the override when the price matches the calculated one.
-          if (Math.abs(unitPrice - priceOverrideDialog.currentPrice) < 0.01) {
-            const nextLine = { ...line };
-            delete nextLine.priceOverride;
-            return nextLine;
-          }
-          return { ...line, priceOverride: { unitPrice } };
+        const calculatedPrice = calculatedByLine.get(line.lineId);
+        if (calculatedPrice === undefined) return line;
+
+        const lineUnitPrice = ratio === null ? unitPrice : calculatedPrice * ratio;
+        // Removing the override when the price matches the calculated one.
+        if (Math.abs(lineUnitPrice - calculatedPrice) < 0.01) {
+          const nextLine = { ...line };
+          delete nextLine.priceOverride;
+          return nextLine;
         }
-        return line;
+        return { ...line, priceOverride: { unitPrice: lineUnitPrice } };
       }),
     );
 
@@ -1421,183 +1454,112 @@ export function NewReservationForm({
                 />
               </div>
 
-              <div id="section-period" className="scroll-mt-8">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Calendar className="h-5 w-5" />
-                      {t("period")}
-                    </CardTitle>
-                    <CardDescription>{t("periodStepDescription")}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid gap-6 sm:grid-cols-2">
-                      <form.AppField name="startDate">
-                        {(field) => {
-                          const timeSlots = getTimeSlotsForDate(field.state.value);
-                          return (
-                            <field.ReservationDatePicker
-                              id="reservation-start-date"
-                              label={t("startDate")}
-                              minTime={timeSlots.minTime}
-                              maxTime={timeSlots.maxTime}
-                              timezone={timezone}
-                              onChange={() => clearStepFieldError("startDate")}
-                              defaultTime={defaultTimeSlot}
-                              range={{
-                                role: "start",
-                                otherValue: watchEndDate,
-                                onOtherChange: (date) => {
-                                  form.setFieldValue("endDate", date);
-                                  clearStepFieldError("endDate");
-                                },
-                              }}
-                            />
-                          );
-                        }}
-                      </form.AppField>
-                      <form.AppField name="endDate">
-                        {(field) => {
-                          const timeSlots = getTimeSlotsForDate(field.state.value);
-                          return (
-                            <field.ReservationDatePicker
-                              id="reservation-end-date"
-                              label={t("endDate")}
-                              minTime={timeSlots.minTime}
-                              maxTime={timeSlots.maxTime}
-                              timezone={timezone}
-                              referenceDate={watchStartDate}
-                              open={endDatePickerOpen}
-                              onOpenChange={setEndDatePickerOpen}
-                              onChange={() => clearStepFieldError("endDate")}
-                              defaultTime={defaultTimeSlot}
-                              range={{
-                                role: "end",
-                                otherValue: watchStartDate,
-                                onOtherChange: (date) => {
-                                  form.setFieldValue("startDate", date);
-                                  clearStepFieldError("startDate");
-                                },
-                              }}
-                            />
-                          );
-                        }}
-                      </form.AppField>
-                    </div>
-
-                    {watchStartDate && watchEndDate && duration > 0 && (
-                      <div className="mt-6 space-y-2.5">
-                        <div className="bg-card relative flex items-center justify-between gap-3 rounded-xl border px-4 py-3 sm:gap-4">
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium tabular-nums">
-                              {formatStoreDate(
-                                watchStartDate,
-                                timezone,
-                                "d MMM yyyy",
-                                formatLocale,
-                              )}
-                            </p>
-                            <p className="text-muted-foreground text-[11px] tabular-nums">
-                              {formatStoreDate(
-                                watchStartDate,
-                                timezone,
-                                "HH:mm",
-                                formatLocale,
-                              )}
-                            </p>
-                          </div>
-
-                          {detailedDuration && (
-                            <span className="bg-card max-w-20 shrink-0 rounded-full border px-2 py-0.5 text-center text-[11px] leading-tight font-semibold text-balance tabular-nums sm:hidden">
-                              {[
-                                detailedDuration.days > 0 &&
-                                  `${detailedDuration.days} ${tCommon("dayUnit", { count: detailedDuration.days })}`,
-                                detailedDuration.hours > 0 && `${detailedDuration.hours}h`,
-                                detailedDuration.minutes > 0 && `${detailedDuration.minutes} min`,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ") || `0 min`}
-                            </span>
-                          )}
-
-                          <div className="relative hidden h-3 flex-1 items-center justify-between sm:flex">
-                            <div className="timeline-dash-flow absolute inset-x-0 top-1/2 h-px -translate-y-1/2" />
-                            <div className="relative h-2 w-2 shrink-0">
-                              <span className="bg-primary timeline-dot-pulse absolute inset-0 rounded-full" />
-                              <span className="bg-primary ring-primary/15 relative block h-2 w-2 rounded-full ring-[3px]" />
-                            </div>
-                            <div className="relative h-2 w-2 shrink-0">
-                              <span className="bg-primary timeline-dot-pulse absolute inset-0 rounded-full [animation-delay:1.2s]" />
-                              <span className="bg-primary ring-primary/15 relative block h-2 w-2 rounded-full ring-[3px]" />
-                            </div>
-                            {detailedDuration && (
-                              <span className="bg-card absolute top-1/2 left-1/2 max-w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border px-2 py-0.5 text-center text-[11px] leading-tight font-semibold text-balance tabular-nums">
-                                {[
-                                  detailedDuration.days > 0 &&
-                                    `${detailedDuration.days} ${tCommon("dayUnit", { count: detailedDuration.days })}`,
-                                  detailedDuration.hours > 0 && `${detailedDuration.hours}h`,
-                                  detailedDuration.minutes > 0 && `${detailedDuration.minutes} min`,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ") || `0 min`}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="min-w-0 text-right">
-                            <p className="text-xs font-medium tabular-nums">
-                              {formatStoreDate(
-                                watchEndDate,
-                                timezone,
-                                "d MMM yyyy",
-                                formatLocale,
-                              )}
-                            </p>
-                            <p className="text-muted-foreground text-[11px] tabular-nums">
-                              {formatStoreDate(
-                                watchEndDate,
-                                timezone,
-                                "HH:mm",
-                                formatLocale,
-                              )}
-                            </p>
-                          </div>
-                        </div>
-
-                        {periodWarnings.length > 0 && (
-                          <div className="space-y-1.5">
-                            {periodWarnings.map((warning, index) => (
-                              <div
-                                key={`${warning.type}-${warning.field}-${index}`}
-                                className="bg-warning/10 flex items-start gap-2.5 rounded-lg px-3 py-2"
-                              >
-                                <AlertTriangle className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" />
-                                <div className="min-w-0 space-y-0.5">
-                                  <p className="text-foreground text-xs font-medium">
-                                    {warning.message}
-                                  </p>
-                                  {warning.details && (
-                                    <p className="text-muted-foreground text-[11px]">
-                                      {warning.details}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                            <p className="text-muted-foreground flex items-center gap-1.5 px-1 pt-1 text-[11px]">
-                              <ShieldCheckIcon className="h-3 w-3" />
-                              {t("warnings.canContinue")}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-
               <div id="section-products" className="scroll-mt-8">
                 <NewReservationStepProducts
+                  period={
+                    <div id="section-period" className="scroll-mt-8">
+                      <div className="grid gap-6 sm:grid-cols-2">
+                        <form.AppField name="startDate">
+                          {(field) => {
+                            const timeSlots = getTimeSlotsForDate(field.state.value);
+                            return (
+                              <field.ReservationDatePicker
+                                id="reservation-start-date"
+                                label={t("startDate")}
+                                minTime={timeSlots.minTime}
+                                maxTime={timeSlots.maxTime}
+                                timezone={timezone}
+                                onChange={() => clearStepFieldError("startDate")}
+                                defaultTime={defaultTimeSlot}
+                                range={{
+                                  role: "start",
+                                  otherValue: watchEndDate,
+                                  onOtherChange: (date) => {
+                                    form.setFieldValue("endDate", date);
+                                    clearStepFieldError("endDate");
+                                  },
+                                }}
+                              />
+                            );
+                          }}
+                        </form.AppField>
+                        <form.AppField name="endDate">
+                          {(field) => {
+                            const timeSlots = getTimeSlotsForDate(field.state.value);
+                            return (
+                              <field.ReservationDatePicker
+                                id="reservation-end-date"
+                                label={t("endDate")}
+                                minTime={timeSlots.minTime}
+                                maxTime={timeSlots.maxTime}
+                                timezone={timezone}
+                                referenceDate={watchStartDate}
+                                open={endDatePickerOpen}
+                                onOpenChange={setEndDatePickerOpen}
+                                onChange={() => clearStepFieldError("endDate")}
+                                defaultTime={defaultTimeSlot}
+                                range={{
+                                  role: "end",
+                                  otherValue: watchStartDate,
+                                  onOtherChange: (date) => {
+                                    form.setFieldValue("startDate", date);
+                                    clearStepFieldError("startDate");
+                                  },
+                                }}
+                              />
+                            );
+                          }}
+                        </form.AppField>
+                      </div>
+
+                      {isPeriodReversed && (
+                        <p
+                          role="alert"
+                          className="text-destructive mt-3 flex items-center gap-1.5 text-sm"
+                        >
+                          <AlertTriangle className="size-4 shrink-0" />
+                          {tErrors("endDateBeforeStart")}
+                        </p>
+                      )}
+
+                      {watchStartDate && watchEndDate && !isPeriodReversed && duration > 0 && (
+                        <div className="mt-6 space-y-2.5">
+                          <RentalPeriodTimeline
+                            startDate={watchStartDate}
+                            endDate={watchEndDate}
+                            timezone={timezone}
+                          />
+
+                          {periodWarnings.length > 0 && (
+                            <div className="space-y-1.5">
+                              {periodWarnings.map((warning, index) => (
+                                <div
+                                  key={`${warning.type}-${warning.field}-${index}`}
+                                  className="bg-warning/10 flex items-start gap-2.5 rounded-lg px-3 py-2"
+                                >
+                                  <AlertTriangle className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                  <div className="min-w-0 space-y-0.5">
+                                    <p className="text-foreground text-xs font-medium">
+                                      {warning.message}
+                                    </p>
+                                    {warning.details && (
+                                      <p className="text-muted-foreground text-[11px]">
+                                        {warning.details}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                              <p className="text-muted-foreground flex items-center gap-1.5 px-1 pt-1 text-[11px]">
+                                <ShieldCheckIcon className="h-3 w-3" />
+                                {t("warnings.canContinue")}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  }
                   products={products}
                   selectedProducts={selectedProducts}
                   customItems={customItems}
@@ -1680,7 +1642,7 @@ export function NewReservationForm({
               </div>
             </div>
 
-            <aside className="w-full shrink-0 lg:sticky lg:top-16 lg:w-80 xl:w-88">
+            <aside className="w-full shrink-0 lg:sticky lg:top-6 lg:w-80 xl:w-88">
               <NewReservationSummaryPanel
                 selectedCustomer={selectedCustomer}
                 isNewCustomer={isNewCustomer}
@@ -1689,7 +1651,7 @@ export function NewReservationForm({
                 duration={duration}
                 detailedDuration={detailedDuration}
                 timezone={timezone}
-                itemCount={selectedProducts.length + customItems.length}
+                itemCount={itemCount}
                 isDeliveryEnabled={isDeliveryEnabled}
                 isDeliveryReady={delivery.canContinue}
                 subtotal={subtotal}
@@ -1708,7 +1670,6 @@ export function NewReservationForm({
                 onDepositOverrideChange={setDepositOverride}
                 sendConfirmationEmail={sendConfirmationEmail}
                 onSendConfirmationEmailChange={setSendConfirmationEmail}
-                onNavigateToSection={scrollToSection}
               />
             </aside>
           </div>
@@ -1738,7 +1699,7 @@ export function NewReservationForm({
                 variant="outline"
                 size="lg"
                 isPending={isSaving && sendAsQuoteRef.current}
-                disabled={isSaving}
+                disabled={isSaving || !isReady}
                 onClick={() => {
                   sendAsQuoteRef.current = true;
                 }}
@@ -1751,7 +1712,7 @@ export function NewReservationForm({
                 type="submit"
                 size="lg"
                 isPending={isSaving && !sendAsQuoteRef.current}
-                disabled={isSaving}
+                disabled={isSaving || !isReady}
                 onClick={() => {
                   sendAsQuoteRef.current = false;
                 }}

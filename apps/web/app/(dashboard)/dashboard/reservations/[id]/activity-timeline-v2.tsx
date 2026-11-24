@@ -30,6 +30,7 @@ import {
   PenLine,
   FileCheck2,
   Phone,
+  Send,
 } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@louez/ui'
@@ -148,6 +149,12 @@ const PAYMENT_TONE_VARIANT = {
   failed: 'failed',
   request: 'progress',
 } as const satisfies Record<PaymentActivityTone, string>
+
+/** Damages declared: red, as their button. */
+const DAMAGE_ICON = {
+  bgColor: 'bg-red-100 dark:bg-red-950/50',
+  iconColor: 'text-red-600 dark:text-red-400',
+}
 
 const NEUTRAL_ICON = {
   bgColor: 'bg-gray-100 dark:bg-gray-900/50',
@@ -445,7 +452,11 @@ export function ActivityTimelineV2({
     // Confirmed past the turnover buffer, on purpose.
     const isPastTurnoverBuffer = showsTurnoverBufferOverriddenBadge(activity)
 
-    const Icon = isCreationEvent
+    const Icon = activity.activityType === 'payment_added' && activity.metadata?.type === 'damage'
+      ? AlertCircle
+      : activity.activityType === 'note_updated' && activity.metadata?.templateId === 'contract'
+      ? Send
+      : isCreationEvent
       ? activitySource === 'manual'
         ? UserPlus
         : activitySource === 'phone'
@@ -468,10 +479,29 @@ export function ActivityTimelineV2({
       typeof activity.metadata?.signerName === 'string'
         ? activity.metadata.signerName
         : null
+    // The contract e-mail sent from "Envoyer pour signature": recorded as a
+    // note event with its template, read here as what it was.
+    const isSignatureLinkSent =
+      activity.activityType === 'note_updated' && activity.metadata?.templateId === 'contract'
+    const signatureLinkRecipient =
+      isSignatureLinkSent && typeof activity.metadata?.to === 'string'
+        ? activity.metadata.to
+        : null
+    // Damages declared: titled as such, their description kept under them.
+    const isDamage =
+      activity.activityType === 'payment_added' && activity.metadata?.type === 'damage'
+    const damageNotes =
+      isDamage && typeof activity.metadata?.notes === 'string' && activity.metadata.notes.trim()
+        ? activity.metadata.notes.trim()
+        : null
     const isPickupWithoutSignature =
       activity.activityType === 'picked_up' && activity.metadata?.contractUnsigned === true
     // Money given back or deleted is titled with the payments card's own words.
-    const activityTitle = isPaymentRequest
+    const activityTitle = isDamage
+      ? t('payment.damageRecorded')
+      : isSignatureLinkSent
+      ? t('contract.signatureLinkSent')
+      : isPaymentRequest
       ? t('requestPaymentModal.success')
       : paymentDisplay.title === 'depositReturn'
         ? t('payment.types.depositReturn')
@@ -481,11 +511,16 @@ export function ActivityTimelineV2({
             ? t('payment.deleted')
             : t(`activity.${activity.activityType}`)
     const paymentTypeLabel =
-      activity.activityType === 'payment_added' && paymentDisplay.paymentType
+      !isDamage && activity.activityType === 'payment_added' && paymentDisplay.paymentType
         ? t(`payment.types.${paymentDisplay.paymentType}`)
         : null
-    const iconColors =
-      paymentDisplay.tone === 'out' || paymentDisplay.title === 'deleted' ? NEUTRAL_ICON : config
+    const iconColors = isDamage
+      ? DAMAGE_ICON
+      : isSignatureLinkSent
+      ? ACTIVITY_CONFIG.access_link_sent
+      : paymentDisplay.tone === 'out' || paymentDisplay.title === 'deleted'
+        ? NEUTRAL_ICON
+        : config
 
     const isLastVisibleBeforeFade =
       !isExpanded && index === initialVisibleCount - 1 && hasMoreActivities
@@ -682,6 +717,21 @@ export function ActivityTimelineV2({
                 <span className="text-xs text-muted-foreground">{t('activitySystem')}</span>
               </div>
             )}
+
+          {/* What was damaged, as typed when declaring it */}
+          {damageNotes && (
+            <div className="mt-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 dark:bg-red-950/30">
+              <p className="text-[11px] font-medium text-red-700 dark:text-red-300">
+                {t('payment.damageDescription')}
+              </p>
+              <p className="text-xs whitespace-pre-line text-foreground/80">{damageNotes}</p>
+            </div>
+          )}
+
+          {/* Who the signature link went to */}
+          {signatureLinkRecipient && (
+            <p className="mt-1 text-xs text-muted-foreground break-all">{signatureLinkRecipient}</p>
+          )}
 
           {/* Description/Reason */}
           {formattedDescription && (

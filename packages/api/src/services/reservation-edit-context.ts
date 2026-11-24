@@ -10,7 +10,13 @@ import {
   reservations,
   stores,
 } from "@louez/db";
-import type { LegMethod, PricingKind, ProductTaxSettings, StockKind } from "@louez/types";
+import type {
+  BookingAttributeAxis,
+  LegMethod,
+  PricingKind,
+  ProductTaxSettings,
+  StockKind,
+} from "@louez/types";
 import type { SeasonalPricingConfig } from "@louez/utils";
 
 import { isReservationEditable } from "./reservation-editable";
@@ -52,6 +58,7 @@ interface RawProduct {
   pricingTiers: RawTier[];
   seasonalPricings: RawSeasonalPricing[];
   tulipMapping?: { productId: string } | null;
+  bookingAttributeAxes?: BookingAttributeAxis[] | null;
 }
 
 function toLegMethod(value: string | null): LegMethod {
@@ -120,6 +127,8 @@ function mapProduct(p: RawProduct) {
     tulipInsurable: Boolean(p.tulipMapping?.productId),
     pricingTiers: mapPricingTiers(p.pricingTiers),
     seasonalPricings: mapSeasonalPricings(p.seasonalPricings),
+    // Its axes' names, to read a line's chosen options ("Pointure : 38").
+    bookingAttributeAxes: p.bookingAttributeAxes ?? null,
   };
 }
 
@@ -192,7 +201,17 @@ export async function getDashboardReservationEditContext(params: {
         columns: { id: true, metadata: true },
         orderBy: (activity, { desc }) => [desc(activity.createdAt)],
       },
-      customer: { columns: { firstName: true, lastName: true } },
+      customer: {
+        columns: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          phone: true,
+          customerType: true,
+          companyName: true,
+        },
+      },
       items: {
         with: {
           product: {
@@ -313,9 +332,16 @@ export async function getDashboardReservationEditContext(params: {
         productSnapshot: item.productSnapshot,
         product: item.product ? mapProduct(withEffectiveQuantity(item.product)) : null,
       })),
+      // Shown as the creation shows it (its initials, name and e-mail),
+      // never changed by an edit.
       customer: {
+        id: reservation.customer.id,
         firstName: reservation.customer.firstName,
         lastName: reservation.customer.lastName,
+        email: reservation.customer.email,
+        phone: reservation.customer.phone,
+        customerType: reservation.customer.customerType,
+        companyName: reservation.customer.companyName,
       },
     },
     availableProducts: availableProducts.map((product) =>

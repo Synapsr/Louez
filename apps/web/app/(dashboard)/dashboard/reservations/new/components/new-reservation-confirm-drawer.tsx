@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, FileText, Mail, MailX } from "lucide-react";
+import { AlertTriangle, Check, FileText, Mail, MailX, PenLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -19,6 +19,7 @@ import {
 import { cn, formatCurrency } from "@louez/utils";
 
 import { getCustomerDisplayName } from "@/components/dashboard/util.customer-display-name";
+import { ProductImage } from "@/components/product/product-image";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
@@ -225,8 +226,21 @@ export function NewReservationConfirmDrawer({
             </p>
             <ul className="space-y-2">
               {itemLines.map((line) => (
-                <li key={line.id} className="flex items-start justify-between gap-3 text-sm">
-                  <div className="min-w-0 space-y-0.5">
+                <li key={line.id} className="flex items-center gap-3 text-sm">
+                  {/* A thumbnail, as in the basket: the product is known at a glance. */}
+                  {line.isCustomItem ? (
+                    <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-md">
+                      <PenLine className="size-3.5" />
+                    </span>
+                  ) : (
+                    <ProductImage
+                      src={line.imageUrl}
+                      alt={line.name}
+                      sizes="36px"
+                      containerClassName="aspect-square size-9 shrink-0 rounded-md"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1 space-y-0.5">
                     <p className="truncate font-medium">
                       <span className="text-muted-foreground tabular-nums">{line.quantity}× </span>
                       {line.name}

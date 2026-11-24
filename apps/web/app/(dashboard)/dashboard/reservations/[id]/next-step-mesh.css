@@ -1,0 +1,130 @@
+/* The card that holds a reservation's status and its next step: a soft mesh
+   in the status's own colour (data-tone), drifting slowly, a fine dot grid
+   over it. Kept light so every text on it stays readable (WCAG AA): the
+   secondary text is darkened on it. */
+@keyframes next-step-mesh-drift {
+  0%,
+  100% {
+    background-position:
+      0% 0%,
+      100% 0%,
+      100% 100%,
+      0% 100%,
+      0 0;
+  }
+  50% {
+    background-position:
+      30% 20%,
+      70% 10%,
+      80% 70%,
+      10% 80%,
+      0 0;
+  }
+}
+
+.next-step-mesh {
+  --mesh-1: #ddd6fe;
+  --mesh-2: #c7d2fe;
+  --mesh-3: #f5d0fe;
+  --mesh-4: #bae6fd;
+  --mesh-ink: #7c3aed;
+  --mesh-base: #fbfaff;
+}
+
+.next-step-mesh[data-tone="blue"] {
+  --mesh-1: #bfdbfe;
+  --mesh-2: #c7d2fe;
+  --mesh-3: #a5f3fc;
+  --mesh-4: #ddd6fe;
+  --mesh-ink: #2563eb;
+  --mesh-base: #f8fbff;
+}
+
+.next-step-mesh[data-tone="amber"] {
+  --mesh-1: #fde68a;
+  --mesh-2: #fed7aa;
+  --mesh-3: #fecaca;
+  --mesh-4: #fef3c7;
+  --mesh-ink: #d97706;
+  --mesh-base: #fffcf5;
+}
+
+.next-step-mesh[data-tone="orange"] {
+  --mesh-1: #fed7aa;
+  --mesh-2: #fdba74;
+  --mesh-3: #fecdd3;
+  --mesh-4: #fde68a;
+  --mesh-ink: #ea580c;
+  --mesh-base: #fffaf5;
+}
+
+.next-step-mesh[data-tone="emerald"] {
+  --mesh-1: #a7f3d0;
+  --mesh-2: #99f6e4;
+  --mesh-3: #d9f99d;
+  --mesh-4: #bae6fd;
+  --mesh-ink: #059669;
+  --mesh-base: #f7fefb;
+}
+
+.next-step-mesh[data-tone="red"] {
+  --mesh-1: #fecaca;
+  --mesh-2: #fecdd3;
+  --mesh-3: #fed7aa;
+  --mesh-4: #fbcfe8;
+  --mesh-ink: #dc2626;
+  --mesh-base: #fffafa;
+}
+
+.next-step-mesh[data-tone="slate"] {
+  --mesh-1: #e2e8f0;
+  --mesh-2: #cbd5e1;
+  --mesh-3: #e0e7ff;
+  --mesh-4: #f1f5f9;
+  --mesh-ink: #475569;
+  --mesh-base: #fbfcfd;
+}
+
+.next-step-mesh {
+  border-color: color-mix(in srgb, var(--mesh-ink) 18%, transparent);
+  background-color: var(--mesh-base);
+  background-image:
+    radial-gradient(at 0% 0%, color-mix(in srgb, var(--mesh-1) 70%, transparent) 0, transparent 55%),
+    radial-gradient(at 100% 0%, color-mix(in srgb, var(--mesh-2) 60%, transparent) 0, transparent 50%),
+    radial-gradient(at 100% 100%, color-mix(in srgb, var(--mesh-3) 50%, transparent) 0, transparent 55%),
+    radial-gradient(at 0% 100%, color-mix(in srgb, var(--mesh-4) 50%, transparent) 0, transparent 50%),
+    radial-gradient(color-mix(in srgb, var(--mesh-ink) 9%, transparent) 1px, transparent 1px);
+  background-size:
+    160% 160%,
+    160% 160%,
+    160% 160%,
+    160% 160%,
+    14px 14px;
+  animation: next-step-mesh-drift 18s ease-in-out infinite;
+}
+
+/* Secondary text on the tint: darker than on white, so it keeps its contrast. */
+.next-step-mesh .text-muted-foreground {
+  color: color-mix(in srgb, var(--color-foreground) 72%, var(--mesh-ink));
+}
+
+.dark .next-step-mesh {
+  --mesh-base: color-mix(in srgb, var(--mesh-ink) 10%, #0c0c12);
+  border-color: color-mix(in srgb, var(--mesh-ink) 30%, transparent);
+  background-image:
+    radial-gradient(at 0% 0%, color-mix(in srgb, var(--mesh-ink) 28%, transparent) 0, transparent 55%),
+    radial-gradient(at 100% 0%, color-mix(in srgb, var(--mesh-2) 12%, transparent) 0, transparent 50%),
+    radial-gradient(at 100% 100%, color-mix(in srgb, var(--mesh-3) 9%, transparent) 0, transparent 55%),
+    radial-gradient(at 0% 100%, color-mix(in srgb, var(--mesh-4) 7%, transparent) 0, transparent 50%),
+    radial-gradient(color-mix(in srgb, var(--mesh-1) 8%, transparent) 1px, transparent 1px);
+}
+
+.dark .next-step-mesh .text-muted-foreground {
+  color: color-mix(in srgb, var(--color-foreground) 78%, var(--mesh-ink));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next-step-mesh {
+    animation: none;
+  }
+}

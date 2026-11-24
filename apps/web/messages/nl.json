@@ -2735,6 +2735,8 @@
         "title": "Nieuwe handmatige reservering",
         "selectCustomer": "Selecteer een klant",
         "newCustomerBadge": "Nieuwe klant",
+        "addNewCustomer": "Nieuwe klant toevoegen",
+        "ready": "Klaar",
         "selectProducts": "Selecteer producten",
         "selectPeriod": "Selecteer periode",
         "addProduct": "Product toevoegen",

@@ -2777,6 +2777,8 @@
         "title": "New manual reservation",
         "selectCustomer": "Select a customer",
         "newCustomerBadge": "New customer",
+        "addNewCustomer": "Add a new customer",
+        "ready": "Ready",
         "selectProducts": "Select products",
         "selectPeriod": "Select period",
         "addProduct": "Add a product",

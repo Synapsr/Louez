@@ -2774,6 +2774,8 @@
         "title": "Новое бронирование вручную",
         "selectCustomer": "Выберите клиента",
         "newCustomerBadge": "Новый клиент",
+        "addNewCustomer": "Добавить нового клиента",
+        "ready": "Готово",
         "selectProducts": "Выберите продукты",
         "selectPeriod": "Выберите период",
         "addProduct": "Добавить продукт",

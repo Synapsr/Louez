@@ -23,6 +23,7 @@ import {
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import "./next-step-mesh.css";
 import { usePostHog } from "posthog-js/react";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -510,9 +511,11 @@ export function SmartReservationActions({
     setPickupConfirmOpen(false);
   };
 
+  // Back in good condition: the deposit held goes back next, as after damages.
   const handleReturn = async () => {
-    await handleStatusChange("completed");
+    const returned = await handleStatusChange("completed");
     setReturnConfirmOpen(false);
+    if (returned && depositHeld > 0) onPaymentAction("depositReturn");
   };
 
   const handlePickupIntent = () => {
@@ -667,10 +670,16 @@ export function SmartReservationActions({
     <ActionChecklistItem
       done={isRentalFullyPaid}
       icon={CreditCard}
+      // Short: what it is, then what is left on its own line.
       label={
         isRentalFullyPaid
           ? `${t("payment.rental")} · ${t("smartActions.fullyPaid")}`
-          : t("smartActions.paymentIncomplete", { remaining: money(rentalRemaining) })
+          : t("payment.rental")
+      }
+      detail={
+        isRentalFullyPaid
+          ? undefined
+          : t("payment.rentalRemaining", { formattedAmount: money(rentalRemaining) })
       }
       action={recordButton("rental", rentalRemaining)}
     />
@@ -678,16 +687,19 @@ export function SmartReservationActions({
 
   const canCancel = !["cancelled", "completed", "rejected", "declined"].includes(status);
 
+  // The way out, under the way forward: a real button, quiet beside the
+  // filled one, no rule between them.
   const cancelLink = canCancel && (
-    <div className="border-t pt-3">
-      <button
-        className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors"
-        onClick={() => setCancelDialogOpen(true)}
-        disabled={readOnly || isLoading}
-      >
-        {t("cancelReservation")}
-      </button>
-    </div>
+    <Button
+      type="button"
+      variant="outline"
+      className="w-full text-muted-foreground hover:text-destructive"
+      onClick={() => setCancelDialogOpen(true)}
+      disabled={readOnly || isLoading}
+    >
+      <XCircle data-slot="icon" />
+      {t("cancelReservation")}
+    </Button>
   );
 
   const storeDay = getStoreDay(now, timezone);
@@ -699,10 +711,10 @@ export function SmartReservationActions({
       case "pending":
         if (hasOnlinePaymentPending) {
           return (
-            <Card>
+            <Card className="next-step-mesh" data-tone="blue">
               <CardContent className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/50">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
                     <Loader2 className="h-4 w-4 text-blue-600 dark:text-blue-400 animate-spin" />
                   </div>
                   <div>
@@ -714,25 +726,17 @@ export function SmartReservationActions({
                     </p>
                   </div>
                 </div>
-                {canCancel && (
-                  <button
-                    className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors pt-1"
-                    onClick={() => setCancelDialogOpen(true)}
-                    disabled={readOnly || isLoading}
-                  >
-                    {t("cancelReservation")}
-                  </button>
-                )}
+                {cancelLink}
               </CardContent>
             </Card>
           );
         }
 
         return (
-          <Card>
+          <Card className="next-step-mesh" data-tone="amber">
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/50">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
                   <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                 </div>
                 <div>
@@ -786,10 +790,10 @@ export function SmartReservationActions({
 
       case "confirmed":
         return (
-          <Card>
+          <Card className="next-step-mesh" data-tone="blue">
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/50">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
                   <CheckCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 </div>
                 <div>
@@ -811,10 +815,17 @@ export function SmartReservationActions({
                     icon={Shield}
                     label={
                       !pickup.deposit.done
-                        ? t("smartActions.depositNotCollected", { amount: money(depositRemaining) })
+                        ? t("payment.deposit")
                         : pickup.deposit.authorized
                           ? `${t("payment.deposit")} · ${t("smartActions.authorized")}`
                           : t("payment.depositCollected")
+                    }
+                    detail={
+                      pickup.deposit.done
+                        ? undefined
+                        : t("payment.depositRemaining", {
+                            formattedAmount: money(depositRemaining),
+                          })
                     }
                     action={recordButton("deposit", depositRemaining)}
                   />
@@ -843,29 +854,32 @@ export function SmartReservationActions({
                 )}
               </ActionChecklist>
 
-              <Button
-                disabled={readOnly}
-                className="w-full"
-                onClick={handlePickupIntent}
-                isPending={isLoading}
-              >
-                <ArrowUpRight data-slot="icon" />
-                {t("actions.markPickedUp")}
-              </Button>
-
-              {cancelLink}
+              {/* The way forward and the way out, one block. */}
+              <div className="space-y-2">
+                <Button
+                  disabled={readOnly}
+                  className="w-full"
+                  onClick={handlePickupIntent}
+                  isPending={isLoading}
+                >
+                  <ArrowUpRight data-slot="icon" />
+                  {t("actions.markPickedUp")}
+                </Button>
+                {cancelLink}
+              </div>
             </CardContent>
           </Card>
         );
 
       case "ongoing": {
-        const showChecklist = canSignInStore || rentalRemaining > 0 || depositHeld > 0;
+        const depositOwed = pickup.deposit.shown && !pickup.deposit.done;
+        const showChecklist = canSignInStore || rentalRemaining > 0 || depositOwed;
         return (
-          <Card>
+          <Card className="next-step-mesh" data-tone="orange">
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/50">
-                  <Package className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
+                  <Package className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                 </div>
                 <div>
                   <p className="text-base font-semibold leading-snug">{t("ongoingCard.title")}</p>
@@ -881,31 +895,34 @@ export function SmartReservationActions({
                 <ActionChecklist>
                   {canSignInStore && contractLine}
                   {rentalRemaining > 0 && rentalLine}
-                  {/* The deposit taken at the pickup, to give back at the return. */}
-                  {depositHeld > 0 && (
+                  {/* The deposit only while still to collect; once held, the return
+                      dialog says what goes back. */}
+                  {depositOwed && (
                     <ActionChecklistItem
-                      done
+                      done={false}
                       icon={Shield}
-                      label={t("payment.depositCollected")}
-                      detail={t("paymentBadge.depositToReturnAmount", {
-                        formattedAmount: money(depositHeld),
+                      label={t("payment.deposit")}
+                      detail={t("payment.depositRemaining", {
+                        formattedAmount: money(depositRemaining),
                       })}
+                      action={recordButton("deposit", depositRemaining)}
                     />
                   )}
                 </ActionChecklist>
               )}
 
-              <Button
-                disabled={readOnly}
-                className="w-full"
-                onClick={handleReturnIntent}
-                isPending={isLoading}
-              >
-                <ArrowDownRight data-slot="icon" />
-                {t("actions.markReturned")}
-              </Button>
-
-              {cancelLink}
+              <div className="space-y-2">
+                <Button
+                  disabled={readOnly}
+                  className="w-full"
+                  onClick={handleReturnIntent}
+                  isPending={isLoading}
+                >
+                  <ArrowDownRight data-slot="icon" />
+                  {t("actions.markReturned")}
+                </Button>
+                {cancelLink}
+              </div>
             </CardContent>
           </Card>
         );
@@ -919,10 +936,10 @@ export function SmartReservationActions({
           depositStillToReturn <= 0 &&
           !canGenerateInvoice;
         return (
-          <Card>
+          <Card className="next-step-mesh" data-tone="emerald">
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
                   <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 </div>
                 <div>
@@ -1001,10 +1018,10 @@ export function SmartReservationActions({
 
       case "cancelled":
         return (
-          <Card>
+          <Card className="next-step-mesh" data-tone="red">
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
                   <Ban className="h-4 w-4 text-red-600 dark:text-red-400" />
                 </div>
                 <div>
@@ -1015,7 +1032,7 @@ export function SmartReservationActions({
 
               {/* Money still with the store after the cancellation, and the way back. */}
               {rentalPaid > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/60 p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-background/70 p-3 text-sm">
                   <span>{t("cancelledCard.collected", { amount: money(rentalPaid) })}</span>
                   <Button
                     size="sm"
@@ -1029,7 +1046,7 @@ export function SmartReservationActions({
                 </div>
               )}
               {depositHeld > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/60 p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-background/70 p-3 text-sm">
                   <span>
                     {t("payment.depositCollected")} · {money(depositHeld)}
                   </span>
@@ -1050,10 +1067,10 @@ export function SmartReservationActions({
 
       case "rejected":
         return (
-          <Card>
+          <Card className="next-step-mesh" data-tone="red">
             <CardContent>
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
                   <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
                 </div>
                 <div>
@@ -1066,11 +1083,13 @@ export function SmartReservationActions({
         );
 
       case "quote":
+        // The quote waits on the next step: its card stands out, on a mesh
+        // in the quote's own colour.
         return (
-          <Card>
+          <Card className="next-step-mesh" data-tone="violet">
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-900/50">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
                   <Clock className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                 </div>
                 <div>
@@ -1091,28 +1110,18 @@ export function SmartReservationActions({
                   <CheckCircle data-slot="icon" />
                   {t("quoteCard.confirm")}
                 </Button>
+                {cancelLink}
               </div>
-              {canCancel && (
-                <div className="border-t pt-3">
-                  <button
-                    className="w-full text-xs text-muted-foreground hover:text-destructive transition-colors"
-                    onClick={() => setCancelDialogOpen(true)}
-                    disabled={readOnly || isLoading}
-                  >
-                    {t("cancelReservation")}
-                  </button>
-                </div>
-              )}
             </CardContent>
           </Card>
         );
 
       case "declined":
         return (
-          <Card>
+          <Card className="next-step-mesh" data-tone="slate">
             <CardContent>
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
                   <XCircle className="h-4 w-4 text-slate-600 dark:text-slate-400" />
                 </div>
                 <div>

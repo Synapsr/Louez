@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowDownRight, CheckCircle } from "lucide-react";
+import { AlertCircle, ArrowDownLeft, ArrowDownRight, CheckCircle, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -8,13 +8,12 @@ import {
   Button,
   Dialog,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { SuccessSolidIcon } from "@louez/ui/icons";
 
 import { useReservationMoney } from "./use-reservation-money";
 
@@ -58,7 +57,6 @@ export const ReturnConfirmDialog = ({
   readOnly = false,
 }: ReturnConfirmDialogProps) => {
   const t = useTranslations("dashboard.reservations");
-  const tCommon = useTranslations("common");
   const money = useReservationMoney(currency);
 
   const isRentalFullyPaid = rentalPaid >= rentalAmount;
@@ -72,108 +70,126 @@ export const ReturnConfirmDialog = ({
       {t("payment.recordDamage")}
     </>
   );
+  const damageClass =
+    "w-full border-destructive/30 text-destructive hover:bg-destructive/5 hover:text-destructive max-sm:h-11";
+
+  // One summary line: its name, its figure, and a filled tick once settled.
+  const SummaryRow = ({
+    label,
+    value,
+    settled,
+  }: {
+    label: string;
+    value: string;
+    settled: boolean;
+  }) => (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="flex items-center gap-1.5 font-medium tabular-nums">
+        {value}
+        {settled ? (
+          <SuccessSolidIcon className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+        ) : (
+          <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
+        )}
+      </span>
+    </div>
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ArrowDownRight className="h-5 w-5 text-blue-500" />
-            {t("smartActions.returnConfirmTitle")}
-          </DialogTitle>
-          <DialogDescription>{t("smartActions.returnConfirmDescription")}</DialogDescription>
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
+              <ArrowDownRight className="size-5" />
+            </span>
+            <div className="min-w-0 space-y-1">
+              <DialogTitle>{t("smartActions.returnConfirmTitle")}</DialogTitle>
+              <DialogDescription>{t("smartActions.returnConfirmDescription")}</DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
         <DialogPanel>
-          <div className="space-y-4">
-            <div className="space-y-2 rounded-xl bg-muted/50 p-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">{t("payment.rental")}</span>
-                <span
-                  className={cn(
-                    "font-medium",
-                    isRentalFullyPaid ? "text-emerald-600" : "text-amber-600",
-                  )}
-                >
-                  {isRentalFullyPaid
+          <div className="space-y-5">
+            {/* Where the money stands, then what goes back once confirmed. */}
+            <div className="space-y-2.5 rounded-xl bg-muted/50 p-3.5">
+              <SummaryRow
+                label={t("payment.rental")}
+                value={
+                  isRentalFullyPaid
                     ? t("smartActions.fullyPaid")
                     : t("smartActions.partiallyPaid", {
                         paid: money(rentalPaid),
                         total: money(rentalAmount),
-                      })}
-                </span>
-              </div>
-
+                      })
+                }
+                settled={isRentalFullyPaid}
+              />
               {depositAmount > 0 && (
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">{t("payment.deposit")}</span>
-                  <span
-                    className={cn(
-                      "font-medium",
-                      isDepositCovered ? "text-emerald-600" : "text-amber-600",
-                    )}
-                  >
-                    {isDepositFullyCollected
+                <SummaryRow
+                  label={t("payment.deposit")}
+                  value={
+                    isDepositFullyCollected
                       ? `${money(depositCollected)} ${t("smartActions.collected")}`
                       : hasActiveAuthorization
                         ? t("smartActions.authorized")
-                        : t("smartActions.notCollected")}
-                  </span>
-                </div>
+                        : t("smartActions.notCollected")
+                  }
+                  settled={isDepositCovered}
+                />
               )}
-
               {depositToReturn > 0 && (
-                <div className="flex items-center justify-between border-t pt-2 text-sm">
-                  <span className="text-muted-foreground">
+                <div className="-mx-1 flex items-center justify-between gap-3 rounded-lg bg-background px-2.5 py-2 text-sm shadow-xs ring-1 ring-black/5 dark:ring-white/10">
+                  <span className="flex items-center gap-2 font-medium">
+                    <ArrowDownLeft className="size-4 text-primary" aria-hidden />
                     {t("smartActions.toReturnToCustomer")}
                   </span>
-                  <span className="font-medium text-blue-600">{money(depositToReturn)}</span>
+                  <span className="font-semibold tabular-nums text-primary">
+                    {money(depositToReturn)}
+                  </span>
                 </div>
               )}
             </div>
 
-            <p className="text-sm text-muted-foreground">{t("smartActions.returnQuestion")}</p>
-          </div>
-        </DialogPanel>
-
-        <DialogFooter className="flex-col gap-2 sm:flex-col">
-          <div className="flex w-full flex-col-reverse gap-2 sm:flex-row">
-            {damageHref ? (
+            {/* The counter's answer: the expected one first and filled, the
+                other right under it. */}
+            <div className="space-y-2.5">
+              <p className="text-sm font-medium">{t("smartActions.returnQuestion")}</p>
               <Button
-                variant="destructive"
-                className="sm:flex-1"
                 disabled={readOnly}
-                render={<Link href={damageHref} />}
+                onClick={onConfirm}
+                isPending={isPending}
+                className="w-full max-sm:h-11"
               >
-                {damageLabel}
+                <CheckCircle data-slot="icon" />
+                {t("smartActions.confirmReturn")}
               </Button>
-            ) : (
-              onDeclareDamage && (
+              {damageHref ? (
                 <Button
-                  variant="destructive"
-                  className="sm:flex-1"
-                  disabled={readOnly || isPending}
-                  onClick={onDeclareDamage}
+                  variant="outline"
+                  className={damageClass}
+                  disabled={readOnly}
+                  render={<Link href={damageHref} />}
                 >
                   {damageLabel}
                 </Button>
-              )
-            )}
-            <Button disabled={readOnly} onClick={onConfirm} isPending={isPending} className="sm:flex-1">
-              <CheckCircle data-slot="icon" />
-              {t("smartActions.confirmReturn")}
-            </Button>
+              ) : (
+                onDeclareDamage && (
+                  <Button
+                    variant="outline"
+                    className={damageClass}
+                    disabled={readOnly || isPending}
+                    onClick={onDeclareDamage}
+                  >
+                    {damageLabel}
+                  </Button>
+                )
+              )}
+            </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground"
-            disabled={readOnly}
-            onClick={() => onOpenChange(false)}
-          >
-            {tCommon("cancel")}
-          </Button>
-        </DialogFooter>
+        </DialogPanel>
       </DialogPopup>
     </Dialog>
   );

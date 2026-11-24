@@ -36,9 +36,10 @@ export const NewReservationCustomItemRow = ({
   const unitLabel = (count: number) => tCommon(`${item.pricingMode}Unit`, { count });
 
   return (
-    <li className="bg-muted/40 min-w-0 rounded-xl p-3 sm:p-4">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="bg-background text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md sm:size-12">
+    <li className="bg-muted min-w-0 rounded-xl p-3">
+      {/* One row, as a product with one line: name, quantity, price. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="bg-background text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
           <PenLine className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
@@ -58,44 +59,42 @@ export const NewReservationCustomItemRow = ({
             {duration > 0 && ` · ${item.quantity} × ${duration} ${unitLabel(duration)}`}
           </p>
         </div>
-      </div>
-      <div className="mt-3 flex items-center border-t pt-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          className={iconButtonClass}
-          aria-label={tCart("decreaseQuantity", { name: item.name })}
-          onClick={() => onQuantityChange(-1)}
-        >
-          <Minus className="size-3.5" />
-        </Button>
-        <span className="w-8 text-center text-sm font-medium tabular-nums">{item.quantity}</span>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          className={iconButtonClass}
-          aria-label={tCart("increaseQuantity", { name: item.name })}
-          onClick={() => onQuantityChange(1)}
-        >
-          <Plus className="size-3.5" />
-        </Button>
-        <span className="ml-auto pr-1 text-sm font-semibold tabular-nums">
-          {duration > 0 ? formatCurrency(total) : null}
-        </span>
-        {/* Where a product line has its price pencil: prices line up in one column. */}
-        <span aria-hidden className={iconButtonClass} />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className={cn(iconButtonClass, "text-muted-foreground hover:text-destructive")}
-          aria-label={`${tCommon("remove")} ${item.name}`}
-          onClick={onRemove}
-        >
-          <Trash2 className="size-3.5" />
-        </Button>
+        <div className="flex basis-full items-center sm:basis-auto">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            className={iconButtonClass}
+            aria-label={tCart("decreaseQuantity", { name: item.name })}
+            onClick={() => onQuantityChange(-1)}
+          >
+            <Minus className="size-3.5" />
+          </Button>
+          <span className="w-8 text-center text-sm font-medium tabular-nums">{item.quantity}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            className={iconButtonClass}
+            aria-label={tCart("increaseQuantity", { name: item.name })}
+            onClick={() => onQuantityChange(1)}
+          >
+            <Plus className="size-3.5" />
+          </Button>
+          <span className="ml-auto flex min-w-20 flex-col items-end pr-1 text-sm font-semibold tabular-nums sm:w-24">
+            {duration > 0 ? formatCurrency(total) : null}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className={cn(iconButtonClass, "text-muted-foreground hover:text-destructive")}
+            aria-label={`${tCommon("remove")} ${item.name}`}
+            onClick={onRemove}
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
+        </div>
       </div>
     </li>
   );

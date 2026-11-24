@@ -18,6 +18,9 @@ export interface ReservationRecapItemLine {
   total: number;
   /** The admin replaced the computed price on this line. */
   hasPriceOverride: boolean;
+  /** The product's first image, shown small beside the line; none for a custom item. */
+  imageUrl: string | null;
+  isCustomItem: boolean;
 }
 
 export interface ReservationRecapDeliveryLeg {
@@ -88,6 +91,8 @@ export function buildRecapItemLines({
         attributes: formatLineAttributes(line.selectedAttributes, product.bookingAttributeAxes),
         total: pricing.lineSubtotal,
         hasPriceOverride: pricing.hasPriceOverride,
+        imageUrl: product.images?.[0] ?? null,
+        isCustomItem: false,
       },
     ];
   });
@@ -99,6 +104,8 @@ export function buildRecapItemLines({
     attributes: [],
     total: getCustomItemTotal(item),
     hasPriceOverride: false,
+    imageUrl: null,
+    isCustomItem: true,
   }));
 
   return [...productLines, ...customLines];

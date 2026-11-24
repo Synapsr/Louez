@@ -11,7 +11,8 @@ import { cn } from "@louez/utils";
  * Colour carries one meaning only: green = settled. A point still to do is
  * neutral; urgency belongs to the wording, not to an orange wash.
  *
- * - `list` (the action card): lines separated by hairlines.
+ * - `list` (the action card, on its tinted mesh): one frosted panel, lines
+ *   separated by hairlines, under the step's name.
  * - `blocks` (a dialog): one tinted surface per point.
  */
 type ChecklistVariant = "list" | "blocks";
@@ -31,9 +32,15 @@ export function ActionChecklist({
 }) {
   return (
     <VariantContext.Provider value={variant}>
-      <section className={cn("space-y-1.5", className)}>
-        {title && <p className="text-xs font-medium text-muted-foreground">{title}</p>}
-        <ul className={variant === "blocks" ? "space-y-2" : "divide-y divide-border/60"}>
+      <section className={cn("space-y-2", className)}>
+        {title && <p className="text-xs font-semibold text-foreground/80">{title}</p>}
+        <ul
+          className={
+            variant === "blocks"
+              ? "space-y-2"
+              : "divide-y divide-border/60 rounded-xl bg-white/80 px-3 shadow-xs ring-1 ring-black/5 backdrop-blur-sm dark:bg-white/5 dark:ring-white/10"
+          }
+        >
           {children}
         </ul>
       </section>
@@ -75,16 +82,18 @@ export function ActionChecklistItem({
     >
       <span
         className={cn(
-          "flex size-7 shrink-0 items-center justify-center rounded-full",
+          "flex size-8 shrink-0 items-center justify-center rounded-lg",
           done
-            ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400"
-            : "bg-background text-muted-foreground ring-1 ring-border",
+            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400"
+            : "bg-muted text-foreground/75",
         )}
       >
         {done ? <Check className="size-3.5" aria-hidden /> : <Icon className="size-3.5" aria-hidden />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className={cn("text-sm", done ? "text-muted-foreground" : "font-medium")}>{label}</p>
+        <p className={cn("text-sm", done ? "text-muted-foreground" : "font-medium text-foreground")}>
+          {label}
+        </p>
         {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
         {actions && actionBelow && <div className="mt-2 flex flex-wrap gap-1.5">{action}</div>}
       </div>

@@ -18,10 +18,11 @@ import {
   AlertTriangle,
   Check,
   Mail,
+  User,
 } from "lucide-react";
 
 import { Button } from "@louez/ui";
-import { Card, CardContent, CardTitle } from "@louez/ui";
+import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Textarea } from "@louez/ui";
@@ -39,7 +40,9 @@ import {
 } from "@louez/ui";
 import { TooltipProvider } from "@louez/ui";
 import { Alert, AlertDescription } from "@louez/ui";
+import { CustomerIdentity } from "@/components/dashboard/customer-combobox";
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
+import { RentalPeriodTimeline } from "@/components/dashboard/rental-period-timeline";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
 import { cn, formatCurrency, getCurrencySymbol } from "@louez/utils";
@@ -62,6 +65,7 @@ import {
 import { isInsufficientCapacityResult } from "@/lib/reservations/util.insufficient-capacity";
 import type { CapacityShortfall } from "@louez/api/contracts/reservations";
 import type { PricingMode } from "@louez/types";
+import { getLineOriginalTotal } from "../util.line-savings";
 import { EditReservationItemsSection } from "./components/edit-reservation-items-section";
 import { EditReservationSummarySection } from "./components/edit-reservation-summary-section";
 import { EditReservationDeliverySection } from "./components/edit-reservation-delivery-section";
@@ -1059,6 +1063,35 @@ export function EditReservationForm({
   // The add handler increments quantity when the product is already present.
   const availableToAdd = availableProducts;
 
+  // What each line had before its savings, struck above its price as at
+  // creation: the rate's saving the pricing gives, or, while the dates are
+  // the stored ones, what the stored line recorded (its rate's saving, the
+  // discount set on it), for the quantity it now has.
+  const storedOriginalPerUnit = new Map(
+    reservation.items.map((stored) => {
+      const original = getLineOriginalTotal(stored);
+      return [stored.id, original === null ? null : original / Math.max(1, stored.quantity)];
+    }),
+  );
+  const lineOriginalTotals = new Map(
+    calculations.items.map((item) => {
+      const original =
+        item.savings > 0
+          ? item.totalPrice + item.savings
+          : hasScheduleChanges
+            ? null
+            : (storedOriginalPerUnit.get(item.id) ?? null) === null
+              ? null
+              : (storedOriginalPerUnit.get(item.id) as number) * item.quantity;
+      return [item.id, original !== null && original - item.totalPrice >= 0.01 ? original : null];
+    }),
+  );
+  const lineSavings = calculations.items.reduce((sum, item) => {
+    const original = lineOriginalTotals.get(item.id);
+    return original == null ? sum : sum + original - item.totalPrice;
+  }, 0);
+  const unitCount = calculations.items.reduce((sum, item) => sum + item.quantity, 0);
+
   return (
     <TooltipProvider>
       {dateChangeRequest ? (
@@ -1189,68 +1222,84 @@ export function EditReservationForm({
           <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
             {/* Main Content */}
             <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0">
-              {/* Dates Card */}
+              {/* The customer, as the new reservation shows it: read here,
+                  never changed by an edit. */}
               <Card>
-                <CardContent className="p-4 sm:p-6">
-                  <CardTitle render={<h2 />} className="mb-4 text-base">
-                    {t("edit.dates")}
+                <CardHeader>
+                  <CardTitle render={<h2 />} className="flex items-center gap-2">
+                    <User className="h-5 w-5" />
+                    {tForm("customer")}
                   </CardTitle>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label className="text-xs">{t("edit.startDate")}</Label>
-                      <ReservationDatePickerControl
-                        id="edit-reservation-start-date"
-                        value={startDate}
-                        onChange={setStartDate}
-                        minTime="00:00"
-                        maxTime="23:59"
-                        timeStep={30}
-                        timezone={timezone}
-                        range={{
-                          role: "start",
-                          otherValue: endDate,
-                          onOtherChange: handleEndDateChange,
-                        }}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-xs">{t("edit.endDate")}</Label>
-                      <ReservationDatePickerControl
-                        id="edit-reservation-end-date"
-                        value={endDate}
-                        onChange={handleEndDateChange}
-                        minTime={endMinTime}
-                        maxTime="23:59"
-                        timeStep={30}
-                        referenceDate={startDate}
-                        timezone={timezone}
-                        range={{
-                          role: "end",
-                          otherValue: startDate,
-                          onOtherChange: setStartDate,
-                        }}
-                      />
-                    </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex min-w-0 items-center gap-3 text-sm">
+                    <CustomerIdentity customer={reservation.customer} />
                   </div>
-                  {newDurationLabel && (
-                    <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                      {newDurationLabel !== originalDurationLabel && (
-                        <>
-                          <span className="text-muted-foreground line-through">
-                            {originalDurationLabel}
-                          </span>
-                          <ArrowRight className="text-muted-foreground h-3.5 w-3.5" />
-                        </>
-                      )}
-                      <span className="font-medium">{newDurationLabel}</span>
-                    </p>
-                  )}
                 </CardContent>
               </Card>
 
-              {/* Items Card */}
+              {/* The products, the dates first in the card, as at creation. */}
               <EditReservationItemsSection
+                period={
+                  <div className="space-y-3">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label className="text-xs">{t("edit.startDate")}</Label>
+                        <ReservationDatePickerControl
+                          id="edit-reservation-start-date"
+                          value={startDate}
+                          onChange={setStartDate}
+                          minTime="00:00"
+                          maxTime="23:59"
+                          timeStep={30}
+                          timezone={timezone}
+                          range={{
+                            role: "start",
+                            otherValue: endDate,
+                            onOtherChange: handleEndDateChange,
+                          }}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-xs">{t("edit.endDate")}</Label>
+                        <ReservationDatePickerControl
+                          id="edit-reservation-end-date"
+                          value={endDate}
+                          onChange={handleEndDateChange}
+                          minTime={endMinTime}
+                          maxTime="23:59"
+                          timeStep={30}
+                          referenceDate={startDate}
+                          timezone={timezone}
+                          range={{
+                            role: "end",
+                            otherValue: startDate,
+                            onOtherChange: setStartDate,
+                          }}
+                        />
+                      </div>
+                    </div>
+                    {startDate && endDate && endDate > startDate && (
+                      <RentalPeriodTimeline
+                        startDate={startDate}
+                        endDate={endDate}
+                        timezone={timezone}
+                      />
+                    )}
+                    {/* The length it had, struck, once the dates change it. */}
+                    {newDurationLabel && newDurationLabel !== originalDurationLabel && (
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                        <span className="text-muted-foreground line-through">
+                          {originalDurationLabel}
+                        </span>
+                        <ArrowRight className="text-muted-foreground h-3.5 w-3.5" />
+                        <span className="font-medium">{newDurationLabel}</span>
+                      </p>
+                    )}
+                  </div>
+                }
                 calculations={calculations}
+                originalTotals={lineOriginalTotals}
                 availabilityWarnings={availabilityWarnings}
                 availableToAdd={availableToAdd}
                 availableQuantityByProduct={availableQuantityByProduct}
@@ -1380,6 +1429,13 @@ export function EditReservationForm({
 
               {/* Summary Card */}
               <EditReservationSummarySection
+                customer={reservation.customer}
+                startDate={startDate}
+                endDate={endDate}
+                timezone={timezone}
+                itemCount={unitCount}
+                lineSavings={lineSavings}
+                insuranceAmount={fixedTulipInsuranceAmount}
                 availabilityWarnings={availabilityWarnings}
                 figures={summaryFigures}
                 originalDeposit={originalDeposit}

@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 
-import { PenLine } from "lucide-react";
+import { Package, PenLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingMode } from "@louez/types";
-import { Button, Card, CardContent, CardTitle } from "@louez/ui";
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
 import type { StockQuantityLimit } from "@louez/utils";
 
 import { ProductAddCombobox } from "@/components/dashboard/product-add-combobox";
@@ -16,7 +16,11 @@ import type { AvailabilityWarning, Product, ReservationCalculations } from "../t
 import { EditReservationItemCard } from "./edit-reservation-item-card";
 
 interface EditReservationItemsSectionProps {
+  /** The dates, first in the card: the prices and the stock read them. */
+  period: ReactNode;
   calculations: ReservationCalculations;
+  /** Per line id, the price it had before its savings, or null. */
+  originalTotals: ReadonlyMap<string, number | null>;
   availabilityWarnings: AvailabilityWarning[];
   availableToAdd: Product[];
   availableQuantityByProduct: Map<string, StockQuantityLimit>;
@@ -50,8 +54,14 @@ interface EditReservationItemsSectionProps {
   onRemoveItem: (itemId: string) => void;
 }
 
+/**
+ * The reservation's products, as a new reservation lays them out: the dates
+ * first, how many items the basket holds, its lines, then the ways to add one.
+ */
 export function EditReservationItemsSection({
+  period,
   calculations,
+  originalTotals,
   availabilityWarnings,
   availableToAdd,
   availableQuantityByProduct,
@@ -86,30 +96,56 @@ export function EditReservationItemsSection({
     return map;
   }, [calculations.items]);
 
+  const unitCount = calculations.items.reduce((sum, item) => sum + item.quantity, 0);
+
   return (
     <Card>
-      <CardContent className="p-4 sm:p-6">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle render={<h2 />} className="text-base">
-            {t("edit.items")}
-          </CardTitle>
-          {/* Same row as the new-reservation step: the custom item takes only
-              what its label needs, the product picker gets the rest. */}
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              className="min-w-0 shrink max-sm:max-w-[50%]"
-              onClick={onOpenCustomItemDialog}
-            >
-              <PenLine data-slot="icon" className="size-4" />
-              <span className="truncate">{tForm("customItem.button")}</span>
-            </Button>
+      <CardHeader>
+        <CardTitle render={<h2 />} className="flex items-center gap-2">
+          <Package className="h-5 w-5" />
+          {tForm("products")}
+        </CardTitle>
+        <CardDescription>{tForm("productsDescription")}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {period}
+
+        <div className="space-y-3">
+          <p className="text-sm font-medium tabular-nums">
+            {t("itemsCount", { count: unitCount })}
+          </p>
+          <ul className="min-w-0 space-y-3">
+            {calculations.items.map((item) => (
+              <EditReservationItemCard
+                key={item.id}
+                item={item}
+                warning={availabilityWarnings.find(
+                  (candidate) => candidate.productId === item.productId,
+                )}
+                originalTotal={originalTotals.get(item.id) ?? null}
+                itemsCount={itemsCount}
+                currencySymbol={currencySymbol}
+                currency={currency}
+                getDurationUnit={getDurationUnit}
+                onQuantityChange={onQuantityChange}
+                onPriceChange={onPriceChange}
+                onTotalPriceChange={onTotalPriceChange}
+                onDepositChange={onDepositChange}
+                onToggleManualPrice={onToggleManualPrice}
+                onRemoveItem={onRemoveItem}
+              />
+            ))}
+          </ul>
+
+          {/* The ways to add, closing the list as they do at creation: a
+              product first, the custom item the quiet side door. */}
+          <div className="flex flex-wrap items-center gap-2">
             {availableToAdd.length > 0 && (
               <ProductAddCombobox
                 products={availableToAdd}
                 availableQuantityByProduct={availableQuantityByProduct}
                 onAddProduct={onAddProduct}
-                placeholder={t("edit.addItem")}
+                placeholder={tForm("addProduct")}
                 searchPlaceholder={t("edit.searchProductsPlaceholder", {
                   count: availableToAdd.length,
                 })}
@@ -118,32 +154,20 @@ export function EditReservationItemsSection({
                 availableLabel={tForm("available")}
                 doneLabel={tCommon("done")}
                 selectedQuantityByProduct={selectedQuantityByProduct}
-                className="min-w-0 flex-1"
+                emphasis="link"
+                className="min-w-0 max-sm:h-11"
               />
             )}
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-muted-foreground hover:text-foreground min-w-0 shrink max-sm:h-11"
+              onClick={onOpenCustomItemDialog}
+            >
+              <PenLine data-slot="icon" className="size-4" />
+              <span className="truncate">{tForm("customItem.button")}</span>
+            </Button>
           </div>
-        </div>
-
-        <div className="space-y-3">
-          {calculations.items.map((item) => (
-            <EditReservationItemCard
-              key={item.id}
-              item={item}
-              warning={availabilityWarnings.find(
-                (candidate) => candidate.productId === item.productId,
-              )}
-              itemsCount={itemsCount}
-              currencySymbol={currencySymbol}
-              currency={currency}
-              getDurationUnit={getDurationUnit}
-              onQuantityChange={onQuantityChange}
-              onPriceChange={onPriceChange}
-              onTotalPriceChange={onTotalPriceChange}
-              onDepositChange={onDepositChange}
-              onToggleManualPrice={onToggleManualPrice}
-              onRemoveItem={onRemoveItem}
-            />
-          ))}
         </div>
       </CardContent>
     </Card>

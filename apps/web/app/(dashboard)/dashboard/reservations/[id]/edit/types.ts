@@ -1,6 +1,7 @@
 import type { EditedLineTax, StoredProductLine } from "@louez/api/services/edit-line-pricing";
 import type { DateChangeRequest } from "@louez/validations";
 import type {
+  BookingAttributeAxis,
   DeliverySettings,
   LegMethod,
   PricingBreakdown,
@@ -14,6 +15,8 @@ import type {
   TulipPublicMode,
 } from "@louez/types";
 import type { SeasonalPricingConfig } from "@louez/utils";
+
+import type { DashboardCustomer } from "@/components/dashboard/customer.types";
 
 export interface PricingTier {
   id: string;
@@ -40,6 +43,7 @@ export interface Product {
   taxSettings?: ProductTaxSettings | null;
   pricingTiers: PricingTier[];
   seasonalPricings?: SeasonalPricingConfig[];
+  bookingAttributeAxes?: BookingAttributeAxis[] | null;
 }
 
 export interface ReservationItem {
@@ -112,10 +116,7 @@ export interface Reservation {
   tulipInsuranceAmount: string | null;
   delivery: ReservationDelivery;
   items: ReservationItem[];
-  customer: {
-    firstName: string;
-    lastName: string;
-  };
+  customer: DashboardCustomer;
 }
 
 export interface EditableItem {

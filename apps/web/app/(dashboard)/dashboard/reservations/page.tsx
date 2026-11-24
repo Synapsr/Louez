@@ -68,6 +68,7 @@ function normalizeStatus(value: string | undefined) {
   if (
     value === "all" ||
     value === "pending" ||
+    value === "quote" ||
     value === "confirmed" ||
     value === "ongoing" ||
     value === "completed" ||

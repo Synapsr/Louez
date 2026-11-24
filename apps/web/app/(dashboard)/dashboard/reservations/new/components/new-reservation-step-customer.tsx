@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { User, UserPlus } from "lucide-react";
+import { Plus, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
@@ -35,7 +35,6 @@ export function NewReservationStepCustomer({
   onExistingCustomerChosen,
 }: NewReservationStepCustomerProps) {
   const t = useTranslations("dashboard.reservations.manualForm");
-  const tCustomerSearch = useTranslations("common.customerSearch");
   const { dismissFeature } = useWhatsNew();
   const [createDialog, setCreateDialog] = useState({ isOpen: false, query: "" });
 
@@ -58,33 +57,30 @@ export function NewReservationStepCustomer({
           <form.Field name="customerId">
             {(field) => (
               <div className="space-y-2">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                  <CustomerCombobox
-                    className="sm:flex-1"
-                    customers={customers}
-                    value={field.state.value}
-                    onValueChange={(value) => {
-                      field.handleChange(value);
-                      clearStepFieldError("customerId");
-                    }}
-                    onCreateRequest={(query) => setCreateDialog({ isOpen: true, query })}
+                <CustomerCombobox
+                  customers={customers}
+                  value={field.state.value}
+                  onValueChange={(value) => {
+                    field.handleChange(value);
+                    clearStepFieldError("customerId");
+                  }}
+                  onCreateRequest={(query) => setCreateDialog({ isOpen: true, query })}
+                />
+                {/* A text link under the picker, as « Ajouter une remise »: choosing comes first. */}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="text-primary hover:text-primary -ml-2.5 text-sm max-sm:h-11"
+                  onClick={openCreateDialog}
+                >
+                  <Plus data-slot="icon" className="size-4" />
+                  {t("addNewCustomer")}
+                  <NewFeatureBadge
+                    className="absolute -top-1 -right-1"
+                    featureId="reservation-creation-simplified"
+                    mode="dot"
                   />
-                  <Button
-                    className="h-11 shrink-0 max-sm:w-full"
-                    onClick={openCreateDialog}
-                    type="button"
-                    variant="outline"
-                  >
-                    <UserPlus className="h-4 w-4" />
-                    {tCustomerSearch("createCustomer")}
-                    {/* Dot rather than a pill: the button shares its row with the combobox. */}
-                    <NewFeatureBadge
-                      className="absolute -top-1 -right-1"
-                      featureId="reservation-creation-simplified"
-                      mode="dot"
-                    />
-                  </Button>
-                </div>
+                </Button>
                 <CustomerNotePreview
                   key={field.state.value}
                   note={customers.find((customer) => customer.id === field.state.value)?.notes}

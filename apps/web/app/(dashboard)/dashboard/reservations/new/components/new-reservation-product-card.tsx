@@ -24,7 +24,7 @@ import {
   getAxisValueOptions,
   getLineQuantityConstraints,
 } from "../utils/variant-lines";
-import { NewReservationProductLineRow } from "./new-reservation-product-line-row";
+import { DiscountLink, NewReservationProductLineRow } from "./new-reservation-product-line-row";
 
 interface NewReservationProductCardProps {
   product: Product;
@@ -40,8 +40,7 @@ interface NewReservationProductCardProps {
   updateSelectedAttributes: (lineId: string, axisKey: string, value: string | undefined) => void;
   removeSelectedProductLine: (lineId: string) => void;
   openPriceOverrideDialog: (
-    lineId: string,
-    calculatedPrice: number,
+    lines: Array<{ lineId: string; calculatedPrice: number }>,
     pricingMode: PricingMode,
     duration: number,
     quantity: number,
@@ -80,6 +79,7 @@ export const NewReservationProductCard = ({
 }: NewReservationProductCardProps) => {
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
+  const tProductForm = useTranslations("dashboard.products.form");
   const timezone = useStoreTimezone();
   const formatBillingNote = useBillingNoteLabel();
   // The line whose + was pressed past its stock: the limit is said there, once.
@@ -136,13 +136,23 @@ export const NewReservationProductCard = ({
   }));
   const productTotal = lineStates.reduce((sum, { pricing }) => sum + pricing.lineSubtotal, 0);
   const summaryPricing = lineStates[0]?.pricing ?? getProductPricingDetails(product);
-  const productSavings = lineStates.reduce(
-    (sum, { pricing }) => sum + (pricing.hasPriceOverride ? 0 : pricing.lineSavings),
-    0,
-  );
-  const productOriginalTotal = productTotal + productSavings;
+  // The product's price, wherever it reads (top right), holds every saving,
+  // a discount set on one line included, reckoned as the summary does.
+  const productOriginalTotal = lineStates.reduce((sum, { line, pricing }) => {
+    if (!pricing.hasPriceOverride) {
+      return sum + Math.max(pricing.lineOriginalSubtotal, pricing.lineSubtotal);
+    }
+    const calculatedSubtotal = getProductPricingDetails(product, {
+      ...line,
+      priceOverride: undefined,
+    }).lineSubtotal;
+    return (
+      sum + Math.max(pricing.lineOriginalSubtotal, calculatedSubtotal, pricing.lineSubtotal)
+    );
+  }, 0);
+  const productSavings = productOriginalTotal - productTotal;
   const discountDisplay =
-    summaryPricing.applicableTierDiscountPercent ?? summaryPricing.reductionPercent;
+    productOriginalTotal > 0 ? (productSavings / productOriginalTotal) * 100 : null;
   const hasFullSelectionLine = lineStates.some(
     ({ constraints }) => constraints.selectionMode === "full",
   );
@@ -176,31 +186,117 @@ export const NewReservationProductCard = ({
           )
           .join(" + ")
       : null;
+  // A flat price is one price whatever the length: it reads "Forfait", as on
+  // the product's page and the storefront, never a price per day.
   const pricingNote =
-    summaryPricing.productDuration > 0 && summaryPricing.isRateBased
-      ? billingParts.length > 0
-        ? billingParts
-        : [ratePlanLabel ?? unitPriceLabel]
-      : [unitPriceLabel, ...billingParts];
+    product.pricingKind === "fixed"
+      ? [tProductForm("fixedPriceLabel")]
+      : summaryPricing.productDuration > 0 && summaryPricing.isRateBased
+        ? billingParts.length > 0
+          ? billingParts
+          : [ratePlanLabel ?? unitPriceLabel]
+        : [unitPriceLabel, ...billingParts];
 
   const axisLabel = axes.map((axis) => lowerFirst(axis.label)).join(" / ");
+  // One line and no size to choose: its quantity and price sit on the
+  // product's own row, and the price is said once.
+  const isSingleLine = lineStates.length === 1 && !hasBookingAttributes;
+  // The product's price at the top right, one place on every card: a lone
+  // line without size says it on its own row, there; otherwise the header
+  // does, and a lone size line keeps its price column empty, aligned.
+  const showProductTotal = !isSingleLine && lineStates.length > 0;
+
+  // A discount per line: a product with sizes has one per size, beside its
+  // picker; a product without has one, at the foot of its card.
+  const openDiscount = ({ line, pricing }: (typeof lineStates)[number]) =>
+    openPriceOverrideDialog(
+      [{ lineId: line.lineId, calculatedPrice: pricing.calculatedPrice }],
+      pricing.productPricingMode,
+      pricing.productDuration,
+      line.quantity,
+      pricingNote.join(" · "),
+    );
+  const singleLineState = isSingleLine ? lineStates[0] : undefined;
+  const canDiscountProduct =
+    singleLineState !== undefined && singleLineState.pricing.productDuration > 0;
+
+  const lineRows = lineStates.map((lineState) => {
+    const { line, pricing, constraints } = lineState;
+    const lineMaxQuantity = constraints.lineMaxQuantity;
+    const canIncrease = lineMaxQuantity === null || line.quantity < lineMaxQuantity;
+
+    return (
+      <NewReservationProductLineRow
+        key={line.lineId}
+        productName={product.name}
+        line={line}
+        axes={hasBookingAttributes ? axes : []}
+        axisOptions={
+          hasBookingAttributes
+            ? Object.fromEntries(
+                axes.map((axis) => [
+                  axis.key,
+                  getAxisValueOptions(
+                    product,
+                    axis.key,
+                    line,
+                    productLines,
+                    productCombinations,
+                  ),
+                ]),
+              )
+            : {}
+        }
+        pricing={pricing}
+        canIncrease={canIncrease}
+        showLimitReached={limitLineId === line.lineId && !canIncrease}
+        onDecrease={() => {
+          setLimitLineId(null);
+          updateQuantity(line.lineId, -1);
+        }}
+        onIncrease={() => {
+          if (!canIncrease) {
+            setLimitLineId(line.lineId);
+            return;
+          }
+          updateQuantity(line.lineId, 1);
+        }}
+        onAttributeChange={(axisKey, value) => {
+          setLimitLineId(null);
+          updateSelectedAttributes(line.lineId, axisKey, value);
+        }}
+        onRemove={() => removeSelectedProductLine(line.lineId)}
+        onDiscount={
+          hasBookingAttributes && pricing.productDuration > 0
+            ? () => openDiscount(lineState)
+            : undefined
+        }
+        reference={
+          isSingleLine ? { original: productOriginalTotal, percent: discountDisplay } : undefined
+        }
+        showPrice={isSingleLine || lineStates.length > 1}
+      />
+    );
+  });
 
   return (
     <li
       className={cn(
-        "bg-muted/40 min-w-0 rounded-xl p-3 sm:p-4",
+        "bg-muted min-w-0 rounded-xl p-3",
         isOutOfStock && "opacity-60",
       )}
     >
-      <div className="flex min-w-0 items-start gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
         <ProductImage
           src={product.images?.[0]}
           alt={product.name}
-          sizes="48px"
-          containerClassName="aspect-square h-10 w-10 shrink-0 rounded-md sm:h-12 sm:w-12"
+          sizes="40px"
+          containerClassName="aspect-square h-10 w-10 shrink-0 rounded-md"
         />
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-start justify-between gap-3">
+        {/* The name and its note on the left, the price beside both at the
+            right: no blank under the name while the price takes two lines. */}
+        <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <p className="text-sm leading-tight font-medium sm:text-base">{product.name}</p>
               {product.tulipInsurable && (
@@ -210,114 +306,69 @@ export const NewReservationProductCard = ({
                 </Badge>
               )}
             </div>
-            <span className="shrink-0 text-base font-semibold tabular-nums">
-              {formatCurrency(productTotal)}
-            </span>
-          </div>
-          {productSavings > 0 && (
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-muted-foreground text-xs tabular-nums line-through">
-                {formatCurrency(productOriginalTotal)}
-              </span>
-              {discountDisplay != null && discountDisplay > 0 && (
-                <Badge variant="success" className="text-xs">
-                  -{Math.floor(discountDisplay)}%
+            <p className="text-muted-foreground mt-0.5 text-xs wrap-break-word">
+              {[
+                ...pricingNote,
+                isOutOfStock
+                  ? null
+                  : remainingStock === null
+                    ? t("available")
+                    : `${remainingStock} ${t("available")}`,
+                summaryPricing.hasTieredPricing && !summaryPricing.hasDiscount
+                  ? t("tieredPricing")
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              {isOutOfStock && (
+                <Badge variant="failed" className="ml-2 text-xs">
+                  {t("outOfStock")}
                 </Badge>
               )}
-            </div>
+            </p>
+          </div>
+          {/* The product's price, the price it had and its saving above it. */}
+          {showProductTotal && (
+            <span className="flex shrink-0 flex-col items-end tabular-nums">
+              {productSavings > 0 && (
+                <span className="flex items-center gap-1.5">
+                  {discountDisplay != null && discountDisplay >= 1 && (
+                    <Badge variant="success" className="text-xs">
+                      -{Math.floor(discountDisplay)}%
+                    </Badge>
+                  )}
+                  <span className="text-muted-foreground text-xs line-through">
+                    {formatCurrency(productOriginalTotal)}
+                  </span>
+                </span>
+              )}
+              <span className="text-base font-semibold">{formatCurrency(productTotal)}</span>
+            </span>
           )}
-          <p className="text-muted-foreground mt-0.5 text-xs wrap-break-word">
-            {[
-              ...pricingNote,
-              isOutOfStock
-                ? null
-                : remainingStock === null
-                  ? t("available")
-                  : `${remainingStock} ${t("available")}`,
-              summaryPricing.hasTieredPricing && !summaryPricing.hasDiscount
-                ? t("tieredPricing")
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            {isOutOfStock && (
-              <Badge variant="failed" className="ml-2 text-xs">
-                {t("outOfStock")}
-              </Badge>
-            )}
-          </p>
         </div>
+        {isSingleLine && <ul className="basis-full sm:basis-auto">{lineRows}</ul>}
       </div>
+      {canDiscountProduct && singleLineState && (
+        <div className="flex justify-end pr-11 sm:pr-8">
+          <DiscountLink
+            hasDiscount={singleLineState.pricing.hasPriceOverride}
+            onClick={() => openDiscount(singleLineState)}
+          />
+        </div>
+      )}
 
-      {lineStates.length > 0 && (
-        <ul className="mt-3 divide-y border-t pt-3">
-          {lineStates.map(({ line, pricing, constraints }) => {
-            const lineMaxQuantity = constraints.lineMaxQuantity;
-            const canIncrease = lineMaxQuantity === null || line.quantity < lineMaxQuantity;
-
-            return (
-              <NewReservationProductLineRow
-                key={line.lineId}
-                productName={product.name}
-                line={line}
-                axes={hasBookingAttributes ? axes : []}
-                axisOptions={
-                  hasBookingAttributes
-                    ? Object.fromEntries(
-                        axes.map((axis) => [
-                          axis.key,
-                          getAxisValueOptions(
-                            product,
-                            axis.key,
-                            line,
-                            productLines,
-                            productCombinations,
-                          ),
-                        ]),
-                      )
-                    : {}
-                }
-                pricing={pricing}
-                canIncrease={canIncrease}
-                showLimitReached={limitLineId === line.lineId && !canIncrease}
-                onDecrease={() => {
-                  setLimitLineId(null);
-                  updateQuantity(line.lineId, -1);
-                }}
-                onIncrease={() => {
-                  if (!canIncrease) {
-                    setLimitLineId(line.lineId);
-                    return;
-                  }
-                  updateQuantity(line.lineId, 1);
-                }}
-                onAttributeChange={(axisKey, value) => {
-                  setLimitLineId(null);
-                  updateSelectedAttributes(line.lineId, axisKey, value);
-                }}
-                onEditPrice={() =>
-                  openPriceOverrideDialog(
-                    line.lineId,
-                    pricing.calculatedPrice,
-                    pricing.productPricingMode,
-                    pricing.productDuration,
-                    line.quantity,
-                    pricingNote.join(" · "),
-                  )
-                }
-                onRemove={() => removeSelectedProductLine(line.lineId)}
-              />
-            );
-          })}
-        </ul>
+      {/* Several lines (sizes): one row each under the product, the sum above. */}
+      {!isSingleLine && lineStates.length > 0 && (
+        <ul className="divide-border/60 mt-3 divide-y">{lineRows}</ul>
       )}
 
       {hasBookingAttributes && (
-        <div className="mt-2 flex items-center gap-1 border-t pt-2">
+        <div className="mt-1 flex flex-wrap items-center gap-x-1">
           <Button
             type="button"
             variant="ghost"
-            className="max-sm:h-11 -ml-2"
+            size="sm"
+            className="-ml-2.5 max-sm:h-11"
             onClick={() => addProduct(product.id)}
             disabled={!canAddLine}
           >

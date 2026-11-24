@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import {
   AlertTriangle,
-  CalendarDays,
   Loader2,
   Package,
   PackageX,
@@ -32,7 +31,7 @@ import {
   DialogTitle,
 } from "@louez/ui";
 import type { StockQuantityLimit } from "@louez/utils";
-import { formatCurrency } from "@louez/utils";
+import { cn, formatCurrency } from "@louez/utils";
 
 import { ProductAddCombobox } from "@/components/dashboard/product-add-combobox";
 import { getDetailedDuration } from "@/lib/utils/duration";
@@ -51,6 +50,8 @@ import { NewReservationCustomItemRow } from "./new-reservation-custom-item-row";
 import { NewReservationProductCard } from "./new-reservation-product-card";
 
 interface NewReservationStepProductsProps {
+  /** The rental period's fields, at the top of the section. */
+  period: ReactNode;
   products: Product[];
   selectedProducts: SelectedProduct[];
   customItems: CustomItem[];
@@ -74,8 +75,7 @@ interface NewReservationStepProductsProps {
   removeCustomItem: (id: string) => void;
   onTulipInsuranceOptInChange: (value: boolean) => void;
   openPriceOverrideDialog: (
-    lineId: string,
-    calculatedPrice: number,
+    lines: Array<{ lineId: string; calculatedPrice: number }>,
     pricingMode: PricingMode,
     duration: number,
     quantity: number,
@@ -90,6 +90,7 @@ interface NewReservationStepProductsProps {
 }
 
 export function NewReservationStepProducts({
+  period,
   products,
   selectedProducts,
   customItems,
@@ -120,6 +121,7 @@ export function NewReservationStepProducts({
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
   const tEdit = useTranslations("dashboard.reservations.edit");
+  const tReservations = useTranslations("dashboard.reservations");
   const [confirmUnavailableProductId, setConfirmUnavailableProductId] = useState<string | null>(
     null,
   );
@@ -131,8 +133,6 @@ export function NewReservationStepProducts({
   const visibleTulipInsuranceAmount = isTulipInsuranceEnabledForReservation
     ? tulipInsuranceAmount
     : 0;
-  // Clicking an add action before the period is chosen says why nothing was added.
-  const [showPeriodFirst, setShowPeriodFirst] = useState(false);
   const durationLabel = useReservationDurationLabel(
     startDate && endDate && endDate > startDate ? getDetailedDuration(startDate, endDate) : null,
     0,
@@ -231,10 +231,60 @@ export function NewReservationStepProducts({
   const guardPeriodSelected = () => {
     if (hasSelectedPeriod) return true;
 
-    setShowPeriodFirst(true);
     focusMissingDateField();
     return false;
   };
+
+  // The same two actions, labelled alike, wherever they show: adding a
+  // product leads (filled when it is the next thing asked, in the empty
+  // basket), the custom item stays the quiet side door.
+  const renderAddActions = (emphasis: "link" | "primary") => (
+    <div
+      className={cn(
+        "flex items-center gap-2",
+        // In the empty basket the product leads (first, or on top on a phone);
+        // under the items it is a blue link, from the left, closing the list.
+        emphasis === "primary" ? "flex-col sm:flex-row" : "flex-wrap",
+      )}
+    >
+      {products.length > 0 && (
+        <ProductAddCombobox
+          products={products}
+          availableQuantityByProduct={availableQuantityByProduct}
+          onAddProduct={handleAddFromCombobox}
+          placeholder={t("addProduct")}
+          searchPlaceholder={tEdit("searchProductsPlaceholder", {
+            count: products.length,
+          })}
+          emptyLabel={tEdit("noProductsFound")}
+          unavailableLabel={tEdit("unavailableForPeriod")}
+          availableLabel={t("available")}
+          doneLabel={tCommon("done")}
+          selectedQuantityByProduct={selectedQuantityByProduct}
+          priceLabelByProduct={priceLabelByProduct}
+          onBeforeOpen={guardPeriodSelected}
+          emphasis={emphasis}
+          className="min-w-0"
+        />
+      )}
+      <Button
+        type="button"
+        variant="ghost"
+        className="text-muted-foreground hover:text-foreground min-w-0 shrink"
+        onClick={() => {
+          if (guardPeriodSelected()) {
+            onOpenCustomItemDialog();
+          }
+        }}
+      >
+        <PenLine data-slot="icon" className="size-4" />
+        <span className="truncate">{t("customItem.button")}</span>
+      </Button>
+    </div>
+  );
+  const itemCount =
+    selectedProducts.reduce((sum, line) => sum + line.quantity, 0) +
+    customItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <>
@@ -247,128 +297,67 @@ export function NewReservationStepProducts({
           <CardDescription>{t("productsDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
-            {!hasSelectedPeriod && (hasItems || showPeriodFirst) ? (
-              <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
-                {t("customItem.selectPeriodFirst")}
+          {/* The dates sit with the items: the prices and the stock read them. */}
+          {period}
+          {/* With items in the basket, how many it holds heads the list and
+              the add actions close it. Empty, they are the empty state's. */}
+          {hasItems && (
+            <div className="space-y-3">
+              <p className="text-sm font-medium tabular-nums">
+                {tReservations("itemsCount", { count: itemCount })}
               </p>
-            ) : (
-              <span />
-            )}
-            {/* One row at every width. The custom item is the side door, so it
-                takes what its label needs and never more than half; the product
-                picker gets the rest. */}
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                className="min-w-0 shrink max-sm:max-w-[50%]"
-                onClick={() => {
-                  if (guardPeriodSelected()) {
-                    onOpenCustomItemDialog();
-                  }
-                }}
-              >
-                <PenLine data-slot="icon" className="size-4" />
-                <span className="truncate">{t("customItem.button")}</span>
-              </Button>
-              {products.length > 0 && (
-                <ProductAddCombobox
-                  products={products}
-                  availableQuantityByProduct={availableQuantityByProduct}
-                  onAddProduct={handleAddFromCombobox}
-                  placeholder={tEdit("addItem")}
-                  searchPlaceholder={tEdit("searchProductsPlaceholder", {
-                    count: products.length,
-                  })}
-                  emptyLabel={tEdit("noProductsFound")}
-                  unavailableLabel={tEdit("unavailableForPeriod")}
-                  availableLabel={t("available")}
-                  doneLabel={tCommon("done")}
-                  selectedQuantityByProduct={selectedQuantityByProduct}
-                  priceLabelByProduct={priceLabelByProduct}
-                  onBeforeOpen={guardPeriodSelected}
-                  className="min-w-0 flex-1"
-                />
+              <ul className="min-w-0 space-y-3">
+                {selectedProductCards.map((product) => (
+                  <NewReservationProductCard
+                    key={product.id}
+                    product={product}
+                    productLines={selectedProducts.filter((line) => line.productId === product.id)}
+                    periodAvailability={periodAvailability}
+                    hasSelectedPeriod={hasSelectedPeriod}
+                    startDate={startDate}
+                    endDate={endDate}
+                    durationLabel={durationLabel}
+                    addProduct={addProduct}
+                    updateQuantity={updateQuantity}
+                    updateSelectedAttributes={updateSelectedAttributes}
+                    removeSelectedProductLine={removeSelectedProductLine}
+                    openPriceOverrideDialog={openPriceOverrideDialog}
+                    getProductPricingDetails={getProductPricingDetails}
+                  />
+                ))}
+                {customItems.map((item) => (
+                  <NewReservationCustomItemRow
+                    key={item.id}
+                    item={item}
+                    duration={
+                      startDate && endDate
+                        ? calculateDurationForMode(startDate, endDate, item.pricingMode)
+                        : 0
+                    }
+                    total={getCustomItemTotal(item)}
+                    onQuantityChange={(delta) => updateCustomItemQuantity(item.id, delta)}
+                    onRemove={() => removeCustomItem(item.id)}
+                  />
+                ))}
+              </ul>
+              {renderAddActions("link")}
+              {!hasSelectedPeriod && (
+                <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+                  {t("customItem.selectPeriodFirst")}
+                </p>
               )}
             </div>
-          </div>
-
-          {(selectedProductCards.length > 0 || customItems.length > 0) && (
-            <ul className="min-w-0 space-y-3">
-              {selectedProductCards.map((product) => (
-                <NewReservationProductCard
-                  key={product.id}
-                  product={product}
-                  productLines={selectedProducts.filter((line) => line.productId === product.id)}
-                  periodAvailability={periodAvailability}
-                  hasSelectedPeriod={hasSelectedPeriod}
-                  startDate={startDate}
-                  endDate={endDate}
-                  durationLabel={durationLabel}
-                  addProduct={addProduct}
-                  updateQuantity={updateQuantity}
-                  updateSelectedAttributes={updateSelectedAttributes}
-                  removeSelectedProductLine={removeSelectedProductLine}
-                  openPriceOverrideDialog={openPriceOverrideDialog}
-                  getProductPricingDetails={getProductPricingDetails}
-                />
-              ))}
-              {customItems.map((item) => (
-                <NewReservationCustomItemRow
-                  key={item.id}
-                  item={item}
-                  duration={
-                    startDate && endDate
-                      ? calculateDurationForMode(startDate, endDate, item.pricingMode)
-                      : 0
-                  }
-                  total={getCustomItemTotal(item)}
-                  onQuantityChange={(delta) => updateCustomItemQuantity(item.id, delta)}
-                  onRemove={() => removeCustomItem(item.id)}
-                />
-              ))}
-            </ul>
           )}
 
-          {selectedProducts.length === 0 && customItems.length === 0 && (
-            <div className="py-8 text-center">
-              {!hasSelectedPeriod ? (
-                <>
-                  <CalendarDays className="text-primary mx-auto mb-4 h-12 w-12" />
-                  <p className="font-medium">{t("selectPeriod")}</p>
-                  <p className="text-muted-foreground mt-1 text-sm">{t("periodStepDescription")}</p>
-                  <Button type="button" className="mt-4" onClick={focusMissingDateField}>
-                    <CalendarDays data-slot="icon" className="size-4" />
-                    {t("selectPeriod")}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <ShoppingCart className="text-muted-foreground mx-auto mb-4 h-12 w-12" />
-                  <p className="text-muted-foreground">{t("noProducts")}</p>
-                  <p className="text-muted-foreground mt-1 text-sm">{t("noProductsHint")}</p>
-                  {products.length > 0 && (
-                    <div className="mt-4 flex justify-center">
-                      <ProductAddCombobox
-                        products={products}
-                        availableQuantityByProduct={availableQuantityByProduct}
-                        onAddProduct={handleAddFromCombobox}
-                        placeholder={t("addProduct")}
-                        searchPlaceholder={tEdit("searchProductsPlaceholder", {
-                          count: products.length,
-                        })}
-                        emptyLabel={tEdit("noProductsFound")}
-                        unavailableLabel={tEdit("unavailableForPeriod")}
-                        availableLabel={t("available")}
-                        doneLabel={tCommon("done")}
-                        selectedQuantityByProduct={selectedQuantityByProduct}
-                        priceLabelByProduct={priceLabelByProduct}
-                      />
-                    </div>
-                  )}
-                </>
-              )}
+          {/* The empty basket asks for the next step: what to do, then the
+              button that does it. */}
+          {hasSelectedPeriod && !hasItems && (
+            <div className="bg-muted/50 rounded-xl px-6 py-8 text-center">
+              <span className="bg-primary/10 text-primary mx-auto mb-3 flex size-11 items-center justify-center rounded-full">
+                <ShoppingCart className="size-5" />
+              </span>
+              <p className="font-medium">{t("noProductsHint")}</p>
+              <div className="mt-4 flex justify-center">{renderAddActions("primary")}</div>
             </div>
           )}
 

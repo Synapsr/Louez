@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDown, Plus } from "lucide-react";
 
 import {
   Badge,
@@ -55,6 +55,12 @@ interface ProductAddComboboxProps {
   onBeforeOpen?: () => boolean;
   /** Applied to the trigger, so callers can size it inside their own row. */
   className?: string;
+  /**
+   * "primary" when adding a product is the next thing asked: a filled button
+   * led by a plus. "link": a blue text link led by a plus, closing a list it
+   * adds to. The picker otherwise reads as a quiet outlined select.
+   */
+  emphasis?: "default" | "primary" | "link";
 }
 
 export function ProductAddCombobox({
@@ -72,6 +78,7 @@ export function ProductAddCombobox({
   disabled = false,
   onBeforeOpen,
   className,
+  emphasis = "default",
 }: ProductAddComboboxProps) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
@@ -123,25 +130,35 @@ export function ProductAddCombobox({
   const trigger = (
     <Button
       type="button"
-      variant="outline"
+      variant={emphasis === "primary" ? "default" : emphasis === "link" ? "ghost" : "outline"}
       role="combobox"
       aria-expanded={open}
       disabled={disabled}
-      className={cn("group h-9 w-fit justify-between", className)}
+      className={cn(
+        "group h-9 w-fit justify-between",
+        emphasis === "link" && "text-primary hover:text-primary aria-expanded:text-primary -ml-2.5",
+        className,
+      )}
     />
   );
 
-  const triggerChildren = (
-    <>
-      <span className="w-full min-w-0 flex-1 justify-start gap-2">
+  const triggerChildren =
+    emphasis !== "default" ? (
+      <>
+        <Plus data-slot="icon" className="size-4" />
         <span className="truncate">{placeholder}</span>
-      </span>
-      <ChevronsUpDown
-        data-slot="icon"
-        className="size-4 opacity-70 transition-opacity group-hover:opacity-100"
-      />
-    </>
-  );
+      </>
+    ) : (
+      <>
+        <span className="w-full min-w-0 flex-1 justify-start gap-2">
+          <span className="truncate">{placeholder}</span>
+        </span>
+        <ChevronsUpDown
+          data-slot="icon"
+          className="size-4 opacity-70 transition-opacity group-hover:opacity-100"
+        />
+      </>
+    );
 
   const command = (
     <Command open items={filteredProducts} filter={null}>

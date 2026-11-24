@@ -2,16 +2,19 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { ArrowRight, Calendar, Package, Tag, Truck } from "lucide-react";
+import { Package, PenLine, Tag, Truck } from "lucide-react";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import { ShieldSolidIcon } from "@louez/ui/icons";
 import type { BookingAttributeAxis } from "@louez/types";
 import { formatCurrency, formatNumber } from "@louez/utils";
+import { RentalPeriodTimeline } from "@/components/dashboard/rental-period-timeline";
+import { ProductImage } from "@/components/product/product-image";
 import { useBillingNoteLabel } from "@/hooks/use-billing-note-label";
+
+import { getLineOriginalTotal } from "./util.line-savings";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getRecordedBilledMinutes } from "@/lib/reservations/util.billed-duration";
 import { subtotalInclTaxOf } from "@/lib/reservations/util.subtotal-incl-tax";
-import { formatStoreDate } from "@/lib/utils/store-date";
 
 export interface ReservationDisplayItem {
   id: string;
@@ -28,6 +31,7 @@ export interface ReservationDisplayItem {
     bookingAttributeAxes?: BookingAttributeAxis[] | null;
     trackUnits?: boolean | null;
     basePeriodMinutes?: number | null;
+    images?: string[] | null;
   } | null;
   assignedUnits?: { productUnitId: string }[];
 }
@@ -68,9 +72,15 @@ export const ReservationItemsCard = ({
   renderUnitAssignment?: (item: ReservationDisplayItem) => ReactNode;
 }) => {
   const t = useTranslations("dashboard.reservations");
+  const tForm = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
   const subtotalInclTax = subtotalInclTaxOf(reservation);
+  // Savings read as at creation: the price before them, then what they took.
+  const totalSavings = (reservation.items || []).reduce((sum, item) => {
+    const original = getLineOriginalTotal(item);
+    return original === null ? sum : sum + original - parseFloat(item.totalPrice);
+  }, 0);
   const formatBillingNote = useBillingNoteLabel();
   const durationLabel = [
     durationDays > 0 && tCommon("days", { count: durationDays }),
@@ -87,19 +97,8 @@ export const ReservationItemsCard = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex items-start gap-3 rounded-xl bg-muted/50 px-3.5 py-3 text-sm">
-          <Calendar className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-          <div className="flex items-center gap-x-2 gap-y-1 flex-wrap min-w-0">
-            <span>{formatStoreDate(startDate, storeTimezone, "SHORT_DATETIME", formatLocale)}</span>
-            <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-            <span>{formatStoreDate(endDate, storeTimezone, "SHORT_DATETIME", formatLocale)}</span>
-            <span className="text-muted-foreground">
-              ({durationDays > 0 && tCommon("days", { count: durationDays })}
-              {durationDays > 0 && durationHours > 0 && ` ${tCommon("and")} `}
-              {durationHours > 0 && tCommon("hours", { count: durationHours })})
-            </span>
-          </div>
-        </div>
+        {/* The period as it reads when creating and editing. */}
+        <RentalPeriodTimeline startDate={startDate} endDate={endDate} timezone={storeTimezone} />
 
         {/* One list, hairlines between items: no table framed inside the card.
             The columns follow the card's own width, not the viewport's. */}
@@ -129,6 +128,11 @@ export const ReservationItemsCard = ({
                 ) || null;
               const unitPrice = formatCurrency(parseFloat(item.unitPrice), currency, formatLocale);
               const unitAssignment = renderUnitAssignment?.(item);
+              const lineOriginal = getLineOriginalTotal(item);
+              const linePercent =
+                lineOriginal === null
+                  ? null
+                  : Math.floor(((lineOriginal - parseFloat(item.totalPrice)) / lineOriginal) * 100);
               // "2 jours et 20 heures facturés 3 jours", when the recorded line says so.
               const billedMinutes = getRecordedBilledMinutes({
                 breakdown: item.pricingBreakdown,
@@ -146,6 +150,20 @@ export const ReservationItemsCard = ({
                   key={item.id}
                   className="grid grid-cols-[minmax(0,1fr)_auto] @lg:grid-cols-[minmax(0,1fr)_4rem_7rem_7rem] gap-x-4 gap-y-1 py-3.5 text-sm"
                 >
+                  <div className="flex min-w-0 items-start gap-3">
+                  {/* A thumbnail, as in the basket and the quote's recap. */}
+                  {item.productId ? (
+                    <ProductImage
+                      src={item.product?.images?.[0]}
+                      alt={item.productSnapshot?.name || item.product?.name || ""}
+                      sizes="40px"
+                      containerClassName="aspect-square size-10 shrink-0 rounded-md"
+                    />
+                  ) : (
+                    <span className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
+                      <PenLine className="size-4" />
+                    </span>
+                  )}
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2 font-medium">
                       {item.productId ? (
@@ -184,12 +202,29 @@ export const ReservationItemsCard = ({
                       {item.quantity} × {unitPrice}
                     </p>
                   </div>
+                  </div>
                   <span className="hidden @lg:block text-center tabular-nums">{item.quantity}</span>
                   <span className="hidden @lg:block text-right text-muted-foreground tabular-nums">
                     {unitPrice}/u
                   </span>
-                  <span className="text-right font-medium tabular-nums">
-                    {formatCurrency(parseFloat(item.totalPrice), currency, formatLocale)}
+                  {/* The price it had and its saving above the price it has, as in
+                      the basket. */}
+                  <span className="flex flex-col items-end tabular-nums">
+                    {lineOriginal !== null && (
+                      <span className="flex items-center gap-1.5">
+                        {linePercent !== null && linePercent >= 1 && (
+                          <Badge variant="success" className="text-xs">
+                            -{linePercent}%
+                          </Badge>
+                        )}
+                        <span className="text-xs text-muted-foreground line-through">
+                          {formatCurrency(lineOriginal, currency, formatLocale)}
+                        </span>
+                      </span>
+                    )}
+                    <span className="font-medium">
+                      {formatCurrency(parseFloat(item.totalPrice), currency, formatLocale)}
+                    </span>
                   </span>
                   {unitAssignment && <div className="col-span-full">{unitAssignment}</div>}
                 </li>
@@ -201,6 +236,26 @@ export const ReservationItemsCard = ({
         {/* Pricing summary */}
         <div className="flex justify-end border-t pt-4">
           <div className="w-full sm:w-64 space-y-2 text-sm">
+            {totalSavings >= 0.01 && (
+              <>
+                <div className="flex justify-between text-muted-foreground">
+                  <span>{tForm("originalPrice")}</span>
+                  <span className="tabular-nums">
+                    {formatCurrency(
+                      parseFloat(reservation.subtotalAmount) + totalSavings,
+                      currency,
+                      formatLocale,
+                    )}
+                  </span>
+                </div>
+                <div className="flex justify-between text-green-600 dark:text-green-500">
+                  <span>{tForm("totalSavings")}</span>
+                  <span className="tabular-nums">
+                    -{formatCurrency(totalSavings, currency, formatLocale)}
+                  </span>
+                </div>
+              </>
+            )}
             {reservation.taxAmount && parseFloat(reservation.taxAmount) > 0 ? (
               <>
                 <div className="flex justify-between text-muted-foreground">

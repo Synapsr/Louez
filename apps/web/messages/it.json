@@ -2735,6 +2735,8 @@
         "title": "Nuova prenotazione manuale",
         "selectCustomer": "Seleziona un cliente",
         "newCustomerBadge": "Nuovo cliente",
+        "addNewCustomer": "Aggiungi un nuovo cliente",
+        "ready": "Pronto",
         "selectProducts": "Seleziona prodotti",
         "selectPeriod": "Seleziona periodo",
         "addProduct": "Aggiungi un prodotto",

@@ -2774,6 +2774,8 @@
         "title": "新規手動予約",
         "selectCustomer": "顧客を選択してください",
         "newCustomerBadge": "新規のお客様",
+        "addNewCustomer": "新規のお客様を追加",
+        "ready": "準備完了",
         "selectProducts": "製品を選択する",
         "selectPeriod": "期間を選択してください",
         "addProduct": "製品を追加する",

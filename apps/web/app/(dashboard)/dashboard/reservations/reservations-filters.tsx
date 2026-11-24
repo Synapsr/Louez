@@ -32,7 +32,16 @@ interface ReservationsFiltersProps {
   endSlot?: React.ReactNode;
 }
 
-const STATUS_KEYS = ["all", "pending", "confirmed", "ongoing", "completed", "cancelled"] as const;
+// The quotes have their own tab: they wait on the customer, not on the counter.
+const STATUS_KEYS = [
+  "all",
+  "pending",
+  "quote",
+  "confirmed",
+  "ongoing",
+  "completed",
+  "cancelled",
+] as const;
 const PERIOD_KEYS = ["all", "today", "thisWeek", "thisMonth", "overdue"] as const;
 const PAYMENT_METHOD_KEYS = ["stripe", "cash", "card", "transfer", "check", "other"] as const;
 

@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Button, InputPrice, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
 
+import { AmountActionSlot } from "./new-reservation-summary-amount-row";
 import { NewReservationInlineEdit } from "./new-reservation-inline-edit";
 
 interface NewReservationSummaryDepositRowProps {
@@ -65,51 +66,51 @@ export const NewReservationSummaryDepositRow = ({
   }
 
   return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="text-muted-foreground">{t("deposit")}</span>
-      <span className="flex items-center">
-        {depositOverride != null && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-muted-foreground hover:text-foreground size-11 sm:size-7"
-                  aria-label={t("priceOverride.resetAuto")}
-                  onClick={() => onDepositOverrideChange(null)}
-                />
-              }
-            >
-              <RotateCcw className="size-3.5" />
-            </TooltipTrigger>
-            <TooltipContent>{t("priceOverride.resetAuto")}</TooltipContent>
-          </Tooltip>
-        )}
-        {/* Orange says "set by hand"; the tooltip says it in words, with the
-            amount the products would give. */}
+    <div className="flex min-h-7 items-center gap-2">
+      <span className="text-muted-foreground min-w-0 flex-1">{t("deposit")}</span>
+      {depositOverride != null && (
         <Tooltip>
           <TooltipTrigger
             render={
-              <button
+              <Button
                 type="button"
-                onClick={startEditing}
-                className={cn(
-                  "focus-visible:ring-ring rounded-md px-1 tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none max-sm:min-h-11",
-                  depositOverride != null && "font-medium text-orange-600 dark:text-orange-500",
-                )}
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground size-11 sm:size-7"
+                aria-label={t("priceOverride.resetAuto")}
+                onClick={() => onDepositOverrideChange(null)}
               />
             }
           >
-            {formatCurrency(effectiveDeposit)}
+            <RotateCcw className="size-3.5" />
           </TooltipTrigger>
-          <TooltipContent className="max-w-64">
-            {depositOverride != null
-              ? t("priceOverride.depositModified", { amount: formatCurrency(deposit) })
-              : t("depositEdit")}
-          </TooltipContent>
+          <TooltipContent>{t("priceOverride.resetAuto")}</TooltipContent>
         </Tooltip>
+      )}
+      {/* Orange says "set by hand"; the tooltip says it in words, with the
+          amount the products would give. */}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              onClick={startEditing}
+              className={cn(
+                "focus-visible:ring-ring rounded-sm tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none max-sm:min-h-11",
+                depositOverride != null && "font-medium text-orange-600 dark:text-orange-500",
+              )}
+            />
+          }
+        >
+          {formatCurrency(effectiveDeposit)}
+        </TooltipTrigger>
+        <TooltipContent className="max-w-64">
+          {depositOverride != null
+            ? t("priceOverride.depositModified", { amount: formatCurrency(deposit) })
+            : t("depositEdit")}
+        </TooltipContent>
+      </Tooltip>
+      <AmountActionSlot>
         <Button
           type="button"
           variant="ghost"
@@ -120,7 +121,7 @@ export const NewReservationSummaryDepositRow = ({
         >
           <PenLine className="size-3.5" />
         </Button>
-      </span>
+      </AmountActionSlot>
     </div>
   );
 };

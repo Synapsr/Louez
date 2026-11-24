@@ -2735,6 +2735,8 @@
         "title": "Nowa rezerwacja ręczna",
         "selectCustomer": "Wybierz klienta",
         "newCustomerBadge": "Nowy klient",
+        "addNewCustomer": "Dodaj nowego klienta",
+        "ready": "Gotowe",
         "selectProducts": "Wybierz produkty",
         "selectPeriod": "Wybierz okres",
         "addProduct": "Dodaj produkt",

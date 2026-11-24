@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { CheckSolidIcon } from "@louez/ui/icons";
+import { SuccessSolidIcon } from "@louez/ui/icons";
 import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,7 +18,6 @@ import {
   Wallet,
   Receipt,
   ChevronDown,
-  ChevronUp,
   ShieldCheck,
   Clock,
   Wifi,
@@ -61,6 +60,7 @@ import {
 } from "@louez/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 import { Input } from "@louez/ui";
+import { ToggleGroup, ToggleGroupItem } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Textarea } from "@louez/ui";
 import { Progress, ProgressIndicator, ProgressTrack } from "@louez/ui";
@@ -231,7 +231,6 @@ const CARD_BRANDS: Record<string, string> = {
   unionpay: "UnionPay",
 };
 
-const VISIBLE_HISTORY_COUNT = 3;
 
 export function UnifiedPaymentSection({
   reservationId,
@@ -256,6 +255,7 @@ export function UnifiedPaymentSection({
   const t = useTranslations("dashboard.reservations");
   const { intl: formatLocale, dateFns: dateLocale } = useFormatLocale();
   const tCommon = useTranslations("common");
+  const tCustomers = useTranslations("dashboard.customers");
   const tErrors = useTranslations("errors");
   const timezone = useStoreTimezone();
   const currencySymbol = getCurrencySymbol(currency);
@@ -319,6 +319,9 @@ export function UnifiedPaymentSection({
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethodType, setPaymentMethodType] = useState<PaymentMethod>(defaultPaymentMethod);
   const [paymentNotes, setPaymentNotes] = useState("");
+  const [paymentNotesOpen, setPaymentNotesOpen] = useState(false);
+  const showPaymentNotes = paymentNotesOpen || paymentNotes !== "";
+  const paymentAmountRef = useRef<HTMLInputElement>(null);
   const [captureAmount, setCaptureAmount] = useState("");
   const [captureReason, setCaptureReason] = useState("");
 
@@ -482,15 +485,19 @@ export function UnifiedPaymentSection({
 
   // Money that moved and the attempts that matter (util.payment-history.ts).
   const historyPayments = paymentHistoryRows(payments);
-  const visiblePayments = historyExpanded
-    ? historyPayments
-    : historyPayments.slice(0, VISIBLE_HISTORY_COUNT);
-  const hasMorePayments = historyPayments.length > VISIBLE_HISTORY_COUNT;
+
+  // The amount the button will record, said on it once it reads as one.
+  const typedPaymentAmount = Number(parseAmountInput(paymentAmount));
+  const recordAmountLabel =
+    paymentAmount.trim() !== "" && Number.isFinite(typedPaymentAmount) && typedPaymentAmount !== 0
+      ? money(typedPaymentAmount)
+      : null;
 
   const resetForm = () => {
     setPaymentAmount("");
     setPaymentMethodType("cash");
     setPaymentNotes("");
+    setPaymentNotesOpen(false);
   };
 
   // Payment handlers
@@ -829,6 +836,8 @@ export function UnifiedPaymentSection({
 
   const handlePaymentModalOpenChange = (open: boolean, done = false) => {
     setPaymentModalOpen(open);
+    // An empty note folds back for the next payment; a typed one stays.
+    if (!open) setPaymentNotesOpen(false);
     if (!open) settleRequestedAction(["rental", "deposit"], done);
   };
   const handleDepositReturnModalOpenChange = (open: boolean, done = false) => {
@@ -973,17 +982,29 @@ export function UnifiedPaymentSection({
             </div>
           )}
 
-          {/* Rental: one line once paid; collected out of due, with its gauge, while owed */}
+          {/* Rental: its amount and state, then its gauge across the section
+              (full once paid), its action at the end while owed. */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm font-medium">{t("payment.rental")}</span>
               {isRentalFullyPaid ? (
                 <span className="flex items-center gap-2 text-sm tabular-nums">
                   {money(rental)}
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                    <CheckSolidIcon className="h-3 w-3" />
-                    {t("payment.paid")}
-                  </span>
+                  {/* Its state as a filled tick; the word on hover and for readers. */}
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <span
+                          role="img"
+                          aria-label={t("payment.paid")}
+                          className="inline-flex text-emerald-600 dark:text-emerald-400"
+                        />
+                      }
+                    >
+                      <SuccessSolidIcon className="size-4" />
+                    </TooltipTrigger>
+                    <TooltipContent>{t("payment.paid")}</TooltipContent>
+                  </Tooltip>
                 </span>
               ) : (
                 <span className="text-sm text-muted-foreground tabular-nums">
@@ -991,7 +1012,7 @@ export function UnifiedPaymentSection({
                 </span>
               )}
             </div>
-            {collectsMoney && !isRentalFullyPaid && (
+            {collectsMoney && (
               <div className="flex items-center gap-2">
                 {/* Grey track, green for the money collected */}
                 <Progress
@@ -1005,23 +1026,27 @@ export function UnifiedPaymentSection({
                     <ProgressIndicator className="bg-emerald-500 dark:bg-emerald-400" />
                   </ProgressTrack>
                 </Progress>
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        disabled={readOnly}
-                        size="icon"
-                        variant="outline"
-                        className="h-7 w-7"
-                        aria-label={t("payment.recordRental")}
-                        onClick={() => openPaymentModal("rental", rentalRemaining)}
-                      />
-                    }
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </TooltipTrigger>
-                  <TooltipContent>{t("payment.recordRental")}</TooltipContent>
-                </Tooltip>
+                {!isRentalFullyPaid && (
+                  <span className="flex shrink-0 justify-end">
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            disabled={readOnly}
+                            size="icon"
+                            variant="outline"
+                            className="size-7 in-[.theme-lagon]:size-7 max-sm:size-11 in-[.theme-lagon]:max-sm:size-11"
+                            aria-label={t("payment.recordRental")}
+                            onClick={() => openPaymentModal("rental", rentalRemaining)}
+                          />
+                        }
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </TooltipTrigger>
+                      <TooltipContent>{t("payment.recordRental")}</TooltipContent>
+                    </Tooltip>
+                  </span>
+                )}
               </div>
             )}
             {/* Cancelled or refused: what the store still holds goes back */}
@@ -1048,16 +1073,30 @@ export function UnifiedPaymentSection({
 
           {/* Deposit: collected out of due while owed; then held, then returned */}
           {deposit > 0 && (
-            <div data-reservation-deposit className="space-y-2 pt-3 border-t">
+            <div data-reservation-deposit className="@container space-y-2 pt-3 border-t">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-medium">{t("payment.deposit")}</span>
                 {depositCollected > 0 && (isDepositFullyCollected || !collectsMoney) ? (
                   <span className="flex items-center gap-2 text-sm tabular-nums">
                     {money(depositCollected)}
-                    <span className="inline-flex items-center gap-1 text-xs font-medium capitalize text-emerald-600 dark:text-emerald-400">
-                      <CheckSolidIcon className="h-3 w-3" />
-                      {isDepositFullyReturned ? t("payment.returned") : t("payment.collected")}
-                    </span>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <span
+                            role="img"
+                            aria-label={`${t("payment.deposit")} ${
+                              isDepositFullyReturned ? t("payment.returned") : t("payment.collected")
+                            }`}
+                            className="inline-flex text-emerald-600 dark:text-emerald-400"
+                          />
+                        }
+                      >
+                        <SuccessSolidIcon className="size-4" />
+                      </TooltipTrigger>
+                      <TooltipContent className="first-letter:uppercase">
+                        {isDepositFullyReturned ? t("payment.returned") : t("payment.collected")}
+                      </TooltipContent>
+                    </Tooltip>
                   </span>
                 ) : (
                   <span className="text-sm text-muted-foreground tabular-nums">
@@ -1068,7 +1107,7 @@ export function UnifiedPaymentSection({
                 )}
               </div>
 
-              {collectsMoney && !isDepositFullyCollected && (
+              {collectsMoney && (
                 <div className="flex items-center gap-2">
                   <Progress
                     locale={formatLocale}
@@ -1080,23 +1119,28 @@ export function UnifiedPaymentSection({
                       <ProgressIndicator className="bg-emerald-500 dark:bg-emerald-400" />
                     </ProgressTrack>
                   </Progress>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          disabled={readOnly}
-                          size="icon"
-                          variant="outline"
-                          className="h-7 w-7"
-                          aria-label={t("payment.recordDeposit")}
-                          onClick={() => openPaymentModal("deposit", depositRemaining)}
-                        />
-                      }
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </TooltipTrigger>
-                    <TooltipContent>{t("payment.recordDeposit")}</TooltipContent>
-                  </Tooltip>
+                  {/* Its action at the gauge's end while owed: collect. */}
+                  {!isDepositFullyCollected && (
+                  <span className="flex shrink-0 justify-end">
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              disabled={readOnly}
+                              size="icon"
+                              variant="outline"
+                              className="size-7 in-[.theme-lagon]:size-7 max-sm:size-11 in-[.theme-lagon]:max-sm:size-11"
+                              aria-label={t("payment.recordDeposit")}
+                              onClick={() => openPaymentModal("deposit", depositRemaining)}
+                            />
+                          }
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </TooltipTrigger>
+                        <TooltipContent>{t("payment.recordDeposit")}</TooltipContent>
+                      </Tooltip>
+                  </span>
+                  )}
                 </div>
               )}
 
@@ -1127,9 +1171,11 @@ export function UnifiedPaymentSection({
                 </div>
               )}
 
-              {depositToReturn > 0 && (
-                <div className="flex flex-wrap justify-end gap-2">
-                  {status === "completed" && (
+              {/* Giving it back: one full-width button in the deposit's block;
+                  once completed, beside declaring damages. */}
+              {depositToReturn > 0 &&
+                (status === "completed" ? (
+                  <div className="flex flex-wrap justify-end gap-2">
                     <Button
                       disabled={readOnly}
                       size="sm"
@@ -1140,20 +1186,28 @@ export function UnifiedPaymentSection({
                       <AlertCircle data-slot="icon" />
                       {t("payment.recordDamage")}
                     </Button>
-                  )}
-                  {/* Before the items are back, returning the deposit is the odd case */}
+                    <Button
+                      disabled={readOnly}
+                      size="sm"
+                      variant="outline"
+                      className="max-sm:h-11"
+                      onClick={() => openDepositReturnModal()}
+                    >
+                      <ArrowDownLeft data-slot="icon" />
+                      {t("payment.returnDeposit")}
+                    </Button>
+                  </div>
+                ) : (
                   <Button
                     disabled={readOnly}
-                    size="sm"
-                    variant={depositDue ? "outline" : "ghost"}
-                    className="max-sm:h-11"
+                    variant="outline"
+                    className="w-full max-sm:h-11"
                     onClick={() => openDepositReturnModal()}
                   >
                     <ArrowDownLeft data-slot="icon" />
                     {t("payment.returnDeposit")}
                   </Button>
-                </div>
-              )}
+                ))}
 
               {/* Empreinte Bancaire (Authorization) */}
               {(depositStatusVal === "card_saved" || depositStatusVal === "authorized") && (
@@ -1337,36 +1391,34 @@ export function UnifiedPaymentSection({
               </Button>
             )}
 
-          {/* Payment History with Fade Effect */}
+          {/* The payments one by one, folded: each with its own menu (refund,
+              delete). Unfolded on demand, or by "Rembourser" picking one. */}
           {historyPayments.length > 0 && (
             <div className="pt-3 border-t">
               <button
+                type="button"
+                aria-expanded={historyExpanded}
+                aria-controls="reservation-payment-history"
                 onClick={() => setHistoryExpanded(!historyExpanded)}
-                className="flex items-center justify-between w-full text-xs text-muted-foreground hover:text-foreground transition-colors mb-2"
+                className="flex min-h-8 items-center justify-between w-full rounded-md text-xs text-muted-foreground hover:text-foreground transition-colors max-sm:min-h-11"
               >
                 <span>
                   {t("payment.history")} ({historyPayments.length})
                 </span>
-                {historyExpanded ? (
-                  <ChevronUp className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronDown className="h-3.5 w-3.5" />
-                )}
+                <ChevronDown
+                  className={cn("h-3.5 w-3.5 transition-transform", historyExpanded && "rotate-180")}
+                />
               </button>
 
-              <div ref={historyRef} className="relative scroll-mt-24">
+              <div
+                ref={historyRef}
+                id="reservation-payment-history"
+                hidden={!historyExpanded}
+                className="scroll-mt-24"
+              >
                 <div className="divide-y">
-                  {visiblePayments.map((payment, index) => (
-                    <div
-                      key={payment.id}
-                      className={cn(
-                        "flex items-center gap-3 py-2.5 text-xs transition-opacity",
-                        !historyExpanded &&
-                          index === VISIBLE_HISTORY_COUNT - 1 &&
-                          hasMorePayments &&
-                          "opacity-50",
-                      )}
-                    >
+                  {historyPayments.map((payment) => (
+                    <div key={payment.id} className="flex items-center gap-3 py-2.5 text-xs">
                       <div className="flex min-w-0 flex-1 items-center gap-2">
                         <div
                           className={cn(
@@ -1501,22 +1553,7 @@ export function UnifiedPaymentSection({
                     </div>
                   ))}
                 </div>
-
-                {/* Fade overlay when collapsed and has more */}
-                {!historyExpanded && hasMorePayments && (
-                  <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-card to-transparent pointer-events-none" />
-                )}
               </div>
-
-              {hasMorePayments && !historyExpanded && (
-                <Button
-                  variant="ghost"
-                  className="w-full mt-2 text-xs"
-                  onClick={() => setHistoryExpanded(true)}
-                >
-                  {t("payment.showAll", { count: historyPayments.length })}
-                </Button>
-              )}
             </div>
           )}
         </CardContent>
@@ -1525,9 +1562,11 @@ export function UnifiedPaymentSection({
       {/* Niveau-B referral nudge at the satisfaction moment (reservation fully paid). */}
       {!readOnly && isFullyPaid && !hasDepositToReturn ? <ReferralNudge className="mt-4" /> : null}
 
-      {/* Record Payment Modal */}
+      {/* Record Payment Modal: what is being paid at the top (a tap to change
+          it), the amount large and ready to type, the method in one tap, the
+          note only on demand. Enter records. */}
       <Dialog open={paymentModalOpen} onOpenChange={(open) => handlePaymentModalOpenChange(open)}>
-        <DialogPopup className="max-w-sm">
+        <DialogPopup className="max-w-sm" initialFocus={paymentAmountRef}>
           <DialogHeader>
             <DialogTitle>{t("payment.recordPayment")}</DialogTitle>
             <DialogDescription>
@@ -1539,117 +1578,155 @@ export function UnifiedPaymentSection({
             </DialogDescription>
           </DialogHeader>
 
-          <DialogPanel>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label>{t("payment.type")}</Label>
-                <Select
-                  value={paymentType}
-                  onValueChange={(v) => {
-                    if (v !== null) setPaymentType(v as PaymentType);
+          <form
+            id="record-payment-form"
+            className="contents"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!readOnly && !isLoading) void handleRecordPayment();
+            }}
+          >
+            <DialogPanel>
+              <div className="space-y-5">
+                {/* What is paid: a segmented choice, set by the button that
+                    opened the dialog. */}
+                <ToggleGroup
+                  aria-label={t("payment.type")}
+                  variant="outline"
+                  className="w-full"
+                  value={[paymentType]}
+                  onValueChange={(groupValue) => {
+                    const type = groupValue[0] as PaymentType | undefined;
+                    if (type) setPaymentType(type);
                   }}
                 >
-                  <SelectTrigger>
-                    <SelectValue>
-                      {paymentTypeOptions.find((o) => o.value === paymentType)?.label}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {paymentTypeOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value} label={option.label}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                  {paymentTypeOptions.map((option) => (
+                    <ToggleGroupItem
+                      key={option.value}
+                      value={option.value}
+                      className="h-11 flex-1 px-2 text-sm sm:h-9"
+                    >
+                      {option.label}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
 
-              <div className="space-y-2">
-                <Label>{t("payment.amount")}</Label>
-                <div className="relative">
-                  <Input
-                    type="text"
-                    // A negative adjustment needs the minus key a decimal pad lacks.
-                    inputMode={paymentType === "adjustment" ? "text" : "decimal"}
-                    autoComplete="off"
-                    aria-label={t("payment.amount")}
-                    value={paymentAmount}
-                    onChange={(e) => setPaymentAmount(e.target.value)}
-                    placeholder={
-                      paymentType === "adjustment" ? `-${amountPlaceholder}` : amountPlaceholder
-                    }
-                    className="pr-8"
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
-                    {currencySymbol}
-                  </span>
-                </div>
-                {paymentType === "adjustment" ? (
-                  <p className="text-xs text-muted-foreground">{t("payment.adjustmentHint")}</p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    {paymentType === "rental"
-                      ? t("payment.rentalRemaining", {
-                          formattedAmount: money(rentalRemaining),
-                        })
-                      : t("payment.depositRemaining", {
-                          formattedAmount: money(depositRemaining),
-                        })}
+                <div className="space-y-1.5">
+                  <Label htmlFor="record-payment-amount">{t("payment.amount")}</Label>
+                  <div className="relative">
+                    <Input
+                      id="record-payment-amount"
+                      ref={paymentAmountRef}
+                      type="text"
+                      // A negative adjustment needs the minus key a decimal pad lacks.
+                      inputMode={paymentType === "adjustment" ? "text" : "decimal"}
+                      autoComplete="off"
+                      value={paymentAmount}
+                      onChange={(e) => setPaymentAmount(e.target.value)}
+                      onFocus={(e) => e.currentTarget.select()}
+                      placeholder={
+                        paymentType === "adjustment" ? `-${amountPlaceholder}` : amountPlaceholder
+                      }
+                      className="h-14 pr-10 text-2xl font-semibold tabular-nums sm:text-2xl *:h-full"
+                    />
+                    <span className="text-muted-foreground absolute top-1/2 right-4 -translate-y-1/2 text-lg">
+                      {currencySymbol}
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground text-xs tabular-nums">
+                    {paymentType === "adjustment"
+                      ? t("payment.adjustmentHint")
+                      : paymentType === "rental"
+                        ? t("payment.rentalRemaining", {
+                            formattedAmount: money(rentalRemaining),
+                          })
+                        : t("payment.depositRemaining", {
+                            formattedAmount: money(depositRemaining),
+                          })}
                   </p>
+                </div>
+
+                {/* How: every method in sight, one tap. */}
+                <div className="space-y-1.5">
+                  <Label id="record-payment-method">{t("payment.method")}</Label>
+                  <ToggleGroup
+                    aria-labelledby="record-payment-method"
+                    variant="outline"
+                    className="flex w-full flex-wrap gap-2"
+                    value={[paymentMethodType]}
+                    onValueChange={(groupValue) => {
+                      const method = groupValue[0] as PaymentMethod | undefined;
+                      if (method) setPaymentMethodType(method);
+                    }}
+                  >
+                    {paymentMethodOptions.map((option) => (
+                      <ToggleGroupItem
+                        key={option.value}
+                        value={option.value}
+                        className="data-pressed:border-primary data-pressed:bg-primary/8 data-pressed:text-primary h-11 grow basis-[calc(50%-0.25rem)] justify-center gap-2 rounded-lg! border! px-3 text-sm sm:h-10 sm:basis-auto"
+                      >
+                        {METHOD_ICONS[option.value]}
+                        <span>{option.label}</span>
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </div>
+
+                {/* The note on demand; one already typed stays open. */}
+                {showPaymentNotes ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="record-payment-notes">
+                      {t("payment.notes")}
+                      <span className="text-muted-foreground ml-1 font-normal">
+                        ({tCommon("optional")})
+                      </span>
+                    </Label>
+                    <Textarea
+                      id="record-payment-notes"
+                      value={paymentNotes}
+                      onChange={(e) => setPaymentNotes(e.target.value)}
+                      placeholder={t("payment.notesPlaceholder")}
+                      rows={2}
+                      className="resize-none"
+                      autoFocus
+                    />
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-primary hover:text-primary -ml-2.5 max-sm:h-11"
+                    onClick={() => setPaymentNotesOpen(true)}
+                  >
+                    <Plus data-slot="icon" className="size-4" />
+                    {tCustomers("notes.add")}
+                  </Button>
                 )}
               </div>
-
-              <div className="space-y-2">
-                <Label>{t("payment.method")}</Label>
-                <Select
-                  value={paymentMethodType}
-                  onValueChange={(v) => {
-                    if (v !== null) setPaymentMethodType(v as PaymentMethod);
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue>
-                      {paymentMethodOptions.find((o) => o.value === paymentMethodType)?.label}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {paymentMethodOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value} label={option.label}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label>
-                  {t("payment.notes")}
-                  <span className="text-muted-foreground font-normal ml-1">
-                    ({tCommon("optional")})
-                  </span>
-                </Label>
-                <Textarea
-                  value={paymentNotes}
-                  onChange={(e) => setPaymentNotes(e.target.value)}
-                  placeholder={t("payment.notesPlaceholder")}
-                  rows={2}
-                  className="resize-none"
-                />
-              </div>
-            </div>
-          </DialogPanel>
+            </DialogPanel>
+          </form>
 
           <DialogFooter className="sm:justify-between">
             <Button
+              type="button"
               disabled={readOnly}
               variant="outline"
               onClick={() => handlePaymentModalOpenChange(false)}
             >
               {tCommon("cancel")}
             </Button>
-            <Button disabled={readOnly} onClick={handleRecordPayment} isPending={isLoading}>
-              {t("payment.record")}
+            <Button
+              type="submit"
+              form="record-payment-form"
+              disabled={readOnly}
+              isPending={isLoading}
+              className="tabular-nums"
+            >
+              <Check data-slot="icon" />
+              {recordAmountLabel
+                ? `${t("payment.record")} · ${recordAmountLabel}`
+                : t("payment.record")}
             </Button>
           </DialogFooter>
         </DialogPopup>

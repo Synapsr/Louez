@@ -151,8 +151,17 @@ export function ReservationsCardView({
                   "transition-all duration-200 hover:border-primary/20 border-l-4",
                   " hover:bg-muted/50",
                   statusConfig.borderClass,
+                  isPending && "overflow-hidden",
                 )}
               >
+                {/* A request is told at a glance by a thin edge in its status
+                    colour, the badge's and the tab's, rather than a frame. */}
+                {isPending && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-0 left-0 w-[3px] bg-badge-pending-foreground"
+                  />
+                )}
                 <CardContent className="p-4">
                   {/* The details on the left, the amount on the right. The row's
                       buttons sit under the amount; on a phone, across the card's

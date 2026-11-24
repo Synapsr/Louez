@@ -2774,6 +2774,8 @@
         "title": "新的手动预订",
         "selectCustomer": "选择客户",
         "newCustomerBadge": "新客户",
+        "addNewCustomer": "添加新客户",
+        "ready": "已就绪",
         "selectProducts": "选择产品",
         "selectPeriod": "选择期间",
         "addProduct": "添加产品",
