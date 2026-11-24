@@ -319,12 +319,6 @@ export function NewReservationConfirmDrawer({
               </div>
             )}
 
-            {/* The deposit sits above the total, as in the summary panel. */}
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-muted-foreground">{t("deposit")}</span>
-              <span className="tabular-nums">{formatCurrency(deposit)}</span>
-            </div>
-
             <Separator className="my-2" />
 
             <div className="flex items-baseline justify-between gap-3 text-lg font-semibold">
@@ -338,6 +332,11 @@ export function NewReservationConfirmDrawer({
                 )}
               </p>
             )}
+            {/* The deposit after the total, as on main: held, not charged. */}
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-muted-foreground">{t("deposit")}</span>
+              <span className="tabular-nums">{formatCurrency(deposit)}</span>
+            </div>
           </div>
 
           {/* What happens on confirm, spelled out — the toggle itself lives in
