@@ -59,6 +59,7 @@ import type {
   SortDirection,
 } from "./reservations-types";
 import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
+import { isMoneyCollectedInStatus } from "@/lib/reservations/util.payment-status";
 import {
   PAYMENT_STATUS_VARIANTS,
   STATUS_CONFIG,
@@ -212,9 +213,10 @@ export function ReservationsTableView({
                 const statusConfig = STATUS_CONFIG[status];
                 const StatusIcon = STATUS_ICON_MAP[status];
                 const paymentInfo = getPaymentStatus(reservation);
-                const showPaymentStatus = !["cancelled", "rejected", "declined", "quote"].includes(
-                  status,
-                );
+                // A request owes nothing yet: it shows a payment only once money came in.
+                const showPaymentStatus =
+                  !["cancelled", "rejected", "declined", "quote"].includes(status) &&
+                  (isMoneyCollectedInStatus(status) || paymentInfo.status !== "unpaid");
                 const hasPendingOnlinePayment = reservation.payments.some(
                   (p) => p.method === "stripe" && p.status === "pending" && p.type === "rental",
                 );

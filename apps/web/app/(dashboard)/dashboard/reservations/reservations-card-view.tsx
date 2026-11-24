@@ -54,6 +54,7 @@ import {
   getPaymentStatus,
   getTodayOperation,
 } from "./reservations-utils";
+import { isMoneyCollectedInStatus } from "@/lib/reservations/util.payment-status";
 import {
   getReservationDetailHref,
   isReservationAnalyticsSource,
@@ -126,13 +127,15 @@ export function ReservationsCardView({
           const isLoading = loadingAction?.startsWith(reservation.id);
 
           const paymentInfo = getPaymentStatus(reservation);
-          const showPaymentStatus = !["cancelled", "rejected", "declined", "quote"].includes(
-            status,
-          );
+          // A request owes nothing yet: it shows a payment only once money came in.
+          const showPaymentStatus =
+            !["cancelled", "rejected", "declined", "quote"].includes(status) &&
+            (isMoneyCollectedInStatus(status) || paymentInfo.status !== "unpaid");
 
           const hasPendingOnlinePayment = reservation.payments.some(
             (p) => p.method === "stripe" && p.status === "pending" && p.type === "rental",
           );
+          const hasActions = isPending || isConfirmed || isOngoing;
           const todayOperation = showTodayOperation
             ? getTodayOperation(reservation, now, storeTimezone)
             : null;
@@ -148,13 +151,15 @@ export function ReservationsCardView({
                   "transition-all duration-200 hover:border-primary/20 border-l-4",
                   " hover:bg-muted/50",
                   statusConfig.borderClass,
-                  isPending && "ring-1 ring-amber-200 dark:ring-amber-800/50",
                 )}
               >
                 <CardContent className="p-4">
-                  <div className="flex items-start justify-between gap-4">
+                  {/* The details on the left, the amount on the right. The row's
+                      buttons sit under the amount; on a phone, across the card's
+                      foot, labelled, rather than squeezed beside the text. */}
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 sm:gap-y-2">
                     {/* Left: Main Info */}
-                    <div className="flex-1 min-w-0 space-y-2">
+                    <div className={cn("min-w-0 space-y-2", hasActions && "sm:row-span-2")}>
                       {/* Header Row */}
                       <div className="flex items-center gap-3 flex-wrap">
                         <span className="font-mono text-sm font-semibold">
@@ -171,10 +176,7 @@ export function ReservationsCardView({
                             {t("sourcePhone")}
                           </Badge>
                         )}
-                        <Badge
-                          variant={statusConfig.badgeVariant}
-                          className={`gap-1.5 ${isPending ? "animate-pulse" : ""}`}
-                        >
+                        <Badge variant={statusConfig.badgeVariant} className="gap-1.5">
                           <StatusIcon className="h-4 w-4" />
                           {t(`status.${status}`)}
                         </Badge>
@@ -258,117 +260,88 @@ export function ReservationsCardView({
                       </div>
                     </div>
 
-                    {/* Right: Amount & Actions */}
-                    <div className="flex flex-col items-end gap-2 flex-shrink-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-lg">
-                          {formatCurrency(parseFloat(reservation.totalAmount), currency)}
-                        </span>
-                        <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
-                      </div>
+                    {/* Right: Amount */}
+                    <div className="flex items-center gap-2 self-start justify-self-end">
+                      <span className="font-semibold text-lg">
+                        {formatCurrency(parseFloat(reservation.totalAmount), currency)}
+                      </span>
+                      <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                    </div>
 
-                      {/* Quick Actions for Pending */}
-                      {isPending && !hasPendingOnlinePayment && (
-                        <div className="flex items-center gap-1.5">
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Button
-                                  variant="default"
-                                  className="h-8 gap-1.5"
-                                  onClick={(e) => handleStatusChange(e, reservation, "confirmed")}
-                                  disabled={isLoading}
-                                />
-                              }
+                    {/* Actions: under the amount; across the foot on a phone */}
+                    {hasActions && (
+                      <div className="col-span-2 flex items-center gap-2 *:flex-1 sm:col-span-1 sm:col-start-2 sm:justify-end sm:self-end sm:*:flex-none">
+                        {/* A request: refuse, or accept, the decision the list asks for */}
+                        {isPending && !hasPendingOnlinePayment && (
+                          <>
+                            <Button
+                              variant="outline"
+                              className="gap-1.5"
+                              onClick={(e) => openRejectDialog(e, reservation)}
+                              disabled={isLoading}
+                            >
+                              <XCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                              {t("actions.reject")}
+                            </Button>
+                            <Button
+                              variant="default"
+                              className="gap-1.5"
+                              onClick={(e) => handleStatusChange(e, reservation, "confirmed")}
+                              disabled={isLoading}
                             >
                               {loadingAction === `${reservation.id}-confirmed` ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               ) : (
                                 <CheckCircle className="h-3.5 w-3.5" />
                               )}
-                              <span className="hidden sm:inline">{t("actions.accept")}</span>
-                            </TooltipTrigger>
-                            <TooltipContent>{t("actions.accept")}</TooltipContent>
-                          </Tooltip>
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Button
-                                  variant="destructive"
-                                  className="h-8 gap-1.5"
-                                  onClick={(e) => openRejectDialog(e, reservation)}
-                                  disabled={isLoading}
-                                />
-                              }
-                            >
-                              <XCircle className="h-3.5 w-3.5" />
-                              <span className="hidden sm:inline">{t("actions.reject")}</span>
-                            </TooltipTrigger>
-                            <TooltipContent>{t("actions.reject")}</TooltipContent>
-                          </Tooltip>
-                        </div>
-                      )}
+                              {t("actions.accept")}
+                            </Button>
+                          </>
+                        )}
 
-                      {/* Pending online payment indicator */}
-                      {isPending && hasPendingOnlinePayment && (
-                        <div className="flex items-center gap-1.5">
-                          <Badge variant="progress" className="gap-1.5 animate-pulse">
+                        {/* Pending online payment indicator */}
+                        {isPending && hasPendingOnlinePayment && (
+                          <Badge variant="progress" className="gap-1.5 justify-center">
                             <CreditCardSolidIcon className="h-3.5 w-3.5" />
                             {t("paymentInProgress")}
                           </Badge>
-                        </div>
-                      )}
+                        )}
 
-                      {/* Quick Actions for Confirmed */}
-                      {isConfirmed && (
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                variant="outline"
-                                className="h-8 gap-1.5"
-                                onClick={(e) => handleStatusChange(e, reservation, "ongoing")}
-                                disabled={isLoading}
-                              />
-                            }
+                        {isConfirmed && (
+                          <Button
+                            variant="outline"
+                            className="gap-1.5"
+                            onClick={(e) => handleStatusChange(e, reservation, "ongoing")}
+                            disabled={isLoading}
                           >
                             {loadingAction === `${reservation.id}-ongoing` ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
                               <ArrowUpRight className="h-3.5 w-3.5" />
                             )}
-                            <span className="hidden sm:inline">{t("actions.markPickedUp")}</span>
-                          </TooltipTrigger>
-                          <TooltipContent>{t("actions.markPickedUp")}</TooltipContent>
-                        </Tooltip>
-                      )}
+                            {t("actions.markPickedUp")}
+                          </Button>
+                        )}
 
-                      {/* Quick Actions for Ongoing */}
-                      {isOngoing && (
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                variant="outline"
-                                className="h-8 gap-1.5"
-                                onClick={(e) => handleStatusChange(e, reservation, "completed")}
-                                disabled={isLoading}
-                              />
-                            }
+                        {isOngoing && (
+                          <Button
+                            variant="outline"
+                            className="gap-1.5"
+                            onClick={(e) => handleStatusChange(e, reservation, "completed")}
+                            disabled={isLoading}
                           >
                             {loadingAction === `${reservation.id}-completed` ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
                               <ArrowDownRight className="h-3.5 w-3.5" />
                             )}
-                            <span className="hidden sm:inline">{t("actions.markReturned")}</span>
-                          </TooltipTrigger>
-                          <TooltipContent>{t("actions.markReturned")}</TooltipContent>
-                        </Tooltip>
-                      )}
+                            {t("actions.markReturned")}
+                          </Button>
+                        )}
 
-                      {/* Cancel is available from the detail page */}
-                    </div>
+                        {/* Cancel is available from the detail page */}
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
