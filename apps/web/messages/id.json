@@ -6710,7 +6710,6 @@
           "knowledgeBody": "Jam buka, alamat, produk beserta harganya, dan <strong>{instructions}</strong> Anda, yang juga digunakan penasihat daring.",
           "knowledgeLink": "Ubah di {page}"
         },
-        "forwardBody": "Dari nomor yang biasa Anda gunakan: di pengaturan operator atau sentral telepon Anda, aktifkan pengalihan panggilan ke {number}. Pelanggan Anda tetap menghubungi nomor yang mereka kenal.",
         "transferRequired": "Wajib untuk mode Resepsionis",
         "hoursCondition": "Mode Resepsionis mengikuti jam ini jika “{setting}” aktif. Tanpa nomor transfer atau tanpa jam buka, agen menjawab semua panggilan, seperti jalur langsung.",
         "stopDialog": {

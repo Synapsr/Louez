@@ -6711,7 +6711,6 @@
           "knowledgeBody": "Twoje godziny otwarcia, adres, produkty i ich ceny oraz Twoje <strong>{instructions}</strong>, wspólne z doradcą online.",
           "knowledgeLink": "Edytuj w: {page}"
         },
-        "forwardBody": "Z Twojego zwykłego numeru: w ustawieniach operatora lub centrali włącz przekierowanie połączeń na numer {number}. Klienci zachowują numer, który znają.",
         "transferRequired": "Wymagany w trybie automatu zgłoszeniowego",
         "hoursCondition": "Automat zgłoszeniowy działa według tych godzin, jeśli „{setting}” jest włączone. Bez numeru przekazania lub bez godzin agent odbiera wszystkie połączenia, jak linia bezpośrednia.",
         "stopDialog": {

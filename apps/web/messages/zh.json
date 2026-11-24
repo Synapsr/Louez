@@ -6710,7 +6710,6 @@
           "knowledgeBody": "您的营业时间、地址、商品及价格，以及与在线顾问共用的<strong>{instructions}</strong>。",
           "knowledgeLink": "在{page}中修改"
         },
-        "forwardBody": "从您常用的号码设置：在运营商或总机的设置中，开启呼叫转移到 {number}。您的客户仍拨打他们熟悉的号码。",
         "transferRequired": "接待员模式必填",
         "hoursCondition": "如果“{setting}”已开启，接待员模式将按此时间运行。没有转接号码或营业时间时，代理会像直拨线路一样接听所有来电。",
         "stopDialog": {

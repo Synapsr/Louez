@@ -6711,7 +6711,6 @@
           "knowledgeBody": "Uw openingstijden, uw adres, uw producten en hun prijzen, en uw <strong>{instructions}</strong>, gedeeld met de online adviseur.",
           "knowledgeLink": "Wijzigen in {page}"
         },
-        "forwardBody": "Vanaf uw gebruikelijke nummer: schakel in de instellingen van uw provider of telefooncentrale het doorschakelen van oproepen naar {number} in. Uw klanten houden het nummer dat ze kennen.",
         "transferRequired": "Vereist voor het antwoordapparaat",
         "hoursCondition": "Het antwoordapparaat volgt deze tijden als ‘{setting}’ is ingeschakeld. Zonder doorschakelnummer of zonder openingstijden beantwoordt de agent alle oproepen, als een directe lijn.",
         "stopDialog": {

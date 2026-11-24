@@ -6711,7 +6711,6 @@
           "knowledgeBody": "O seu horário, a sua morada, os seus produtos e respetivos preços, e as suas <strong>{instructions}</strong>, partilhadas com o consultor online.",
           "knowledgeLink": "Alterar em {page}"
         },
-        "forwardBody": "A partir do seu número habitual: nas definições do seu operador ou da sua central telefónica, ative o reencaminhamento de chamadas para o {number}. Os seus clientes mantêm o número que conhecem.",
         "transferRequired": "Obrigatório para o atendedor",
         "hoursCondition": "O atendedor segue este horário se «{setting}» estiver ativado. Sem número de transferência ou sem horário, o agente atende todas as chamadas, como uma linha direta.",
         "stopDialog": {

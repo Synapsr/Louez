@@ -6711,7 +6711,6 @@
           "knowledgeBody": "Ihre Öffnungszeiten, Ihre Adresse, Ihre Produkte und deren Preise sowie Ihre <strong>{instructions}</strong>, die auch der Online-Berater nutzt.",
           "knowledgeLink": "In {page} bearbeiten"
         },
-        "forwardBody": "Von Ihrer gewohnten Nummer aus: Aktivieren Sie in den Einstellungen Ihres Anbieters oder Ihrer Telefonanlage die Rufumleitung auf {number}. Ihre Kunden behalten die Nummer, die sie kennen.",
         "transferRequired": "Erforderlich für den Anrufbeantworter",
         "hoursCondition": "Der Anrufbeantworter folgt diesen Zeiten, wenn „{setting}“ aktiviert ist. Ohne Weiterleitungsnummer oder ohne Zeiten nimmt der Agent alle Anrufe an, wie eine direkte Leitung.",
         "stopDialog": {

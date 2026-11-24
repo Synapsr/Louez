@@ -6711,7 +6711,6 @@
           "knowledgeBody": "I tuoi orari, il tuo indirizzo, i tuoi prodotti e i loro prezzi, e le tue <strong>{instructions}</strong>, condivise con il consulente online.",
           "knowledgeLink": "Modifica in {page}"
         },
-        "forwardBody": "Dal tuo numero abituale: nelle impostazioni del tuo operatore o del tuo centralino, attiva il trasferimento di chiamata verso il {number}. I tuoi clienti mantengono il numero che conoscono.",
         "transferRequired": "Obbligatorio per la segreteria",
         "hoursCondition": "La segreteria segue questi orari se «{setting}» è attivo. Senza numero di trasferimento o senza orari, l'agente risponde a tutte le chiamate, come una linea diretta.",
         "stopDialog": {

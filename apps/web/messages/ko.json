@@ -6710,7 +6710,6 @@
           "knowledgeBody": "영업시간, 주소, 상품과 가격, 그리고 온라인 어드바이저와 공유하는 <strong>{instructions}</strong>.",
           "knowledgeLink": "{page}에서 수정"
         },
-        "forwardBody": "평소 사용하는 번호에서: 통신사 또는 전화 교환기 설정에서 {number}(으)로 착신 전환을 켜세요. 고객은 알고 있던 번호를 그대로 사용합니다.",
         "transferRequired": "접수원 모드에 필수",
         "hoursCondition": "‘{setting}’이(가) 켜져 있으면 접수원 모드는 이 시간을 따릅니다. 전환 번호나 영업시간이 없으면 에이전트가 직통전화처럼 모든 전화를 받습니다.",
         "stopDialog": {

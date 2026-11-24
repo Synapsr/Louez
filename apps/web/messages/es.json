@@ -6711,7 +6711,6 @@
           "knowledgeBody": "Tu horario, tu dirección, tus productos y sus precios, y tus <strong>{instructions}</strong>, compartidas con el asesor en línea.",
           "knowledgeLink": "Modificar en {page}"
         },
-        "forwardBody": "Desde tu número habitual: en los ajustes de tu operador o de tu centralita, activa el desvío de llamadas al {number}. Tus clientes conservan el número que ya conocen.",
         "transferRequired": "Obligatorio para el contestador",
         "hoursCondition": "El contestador sigue este horario si «{setting}» está activado. Sin número de transferencia o sin horario, el agente atiende todas las llamadas, como una línea directa.",
         "stopDialog": {

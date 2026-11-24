@@ -6710,7 +6710,6 @@
           "knowledgeBody": "営業時間、住所、商品と価格、そしてオンラインアドバイザーと共有している<strong>{instructions}</strong>。",
           "knowledgeLink": "{page}で変更"
         },
-        "forwardBody": "普段お使いの番号から：通信事業者または電話交換機の設定で、{number} への転送を有効にしてください。お客様は今までどおりの番号にかけられます。",
         "transferRequired": "受付係モードに必須",
         "hoursCondition": "「{setting}」が有効な場合、受付係モードはこの営業時間に従います。転送番号または営業時間がない場合、エージェントは直通回線としてすべての電話に応答します。",
         "stopDialog": {

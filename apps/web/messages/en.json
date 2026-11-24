@@ -6640,7 +6640,6 @@
           "knowledgeBody": "Your opening hours, address, products and their prices, and your <strong>{instructions}</strong>, shared with the online advisor.",
           "knowledgeLink": "Edit in {page}"
         },
-        "forwardBody": "From your usual number: in your carrier's or switchboard's settings, forward your calls to {number}. Your customers keep the number they know.",
         "transferRequired": "Required for the answering service",
         "hoursCondition": "The answering service follows these hours if “{setting}” is on. Without a transfer number or without hours, the agent answers every call, like a direct line.",
         "stopDialog": {

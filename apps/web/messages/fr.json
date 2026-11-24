@@ -6640,7 +6640,6 @@
           "knowledgeBody": "Vos horaires, votre adresse, vos produits et leurs prix, et vos <strong>{instructions}</strong>, partagées avec le conseiller en ligne.",
           "knowledgeLink": "Modifier dans {page}"
         },
-        "forwardBody": "Depuis votre numéro habituel : dans les réglages de votre opérateur ou de votre standard, activez le renvoi d'appel vers {number}. Vos clients gardent le numéro qu'ils connaissent.",
         "transferRequired": "Requis pour le répondeur",
         "hoursCondition": "Le répondeur suit ces horaires si « {setting} » est activé. Sans numéro de transfert ou sans horaires, l'agent répond à tous les appels, comme une ligne directe.",
         "stopDialog": {
