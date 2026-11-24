@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isLiveVoice } from "@louez/voice/catalog";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -246,7 +246,21 @@ export const VoiceAgentForm = ({
   useEffect(() => {
     if (pendingFirstSwitchOn) form.setFieldValue("enabled", true);
   }, [pendingFirstSwitchOn, form]);
-  const handleBound = () => form.setFieldValue("enabled", true);
+  // Once a number is bound the page turns into the agent's page: it opens on
+  // its top (the status block), not where step 1's list was scrolled to.
+  const openAgentPageOnTop = useRef(false);
+  const handleBound = () => {
+    openAgentPageOnTop.current = true;
+    form.setFieldValue("enabled", true);
+  };
+  useEffect(() => {
+    if (view !== "manage" || !openAgentPageOnTop.current) return;
+    openAgentPageOnTop.current = false;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior = reduceMotion ? "auto" : "smooth";
+    document.querySelector("[data-dashboard-content]")?.scrollTo({ top: 0, behavior });
+    window.scrollTo({ top: 0, behavior });
+  }, [view]);
 
   // The number is gone: back to choosing one, without edits made for it (its
   // settings are no longer on screen, the save bar would show nothing).
@@ -589,14 +603,6 @@ export const VoiceAgentForm = ({
               />
             </VoiceSetupStep>
 
-            <VoiceSetupStep
-              id="voice-setup-step-2"
-              index={2}
-              title={t("setup.step2")}
-              state="upcoming"
-            >
-              <p className="text-muted-foreground text-sm">{t("setup.step2Hint")}</p>
-            </VoiceSetupStep>
           </>
         ) : (
           boundNumber &&
