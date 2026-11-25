@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { format } from "date-fns";
+import { format, isValid, parse } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import { CalendarClock, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -77,7 +77,6 @@ const PeriodCalendar = ({
   const t = useTranslations("dashboard.products.form");
   const { dateFns: dateLocale } = useFormatLocale();
   const today = useToday(timezone);
-  const formatDay = useFormatDay(today);
   const { startsOn, endsOn } = promotion;
 
   const pick = (day: string) => {
@@ -91,38 +90,54 @@ const PeriodCalendar = ({
     onDone();
   };
 
-  const markers = [
-    {
-      edge: "start" as const,
-      label: t("seasonStartDate"),
-      value: startsOn ? formatDay(startsOn) : t("promotion.immediately"),
-    },
-    {
-      edge: "end" as const,
-      label: t("seasonEndDate"),
-      value: endsOn ? formatDay(endsOn) : t("promotion.noEnd"),
-    },
-  ];
+  // The month shown follows a typed day, so the period stays in view.
+  const [month, setMonth] = useState(() =>
+    promotionDayToDate((edge === "end" ? (endsOn ?? startsOn) : startsOn) ?? today),
+  );
+  const endRef = useRef<HTMLInputElement>(null);
+
+  /** A typed day: kept when readable and not gone (nor before the start, for the end). */
+  const type = (marker: PromotionEdge, day: string | null) => {
+    if (day) setMonth(promotionDayToDate(day));
+    if (marker === "start") {
+      onChange({ ...promotion, startsOn: day, endsOn: day && endsOn && endsOn < day ? null : endsOn });
+    } else {
+      onChange({ ...promotion, endsOn: day });
+    }
+  };
 
   return (
     // `w-min` pins the width to the calendar, so the texts wrap instead of resizing it.
     <div className={cn("flex flex-col gap-2", inSheet ? "w-full" : "w-min")}>
+      {/* The two dates, typed by hand or set by the calendar below; the one
+          in focus is the one the next calendar click sets. */}
       <div className="grid grid-cols-2 gap-1.5">
-        {markers.map((marker) => (
-          <button
-            key={marker.edge}
-            type="button"
-            aria-pressed={edge === marker.edge}
-            onClick={() => onEdgeChange(marker.edge)}
-            className={cn(
-              "flex min-w-0 flex-col items-start gap-0.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24 max-sm:min-h-11",
-              edge === marker.edge ? "border-primary bg-primary/5" : "border-input hover:bg-accent/50",
-            )}
-          >
-            <span className="text-muted-foreground text-xs">{marker.label}</span>
-            <span className="w-full truncate text-sm font-medium tabular-nums">{marker.value}</span>
-          </button>
-        ))}
+        <MarkerInput
+          id="promotion-period-start"
+          label={t("seasonStartDate")}
+          day={startsOn}
+          placeholder={t("promotion.immediately")}
+          minDay={today}
+          active={edge === "start"}
+          onSelect={() => onEdgeChange("start")}
+          onDayChange={(day) => type("start", day)}
+          onEnter={() => {
+            onEdgeChange("end");
+            endRef.current?.focus();
+          }}
+        />
+        <MarkerInput
+          ref={endRef}
+          id="promotion-period-end"
+          label={t("seasonEndDate")}
+          day={endsOn}
+          placeholder={t("promotion.noEnd")}
+          minDay={startsOn && startsOn > today ? startsOn : today}
+          active={edge === "end"}
+          onSelect={() => onEdgeChange("end")}
+          onDayChange={(day) => type("end", day)}
+          onEnter={onDone}
+        />
       </div>
       <Calendar
         mode="range"
@@ -131,9 +146,8 @@ const PeriodCalendar = ({
           to: endsOn ? promotionDayToDate(endsOn) : undefined,
         }}
         onSelect={(_, day) => pick(format(day, "yyyy-MM-dd"))}
-        defaultMonth={promotionDayToDate(
-          (edge === "end" ? (endsOn ?? startsOn) : startsOn) ?? today,
-        )}
+        month={month}
+        onMonthChange={setMonth}
         // No day already gone (an offer starting then just starts now), and
         // no end before the start.
         disabled={{
@@ -168,6 +182,106 @@ const PeriodCalendar = ({
         </Button>
       </div>
     </div>
+  );
+};
+
+interface MarkerInputProps {
+  ref?: React.Ref<HTMLInputElement>;
+  id: string;
+  label: string;
+  /** The day (`yyyy-MM-dd`), or null for the default. */
+  day: string | null;
+  /** What an empty field means: « Immédiatement » or « Sans date de fin ». */
+  placeholder: string;
+  /** The first day it may take. */
+  minDay: string;
+  active: boolean;
+  /** Clicked or typed in: the calendar sets this date next (not on focus, which the popup moves on its own). */
+  onSelect: () => void;
+  onDayChange: (day: string | null) => void;
+  onEnter: () => void;
+}
+
+/** One date of the period, typed in the locale's short format (« 26/11/2026 »). */
+const MarkerInput = ({
+  ref,
+  id,
+  label,
+  day,
+  placeholder,
+  minDay,
+  active,
+  onSelect,
+  onDayChange,
+  onEnter,
+}: MarkerInputProps) => {
+  const { dateFns: locale } = useFormatLocale();
+  const shown = day ? format(promotionDayToDate(day), "P", { locale }) : "";
+  // What is being typed; out of the field it shows the day as stored, so a
+  // calendar click reads back at once.
+  const [text, setText] = useState(shown);
+  const [focused, setFocused] = useState(false);
+
+  /** The typed day, when readable and not before `minDay`. */
+  const readDay = (value: string) => {
+    const parsed = parse(value.trim(), "P", promotionDayToDate(minDay), { locale });
+    const next = isValid(parsed) ? format(parsed, "yyyy-MM-dd") : null;
+    return next && next >= minDay ? next : null;
+  };
+
+  /** Empty goes back to the default; unreadable or too early is dropped (the stored day stays). */
+  const commit = () => {
+    if (!text.trim()) {
+      onDayChange(null);
+      return true;
+    }
+    const next = readDay(text);
+    if (next) onDayChange(next);
+    return next !== null;
+  };
+
+  return (
+    <label
+      htmlFor={id}
+      onPointerDown={onSelect}
+      className={cn(
+        "flex min-w-0 cursor-text flex-col gap-0.5 rounded-lg border px-2.5 py-1.5 transition-colors has-focus-visible:ring-[3px] has-focus-visible:ring-ring/24 max-sm:min-h-11",
+        active ? "border-primary bg-primary/5" : "border-input hover:bg-accent/50",
+      )}
+    >
+      <span className="text-muted-foreground text-xs">{label}</span>
+      <input
+        ref={ref}
+        id={id}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        value={focused ? text : shown}
+        placeholder={placeholder}
+        onFocus={() => {
+          setText(shown);
+          setFocused(true);
+        }}
+        onChange={(event) => {
+          setText(event.target.value);
+          onSelect();
+          // A whole day typed shows at once in the calendar (a partial year
+          // reads as long gone, so it waits).
+          const next = readDay(event.target.value);
+          if (next) onDayChange(next);
+        }}
+        onBlur={() => {
+          setFocused(false);
+          commit();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          if (commit()) onEnter();
+        }}
+        className="w-full min-w-0 bg-transparent text-sm font-medium tabular-nums outline-none placeholder:text-foreground"
+      />
+    </label>
   );
 };
 
