@@ -66,17 +66,20 @@ export function PricingLadder({
   if (scope === "fixed") {
     return (
       <div className="space-y-5">
-        <div className="space-y-1.5">
-          <span className="text-muted-foreground block text-xs">{t("fixedPrice")}</span>
-          <div className="w-44">
-            <form.AppField name="price">
-              {(field) => (
-                <field.Input suffix={currencySymbol} placeholder={t("pricePlaceholder")} />
-              )}
-            </form.AppField>
-          </div>
+        {/* Price and deposit side by side, each half the card, one field
+            style; stacked full width on a phone. */}
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <form.AppField name="price">
+            {(field) => (
+              <field.Input
+                label={t("fixedPrice")}
+                suffix={currencySymbol}
+                placeholder={t("pricePlaceholder")}
+              />
+            )}
+          </form.AppField>
+          <PricingDepositField form={form} currencySymbol={currencySymbol} />
         </div>
-        <PricingDepositField form={form} currencySymbol={currencySymbol} />
         {secondaryOptions}
       </div>
     );
@@ -171,7 +174,12 @@ export function PricingLadder({
       </div>
 
       {/* A season shares the base deposit (see seasonalSettingsHint below). */}
-      {isSeason ? null : <PricingDepositField form={form} currencySymbol={currencySymbol} />}
+      {/* Alone here, the deposit keeps the half width it has beside a flat price. */}
+      {isSeason ? null : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <PricingDepositField form={form} currencySymbol={currencySymbol} />
+        </div>
+      )}
 
       <PricingModeControl
         draft={draft}
