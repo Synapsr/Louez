@@ -1,12 +1,12 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CheckCheck, Sparkles } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
-import { Button, Card, Separator } from "@louez/ui";
+import { Button, Card } from "@louez/ui";
 
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { useWhatsNew } from "@/hooks/use-whats-new";
@@ -106,16 +106,15 @@ export const WhatsNewPageContent = () => {
               <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
                 {format.dateTime(group.date, { month: "long", year: "numeric" })}
               </h2>
-              <div className="mt-4 space-y-0">
-                {group.announcements.map((announcement, index) => (
-                  <Fragment key={announcement.id}>
-                    <WhatsNewEntryCard
-                      announcement={announcement}
-                      isMediaLeading={mediaLeadingIds.has(announcement.id)}
-                      isUnread={unread.has(announcement.id)}
-                    />
-                    {index < group.announcements.length - 1 && <Separator className="my-2" />}
-                  </Fragment>
+              {/* Spacing alone sets the entries apart: no rule between them. */}
+              <div className="mt-3 space-y-3">
+                {group.announcements.map((announcement) => (
+                  <WhatsNewEntryCard
+                    announcement={announcement}
+                    isMediaLeading={mediaLeadingIds.has(announcement.id)}
+                    isUnread={unread.has(announcement.id)}
+                    key={announcement.id}
+                  />
                 ))}
               </div>
             </section>
