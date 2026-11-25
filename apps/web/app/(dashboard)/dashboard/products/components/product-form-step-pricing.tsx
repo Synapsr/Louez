@@ -24,12 +24,14 @@ import {
 } from "@louez/ui";
 
 import type { TaxSettings } from "@louez/types";
+import { cn } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { orpc } from "@/lib/orpc/react";
 
 import { useChoiceStep } from "../hooks/use-choice-step";
 import { useProductKindLabels } from "../hooks/use-product-kind-labels";
+import { getPricingKindImpact } from "../utils/util.product-kind-choices";
 import type {
   AvailableAccessory,
   ProductFormComponentApi,
@@ -41,7 +43,9 @@ import { PricingPeriodSelector } from "./pricing-period-selector";
 import { SeasonalActionsMenu, SeasonalSaveIndicator } from "./pricing-season-actions";
 import { ProductFormCardNumber } from "./product-form-card-number";
 import { ProductFormChoiceHeaderAction } from "./product-form-choice-header-action";
+import { ProductFormKindExamplesDialog } from "./product-form-kind-examples-dialog";
 import { ProductFormPricingKindChoice } from "./product-form-pricing-kind-choice";
+import { ProductFormPricingKindSwitch } from "./product-form-pricing-kind-switch";
 import { ProductPromotionField } from "./product-promotion-field";
 import { ProductFormSectionAccessories } from "./product-form-section-accessories";
 import { ProductFormSectionStock } from "./product-form-section-stock";
@@ -177,6 +181,21 @@ function PricingCard(props: PricingStepProps) {
     }
   }
 
+  const pricingKind = watchedValues.pricingKind ?? "duration";
+  // On a flat rate, what « À la durée » would do: locked, or moving the stock.
+  const durationImpact = getPricingKindImpact("duration", {
+    stockKind: watchedValues.stockKind,
+    stockKindLocked,
+  });
+  const pricingKindSwitchNote =
+    pricingKind !== "fixed"
+      ? null
+      : durationImpact.blockedByReservations
+        ? t("pricingKindDurationBlocked")
+        : durationImpact.switchesStockToQuantity
+          ? t("pricingKindDurationSwitchesStock")
+          : null;
+
   const baseDraft = usePricingDraft(form, watchedValues, onRateTiersEdit);
   const selectedPeriod =
     seasonalPricings.find((period) => period.id === selectedSeasonalPeriodId) ?? null;
@@ -231,20 +250,50 @@ function PricingCard(props: PricingStepProps) {
               locale: dateLocale,
             })}
           </CardDescription>
-        ) : (
+        ) : step.isChoosing ? (
           <CardDescription className="max-sm:col-span-2">{t("pricingKindQuestion")}</CardDescription>
+        ) : (
+          // Answered: the subtitle says what the mode in force does, and what
+          // switching to the other one would change.
+          <CardDescription className="max-sm:col-span-2 max-sm:row-start-3">
+            <span className="inline-flex items-center gap-1">
+              {t(pricingKind === "fixed" ? "pricingKindFixedDescription" : "pricingKindDurationDescription")}
+              <ProductFormKindExamplesDialog axis="pricing" value={pricingKind} />
+            </span>
+            {pricingKindSwitchNote && (
+              <span className="mt-1 block text-xs">{pricingKindSwitchNote}</span>
+            )}
+          </CardDescription>
         )}
         {/* On a phone the action box dissolves into the header grid: the answer
             stays beside the title and the period selector takes its own line
             under the subtitle, right-aligned, instead of wrapping under it. */}
         <CardAction className="flex min-w-0 flex-wrap items-center gap-2 max-sm:contents">
-          <div className="flex items-center gap-2 max-sm:col-start-2 max-sm:row-start-1">
+          {/* The answered switch is too wide to sit beside the title on a
+              phone: it takes the line under it, full width. */}
+          <div
+            className={cn(
+              "flex items-center gap-2",
+              step.isChoosing
+                ? "max-sm:col-start-2 max-sm:row-start-1"
+                : "max-sm:col-span-2 max-sm:row-start-2 max-sm:mt-2 max-sm:*:last:flex-1",
+            )}
+          >
             <SeasonalSaveIndicator status={seasonal.status} />
-            <ProductFormChoiceHeaderAction
-              step={step}
-              choice={labels.pricing[watchedValues.pricingKind ?? "duration"]}
-              disabled={isSaving || isSeason || readOnly}
-            />
+            {step.isChoosing ? (
+              <ProductFormChoiceHeaderAction
+                step={step}
+                choice={labels.pricing[pricingKind]}
+                disabled={isSaving || isSeason || readOnly}
+              />
+            ) : (
+              <ProductFormPricingKindSwitch
+                form={form}
+                watchedValues={watchedValues}
+                stockKindLocked={stockKindLocked}
+                disabled={isSaving || isSeason || readOnly}
+              />
+            )}
           </div>
 
           {productId && !step.isChoosing && (

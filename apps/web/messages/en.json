@@ -2129,7 +2129,8 @@
           "scheduled": "Scheduled",
           "expired": "Expired",
           "none": "Not configured"
-        }
+        },
+        "saveAsDraft": "Save as draft"
       },
       "deleteConfirm": {
         "title": "Delete this product?",

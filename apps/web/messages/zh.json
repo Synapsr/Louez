@@ -2129,7 +2129,8 @@
           "expired": "已过期",
           "none": "未配置"
         },
-        "accessoryRequiredHint": "将自动加入客户的购物车。"
+        "accessoryRequiredHint": "将自动加入客户的购物车。",
+        "saveAsDraft": "保存为草稿"
       },
       "deleteConfirm": {
         "title": "删除该产品？",

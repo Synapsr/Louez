@@ -2090,7 +2090,8 @@
           "expired": "Zakończona",
           "none": "Nieskonfigurowana"
         },
-        "accessoryRequiredHint": "Dodawany automatycznie do koszyka klienta."
+        "accessoryRequiredHint": "Dodawany automatycznie do koszyka klienta.",
+        "saveAsDraft": "Zapisz jako szkic"
       },
       "deleteConfirm": {
         "title": "Usunąć ten produkt?",

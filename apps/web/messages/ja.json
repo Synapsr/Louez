@@ -2129,7 +2129,8 @@
           "expired": "期限切れ",
           "none": "未設定"
         },
-        "accessoryRequiredHint": "お客様のカートに自動で追加されます。"
+        "accessoryRequiredHint": "お客様のカートに自動で追加されます。",
+        "saveAsDraft": "下書きとして保存"
       },
       "deleteConfirm": {
         "title": "この商品を削除しますか?",

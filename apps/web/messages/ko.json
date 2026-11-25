@@ -2129,7 +2129,8 @@
           "expired": "만료됨",
           "none": "구성되지 않음"
         },
-        "accessoryRequiredHint": "고객의 장바구니에 자동으로 추가됩니다."
+        "accessoryRequiredHint": "고객의 장바구니에 자동으로 추가됩니다.",
+        "saveAsDraft": "임시 저장"
       },
       "deleteConfirm": {
         "title": "이 제품을 삭제하시겠습니까?",

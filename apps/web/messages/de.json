@@ -2129,7 +2129,8 @@
           "expired": "Abgelaufen",
           "none": "Nicht eingerichtet"
         },
-        "accessoryRequiredHint": "Wird automatisch in den Warenkorb des Kunden gelegt."
+        "accessoryRequiredHint": "Wird automatisch in den Warenkorb des Kunden gelegt.",
+        "saveAsDraft": "Als Entwurf speichern"
       },
       "deleteConfirm": {
         "title": "Dieses Produkt löschen?",

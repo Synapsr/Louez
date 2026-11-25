@@ -2129,7 +2129,8 @@
           "expired": "Kedaluwarsa",
           "none": "Tidak dikonfigurasi"
         },
-        "accessoryRequiredHint": "Ditambahkan otomatis ke keranjang pelanggan."
+        "accessoryRequiredHint": "Ditambahkan otomatis ke keranjang pelanggan.",
+        "saveAsDraft": "Simpan sebagai draf"
       },
       "deleteConfirm": {
         "title": "Hapus produk ini?",

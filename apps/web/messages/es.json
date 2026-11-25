@@ -2129,7 +2129,8 @@
           "expired": "Finalizada",
           "none": "Sin configurar"
         },
-        "accessoryRequiredHint": "Se añade automáticamente al carrito del cliente."
+        "accessoryRequiredHint": "Se añade automáticamente al carrito del cliente.",
+        "saveAsDraft": "Guardar como borrador"
       },
       "deleteConfirm": {
         "title": "¿Eliminar este producto?",

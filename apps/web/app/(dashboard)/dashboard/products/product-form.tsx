@@ -6,16 +6,14 @@ import { useRouter } from "next/navigation";
 
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingKind, PricingMode, StockKind } from "@louez/types";
 import {
   Button,
-  DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
   StepActions,
   toastManager,
 } from "@louez/ui";
@@ -34,6 +32,7 @@ import {
 } from "@louez/validations";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
+import { SplitButton } from "@/components/shared/split-button";
 
 import { useAppForm } from "@/hooks/form/form";
 import { apiErrorKey } from "@/lib/orpc/errors";
@@ -945,33 +944,15 @@ export function ProductForm({
               </Button>
             </div>
 
-            <div className="inline-flex">
-              {/* `!`: the StepActions mobile rule rounds every button with a
-                  higher-specificity descendant selector — the split seam must
-                  stay flat. */}
-              <Button
-                type="submit"
-                size="lg"
-                className="rounded-r-none max-sm:rounded-r-none!"
-                isPending={isSaving}
-              >
-                <Check data-slot="icon" />
-                {t("createProduct")}
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="lg"
-                      className="rounded-l-none border-l-primary-foreground/20 px-2.5 max-sm:rounded-l-none!"
-                      aria-label={t("createAndDuplicate")}
-                      disabled={isSaving}
-                    />
-                  }
-                >
-                  <ChevronDown data-slot="icon" />
-                </DropdownMenuTrigger>
+            {/* The main action says what the click does: publish the
+                product, or keep it as a draft, as the Publication card says. */}
+            <SplitButton
+              type="submit"
+              size="lg"
+              isPending={isSaving}
+              menuLabel={t("createAndDuplicate")}
+              className="max-sm:h-12 max-sm:rounded-xl"
+              menu={
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuItem
                     onClick={() => form.handleSubmit({ intent: "save-and-duplicate" })}
@@ -980,8 +961,11 @@ export function ProductForm({
                     {t("createAndDuplicate")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+              }
+            >
+              {!isSaving && <Check className="size-4" />}
+              {watchedValues.status === "draft" ? t("saveAsDraft") : t("createProduct")}
+            </SplitButton>
           </StepActions>
         </form.Form>
       </form.AppForm>

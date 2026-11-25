@@ -2129,7 +2129,8 @@
           "scheduled": "Programmée",
           "expired": "Terminée",
           "none": "Non configurée"
-        }
+        },
+        "saveAsDraft": "Enregistrer en brouillon"
       },
       "deleteConfirm": {
         "title": "Supprimer ce produit ?",

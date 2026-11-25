@@ -2090,7 +2090,8 @@
           "expired": "Afgelopen",
           "none": "Niet ingesteld"
         },
-        "accessoryRequiredHint": "Wordt automatisch aan het winkelmandje van de klant toegevoegd."
+        "accessoryRequiredHint": "Wordt automatisch aan het winkelmandje van de klant toegevoegd.",
+        "saveAsDraft": "Opslaan als concept"
       },
       "deleteConfirm": {
         "title": "Dit product verwijderen?",
