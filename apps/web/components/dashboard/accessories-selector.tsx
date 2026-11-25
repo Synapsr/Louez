@@ -109,8 +109,9 @@ function AccessoryRow({
       </div>
 
       {/* Required, then how many. On a computer the quantity has a fixed slot,
-          empty while not required, so every switch sits at the same place. */}
-      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 max-sm:order-last max-sm:basis-full max-sm:ps-[5.25rem] sm:grid sm:grid-cols-[auto_13.5rem]">
+          the stepper's width, empty while not required, so every switch sits
+          at the same place. */}
+      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 max-sm:order-last max-sm:basis-full max-sm:ps-[5.25rem] sm:grid sm:grid-cols-[auto_7rem]">
         <div className="flex items-center gap-2">
           <Switch
             id={`accessory-required-${product.id}`}
@@ -123,7 +124,8 @@ function AccessoryRow({
           </Label>
         </div>
         {link.required ? (
-          <div className="flex items-center gap-2">
+          // « par unité louée » as the stepper's caption, under it.
+          <div className="flex w-fit flex-col items-center gap-0.5">
             <InputQuantity
               variant="field"
               value={link.quantity}
@@ -132,7 +134,7 @@ function AccessoryRow({
               disabled={disabled}
               ariaLabel={t('accessoryQuantity')}
             />
-            <span className="text-muted-foreground text-xs">
+            <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
               {t('accessoryQuantityPerUnit')}
             </span>
           </div>
