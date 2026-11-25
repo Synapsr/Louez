@@ -2121,13 +2121,8 @@
           "scheduled": "预定",
           "expired": "已过期",
           "none": "未配置",
-          "schedule": "时间表",
-          "clearDates": "删除日期",
-          "pickStart": "选择优惠的第一天。",
-          "pickEnd": "选择最后一天，或者保留开放式。",
-          "from": "来自 {date}",
-          "until": "直到{date}",
-          "period": "期间"
+          "forOneWeek": "持续 1 周",
+          "forOneMonth": "持续 1 个月"
         },
         "accessoryRequiredHint": "将自动加入客户的购物车。",
         "saveAsDraft": "保存为草稿"

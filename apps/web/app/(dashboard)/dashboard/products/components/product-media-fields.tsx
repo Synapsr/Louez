@@ -240,14 +240,16 @@ export function ProductMediaFields({
 
         {/* The pitch — what "uniformiser" does, with before/after examples —
             lives in the dialog instead of this row. */}
+        {/* A blue icon alone, no tile: help, not an action. */}
         <Button
-          variant="outline"
+          type="button"
+          variant="ghost"
           size="icon-sm"
-          className=""
+          aria-label={t("aiCreditsLearnMore")}
+          className="text-primary hover:text-primary hover:bg-transparent max-sm:size-11"
           onClick={() => setIsLearnMoreOpen(true)}
         >
-          <HelpCircleIcon data-slot="icon" className="" />
-          {/*  {t("aiCreditsLearnMore")} */}
+          <HelpCircleIcon data-slot="icon" strokeWidth={2.25} />
         </Button>
       </div>
     ) : null;

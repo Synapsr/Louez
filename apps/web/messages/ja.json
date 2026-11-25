@@ -2121,13 +2121,8 @@
           "scheduled": "予定されている",
           "expired": "期限切れ",
           "none": "未設定",
-          "schedule": "スケジュール",
-          "clearDates": "日付を削除する",
-          "pickStart": "オファーの最初の日を選択します。",
-          "pickEnd": "最終日を選択するか、自由に設定してください。",
-          "from": "{date}から",
-          "until": "{date}まで",
-          "period": "期間"
+          "forOneWeek": "1週間",
+          "forOneMonth": "1か月間"
         },
         "accessoryRequiredHint": "お客様のカートに自動で追加されます。",
         "saveAsDraft": "下書きとして保存"

@@ -2082,13 +2082,8 @@
           "scheduled": "Agendada",
           "expired": "Terminada",
           "none": "Não configurada",
-          "schedule": "Agendar",
-          "clearDates": "Remover datas",
-          "pickStart": "Escolha o primeiro dia da oferta.",
-          "pickEnd": "Escolha o último dia ou deixe-a sem fim.",
-          "from": "A partir de {date}",
-          "until": "Até {date}",
-          "period": "Período"
+          "forOneWeek": "Durante 1 semana",
+          "forOneMonth": "Durante 1 mês"
         },
         "accessoryRequiredHint": "Adicionado automaticamente ao carrinho do cliente.",
         "saveAsDraft": "Guardar como rascunho"

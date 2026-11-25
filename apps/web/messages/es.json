@@ -2121,13 +2121,8 @@
           "scheduled": "Programada",
           "expired": "Finalizada",
           "none": "Sin configurar",
-          "schedule": "Programar",
-          "clearDates": "Quitar fechas",
-          "pickStart": "Elige el primer día de la oferta.",
-          "pickEnd": "Elige el último día o déjala sin fin.",
-          "from": "Desde el {date}",
-          "until": "Hasta el {date}",
-          "period": "Periodo"
+          "forOneWeek": "Durante 1 semana",
+          "forOneMonth": "Durante 1 mes"
         },
         "accessoryRequiredHint": "Se añade automáticamente al carrito del cliente.",
         "saveAsDraft": "Guardar como borrador"

@@ -405,12 +405,13 @@ export function ProductImageAiLearnMoreLink({
         onClick={() => setIsOpen(true)}
         type="button"
         size="icon-sm"
-        variant="tertiary"
-        // Icon-only: the label still has to reach assistive tech.
+        variant="ghost"
+        // Icon-only: the label still has to reach assistive tech. A blue icon
+        // alone, no tile: help, not an action.
         aria-label={t("aiCreditsLearnMore")}
-        className={className}
+        className={cn("text-primary hover:text-primary hover:bg-transparent max-sm:size-11", className)}
       >
-        <HelpCircleIcon data-slot="icon" />
+        <HelpCircleIcon data-slot="icon" strokeWidth={2.25} />
       </Button>
 
       <ProductImageAiLearnMoreDialog

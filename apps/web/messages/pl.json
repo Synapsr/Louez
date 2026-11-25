@@ -2082,13 +2082,8 @@
           "scheduled": "Zaplanowana",
           "expired": "Zakończona",
           "none": "Nieskonfigurowana",
-          "schedule": "Zaplanuj",
-          "clearDates": "Usuń daty",
-          "pickStart": "Wybierz pierwszy dzień promocji.",
-          "pickEnd": "Wybierz ostatni dzień lub zostaw ją bezterminową.",
-          "from": "Od {date}",
-          "until": "Do {date}",
-          "period": "Okres"
+          "forOneWeek": "Przez 1 tydzień",
+          "forOneMonth": "Przez 1 miesiąc"
         },
         "accessoryRequiredHint": "Dodawany automatycznie do koszyka klienta.",
         "saveAsDraft": "Zapisz jako szkic"

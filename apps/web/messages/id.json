@@ -2121,13 +2121,8 @@
           "scheduled": "Dijadwalkan",
           "expired": "Kedaluwarsa",
           "none": "Tidak dikonfigurasi",
-          "schedule": "Jadwal",
-          "clearDates": "Hapus tanggal",
-          "pickStart": "Pilih hari pertama penawaran.",
-          "pickEnd": "Pilih hari terakhir, atau biarkan saja terbuka.",
-          "from": "Dari {date}",
-          "until": "Sampai {date}",
-          "period": "Periode"
+          "forOneWeek": "Selama 1 minggu",
+          "forOneMonth": "Selama 1 bulan"
         },
         "accessoryRequiredHint": "Ditambahkan otomatis ke keranjang pelanggan.",
         "saveAsDraft": "Simpan sebagai draf"

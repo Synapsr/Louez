@@ -2122,13 +2122,8 @@
           "scheduled": "Scheduled",
           "expired": "Expired",
           "none": "Not configured",
-          "schedule": "Schedule",
-          "clearDates": "Remove dates",
-          "pickStart": "Pick the first day of the offer.",
-          "pickEnd": "Pick the last day, or leave it open-ended.",
-          "from": "From {date}",
-          "until": "Until {date}",
-          "period": "Period"
+          "forOneWeek": "For 1 week",
+          "forOneMonth": "For 1 month"
         },
         "saveAsDraft": "Save as draft"
       },
