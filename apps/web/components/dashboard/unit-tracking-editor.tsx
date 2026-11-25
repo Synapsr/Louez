@@ -245,6 +245,8 @@ function UnitVariantsField({
   onPersistValue,
   triggerRef,
   onManage,
+  requiredAxes = [],
+  missingTone = "error",
 }: {
   registry: VariantRegistryEntry[];
   attributes: Record<string, string> | undefined;
@@ -257,9 +259,15 @@ function UnitVariantsField({
   onPersistValue?: (axisKey: string, label: string) => void;
   triggerRef?: Ref<HTMLButtonElement>;
   onManage: () => void;
+  /** The product's variants: each one without a value shows as a dashed tag
+   *  with its name, so the line says what it still needs. */
+  requiredAxes?: BookingAttributeAxisInput[];
+  /** Red on a unit's line (it blocks saving), grey on the add line. */
+  missingTone?: "error" | "muted";
 }) {
   const t = useTranslations("dashboard.products.form.unitTracking");
   const tForm = useTranslations("dashboard.products.form");
+  const missingAxes = requiredAxes.filter((axis) => !attributes?.[axis.key]?.trim());
   const [query, setQuery] = useState("");
   const anchorRef = useRef<HTMLDivElement>(null);
   const groups = useVariantGroups(registry, existingValuesByAxis, query);
@@ -349,7 +357,7 @@ function UnitVariantsField({
             hasError && "border-destructive/60 hover:border-destructive/72",
           )}
         >
-          {selectedItems.length ? (
+          {selectedItems.length || missingAxes.length ? (
             <span className="flex min-w-0 flex-wrap items-center gap-1">
               {selectedItems.map((item) => (
                 <span
@@ -361,6 +369,19 @@ function UnitVariantsField({
                 >
                   {item.colorHex && <ColorSwatch colorHex={item.colorHex} />}
                   <span className="truncate">{item.label}</span>
+                </span>
+              ))}
+              {missingAxes.map((axis) => (
+                <span
+                  key={axis.key}
+                  className={cn(
+                    "inline-flex h-6 max-w-full items-center rounded-md border border-dashed px-2 text-xs",
+                    missingTone === "error"
+                      ? "border-destructive/50 text-destructive"
+                      : "border-input text-muted-foreground",
+                  )}
+                >
+                  <span className="truncate">{axis.label}</span>
                 </span>
               ))}
             </span>
@@ -564,6 +585,7 @@ function UnitRow({
                     : variantsRegistry.map((entry) => entry.label).join(", ")
                 }
                 ariaLabel={t("variantsTitle")}
+                requiredAxes={bookingAttributeAxes}
                 onApply={(patch) => onUpdateAttributes(index, patch)}
                 onPersistValue={onPersistVariantValue}
                 onManage={onManageVariants}
@@ -1198,6 +1220,8 @@ export function UnitTrackingEditor({
             hasError={false}
             placeholder={variantsListed.map((entry) => entry.label).join(", ")}
             ariaLabel={`${t("addUnit")} — ${t("variantsTitle")}`}
+            requiredAxes={bookingAttributeAxes}
+            missingTone="muted"
             triggerRef={newRefVariantsInputRef}
             onApply={(patch) => setNewRefAttributes((current) => ({ ...current, ...patch }))}
             onManage={openVariantManager}
