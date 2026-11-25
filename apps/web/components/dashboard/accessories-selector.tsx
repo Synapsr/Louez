@@ -38,26 +38,6 @@ interface AccessoriesSelectorProps {
   disabled?: boolean;
 }
 
-/** A small switch drawn on or off: the key of the legend under the list. */
-function SwitchGlyph({ on }: { on: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'relative inline-flex h-3.5 w-6 shrink-0 rounded-full transition-colors',
-        on ? 'bg-primary' : 'bg-input',
-      )}
-    >
-      <span
-        className={cn(
-          'bg-background absolute top-0.5 size-2.5 rounded-full shadow-xs',
-          on ? 'right-0.5' : 'left-0.5',
-        )}
-      />
-    </span>
-  );
-}
-
 /**
  * One accessory on one line: the handle to reorder it (mouse, finger or
  * keyboard), its picture, name and price, whether it is required (and then
@@ -118,13 +98,19 @@ function AccessoryRow({
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{product.name}</p>
-        <p className="text-muted-foreground text-xs tabular-nums">
-          {formatCurrency(parseFloat(product.price), currency)}
+        {/* The price, then what « Requis » means for this accessory right now. */}
+        <p className="text-muted-foreground text-xs">
+          <span className="tabular-nums">
+            {formatCurrency(parseFloat(product.price), currency)}
+          </span>
+          {' · '}
+          {link.required ? t('accessoryRequiredHint') : t('accessoryOptionalHint')}
         </p>
       </div>
 
-      {/* Required, then how many: on the same line on a computer. */}
-      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 max-sm:order-last max-sm:basis-full max-sm:ps-[5.25rem]">
+      {/* Required, then how many. On a computer the quantity has a fixed slot,
+          empty while not required, so every switch sits at the same place. */}
+      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 max-sm:order-last max-sm:basis-full max-sm:ps-[5.25rem] sm:grid sm:grid-cols-[auto_13.5rem]">
         <div className="flex items-center gap-2">
           <Switch
             id={`accessory-required-${product.id}`}
@@ -273,17 +259,6 @@ export function AccessoriesSelector({
             </div>
           </DragDropProvider>
 
-          {/* What « Requis » does, said once for the whole list. */}
-          <div className="text-muted-foreground flex flex-col gap-1 text-xs">
-            <p className="flex items-center gap-2">
-              <SwitchGlyph on />
-              {t('accessoryRequiredHint')}
-            </p>
-            <p className="flex items-center gap-2">
-              <SwitchGlyph on={false} />
-              {t('accessoryOptionalHint')}
-            </p>
-          </div>
         </>
       )}
 
