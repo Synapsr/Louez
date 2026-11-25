@@ -173,14 +173,6 @@ export function PricingLadder({
         )}
       </div>
 
-      {/* A season shares the base deposit (see seasonalSettingsHint below). */}
-      {/* Alone here, the deposit keeps the half width it has beside a flat price. */}
-      {isSeason ? null : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <PricingDepositField form={form} currencySymbol={currencySymbol} />
-        </div>
-      )}
-
       <PricingModeControl
         draft={draft}
         currency={currency}
@@ -196,6 +188,16 @@ export function PricingLadder({
           />
         }
       />
+
+      {/* After the rates and how they are charged, which belong together: the
+          deposit is a condition of the rental, not a rate. A season shares the
+          base deposit (see seasonalSettingsHint below). Alone here, it keeps the
+          half width it has beside a flat price. */}
+      {isSeason ? null : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <PricingDepositField form={form} currencySymbol={currencySymbol} />
+        </div>
+      )}
 
       {isSeason ? (
         <p className="text-muted-foreground border-t pt-3 text-xs">
