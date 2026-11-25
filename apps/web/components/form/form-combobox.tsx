@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent, ReactNode } from 'react';
 
 import { Loader2, Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import {
   Combobox,
@@ -72,6 +73,24 @@ export const FormCombobox = ({
 }: FormComboboxProps) => {
   const field = useFieldContext<string[] | string | null>();
   const errors = field.state.meta.errors;
+  const tCommon = useTranslations('common');
+  // The label names the input and the list; the description and the error
+  // are read after it.
+  const baseId = useId();
+  const labelId = `${baseId}-label`;
+  const descriptionId = `${baseId}-description`;
+  const errorId = `${baseId}-error`;
+  const hasError = errors.length > 0;
+  const describedBy =
+    [description ? descriptionId : null, hasError ? errorId : null].filter(Boolean).join(' ') ||
+    undefined;
+  const inputA11y = {
+    'aria-labelledby': label ? labelId : undefined,
+    'aria-describedby': describedBy,
+    'aria-invalid': hasError || undefined,
+  };
+  const footerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   // Names being created, shown as optimistic chips with a loader (multiple mode)
   const [pendingCreations, setPendingCreations] = useState<string[]>([]);
@@ -177,15 +196,38 @@ export const FormCombobox = ({
     setQuery(event.target.value);
 
   // Enter selects (or creates) the highlighted option — Base UI otherwise lets
-  // the event through and the surrounding form submits.
+  // the event through and the surrounding form submits. With the list open,
+  // Tab reaches the popup's footer action (« Gérer les catégories ») instead
+  // of leaving the field, so it is not a mouse-only way in.
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') event.preventDefault();
+    if (
+      event.key === 'Tab' &&
+      !event.shiftKey &&
+      event.currentTarget.getAttribute('aria-expanded') === 'true'
+    ) {
+      const action = footerRef.current?.querySelector<HTMLElement>(
+        'button:not(:disabled), a[href]',
+      );
+      if (action) {
+        event.preventDefault();
+        action.focus();
+      }
+    }
+  };
+
+  // Shift+Tab from the footer action goes back to the input, list still open.
+  const handleFooterKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Tab' && event.shiftKey && inputRef.current) {
+      event.preventDefault();
+      inputRef.current.focus();
+    }
   };
 
   const popup = (
     <ComboboxPopup>
       {emptyText && <ComboboxEmpty>{emptyText}</ComboboxEmpty>}
-      <ComboboxList>
+      <ComboboxList aria-labelledby={label ? labelId : undefined}>
         {(item: ComboboxItemData) =>
           item.kind === 'create' ? (
             <ComboboxItem key={CREATE_OPTION_VALUE} value={item}>
@@ -207,14 +249,18 @@ export const FormCombobox = ({
           )
         }
       </ComboboxList>
-      {popupFooter && <div className="border-t p-1">{popupFooter}</div>}
+      {popupFooter && (
+        <div ref={footerRef} className="border-t p-1" onKeyDown={handleFooterKeyDown}>
+          {popupFooter}
+        </div>
+      )}
     </ComboboxPopup>
   );
 
   return (
     <div className={className ?? 'flex flex-col gap-2'}>
       {label && (
-        <Label helper={labelHelper} data-error={errors.length > 0}>
+        <Label id={labelId} helper={labelHelper} data-error={hasError}>
           {label}
         </Label>
       )}
@@ -226,23 +272,31 @@ export const FormCombobox = ({
           value={selectedItems}
           onValueChange={handleMultipleChange}
         >
-          <ComboboxChips showTrigger scrollFade>
+          <ComboboxChips showTrigger scrollFade triggerLabel={label}>
             <ComboboxValue>
               {(value: ComboboxItemData[]) => (
                 <>
                   {value.map((item) => (
-                    <ComboboxChip key={item.value}>{item.label}</ComboboxChip>
+                    <ComboboxChip
+                      key={item.value}
+                      removeLabel={`${tCommon('remove')} ${item.label}`}
+                    >
+                      {item.label}
+                    </ComboboxChip>
                   ))}
                   {pendingCreations.map((name, index) => (
                     <span
                       key={`${name}-${index}`}
+                      aria-busy="true"
                       className="bg-accent text-accent-foreground flex shrink-0 items-center gap-1.5 rounded-[calc(var(--radius-md)-1px)] px-2 text-sm font-medium opacity-70 sm:text-xs/(--text-xs--line-height)"
                     >
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
                       {name}
                     </span>
                   ))}
                   <ComboboxChipsInput
+                    ref={inputRef}
+                    {...inputA11y}
                     className="w-12"
                     placeholder={
                       value.length === 0 && pendingCreations.length === 0
@@ -267,6 +321,8 @@ export const FormCombobox = ({
           onValueChange={handleSingleChange}
         >
           <ComboboxInput
+            ref={inputRef}
+            {...inputA11y}
             showTrigger
             showClear={Boolean(field.state.value)}
             placeholder={placeholder}
@@ -278,10 +334,12 @@ export const FormCombobox = ({
         </Combobox>
       )}
       {description && (
-        <p className="text-muted-foreground text-sm">{description}</p>
+        <p id={descriptionId} className="text-muted-foreground text-sm">
+          {description}
+        </p>
       )}
       {errors.length > 0 && (
-        <p className="text-destructive text-sm font-medium">
+        <p id={errorId} className="text-destructive text-sm font-medium">
           {getFieldError(errors[0])}
         </p>
       )}

@@ -317,10 +317,13 @@ function ComboboxChips({
   startAddon,
   showTrigger = false,
   scrollFade = false,
+  triggerLabel,
   ...props
 }: ComboboxPrimitive.Chips.Props & {
   startAddon?: React.ReactNode;
   showTrigger?: boolean;
+  /** Accessible name of the open-the-list button (e.g. the field's label). */
+  triggerLabel?: string;
   /** Keep chips on one line, scrolling horizontally with a fading overlay. */
   scrollFade?: boolean;
 }) {
@@ -359,7 +362,10 @@ function ComboboxChips({
         children
       )}
       {showTrigger && (
-        <ComboboxTrigger className="absolute top-1/2 end-0.5 inline-flex size-8 shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 transition-opacity outline-none hover:opacity-100 pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5 sm:size-7 sm:[&_svg:not([class*='size-'])]:size-4">
+        <ComboboxTrigger
+          aria-label={triggerLabel}
+          className="absolute top-1/2 end-0.5 inline-flex size-8 shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 transition-opacity outline-none hover:opacity-100 pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5 sm:size-7 sm:[&_svg:not([class*='size-'])]:size-4"
+        >
           <ComboboxPrimitive.Icon data-slot="combobox-icon">
             <ChevronsUpDownIcon />
           </ComboboxPrimitive.Icon>
@@ -369,7 +375,14 @@ function ComboboxChips({
   );
 }
 
-function ComboboxChip({ children, ...props }: ComboboxPrimitive.Chip.Props) {
+function ComboboxChip({
+  children,
+  removeLabel,
+  ...props
+}: ComboboxPrimitive.Chip.Props & {
+  /** Accessible name of the chip's remove button, e.g. « Retirer Soirée ». */
+  removeLabel?: string;
+}) {
   return (
     <ComboboxPrimitive.Chip
       className="bg-accent h-full text-accent-foreground flex items-center rounded-[calc(var(--radius-md)-1px)] ps-2 text-sm font-medium outline-none sm:text-xs/(--text-xs--line-height) [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5"
@@ -377,7 +390,7 @@ function ComboboxChip({ children, ...props }: ComboboxPrimitive.Chip.Props) {
       {...props}
     >
       {children}
-      <ComboboxChipRemove />
+      <ComboboxChipRemove aria-label={removeLabel ?? "Remove"} />
     </ComboboxPrimitive.Chip>
   );
 }
