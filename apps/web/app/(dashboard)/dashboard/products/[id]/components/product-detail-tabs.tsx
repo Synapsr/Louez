@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Tabs, TabsList, TabsTab } from "@louez/ui";
+import { cn } from "@louez/utils";
 
 import { ProductForm } from "../../product-form";
 import type {
@@ -29,6 +30,8 @@ const FLAT_SECTIONS = [
   "[&_[data-slot=card-header]]:[--card-padding:0px] [&_[data-slot=card-panel]]:[--card-padding:0px] [&_[data-slot=card-footer]]:[--card-padding:0px]",
   "[&_[data-slot=card-number]]:hidden",
 ].join(" ");
+
+const TAB_WIDTH = "max-w-5xl";
 
 /**
  * Each tab has its fragment, so links land on it: the old edit page's
@@ -161,13 +164,17 @@ export const ProductDetailTabs = ({
         <div className={FLAT_SECTIONS}>{reservations}</div>
       </div>
 
+      {/* Réservations takes the page's width (a planning wants it); the
+          other tabs are a form or a list and keep the width the app gives
+          its forms (`max-w-5xl`, like the wide settings pages and the
+          reservation editor), from the tabs' left edge. */}
       {history ? (
-        <div hidden={tab !== "history"} className={FLAT_SECTIONS}>
+        <div hidden={tab !== "history"} className={cn(FLAT_SECTIONS, TAB_WIDTH)}>
           {history}
         </div>
       ) : null}
 
-      <div className={FLAT_SECTIONS}>
+      <div className={cn(FLAT_SECTIONS, TAB_WIDTH)}>
         {showsInventory ? inventory : null}
 
         <ProductForm {...formProps} visibleSection={visibleSection} />
