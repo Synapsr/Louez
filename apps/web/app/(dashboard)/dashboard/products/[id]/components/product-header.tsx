@@ -152,7 +152,7 @@ export const ProductHeader = ({
 
       <div
         ref={headerRef}
-        className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:pb-6"
+        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
       >
         <div className="flex min-w-0 items-start gap-2 sm:gap-3">
           <Button
