@@ -1695,6 +1695,8 @@
         "stockKindUntracked": "未追踪库存",
         "stockKindUntrackedDescription": "没有数量需要管理。日期和预订规则仍然适用。",
         "untrackedStockHelp": "没有数量被追踪或限制。日期和预订规则仍然适用。",
+        "untrackedStockTitle": "没有数量被追踪或限制",
+        "untrackedStockDescription": "日期和预订规则仍然适用。",
         "stockKindChangeBlockedTitle": "库存类型锁定",
         "stockKindChangeBlocked": "本产品用于以下预订。在更改库存类型之前取消或完成它们。",
         "stockKindBlockingReservation": "预订#{number}",

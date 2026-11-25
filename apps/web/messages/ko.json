@@ -1695,6 +1695,8 @@
         "stockKindUntracked": "추적되지 않는 주식",
         "stockKindUntrackedDescription": "관리할 수량이 없습니다. 날짜와 예약 규정은 계속 적용됩니다.",
         "untrackedStockHelp": "수량은 추적되거나 제한되지 않습니다. 날짜와 예약 규정은 계속 적용됩니다.",
+        "untrackedStockTitle": "수량은 추적되거나 제한되지 않습니다",
+        "untrackedStockDescription": "날짜와 예약 규정은 계속 적용됩니다.",
         "stockKindChangeBlockedTitle": "주식 유형이 잠겼습니다.",
         "stockKindChangeBlocked": "본 상품은 아래와 같은 예약에 사용됩니다. 재고 유형을 변경하기 전에 취소하거나 완료하세요.",
         "stockKindBlockingReservation": "예약 #{number}",

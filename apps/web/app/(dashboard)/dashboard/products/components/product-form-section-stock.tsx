@@ -15,8 +15,12 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  InputQuantity,
 } from "@louez/ui";
 import { DatabaseIcon } from "@louez/ui/icons";
+import { ReservationsGlassIcon, UnlimitedStockGlassIcon } from "@louez/ui/icons/glass";
+
+import { GlassIllustration } from "@/components/dashboard/shared/glass-illustration";
 
 import { UnitTrackingEditor } from "@/components/dashboard/unit-tracking-editor";
 
@@ -26,6 +30,7 @@ import { getStockOption } from "../utils/util.product-kind-choices";
 import { ProductFormCardNumber } from "./product-form-card-number";
 import { ProductFormStockChoice } from "./product-form-stock-choice";
 import { ProductFormStockSwitch } from "./product-form-stock-switch";
+import { STOCK_OPTION_ICONS } from "./product-kind.constants";
 
 type QuantityFieldMeta = {
   errorMap?: Record<string, unknown>;
@@ -67,6 +72,16 @@ export function ProductFormSectionStock({
   );
 
   const option = getStockOption(watchedValues);
+  const OptionIcon = STOCK_OPTION_ICONS[option];
+
+  // Typing a quantity clears the « required » error the last submit left on it.
+  const setQuantity = (value: string) => {
+    form.setFieldMeta("quantity", (prev: QuantityFieldMeta | undefined) => ({
+      ...prev,
+      errorMap: { ...prev?.errorMap, onSubmit: undefined },
+    }));
+    form.setFieldValue("quantity", value);
+  };
 
   // "Vélo gravel VFD" → "VELO-" : accent-stripped first word, used as the
   // suggested reference prefix for generated units.
@@ -132,19 +147,32 @@ export function ProductFormSectionStock({
           />
         </CardContent>
       ) : option === "untracked" ? (
-        // Nothing to fill in: what the answer means is the card's content.
+        // Nothing to fill in: the answer is the card's content, as an empty
+        // state — the Lagon glass illustration (no limit, and the calendar whose
+        // dates and rules still apply), then the help sentence in two lines.
         <CardContent>
-          <p className="text-muted-foreground text-sm">{t("untrackedStockHelp")}</p>
+          <div className="flex flex-col items-center gap-4 px-4 py-6 text-center">
+            <GlassIllustration
+              main={UnlimitedStockGlassIcon}
+              companions={[ReservationsGlassIcon]}
+              size="sm"
+            />
+            <div className="animate-enter flex max-w-sm flex-col items-center gap-1 [animation-delay:80ms]">
+              <p className="text-base font-bold tracking-tight text-balance">
+                {t("untrackedStockTitle")}
+              </p>
+              <p className="text-muted-foreground text-sm text-balance">
+                {t("untrackedStockDescription")}
+              </p>
+            </div>
+          </div>
         </CardContent>
-      ) : (
-        // The field names itself (« Quantité disponible »): no sentence above it
-        // saying the same. A consumable's stock behaves differently, so that
-        // one keeps its line, under the field as a help text.
-        <CardContent className="space-y-2">
+      ) : option === "units" ? (
+        <CardContent>
           <UnitTrackingEditor
             canDelete={canDelete}
             currency={currency}
-            trackUnits={option === "units"}
+            trackUnits
             bookingAttributeAxes={watchedValues.bookingAttributeAxes || []}
             onBookingAttributeAxesChange={(axes) =>
               form.setFieldValue("bookingAttributeAxes", axes)
@@ -152,21 +180,45 @@ export function ProductFormSectionStock({
             units={watchedValues.units || []}
             onChange={(units) => form.setFieldValue("units", units)}
             quantity={watchedValues.quantity || "1"}
-            onQuantityChange={(value) => {
-              form.setFieldMeta("quantity", (prev: QuantityFieldMeta | undefined) => ({
-                ...prev,
-                errorMap: { ...prev?.errorMap, onSubmit: undefined },
-              }));
-              form.setFieldValue("quantity", value);
-            }}
+            onQuantityChange={setQuantity}
             defaultPrefix={defaultPrefix}
             disabled={disabled}
             showValidationErrors={showValidationErrors}
             productId={productId}
           />
-          {option === "consumable" ? (
-            <p className="text-muted-foreground text-sm">{t("consumableQuantityHelp")}</p>
-          ) : null}
+        </CardContent>
+      ) : (
+        // One block for the one thing to set: the option's icon, the field's
+        // name and what the count means for this option, the stepper on the
+        // right — on a soft ground, like the deposit and the promotion insets.
+        <CardContent>
+          <div className="bg-muted/50 flex flex-wrap items-center gap-x-4 max-sm:items-start gap-y-3 rounded-xl p-4">
+            <span
+              aria-hidden
+              className="bg-background text-primary flex size-10 shrink-0 items-center justify-center rounded-lg shadow-xs"
+            >
+              <OptionIcon className="size-5" />
+            </span>
+            <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
+              <p className="text-sm font-semibold">
+                {t("unitTracking.quantityLabel")}
+              </p>
+              <p className="text-muted-foreground text-sm">
+                {option === "consumable"
+                  ? t("consumableQuantityHelp")
+                  : t("unitTracking.modeQuantityDescription")}
+              </p>
+            </div>
+            <InputQuantity
+              variant="field"
+              className="max-sm:ms-14"
+              value={parseInt(watchedValues.quantity || "1", 10) || 1}
+              onChange={(next) => setQuantity(String(next))}
+              min={1}
+              disabled={disabled}
+              ariaLabel={t("unitTracking.quantityLabel")}
+            />
+          </div>
         </CardContent>
       )}
     </Card>

@@ -1656,6 +1656,8 @@
         "stockKindUntracked": "Bez śledzenia stanu",
         "stockKindUntrackedDescription": "Bez ilości do zarządzania. Daty i zasady nadal obowiązują.",
         "untrackedStockHelp": "Ilość nie jest śledzona ani ograniczana. Daty i zasady rezerwacji nadal obowiązują.",
+        "untrackedStockTitle": "Ilość nie jest śledzona ani ograniczana",
+        "untrackedStockDescription": "Daty i zasady rezerwacji nadal obowiązują.",
         "stockKindChangeBlockedTitle": "Rodzaj zapasu zablokowany",
         "stockKindChangeBlocked": "Ten produkt znajduje się w poniższych rezerwacjach. Anuluj lub zakończ je przed zmianą rodzaju zapasu.",
         "stockKindBlockingReservation": "Rezerwacja #{number}",

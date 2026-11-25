@@ -10,6 +10,7 @@
 // keep the count auditable. Never copy the SVG sources into the repo; they are
 // consumed from Nucleo's official `nucleo-glass` npm package.
 export {
+  IconArrowsInfinity as UnlimitedStockGlassIcon,
   IconBell as NotificationsGlassIcon,
   IconBot as AiAssistantGlassIcon,
   IconBox as ProductGlassIcon,
