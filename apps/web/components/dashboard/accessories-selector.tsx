@@ -10,8 +10,6 @@ import { useTranslations } from 'next-intl';
 import {
   Button,
   InputQuantity,
-  Label,
-  Switch,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -19,6 +17,7 @@ import {
 import { cn, formatCurrency } from '@louez/utils';
 
 import { AccessoriesPickerDialog } from '@/components/dashboard/accessories-picker-dialog';
+import { PanelSegmentedControl } from '@/components/online-store/panel/panel-segmented-control';
 import { ProductImage } from '@/components/product/product-image';
 
 import type { ProductAccessoryLinkInput } from '@louez/validations';
@@ -98,65 +97,52 @@ function AccessoryRow({
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{product.name}</p>
-        {/* The price, then the accessory's state at a glance as a pill; the
-            full sentence of what it means shows on hover. */}
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {formatCurrency(parseFloat(product.price), currency)}
-          </span>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <span
-                  className={cn(
-                    'inline-flex h-5 cursor-default items-center rounded-full px-2 text-[11px] font-medium',
-                    link.required
-                      ? 'bg-primary/10 text-primary'
-                      : 'bg-muted text-muted-foreground',
-                  )}
-                />
-              }
-            >
-              {link.required ? t('accessoryAutoAddedBadge') : t('accessorySuggestedBadge')}
-            </TooltipTrigger>
-            <TooltipContent>
-              {link.required ? t('accessoryRequiredHint') : t('accessoryOptionalHint')}
-            </TooltipContent>
-          </Tooltip>
-        </div>
+        <p className="text-muted-foreground text-xs tabular-nums">
+          {formatCurrency(parseFloat(product.price), currency)}
+        </p>
       </div>
 
-      {/* Required, then how many. On a computer the quantity has a fixed slot,
-          the stepper's width, empty while not required, so every switch sits
-          at the same place. */}
-      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 max-sm:order-last max-sm:basis-full max-sm:ps-[5.25rem] sm:grid sm:grid-cols-[auto_7rem]">
-        <div className="flex items-center gap-2">
-          <Switch
-            id={`accessory-required-${product.id}`}
-            checked={link.required}
-            onCheckedChange={(checked) => onChange({ required: checked })}
-            disabled={disabled}
-          />
-          <Label htmlFor={`accessory-required-${product.id}`} className="font-normal">
-            {t('accessoryRequired')}
-          </Label>
+      {/* How many, then whether it is suggested or required: one control that
+          names the state (each choice says what it means in a tooltip). On a
+          computer the quantity has a fixed slot, empty while suggested, so
+          every control sits at the same place. */}
+      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 max-sm:order-last max-sm:basis-full max-sm:ps-[5.25rem] sm:grid sm:grid-cols-[7rem_auto]">
+        <div className="flex justify-end max-sm:order-last">
+          {link.required ? (
+            // « par unité louée » as the stepper's caption, under it.
+            <div className="flex w-fit flex-col items-center gap-0.5">
+              <InputQuantity
+                variant="field"
+                value={link.quantity}
+                onChange={(next) => onChange({ quantity: next })}
+                min={1}
+                disabled={disabled}
+                ariaLabel={t('accessoryQuantity')}
+              />
+              <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
+                {t('accessoryQuantityPerUnit')}
+              </span>
+            </div>
+          ) : null}
         </div>
-        {link.required ? (
-          // « par unité louée » as the stepper's caption, under it.
-          <div className="flex w-fit flex-col items-center gap-0.5">
-            <InputQuantity
-              variant="field"
-              value={link.quantity}
-              onChange={(next) => onChange({ quantity: next })}
-              min={1}
-              disabled={disabled}
-              ariaLabel={t('accessoryQuantity')}
-            />
-            <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
-              {t('accessoryQuantityPerUnit')}
-            </span>
-          </div>
-        ) : null}
+        <PanelSegmentedControl
+          aria-label={product.name}
+          value={link.required ? 'required' : 'suggested'}
+          onChange={(next) => onChange({ required: next === 'required' })}
+          disabled={disabled}
+          options={[
+            {
+              value: 'suggested',
+              label: t('accessorySuggested'),
+              hint: t('accessoryOptionalHint'),
+            },
+            {
+              value: 'required',
+              label: t('accessoryRequired'),
+              hint: t('accessoryRequiredHint'),
+            },
+          ]}
+        />
       </div>
 
       <Tooltip>

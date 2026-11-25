@@ -1975,8 +1975,7 @@
         "accessoryQuantity": "Quantité",
         "accessoryQuantityPerUnit": "par unité louée",
         "accessoryOptionalHint": "Simplement suggéré au client.",
-        "accessoryAutoAddedBadge": "Ajouté automatiquement",
-        "accessorySuggestedBadge": "Suggéré",
+        "accessorySuggested": "Suggéré",
         "accessoryRequiredHint": "Ajouté automatiquement au panier du client.",
         "assurance": {
           "title": "Assurance Tulip",
