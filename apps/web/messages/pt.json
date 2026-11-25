@@ -1716,8 +1716,10 @@
             "description": "Após o primeiro período, o preço adapta-se à duração exata.",
             "tiersDescription": "O preço varia gradualmente entre as durações das suas tarifas."
           },
-          "example": "Exemplo para {duration}",
-          "minimum": "Valor mínimo: {price} por {duration}."
+          "minimum": "Valor mínimo: {price} por {duration}.",
+          "question": "Como faturar uma duração entre dois escalões?",
+          "questionNoTiers": "Como faturar um período iniciado?",
+          "exampleIntro": "Por exemplo, um aluguer de {duration} custaria:"
         },
         "pricingTiers": {
           "enableTiers": "Descontos de longa duração",

@@ -1755,8 +1755,10 @@
             "description": "Setelah periode pertama, harga menyesuaikan dengan durasi pastinya.",
             "tiersDescription": "Harga berubah secara bertahap di antara durasi tarif Anda."
           },
-          "example": "Contoh untuk {duration}",
-          "minimum": "Biaya minimum: {price} untuk {duration}."
+          "minimum": "Biaya minimum: {price} untuk {duration}.",
+          "question": "Bagaimana menagih durasi di antara dua tingkat?",
+          "questionNoTiers": "Bagaimana menagih periode yang sudah dimulai?",
+          "exampleIntro": "Misalnya, sewa {duration} akan dikenakan:"
         },
         "pricingTiers": {
           "enableTiers": "Diskon jangka panjang",

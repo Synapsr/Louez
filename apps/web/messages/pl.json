@@ -1716,8 +1716,10 @@
             "description": "Po pierwszym okresie cena dostosowuje się do dokładnego czasu wynajmu.",
             "tiersDescription": "Cena zmienia się płynnie pomiędzy okresami określonymi w cenniku."
           },
-          "example": "Przykład dla: {duration}",
-          "minimum": "Opłata minimalna: {price} za {duration}."
+          "minimum": "Opłata minimalna: {price} za {duration}.",
+          "question": "Jak rozliczać czas między dwoma progami?",
+          "questionNoTiers": "Jak rozliczać rozpoczęty okres?",
+          "exampleIntro": "Na przykład wynajem na {duration} kosztowałby:"
         },
         "pricingTiers": {
           "enableTiers": "Zniżki długoterminowe",

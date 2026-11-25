@@ -1755,8 +1755,10 @@
             "description": "Après la première période, le prix s’adapte à la durée exacte.",
             "tiersDescription": "Le prix évolue progressivement entre les durées de vos tarifs."
           },
-          "example": "Exemple pour {duration}",
-          "minimum": "Minimum facturé : {price} pour {duration}."
+          "minimum": "Minimum facturé : {price} pour {duration}.",
+          "question": "Comment facturer une durée entre deux paliers ?",
+          "questionNoTiers": "Comment facturer une période entamée ?",
+          "exampleIntro": "Par exemple, une location de {duration} coûterait :"
         },
         "pricingTiers": {
           "enableTiers": "Réductions longue durée",

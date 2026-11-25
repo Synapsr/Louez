@@ -1755,8 +1755,10 @@
             "description": "After the first period, the price adjusts to the exact duration.",
             "tiersDescription": "The price changes gradually between your rate durations."
           },
-          "example": "Example for {duration}",
-          "minimum": "Minimum charge: {price} for {duration}."
+          "minimum": "Minimum charge: {price} for {duration}.",
+          "question": "How should a duration between two tiers be charged?",
+          "questionNoTiers": "How should a started period be charged?",
+          "exampleIntro": "For example, a {duration} rental would cost:"
         },
         "pricingTiers": {
           "enableTiers": "Long-term discounts",

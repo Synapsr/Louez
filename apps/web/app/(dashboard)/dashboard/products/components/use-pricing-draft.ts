@@ -179,10 +179,17 @@ export function usePricingMath({
       .map((rate) => rate.period)
       .filter((period) => period > basePeriodMinutes)
       .sort((a, b) => a - b)[0];
-    if (nextPeriod) return Math.ceil((basePeriodMinutes + nextPeriod) / 2);
     // No tier yet: land halfway into a second base period, where "whole periods"
     // charges double and "prorated" charges one and a half.
-    return Math.ceil(basePeriodMinutes * 1.5);
+    const upper = nextPeriod ?? basePeriodMinutes * 2;
+    const middle = Math.ceil((basePeriodMinutes + upper) / 2);
+    // A whole number of days reads as a real stay (« 2 jours », not « 10 j 12 h »)
+    // when one fits strictly between the two durations.
+    const DAY = 1440;
+    const wholeDays = Math.round(middle / DAY) * DAY;
+    return basePeriodMinutes >= DAY && wholeDays > basePeriodMinutes && wholeDays < upper
+      ? wholeDays
+      : middle;
   }, [basePeriodMinutes, validRates]);
 
   /**

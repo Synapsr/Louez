@@ -1716,8 +1716,10 @@
             "description": "Na de eerste periode past de prijs zich aan de exacte duur aan.",
             "tiersDescription": "De prijs verandert geleidelijk tussen de looptijden van je tarieven."
           },
-          "example": "Voorbeeld voor {duration}",
-          "minimum": "Minimumbedrag: {price} voor {duration}."
+          "minimum": "Minimumbedrag: {price} voor {duration}.",
+          "question": "Hoe wordt een duur tussen twee staffels berekend?",
+          "questionNoTiers": "Hoe wordt een begonnen periode berekend?",
+          "exampleIntro": "Een huur van {duration} zou bijvoorbeeld kosten:"
         },
         "pricingTiers": {
           "enableTiers": "Langdurige kortingen",

@@ -1755,8 +1755,10 @@
             "description": "첫 번째 기간이 지나면 가격은 정확한 기간에 맞게 조정됩니다.",
             "tiersDescription": "가격은 요금 기간 사이에 점차적으로 변경됩니다."
           },
-          "example": "{duration}의 예",
-          "minimum": "최소 충전량: {duration}의 경우 {price}."
+          "minimum": "최소 충전량: {duration}의 경우 {price}.",
+          "question": "두 구간 사이의 기간은 어떻게 청구하나요?",
+          "questionNoTiers": "시작된 기간은 어떻게 청구하나요?",
+          "exampleIntro": "예를 들어 {duration} 대여는 다음 금액입니다:"
         },
         "pricingTiers": {
           "enableTiers": "장기 할인",

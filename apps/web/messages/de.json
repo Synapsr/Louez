@@ -1755,8 +1755,10 @@
             "description": "Nach dem ersten Zeitraum richtet sich der Preis nach der genauen Dauer.",
             "tiersDescription": "Der Preis passt sich zwischen den Tarifzeiträumen stufenlos an."
           },
-          "example": "Beispiel für {duration}",
-          "minimum": "Mindestpreis: {price} für {duration}."
+          "minimum": "Mindestpreis: {price} für {duration}.",
+          "question": "Wie wird eine Dauer zwischen zwei Stufen berechnet?",
+          "questionNoTiers": "Wie wird ein angefangener Zeitraum berechnet?",
+          "exampleIntro": "Zum Beispiel würde eine Miete von {duration} kosten:"
         },
         "pricingTiers": {
           "enableTiers": "Langzeitrabatte",

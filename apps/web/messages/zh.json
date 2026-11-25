@@ -1755,8 +1755,10 @@
             "description": "第一个周期结束后，价格将根据具体的持续时间进行调整。",
             "tiersDescription": "价格在您的费率期限内逐渐变化。"
           },
-          "example": "{duration} 示例",
-          "minimum": "最低费用：{duration} 为 {price}。"
+          "minimum": "最低费用：{duration} 为 {price}。",
+          "question": "两个阶梯之间的时长如何计费？",
+          "questionNoTiers": "已开始的周期如何计费？",
+          "exampleIntro": "例如，租用 {duration} 的费用为："
         },
         "pricingTiers": {
           "enableTiers": "长期折扣",

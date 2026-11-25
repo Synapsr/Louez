@@ -1755,8 +1755,10 @@
             "description": "最初の期間の後、価格は正確な期間に合わせて調整されます。",
             "tiersDescription": "価格はレート期間の間に徐々に変化します。"
           },
-          "example": "{duration}の例",
-          "minimum": "最低料金: {duration} の場合は {price}。"
+          "minimum": "最低料金: {duration} の場合は {price}。",
+          "question": "2つの段階の間の期間はどう請求しますか？",
+          "questionNoTiers": "途中まで使った期間はどう請求しますか？",
+          "exampleIntro": "例えば、{duration}のレンタルは次の料金になります："
         },
         "pricingTiers": {
           "enableTiers": "長期割引",

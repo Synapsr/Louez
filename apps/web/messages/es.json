@@ -1755,8 +1755,10 @@
             "description": "Después del primer periodo, el precio se ajusta a la duración exacta.",
             "tiersDescription": "El precio varía gradualmente entre las duraciones de tus tarifas."
           },
-          "example": "Ejemplo para {duration}",
-          "minimum": "Importe mínimo: {price} por {duration}."
+          "minimum": "Importe mínimo: {price} por {duration}.",
+          "question": "¿Cómo facturar una duración entre dos tramos?",
+          "questionNoTiers": "¿Cómo facturar un periodo empezado?",
+          "exampleIntro": "Por ejemplo, un alquiler de {duration} costaría:"
         },
         "pricingTiers": {
           "enableTiers": "Descuentos a largo plazo",
