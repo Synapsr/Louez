@@ -88,7 +88,8 @@ export function PricingLadder({
   return (
     <div className="space-y-5">
       <div className="divide-y overflow-hidden rounded-xl border">
-        <LadderRow invalid={missingBaseRate}>
+        {/* Once tiers exist, the base row stands out as the reference they discount. */}
+        <LadderRow invalid={missingBaseRate} highlighted={hasTiers}>
           <div className="flex min-w-0 flex-col gap-1">
             <PriceDurationInput
               value={draft.baseRate}
@@ -101,7 +102,13 @@ export function PricingLadder({
               <p className="text-destructive text-xs font-medium">{tValidation("positive")}</p>
             )}
           </div>
-          <span className="text-muted-foreground ml-auto shrink-0 text-xs">
+          <span
+            className={`ml-auto shrink-0 text-xs ${
+              hasTiers
+                ? "bg-primary/10 text-primary rounded-full px-2 py-0.5 font-medium"
+                : "text-muted-foreground"
+            }`}
+          >
             {isSeason ? t("seasonReplacesBase") : t("minimumCharged")}
           </span>
         </LadderRow>
@@ -217,11 +224,20 @@ export function PricingLadder({
   );
 }
 
-function LadderRow({ children, invalid }: { children: React.ReactNode; invalid?: boolean }) {
+function LadderRow({
+  children,
+  invalid,
+  highlighted,
+}: {
+  children: React.ReactNode;
+  invalid?: boolean;
+  /** The base row among tiers: a soft brand tint marks it as the reference. */
+  highlighted?: boolean;
+}) {
   return (
     <div
       className={`flex flex-wrap items-center gap-3 px-3 py-2.5 transition-colors ${
-        invalid ? "bg-destructive/5" : "hover:bg-accent/20"
+        invalid ? "bg-destructive/5" : highlighted ? "bg-primary/5" : "hover:bg-accent/20"
       }`}
     >
       {children}
