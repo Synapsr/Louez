@@ -17,6 +17,8 @@ import {
 } from '@louez/ui';
 
 import { ProductImage } from '@/components/product/product-image';
+import { useFormatLocale } from '@/hooks/use-format-locale';
+import { formatDate } from '@/lib/utils';
 
 import { useProductActions } from '../hooks/use-product-actions';
 import { ProductActionDialogs } from './product-action-dialogs';
@@ -54,6 +56,9 @@ interface ProductHeaderProps {
     images: string[] | null;
     status: 'draft' | 'active' | 'archived' | null;
     categories: Array<{ id: string; name: string }>;
+    /** When it was created and last changed, quietly under the name. */
+    createdAt?: Date;
+    updatedAt?: Date;
   };
   storeSlug: string;
   readOnly?: boolean;
@@ -73,6 +78,7 @@ export const ProductHeader = ({
   const t = useTranslations('dashboard.products');
   const tDetail = useTranslations('dashboard.products.detail');
   const tCommon = useTranslations('common');
+  const { intl: formatLocale } = useFormatLocale();
 
   const actions = useProductActions({ readOnly });
   const { status, changeStatus, isChanging } = useProductStatusChange(actions, product);
@@ -187,6 +193,15 @@ export const ProductHeader = ({
                 ))}
               </div>
             )}
+            {product.createdAt && product.updatedAt ? (
+              <p className="text-muted-foreground text-xs">
+                {tDetail('quickFacts.createdAt')}{' '}
+                {formatDate(product.createdAt, undefined, formatLocale)}
+                <span aria-hidden> · </span>
+                {tDetail('quickFacts.updatedAt')}{' '}
+                {formatDate(product.updatedAt, undefined, formatLocale)}
+              </p>
+            ) : null}
           </div>
         </div>
 

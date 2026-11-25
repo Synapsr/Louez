@@ -26,6 +26,12 @@ interface ProductActivityFeedProps {
   productId: string;
   referenceDate: string;
   readOnly?: boolean;
+  /**
+   * The feed is the page's content (the Historique tab): it grows with the
+   * page and loads more as the page scrolls, instead of scrolling inside a
+   * fixed-height box.
+   */
+  unbounded?: boolean;
 }
 
 export const ProductActivityFeed = ({
@@ -34,6 +40,7 @@ export const ProductActivityFeed = ({
   productId,
   referenceDate,
   readOnly = false,
+  unbounded = false,
 }: ProductActivityFeedProps) => {
   const t = useTranslations();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -60,18 +67,21 @@ export const ProductActivityFeed = ({
     [readOnly, initialPage.items, query.data.pages],
   );
   const groupedActivity = useMemo(() => groupReservationActivity(activity), [activity]);
-  const shouldConstrainHeight = query.hasNextPage || groupedActivity.length > 7;
+  const shouldConstrainHeight =
+    !unbounded && (query.hasNextPage || groupedActivity.length > 7);
 
   useEffect(() => {
     const target = loadMoreRef.current;
-    const viewport =
-      scrollAreaRef.current?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]') ??
-      null;
+    const viewport = unbounded
+      ? null
+      : (scrollAreaRef.current?.querySelector<HTMLElement>(
+          '[data-slot="scroll-area-viewport"]',
+        ) ?? null);
 
     if (
       readOnly ||
       !target ||
-      !viewport ||
+      (!unbounded && !viewport) ||
       !query.hasNextPage ||
       query.isFetchingNextPage ||
       query.isFetchNextPageError
@@ -95,6 +105,7 @@ export const ProductActivityFeed = ({
     return () => observer.disconnect();
   }, [
     readOnly,
+    unbounded,
     query.fetchNextPage,
     query.hasNextPage,
     query.isFetchNextPageError,

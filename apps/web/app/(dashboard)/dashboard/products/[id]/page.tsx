@@ -17,7 +17,6 @@ import { ProductHeader } from "./components/product-header";
 import { productPermissions } from "../util.product-permissions";
 import { ProductDetailTabs } from "./components/product-detail-tabs";
 import { ProductInventorySection } from "./components/product-inventory-section";
-import { ProductQuickFacts } from "./components/product-quick-facts";
 import { ProductReservationsSection } from "./components/product-reservations-section";
 import { ProductStatsSection } from "./components/product-stats-section";
 import { loadProductFormProps } from "./product-form-props";
@@ -156,22 +155,36 @@ export default async function ProductPage({ params }: ProductPageProps) {
           images: product.images,
           status: product.status,
           categories,
+          createdAt: product.createdAt,
+          updatedAt: product.updatedAt,
         }}
         storeSlug={store.slug}
         canDelete={productPermissions(store.role).canDelete}
       />
 
-      <ProductStatsSection
-        revenueStats={revenueStats}
-        reservationCounts={reservationCounts}
-        utilization={utilization}
-        inventoryDetail={inventoryDetail}
-        stockKind={product.stockKind}
-        currency={currency}
-      />
-
       <ProductDetailTabs
         formProps={formProps}
+        stats={
+          <ProductStatsSection
+            revenueStats={revenueStats}
+            reservationCounts={reservationCounts}
+            utilization={utilization}
+            inventoryDetail={inventoryDetail}
+            stockKind={product.stockKind}
+            currency={currency}
+          />
+        }
+        history={
+          product.trackUnits ? (
+            <ProductActivityFeed
+              initialPage={unitActivity}
+              locale={locale}
+              productId={product.id}
+              referenceDate={new Date().toISOString()}
+              unbounded
+            />
+          ) : null
+        }
         inventory={
           product.trackUnits && product.stockKind !== "untracked" ? (
             <ProductInventorySection
@@ -183,12 +196,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
           ) : null
         }
         reservations={
-          // `min-w-0` on both columns: the timeline is wider than a phone
-          // viewport, and grid items default to `min-width: auto` — without it
-          // its min-content pushes the whole page past the viewport instead of
-          // scrolling inside its own container.
-          <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-            <div className="min-w-0 lg:col-span-2">
+          // The planning takes the page's width. `min-w-0`: the timeline is
+          // wider than a phone viewport, and a grid item defaults to
+          // `min-width: auto` — without it its min-content pushes the whole
+          // page past the viewport instead of scrolling inside its container.
+          // The custom fields asked when booking it follow.
+          <div className="grid gap-8">
+            <div className="min-w-0">
               <ProductReservationsSection
                 reservationsPage={reservationsPage}
                 currency={currency}
@@ -211,20 +225,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               />
             </div>
 
-            <div className="min-w-0 space-y-4 sm:space-y-6">
-              <ProductQuickFacts product={product} currency={currency} />
-
-              <ProductCustomerFieldsCard productId={product.id} />
-
-              {product.trackUnits && (
-                <ProductActivityFeed
-                  initialPage={unitActivity}
-                  locale={locale}
-                  productId={product.id}
-                  referenceDate={new Date().toISOString()}
-                />
-              )}
-            </div>
+            <ProductCustomerFieldsCard productId={product.id} />
           </div>
         }
       />
