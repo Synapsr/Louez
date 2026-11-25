@@ -1574,7 +1574,7 @@
         "pricePlaceholder": "25.00",
         "deposit": "Deposito",
         "depositPlaceholder": "200.00",
-        "depositHelp": "Importo trattenuto durante il noleggio (opzionale)",
+        "depositHelp": "Importo trattenuto durante il noleggio",
         "stock": "Esemplari",
         "quantity": "Quantità disponibile",
         "quantityHelp": "Numero di unità disponibili per il noleggio",

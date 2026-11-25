@@ -1574,7 +1574,7 @@
         "pricePlaceholder": "25.00",
         "deposit": "Caução",
         "depositPlaceholder": "200.00",
-        "depositHelp": "Valor retido durante o aluguel (opcional)",
+        "depositHelp": "Valor retido durante o aluguel",
         "stock": "Exemplares",
         "quantity": "Quantidade disponível",
         "quantityHelp": "Número de unidades disponíveis para aluguel",

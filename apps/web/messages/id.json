@@ -1613,7 +1613,7 @@
         "pricePlaceholder": "25.00",
         "deposit": "Uang jaminan",
         "depositPlaceholder": "200.00",
-        "depositHelp": "Jumlah yang ditahan selama sewa (opsional)",
+        "depositHelp": "Jumlah yang ditahan selama sewa",
         "stock": "Unit",
         "quantity": "Kuantitas yang tersedia",
         "quantityHelp": "Jumlah unit yang tersedia untuk disewa",

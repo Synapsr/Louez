@@ -1613,7 +1613,7 @@
         "pricePlaceholder": "25.00",
         "deposit": "Deposit",
         "depositPlaceholder": "200.00",
-        "depositHelp": "Amount held during the rental (optional)",
+        "depositHelp": "Amount held during the rental",
         "stock": "Items",
         "quantity": "Available quantity",
         "quantityHelp": "Number of units available for rent",

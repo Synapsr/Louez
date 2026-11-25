@@ -1613,7 +1613,7 @@
         "pricePlaceholder": "25.00",
         "deposit": "Caution",
         "depositPlaceholder": "200.00",
-        "depositHelp": "Montant bloqué pendant la location (optionnel)",
+        "depositHelp": "Montant bloqué pendant la location",
         "stock": "Exemplaires",
         "quantity": "Quantité disponible",
         "quantityHelp": "Nombre d'unités disponibles à la location",

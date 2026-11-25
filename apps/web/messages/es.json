@@ -1613,7 +1613,7 @@
         "pricePlaceholder": "25.00",
         "deposit": "Depósito",
         "depositPlaceholder": "200.00",
-        "depositHelp": "Cantidad retenida durante el alquiler (opcional)",
+        "depositHelp": "Cantidad retenida durante el alquiler",
         "stock": "Ejemplares",
         "quantity": "Cantidad disponible",
         "quantityHelp": "Número de unidades disponibles para alquilar",

@@ -1613,7 +1613,7 @@
         "pricePlaceholder": "25.00",
         "deposit": "保証金",
         "depositPlaceholder": "200.00",
-        "depositHelp": "レンタル中の保有額（オプション）",
+        "depositHelp": "レンタル中の保有額",
         "stock": "在庫数",
         "quantity": "在庫数",
         "quantityHelp": "レンタル可能戸数",

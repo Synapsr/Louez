@@ -1574,7 +1574,7 @@
         "pricePlaceholder": "25,00",
         "deposit": "Kaucja",
         "depositPlaceholder": "200,00",
-        "depositHelp": "Kwota zatrzymana podczas wynajmu (opcjonalne)",
+        "depositHelp": "Kwota zatrzymana podczas wynajmu",
         "stock": "Egzemplarze",
         "quantity": "Dostępna ilość",
         "quantityHelp": "Liczba jednostek dostępnych do wynajmu",

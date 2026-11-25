@@ -1613,7 +1613,7 @@
         "pricePlaceholder": "25.00",
         "deposit": "押金",
         "depositPlaceholder": "200.00",
-        "depositHelp": "租赁期间持有的金额（可选）",
+        "depositHelp": "租赁期间持有的金额",
         "stock": "件数",
         "quantity": "可用数量",
         "quantityHelp": "可供出租的单位数量",

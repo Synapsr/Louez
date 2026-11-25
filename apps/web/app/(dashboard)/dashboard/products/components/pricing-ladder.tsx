@@ -149,16 +149,20 @@ export function PricingLadder({
           );
         })}
 
-        <button
-          data-demo-target="pricing-add-tier"
-          type="button"
-          onClick={() => draft.addTier()}
-          disabled={disabled || !draft.hasBaseRate || !draft.canAddTier}
-          className="text-muted-foreground hover:bg-accent/40 hover:text-foreground flex w-full items-center gap-2 px-3 py-2.5 text-sm transition-colors disabled:pointer-events-none disabled:opacity-40"
-        >
-          <Plus className="h-4 w-4" />
-          {hasTiers ? t("addRate") : isSeason ? t("addSeasonRate") : t("pricingTiers.enableTiers")}
-        </button>
+        {/* A blue link, as « Ajouter une remise » in the reservation form. */}
+        <div className="px-3 py-1.5">
+          <Button
+            data-demo-target="pricing-add-tier"
+            type="button"
+            variant="ghost"
+            onClick={() => draft.addTier()}
+            disabled={disabled || !draft.hasBaseRate || !draft.canAddTier}
+            className="text-primary hover:text-primary -ml-2.5 h-7 text-sm max-sm:h-11"
+          >
+            <Plus data-slot="icon" className="size-4" />
+            {hasTiers ? t("addRate") : isSeason ? t("addSeasonRate") : t("pricingTiers.enableTiers")}
+          </Button>
+        </div>
         {!draft.canAddTier && (
           <p className="text-muted-foreground px-3 pb-2.5 text-xs">
             {t("pricingTiers.limitReached", { max: PRODUCT_LIST_LIMITS.rateTiers })}

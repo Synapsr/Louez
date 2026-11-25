@@ -1613,7 +1613,7 @@
         "pricePlaceholder": "25.00",
         "deposit": "Kaution",
         "depositPlaceholder": "200.00",
-        "depositHelp": "Betrag, der während der Miete hinterlegt wird (optional)",
+        "depositHelp": "Betrag, der während der Miete hinterlegt wird",
         "stock": "Exemplare",
         "quantity": "Verfügbare Menge",
         "quantityHelp": "Anzahl der zur Vermietung verfügbaren Einheiten",

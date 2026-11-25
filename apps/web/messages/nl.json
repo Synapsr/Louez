@@ -1574,7 +1574,7 @@
         "pricePlaceholder": "25,00",
         "deposit": "Borg",
         "depositPlaceholder": "200,00",
-        "depositHelp": "Bedrag dat tijdens de verhuur wordt vastgehouden (optioneel)",
+        "depositHelp": "Bedrag dat tijdens de verhuur wordt vastgehouden",
         "stock": "Exemplaren",
         "quantity": "Beschikbare hoeveelheid",
         "quantityHelp": "Aantal beschikbare eenheden voor verhuur",
