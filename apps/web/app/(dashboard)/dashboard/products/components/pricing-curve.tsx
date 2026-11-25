@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 
-import { ChartSpline, ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Area,
@@ -117,35 +117,29 @@ export function PricingSimulator({
   if (!draft.hasBaseRate) return null;
 
   return (
-    // A tinted section of the card (no border inside a card), headed by what
-    // it brings rather than a bare « Simuler » that reads as a button.
-    // The brand's blue, a step deeper than the selected mode above it, so the
-    // section stands out from the fields.
-    <Collapsible className={`bg-primary/10 rounded-xl ${className ?? ""}`}>
+    // A light card, as the mode cards above it: blue stays for what is chosen.
+    // It stands out by its picture — the merchant's own curve — not by a fill,
+    // and unfolds on the same white, where the chart reads best.
+    <Collapsible className={`bg-background rounded-xl border ${className ?? ""}`}>
       <CollapsibleTrigger
         data-demo-target="pricing-simulator"
         render={<button type="button" />}
-        className="group hover:bg-primary/5 flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24"
+        className="group hover:bg-accent/40 flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24 data-[panel-open]:rounded-b-none"
       >
-        <span
-          aria-hidden
-          className="bg-background text-primary flex size-9 shrink-0 items-center justify-center rounded-lg shadow-xs"
-        >
-          <ChartSpline className="size-4" />
-        </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-sm font-semibold">{t("simulationTitle")}</span>
           <span className="text-muted-foreground text-xs">{t("simulationDescription")}</span>
         </span>
-        {/* A glimpse of the curve, as a promise of what unfolds. */}
+        {/* The curve of the rates above, in the chart's colour: a preview of
+            what unfolds. */}
         <MiniCurve
           values={values}
-          className={`h-6 w-14 shrink-0 max-sm:hidden ${draft.isProrated ? "text-emerald-500" : "text-blue-500"}`}
+          className={`h-9 w-24 shrink-0 max-sm:h-8 max-sm:w-16 ${draft.isProrated ? "text-emerald-500" : "text-blue-500"}`}
         />
         <ChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <div className="space-y-2 px-3 pb-3">
+        <div className="space-y-2 border-t px-3 pt-3 pb-3">
           {/* Which line is which, then how far the curve looks. */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <CurveLegend draft={draft} />
@@ -224,7 +218,9 @@ function InteractiveCurve({
 }) {
   const t = useTranslations("dashboard.products.form");
   const tChart = useTranslations("dashboard.products.form.pricingTiers.chart");
-  const { short } = useDurationFormat();
+  const { short: shortWithWeeks } = useDurationFormat();
+  // Days on the axis and the read-out: « 7 j », as the ladder's « 7 jours ».
+  const short = (minutes: number) => shortWithWeeks(minutes, { weeks: false });
   const isMobile = useIsMobile();
   // The point the read-out shows: hovered with a mouse, tapped on a phone.
   const [pointed, setPointed] = useState<ChartDataPoint | null>(null);
@@ -260,6 +256,14 @@ function InteractiveCurve({
 
   const compactPrice = (value: number) =>
     formatCurrency(value, currency).replace(/[.,]00(?!\d)/, "");
+
+  // Round price steps reaching just past the highest price, so the top of the
+  // chart is the curve, not an empty band (450 €, not 600 €, for 448 €).
+  const priceTicks = niceTicks(
+    Math.max(0, ...curve.map((point) => Math.max(point.strictTotal, point.progressiveTotal))),
+  );
+  const lastMinutes = curve[curve.length - 1]?.durationMinutes ?? 0;
+  const firstMinutes = curve[0]?.durationMinutes ?? 0;
 
   if (!draft.hasBaseRate) return null;
 
@@ -306,6 +310,8 @@ function InteractiveCurve({
             height={20}
           />
           <YAxis
+            domain={[0, priceTicks[priceTicks.length - 1] ?? "auto"]}
+            ticks={priceTicks}
             tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
             tickLine={false}
             axisLine={false}
@@ -348,6 +354,13 @@ function InteractiveCurve({
               // The leftmost anchor sits against the Y axis: a centred label
               // above it spills over the price ticks, so it leans right instead.
               const isFirst = point.durationMinutes === curve[0]?.durationMinutes;
+              // In whole periods the line climbs straight up from each rate:
+              // a label above it sits on that riser, so it goes to its right,
+              // under the next step — unless the rate ends the chart.
+              const nearEnd =
+                lastMinutes > firstMinutes &&
+                (point.durationMinutes - firstMinutes) / (lastMinutes - firstMinutes) > 0.88;
+              const besideStep = !draft.isProrated && !nearEnd;
               return (
                 <ReferenceDot
                   key={point.durationMinutes}
@@ -359,8 +372,8 @@ function InteractiveCurve({
                   strokeWidth={2}
                   label={{
                     value: compactPrice(point[activeKey]),
-                    position: isFirst ? "insideTopLeft" : "top",
-                    offset: isFirst ? 10 : 7,
+                    position: besideStep ? "right" : isFirst ? "insideTopLeft" : "top",
+                    offset: besideStep ? 8 : isFirst ? 10 : 7,
                     fontSize: 10,
                     fill: "var(--muted-foreground)",
                   }}
@@ -392,7 +405,7 @@ function InteractiveCurve({
                 onClick={() => draft.addTier(pointed.durationMinutes)}
               >
                 <Plus data-slot="icon" className="size-4" />
-                {t("pricingTiers.addTier")} · {short(tierAt(pointed) ?? pointed.durationMinutes)}
+                {t("addRate")} · {short(tierAt(pointed) ?? pointed.durationMinutes)}
               </Button>
             )}
           </>
@@ -408,4 +421,17 @@ function InteractiveCurve({
       </div>
     </div>
   );
+}
+
+/** 0 and round steps (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 × 10ⁿ) up to just past `max`, about 3 of them. */
+function niceTicks(max: number): number[] {
+  if (!(max > 0)) return [0];
+  const raw = max / 3;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const step =
+    [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((factor) => factor * magnitude).find((value) => value >= raw) ??
+    10 * magnitude;
+  const ticks = [0];
+  while (ticks[ticks.length - 1] < max) ticks.push(ticks[ticks.length - 1] + step);
+  return ticks;
 }

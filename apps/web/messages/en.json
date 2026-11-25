@@ -1756,7 +1756,7 @@
             "tiersDescription": "The price changes gradually between your rate durations."
           },
           "minimum": "Minimum charge: {price} for {duration}.",
-          "question": "How should a duration between two tiers be charged?",
+          "question": "How should a duration between two rates be charged?",
           "questionNoTiers": "How should a started period be charged?",
           "exampleLine": "Example: {duration} = <b>{price}</b>"
         },

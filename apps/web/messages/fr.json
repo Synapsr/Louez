@@ -1748,7 +1748,7 @@
           "whole": {
             "label": "Par périodes entières",
             "description": "Toute période commencée est facturée en entier.",
-            "tiersDescription": "Les durées intermédiaires sont facturées au palier supérieur."
+            "tiersDescription": "Les durées intermédiaires sont facturées au tarif supérieur."
           },
           "prorated": {
             "label": "Au prorata",
@@ -1756,7 +1756,7 @@
             "tiersDescription": "Le prix évolue progressivement entre les durées de vos tarifs."
           },
           "minimum": "Minimum facturé : {price} pour {duration}.",
-          "question": "Comment facturer une durée entre deux paliers ?",
+          "question": "Comment facturer une durée entre deux tarifs ?",
           "questionNoTiers": "Comment facturer une période entamée ?",
           "exampleLine": "Exemple : {duration} = <b>{price}</b>"
         },
@@ -2087,7 +2087,7 @@
         "minimumCharged": "minimum facturé",
         "seasonReplacesBase": "remplace le tarif de base",
         "addSeasonRate": "Tarif dégressif pendant cette saison",
-        "simulationHint": "Cliquez sur la courbe pour y ajouter un palier",
+        "simulationHint": "Cliquez sur la courbe pour y ajouter un tarif",
         "horizonAuto": "Auto",
         "vatLabel": "TVA",
         "seasonActions": "Actions sur la saison",

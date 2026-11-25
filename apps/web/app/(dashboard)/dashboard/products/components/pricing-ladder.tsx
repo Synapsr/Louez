@@ -154,7 +154,8 @@ export function PricingLadder({
           );
         })}
 
-        {/* A blue link, as « Ajouter une remise » in the reservation form. */}
+        {/* A blue link, as « Ajouter une remise » in the reservation form; one
+            label before and after the first rate, the word the table uses. */}
         <div className="px-3 py-1.5">
           <Button
             data-demo-target="pricing-add-tier"
@@ -165,7 +166,7 @@ export function PricingLadder({
             className="text-primary hover:text-primary -ml-2.5 h-7 text-sm max-sm:h-11"
           >
             <Plus data-slot="icon" className="size-4" />
-            {hasTiers ? t("addRate") : isSeason ? t("addSeasonRate") : t("pricingTiers.enableTiers")}
+            {isSeason && !hasTiers ? t("addSeasonRate") : t("addRate")}
           </Button>
         </div>
         {!draft.canAddTier && (
