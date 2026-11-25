@@ -102,15 +102,16 @@ export const useStockOptionChooser = ({
     apply(option);
   };
 
-  /** What choosing `option` changes elsewhere, or why it is out of reach. */
+  /** What choosing `option` changes elsewhere, or why it is out of reach.
+   *  Deleting the registered units is said once, in the confirmation dialog,
+   *  not on every option that would do it. */
   const noteFor = (option: StockOption) => {
     const impact = getStockOptionImpact(option, context);
     const notes = impact.blockedByReservations
       ? [t("stockOptionBlocked")]
-      : [
-          impact.removesUnits ? t("stockOptionRemovesUnits", { count: unitCount }) : null,
-          impact.switchesToFixedPrice ? t("stockKindConsumableSwitchesPricing") : null,
-        ].filter((note): note is string => note !== null);
+      : [impact.switchesToFixedPrice ? t("stockKindConsumableSwitchesPricing") : null].filter(
+          (note): note is string => note !== null,
+        );
     return notes.length > 0 ? notes.join(" ") : undefined;
   };
 
