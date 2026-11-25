@@ -2122,7 +2122,8 @@
           "expired": "만료됨",
           "none": "구성되지 않음",
           "forOneWeek": "1주 동안",
-          "forOneMonth": "1개월 동안"
+          "forOneMonth": "1개월 동안",
+          "discountedPrice": "할인 기간 가격"
         },
         "accessoryRequiredHint": "고객의 장바구니에 자동으로 추가됩니다.",
         "saveAsDraft": "임시 저장"

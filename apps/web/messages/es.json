@@ -2122,7 +2122,8 @@
           "expired": "Finalizada",
           "none": "Sin configurar",
           "forOneWeek": "Durante 1 semana",
-          "forOneMonth": "Durante 1 mes"
+          "forOneMonth": "Durante 1 mes",
+          "discountedPrice": "Precio durante la oferta"
         },
         "accessoryRequiredHint": "Se añade automáticamente al carrito del cliente.",
         "saveAsDraft": "Guardar como borrador"

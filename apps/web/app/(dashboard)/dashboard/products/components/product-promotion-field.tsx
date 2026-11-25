@@ -2,17 +2,20 @@
 
 import { useState } from "react";
 
-import { Plus, Trash2 } from "lucide-react";
+import { BadgePercent, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { usePricingNow } from "@/hooks/use-pricing-now";
-import { Badge, Button, Input, Label } from "@louez/ui";
+import { Badge, Button, Input, Label, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import { applyProductPromotion, cn, getProductPromotionStatus } from "@louez/utils";
 
 import { useFormatMoney } from "@/hooks/use-format-money";
 
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
 import { ProductPromotionDateChips } from "./product-promotion-dates";
+
+/** The reductions a merchant reaches for; any other is typed. */
+const PERCENTAGE_SHORTCUTS = [10, 15, 20, 30, 50] as const;
 
 /** As the product badges: running green, still to come blue, over grey. */
 const PROMOTION_STATUS_VARIANTS = {
@@ -91,33 +94,64 @@ export const ProductPromotionField = ({
   const status = getProductPromotionStatus(promotion, timezone, now);
 
   return (
-    <div className="flex flex-col gap-4 border-t pt-3" data-slot="product-promotion-field">
+    // An inset of its own, as an accessory line (tinted, no border inside the
+    // card): it reads as one removable thing, the bin in its corner.
+    <div
+      // The brand's soft blue (as the cards' step numbers): the offer stands out
+      // from the plain fields around it, the white inputs pop on it.
+      className="bg-primary/5 flex flex-col gap-4 rounded-xl p-4"
+      data-slot="product-promotion-field"
+    >
       {/* Header, as the card's own (« Tarification »): title, whether it
-          applies today, and what it does as the subtitle. */}
+          applies today, the bin, and what it does as the subtitle. */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
-          <Label
-            htmlFor="product-promotion-percentage"
-            // `sm:` too: the Label sets `sm:text-sm/4`, which would win from tablets up.
-            className="text-lg leading-none font-semibold sm:text-lg sm:leading-none"
+          <span
+            aria-hidden
+            className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-lg"
           >
-            {t("title")}
-          </Label>
+            <BadgePercent className="size-4" />
+          </span>
+          <p className="text-lg leading-none font-semibold">{t("title")}</p>
           {(status === "active" || status === "scheduled" || status === "expired") && (
             <Badge variant={PROMOTION_STATUS_VARIANTS[status]} size="sm">
               {t(status)}
             </Badge>
           )}
+          {/* Red, as the app's other removals (Lagon: red ink, red wash on hover). */}
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="icon-sm"
+                  className="-me-1.5 ms-auto max-sm:size-11"
+                  disabled={disabled}
+                  aria-label={t("remove")}
+                  onClick={() => {
+                    setJustAdded(false);
+                    form.setFieldValue("promotion", null);
+                  }}
+                />
+              }
+            >
+              <Trash2 />
+            </TooltipTrigger>
+            <TooltipContent>{t("remove")}</TooltipContent>
+          </Tooltip>
         </div>
         <p id="promotion-description" className="text-muted-foreground text-sm">
           {t("description")}
         </p>
       </div>
 
-      {/* The reduction, and the price it gives right beside it. */}
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-20">
+      {/* As « Prix forfaitaire | Caution » above it: the reduction, and what
+          the customer pays meanwhile — the current price until one is typed. */}
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-2">
+          <Label htmlFor="product-promotion-percentage">{t("reduction")}</Label>
+          <div className="relative">
             <Input
               id="product-promotion-percentage"
               name="promotion.percentage"
@@ -132,7 +166,7 @@ export const ProductPromotionField = ({
                 invalidPercentage ? "promotion-percentage-error" : "promotion-description"
               }
               disabled={disabled}
-              className="pr-7 tabular-nums"
+              className="pr-8 tabular-nums"
               onChange={(event) => {
                 if (!/^\d*$/.test(event.target.value)) return;
                 form.setFieldValue("promotion", {
@@ -141,29 +175,62 @@ export const ProductPromotionField = ({
                 });
               }}
             />
-            <span className="pointer-events-none absolute inset-y-0 right-2.5 z-10 flex items-center text-xs text-muted-foreground">
+            <span className="pointer-events-none absolute inset-y-0 right-3 z-10 flex items-center text-muted-foreground">
               %
             </span>
           </div>
-          {preview.promotion && (
-            <p
-              className={cn(
-                "flex items-baseline gap-1.5 text-sm tabular-nums",
-                // An ended offer no longer changes the price: keep the figure, drop its weight.
-                status === "expired" && "opacity-50",
-              )}
-              aria-live="polite"
-            >
-              <s className="text-muted-foreground">{formatMoney(basePrice, { currency })}</s>
-              <span className="font-semibold">{formatMoney(preview.subtotal, { currency })}</span>
+          {/* Shortcuts under the field: one click fills it, the one in force stays marked. */}
+          <div className="flex flex-wrap gap-1.5">
+            {PERCENTAGE_SHORTCUTS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                disabled={disabled}
+                aria-pressed={promotion.percentage === value}
+                onClick={() => form.setFieldValue("promotion", { ...promotion, percentage: value })}
+                className={cn(
+                  "h-7 rounded-full border px-2.5 text-xs font-medium tabular-nums transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24 disabled:pointer-events-none disabled:opacity-64 max-sm:h-9 max-sm:px-3 max-sm:text-sm",
+                  promotion.percentage === value
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-input bg-background text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {value} %
+              </button>
+            ))}
+          </div>
+          {invalidPercentage && (
+            <p id="promotion-percentage-error" className="text-sm text-destructive">
+              {t("invalidPercentage")}
             </p>
           )}
         </div>
-        {invalidPercentage && (
-          <p id="promotion-percentage-error" className="text-sm text-destructive">
-            {t("invalidPercentage")}
+        <div className="flex min-w-0 flex-col gap-2">
+          {/* Same label look as « Réduction »; it names a read-out, not a field. */}
+          <Label render={<span />}>{t("discountedPrice")}</Label>
+          <p
+            aria-live="polite"
+            className={cn(
+              "flex min-h-9 items-center gap-2 text-sm tabular-nums",
+              // An ended offer no longer changes the price: keep the figure, drop its weight.
+              status === "expired" && "opacity-50",
+            )}
+          >
+            {preview.promotion ? (
+              <>
+                <s className="text-muted-foreground">{formatMoney(basePrice, { currency })}</s>
+                <span aria-hidden className="text-muted-foreground">→</span>
+                <span className="text-base font-semibold">
+                  {formatMoney(preview.subtotal, { currency })}
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">
+                {basePrice > 0 ? formatMoney(basePrice, { currency }) : "—"}
+              </span>
+            )}
           </p>
-        )}
+        </div>
       </div>
 
       {/* When it runs, as a sentence: « Début · Immédiatement », « Fin · Sans
@@ -179,23 +246,6 @@ export const ProductPromotionField = ({
         {invalidDates && <p className="text-sm text-destructive">{t("invalidDates")}</p>}
       </div>
 
-      <div>
-        {/* Red, as the app's other removals (Lagon: red ink, red wash on hover). */}
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          className="-ms-2.5 max-sm:h-11"
-          disabled={disabled}
-          onClick={() => {
-            setJustAdded(false);
-            form.setFieldValue("promotion", null);
-          }}
-        >
-          <Trash2 data-slot="icon" className="size-4" />
-          {t("remove")}
-        </Button>
-      </div>
     </div>
   );
 };

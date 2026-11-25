@@ -2083,7 +2083,8 @@
           "expired": "Afgelopen",
           "none": "Niet ingesteld",
           "forOneWeek": "1 week lang",
-          "forOneMonth": "1 maand lang"
+          "forOneMonth": "1 maand lang",
+          "discountedPrice": "Prijs tijdens de aanbieding"
         },
         "accessoryRequiredHint": "Wordt automatisch aan het winkelmandje van de klant toegevoegd.",
         "saveAsDraft": "Opslaan als concept"

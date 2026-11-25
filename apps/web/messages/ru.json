@@ -2122,7 +2122,8 @@
           "expired": "Срок действия истек",
           "none": "Не настроено",
           "forOneWeek": "На 1 неделю",
-          "forOneMonth": "На 1 месяц"
+          "forOneMonth": "На 1 месяц",
+          "discountedPrice": "Цена во время акции"
         },
         "accessoryRequiredHint": "Автоматически добавляется в корзину клиента.",
         "saveAsDraft": "Сохранить как черновик"

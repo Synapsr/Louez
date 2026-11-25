@@ -2122,7 +2122,8 @@
           "expired": "已过期",
           "none": "未配置",
           "forOneWeek": "持续 1 周",
-          "forOneMonth": "持续 1 个月"
+          "forOneMonth": "持续 1 个月",
+          "discountedPrice": "优惠期间价格"
         },
         "accessoryRequiredHint": "将自动加入客户的购物车。",
         "saveAsDraft": "保存为草稿"

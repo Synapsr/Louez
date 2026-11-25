@@ -2083,7 +2083,8 @@
           "expired": "Terminata",
           "none": "Non configurata",
           "forOneWeek": "Per 1 settimana",
-          "forOneMonth": "Per 1 mese"
+          "forOneMonth": "Per 1 mese",
+          "discountedPrice": "Prezzo durante l’offerta"
         },
         "accessoryRequiredHint": "Aggiunto automaticamente al carrello del cliente.",
         "saveAsDraft": "Salva come bozza"

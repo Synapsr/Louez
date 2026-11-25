@@ -2122,7 +2122,8 @@
           "expired": "Kedaluwarsa",
           "none": "Tidak dikonfigurasi",
           "forOneWeek": "Selama 1 minggu",
-          "forOneMonth": "Selama 1 bulan"
+          "forOneMonth": "Selama 1 bulan",
+          "discountedPrice": "Harga selama penawaran"
         },
         "accessoryRequiredHint": "Ditambahkan otomatis ke keranjang pelanggan.",
         "saveAsDraft": "Simpan sebagai draf"

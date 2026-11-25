@@ -2083,7 +2083,8 @@
           "expired": "Zakończona",
           "none": "Nieskonfigurowana",
           "forOneWeek": "Przez 1 tydzień",
-          "forOneMonth": "Przez 1 miesiąc"
+          "forOneMonth": "Przez 1 miesiąc",
+          "discountedPrice": "Cena w trakcie oferty"
         },
         "accessoryRequiredHint": "Dodawany automatycznie do koszyka klienta.",
         "saveAsDraft": "Zapisz jako szkic"

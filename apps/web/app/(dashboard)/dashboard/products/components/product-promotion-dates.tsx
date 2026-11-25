@@ -71,7 +71,8 @@ export const ProductPromotionDateChips = ({
   const setEnd = (day: string | null) => onChange({ ...promotion, endsOn: day });
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    // Two columns, as « Réduction | Prix pendant l'offre » above; stacked on a phone.
+    <div className="grid gap-4 sm:grid-cols-2">
       <DateChip
         edge="start"
         day={startsOn}
@@ -203,7 +204,7 @@ const DateChip = ({ edge, day, today, minDay, disabled, invalid, presets, onPick
       disabled={disabled}
       aria-invalid={invalid || undefined}
       className={cn(
-        "scroll-mt-24 border-input bg-background ring-ring/24 hover:bg-accent/50 focus-visible:border-ring aria-invalid:border-destructive/36 inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-sm tabular-nums shadow-[0_1px_--theme(--color-black/4%)] outline-none transition-colors focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-64 max-sm:h-11 [&_svg]:size-4 [&_svg]:shrink-0",
+        "scroll-mt-24 border-input bg-background ring-ring/24 hover:bg-accent/50 focus-visible:border-ring aria-invalid:border-destructive/36 inline-flex h-9 w-full min-w-0 items-center gap-1.5 rounded-full border px-3 text-sm tabular-nums shadow-[0_1px_--theme(--color-black/4%)] outline-none transition-colors focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-64 max-sm:h-11 [&_svg]:size-4 [&_svg]:shrink-0",
         open && "border-ring ring-[3px]",
       )}
     />
@@ -215,7 +216,7 @@ const DateChip = ({ edge, day, today, minDay, disabled, invalid, presets, onPick
       <span aria-hidden className="text-muted-foreground">
         ·
       </span>
-      <span className="truncate font-medium">{value}</span>
+      <span className="min-w-0 flex-1 truncate text-start font-medium">{value}</span>
       <ChevronDown className="text-muted-foreground" />
     </>
   );

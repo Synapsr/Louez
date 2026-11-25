@@ -2122,7 +2122,8 @@
           "expired": "Abgelaufen",
           "none": "Nicht eingerichtet",
           "forOneWeek": "1 Woche lang",
-          "forOneMonth": "1 Monat lang"
+          "forOneMonth": "1 Monat lang",
+          "discountedPrice": "Preis während des Angebots"
         },
         "accessoryRequiredHint": "Wird automatisch in den Warenkorb des Kunden gelegt.",
         "saveAsDraft": "Als Entwurf speichern"

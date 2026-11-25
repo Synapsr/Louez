@@ -2123,7 +2123,8 @@
           "expired": "Terminée",
           "none": "Non configurée",
           "forOneWeek": "Pendant 1 semaine",
-          "forOneMonth": "Pendant 1 mois"
+          "forOneMonth": "Pendant 1 mois",
+          "discountedPrice": "Prix pendant l’offre"
         },
         "saveAsDraft": "Enregistrer en brouillon"
       },
