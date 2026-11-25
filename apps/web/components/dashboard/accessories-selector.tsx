@@ -74,7 +74,7 @@ function AccessoryRow({
     <div
       ref={ref}
       className={cn(
-        'bg-background flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5',
+        'bg-background flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-4',
         isDragging && 'relative z-10 rounded-lg shadow-lg ring-2 ring-ring/25',
       )}
     >
@@ -109,8 +109,9 @@ function AccessoryRow({
       <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 max-sm:order-last max-sm:basis-full max-sm:ps-[5.25rem] sm:grid sm:grid-cols-[7rem_auto]">
         <div className="flex justify-end max-sm:order-last">
           {link.required ? (
-            // « par unité louée » as the stepper's caption, under it.
-            <div className="flex w-fit flex-col items-center gap-0.5">
+            // « par unité louée » hangs under the stepper without taking part
+            // in the line's centring: stepper, control and bin share one axis.
+            <div className="relative w-fit max-sm:mb-4">
               <InputQuantity
                 variant="field"
                 value={link.quantity}
@@ -119,7 +120,7 @@ function AccessoryRow({
                 disabled={disabled}
                 ariaLabel={t('accessoryQuantity')}
               />
-              <span className="text-muted-foreground text-[11px] leading-tight whitespace-nowrap">
+              <span className="text-muted-foreground absolute top-full left-1/2 mt-0.5 -translate-x-1/2 text-[11px] leading-tight whitespace-nowrap">
                 {t('accessoryQuantityPerUnit')}
               </span>
             </div>
