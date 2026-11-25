@@ -2069,9 +2069,7 @@
         "editVideo": "Edytuj wideo",
         "removeVideo": "Usuń wideo",
         "promotion": {
-          "add": "Dodaj promocję",
           "title": "Promocja",
-          "remove": "Usuń promocję",
           "reduction": "Rabat",
           "description": "Naliczana automatycznie do rezerwacji dokonanych w trakcie promocji. Nie łączy się z kodem rabatowym.",
           "immediately": "Natychmiast",

@@ -2109,9 +2109,7 @@
         "editVideo": "Edit video",
         "removeVideo": "Remove video",
         "promotion": {
-          "add": "Add a promotion",
           "title": "Promotion",
-          "remove": "Remove promotion",
           "reduction": "Discount",
           "description": "Applied automatically to bookings made during the offer. Cannot be combined with a promo code.",
           "immediately": "Immediately",

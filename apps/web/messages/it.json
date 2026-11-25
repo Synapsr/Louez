@@ -2069,9 +2069,7 @@
         "editVideo": "Modifica il video",
         "removeVideo": "Rimuovi il video",
         "promotion": {
-          "add": "Aggiungi una promozione",
           "title": "Promozione",
-          "remove": "Rimuovi promozione",
           "reduction": "Sconto",
           "description": "Applicata automaticamente alle prenotazioni effettuate durante l’offerta. Non cumulabile con un codice promozionale.",
           "immediately": "Subito",

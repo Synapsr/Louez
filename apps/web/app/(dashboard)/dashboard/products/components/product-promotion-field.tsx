@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 
-import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { usePricingNow } from "@/hooks/use-pricing-now";
-import { Badge, Button, Input, Label } from "@louez/ui";
+import { Badge, Input, Switch } from "@louez/ui";
 import { applyProductPromotion, cn, getProductPromotionStatus } from "@louez/utils";
 
 import { useFormatMoney } from "@/hooks/use-format-money";
@@ -31,9 +30,9 @@ interface ProductPromotionFieldProps {
 }
 
 /**
- * The percentage is what gets edited, so it opens the line under the title,
- * next to the price it produces. Dates hide behind a chip and removal behind a
- * faint cross, in order of how rarely each is needed.
+ * A promotion is switched on and off from its title, as « Requis » on an
+ * accessory: one gesture to add it and to take it off. On, the percentage
+ * comes first, next to the price it produces, then when it runs.
  */
 export const ProductPromotionField = ({
   form,
@@ -50,26 +49,54 @@ export const ProductPromotionField = ({
   const [justAdded, setJustAdded] = useState(false);
   const promotion = values.promotion;
 
-  if (!promotion)
-    // A blue link, as « Ajouter une remise » in the reservation form: an
-    // optional extra, set apart from the fields by the rule above it.
-    return (
-      <div className="border-t pt-2.5">
-        <Button
-          type="button"
-          variant="ghost"
+  // Switched off then on again before saving, the offer comes back as it was.
+  const [lastPromotion, setLastPromotion] = useState(promotion);
+
+  const toggle = (on: boolean) => {
+    if (on) {
+      setJustAdded(true);
+      form.setFieldValue(
+        "promotion",
+        lastPromotion ?? { percentage: 0, startsOn: null, endsOn: null },
+      );
+    } else {
+      setJustAdded(false);
+      setLastPromotion(promotion);
+      form.setFieldValue("promotion", null);
+    }
+  };
+
+  // Header, as the card's own (« Tarification »): title, whether it applies
+  // today, the switch, and what it does as the subtitle.
+  const header = (status?: "active" | "scheduled" | "expired") => (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-2">
+        <p id="promotion-title" className="text-lg leading-none font-semibold">
+          {t("title")}
+        </p>
+        {status && (
+          <Badge variant={PROMOTION_STATUS_VARIANTS[status]} size="sm">
+            {t(status)}
+          </Badge>
+        )}
+        <Switch
+          aria-labelledby="promotion-title"
+          aria-describedby="promotion-description"
+          checked={promotion !== null}
+          onCheckedChange={toggle}
           disabled={disabled}
-          onClick={() => {
-            setJustAdded(true);
-            form.setFieldValue("promotion", { percentage: 0, startsOn: null, endsOn: null });
-          }}
-          className="text-primary hover:text-primary -ml-2.5 h-7 text-sm max-sm:h-11"
-        >
-          <Plus data-slot="icon" className="size-4" />
-          {t("add")}
-        </Button>
+          className="ms-auto"
+        />
       </div>
-    );
+      <p id="promotion-description" className="text-muted-foreground text-sm">
+        {t("description")}
+      </p>
+    </div>
+  );
+
+  if (!promotion) {
+    return <div className="border-t pt-3">{header()}</div>;
+  }
 
   const basePrice =
     Number(
@@ -92,27 +119,7 @@ export const ProductPromotionField = ({
 
   return (
     <div className="flex flex-col gap-4 border-t pt-3" data-slot="product-promotion-field">
-      {/* Header, as the card's own (« Tarification »): title, whether it
-          applies today, and what it does as the subtitle. */}
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2">
-          <Label
-            htmlFor="product-promotion-percentage"
-            // `sm:` too: the Label sets `sm:text-sm/4`, which would win from tablets up.
-            className="text-lg leading-none font-semibold sm:text-lg sm:leading-none"
-          >
-            {t("title")}
-          </Label>
-          {(status === "active" || status === "scheduled" || status === "expired") && (
-            <Badge variant={PROMOTION_STATUS_VARIANTS[status]} size="sm">
-              {t(status)}
-            </Badge>
-          )}
-        </div>
-        <p id="promotion-description" className="text-muted-foreground text-sm">
-          {t("description")}
-        </p>
-      </div>
+      {header(status === "active" || status === "scheduled" || status === "expired" ? status : undefined)}
 
       {/* The reduction, and the price it gives right beside it. */}
       <div className="flex flex-col gap-2">
@@ -121,6 +128,7 @@ export const ProductPromotionField = ({
             <Input
               id="product-promotion-percentage"
               name="promotion.percentage"
+              aria-label={t("reduction")}
               type="text"
               inputMode="numeric"
               maxLength={2}
@@ -179,23 +187,6 @@ export const ProductPromotionField = ({
         {invalidDates && <p className="text-sm text-destructive">{t("invalidDates")}</p>}
       </div>
 
-      <div>
-        {/* Red, as the app's other removals (Lagon: red ink, red wash on hover). */}
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          className="-ms-2.5 max-sm:h-11"
-          disabled={disabled}
-          onClick={() => {
-            setJustAdded(false);
-            form.setFieldValue("promotion", null);
-          }}
-        >
-          <Trash2 data-slot="icon" className="size-4" />
-          {t("remove")}
-        </Button>
-      </div>
     </div>
   );
 };
