@@ -2114,12 +2114,6 @@
           "remove": "Hapus promosi",
           "reduction": "Diskon",
           "description": "Diterapkan secara otomatis untuk pemesanan yang dilakukan selama penawaran. Tidak dapat digabungkan dengan kode promo.",
-          "schedule": "Jadwal",
-          "from": "Dari {date}",
-          "until": "Sampai {date}",
-          "pickStart": "Pilih hari pertama penawaran.",
-          "pickEnd": "Pilih hari terakhir, atau biarkan saja terbuka.",
-          "clearDates": "Hapus tanggal",
           "immediately": "Segera",
           "noEnd": "Tidak ada tanggal akhir",
           "invalidPercentage": "Masukkan persentase keseluruhan dari 1 hingga 99.",
@@ -2127,7 +2121,9 @@
           "active": "Aktif",
           "scheduled": "Dijadwalkan",
           "expired": "Kedaluwarsa",
-          "none": "Tidak dikonfigurasi"
+          "none": "Tidak dikonfigurasi",
+          "schedule": "Jadwal",
+          "clearDates": "Hapus tanggal"
         },
         "accessoryRequiredHint": "Ditambahkan otomatis ke keranjang pelanggan.",
         "saveAsDraft": "Simpan sebagai draf"

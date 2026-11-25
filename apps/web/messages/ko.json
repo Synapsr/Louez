@@ -2114,12 +2114,6 @@
           "remove": "프로모션 삭제",
           "reduction": "할인",
           "description": "행사 기간 동안 이루어진 예약에 자동으로 적용됩니다. 프로모션 코드와 결합할 수 없습니다.",
-          "schedule": "일정",
-          "from": "{date}에서",
-          "until": "{date}까지",
-          "pickStart": "제안의 첫날을 선택하세요.",
-          "pickEnd": "마지막 날을 선택하거나 개방형으로 두세요.",
-          "clearDates": "날짜 삭제",
           "immediately": "즉시",
           "noEnd": "종료일 없음",
           "invalidPercentage": "1부터 99까지의 전체 백분율을 입력하세요.",
@@ -2127,7 +2121,9 @@
           "active": "활성",
           "scheduled": "예정됨",
           "expired": "만료됨",
-          "none": "구성되지 않음"
+          "none": "구성되지 않음",
+          "schedule": "일정",
+          "clearDates": "날짜 삭제"
         },
         "accessoryRequiredHint": "고객의 장바구니에 자동으로 추가됩니다.",
         "saveAsDraft": "임시 저장"

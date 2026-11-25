@@ -2114,12 +2114,6 @@
           "remove": "プロモーションを削除する",
           "reduction": "割引",
           "description": "オファー期間中に行われた予約に自動的に適用されます。プロモーションコードとの併用はできません。",
-          "schedule": "スケジュール",
-          "from": "{date}から",
-          "until": "{date}まで",
-          "pickStart": "オファーの最初の日を選択します。",
-          "pickEnd": "最終日を選択するか、自由に設定してください。",
-          "clearDates": "日付を削除する",
           "immediately": "すぐに",
           "noEnd": "終了日なし",
           "invalidPercentage": "1 ～ 99 の整数のパーセンテージを入力します。",
@@ -2127,7 +2121,9 @@
           "active": "アクティブ",
           "scheduled": "予定されている",
           "expired": "期限切れ",
-          "none": "未設定"
+          "none": "未設定",
+          "schedule": "スケジュール",
+          "clearDates": "日付を削除する"
         },
         "accessoryRequiredHint": "お客様のカートに自動で追加されます。",
         "saveAsDraft": "下書きとして保存"

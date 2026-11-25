@@ -2114,12 +2114,6 @@
           "remove": "Aktion entfernen",
           "reduction": "Rabatt",
           "description": "Gilt automatisch für Buchungen während der Aktion. Nicht mit einem Rabattcode kombinierbar.",
-          "schedule": "Planen",
-          "from": "Ab {date}",
-          "until": "Bis {date}",
-          "pickStart": "Wählen Sie den ersten Tag der Aktion.",
-          "pickEnd": "Wählen Sie den letzten Tag oder lassen Sie sie unbefristet.",
-          "clearDates": "Daten entfernen",
           "immediately": "Sofort",
           "noEnd": "Kein Enddatum",
           "invalidPercentage": "Geben Sie eine ganze Prozentzahl zwischen 1 und 99 ein.",
@@ -2127,7 +2121,9 @@
           "active": "Aktiv",
           "scheduled": "Geplant",
           "expired": "Abgelaufen",
-          "none": "Nicht eingerichtet"
+          "none": "Nicht eingerichtet",
+          "schedule": "Planen",
+          "clearDates": "Daten entfernen"
         },
         "accessoryRequiredHint": "Wird automatisch in den Warenkorb des Kunden gelegt.",
         "saveAsDraft": "Als Entwurf speichern"

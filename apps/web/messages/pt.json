@@ -2075,12 +2075,6 @@
           "remove": "Remover promoção",
           "reduction": "Desconto",
           "description": "Aplicada automaticamente às reservas efetuadas durante a oferta. Não acumulável com um código promocional.",
-          "schedule": "Agendar",
-          "from": "A partir de {date}",
-          "until": "Até {date}",
-          "pickStart": "Escolha o primeiro dia da oferta.",
-          "pickEnd": "Escolha o último dia ou deixe-a sem fim.",
-          "clearDates": "Remover datas",
           "immediately": "Imediatamente",
           "noEnd": "Sem data de fim",
           "invalidPercentage": "Introduza uma percentagem inteira entre 1 e 99.",
@@ -2088,7 +2082,9 @@
           "active": "Ativa",
           "scheduled": "Agendada",
           "expired": "Terminada",
-          "none": "Não configurada"
+          "none": "Não configurada",
+          "schedule": "Agendar",
+          "clearDates": "Remover datas"
         },
         "accessoryRequiredHint": "Adicionado automaticamente ao carrinho do cliente.",
         "saveAsDraft": "Guardar como rascunho"

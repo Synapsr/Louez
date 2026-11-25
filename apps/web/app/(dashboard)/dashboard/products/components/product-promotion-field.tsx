@@ -2,17 +2,24 @@
 
 import { useState } from "react";
 
-import { Plus, Tag, X } from "lucide-react";
+import { CalendarClock, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { usePricingNow } from "@/hooks/use-pricing-now";
-import { Button, Input, Label } from "@louez/ui";
+import { Badge, Button, Input, Label } from "@louez/ui";
 import { applyProductPromotion, cn, getProductPromotionStatus } from "@louez/utils";
 
 import { useFormatMoney } from "@/hooks/use-format-money";
 
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
 import { ProductPromotionDates } from "./product-promotion-dates";
+
+/** As the product badges: running green, still to come blue, over grey. */
+const PROMOTION_STATUS_VARIANTS = {
+  active: "success",
+  scheduled: "info",
+  expired: "expired",
+} as const;
 
 interface ProductPromotionFieldProps {
   form: ProductFormComponentApi;
@@ -42,6 +49,10 @@ export const ProductPromotionField = ({
   // Focus the percentage only when the offer was just added, not on page load.
   const [justAdded, setJustAdded] = useState(false);
   const promotion = values.promotion;
+  // « Programmer » shows the two date fields; an offer with a date shows them anyway.
+  const [isScheduling, setIsScheduling] = useState(false);
+  const hasDates = Boolean(promotion?.startsOn || promotion?.endsOn);
+  const showDates = isScheduling || hasDates;
 
   if (!promotion)
     // A blue link, as « Ajouter une remise » in the reservation form: an
@@ -81,17 +92,35 @@ export const ProductPromotionField = ({
     promotion.startsOn && promotion.endsOn && promotion.endsOn < promotion.startsOn,
   );
 
+  const status = getProductPromotionStatus(promotion, timezone, now);
+
   return (
-    <div className="flex flex-col gap-2 border-t py-3" data-slot="product-promotion-field">
-      <Label
-        htmlFor="product-promotion-percentage"
-        className="flex items-center gap-1.5 text-sm font-medium"
-      >
-        <Tag aria-hidden className="size-4 text-muted-foreground" />
-        {t("title")}
-      </Label>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex items-center gap-3">
+    <div className="flex flex-col gap-4 border-t pt-3" data-slot="product-promotion-field">
+      {/* Header, as the card's own (« Tarification »): title, whether it
+          applies today, and what it does as the subtitle. */}
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-2">
+          <Label
+            htmlFor="product-promotion-percentage"
+            // `sm:` too: the Label sets `sm:text-sm/4`, which would win from tablets up.
+            className="text-lg leading-none font-semibold sm:text-lg sm:leading-none"
+          >
+            {t("title")}
+          </Label>
+          {(status === "active" || status === "scheduled" || status === "expired") && (
+            <Badge variant={PROMOTION_STATUS_VARIANTS[status]} size="sm">
+              {t(status)}
+            </Badge>
+          )}
+        </div>
+        <p id="promotion-description" className="text-muted-foreground text-sm">
+          {t("description")}
+        </p>
+      </div>
+
+      {/* The reduction, and the price it gives right beside it. */}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="relative w-20">
             <Input
               id="product-promotion-percentage"
@@ -125,7 +154,7 @@ export const ProductPromotionField = ({
               className={cn(
                 "flex items-baseline gap-1.5 text-sm tabular-nums",
                 // An ended offer no longer changes the price: keep the figure, drop its weight.
-                getProductPromotionStatus(promotion, timezone, now) === "expired" && "opacity-50",
+                status === "expired" && "opacity-50",
               )}
               aria-live="polite"
             >
@@ -133,8 +162,44 @@ export const ProductPromotionField = ({
               <span className="font-semibold">{formatMoney(preview.subtotal, { currency })}</span>
             </p>
           )}
+          {/* Most offers run from now with no end: the dates wait behind
+              « Programmer », and the same spot takes them back off. */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            // Adding dates reads as the other additions (blue link); taking
+            // them off stays quiet, as « Retirer la promotion ».
+            className={cn(
+              "-me-2.5 ms-auto max-sm:h-11",
+              showDates ? "text-muted-foreground" : "text-primary hover:text-primary",
+            )}
+            disabled={disabled}
+            aria-expanded={showDates}
+            aria-controls="promotion-dates"
+            onClick={() => {
+              if (showDates) {
+                setIsScheduling(false);
+                form.setFieldValue("promotion", { ...promotion, startsOn: null, endsOn: null });
+              } else {
+                setIsScheduling(true);
+              }
+            }}
+          >
+            {!showDates && <CalendarClock data-slot="icon" className="size-4" />}
+            {showDates ? t("clearDates") : t("schedule")}
+          </Button>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        {invalidPercentage && (
+          <p id="promotion-percentage-error" className="text-sm text-destructive">
+            {t("invalidPercentage")}
+          </p>
+        )}
+      </div>
+
+      {/* When it runs: from now and with no end, unless days are picked. */}
+      {showDates && (
+        <div id="promotion-dates" className="flex flex-col gap-2">
           <ProductPromotionDates
             promotion={promotion}
             timezone={timezone}
@@ -142,32 +207,28 @@ export const ProductPromotionField = ({
             invalid={invalidDates}
             onChange={(next) => form.setFieldValue("promotion", next)}
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground/60 hover:text-destructive"
-            disabled={disabled}
-            aria-label={t("remove")}
-            title={t("remove")}
-            onClick={() => {
-              setJustAdded(false);
-              form.setFieldValue("promotion", null);
-            }}
-          >
-            <X />
-          </Button>
+          {invalidDates && <p className="text-sm text-destructive">{t("invalidDates")}</p>}
         </div>
-      </div>
-      {invalidPercentage && (
-        <p id="promotion-percentage-error" className="text-sm text-destructive">
-          {t("invalidPercentage")}
-        </p>
       )}
-      {invalidDates && <p className="text-sm text-destructive">{t("invalidDates")}</p>}
-      <p id="promotion-description" className="text-xs text-muted-foreground">
-        {t("description")}
-      </p>
+
+      {/* Taking the offer off closes the block, away from the fields. */}
+      <div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:text-destructive -ms-2.5 max-sm:h-11"
+          disabled={disabled}
+          onClick={() => {
+            setJustAdded(false);
+            setIsScheduling(false);
+            form.setFieldValue("promotion", null);
+          }}
+        >
+          <Trash2 data-slot="icon" className="size-4" />
+          {t("remove")}
+        </Button>
+      </div>
     </div>
   );
 };

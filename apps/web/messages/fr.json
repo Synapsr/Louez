@@ -2115,12 +2115,6 @@
           "remove": "Retirer la promotion",
           "reduction": "Réduction",
           "description": "Appliquée automatiquement aux réservations effectuées pendant l’offre. Non cumulable avec un code promo.",
-          "schedule": "Programmer",
-          "from": "Dès le {date}",
-          "until": "Jusqu’au {date}",
-          "pickStart": "Choisissez le premier jour de l’offre.",
-          "pickEnd": "Choisissez le dernier jour, ou laissez-la sans fin.",
-          "clearDates": "Retirer les dates",
           "immediately": "Immédiatement",
           "noEnd": "Sans date de fin",
           "invalidPercentage": "Saisissez un pourcentage entier entre 1 et 99.",
@@ -2128,7 +2122,9 @@
           "active": "Active",
           "scheduled": "Programmée",
           "expired": "Terminée",
-          "none": "Non configurée"
+          "none": "Non configurée",
+          "schedule": "Programmer",
+          "clearDates": "Retirer les dates"
         },
         "saveAsDraft": "Enregistrer en brouillon"
       },

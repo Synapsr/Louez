@@ -2075,12 +2075,6 @@
           "remove": "Usuń promocję",
           "reduction": "Rabat",
           "description": "Naliczana automatycznie do rezerwacji dokonanych w trakcie promocji. Nie łączy się z kodem rabatowym.",
-          "schedule": "Zaplanuj",
-          "from": "Od {date}",
-          "until": "Do {date}",
-          "pickStart": "Wybierz pierwszy dzień promocji.",
-          "pickEnd": "Wybierz ostatni dzień lub zostaw ją bezterminową.",
-          "clearDates": "Usuń daty",
           "immediately": "Natychmiast",
           "noEnd": "Bez daty końcowej",
           "invalidPercentage": "Wpisz całkowity procent od 1 do 99.",
@@ -2088,7 +2082,9 @@
           "active": "Aktywna",
           "scheduled": "Zaplanowana",
           "expired": "Zakończona",
-          "none": "Nieskonfigurowana"
+          "none": "Nieskonfigurowana",
+          "schedule": "Zaplanuj",
+          "clearDates": "Usuń daty"
         },
         "accessoryRequiredHint": "Dodawany automatycznie do koszyka klienta.",
         "saveAsDraft": "Zapisz jako szkic"

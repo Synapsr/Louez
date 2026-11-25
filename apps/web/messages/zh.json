@@ -2114,12 +2114,6 @@
           "remove": "删除促销",
           "reduction": "折扣",
           "description": "自动应用于优惠期间进行的预订。不能与促销代码结合使用。",
-          "schedule": "时间表",
-          "from": "来自 {date}",
-          "until": "直到{date}",
-          "pickStart": "选择优惠的第一天。",
-          "pickEnd": "选择最后一天，或者保留开放式。",
-          "clearDates": "删除日期",
           "immediately": "立即",
           "noEnd": "无结束日期",
           "invalidPercentage": "输入 1 到 99 之间的整数百分比。",
@@ -2127,7 +2121,9 @@
           "active": "生效中",
           "scheduled": "预定",
           "expired": "已过期",
-          "none": "未配置"
+          "none": "未配置",
+          "schedule": "时间表",
+          "clearDates": "删除日期"
         },
         "accessoryRequiredHint": "将自动加入客户的购物车。",
         "saveAsDraft": "保存为草稿"

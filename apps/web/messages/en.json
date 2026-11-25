@@ -2115,12 +2115,6 @@
           "remove": "Remove promotion",
           "reduction": "Discount",
           "description": "Applied automatically to bookings made during the offer. Cannot be combined with a promo code.",
-          "schedule": "Schedule",
-          "from": "From {date}",
-          "until": "Until {date}",
-          "pickStart": "Pick the first day of the offer.",
-          "pickEnd": "Pick the last day, or leave it open-ended.",
-          "clearDates": "Remove dates",
           "immediately": "Immediately",
           "noEnd": "No end date",
           "invalidPercentage": "Enter a whole percentage from 1 to 99.",
@@ -2128,7 +2122,9 @@
           "active": "Active",
           "scheduled": "Scheduled",
           "expired": "Expired",
-          "none": "Not configured"
+          "none": "Not configured",
+          "schedule": "Schedule",
+          "clearDates": "Remove dates"
         },
         "saveAsDraft": "Save as draft"
       },

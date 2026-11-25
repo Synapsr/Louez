@@ -2075,12 +2075,6 @@
           "remove": "Actie verwijderen",
           "reduction": "Korting",
           "description": "Automatisch toegepast op boekingen tijdens de actie. Niet te combineren met een kortingscode.",
-          "schedule": "Inplannen",
-          "from": "Vanaf {date}",
-          "until": "Tot en met {date}",
-          "pickStart": "Kies de eerste dag van de actie.",
-          "pickEnd": "Kies de laatste dag, of laat de actie doorlopen.",
-          "clearDates": "Datums verwijderen",
           "immediately": "Meteen",
           "noEnd": "Geen einddatum",
           "invalidPercentage": "Voer een heel percentage tussen 1 en 99 in.",
@@ -2088,7 +2082,9 @@
           "active": "Actief",
           "scheduled": "Gepland",
           "expired": "Afgelopen",
-          "none": "Niet ingesteld"
+          "none": "Niet ingesteld",
+          "schedule": "Inplannen",
+          "clearDates": "Datums verwijderen"
         },
         "accessoryRequiredHint": "Wordt automatisch aan het winkelmandje van de klant toegevoegd.",
         "saveAsDraft": "Opslaan als concept"
