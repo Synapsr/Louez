@@ -14,7 +14,6 @@ import { useProductCardPricing } from "@/components/storefront/product/use-produ
 import type { StorefrontCatalogProduct } from "@/lib/storefront/storefront.types";
 import {
   DEFAULT_STORE_THEME,
-  getStoreThemeClassName,
   getStoreThemeVariables,
   type StoreThemeInput,
 } from "@/lib/theme/util.store-theme";
@@ -40,6 +39,16 @@ interface ChecklistItem {
 }
 
 type ThemeStyle = CSSProperties & Record<`--${string}`, string>;
+
+/** What the Progression marks « Requis »: a name and a base price. The create
+ *  button waits for both. */
+export function isProductFormReadyToCreate(values: ProductFormValues): boolean {
+  const price =
+    values.pricingKind === "fixed"
+      ? values.price || ""
+      : values.basePriceDuration?.price || values.price || "";
+  return values.name.trim().length >= 2 && isValidPrice(price);
+}
 
 function isValidPrice(raw: string | undefined): boolean {
   const value = (raw ?? "").trim().replace(",", ".");
@@ -198,13 +207,11 @@ export function ProductFormSummaryPanel({
         <CardDescription>{t("previewDescription")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        {/* The store's own ground and colour around its card. */}
+        {/* The card alone, in the store's palette (`.dark` or `.light`
+            re-declares it on this subtree): no frame of its own around it. */}
         <div
           style={themeStyle}
-          className={cn(
-            "bg-background text-foreground rounded-xl p-3",
-            getStoreThemeClassName(theme.mode),
-          )}
+          className={cn("text-foreground", theme.mode === "dark" ? "dark" : "light")}
         >
           <StoreCatalogCardPreview
             product={previewProduct}

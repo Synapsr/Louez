@@ -47,7 +47,10 @@ import { ProductFormSectionAccessories } from "./components/product-form-section
 import { ProductFormSectionProduct } from "./components/product-form-section-product";
 import { ProductFormSectionStock } from "./components/product-form-section-stock";
 import { ProductFormStepPricing } from "./components/product-form-step-pricing";
-import { ProductFormSummaryPanel } from "./components/product-form-summary-panel";
+import {
+  ProductFormSummaryPanel,
+  isProductFormReadyToCreate,
+} from "./components/product-form-summary-panel";
 import { ProductImageCropDialog } from "./components/product-image-crop-dialog";
 import { ProductImageEnhanceDialog } from "./components/product-image-enhance-dialog";
 import { ProductImageEnhancePromoDialog } from "./components/product-image-enhance-promo-dialog";
@@ -159,6 +162,25 @@ export function ProductForm({
   const currencySymbol = getCurrencySymbol(currency);
 
   const isEditMode = !!product;
+
+  // The right column of a new product is sticky with the page's own scroll:
+  // its top offset keeps its bottom on screen when it is taller than the
+  // window, so it never needs a scrollbar of its own.
+  const asideRef = useRef<HTMLElement>(null);
+  const [asideTop, setAsideTop] = useState(16);
+  useEffect(() => {
+    const aside = asideRef.current;
+    if (!aside) return;
+    const update = () => setAsideTop(Math.min(16, window.innerHeight - aside.offsetHeight - 16));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(aside);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
   const getProductStorefrontUrl = useProductStorefrontUrl();
   const queryClient = useQueryClient();
   const {
@@ -914,10 +936,14 @@ export function ProductForm({
             </div>
 
             {/* Publication first, then the product as the catalog shows it. On a
-                computer the column stays in view and fits the screen (it
-                scrolls on its own when the window is short); on a phone it
-                closes the form, just above the create button. */}
-            <aside className="w-full shrink-0 space-y-6 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:w-80 lg:overflow-y-auto xl:w-88">
+                computer the column stays in view with the page's one scroll:
+                pinned at the top when it fits, else once its bottom is
+                reached. On a phone it closes the form, above the create button. */}
+            <aside
+              ref={asideRef}
+              style={{ top: asideTop }}
+              className="w-full shrink-0 space-y-6 lg:sticky lg:w-80 xl:w-88"
+            >
               {publicationCard}
               <ProductFormSummaryPanel
                 storeTheme={storeTheme}
@@ -952,6 +978,8 @@ export function ProductForm({
               type="submit"
               size="lg"
               isPending={isSaving}
+              // Waits for what the Progression marks « Requis ».
+              disabled={!isProductFormReadyToCreate(watchedValues)}
               menuLabel={t("createAndDuplicate")}
               className="max-sm:h-12 max-sm:rounded-xl"
               menu={
