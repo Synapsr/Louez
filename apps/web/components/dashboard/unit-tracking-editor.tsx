@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
 
-import Link from "next/link";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -545,7 +544,8 @@ function UnitRow({
   const hasPurchase =
     !!(typeof unit.purchasePrice === "string" && unit.purchasePrice.trim()) || !!unit.purchasedAt;
   const canApplyToAll = !isExistingUnit && unitCount > 1 && hasPurchase;
-  const inventoryHref = productId ? `/dashboard/products/${productId}` : null;
+  // The Stock tab's inventory view, on the same page (a plain anchor below).
+  const inventoryHref = productId ? `/dashboard/products/${productId}#stock` : null;
 
   return (
     <div
@@ -654,12 +654,12 @@ function UnitRow({
               <p className="text-muted-foreground text-sm">
                 {t("existingUnitDetailsHint")}{" "}
                 {inventoryHref && (
-                  <Link
+                  <a
                     href={inventoryHref}
                     className="text-primary font-medium underline-offset-4 hover:underline"
                   >
                     {t("openInventoryDetails")}
-                  </Link>
+                  </a>
                 )}
               </p>
             ) : (

@@ -2,8 +2,6 @@
 
 import { useMemo } from "react";
 
-import Link from "next/link";
-
 import { useTranslations } from "next-intl";
 
 import type { StockKindChangeBlocker } from "@louez/db";
@@ -121,7 +119,9 @@ export function ProductFormSectionStock({
               variant="outline"
               size="sm"
               className="max-sm:col-span-2 max-sm:mt-1.5 max-sm:justify-self-end"
-              render={<Link href={`/dashboard/products/${productId}`} />}
+              // Same page, inventory view of the Stock tab: a plain anchor so
+              // the fragment change reaches the tabs.
+              render={<a href={`/dashboard/products/${productId}#stock`} />}
             >
               <DatabaseIcon className="h-4 w-4" />
               {tInventory("openInventory")}

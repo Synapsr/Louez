@@ -15,11 +15,12 @@ import { ProductActivityFeed } from "./components/product-activity-feed";
 import { ProductCustomerFieldsCard } from "./components/product-customer-fields-card";
 import { ProductHeader } from "./components/product-header";
 import { productPermissions } from "../util.product-permissions";
-import { ProductInfoSection } from "./components/product-info-section";
+import { ProductDetailTabs } from "./components/product-detail-tabs";
 import { ProductInventorySection } from "./components/product-inventory-section";
 import { ProductQuickFacts } from "./components/product-quick-facts";
 import { ProductReservationsSection } from "./components/product-reservations-section";
 import { ProductStatsSection } from "./components/product-stats-section";
+import { loadProductFormProps } from "./product-form-props";
 import {
   getProductInventoryDetail,
   getProductReservationCounts,
@@ -103,7 +104,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         ? [product.category]
         : [];
 
-  const [revenueStats, reservationCounts, inventoryDetail, reservationsPage, unitActivity] =
+  const [revenueStats, reservationCounts, inventoryDetail, reservationsPage, unitActivity, formProps] =
     await Promise.all([
       getProductRevenueStats({ storeId: store.id, productId: id }),
       getProductReservationCounts({ storeId: store.id, productId: id }),
@@ -121,7 +122,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
       product.trackUnits
         ? serverApi().then((api) => api.products.getActivity({ id }))
         : Promise.resolve({ items: [], nextCursor: null }),
+      // The tabs edit the product in place with the product form.
+      loadProductFormProps(store, id),
     ]);
+
+  if (!formProps) {
+    notFound();
+  }
 
   const activeUnitCount =
     inventoryDetail.mode === "tracked"
@@ -154,73 +161,73 @@ export default async function ProductPage({ params }: ProductPageProps) {
         canDelete={productPermissions(store.role).canDelete}
       />
 
-      {/* `min-w-0` on both columns: the timeline and the unit table are wider
-          than a phone viewport, and grid items default to `min-width: auto` —
-          without it their min-content pushes the whole page past the viewport
-          instead of scrolling inside their own container. */}
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-2">
-          <ProductStatsSection
-            revenueStats={revenueStats}
-            reservationCounts={reservationCounts}
-            utilization={utilization}
-            inventoryDetail={inventoryDetail}
-            stockKind={product.stockKind}
-            currency={currency}
-          />
+      <ProductStatsSection
+        revenueStats={revenueStats}
+        reservationCounts={reservationCounts}
+        utilization={utilization}
+        inventoryDetail={inventoryDetail}
+        stockKind={product.stockKind}
+        currency={currency}
+      />
 
-          {product.stockKind !== "untracked" ? (
+      <ProductDetailTabs
+        formProps={formProps}
+        inventory={
+          product.trackUnits && product.stockKind !== "untracked" ? (
             <ProductInventorySection
               productId={product.id}
               inventoryDetail={inventoryDetail}
               stockKind={product.stockKind}
+              variantAxes={formProps.product.bookingAttributeAxes ?? []}
             />
-          ) : null}
+          ) : null
+        }
+        reservations={
+          // `min-w-0` on both columns: the timeline is wider than a phone
+          // viewport, and grid items default to `min-width: auto` — without it
+          // its min-content pushes the whole page past the viewport instead of
+          // scrolling inside its own container.
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
+            <div className="min-w-0 lg:col-span-2">
+              <ProductReservationsSection
+                reservationsPage={reservationsPage}
+                currency={currency}
+                timezone={store.settings?.timezone}
+                productId={product.id}
+                trackUnits={product.trackUnits}
+                stockKind={product.stockKind}
+                units={
+                  inventoryDetail.mode === "tracked"
+                    ? inventoryDetail.units
+                        .filter((unit) => unit.lifecycleStatus === "active")
+                        .map((unit) => ({
+                          id: unit.id,
+                          identifier: unit.identifier,
+                        }))
+                    : []
+                }
+                quantity={product.quantity}
+                canCreate={product.status !== "archived"}
+              />
+            </div>
 
-          <ProductReservationsSection
-            reservationsPage={reservationsPage}
-            currency={currency}
-            timezone={store.settings?.timezone}
-            productId={product.id}
-            trackUnits={product.trackUnits}
-            stockKind={product.stockKind}
-            units={
-              inventoryDetail.mode === "tracked"
-                ? inventoryDetail.units
-                    .filter((unit) => unit.lifecycleStatus === "active")
-                    .map((unit) => ({
-                      id: unit.id,
-                      identifier: unit.identifier,
-                    }))
-                : []
-            }
-            quantity={product.quantity}
-            canCreate={product.status !== "archived"}
-          />
+            <div className="min-w-0 space-y-4 sm:space-y-6">
+              <ProductQuickFacts product={product} currency={currency} />
 
-          <ProductInfoSection
-            product={product}
-            currency={currency}
-            timezone={store.settings?.timezone}
-            editPricingHref={`/dashboard/products/${product.id}/edit#section-pricing`}
-          />
-        </div>
+              <ProductCustomerFieldsCard productId={product.id} />
 
-        <div className="min-w-0 space-y-4 sm:space-y-6">
-          <ProductQuickFacts product={product} currency={currency} />
-
-          <ProductCustomerFieldsCard productId={product.id} />
-
-          {product.trackUnits && (
-            <ProductActivityFeed
-              initialPage={unitActivity}
-              locale={locale}
-              productId={product.id}
-              referenceDate={new Date().toISOString()}
-            />
-          )}
-        </div>
-      </div>
+              {product.trackUnits && (
+                <ProductActivityFeed
+                  initialPage={unitActivity}
+                  locale={locale}
+                  productId={product.id}
+                  referenceDate={new Date().toISOString()}
+                />
+              )}
+            </div>
+          </div>
+        }
+      />
     </div>
   );
 }

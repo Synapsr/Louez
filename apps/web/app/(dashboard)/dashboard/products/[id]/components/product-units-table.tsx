@@ -26,6 +26,8 @@ import { useFormatLocale } from '@/hooks/use-format-locale';
 import { invalidateProductInventory } from '@/lib/orpc/invalidation';
 import { orpc } from '@/lib/orpc/react';
 
+import { cn } from '@louez/utils';
+
 import type { ProductInventoryUnit } from '../queries';
 import { DowntimeDialog } from './inventory/downtime-dialog';
 import { EditUnitDetailsDialog } from './inventory/edit-unit-details-dialog';
@@ -41,15 +43,35 @@ import {
 interface ProductUnitsTableProps {
   units: ProductInventoryUnit[];
   readOnly?: boolean;
+  /** The product's variants, to show each unit's values by their name. */
+  variantAxes?: InventoryVariantAxis[];
 }
+
+/** A product's variant, as the stock card names it (« Pointure »). */
+export interface InventoryVariantAxis {
+  key: string;
+  label: string;
+}
+
+/** One colour per variant, as the tags of the stock card. */
+const AXIS_TAG_CLASSES = [
+  'bg-blue-500/10 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
+  'bg-amber-500/10 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  'bg-violet-500/10 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
+];
 
 function isUnitAttributes(value: unknown): value is UnitAttributes {
   return typeof value === 'object' && value !== null;
 }
 
-export const ProductUnitsTable = ({ units, readOnly = false }: ProductUnitsTableProps) => {
+export const ProductUnitsTable = ({
+  units,
+  readOnly = false,
+  variantAxes = [],
+}: ProductUnitsTableProps) => {
   const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations('dashboard.products.detail.inventory');
+  const tUnits = useTranslations('dashboard.products.form.unitTracking');
   const tInventory = useTranslations('dashboard.inventory');
   const tErrors = useTranslations('errors');
   const router = useRouter();
@@ -128,9 +150,8 @@ export const ProductUnitsTable = ({ units, readOnly = false }: ProductUnitsTable
           <TableHeader>
             <TableRow>
               <TableHead>{t('identifier')}</TableHead>
-              <TableHead>{t('attributes')}</TableHead>
+              <TableHead>{variantAxes.length > 0 ? tUnits('variantsTitle') : t('attributes')}</TableHead>
               <TableHead>{t('unitStatus')}</TableHead>
-              <TableHead>{t('lifecycle')}</TableHead>
               <TableHead className="text-center">
                 {tInventory('table.notes')}
               </TableHead>
@@ -155,11 +176,37 @@ export const ProductUnitsTable = ({ units, readOnly = false }: ProductUnitsTable
                     </div>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {attributesLabel || '—'}
+                    {/* The product's variants by their name, as tags (not the
+                        stored key: « shoe-size: 36 »). */}
+                    {variantAxes.length > 0 && isUnitAttributes(unit.attributes) ? (
+                      <span className="flex flex-wrap gap-1">
+                        {variantAxes.map((axis, axisIndex) => {
+                          const value = (unit.attributes as Record<string, string>)[axis.key]?.trim();
+                          return value ? (
+                            <span
+                              key={axis.key}
+                              title={axis.label}
+                              className={cn(
+                                'inline-flex h-6 items-center rounded-md px-2 text-xs font-medium',
+                                AXIS_TAG_CLASSES[axisIndex % AXIS_TAG_CLASSES.length],
+                              )}
+                            >
+                              <span className="sr-only">{axis.label} : </span>
+                              {value}
+                            </span>
+                          ) : null;
+                        })}
+                      </span>
+                    ) : (
+                      attributesLabel || '—'
+                    )}
                   </TableCell>
                   <TableCell>
+                    {/* One status: in service (available, out today, in
+                        downtime) or retired, with why and when. */}
                     {isRetired ? (
-                      <span className="text-xs text-muted-foreground">
+                      <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        <Badge variant="expired">{t('retired')}</Badge>
                         {unit.retirementReason
                           ? tInventory(
                               `retirementReasons.${unit.retirementReason}`,
@@ -176,11 +223,6 @@ export const ProductUnitsTable = ({ units, readOnly = false }: ProductUnitsTable
                     ) : (
                       <Badge variant="success">{t('available')}</Badge>
                     )}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={isRetired ? 'expired' : 'success'}>
-                      {isRetired ? t('retired') : t('active')}
-                    </Badge>
                   </TableCell>
                   <TableCell className="text-center">
                     <IndicatorsCell row={unit} />

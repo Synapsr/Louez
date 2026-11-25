@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@louez/ui';
+import { PanelSegmentedControl } from '@/components/online-store/panel/panel-segmented-control';
 import { cn } from '@louez/utils';
 
 export type ProductStatus = 'active' | 'draft' | 'archived';
@@ -15,13 +15,6 @@ const STATUS_COPY = {
   draft: { label: 'statusDraft', description: 'statusDraftDescription' },
   archived: { label: 'statusArchived', description: 'statusArchivedDescription' },
 } as const;
-
-/** Same tones as the status badges of the products list. */
-const DOT_CLASS: Record<ProductStatus, string> = {
-  active: 'bg-badge-success-foreground',
-  draft: 'bg-badge-pending-foreground',
-  archived: 'bg-muted-foreground/60',
-};
 
 const isProductStatus = (value: unknown): value is ProductStatus =>
   STATUSES.some((status) => status === value);
@@ -36,8 +29,10 @@ interface ProductStatusSelectProps {
 }
 
 /**
- * The product's status, shown and changed in one place: the trigger reads
- * like the badge it replaces, the options say what each status means.
+ * The product's status, shown and changed in one place: one strip
+ * « Actif | Brouillon | Archivé » (the form's segmented control), each choice
+ * saying what it means in a tooltip. Archiving still goes through its
+ * confirmation.
  */
 export const ProductStatusSelect = ({
   status,
@@ -50,46 +45,20 @@ export const ProductStatusSelect = ({
   const tForm = useTranslations('dashboard.products.form');
 
   return (
-    <Select
-      value={status}
-      disabled={disabled}
-      readOnly={readOnly}
-      onValueChange={(value) => {
-        if (isProductStatus(value) && value !== status) onStatusChange(value);
-      }}
-    >
-      <SelectTrigger
+    <div className={cn('min-w-0', className)}>
+      <PanelSegmentedControl
         aria-label={t('status.title')}
-        className={cn('w-auto min-w-0 max-sm:min-h-11', className)}
-      >
-        <SelectValue>
-          <span className="flex min-w-0 items-center gap-2">
-            <span aria-hidden className={cn('size-2 shrink-0 rounded-full', DOT_CLASS[status])} />
-            <span className="font-medium">{tForm(STATUS_COPY[status].label)}</span>
-            <span className="text-muted-foreground truncate text-xs">
-              {tForm(STATUS_COPY[status].description)}
-            </span>
-          </span>
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent align="end">
-        {STATUSES.map((option) => (
-          <SelectItem key={option} value={option} label={tForm(STATUS_COPY[option].label)}>
-            <span className="flex items-start gap-2.5 py-0.5">
-              <span
-                aria-hidden
-                className={cn('mt-1.5 size-2 shrink-0 rounded-full', DOT_CLASS[option])}
-              />
-              <span className="grid">
-                <span className="font-medium">{tForm(STATUS_COPY[option].label)}</span>
-                <span className="text-muted-foreground text-xs">
-                  {tForm(STATUS_COPY[option].description)}
-                </span>
-              </span>
-            </span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+        value={status}
+        disabled={disabled || readOnly}
+        onChange={(value) => {
+          if (isProductStatus(value) && value !== status) onStatusChange(value);
+        }}
+        options={STATUSES.map((option) => ({
+          value: option,
+          label: tForm(STATUS_COPY[option].label),
+          hint: tForm(STATUS_COPY[option].description),
+        }))}
+      />
+    </div>
   );
 };

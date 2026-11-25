@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, Copy, ExternalLink, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Copy, ExternalLink, MoreHorizontal, Trash2 } from 'lucide-react';
 
 import {
   Badge,
@@ -15,7 +15,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@louez/ui';
-import { cn } from '@louez/utils';
 
 import { ProductImage } from '@/components/product/product-image';
 
@@ -80,7 +79,6 @@ export const ProductHeader = ({
 
   const image = product.images?.[0];
   const isHeaderScrolledOut = useIsScrolledOut(headerRef);
-  const editHref = `/dashboard/products/${product.id}/edit`;
   // Only an active product has a storefront page.
   const storefrontHref = status === 'active' ? `/${storeSlug}/product/${product.id}` : null;
   const productForActions = { id: product.id, name: product.name, status };
@@ -101,16 +99,8 @@ export const ProductHeader = ({
         <span className="sr-only">{tCommon('actions')}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem disabled={readOnly} render={readOnly ? undefined : <Link href={editHref} />}>
-          <Pencil className="mr-2 h-4 w-4" />
-          {tCommon('edit')}
-        </DropdownMenuItem>
-        {storefrontHref && (
-          <DropdownMenuItem onClick={() => window.open(storefrontHref, '_blank')}>
-            <ExternalLink className="mr-2 h-4 w-4" />
-            {tDetail('viewOnStorefront')}
-          </DropdownMenuItem>
-        )}
+        {/* What the header does not already show: editing is in the tabs,
+            the storefront link beside this menu. */}
         <DropdownMenuItem onClick={() => actions.handleDuplicate(productForActions)}>
           <Copy className="mr-2 h-4 w-4" />
           {t('duplicate')}
@@ -156,13 +146,7 @@ export const ProductHeader = ({
           <h2 className="min-w-0 flex-1 truncate text-base font-semibold">
             {product.name}
           </h2>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button disabled={readOnly} render={readOnly ? undefined : <Link href={editHref} />}>
-              <Pencil className="mr-2 h-4 w-4" />
-              {tCommon('edit')}
-            </Button>
-            {actionsMenu()}
-          </div>
+          <div className="flex shrink-0 items-center gap-2">{actionsMenu()}</div>
         </div>
       </div>
 
@@ -222,7 +206,7 @@ export const ProductHeader = ({
           {storefrontHref && (
             <Button
               variant="outline"
-              className="max-sm:h-11"
+              className="max-sm:col-span-2 max-sm:h-11"
               disabled={readOnly}
               render={
                 readOnly ? undefined : (
@@ -234,14 +218,6 @@ export const ProductHeader = ({
               {tDetail('viewOnStorefront')}
             </Button>
           )}
-          <Button
-            className={cn('max-sm:h-11', !storefrontHref && 'col-span-2')}
-            disabled={readOnly}
-            render={readOnly ? undefined : <Link href={editHref} />}
-          >
-            <Pencil className="h-4 w-4 mr-2" />
-            {tCommon('edit')}
-          </Button>
         </div>
       </div>
 

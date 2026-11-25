@@ -56,10 +56,13 @@ export const ProductStatsSectionView = ({
         title={t("revenue")}
         value={formatCurrency(revenueStats.allTimeRevenue, currency)}
         icon={Euro}
-        trend={{
-          value: revenueStats.revenueGrowth,
-          label: t("vsPrevious30Days"),
-        }}
+        // Compared only with something: no « – 0 % » for a product that had no
+        // revenue in the previous 30 days.
+        trend={
+          revenueStats.previous30DaysRevenue > 0
+            ? { value: revenueStats.revenueGrowth, label: t("vsPrevious30Days") }
+            : undefined
+        }
       />
       <ProductStatCard
         title={t("reservations")}

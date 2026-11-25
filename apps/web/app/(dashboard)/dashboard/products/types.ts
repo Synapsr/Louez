@@ -156,7 +156,16 @@ export interface ProductFormProps {
   imageBackgroundRemovalEnabled?: boolean;
   /** The member may delete what the form deletes (seasonal prices). */
   canDelete?: boolean;
+  /**
+   * Editing in place, on the product page: only this card of the form shows
+   * (the others stay mounted, hidden, so unsaved changes survive a tab
+   * switch), there is no table of contents, and saving stays on the page.
+   * `null` hides every card (the page shows something else).
+   */
+  visibleSection?: ProductFormSectionKey | null;
 }
+
+export type ProductFormSectionKey = "product" | "pricing" | "stock" | "accessories";
 
 export type ProductFormValues = Omit<ProductInput, "taxSettings"> & {
   taxSettings: ProductTaxSettings;

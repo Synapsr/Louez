@@ -58,6 +58,7 @@ import { useProductFormMedia } from "./hooks/use-product-form-media";
 import { useProductFormMutations } from "./hooks/use-product-form-mutations";
 import { useProductStorefrontUrl } from "./hooks/use-product-storefront-url";
 import type {
+  ProductFormSectionKey,
   BookingAttributeAxisData,
   Category,
   ProductFormComponentApi,
@@ -152,6 +153,7 @@ export function ProductForm({
   imageEnhanceEnabled = false,
   imageBackgroundRemovalEnabled = false,
   canDelete = false,
+  visibleSection,
 }: ProductFormProps) {
   const router = useRouter();
   const t = useTranslations("dashboard.products.form");
@@ -162,6 +164,9 @@ export function ProductForm({
   const currencySymbol = getCurrencySymbol(currency);
 
   const isEditMode = !!product;
+  // On the product page the form edits in place, one card per tab.
+  const isInPlace = isEditMode && visibleSection !== undefined;
+  const hideSection = (key: ProductFormSectionKey) => isInPlace && visibleSection !== key;
 
   // The right column of a new product is sticky with the page's own scroll:
   // its top offset keeps its bottom on screen when it is taller than the
@@ -487,6 +492,13 @@ export function ProductForm({
 
         if (product) {
           toastManager.add({ title: t("productUpdated"), type: "success" });
+          if (isInPlace) {
+            // Stay on the tab: what was saved becomes the new baseline, and
+            // the page around it (figures, inventory) reloads.
+            form.reset(value);
+            router.refresh();
+            return;
+          }
           router.push(`/dashboard/products/${product.id}`);
           return;
         }
@@ -718,7 +730,7 @@ export function ProductForm({
   const priceLabel =
     watchedValues.pricingKind === "fixed" ? t("fixedPriceLabel") : durationPriceLabel;
   const accessoriesSection = (
-    <div id="section-accessories" className="scroll-mt-8">
+    <div id="section-accessories" className="scroll-mt-8" hidden={hideSection("accessories")}>
       <ProductFormSectionAccessories
         form={form as unknown as ProductFormComponentApi}
         availableAccessories={availableAccessories}
@@ -739,10 +751,10 @@ export function ProductForm({
         <form.AppForm>
           <form.Form>
             <div className="relative flex gap-10">
-              <ProductFormEditToc />
+              {isInPlace ? null : <ProductFormEditToc />}
 
               <div className="min-w-0 flex-1 space-y-6">
-                <div id="section-product" className="scroll-mt-8">
+                <div id="section-product" className="scroll-mt-8" hidden={hideSection("product")}>
                   <ProductFormSectionProduct
                     form={form as unknown as ProductFormComponentApi}
                     showAiContext={showAiContext}
@@ -772,13 +784,16 @@ export function ProductForm({
                     imageHistory={imageHistory}
                     selectImageVersion={media.selectImageVersion}
                     deleteImageVersion={media.deleteImageVersion}
+                    // On the product page its header already links to the storefront.
                     storefrontUrl={
-                      product.status === "active" ? getProductStorefrontUrl(product.id) : undefined
+                      product.status === "active" && !isInPlace
+                        ? getProductStorefrontUrl(product.id)
+                        : undefined
                     }
                   />
                 </div>
 
-                <div id="section-pricing" className="scroll-mt-8">
+                <div id="section-pricing" className="scroll-mt-8" hidden={hideSection("pricing")}>
                   <ProductFormStepPricing
                     form={form as unknown as ProductFormComponentApi}
                     watchedValues={watchedValues}
@@ -805,7 +820,7 @@ export function ProductForm({
                   />
                 </div>
 
-                <div id="section-stock" className="scroll-mt-8">
+                <div id="section-stock" className="scroll-mt-8" hidden={hideSection("stock")}>
                   <ProductFormSectionStock
                     form={form as unknown as ProductFormComponentApi}
                     canDelete={canDelete}
@@ -820,7 +835,12 @@ export function ProductForm({
 
                 {accessoriesSection}
 
-                {product?.id ? <ProductAssuranceSection productId={product.id} /> : null}
+                {/* Insurance is priced with the product: it sits with Tarification. */}
+                {product?.id ? (
+                  <div hidden={hideSection("pricing")}>
+                    <ProductAssuranceSection productId={product.id} />
+                  </div>
+                ) : null}
               </div>
             </div>
 

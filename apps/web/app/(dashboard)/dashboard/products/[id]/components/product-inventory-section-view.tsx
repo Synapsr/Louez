@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 
 import { useTranslations } from "next-intl";
 import { Boxes } from "lucide-react";
@@ -9,13 +8,15 @@ import { Badge, Button, Card, CardAction, CardContent, CardHeader, CardTitle } f
 import type { StockKind } from "@louez/types";
 
 import type { ProductInventoryDetail } from "../queries";
-import { ProductUnitsTable } from "./product-units-table";
+import { type InventoryVariantAxis, ProductUnitsTable } from "./product-units-table";
 
 export interface ProductInventorySectionProps {
   productId: string;
   inventoryDetail: ProductInventoryDetail;
   stockKind: StockKind;
   readOnly?: boolean;
+  /** The product's variants, named as in the stock card. */
+  variantAxes?: InventoryVariantAxis[];
 }
 
 export const ProductInventorySectionView = ({
@@ -23,6 +24,7 @@ export const ProductInventorySectionView = ({
   inventoryDetail,
   stockKind,
   readOnly = false,
+  variantAxes,
 }: ProductInventorySectionProps) => {
   const t = useTranslations("dashboard.products.detail.inventory");
   const isConsumable = stockKind === "consumable";
@@ -46,7 +48,7 @@ export const ProductInventorySectionView = ({
             size="sm"
             render={
               readOnly ? undefined : (
-                <Link href={`/dashboard/products/${productId}/edit#section-stock`} />
+                <a href={`/dashboard/products/${productId}#section-stock`} />
               )
             }
           >
@@ -69,7 +71,11 @@ export const ProductInventorySectionView = ({
             </div>
           </div>
         ) : (
-          <ProductUnitsTable units={inventoryDetail.units} readOnly={readOnly} />
+          <ProductUnitsTable
+            units={inventoryDetail.units}
+            readOnly={readOnly}
+            variantAxes={variantAxes}
+          />
         )}
       </CardContent>
     </Card>
