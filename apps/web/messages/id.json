@@ -1855,6 +1855,7 @@
           "applyPurchaseToAll": "Berlaku untuk semua unit",
           "purchaseDetails": "Detail pembelian",
           "unitDetails": "Detail",
+          "unitDetailsInternal": "Hanya terlihat oleh tim Anda, tidak pernah di toko.",
           "existingUnitDetailsHint": "Detail pembelian, catatan, dan siklus hidup dikelola dari inventaris.",
           "openInventoryDetails": "Buka inventaris",
           "benefitIdentify": "Berikan setiap item nomor seri atau referensi",

@@ -1855,6 +1855,7 @@
           "applyPurchaseToAll": "모든 유닛에 적용",
           "purchaseDetails": "구매내역",
           "unitDetails": "세부정보",
+          "unitDetailsInternal": "팀에게만 표시되며 스토어에는 표시되지 않습니다.",
           "existingUnitDetailsHint": "구매 세부 정보, 메모 및 수명 주기는 재고에서 관리됩니다.",
           "openInventoryDetails": "인벤토리 열기",
           "benefitIdentify": "각 품목에 일련번호나 참조 정보를 제공하세요.",

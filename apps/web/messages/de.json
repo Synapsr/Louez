@@ -1855,6 +1855,7 @@
           "applyPurchaseToAll": "Auf alle Einheiten anwenden",
           "purchaseDetails": "Kaufdetails",
           "unitDetails": "Details",
+          "unitDetailsInternal": "Nur für Ihr Team sichtbar, nie im Shop.",
           "existingUnitDetailsHint": "Kaufdetails, Notizen und Lebenszyklus werden im Inventar verwaltet.",
           "openInventoryDetails": "Inventar öffnen",
           "benefitIdentify": "Kennzeichnen Sie jedes Exemplar mit Seriennummer oder Referenz",

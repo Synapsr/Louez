@@ -1816,6 +1816,7 @@
           "applyPurchaseToAll": "Toepassen op alle eenheden",
           "purchaseDetails": "Aankoopgegevens",
           "unitDetails": "Details",
+          "unitDetailsInternal": "Alleen zichtbaar voor je team, nooit in de winkel.",
           "existingUnitDetailsHint": "Aankoopdetails, notities en levenscyclus worden beheerd vanuit de inventaris.",
           "openInventoryDetails": "Inventaris openen",
           "benefitIdentify": "Geef elk exemplaar een serienummer of referentie",

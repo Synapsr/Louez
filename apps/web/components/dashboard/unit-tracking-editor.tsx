@@ -12,6 +12,7 @@ import {
   ChevronsUpDown,
   ImagePlus,
   Loader2,
+  Lock,
   MoreHorizontal,
   Plus,
   Search,
@@ -644,9 +645,11 @@ function UnitRow({
           </div>
         </div>
 
-        {/* Expanded details: product form only edits details for new units. */}
-        <CollapsibleContent className="p-1 pt-0">
-          <div className="space-y-0 rounded-lg bg-sidebar px-3 pt-3 pb-3">
+        {/* Expanded details: product form only edits details for new units. An
+            inset on the well tint, as the form's other insets; each field with
+            its own label, and what these details are for said first. */}
+        <CollapsibleContent className="px-2 pb-2">
+          <div className="bg-well/70 rounded-xl p-4">
             {isExistingUnit ? (
               <p className="text-muted-foreground text-sm">
                 {t("existingUnitDetailsHint")}{" "}
@@ -660,65 +663,74 @@ function UnitRow({
                 )}
               </p>
             ) : (
-              <>
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground text-xs font-medium">
-                      {t("purchaseDetails")}
-                    </span>
-                    {canApplyToAll && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="text-muted-foreground h-6 px-2 text-xs"
-                        onClick={() => onApplyPurchaseToAll(index)}
+              <div className="flex flex-col gap-4">
+                <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                  <Lock aria-hidden className="size-3.5 shrink-0" />
+                  {t("unitDetailsInternal")}
+                </p>
+
+                <div className="flex flex-col gap-2">
+                  <div className="grid items-start gap-4 sm:grid-cols-2">
+                    <div className="flex min-w-0 flex-col gap-2">
+                      <Label render={<span />}>{t("purchasePrice")}</Label>
+                      {/* As wide as the date beside it (the field is narrow by default). */}
+                      <div className="*:w-full">
+                      <InputPrice
+                        className="w-full"
+                        value={
+                          typeof unit.purchasePrice === "string"
+                            ? parseFloat(unit.purchasePrice.replace(",", ".")) || 0
+                            : 0
+                        }
+                        onValueCommitted={(price) =>
+                          onUpdate(index, {
+                            purchasePrice: price > 0 ? String(price) : "",
+                          })
+                        }
+                        suffix={getCurrencySymbol(currency)}
+                        ariaLabel={t("purchasePrice")}
                         disabled={disabled}
-                      >
-                        {t("applyPurchaseToAll")}
-                      </Button>
-                    )}
+                      />
+                      </div>
+                    </div>
+                    <div className="flex min-w-0 flex-col gap-2">
+                      <Label render={<span />}>{t("purchasedAt")}</Label>
+                      <ReservationDatePickerControl
+                        value={toDatePickerValue(unit.purchasedAt)}
+                        onChange={(date) => onUpdate(index, { purchasedAt: date ?? null })}
+                        showTime={false}
+                        disabled={disabled}
+                        placeholder={tReservationForm("pickDate")}
+                      />
+                    </div>
                   </div>
-                  <div className="mt-1.5 grid items-start gap-1 sm:grid-cols-2">
-                    <InputPrice
-                      value={
-                        typeof unit.purchasePrice === "string"
-                          ? parseFloat(unit.purchasePrice.replace(",", ".")) || 0
-                          : 0
-                      }
-                      onValueCommitted={(price) =>
-                        onUpdate(index, {
-                          purchasePrice: price > 0 ? String(price) : "",
-                        })
-                      }
-                      suffix={getCurrencySymbol(currency)}
-                      ariaLabel={t("purchasePrice")}
+                  {/* A blue link, as the form's other secondary actions. */}
+                  {canApplyToAll && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="text-primary hover:text-primary -ml-2.5 h-7 self-start text-sm max-sm:h-11"
+                      onClick={() => onApplyPurchaseToAll(index)}
                       disabled={disabled}
-                    />
-                    <ReservationDatePickerControl
-                      value={toDatePickerValue(unit.purchasedAt)}
-                      onChange={(date) => onUpdate(index, { purchasedAt: date ?? null })}
-                      showTime={false}
-                      disabled={disabled}
-                      placeholder={tReservationForm("pickDate")}
-                    />
-                  </div>
-                </div>{" "}
-                <div>
-                  <span className="text-muted-foreground text-xs font-medium">
-                    {t("unitImages")}
-                  </span>
-                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    >
+                      {t("applyPurchaseToAll")}
+                    </Button>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label render={<span />}>{t("unitImages")}</Label>
+                  <div className="flex flex-wrap gap-2">
                     {(unit.images ?? []).map((url) => (
                       <div
                         key={url}
-                        className="group/image relative size-16 overflow-hidden rounded-md border"
+                        className="group/image bg-background relative size-16 overflow-hidden rounded-lg border"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={url} alt="" className="h-full w-full object-cover" />
                         <button
                           type="button"
-                          className="bg-background/80 hover:text-destructive absolute top-0.5 right-0.5 rounded-sm p-0.5 opacity-0 transition-opacity group-hover/image:opacity-100"
+                          className="bg-background/80 hover:text-destructive absolute top-0.5 right-0.5 rounded-sm p-0.5 opacity-0 transition-opacity group-hover/image:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                           onClick={() => handleRemoveImage(url)}
                           disabled={disabled}
                           aria-label={tCommon("delete")}
@@ -730,7 +742,7 @@ function UnitRow({
                     {(unit.images?.length ?? 0) < MAX_UNIT_IMAGES && (
                       <label
                         className={cn(
-                          "border-muted-foreground/25 text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground flex size-16 cursor-pointer items-center justify-center rounded-md border border-dashed transition-colors",
+                          "border-input bg-background text-muted-foreground hover:border-ring/48 hover:text-foreground flex size-16 cursor-pointer items-center justify-center rounded-lg border border-dashed transition-colors",
                           (disabled || isUploading) && "pointer-events-none opacity-50",
                         )}
                       >
@@ -743,6 +755,7 @@ function UnitRow({
                           type="file"
                           accept={IMAGE_UPLOAD_MIME_TYPES.join(",")}
                           multiple
+                          aria-label={t("unitImages")}
                           className="sr-only"
                           onChange={(e) => {
                             void handleImageFiles(e.target.files);
@@ -754,17 +767,19 @@ function UnitRow({
                     )}
                   </div>
                 </div>
-                <div>
-                  <span className="text-muted-foreground text-xs font-medium">{t("notes")}</span>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor={`unit-notes-${index}`}>{t("notes")}</Label>
                   <Textarea
+                    id={`unit-notes-${index}`}
                     placeholder={t("notesPlaceholder")}
                     value={unit.notes || ""}
                     onChange={(e) => onUpdate(index, { notes: e.target.value })}
-                    className="mt-1.5 min-h-15 text-sm"
+                    className="min-h-15 text-sm"
                     disabled={disabled}
                   />
                 </div>
-              </>
+              </div>
             )}
           </div>
         </CollapsibleContent>

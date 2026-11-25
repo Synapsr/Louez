@@ -1855,6 +1855,7 @@
           "applyPurchaseToAll": "适用于所有单位",
           "purchaseDetails": "购买详情",
           "unitDetails": "详情",
+          "unitDetailsInternal": "仅您的团队可见，绝不会显示在店铺中。",
           "existingUnitDetailsHint": "采购详细信息、注释和生命周期通过库存进行管理。",
           "openInventoryDetails": "打开库存",
           "benefitIdentify": "为每件商品提供序列号或参考号",

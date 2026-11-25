@@ -1855,6 +1855,7 @@
           "applyPurchaseToAll": "すべてのユニットに適用",
           "purchaseDetails": "購入詳細",
           "unitDetails": "詳細",
+          "unitDetailsInternal": "チームにのみ表示され、ストアには表示されません。",
           "existingUnitDetailsHint": "購入明細、メモ、ライフサイクルは在庫から管理されます。",
           "openInventoryDetails": "オープンインベントリ",
           "benefitIdentify": "各アイテムにシリアル番号または参照番号を付けます",

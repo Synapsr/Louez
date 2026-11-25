@@ -1855,6 +1855,7 @@
           "applyPurchaseToAll": "Apply to all units",
           "purchaseDetails": "Purchase details",
           "unitDetails": "Details",
+          "unitDetailsInternal": "Only visible to your team, never on the storefront.",
           "existingUnitDetailsHint": "Purchase details, notes, and lifecycle are managed from inventory.",
           "openInventoryDetails": "Open inventory",
           "benefitIdentify": "Give each item a serial number or reference",
