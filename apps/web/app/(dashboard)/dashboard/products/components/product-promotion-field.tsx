@@ -213,11 +213,12 @@ export const ProductPromotionField = ({
 
       {/* Taking the offer off closes the block, away from the fields. */}
       <div>
+        {/* Red, as the app's other removals (Lagon: red ink, red wash on hover). */}
         <Button
           type="button"
-          variant="ghost"
+          variant="destructive"
           size="sm"
-          className="text-muted-foreground hover:text-destructive -ms-2.5 max-sm:h-11"
+          className="-ms-2.5 max-sm:h-11"
           disabled={disabled}
           onClick={() => {
             setJustAdded(false);
