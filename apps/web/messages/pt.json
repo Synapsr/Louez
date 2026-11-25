@@ -2085,7 +2085,10 @@
           "schedule": "Agendar",
           "clearDates": "Remover datas",
           "pickStart": "Escolha o primeiro dia da oferta.",
-          "pickEnd": "Escolha o último dia ou deixe-a sem fim."
+          "pickEnd": "Escolha o último dia ou deixe-a sem fim.",
+          "from": "A partir de {date}",
+          "until": "Até {date}",
+          "period": "Período"
         },
         "accessoryRequiredHint": "Adicionado automaticamente ao carrinho do cliente.",
         "saveAsDraft": "Guardar como rascunho"

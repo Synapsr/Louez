@@ -2085,7 +2085,10 @@
           "schedule": "Zaplanuj",
           "clearDates": "Usuń daty",
           "pickStart": "Wybierz pierwszy dzień promocji.",
-          "pickEnd": "Wybierz ostatni dzień lub zostaw ją bezterminową."
+          "pickEnd": "Wybierz ostatni dzień lub zostaw ją bezterminową.",
+          "from": "Od {date}",
+          "until": "Do {date}",
+          "period": "Okres"
         },
         "accessoryRequiredHint": "Dodawany automatycznie do koszyka klienta.",
         "saveAsDraft": "Zapisz jako szkic"

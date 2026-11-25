@@ -2124,7 +2124,10 @@
           "schedule": "Jadwal",
           "clearDates": "Hapus tanggal",
           "pickStart": "Pilih hari pertama penawaran.",
-          "pickEnd": "Pilih hari terakhir, atau biarkan saja terbuka."
+          "pickEnd": "Pilih hari terakhir, atau biarkan saja terbuka.",
+          "from": "Dari {date}",
+          "until": "Sampai {date}",
+          "period": "Periode"
         },
         "accessoryRequiredHint": "Ditambahkan otomatis ke keranjang pelanggan.",
         "saveAsDraft": "Simpan sebagai draf"

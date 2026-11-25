@@ -2085,7 +2085,10 @@
           "schedule": "Programma",
           "clearDates": "Rimuovi le date",
           "pickStart": "Scegli il primo giorno dell’offerta.",
-          "pickEnd": "Scegli l’ultimo giorno o lasciala senza fine."
+          "pickEnd": "Scegli l’ultimo giorno o lasciala senza fine.",
+          "from": "Dal {date}",
+          "until": "Fino al {date}",
+          "period": "Periodo"
         },
         "accessoryRequiredHint": "Aggiunto automaticamente al carrello del cliente.",
         "saveAsDraft": "Salva come bozza"

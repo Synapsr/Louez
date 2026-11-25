@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
-import { format, isValid, parse } from "date-fns";
+import { format } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { ProductPromotion } from "@louez/types";
@@ -16,7 +16,6 @@ import {
   DrawerPanel,
   DrawerPopup,
   DrawerTitle,
-  Input,
   Label,
   Popover,
   PopoverPopup,
@@ -33,6 +32,15 @@ export type PromotionEdge = "start" | "end";
 
 const useToday = (timezone: string) => formatInTimeZone(usePricingNow(), timezone, "yyyy-MM-dd");
 
+/** « 27 nov. », with the year only when it is not this one. */
+const useFormatDay = (today: string) => {
+  const { dateFns: locale } = useFormatLocale();
+  return (day: string) =>
+    format(promotionDayToDate(day), day.slice(0, 4) === today.slice(0, 4) ? "d MMM" : "d MMM yyyy", {
+      locale,
+    });
+};
+
 /** The reservation date picker's phone calendar: full width, comfortable cells. */
 const SHEET_CALENDAR_PROPS = {
   className:
@@ -47,14 +55,15 @@ interface PeriodCalendarProps {
   onEdgeChange: (edge: PromotionEdge) => void;
   onChange: (promotion: ProductPromotion) => void;
   onDone: () => void;
-  /** In the phone's sheet: full width, and the two dates shown on top (the fields are behind it). */
+  /** In the phone's sheet: the calendar takes the sheet's width. */
   inSheet: boolean;
 }
 
 /**
  * The offer's period in one calendar: a first click sets the start, a second
- * the end, and it closes. The footer says what the next click does and offers
- * the default (« Immédiatement », « Sans date de fin »).
+ * the end, and it closes. The two markers on top say which date the next
+ * click sets and what each one is now; the footer offers the default
+ * (« Immédiatement », « Sans date de fin »).
  */
 const PeriodCalendar = ({
   promotion,
@@ -68,6 +77,7 @@ const PeriodCalendar = ({
   const t = useTranslations("dashboard.products.form");
   const { dateFns: dateLocale } = useFormatLocale();
   const today = useToday(timezone);
+  const formatDay = useFormatDay(today);
   const { startsOn, endsOn } = promotion;
 
   const pick = (day: string) => {
@@ -81,39 +91,39 @@ const PeriodCalendar = ({
     onDone();
   };
 
-  const short = (day: string) => format(promotionDayToDate(day), "d MMM", { locale: dateLocale });
+  const markers = [
+    {
+      edge: "start" as const,
+      label: t("seasonStartDate"),
+      value: startsOn ? formatDay(startsOn) : t("promotion.immediately"),
+    },
+    {
+      edge: "end" as const,
+      label: t("seasonEndDate"),
+      value: endsOn ? formatDay(endsOn) : t("promotion.noEnd"),
+    },
+  ];
 
   return (
+    // `w-min` pins the width to the calendar, so the texts wrap instead of resizing it.
     <div className={cn("flex flex-col gap-2", inSheet ? "w-full" : "w-min")}>
-      {inSheet && (
-        <div className="grid grid-cols-2 gap-1.5">
-          {(["start", "end"] as const).map((marker) => (
-            <button
-              key={marker}
-              type="button"
-              aria-pressed={edge === marker}
-              onClick={() => onEdgeChange(marker)}
-              className={cn(
-                "flex min-h-11 min-w-0 flex-col items-start gap-0.5 rounded-lg border px-2.5 py-1.5 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24",
-                edge === marker ? "border-primary bg-primary/5" : "border-input",
-              )}
-            >
-              <span className="text-muted-foreground text-xs">
-                {t(marker === "start" ? "seasonStartDate" : "seasonEndDate")}
-              </span>
-              <span className="w-full truncate text-sm font-medium tabular-nums">
-                {marker === "start"
-                  ? startsOn
-                    ? short(startsOn)
-                    : t("promotion.immediately")
-                  : endsOn
-                    ? short(endsOn)
-                    : t("promotion.noEnd")}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-2 gap-1.5">
+        {markers.map((marker) => (
+          <button
+            key={marker.edge}
+            type="button"
+            aria-pressed={edge === marker.edge}
+            onClick={() => onEdgeChange(marker.edge)}
+            className={cn(
+              "flex min-w-0 flex-col items-start gap-0.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24 max-sm:min-h-11",
+              edge === marker.edge ? "border-primary bg-primary/5" : "border-input hover:bg-accent/50",
+            )}
+          >
+            <span className="text-muted-foreground text-xs">{marker.label}</span>
+            <span className="w-full truncate text-sm font-medium tabular-nums">{marker.value}</span>
+          </button>
+        ))}
+      </div>
       <Calendar
         mode="range"
         selected={{
@@ -161,7 +171,7 @@ const PeriodCalendar = ({
   );
 };
 
-interface ProductPromotionDatesProps {
+interface ProductPromotionPeriodProps {
   promotion: ProductPromotion;
   timezone: string;
   disabled: boolean;
@@ -173,12 +183,12 @@ interface ProductPromotionDatesProps {
 }
 
 /**
- * The offer's two dates as fields one can type in (« 25/11/2026 ») or fill
- * from the calendar, which opens under them so they stay in view: empty,
- * they read « Immédiatement » and « Sans date de fin ». On a phone the
- * calendar is a bottom sheet, as the reservation date picker.
+ * The offer's period as one field: « Dès le 27 nov. », « 27 nov. → 30 nov. »
+ * or « Jusqu'au 30 nov. » (the end is optional, the start defaults to now).
+ * It opens the period calendar under it; on a phone, a bottom sheet, as the
+ * reservation date picker.
  */
-export const ProductPromotionDates = ({
+export const ProductPromotionPeriod = ({
   promotion,
   timezone,
   disabled,
@@ -186,19 +196,30 @@ export const ProductPromotionDates = ({
   onChange,
   calendarEdge,
   onCalendarEdgeChange,
-}: ProductPromotionDatesProps) => {
-  const t = useTranslations("dashboard.products.form");
+}: ProductPromotionPeriodProps) => {
+  const t = useTranslations("dashboard.products.form.promotion");
   const tPicker = useTranslations("common.dateTimePicker");
   const isMobile = useIsMobile();
-  const rowRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLButtonElement>(null);
   const today = useToday(timezone);
+  const formatDay = useFormatDay(today);
   const open = calendarEdge !== null;
   const close = () => onCalendarEdgeChange(null);
+  const { startsOn, endsOn } = promotion;
 
-  // Low in the page the calendar would flip above the fields and cover the
-  // price: bring the fields up first so it opens under them.
+  const summary =
+    startsOn && endsOn
+      ? `${formatDay(startsOn)} → ${formatDay(endsOn)}`
+      : startsOn
+        ? t("from", { date: formatDay(startsOn) })
+        : endsOn
+          ? t("until", { date: formatDay(endsOn) })
+          : null;
+
+  // Low in the page the calendar would flip above the field and cover the
+  // price: bring the field up first so it opens under it.
   useEffect(() => {
-    if (open && !isMobile) rowRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (open && !isMobile) fieldRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [open, isMobile]);
 
   const calendar = (inSheet: boolean) => (
@@ -214,35 +235,30 @@ export const ProductPromotionDates = ({
   );
 
   return (
-    <>
-      <div ref={rowRef} className="grid scroll-mt-24 gap-4 sm:grid-cols-2">
-        <DateInput
-          id="promotion-starts-on"
-          label={t("seasonStartDate")}
-          day={promotion.startsOn}
-          placeholder={t("promotion.immediately")}
-          calendarLabel={tPicker("chooseDate")}
-          today={today}
-          active={calendarEdge === "start"}
-          disabled={disabled}
-          invalid={invalid}
-          onDayChange={(day) => onChange({ ...promotion, startsOn: day })}
-          onOpenCalendar={() => onCalendarEdgeChange("start")}
-        />
-        <DateInput
-          id="promotion-ends-on"
-          label={t("seasonEndDate")}
-          day={promotion.endsOn}
-          placeholder={t("promotion.noEnd")}
-          calendarLabel={tPicker("chooseDate")}
-          today={today}
-          active={calendarEdge === "end"}
-          disabled={disabled}
-          invalid={invalid}
-          onDayChange={(day) => onChange({ ...promotion, endsOn: day })}
-          onOpenCalendar={() => onCalendarEdgeChange("end")}
-        />
-      </div>
+    <div className="flex flex-col gap-2 sm:max-w-sm">
+      <Label htmlFor="promotion-period">{t("period")}</Label>
+      {/* Looks like the card's other pickers (« jour ▾ »): a field, not an
+          action, with the chevron at its end. */}
+      <button
+        ref={fieldRef}
+        id="promotion-period"
+        type="button"
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => onCalendarEdgeChange(open ? null : startsOn && !endsOn ? "end" : "start")}
+        className={cn(
+          "border-input bg-background text-foreground ring-ring/24 focus-visible:border-ring aria-invalid:border-destructive/36 dark:bg-input/32 relative inline-flex min-h-9 w-full scroll-mt-24 items-center gap-2 rounded-lg border px-[calc(var(--spacing)*3_-_1px)] text-left text-base tabular-nums shadow-[0_1px_--theme(--color-black/4%)] outline-none transition-shadow focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-64 max-sm:min-h-11 sm:text-sm [&_svg]:size-4 [&_svg]:shrink-0",
+          open && "border-ring ring-[3px]",
+        )}
+      >
+        <CalendarClock className="text-muted-foreground" />
+        <span className={cn("min-w-0 flex-1 truncate", !summary && "text-muted-foreground")}>
+          {summary ?? `${t("immediately")} → ${t("noEnd")}`}
+        </span>
+        <ChevronDown className="text-muted-foreground" />
+      </button>
 
       {isMobile ? (
         <Drawer open={open} onOpenChange={(next) => !next && close()} position="bottom">
@@ -255,110 +271,11 @@ export const ProductPromotionDates = ({
         </Drawer>
       ) : (
         <Popover open={open} onOpenChange={(next) => !next && close()}>
-          {/* Under the two fields, so the dates being set stay in view. */}
-          <PopoverPopup anchor={rowRef} side="bottom" align="start" className="w-auto">
+          <PopoverPopup anchor={fieldRef} side="bottom" align="start" className="w-auto">
             {calendar(false)}
           </PopoverPopup>
         </Popover>
       )}
-    </>
-  );
-};
-
-interface DateInputProps {
-  id: string;
-  label: string;
-  /** The day (`yyyy-MM-dd`), or null for the default. */
-  day: string | null;
-  /** What an empty field means: « Immédiatement » or « Sans date de fin ». */
-  placeholder: string;
-  calendarLabel: string;
-  today: string;
-  /** The open calendar sets this date. */
-  active: boolean;
-  disabled: boolean;
-  invalid: boolean;
-  onDayChange: (day: string | null) => void;
-  onOpenCalendar: () => void;
-}
-
-/** A date typed in the locale's short format (« 25/11/2026 »), with the calendar a click away. */
-const DateInput = ({
-  id,
-  label,
-  day,
-  placeholder,
-  calendarLabel,
-  today,
-  active,
-  disabled,
-  invalid,
-  onDayChange,
-  onOpenCalendar,
-}: DateInputProps) => {
-  const { dateFns: locale } = useFormatLocale();
-  const shown = day ? format(promotionDayToDate(day), "P", { locale }) : "";
-  // What is being typed; out of the field it shows the day as stored, so the
-  // calendar and « Retirer les dates » read back at once.
-  const [text, setText] = useState(shown);
-  const [focused, setFocused] = useState(false);
-
-  /** An empty field goes back to the default; an unreadable or past day is dropped. */
-  const commit = () => {
-    const value = text.trim();
-    if (!value) {
-      onDayChange(null);
-      return;
-    }
-    const parsed = parse(value, "P", promotionDayToDate(today), { locale });
-    const next = isValid(parsed) ? format(parsed, "yyyy-MM-dd") : null;
-    // Unreadable or already gone: the field reads back the stored day.
-    if (next && next >= today) onDayChange(next);
-  };
-
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <div className="relative">
-        <Input
-          id={id}
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          value={focused ? text : shown}
-          placeholder={placeholder}
-          disabled={disabled}
-          aria-invalid={invalid}
-          // The field the open calendar sets reads as focused.
-          className={cn("pe-10 tabular-nums", active && "border-ring ring-[3px] ring-ring/24")}
-          onFocus={() => {
-            setText(shown);
-            setFocused(true);
-          }}
-          onChange={(event) => setText(event.target.value)}
-          onBlur={() => {
-            setFocused(false);
-            commit();
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              commit();
-            }
-          }}
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`${calendarLabel} · ${label}`}
-          disabled={disabled}
-          onClick={onOpenCalendar}
-          className="text-muted-foreground absolute inset-y-0 end-1 my-auto"
-        >
-          <CalendarClock />
-        </Button>
-      </div>
     </div>
   );
 };

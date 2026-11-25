@@ -2124,7 +2124,10 @@
           "schedule": "时间表",
           "clearDates": "删除日期",
           "pickStart": "选择优惠的第一天。",
-          "pickEnd": "选择最后一天，或者保留开放式。"
+          "pickEnd": "选择最后一天，或者保留开放式。",
+          "from": "来自 {date}",
+          "until": "直到{date}",
+          "period": "期间"
         },
         "accessoryRequiredHint": "将自动加入客户的购物车。",
         "saveAsDraft": "保存为草稿"

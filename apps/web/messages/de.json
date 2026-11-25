@@ -2124,7 +2124,10 @@
           "schedule": "Planen",
           "clearDates": "Daten entfernen",
           "pickStart": "Wählen Sie den ersten Tag der Aktion.",
-          "pickEnd": "Wählen Sie den letzten Tag oder lassen Sie sie unbefristet."
+          "pickEnd": "Wählen Sie den letzten Tag oder lassen Sie sie unbefristet.",
+          "from": "Ab {date}",
+          "until": "Bis {date}",
+          "period": "Zeitraum"
         },
         "accessoryRequiredHint": "Wird automatisch in den Warenkorb des Kunden gelegt.",
         "saveAsDraft": "Als Entwurf speichern"

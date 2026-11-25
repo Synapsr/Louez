@@ -77,15 +77,16 @@ export const AccessoriesPickerDialog = ({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
         render={
+          // A blue link, as the product form's other additions (« Ajouter une remise »).
           <Button
             type="button"
-            variant="outline"
-            className="w-full border-dashed"
+            variant="ghost"
+            className="text-primary hover:text-primary -ml-2.5 h-7 self-start text-sm max-sm:h-11"
             disabled={disabled || options.length === 0}
           />
         }
       >
-        <PlusIcon />
+        <PlusIcon data-slot="icon" className="size-4" />
         {t('addAccessory')}
       </DialogTrigger>
 

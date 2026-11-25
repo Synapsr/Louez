@@ -2125,7 +2125,10 @@
           "schedule": "Programmer",
           "clearDates": "Retirer les dates",
           "pickStart": "Choisissez le premier jour de l’offre.",
-          "pickEnd": "Choisissez le dernier jour, ou laissez-la sans fin."
+          "pickEnd": "Choisissez le dernier jour, ou laissez-la sans fin.",
+          "from": "Dès le {date}",
+          "until": "Jusqu’au {date}",
+          "period": "Période"
         },
         "saveAsDraft": "Enregistrer en brouillon"
       },

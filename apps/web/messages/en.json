@@ -2125,7 +2125,10 @@
           "schedule": "Schedule",
           "clearDates": "Remove dates",
           "pickStart": "Pick the first day of the offer.",
-          "pickEnd": "Pick the last day, or leave it open-ended."
+          "pickEnd": "Pick the last day, or leave it open-ended.",
+          "from": "From {date}",
+          "until": "Until {date}",
+          "period": "Period"
         },
         "saveAsDraft": "Save as draft"
       },

@@ -2085,7 +2085,10 @@
           "schedule": "Inplannen",
           "clearDates": "Datums verwijderen",
           "pickStart": "Kies de eerste dag van de actie.",
-          "pickEnd": "Kies de laatste dag, of laat de actie doorlopen."
+          "pickEnd": "Kies de laatste dag, of laat de actie doorlopen.",
+          "from": "Vanaf {date}",
+          "until": "Tot en met {date}",
+          "period": "Periode"
         },
         "accessoryRequiredHint": "Wordt automatisch aan het winkelmandje van de klant toegevoegd.",
         "saveAsDraft": "Opslaan als concept"

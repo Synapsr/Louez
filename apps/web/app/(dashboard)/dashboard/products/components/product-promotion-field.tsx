@@ -12,7 +12,7 @@ import { applyProductPromotion, cn, getProductPromotionStatus } from "@louez/uti
 import { useFormatMoney } from "@/hooks/use-format-money";
 
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
-import { ProductPromotionDates, type PromotionEdge } from "./product-promotion-dates";
+import { ProductPromotionPeriod, type PromotionEdge } from "./product-promotion-dates";
 
 /** As the product badges: running green, still to come blue, over grey. */
 const PROMOTION_STATUS_VARIANTS = {
@@ -175,14 +175,18 @@ export const ProductPromotionField = ({
       {/* When it runs: from now and with no end, unless days are picked. */}
       {showDates && (
         <div className="flex flex-col gap-2">
-          <ProductPromotionDates
+          <ProductPromotionPeriod
             promotion={promotion}
             timezone={timezone}
             disabled={disabled}
             invalid={invalidDates}
             onChange={(next) => form.setFieldValue("promotion", next)}
             calendarEdge={calendarEdge}
-            onCalendarEdgeChange={setCalendarEdge}
+            onCalendarEdgeChange={(edge) => {
+              setCalendarEdge(edge);
+              // Closed without a single date: nothing is programmed after all.
+              if (edge === null && !hasDates) setIsScheduling(false);
+            }}
           />
           {invalidDates && <p className="text-sm text-destructive">{t("invalidDates")}</p>}
         </div>

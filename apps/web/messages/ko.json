@@ -2124,7 +2124,10 @@
           "schedule": "일정",
           "clearDates": "날짜 삭제",
           "pickStart": "제안의 첫날을 선택하세요.",
-          "pickEnd": "마지막 날을 선택하거나 개방형으로 두세요."
+          "pickEnd": "마지막 날을 선택하거나 개방형으로 두세요.",
+          "from": "{date}에서",
+          "until": "{date}까지",
+          "period": "기간"
         },
         "accessoryRequiredHint": "고객의 장바구니에 자동으로 추가됩니다.",
         "saveAsDraft": "임시 저장"
