@@ -16,6 +16,13 @@ type ProductDetailTab = "reservations" | ProductFormSectionKey;
 
 const TABS: ProductDetailTab[] = ["reservations", "product", "pricing", "stock", "accessories"];
 
+const TAB_CONTENT = [
+  "space-y-8",
+  "[&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:bg-transparent [&_[data-slot=card]]:shadow-none",
+  "[&_[data-slot=card-header]]:[--card-padding:0px] [&_[data-slot=card-panel]]:[--card-padding:0px] [&_[data-slot=card-footer]]:[--card-padding:0px]",
+  "[&_[data-slot=card-number]]:hidden",
+].join(" ");
+
 /**
  * Each tab has its fragment, so links land on it: the old edit page's
  * `#section-*` anchors open the matching card, `#section-stock` the stock
@@ -115,13 +122,16 @@ export const ProductDetailTabs = ({ reservations, inventory, formProps }: Produc
         </Tabs>
       </div>
 
-      <div hidden={tab !== "reservations"}>{reservations}</div>
+      {/* Inside a tab, the sections are the tab's content, not cards of a
+          form: no frame, no fill, no inner padding, and no step numbers (they
+          belong to the creation flow). What sits inside them keeps its own
+          frames. The stock card's « Ouvrir l'inventaire » leads back to the
+          inventory. */}
+      <div className={TAB_CONTENT}>
+        <div hidden={tab !== "reservations"}>{reservations}</div>
 
-      {showsInventory ? inventory : null}
+        {showsInventory ? inventory : null}
 
-      {/* The cards' step numbers belong to the creation flow, not to tabs.
-          The stock card's « Ouvrir l'inventaire » leads back to the inventory. */}
-      <div className="[&_[data-slot=card-number]]:hidden">
         <ProductForm {...formProps} visibleSection={visibleSection} />
       </div>
     </div>
