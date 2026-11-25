@@ -21,6 +21,13 @@ import { remainingListSlots } from "@/components/dashboard/util.product-list-lim
 
 import type { ProductFormComponentApi, ProductFormValues, RateTierInput } from "../types";
 
+/** A tier added on the curve snaps to a round duration: « 11 j », never « 10 j 47 min ». */
+export function snapTierMinutes(atMinutes: number): number {
+  return atMinutes >= 1440
+    ? Math.round(atMinutes / 1440) * 1440
+    : Math.max(60, Math.round(atMinutes / 60) * 60);
+}
+
 export function toNumber(value: string | undefined): number {
   const parsed = Number.parseFloat((value ?? "").replace(",", "."));
   return Number.isFinite(parsed) ? parsed : 0;
@@ -207,12 +214,7 @@ export function usePricingMath({
       let duration: number;
       let unit: DurationUnit;
       if (atMinutes) {
-        // Snap to a round duration so the anchor reads as "11 j", never "10 j 47 min".
-        const snapped =
-          atMinutes >= 1440
-            ? Math.round(atMinutes / 1440) * 1440
-            : Math.max(60, Math.round(atMinutes / 60) * 60);
-        ({ duration, unit } = minutesToPriceDuration(snapped));
+        ({ duration, unit } = minutesToPriceDuration(snapTierMinutes(atMinutes)));
       } else {
         unit = last?.unit ?? baseRate.unit;
         const current = last?.duration ?? baseRate.duration;

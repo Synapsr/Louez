@@ -2047,7 +2047,6 @@
         "minimumCharged": "minimo fatturato",
         "seasonReplacesBase": "sostituisce la tariffa base",
         "addSeasonRate": "Tariffa ridotta in questa stagione",
-        "openSimulation": "Simula",
         "simulationHint": "Clicca sulla curva per aggiungere una tariffa",
         "horizonAuto": "Auto",
         "vatLabel": "IVA",
@@ -2089,7 +2088,9 @@
           "discountedPrice": "Prezzo durante l’offerta"
         },
         "accessoryRequiredHint": "Aggiunto automaticamente al carrello del cliente.",
-        "saveAsDraft": "Salva come bozza"
+        "saveAsDraft": "Salva come bozza",
+        "simulationTitle": "Simula i tuoi prezzi",
+        "simulationDescription": "Scopri quanto pagherà il cliente in base alla durata del noleggio e confronta le due modalità di calcolo."
       },
       "deleteConfirm": {
         "title": "Eliminare questo prodotto?",

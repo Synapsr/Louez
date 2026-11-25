@@ -2086,7 +2086,6 @@
         "minimumCharged": "минимальная плата",
         "seasonReplacesBase": "заменяет базовую ставку",
         "addSeasonRate": "Более низкая цена в этом сезоне",
-        "openSimulation": "Имитировать",
         "simulationHint": "Нажмите на кривую, чтобы добавить туда ставку",
         "horizonAuto": "Авто",
         "vatLabel": "НДС",
@@ -2128,7 +2127,9 @@
           "discountedPrice": "Цена во время акции"
         },
         "accessoryRequiredHint": "Автоматически добавляется в корзину клиента.",
-        "saveAsDraft": "Сохранить как черновик"
+        "saveAsDraft": "Сохранить как черновик",
+        "simulationTitle": "Смоделировать цены",
+        "simulationDescription": "Посмотрите, сколько заплатит клиент в зависимости от срока аренды, и сравните оба способа расчёта."
       },
       "deleteConfirm": {
         "title": "Удалить этот товар?",

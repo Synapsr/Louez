@@ -2047,7 +2047,6 @@
         "minimumCharged": "minimaal in rekening gebracht",
         "seasonReplacesBase": "vervangt het basistarief",
         "addSeasonRate": "Lager tarief tijdens dit seizoen",
-        "openSimulation": "Simuleren",
         "simulationHint": "Klik op de curve om daar een tarief toe te voegen",
         "horizonAuto": "Auto",
         "vatLabel": "Btw",
@@ -2089,7 +2088,9 @@
           "discountedPrice": "Prijs tijdens de aanbieding"
         },
         "accessoryRequiredHint": "Wordt automatisch aan het winkelmandje van de klant toegevoegd.",
-        "saveAsDraft": "Opslaan als concept"
+        "saveAsDraft": "Opslaan als concept",
+        "simulationTitle": "Prijzen simuleren",
+        "simulationDescription": "Zie wat je klant betaalt afhankelijk van de huurduur en vergelijk beide berekeningswijzen."
       },
       "deleteConfirm": {
         "title": "Dit product verwijderen?",

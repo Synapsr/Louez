@@ -2086,7 +2086,6 @@
         "minimumCharged": "최소 청구",
         "seasonReplacesBase": "기준금리를 대체합니다.",
         "addSeasonRate": "이번 시즌에는 요금이 인하됩니다.",
-        "openSimulation": "시뮬레이션",
         "simulationHint": "거기에 요율을 추가하려면 곡선을 클릭하세요.",
         "horizonAuto": "자동",
         "vatLabel": "부가가치세",
@@ -2128,7 +2127,9 @@
           "discountedPrice": "할인 기간 가격"
         },
         "accessoryRequiredHint": "고객의 장바구니에 자동으로 추가됩니다.",
-        "saveAsDraft": "임시 저장"
+        "saveAsDraft": "임시 저장",
+        "simulationTitle": "가격 시뮬레이션",
+        "simulationDescription": "대여 기간에 따라 고객이 지불할 금액을 확인하고 두 가지 계산 방식을 비교하세요."
       },
       "deleteConfirm": {
         "title": "이 제품을 삭제하시겠습니까?",

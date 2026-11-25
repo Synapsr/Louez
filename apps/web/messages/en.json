@@ -2087,7 +2087,6 @@
         "minimumCharged": "minimum charged",
         "seasonReplacesBase": "replaces the base rate",
         "addSeasonRate": "Lower rate during this season",
-        "openSimulation": "Simulate",
         "simulationHint": "Click the curve to add a rate there",
         "horizonAuto": "Auto",
         "vatLabel": "VAT",
@@ -2128,7 +2127,9 @@
           "forOneMonth": "For 1 month",
           "discountedPrice": "Price during the offer"
         },
-        "saveAsDraft": "Save as draft"
+        "saveAsDraft": "Save as draft",
+        "simulationTitle": "Simulate your prices",
+        "simulationDescription": "See what your customer will pay depending on the rental length, and compare both calculation modes."
       },
       "deleteConfirm": {
         "title": "Delete this product?",

@@ -2086,7 +2086,6 @@
         "minimumCharged": "最低收费",
         "seasonReplacesBase": "取代基本费率",
         "addSeasonRate": "本季节费率较低",
-        "openSimulation": "模拟",
         "simulationHint": "单击曲线以在此处添加速率",
         "horizonAuto": "汽车",
         "vatLabel": "增值税",
@@ -2128,7 +2127,9 @@
           "discountedPrice": "优惠期间价格"
         },
         "accessoryRequiredHint": "将自动加入客户的购物车。",
-        "saveAsDraft": "保存为草稿"
+        "saveAsDraft": "保存为草稿",
+        "simulationTitle": "模拟价格",
+        "simulationDescription": "查看客户按租期需支付的金额，并比较两种计费方式。"
       },
       "deleteConfirm": {
         "title": "删除该产品？",

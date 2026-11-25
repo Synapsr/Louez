@@ -2086,7 +2086,6 @@
         "minimumCharged": "Mindestbetrag",
         "seasonReplacesBase": "ersetzt den Grundpreis",
         "addSeasonRate": "Günstigerer Preis in dieser Saison",
-        "openSimulation": "Simulieren",
         "simulationHint": "Klicken Sie auf die Kurve, um dort einen Preis hinzuzufügen",
         "horizonAuto": "Auto",
         "vatLabel": "MwSt.",
@@ -2128,7 +2127,9 @@
           "discountedPrice": "Preis während des Angebots"
         },
         "accessoryRequiredHint": "Wird automatisch in den Warenkorb des Kunden gelegt.",
-        "saveAsDraft": "Als Entwurf speichern"
+        "saveAsDraft": "Als Entwurf speichern",
+        "simulationTitle": "Preise simulieren",
+        "simulationDescription": "Sehen Sie, was Ihr Kunde je nach Mietdauer zahlt, und vergleichen Sie beide Berechnungsarten."
       },
       "deleteConfirm": {
         "title": "Dieses Produkt löschen?",

@@ -2047,7 +2047,6 @@
         "minimumCharged": "minimalna opłata",
         "seasonReplacesBase": "zastępuje stawkę podstawową",
         "addSeasonRate": "Niższa stawka w tym sezonie",
-        "openSimulation": "Symuluj",
         "simulationHint": "Kliknij krzywą, aby dodać tam stawkę",
         "horizonAuto": "Auto",
         "vatLabel": "VAT",
@@ -2089,7 +2088,9 @@
           "discountedPrice": "Cena w trakcie oferty"
         },
         "accessoryRequiredHint": "Dodawany automatycznie do koszyka klienta.",
-        "saveAsDraft": "Zapisz jako szkic"
+        "saveAsDraft": "Zapisz jako szkic",
+        "simulationTitle": "Symuluj ceny",
+        "simulationDescription": "Zobacz, ile zapłaci klient w zależności od długości wynajmu, i porównaj oba sposoby naliczania."
       },
       "deleteConfirm": {
         "title": "Usunąć ten produkt?",

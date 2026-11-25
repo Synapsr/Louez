@@ -2086,7 +2086,6 @@
         "minimumCharged": "dikenakan biaya minimum",
         "seasonReplacesBase": "menggantikan tarif dasar",
         "addSeasonRate": "Tarif lebih rendah selama musim ini",
-        "openSimulation": "Simulasikan",
         "simulationHint": "Klik kurva untuk menambahkan tarif di sana",
         "horizonAuto": "Otomatis",
         "vatLabel": "PPN",
@@ -2128,7 +2127,9 @@
           "discountedPrice": "Harga selama penawaran"
         },
         "accessoryRequiredHint": "Ditambahkan otomatis ke keranjang pelanggan.",
-        "saveAsDraft": "Simpan sebagai draf"
+        "saveAsDraft": "Simpan sebagai draf",
+        "simulationTitle": "Simulasikan harga Anda",
+        "simulationDescription": "Lihat berapa yang dibayar pelanggan sesuai durasi sewa, dan bandingkan kedua mode perhitungan."
       },
       "deleteConfirm": {
         "title": "Hapus produk ini?",

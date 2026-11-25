@@ -2047,7 +2047,6 @@
         "minimumCharged": "mínimo faturado",
         "seasonReplacesBase": "substitui a tarifa base",
         "addSeasonRate": "Tarifa reduzida nesta temporada",
-        "openSimulation": "Simular",
         "simulationHint": "Clique na curva para adicionar uma tarifa",
         "horizonAuto": "Auto",
         "vatLabel": "IVA",
@@ -2089,7 +2088,9 @@
           "discountedPrice": "Preço durante a oferta"
         },
         "accessoryRequiredHint": "Adicionado automaticamente ao carrinho do cliente.",
-        "saveAsDraft": "Guardar como rascunho"
+        "saveAsDraft": "Guardar como rascunho",
+        "simulationTitle": "Simular os seus preços",
+        "simulationDescription": "Veja quanto o seu cliente vai pagar consoante a duração do aluguer e compare os dois modos de cálculo."
       },
       "deleteConfirm": {
         "title": "Excluir este produto?",

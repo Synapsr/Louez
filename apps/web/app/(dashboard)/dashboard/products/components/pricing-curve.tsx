@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 
-import { ChartSpline, Plus } from "lucide-react";
+import { ChartSpline, ChevronDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Area,
@@ -15,7 +15,8 @@ import {
   YAxis,
 } from "recharts";
 
-import { Popover, PopoverPopup, PopoverTrigger } from "@louez/ui";
+import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@louez/ui";
+import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { formatCurrency } from "@louez/utils";
 
 import { useDurationFormat } from "./use-duration-format";
@@ -24,6 +25,7 @@ import {
   type PricingDraft,
   buildHorizonPresets,
   curveValues,
+  snapTierMinutes,
   useHorizonCurve,
 } from "./use-pricing-draft";
 
@@ -84,24 +86,22 @@ export function MiniCurve({
 }
 
 /**
- * The price simulation, reached from a sparkline instead of holding permanent
- * vertical space. Opening it hands over the interactive curve: clicking it drops
- * a rate on the line at that duration, and the horizon chips look past the rates
- * already set — which is where the two calculation modes diverge most.
+ * The price simulation, an accordion under the calculation mode: it unfolds in
+ * the card instead of floating over the rates it explains, and stays folded
+ * until asked for. Inside, the horizon chips, a legend of the two lines, the
+ * curve, and a fixed read-out of the price at the pointed duration.
  */
 export function PricingSimulator({
-  autoFocus,
   draft,
   currency,
   disabled,
-  align = "start",
   className,
 }: {
+  /** Kept for the callers; the accordion needs no focus hand-over. */
   autoFocus?: boolean;
   draft: PricingDraft;
   currency: string;
   disabled: boolean;
-  align?: "start" | "center" | "end";
   className?: string;
 }) {
   const t = useTranslations("dashboard.products.form");
@@ -117,35 +117,36 @@ export function PricingSimulator({
   if (!draft.hasBaseRate) return null;
 
   return (
-    <Popover>
-      <PopoverTrigger
+    // A tinted section of the card (no border inside a card), headed by what
+    // it brings rather than a bare « Simuler » that reads as a button.
+    <Collapsible className={`bg-muted/50 rounded-xl ${className ?? ""}`}>
+      <CollapsibleTrigger
         data-demo-target="pricing-simulator"
-        type="button"
-        className={`text-muted-foreground hover:text-foreground hover:border-foreground/20 inline-flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors ${className ?? ""}`}
+        render={<button type="button" />}
+        className="group flex w-full items-center gap-3 rounded-xl p-3 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24"
       >
+        <span
+          aria-hidden
+          className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg"
+        >
+          <ChartSpline className="size-4" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-sm font-semibold">{t("simulationTitle")}</span>
+          <span className="text-muted-foreground text-xs">{t("simulationDescription")}</span>
+        </span>
+        {/* A glimpse of the curve, as a promise of what unfolds. */}
         <MiniCurve
           values={values}
-          className={`h-5 w-12 shrink-0 ${draft.isProrated ? "text-emerald-500" : "text-blue-500"}`}
+          className={`h-6 w-14 shrink-0 max-sm:hidden ${draft.isProrated ? "text-emerald-500" : "text-blue-500"}`}
         />
-        {t("openSimulation")}
-        <ChartSpline className="h-3.5 w-3.5 opacity-60" />
-      </PopoverTrigger>
-      <PopoverPopup
-        initialFocus={autoFocus}
-        finalFocus={autoFocus}
-        align={align}
-        className="w-[min(38rem,calc(100vw-2rem))] [--viewport-inline-padding:calc(var(--spacing)*1)]"
-      >
-        <div className="space-y-1.5 pt-1">
-          {/* What you can do with the chart, then how far it looks. Both belong
-              above it — under it they read as a caption nobody finishes. */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 ps-1.5">
-            {!disabled && (
-              <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                <Plus className="h-3 w-3 shrink-0" />
-                {t("simulationHint")}
-              </p>
-            )}
+        <ChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <div className="space-y-2 px-3 pb-3">
+          {/* Which line is which, then how far the curve looks. */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <CurveLegend draft={draft} />
             <div className="ms-auto flex gap-0.5">
               {presets.map((preset) => {
                 const isActive = preset.minutes === horizon;
@@ -157,7 +158,7 @@ export function PricingSimulator({
                     type="button"
                     onClick={() => setHorizon(preset.minutes)}
                     aria-pressed={isActive}
-                    className={`h-6 rounded-md px-2 text-xs transition-colors ${
+                    className={`h-6 rounded-md px-2 text-xs transition-colors max-sm:h-9 max-sm:px-2.5 ${
                       isActive
                         ? "bg-accent text-foreground font-medium"
                         : "text-muted-foreground hover:text-foreground"
@@ -177,8 +178,30 @@ export function PricingSimulator({
             disabled={disabled}
           />
         </div>
-      </PopoverPopup>
-    </Popover>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+}
+
+/** The chosen mode as the solid line, the other as the dashed one, by name. */
+function CurveLegend({ draft }: { draft: PricingDraft }) {
+  const t = useTranslations("dashboard.products.form.pricingTiers.chart");
+  const active = draft.isProrated ? t("progressiveLine") : t("strictLine");
+  const other = draft.isProrated ? t("strictLine") : t("progressiveLine");
+  return (
+    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      <span className="text-foreground inline-flex items-center gap-1.5 font-medium">
+        <span
+          aria-hidden
+          className={`w-4 border-t-2 ${draft.isProrated ? "border-emerald-500" : "border-blue-500"}`}
+        />
+        {active}
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden className="border-muted-foreground/60 w-4 border-t border-dashed" />
+        {other}
+      </span>
+    </div>
   );
 }
 
@@ -197,7 +220,12 @@ function InteractiveCurve({
   disabled: boolean;
   height?: number;
 }) {
+  const t = useTranslations("dashboard.products.form");
+  const tChart = useTranslations("dashboard.products.form.pricingTiers.chart");
   const { short } = useDurationFormat();
+  const isMobile = useIsMobile();
+  // The point the read-out shows: hovered with a mouse, tapped on a phone.
+  const [pointed, setPointed] = useState<ChartDataPoint | null>(null);
   const activeKey = draft.isProrated ? "progressiveTotal" : "strictTotal";
   const shadowKey = draft.isProrated ? "strictTotal" : "progressiveTotal";
   const activeColor = draft.isProrated ? "#22c55e" : "#3b82f6";
@@ -215,18 +243,47 @@ function InteractiveCurve({
     [disabled, draft],
   );
 
+  // The chart hands over the duration under the pointer as its label.
+  const pointOf = (state: { activeLabel?: unknown }) => {
+    const minutes = Number(state?.activeLabel);
+    return curve.find((point) => point.durationMinutes === minutes) ?? null;
+  };
+  // Where a tier added here would land (rounded as on a click), if it is new.
+  const tierAt = (point: ChartDataPoint) => {
+    const minutes = snapTierMinutes(point.durationMinutes);
+    const taken = draft.validRates.some((rate) => rate.period === minutes);
+    return !disabled && !taken && minutes > draft.basePeriodMinutes ? minutes : null;
+  };
+  const otherLabel = draft.isProrated ? tChart("strictLine") : tChart("progressiveLine");
+
   const compactPrice = (value: number) =>
     formatCurrency(value, currency).replace(/[.,]00(?!\d)/, "");
 
   if (!draft.hasBaseRate) return null;
 
   return (
-    <div className="w-full cursor-crosshair" style={{ height }}>
+    <div className="space-y-1.5">
+    {/* No focus box on the chart after a tap: the guide line and the read-out show the point. */}
+    <div
+      className="w-full cursor-crosshair [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none"
+      style={{ height }}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={curve}
           margin={{ top: 18, right: 4, left: 0, bottom: 0 }}
-          onClick={handleClick}
+          onMouseMove={(state) => {
+            if (!isMobile) setPointed(pointOf(state));
+          }}
+          onMouseLeave={() => {
+            if (!isMobile) setPointed(null);
+          }}
+          // A tap only reads on a phone (the read-out then offers to add a
+          // tier); with a mouse, a click adds one where it lands, as before.
+          onClick={(state) => {
+            if (isMobile) setPointed(pointOf(state));
+            else handleClick(state);
+          }}
         >
           <defs>
             <linearGradient id="pricing-curve-fill" x1="0" y1="0" x2="0" y2="1">
@@ -253,25 +310,15 @@ function InteractiveCurve({
             tickFormatter={compactPrice}
             width={44}
           />
+          {/* The guide line only: the price reads in the fixed line under the chart. */}
           <RechartsTooltip
             cursor={{ stroke: "var(--muted-foreground)", strokeDasharray: "3 3" }}
-            content={({ active, payload }) => {
-              const point = payload?.[0]?.payload as ChartDataPoint | undefined;
-              if (!active || !point) return null;
-              return (
-                <div className="bg-background rounded-lg border px-2.5 py-1.5 text-xs shadow-lg">
-                  <span className="tabular-nums">{short(point.durationMinutes)}</span>
-                  <span className="text-muted-foreground/50 mx-1.5">→</span>
-                  <span className="font-semibold tabular-nums">
-                    {formatCurrency(point[activeKey], currency)}
-                  </span>
-                </div>
-              );
-            }}
+            content={() => null}
           />
           {/* The mode you did not pick stays as a ghost, so the two are comparable. */}
           <Area
-            type={draft.isProrated ? "linear" : "monotone"}
+            // Whole periods jump from one price to the next; prorata runs straight.
+            type={draft.isProrated ? "stepBefore" : "linear"}
             dataKey={shadowKey}
             stroke="var(--muted-foreground)"
             strokeOpacity={0.35}
@@ -283,7 +330,7 @@ function InteractiveCurve({
             isAnimationActive={false}
           />
           <Area
-            type={draft.isProrated ? "monotone" : "linear"}
+            type={draft.isProrated ? "linear" : "stepBefore"}
             dataKey={activeKey}
             stroke={activeColor}
             strokeWidth={2.25}
@@ -320,6 +367,43 @@ function InteractiveCurve({
             })}
         </AreaChart>
       </ResponsiveContainer>
+    </div>
+      {/* A fixed read-out instead of a floating bubble: steady under the
+          pointer, and readable on a phone where nothing hovers. */}
+      <div aria-live="polite" className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        {pointed ? (
+          <>
+            <span className="tabular-nums">
+              <span className="font-medium">{short(pointed.durationMinutes)}</span>
+              <span className="text-muted-foreground/60 mx-1.5">→</span>
+              <span className="font-semibold">{formatCurrency(pointed[activeKey], currency)}</span>
+            </span>
+            <span className="text-muted-foreground tabular-nums">
+              · {otherLabel} {formatCurrency(pointed[shadowKey], currency)}
+            </span>
+            {isMobile && tierAt(pointed) !== null && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-primary hover:text-primary -me-2.5 ms-auto h-9"
+                onClick={() => draft.addTier(pointed.durationMinutes)}
+              >
+                <Plus data-slot="icon" className="size-4" />
+                {t("pricingTiers.addTier")} · {short(tierAt(pointed) ?? pointed.durationMinutes)}
+              </Button>
+            )}
+          </>
+        ) : (
+          !disabled &&
+          !isMobile && (
+            <span className="text-muted-foreground flex items-center gap-1.5">
+              <Plus className="h-3 w-3 shrink-0" />
+              {t("simulationHint")}
+            </span>
+          )
+        )}
+      </div>
     </div>
   );
 }

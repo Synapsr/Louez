@@ -2086,7 +2086,6 @@
         "minimumCharged": "最低料金",
         "seasonReplacesBase": "基本料金を置き換えます",
         "addSeasonRate": "このシーズン中は料金が安くなります",
-        "openSimulation": "シミュレートする",
         "simulationHint": "曲線をクリックしてそこにレートを追加します",
         "horizonAuto": "自動",
         "vatLabel": "VAT",
@@ -2128,7 +2127,9 @@
           "discountedPrice": "セール期間中の価格"
         },
         "accessoryRequiredHint": "お客様のカートに自動で追加されます。",
-        "saveAsDraft": "下書きとして保存"
+        "saveAsDraft": "下書きとして保存",
+        "simulationTitle": "価格をシミュレーション",
+        "simulationDescription": "レンタル期間ごとにお客様が支払う金額を確認し、2つの計算方法を比較できます。"
       },
       "deleteConfirm": {
         "title": "この商品を削除しますか?",
