@@ -44,19 +44,23 @@ export const ProductPromotionField = ({
   const promotion = values.promotion;
 
   if (!promotion)
+    // A blue link, as « Modifier les tarifs » on the product page: an optional
+    // extra, set apart from the fields by the rule above it.
     return (
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => {
-          setJustAdded(true);
-          form.setFieldValue("promotion", { percentage: 0, startsOn: null, endsOn: null });
-        }}
-        className="flex w-full items-center gap-1.5 border-t py-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
-      >
-        <Plus className="size-4" />
-        {t("add")}
-      </button>
+      <div className="border-t pt-3">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => {
+            setJustAdded(true);
+            form.setFieldValue("promotion", { percentage: 0, startsOn: null, endsOn: null });
+          }}
+          className="inline-flex items-center gap-1.5 rounded-sm text-primary text-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 max-sm:min-h-11"
+        >
+          <Plus className="size-4" />
+          {t("add")}
+        </button>
+      </div>
     );
 
   const basePrice =
