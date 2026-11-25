@@ -75,6 +75,8 @@ function AccessoryRow({
       ref={ref}
       className={cn(
         'bg-background flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-4',
+        // Room under the stepper for « par unité louée », clear of the rule.
+        link.required && 'sm:pb-7',
         isDragging && 'relative z-10 rounded-lg shadow-lg ring-2 ring-ring/25',
       )}
     >
