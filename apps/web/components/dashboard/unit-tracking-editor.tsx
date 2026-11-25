@@ -1206,7 +1206,7 @@ export function UnitTrackingEditor({
             commitNewRef();
           }
         }}
-        placeholder={t("addRefPlaceholder")}
+        placeholder={t("identifier")}
         disabled={disabled}
         className="min-w-0"
       />
@@ -1393,7 +1393,7 @@ export function UnitTrackingEditor({
                 })}
 
                 {/* The table's last line adds one unit, with its variant values. */}
-                <div className="border-t border-dashed p-2">{addLine}</div>
+                <div className="bg-muted/40 p-2">{addLine}</div>
               </div>
             )}
 
