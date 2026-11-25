@@ -1957,7 +1957,7 @@
         "customTaxRate": "Tasa de IVA personalizada",
         "customTaxRateDescription": "Establecer una tasa de IVA diferente para este producto",
         "accessories": "Accesorios",
-        "accessoriesDescription": "Sugiere productos complementarios a tus clientes",
+        "accessoriesDescription": "Propón productos para alquilar junto con este: tus clientes los verán al añadirlo al carrito.",
         "noAccessoriesAvailable": "No hay accesorios disponibles",
         "noAccessoriesHint": "Añade más productos activos a tu catálogo para poder sugerirlos como accesorios.",
         "addAccessory": "Añadir accesorio",
@@ -1968,7 +1968,6 @@
         "searchProducts": "Buscar un producto...",
         "noProductsFound": "Ningún producto encontrado",
         "noProductsAvailable": "Ningún producto disponible",
-        "accessoriesHelp": "Los accesorios se sugerirán al añadir al carrito",
         "accessoryRequired": "Obligatorio",
         "accessoryQuantity": "Cantidad",
         "accessoryQuantityPerUnit": "por unidad alquilada",
@@ -2123,7 +2122,9 @@
           "expired": "Finalizada",
           "none": "Sin configurar",
           "schedule": "Programar",
-          "clearDates": "Quitar fechas"
+          "clearDates": "Quitar fechas",
+          "pickStart": "Elige el primer día de la oferta.",
+          "pickEnd": "Elige el último día o déjala sin fin."
         },
         "accessoryRequiredHint": "Se añade automáticamente al carrito del cliente.",
         "saveAsDraft": "Guardar como borrador"

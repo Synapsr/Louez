@@ -1957,7 +1957,7 @@
         "customTaxRate": "カスタム VAT 税率",
         "customTaxRateDescription": "この商品に別の VAT 税率を設定する",
         "accessories": "付属品",
-        "accessoriesDescription": "顧客に補完的な製品を提案する",
+        "accessoriesDescription": "この商品と一緒にレンタルできる商品を提案しましょう。お客様がカートに追加するときに表示されます。",
         "noAccessoriesAvailable": "付属品はありません",
         "noAccessoriesHint": "より多くのアクティブな製品をカタログに追加して、アクセサリとして提案します。",
         "addAccessory": "アクセサリーを追加する",
@@ -1968,7 +1968,6 @@
         "searchProducts": "製品を検索...",
         "noProductsFound": "製品が見つかりませんでした",
         "noProductsAvailable": "利用可能な製品はありません",
-        "accessoriesHelp": "カートに追加するときにアクセサリが提案されます",
         "accessoryRequired": "必須",
         "accessoryQuantity": "数量",
         "accessoryQuantityPerUnit": "レンタルユニットあたり",
@@ -2123,7 +2122,9 @@
           "expired": "期限切れ",
           "none": "未設定",
           "schedule": "スケジュール",
-          "clearDates": "日付を削除する"
+          "clearDates": "日付を削除する",
+          "pickStart": "オファーの最初の日を選択します。",
+          "pickEnd": "最終日を選択するか、自由に設定してください。"
         },
         "accessoryRequiredHint": "お客様のカートに自動で追加されます。",
         "saveAsDraft": "下書きとして保存"

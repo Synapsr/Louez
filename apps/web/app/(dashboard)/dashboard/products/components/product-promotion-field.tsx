@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { CalendarClock, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, CalendarX, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { usePricingNow } from "@/hooks/use-pricing-now";
@@ -12,7 +12,7 @@ import { applyProductPromotion, cn, getProductPromotionStatus } from "@louez/uti
 import { useFormatMoney } from "@/hooks/use-format-money";
 
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
-import { ProductPromotionDates } from "./product-promotion-dates";
+import { ProductPromotionDates, type PromotionEdge } from "./product-promotion-dates";
 
 /** As the product badges: running green, still to come blue, over grey. */
 const PROMOTION_STATUS_VARIANTS = {
@@ -49,8 +49,10 @@ export const ProductPromotionField = ({
   // Focus the percentage only when the offer was just added, not on page load.
   const [justAdded, setJustAdded] = useState(false);
   const promotion = values.promotion;
-  // « Programmer » shows the two date fields; an offer with a date shows them anyway.
+  // « Programmer » opens the period calendar; once closed with a date, the
+  // period reads as two fields under the reduction.
   const [isScheduling, setIsScheduling] = useState(false);
+  const [calendarEdge, setCalendarEdge] = useState<PromotionEdge | null>(null);
   const hasDates = Boolean(promotion?.startsOn || promotion?.endsOn);
   const showDates = isScheduling || hasDates;
 
@@ -162,33 +164,6 @@ export const ProductPromotionField = ({
               <span className="font-semibold">{formatMoney(preview.subtotal, { currency })}</span>
             </p>
           )}
-          {/* Most offers run from now with no end: the dates wait behind
-              « Programmer », and the same spot takes them back off. */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            // Adding dates reads as the other additions (blue link); taking
-            // them off stays quiet, as « Retirer la promotion ».
-            className={cn(
-              "-me-2.5 ms-auto max-sm:h-11",
-              showDates ? "text-muted-foreground" : "text-primary hover:text-primary",
-            )}
-            disabled={disabled}
-            aria-expanded={showDates}
-            aria-controls="promotion-dates"
-            onClick={() => {
-              if (showDates) {
-                setIsScheduling(false);
-                form.setFieldValue("promotion", { ...promotion, startsOn: null, endsOn: null });
-              } else {
-                setIsScheduling(true);
-              }
-            }}
-          >
-            {!showDates && <CalendarClock data-slot="icon" className="size-4" />}
-            {showDates ? t("clearDates") : t("schedule")}
-          </Button>
         </div>
         {invalidPercentage && (
           <p id="promotion-percentage-error" className="text-sm text-destructive">
@@ -199,30 +174,69 @@ export const ProductPromotionField = ({
 
       {/* When it runs: from now and with no end, unless days are picked. */}
       {showDates && (
-        <div id="promotion-dates" className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <ProductPromotionDates
             promotion={promotion}
             timezone={timezone}
             disabled={disabled}
             invalid={invalidDates}
             onChange={(next) => form.setFieldValue("promotion", next)}
+            calendarEdge={calendarEdge}
+            onCalendarEdgeChange={setCalendarEdge}
           />
           {invalidDates && <p className="text-sm text-destructive">{t("invalidDates")}</p>}
         </div>
       )}
 
-      {/* Taking the offer off closes the block, away from the fields. */}
-      <div>
+      {/* The block's actions, together at its end: dates on or off, then the
+          offer itself. Most offers run from now with no end, so the dates
+          wait behind « Programmer ». */}
+      <div className="-ms-2.5 flex flex-wrap items-center gap-x-1 gap-y-1">
+        {showDates ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            // Taking the dates off stays quiet, as a step back.
+            className="text-muted-foreground max-sm:h-11"
+            disabled={disabled}
+            onClick={() => {
+              setIsScheduling(false);
+              setCalendarEdge(null);
+              form.setFieldValue("promotion", { ...promotion, startsOn: null, endsOn: null });
+            }}
+          >
+            <CalendarX data-slot="icon" className="size-4" />
+            {t("clearDates")}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            // A blue link, as the card's other additions.
+            className="text-primary hover:text-primary max-sm:h-11"
+            disabled={disabled}
+            onClick={() => {
+              setIsScheduling(true);
+              setCalendarEdge("start");
+            }}
+          >
+            <CalendarClock data-slot="icon" className="size-4" />
+            {t("schedule")}
+          </Button>
+        )}
         {/* Red, as the app's other removals (Lagon: red ink, red wash on hover). */}
         <Button
           type="button"
           variant="destructive"
           size="sm"
-          className="-ms-2.5 max-sm:h-11"
+          className="max-sm:h-11"
           disabled={disabled}
           onClick={() => {
             setJustAdded(false);
             setIsScheduling(false);
+            setCalendarEdge(null);
             form.setFieldValue("promotion", null);
           }}
         >

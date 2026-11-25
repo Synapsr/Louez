@@ -23,8 +23,11 @@ function PopoverPopup({
   tooltipStyle = false,
   animateContent = true,
   collisionAvoidance,
+  anchor,
   ...props
 }: PopoverPrimitive.Popup.Props & {
+  /** What the popup is placed against, instead of its trigger (e.g. a row of fields). */
+  anchor?: PopoverPrimitive.Positioner.Props["anchor"];
   /** How the popup avoids the viewport's edges; Base UI's default when unset. */
   collisionAvoidance?: PopoverPrimitive.Positioner.Props["collisionAvoidance"];
   side?: PopoverPrimitive.Positioner.Props["side"];
@@ -39,6 +42,7 @@ function PopoverPopup({
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
         align={align}
+        anchor={anchor}
         alignOffset={alignOffset}
         collisionAvoidance={collisionAvoidance}
         className="z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom,transform] data-instant:transition-none"

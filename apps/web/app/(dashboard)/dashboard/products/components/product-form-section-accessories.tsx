@@ -39,6 +39,7 @@ export function ProductFormSectionAccessories({
           <ProductFormCardNumber value={4} />
           {t('accessories')}
         </CardTitle>
+        {/* What they are and when the customer sees them, in one sentence. */}
         <CardDescription>{t('accessoriesDescription')}</CardDescription>
       </CardHeader>
       <CardContent>

@@ -220,10 +220,6 @@ export function AccessoriesSelector({
         disabled={disabled}
       />
 
-      {/* Helper text */}
-      {selectedLinks.length === 0 && (
-        <p className="text-muted-foreground text-xs">{t('accessoriesHelp')}</p>
-      )}
     </div>
   );
 }

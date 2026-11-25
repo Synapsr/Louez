@@ -1957,7 +1957,7 @@
         "customTaxRate": "Custom VAT rate",
         "customTaxRateDescription": "Set a different VAT rate for this product",
         "accessories": "Accessories",
-        "accessoriesDescription": "Suggest complementary products to your customers",
+        "accessoriesDescription": "Offer products to rent alongside this one: customers see them when they add it to their cart.",
         "noAccessoriesAvailable": "No accessories available",
         "noAccessoriesHint": "Add more active products to your catalog to suggest them as accessories.",
         "addAccessory": "Add an accessory",
@@ -1968,7 +1968,6 @@
         "searchProducts": "Search for a product...",
         "noProductsFound": "No products found",
         "noProductsAvailable": "No products available",
-        "accessoriesHelp": "Accessories will be suggested when adding to cart",
         "accessoryRequired": "Required",
         "accessoryQuantity": "Quantity",
         "accessoryQuantityPerUnit": "per rented unit",
@@ -2124,7 +2123,9 @@
           "expired": "Expired",
           "none": "Not configured",
           "schedule": "Schedule",
-          "clearDates": "Remove dates"
+          "clearDates": "Remove dates",
+          "pickStart": "Pick the first day of the offer.",
+          "pickEnd": "Pick the last day, or leave it open-ended."
         },
         "saveAsDraft": "Save as draft"
       },

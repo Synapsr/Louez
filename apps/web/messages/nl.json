@@ -1918,7 +1918,7 @@
         "customTaxRate": "Aangepast btw-tarief",
         "customTaxRateDescription": "Een ander btw-tarief instellen voor dit product",
         "accessories": "Accessoires",
-        "accessoriesDescription": "Stel complementaire producten voor aan uw klanten",
+        "accessoriesDescription": "Bied producten aan om samen met dit product te huren: je klanten zien ze wanneer ze het aan hun winkelmandje toevoegen.",
         "noAccessoriesAvailable": "Geen accessoires beschikbaar",
         "noAccessoriesHint": "Voeg meer actieve producten toe aan uw catalogus om ze als accessoire voor te stellen.",
         "addAccessory": "Accessoire toevoegen",
@@ -1929,7 +1929,6 @@
         "searchProducts": "Zoek een product...",
         "noProductsFound": "Geen producten gevonden",
         "noProductsAvailable": "Geen producten beschikbaar",
-        "accessoriesHelp": "Accessoires worden voorgesteld bij het toevoegen aan winkelwagen",
         "accessoryRequired": "Verplicht",
         "accessoryQuantity": "Aantal",
         "accessoryQuantityPerUnit": "per verhuurde eenheid",
@@ -2084,7 +2083,9 @@
           "expired": "Afgelopen",
           "none": "Niet ingesteld",
           "schedule": "Inplannen",
-          "clearDates": "Datums verwijderen"
+          "clearDates": "Datums verwijderen",
+          "pickStart": "Kies de eerste dag van de actie.",
+          "pickEnd": "Kies de laatste dag, of laat de actie doorlopen."
         },
         "accessoryRequiredHint": "Wordt automatisch aan het winkelmandje van de klant toegevoegd.",
         "saveAsDraft": "Opslaan als concept"

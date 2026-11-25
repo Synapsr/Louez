@@ -1957,7 +1957,7 @@
         "customTaxRate": "自定义增值税税率",
         "customTaxRateDescription": "为该产品设置不同的增值税税率",
         "accessories": "配件",
-        "accessoriesDescription": "向您的客户推荐互补产品",
+        "accessoriesDescription": "推荐可与本商品一起租用的商品：客户将其加入购物车时会看到它们。",
         "noAccessoriesAvailable": "无可用配件",
         "noAccessoriesHint": "将更多活跃产品添加到您的目录中，以将它们推荐为配件。",
         "addAccessory": "添加配件",
@@ -1968,7 +1968,6 @@
         "searchProducts": "搜索产品...",
         "noProductsFound": "没有找到产品",
         "noProductsAvailable": "没有可用的产品",
-        "accessoriesHelp": "添加到购物车时会建议配件",
         "accessoryRequired": "必填",
         "accessoryQuantity": "数量",
         "accessoryQuantityPerUnit": "每个租赁单位",
@@ -2123,7 +2122,9 @@
           "expired": "已过期",
           "none": "未配置",
           "schedule": "时间表",
-          "clearDates": "删除日期"
+          "clearDates": "删除日期",
+          "pickStart": "选择优惠的第一天。",
+          "pickEnd": "选择最后一天，或者保留开放式。"
         },
         "accessoryRequiredHint": "将自动加入客户的购物车。",
         "saveAsDraft": "保存为草稿"

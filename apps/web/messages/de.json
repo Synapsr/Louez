@@ -1957,7 +1957,7 @@
         "customTaxRate": "Individueller MwSt.-Satz",
         "customTaxRateDescription": "Einen anderen MwSt.-Satz für dieses Produkt festlegen",
         "accessories": "Zubehör",
-        "accessoriesDescription": "Ergänzende Produkte für Ihre Kunden vorschlagen",
+        "accessoriesDescription": "Bieten Sie Produkte an, die zusammen mit diesem gemietet werden: Ihre Kunden sehen sie, wenn sie es in den Warenkorb legen.",
         "noAccessoriesAvailable": "Kein Zubehör verfügbar",
         "noAccessoriesHint": "Fügen Sie weitere aktive Produkte zu Ihrem Katalog hinzu, um sie als Zubehör vorzuschlagen.",
         "addAccessory": "Zubehör hinzufügen",
@@ -1968,7 +1968,6 @@
         "searchProducts": "Produkt suchen...",
         "noProductsFound": "Keine Produkte gefunden",
         "noProductsAvailable": "Keine Produkte verfügbar",
-        "accessoriesHelp": "Zubehör wird beim Hinzufügen zum Warenkorb vorgeschlagen",
         "accessoryRequired": "Erforderlich",
         "accessoryQuantity": "Menge",
         "accessoryQuantityPerUnit": "pro vermieteter Einheit",
@@ -2123,7 +2122,9 @@
           "expired": "Abgelaufen",
           "none": "Nicht eingerichtet",
           "schedule": "Planen",
-          "clearDates": "Daten entfernen"
+          "clearDates": "Daten entfernen",
+          "pickStart": "Wählen Sie den ersten Tag der Aktion.",
+          "pickEnd": "Wählen Sie den letzten Tag oder lassen Sie sie unbefristet."
         },
         "accessoryRequiredHint": "Wird automatisch in den Warenkorb des Kunden gelegt.",
         "saveAsDraft": "Als Entwurf speichern"

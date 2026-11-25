@@ -1957,7 +1957,7 @@
         "customTaxRate": "Tarif PPN khusus",
         "customTaxRateDescription": "Tetapkan tarif PPN yang berbeda untuk produk ini",
         "accessories": "Aksesoris",
-        "accessoriesDescription": "Sarankan produk pelengkap kepada pelanggan Anda",
+        "accessoriesDescription": "Tawarkan produk untuk disewa bersama produk ini: pelanggan akan melihatnya saat menambahkannya ke keranjang.",
         "noAccessoriesAvailable": "Tidak ada aksesori yang tersedia",
         "noAccessoriesHint": "Tambahkan lebih banyak produk aktif ke katalog Anda untuk menyarankannya sebagai aksesori.",
         "addAccessory": "Tambahkan aksesori",
@@ -1968,7 +1968,6 @@
         "searchProducts": "Cari produk...",
         "noProductsFound": "Tidak ada produk yang ditemukan",
         "noProductsAvailable": "Tidak ada produk yang tersedia",
-        "accessoriesHelp": "Aksesori akan disarankan saat menambahkan ke troli",
         "accessoryRequired": "Diperlukan",
         "accessoryQuantity": "Kuantitas",
         "accessoryQuantityPerUnit": "per unit yang disewa",
@@ -2123,7 +2122,9 @@
           "expired": "Kedaluwarsa",
           "none": "Tidak dikonfigurasi",
           "schedule": "Jadwal",
-          "clearDates": "Hapus tanggal"
+          "clearDates": "Hapus tanggal",
+          "pickStart": "Pilih hari pertama penawaran.",
+          "pickEnd": "Pilih hari terakhir, atau biarkan saja terbuka."
         },
         "accessoryRequiredHint": "Ditambahkan otomatis ke keranjang pelanggan.",
         "saveAsDraft": "Simpan sebagai draf"
