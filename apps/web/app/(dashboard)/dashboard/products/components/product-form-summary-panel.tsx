@@ -1,27 +1,35 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 import { useTranslations } from "next-intl";
 
+import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Label } from "@louez/ui";
+import { CheckIcon, CircleIcon, EyeIcon } from "@louez/ui/icons";
+import { cn, priceDurationToMinutes } from "@louez/utils";
+
+import { ProductImage } from "@/components/product/product-image";
+import { Price } from "@/components/storefront/ui/price";
+import { useProductCardPricing } from "@/components/storefront/product/use-product-card-pricing";
+import type { StorefrontCatalogProduct } from "@/lib/storefront/storefront.types";
 import {
-  Badge,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Label,
-} from "@louez/ui";
-import { CheckCircleIcon, CircleIcon, EyeIcon, ProductIcon } from "@louez/ui/icons";
-import { formatCurrency } from "@louez/utils";
+  DEFAULT_STORE_THEME,
+  getStoreThemeClassName,
+  getStoreThemeVariables,
+  type StoreThemeInput,
+} from "@/lib/theme/util.store-theme";
 
 import type { Category, ProductFormValues } from "../types";
 
 interface ProductFormSummaryPanelProps {
   watchedValues: ProductFormValues;
   imagesPreviews: string[];
-  selectedCategories: Category[];
-  priceLabel: string;
-  currency: string;
+  /** Kept for the callers: the catalog card shows no category. */
+  selectedCategories?: Category[];
+  priceLabel?: string;
+  currency?: string;
+  /** The store's colour and mode, so the card reads as on the storefront. */
+  storeTheme?: StoreThemeInput | null;
 }
 
 interface ChecklistItem {
@@ -31,18 +39,86 @@ interface ChecklistItem {
   required?: boolean;
 }
 
+type ThemeStyle = CSSProperties & Record<`--${string}`, string>;
+
 function isValidPrice(raw: string | undefined): boolean {
   const value = (raw ?? "").trim().replace(",", ".");
   if (!/^\d+(\.\d{1,2})?$/.test(value)) return false;
   return Number.parseFloat(value) > 0;
 }
 
+/**
+ * The product as the catalog shows it: the storefront card's own layout
+ * (components/storefront/product/product-card.tsx, without its link and
+ * quick add) and pricing, in the store's colours. Before a name or a price
+ * is typed, a grey bar and « — » stand in, never « 0,00 € ».
+ */
+function StoreCatalogCardPreview({
+  product,
+  hasName,
+  hasPrice,
+}: {
+  product: StorefrontCatalogProduct;
+  hasName: boolean;
+  hasPrice: boolean;
+}) {
+  const pricing = useProductCardPricing(product);
+
+  return (
+    <article className="group relative" data-slot="product-card-preview">
+      <div className="shadow-card bg-card relative flex h-full flex-col gap-2 rounded-2xl text-left">
+        <div className="p-1 pb-0">
+          <div className="bg-muted relative aspect-4/3 overflow-hidden rounded-xl shadow-[0_0_1px_0.75px_var(--color-border)]">
+            <ProductImage
+              src={product.images?.[0]}
+              alt={product.name}
+              sizes="320px"
+              inset={false}
+              containerClassName="absolute inset-0 rounded-none"
+            />
+            {pricing.promoPercent > 0 && hasPrice ? (
+              <div className="pointer-events-none absolute top-2 left-2">
+                <Badge variant="promo" className="shadow-card">
+                  -{pricing.promoPercent}%
+                </Badge>
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex flex-col gap-1 px-2 pb-2">
+          {hasName ? (
+            <h3 className="line-clamp-1 text-sm font-medium sm:text-base">{product.name}</h3>
+          ) : (
+            <span aria-hidden className="bg-muted my-1 block h-4 w-2/3 rounded" />
+          )}
+          {hasPrice ? (
+            <Price
+              amount={pricing.amount}
+              compareAt={pricing.compareAt}
+              per={pricing.per}
+              label={pricing.label}
+              size="md"
+            />
+          ) : (
+            <span className="text-base font-semibold">
+              —
+              {pricing.per || pricing.label ? (
+                <span className="text-muted-foreground ms-1 text-xs font-normal">
+                  {pricing.per ? `/ ${pricing.per}` : pricing.label}
+                </span>
+              ) : null}
+            </span>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export function ProductFormSummaryPanel({
   watchedValues,
   imagesPreviews,
-  selectedCategories,
-  priceLabel,
-  currency,
+  storeTheme,
 }: ProductFormSummaryPanelProps) {
   const t = useTranslations("dashboard.products.form");
 
@@ -53,14 +129,48 @@ export function ProductFormSummaryPanel({
     ? watchedValues.price || ""
     : watchedValues.basePriceDuration?.price || watchedValues.price || "";
   const descriptionText = (watchedValues.description || "").replace(/<[^>]*>/g, "").trim();
+  const name = watchedValues.name.trim();
+
+  // The form's values in the shape the storefront prices a card from.
+  const previewProduct: StorefrontCatalogProduct = {
+    id: "product-form-preview",
+    name,
+    images: imagesPreviews.length > 0 ? [imagesPreviews[0]] : null,
+    price: basePrice.replace(",", ".") || "0",
+    quantity: null,
+    pricingKind: watchedValues.pricingKind,
+    basePeriodMinutes:
+      isFixedPricing || !watchedValues.basePriceDuration
+        ? null
+        : priceDurationToMinutes(
+            watchedValues.basePriceDuration.duration,
+            watchedValues.basePriceDuration.unit,
+          ),
+    pricingTiers: isFixedPricing
+      ? []
+      : (watchedValues.rateTiers ?? []).map((tier, index) => ({
+          id: `preview-tier-${index}`,
+          minDuration: null,
+          discountPercent: null,
+          period: priceDurationToMinutes(tier.duration, tier.unit),
+          price: tier.price.replace(",", "."),
+          displayOrder: index,
+        })),
+    promotion: watchedValues.promotion ?? null,
+  };
+
+  const theme = storeTheme ?? DEFAULT_STORE_THEME;
+  const themeVariables = getStoreThemeVariables(theme);
+  // Runtime tenant colour: the storefront shell sets the same variables.
+  // `--color-border` is resolved where Tailwind declares it, outside this
+  // frame: re-read it here so the hairlines follow the store's mode.
+  const themeStyle: ThemeStyle = {
+    ...themeVariables,
+    "--color-border": "var(--border)",
+  };
 
   const checklist: ChecklistItem[] = [
-    {
-      key: "name",
-      label: t("name"),
-      done: watchedValues.name.trim().length >= 2,
-      required: true,
-    },
+    { key: "name", label: t("name"), done: name.length >= 2, required: true },
     {
       key: "price",
       label: isFixedPricing ? t("fixedPrice") : t("baseRate"),
@@ -68,23 +178,16 @@ export function ProductFormSummaryPanel({
       required: true,
     },
     { key: "photos", label: t("photos"), done: imagesPreviews.length > 0 },
-    {
-      key: "description",
-      label: t("description"),
-      done: descriptionText.length > 0,
-    },
+    { key: "description", label: t("description"), done: descriptionText.length > 0 },
     {
       key: "category",
       label: t("categories"),
       done: (watchedValues.categoryIds?.length ?? 0) > 0,
     },
-    {
-      key: "deposit",
-      label: t("deposit"),
-      done: isValidPrice(watchedValues.deposit ?? ""),
-    },
+    { key: "deposit", label: t("deposit"), done: isValidPrice(watchedValues.deposit ?? "") },
   ];
   const doneCount = checklist.filter((item) => item.done).length;
+
   return (
     <Card>
       <CardHeader>
@@ -95,73 +198,51 @@ export function ProductFormSummaryPanel({
         <CardDescription>{t("previewDescription")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        {/* Live product preview */}
-        <div className="overflow-hidden rounded-lg border bg-background">
-          {imagesPreviews.length > 0 ? (
-            <div className="bg-muted relative aspect-[4/3]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={imagesPreviews[0]}
-                alt={watchedValues.name}
-                className="h-full w-full object-cover"
-              />
-            </div>
-          ) : (
-            <div className="bg-muted flex aspect-[4/3] items-center justify-center">
-              <ProductIcon className="text-muted-foreground/60 h-10 w-10" />
-            </div>
+        {/* The store's own ground and colour around its card. */}
+        <div
+          style={themeStyle}
+          className={cn(
+            "bg-background text-foreground rounded-xl p-3",
+            getStoreThemeClassName(theme.mode),
           )}
-          <div className="space-y-1.5 p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="truncate text-sm font-semibold">
-                  {watchedValues.name.trim() || t("noName")}
-                </h3>
-                {selectedCategories.length > 0 && (
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {selectedCategories.map((category) => (
-                      <Badge key={category.id} variant="expired">
-                        {category.name}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="text-sm font-bold">
-                  {formatCurrency(Number.parseFloat(basePrice.replace(",", ".")) || 0, currency)}
-                </p>
-                <p className="text-muted-foreground text-xs">{priceLabel}</p>
-              </div>
-            </div>
-            {descriptionText && (
-              <p className="text-muted-foreground line-clamp-2 text-xs">{descriptionText}</p>
-            )}
-          </div>
+        >
+          <StoreCatalogCardPreview
+            product={previewProduct}
+            hasName={name.length > 0}
+            hasPrice={isValidPrice(basePrice)}
+          />
         </div>
 
-        {/* Completeness checklist */}
-        <div className="space-y-2.5">
+        {/* Completeness, as one line of pills: the column fits the screen. */}
+        <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label>{t("summary.checklistTitle")}</Label>
+            <Label render={<span />}>{t("summary.checklistTitle")}</Label>
             <span className="text-muted-foreground text-xs tabular-nums">
               {doneCount}/{checklist.length}
             </span>
           </div>
-          <ul className="space-y-1.5">
+          <ul className="flex flex-wrap gap-1.5">
             {checklist.map((item) => (
-              <li key={item.key} className="flex items-center gap-2 text-sm">
+              <li
+                key={item.key}
+                className={cn(
+                  "inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium",
+                  item.done
+                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    : item.required
+                      ? "bg-amber-500/10 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-400"
+                      : "bg-muted text-muted-foreground",
+                )}
+              >
                 {item.done ? (
-                  <CheckCircleIcon className="h-4 w-4 shrink-0 text-emerald-500" />
+                  <CheckIcon aria-hidden className="size-3 shrink-0" />
                 ) : (
-                  <CircleIcon className="text-muted-foreground/40 h-4 w-4 shrink-0" />
+                  <CircleIcon aria-hidden className="size-3 shrink-0 opacity-60" />
                 )}
-                <span className={item.done ? "" : "text-muted-foreground"}>{item.label}</span>
-                {item.required && !item.done && (
-                  <Badge variant="review" className="ml-auto h-5 px-1.5 text-[10px]">
-                    {t("summary.required")}
-                  </Badge>
-                )}
+                {item.label}
+                {item.required && !item.done ? (
+                  <span className="font-semibold">· {t("summary.required")}</span>
+                ) : null}
               </li>
             ))}
           </ul>

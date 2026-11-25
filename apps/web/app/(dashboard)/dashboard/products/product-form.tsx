@@ -143,6 +143,7 @@ export function ProductForm({
   currency = "EUR",
   storeTaxSettings,
   storeTimezone,
+  storeTheme,
   availableAccessories = [],
   showAiContext = false,
   imageEnhanceEnabled = false,
@@ -909,16 +910,17 @@ export function ProductForm({
                 />
               </div>
 
-              {/* Phones read one column: whether the product goes live is asked
-                  right after its stock, before the optional accessories. */}
-              <div className="lg:hidden">{publicationCard}</div>
-
               {accessoriesSection}
             </div>
 
-            <aside className="w-full shrink-0 space-y-6 lg:sticky lg:top-4 lg:w-80 xl:w-88">
-              <div className="max-lg:hidden">{publicationCard}</div>
+            {/* Publication first, then the product as the catalog shows it. On a
+                computer the column stays in view and fits the screen (it
+                scrolls on its own when the window is short); on a phone it
+                closes the form, just above the create button. */}
+            <aside className="w-full shrink-0 space-y-6 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:w-80 lg:overflow-y-auto xl:w-88">
+              {publicationCard}
               <ProductFormSummaryPanel
+                storeTheme={storeTheme}
                 watchedValues={watchedValues}
                 imagesPreviews={imagesPreviews}
                 selectedCategories={selectedCategories}

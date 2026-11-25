@@ -148,6 +148,8 @@ export interface ProductFormProps {
   currency?: string;
   storeTaxSettings?: TaxSettings;
   storeTimezone?: string;
+  /** The store's colour and mode, for the catalog card preview. */
+  storeTheme?: { mode: "light" | "dark"; primaryColor: string } | null;
   availableAccessories?: AvailableAccessory[];
   showAiContext?: boolean;
   imageEnhanceEnabled?: boolean;

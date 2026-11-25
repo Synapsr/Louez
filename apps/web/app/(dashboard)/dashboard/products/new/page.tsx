@@ -45,6 +45,7 @@ export default async function NewProductPage() {
         storeTaxSettings={store.settings?.tax}
         currency={store.settings?.currency ?? "EUR"}
         storeTimezone={store.settings?.timezone}
+        storeTheme={store.theme ? { mode: store.theme.mode, primaryColor: store.theme.primaryColor } : null}
         showAiContext={showAiContext}
         imageEnhanceEnabled={isAiImageEnhanceEnabled()}
         imageBackgroundRemovalEnabled={isImageBackgroundRemovalEnabled()}

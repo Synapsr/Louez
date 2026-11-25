@@ -2,7 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
-import { Badge, Card, CardContent, CardHeader, CardTitle, Label, Radio } from "@louez/ui";
+import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
+import { cn } from "@louez/utils";
+
+import { PanelSegmentedControl } from "@/components/online-store/panel/panel-segmented-control";
 
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
 
@@ -10,24 +13,13 @@ interface ProductFormPublicationCardProps {
   form: ProductFormComponentApi;
 }
 
-/** Whether the new product goes live on the storefront, asked before the preview. */
+/**
+ * Whether the new product goes live on the storefront, first in the column:
+ * one « Actif | Brouillon » strip (as « À la durée | Forfait »), what the
+ * choice means under it. The create button follows the choice.
+ */
 export const ProductFormPublicationCard = ({ form }: ProductFormPublicationCardProps) => {
   const t = useTranslations("dashboard.products.form");
-
-  const publicationOptions = [
-    {
-      value: "active",
-      label: t("statusActive"),
-      description: t("statusActiveDescription"),
-      recommended: true,
-    },
-    {
-      value: "draft",
-      label: t("statusDraft"),
-      description: t("statusDraftDescription"),
-      recommended: false,
-    },
-  ] as const;
 
   return (
     <Card>
@@ -36,34 +28,32 @@ export const ProductFormPublicationCard = ({ form }: ProductFormPublicationCardP
       </CardHeader>
       <CardContent>
         <form.Field name="status">
-          {(field) => (
-            <form.RadioGroup
-              aria-label={t("publication")}
-              value={field.state.value}
-              onValueChange={(value) => field.handleChange(value as ProductFormValues["status"])}
-              className="gap-2"
-            >
-              {publicationOptions.map((option) => (
-                <Label
-                  key={option.value}
-                  className="flex items-start gap-2 bg-background rounded-lg border p-3 hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-background"
-                >
-                  <Radio value={option.value} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold">{option.label}</p>
-                      {option.recommended && (
-                        <Badge variant="progress" className="h-5 px-1.5 text-[10px]">
-                          {t("recommended")}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-muted-foreground mt-1 text-xs">{option.description}</p>
-                  </div>
-                </Label>
-              ))}
-            </form.RadioGroup>
-          )}
+          {(field) => {
+            const isActive = field.state.value !== "draft";
+            return (
+              <div className="flex flex-col gap-2">
+                <PanelSegmentedControl
+                  aria-label={t("publication")}
+                  value={isActive ? "active" : "draft"}
+                  onChange={(value) => field.handleChange(value as ProductFormValues["status"])}
+                  options={[
+                    { value: "active", label: t("statusActive") },
+                    { value: "draft", label: t("statusDraft") },
+                  ]}
+                />
+                <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-2 shrink-0 rounded-full",
+                      isActive ? "bg-emerald-500" : "bg-muted-foreground/40",
+                    )}
+                  />
+                  {isActive ? t("statusActiveDescription") : t("statusDraftDescription")}
+                </p>
+              </div>
+            );
+          }}
         </form.Field>
       </CardContent>
     </Card>
