@@ -1975,6 +1975,8 @@
         "accessoryQuantity": "수량",
         "accessoryQuantityPerUnit": "임대 단위당",
         "accessoryOptionalHint": "고객에게만 제안됩니다.",
+        "accessoryAutoAddedBadge": "자동 추가",
+        "accessorySuggestedBadge": "추천",
         "seasonalPricing": "계절별 가격",
         "seasonalPricingDescription": "특정 기간(여름, 공휴일 등)에 대해 다른 요금을 설정하세요.",
         "addSeasonalPeriod": "기간 추가",

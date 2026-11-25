@@ -1936,6 +1936,8 @@
         "accessoryQuantity": "Quantidade",
         "accessoryQuantityPerUnit": "por unidade alugada",
         "accessoryOptionalHint": "Apenas sugerido ao cliente.",
+        "accessoryAutoAddedBadge": "Adicionado automaticamente",
+        "accessorySuggestedBadge": "Sugerido",
         "seasonalPricing": "Preços sazonais",
         "seasonalPricingDescription": "Defina tarifas diferentes para períodos específicos (verão, feriados, etc.).",
         "addSeasonalPeriod": "Adicionar período",

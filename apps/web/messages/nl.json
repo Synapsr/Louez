@@ -1936,6 +1936,8 @@
         "accessoryQuantity": "Aantal",
         "accessoryQuantityPerUnit": "per verhuurde eenheid",
         "accessoryOptionalHint": "Wordt alleen aan de klant voorgesteld.",
+        "accessoryAutoAddedBadge": "Automatisch toegevoegd",
+        "accessorySuggestedBadge": "Voorgesteld",
         "seasonalPricing": "Seizoensprijzen",
         "seasonalPricingDescription": "Stel verschillende tarieven in voor specifieke periodes (zomer, feestdagen, enz.).",
         "addSeasonalPeriod": "Periode toevoegen",

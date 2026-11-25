@@ -98,14 +98,32 @@ function AccessoryRow({
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{product.name}</p>
-        {/* The price, then what « Requis » means for this accessory right now. */}
-        <p className="text-muted-foreground text-xs">
-          <span className="tabular-nums">
+        {/* The price, then the accessory's state at a glance as a pill; the
+            full sentence of what it means shows on hover. */}
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-muted-foreground text-xs tabular-nums">
             {formatCurrency(parseFloat(product.price), currency)}
           </span>
-          {' · '}
-          {link.required ? t('accessoryRequiredHint') : t('accessoryOptionalHint')}
-        </p>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <span
+                  className={cn(
+                    'inline-flex h-5 cursor-default items-center rounded-full px-2 text-[11px] font-medium',
+                    link.required
+                      ? 'bg-primary/10 text-primary'
+                      : 'bg-muted text-muted-foreground',
+                  )}
+                />
+              }
+            >
+              {link.required ? t('accessoryAutoAddedBadge') : t('accessorySuggestedBadge')}
+            </TooltipTrigger>
+            <TooltipContent>
+              {link.required ? t('accessoryRequiredHint') : t('accessoryOptionalHint')}
+            </TooltipContent>
+          </Tooltip>
+        </div>
       </div>
 
       {/* Required, then how many. On a computer the quantity has a fixed slot,

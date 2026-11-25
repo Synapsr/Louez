@@ -1975,6 +1975,8 @@
         "accessoryQuantity": "Quantity",
         "accessoryQuantityPerUnit": "per rented unit",
         "accessoryOptionalHint": "Only suggested to the customer.",
+        "accessoryAutoAddedBadge": "Added automatically",
+        "accessorySuggestedBadge": "Suggested",
         "accessoryRequiredHint": "Added to the customer's cart automatically.",
         "seasonalPricing": "Seasonal pricing",
         "seasonalPricingDescription": "Set different rates for specific periods (summer, holidays, etc.).",

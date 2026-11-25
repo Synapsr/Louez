@@ -1975,6 +1975,8 @@
         "accessoryQuantity": "Kuantitas",
         "accessoryQuantityPerUnit": "per unit yang disewa",
         "accessoryOptionalHint": "Hanya disarankan kepada pelanggan.",
+        "accessoryAutoAddedBadge": "Ditambahkan otomatis",
+        "accessorySuggestedBadge": "Disarankan",
         "seasonalPricing": "Penetapan harga musiman",
         "seasonalPricingDescription": "Tetapkan tarif berbeda untuk periode tertentu (musim panas, hari libur, dll.).",
         "addSeasonalPeriod": "Tambahkan titik",

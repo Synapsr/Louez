@@ -1975,6 +1975,8 @@
         "accessoryQuantity": "数量",
         "accessoryQuantityPerUnit": "レンタルユニットあたり",
         "accessoryOptionalHint": "お客様へのご提案のみとなります。",
+        "accessoryAutoAddedBadge": "自動で追加",
+        "accessorySuggestedBadge": "おすすめ",
         "seasonalPricing": "季節料金",
         "seasonalPricingDescription": "特定の期間（夏期、休日など）に異なる料金を設定します。",
         "addSeasonalPeriod": "期間を追加",

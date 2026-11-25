@@ -1975,6 +1975,8 @@
         "accessoryQuantity": "Количество",
         "accessoryQuantityPerUnit": "за арендуемую единицу",
         "accessoryOptionalHint": "Предлагается только заказчику.",
+        "accessoryAutoAddedBadge": "Добавляется автоматически",
+        "accessorySuggestedBadge": "Предлагается",
         "seasonalPricing": "Сезонные цены",
         "seasonalPricingDescription": "Устанавливайте разные тарифы для определенных периодов (лето, праздники и т. д.).",
         "addSeasonalPeriod": "Добавить период",
