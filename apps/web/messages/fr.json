@@ -1695,8 +1695,6 @@
         "stockKindUntracked": "Sans suivi de stock",
         "stockKindUntrackedDescription": "Pas de quantité à gérer. Dates et règles s'appliquent.",
         "untrackedStockHelp": "Aucune quantité n'est suivie ni limitée. Les dates et les règles de réservation restent appliquées.",
-        "untrackedStockTitle": "Aucune quantité n'est suivie ni limitée",
-        "untrackedStockDescription": "Les dates et les règles de réservation restent appliquées.",
         "stockKindChangeBlockedTitle": "Type de stock verrouillé",
         "stockKindChangeBlocked": "Ce produit figure dans les réservations suivantes. Annulez-les ou terminez-les avant de modifier le type de stock.",
         "stockKindBlockingReservation": "Réservation #{number}",

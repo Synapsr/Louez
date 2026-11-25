@@ -1695,8 +1695,6 @@
         "stockKindUntracked": "Stok tidak terlacak",
         "stockKindUntrackedDescription": "Tidak ada kuantitas yang perlu dikelola. Tanggal dan aturan pemesanan masih berlaku.",
         "untrackedStockHelp": "Tidak ada kuantitas yang dilacak atau dibatasi. Tanggal dan aturan pemesanan masih berlaku.",
-        "untrackedStockTitle": "Tidak ada kuantitas yang dilacak atau dibatasi",
-        "untrackedStockDescription": "Tanggal dan aturan pemesanan masih berlaku.",
         "stockKindChangeBlockedTitle": "Jenis stok terkunci",
         "stockKindChangeBlocked": "Produk ini digunakan dalam pemesanan berikut. Batalkan atau selesaikan sebelum mengubah jenis stok.",
         "stockKindBlockingReservation": "Reservasi #{number}",

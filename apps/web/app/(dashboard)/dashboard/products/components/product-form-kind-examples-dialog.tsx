@@ -58,11 +58,19 @@ export const ProductFormKindExamplesDialog = (selection: ProductFormKindExamples
   return (
     <Dialog>
       <DialogTrigger
-        // A blue icon alone, no tile: help, not an action.
-        render={<Button type="button" variant="ghost" size="icon-sm" className="text-primary hover:text-primary hover:bg-transparent max-sm:size-11" />}
+        // A blue icon alone, no tile: help, not an action. Sized to sit in the
+        // card's title row; the phone gets a larger hit area around it.
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="text-primary hover:text-primary size-5 rounded-full hover:bg-transparent max-sm:-m-2 max-sm:size-9"
+          />
+        }
         aria-label={t("title", { option })}
       >
-        <QuestionCircleIcon data-slot="icon" stroke={2.25} />
+        <QuestionCircleIcon data-slot="icon" stroke={2.25} className="size-4" />
       </DialogTrigger>
       <DialogPopup className="sm:max-w-2xl">
         <DialogHeader>

@@ -18,8 +18,9 @@ interface ProductFormChoiceCardProps {
   /** What choosing the card changes elsewhere, or why it is out of reach. Stays
    *  readable on a disabled card, since that is when it matters most. */
   note?: string;
-  /** A button at the end of the card, centred on its height and above the
-   *  card's click target, so it stays its own control. */
+  /** A small help button right after the title (and its info), above the
+   *  card's click target so it stays its own control. Not at the card's end:
+   *  a round icon there reads as the card's radio button. */
   action?: ReactNode;
   isCurrent?: boolean;
   disabled?: boolean;
@@ -93,6 +94,7 @@ export const ProductFormChoiceCard = ({
             </Badge>
           ) : null}
           {titleInfo ? <div className="relative z-10 flex">{titleInfo}</div> : null}
+          {action ? <div className="relative z-10 flex">{action}</div> : null}
           {isCurrent ? <CheckIcon className="text-primary ms-auto size-4 shrink-0" /> : null}
         </div>
         <p
@@ -109,7 +111,6 @@ export const ProductFormChoiceCard = ({
         ) : null}
       </div>
 
-      {action ? <div className="relative z-10 flex shrink-0 self-center">{action}</div> : null}
     </div>
   );
 };

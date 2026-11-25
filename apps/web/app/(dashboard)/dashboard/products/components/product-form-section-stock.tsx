@@ -18,9 +18,6 @@ import {
   InputQuantity,
 } from "@louez/ui";
 import { DatabaseIcon } from "@louez/ui/icons";
-import { ReservationsGlassIcon, UnlimitedStockGlassIcon } from "@louez/ui/icons/glass";
-
-import { GlassIllustration } from "@/components/dashboard/shared/glass-illustration";
 
 import { UnitTrackingEditor } from "@/components/dashboard/unit-tracking-editor";
 
@@ -108,7 +105,7 @@ export function ProductFormSectionStock({
             pricing card: the answer beside the title, the inventory link on its
             own line, so the question keeps the card's width. */}
         <CardAction className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:contents">
-          {step.isChoosing ? null : (
+          {step.isChoosing || option === "untracked" ? null : (
             <div className="max-sm:col-start-2 max-sm:row-start-1">
               <ProductFormStockSwitch
                 form={form}
@@ -147,25 +144,19 @@ export function ProductFormSectionStock({
           />
         </CardContent>
       ) : option === "untracked" ? (
-        // Nothing to fill in: the answer is the card's content, as an empty
-        // state — the Lagon glass illustration (no limit, and the calendar whose
-        // dates and rules still apply), then the help sentence in two lines.
+        // Nothing to fill in: the answer is the choice itself, so the four
+        // cards stay, the chosen one ticked; they replace the header menu.
         <CardContent>
-          <div className="flex flex-col items-center gap-4 px-4 py-6 text-center">
-            <GlassIllustration
-              main={UnlimitedStockGlassIcon}
-              companions={[ReservationsGlassIcon]}
-              size="sm"
-            />
-            <div className="animate-enter flex max-w-sm flex-col items-center gap-1 [animation-delay:80ms]">
-              <p className="text-base font-bold tracking-tight text-balance">
-                {t("untrackedStockTitle")}
-              </p>
-              <p className="text-muted-foreground text-sm text-balance">
-                {t("untrackedStockDescription")}
-              </p>
-            </div>
-          </div>
+          <ProductFormStockChoice
+            form={form}
+            watchedValues={watchedValues}
+            productId={productId}
+            stockKindChangeBlockers={stockKindChangeBlockers}
+            showCurrent
+            disabled={disabled}
+            invalid={false}
+            onChosen={step.answer}
+          />
         </CardContent>
       ) : option === "units" ? (
         <CardContent>
@@ -190,9 +181,9 @@ export function ProductFormSectionStock({
       ) : (
         // One block for the one thing to set: the option's icon, the field's
         // name and what the count means for this option, the stepper on the
-        // right — on a soft ground, like the deposit and the promotion insets.
+        // right — on the well tint of the app's insets, so the block reads against the white card.
         <CardContent>
-          <div className="bg-muted/50 flex flex-wrap items-center gap-x-4 max-sm:items-start gap-y-3 rounded-xl p-4">
+          <div className="bg-well/70 flex flex-wrap items-center gap-x-4 max-sm:items-start gap-y-3 rounded-xl p-4">
             <span
               aria-hidden
               className="bg-background text-primary flex size-10 shrink-0 items-center justify-center rounded-lg shadow-xs"

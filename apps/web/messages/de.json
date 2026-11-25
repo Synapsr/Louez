@@ -1695,8 +1695,6 @@
         "stockKindUntracked": "Bestand nicht verfolgen",
         "stockKindUntrackedDescription": "Keine Menge zu verwalten. Datums- und Buchungsregeln gelten.",
         "untrackedStockHelp": "Es wird keine Menge verfolgt oder begrenzt. Datums- und Buchungsregeln gelten weiterhin.",
-        "untrackedStockTitle": "Es wird keine Menge verfolgt oder begrenzt",
-        "untrackedStockDescription": "Datums- und Buchungsregeln gelten weiterhin.",
         "stockKindChangeBlockedTitle": "Bestandsart gesperrt",
         "stockKindChangeBlocked": "Dieses Produkt ist in den folgenden Reservierungen enthalten. Stornieren oder beenden Sie sie, bevor Sie die Bestandsart ändern.",
         "stockKindBlockingReservation": "Reservierung #{number}",

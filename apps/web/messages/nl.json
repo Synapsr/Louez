@@ -1656,8 +1656,6 @@
         "stockKindUntracked": "Voorraad niet volgen",
         "stockKindUntrackedDescription": "Geen hoeveelheid te beheren. Datums en regels blijven gelden.",
         "untrackedStockHelp": "Er wordt geen hoeveelheid bijgehouden of beperkt. Datums en boekingsregels blijven van toepassing.",
-        "untrackedStockTitle": "Er wordt geen hoeveelheid bijgehouden of beperkt",
-        "untrackedStockDescription": "Datums en boekingsregels blijven van toepassing.",
         "stockKindChangeBlockedTitle": "Voorraadtype vergrendeld",
         "stockKindChangeBlocked": "Dit product staat in de volgende reserveringen. Annuleer of voltooi ze voordat u het voorraadtype wijzigt.",
         "stockKindBlockingReservation": "Reservering #{number}",

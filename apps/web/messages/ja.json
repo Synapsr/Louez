@@ -1695,8 +1695,6 @@
         "stockKindUntracked": "未追跡在庫",
         "stockKindUntrackedDescription": "管理する数量がありません。日付と予約ルールは引き続き適用されます。",
         "untrackedStockHelp": "数量の追跡や制限はありません。日付と予約ルールは引き続き適用されます。",
-        "untrackedStockTitle": "数量の追跡や制限はありません",
-        "untrackedStockDescription": "日付と予約ルールは引き続き適用されます。",
         "stockKindChangeBlockedTitle": "ストックタイプはロックされています",
         "stockKindChangeBlocked": "この商品は以下の予約で使用されます。在庫タイプを変更する前に、キャンセルまたは完了してください。",
         "stockKindBlockingReservation": "予約番号 #{number}",

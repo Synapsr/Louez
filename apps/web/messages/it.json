@@ -1656,8 +1656,6 @@
         "stockKindUntracked": "Stock non tracciato",
         "stockKindUntrackedDescription": "Nessuna quantità da gestire. Date e regole restano valide.",
         "untrackedStockHelp": "Nessuna quantità viene tracciata o limitata. Le date e le regole di prenotazione continuano ad applicarsi.",
-        "untrackedStockTitle": "Nessuna quantità viene tracciata o limitata",
-        "untrackedStockDescription": "Le date e le regole di prenotazione continuano ad applicarsi.",
         "stockKindChangeBlockedTitle": "Tipo di stock bloccato",
         "stockKindChangeBlocked": "Questo prodotto figura nelle seguenti prenotazioni. Annullale o completale prima di modificare il tipo di stock.",
         "stockKindBlockingReservation": "Prenotazione #{number}",
