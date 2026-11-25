@@ -3,7 +3,7 @@
 import { type ReactNode, useId } from "react";
 
 import { Badge } from "@louez/ui";
-import { CheckIcon, InfoCircleIcon } from "@louez/ui/icons";
+import { InfoCircleIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 interface ProductFormChoiceCardProps {
@@ -15,6 +15,9 @@ interface ProductFormChoiceCardProps {
   badge?: string;
   /** A small control right after the title and badge, such as an info popover. */
   titleInfo?: ReactNode;
+  /** A link under the description (e.g. « En savoir plus »), above the card's
+   *  click target so it stays its own control. */
+  link?: ReactNode;
   /** What choosing the card changes elsewhere, or why it is out of reach. Stays
    *  readable on a disabled card, since that is when it matters most. */
   note?: string;
@@ -39,6 +42,7 @@ export const ProductFormChoiceCard = ({
   description,
   badge,
   titleInfo,
+  link,
   note,
   action,
   isCurrent = false,
@@ -56,7 +60,8 @@ export const ProductFormChoiceCard = ({
       className={cn(
         "bg-background relative flex gap-3 rounded-lg border px-3.5 py-3 transition-colors",
         !disabled && "hover:border-primary/48 hover:bg-accent/50",
-        isCurrent && "border-primary/50 bg-accent/40",
+        // Chosen as the calculation-mode cards: blue border, soft blue ground.
+        isCurrent && "border-primary bg-primary/5 hover:border-primary hover:bg-primary/5",
         invalid &&
           "border-destructive/32 bg-destructive/4 hover:border-destructive/48 hover:bg-destructive/8",
       )}
@@ -67,7 +72,9 @@ export const ProductFormChoiceCard = ({
         disabled={disabled}
         aria-labelledby={titleId}
         aria-describedby={note ? `${descriptionId} ${noteId}` : descriptionId}
-        aria-current={isCurrent || undefined}
+        // One answer of the card group's radiogroup, as the calculation modes.
+        role="radio"
+        aria-checked={isCurrent}
         aria-invalid={invalid || undefined}
         className="focus-visible:ring-ring/50 absolute inset-0 rounded-lg outline-none focus-visible:ring-2 disabled:cursor-not-allowed"
       />
@@ -95,7 +102,6 @@ export const ProductFormChoiceCard = ({
           ) : null}
           {titleInfo ? <div className="relative z-10 flex">{titleInfo}</div> : null}
           {action ? <div className="relative z-10 flex">{action}</div> : null}
-          {isCurrent ? <CheckIcon className="text-primary ms-auto size-4 shrink-0" /> : null}
         </div>
         <p
           id={descriptionId}
@@ -103,6 +109,7 @@ export const ProductFormChoiceCard = ({
         >
           {description}
         </p>
+        {link ? <div className="relative z-10 mt-1 flex">{link}</div> : null}
         {note ? (
           <p id={noteId} className="text-foreground mt-1.5 flex items-start gap-1.5 text-xs">
             <InfoCircleIcon className="text-info mt-px size-3.5 shrink-0" />
@@ -110,6 +117,19 @@ export const ProductFormChoiceCard = ({
           </p>
         ) : null}
       </div>
+
+      {/* A real radio at the card's end, as the calculation-mode cards: empty
+          until an answer is chosen, filled on the chosen card. */}
+      <span
+        aria-hidden
+        className={cn(
+          "flex size-4 shrink-0 items-center justify-center self-center rounded-full border transition-colors",
+          isCurrent ? "border-primary" : "border-input",
+          disabled && "opacity-50",
+        )}
+      >
+        {isCurrent ? <span className="bg-primary size-2 rounded-full" /> : null}
+      </span>
 
     </div>
   );

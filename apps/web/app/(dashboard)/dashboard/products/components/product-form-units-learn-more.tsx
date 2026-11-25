@@ -5,12 +5,12 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@louez/ui";
-import { CalendarCheckIcon, InfoCircleIcon, PurchaseIcon, TagIcon } from "@louez/ui/icons";
+import { CalendarCheckIcon, PurchaseIcon, TagIcon } from "@louez/ui/icons";
 
 import { WhatsNewLinkCard } from "@/components/dashboard/whats-new-link-card";
 
-/** "Learn more" about per-unit tracking: an info icon beside its card title, so
- *  the title row keeps room for the card's "Examples" link. */
+/** "Learn more" about per-unit tracking: a blue link under its card's line, so
+ *  the title keeps one help icon (the examples' « ? »), as the other cards. */
 export const ProductFormUnitsLearnMore = () => {
   const t = useTranslations("dashboard.products.form.unitTracking");
   // Controlled for one reason: the changelog card can lift a demo into the media
@@ -32,12 +32,11 @@ export const ProductFormUnitsLearnMore = () => {
         render={
           <button
             type="button"
-            aria-label={t("learnMore")}
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex size-5 items-center justify-center rounded-full outline-none focus-visible:ring-2"
+            className="text-primary focus-visible:ring-ring/50 rounded-sm text-xs font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2 max-sm:py-1.5"
           />
         }
       >
-        <InfoCircleIcon className="size-4" />
+        {t("learnMore")}
       </PopoverTrigger>
       <PopoverContent className="w-80">
         <div className="space-y-3">

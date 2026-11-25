@@ -50,7 +50,11 @@ export const ProductFormPricingKindChoice = ({
       : undefined;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div
+      role="radiogroup"
+      aria-label={t("pricingKindQuestion")}
+      className="grid gap-3 sm:grid-cols-2"
+    >
       <ProductFormChoiceCard
         icon={<PRICING_KIND_ICONS.duration />}
         title={t("pricingKindDuration")}

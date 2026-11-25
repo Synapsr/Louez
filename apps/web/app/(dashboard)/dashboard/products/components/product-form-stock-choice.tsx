@@ -217,7 +217,11 @@ export const ProductFormStockChoice = ({
         </Alert>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div
+        role="radiogroup"
+        aria-label={t("stockKindQuestion")}
+        className="grid gap-3 sm:grid-cols-2"
+      >
         <ProductFormChoiceCard
           icon={<STOCK_OPTION_ICONS.quantity />}
           title={t("unitTracking.modeQuantity")}
@@ -229,7 +233,7 @@ export const ProductFormStockChoice = ({
           icon={<STOCK_OPTION_ICONS.units />}
           title={t("unitTracking.modeUnits")}
           description={t("unitTracking.modeUnitsDescription")}
-          titleInfo={<ProductFormUnitsLearnMore />}
+          link={<ProductFormUnitsLearnMore />}
           action={<ProductFormKindExamplesDialog axis="stock" value="units" />}
           {...cardProps("units")}
         />
