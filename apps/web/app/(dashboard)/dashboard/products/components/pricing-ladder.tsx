@@ -102,13 +102,8 @@ export function PricingLadder({
               <p className="text-destructive text-xs font-medium">{tValidation("positive")}</p>
             )}
           </div>
-          <span
-            className={`ml-auto shrink-0 text-xs ${
-              hasTiers
-                ? "bg-primary/10 text-primary rounded-full px-2 py-0.5 font-medium"
-                : "text-muted-foreground"
-            }`}
-          >
+          {/* « minimum facturé » as a blue pill, tiers or not; the row's tint comes with tiers. */}
+          <span className="bg-primary/10 text-primary ml-auto shrink-0 rounded-full px-2 py-0.5 text-xs font-medium">
             {isSeason ? t("seasonReplacesBase") : t("minimumCharged")}
           </span>
         </LadderRow>
