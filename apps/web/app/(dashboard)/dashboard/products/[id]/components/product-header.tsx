@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl';
 import { ArrowLeft, Copy, ExternalLink, MoreHorizontal, Trash2 } from 'lucide-react';
 
 import {
-  Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -17,8 +16,6 @@ import {
 } from '@louez/ui';
 
 import { ProductImage } from '@/components/product/product-image';
-import { useFormatLocale } from '@/hooks/use-format-locale';
-import { formatDate } from '@/lib/utils';
 
 import { useProductActions } from '../hooks/use-product-actions';
 import { ProductActionDialogs } from './product-action-dialogs';
@@ -55,10 +52,8 @@ interface ProductHeaderProps {
     name: string;
     images: string[] | null;
     status: 'draft' | 'active' | 'archived' | null;
-    categories: Array<{ id: string; name: string }>;
-    /** When it was created and last changed, quietly under the name. */
-    createdAt?: Date;
-    updatedAt?: Date;
+    /** Not shown: the categories are edited in the Produit tab. */
+    categories?: Array<{ id: string; name: string }>;
   };
   storeSlug: string;
   readOnly?: boolean;
@@ -78,7 +73,6 @@ export const ProductHeader = ({
   const t = useTranslations('dashboard.products');
   const tDetail = useTranslations('dashboard.products.detail');
   const tCommon = useTranslations('common');
-  const { intl: formatLocale } = useFormatLocale();
 
   const actions = useProductActions({ readOnly });
   const { status, changeStatus, isChanging } = useProductStatusChange(actions, product);
@@ -180,48 +174,28 @@ export const ProductHeader = ({
             containerClassName="aspect-square size-11 shrink-0 sm:size-14"
           />
 
+          {/* The name, and under it the status: a badge that opens the three
+              statuses. Dates live in their tabs (Produit, Historique). */}
           <div className="min-w-0 flex-1 space-y-1.5">
             <h1 className="text-lg font-bold tracking-tight wrap-break-word sm:text-2xl">
               {product.name}
             </h1>
-            {product.categories.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {product.categories.map((category) => (
-                  <Badge key={category.id} variant="expired" className="font-normal">
-                    {category.name}
-                  </Badge>
-                ))}
-              </div>
-            )}
-            {product.createdAt && product.updatedAt ? (
-              <p className="text-muted-foreground text-xs">
-                {tDetail('quickFacts.createdAt')}{' '}
-                {formatDate(product.createdAt, undefined, formatLocale)}
-                <span aria-hidden> · </span>
-                {tDetail('quickFacts.updatedAt')}{' '}
-                {formatDate(product.updatedAt, undefined, formatLocale)}
-              </p>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Phone: status and menu on one line, then the two main actions side
-            by side. From `sm`, everything sits on one row, menu last. */}
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center sm:justify-end">
-          <div className="col-span-2 flex items-center justify-between gap-2 sm:contents">
             <ProductStatusSelect
               status={status}
               onStatusChange={changeStatus}
               disabled={isChanging}
               readOnly={readOnly}
-              className="min-w-0 max-sm:flex-1 sm:max-w-72"
             />
-            {actionsMenu('max-sm:size-11 sm:order-last')}
           </div>
+        </div>
+
+        {/* The storefront and the menu: one row, the link taking the width on
+            a phone. */}
+        <div className="flex items-center gap-2 sm:shrink-0">
           {storefrontHref && (
             <Button
               variant="outline"
-              className="max-sm:col-span-2 max-sm:h-11"
+              className="max-sm:h-11 max-sm:flex-1"
               disabled={readOnly}
               render={
                 readOnly ? undefined : (
@@ -233,6 +207,7 @@ export const ProductHeader = ({
               {tDetail('viewOnStorefront')}
             </Button>
           )}
+          {actionsMenu('max-sm:size-11 max-sm:ms-auto')}
         </div>
       </div>
 
