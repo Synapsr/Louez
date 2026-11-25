@@ -17,7 +17,32 @@ import { cn } from "@louez/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 import { orpc } from "@/lib/orpc/react";
 
-import { UNIT_EVENT_CONFIG, type UnitEventType } from "./product-unit-activity.constants";
+import { useStoreTimezone } from "@/contexts/store-context";
+import { useFormatLocale } from "@/hooks/use-format-locale";
+import { formatStoreDate } from "@/lib/utils/store-date";
+
+import {
+  UNIT_EVENT_CONFIG,
+  type UnitActivityBadgeVariant,
+  type UnitEventType,
+} from "./product-unit-activity.constants";
+
+/** The reservation history's tints, one per kind of event. */
+const UNIT_EVENT_TONES: Record<UnitActivityBadgeVariant, { bg: string; icon: string }> = {
+  success: {
+    bg: "bg-emerald-100 dark:bg-emerald-950/50",
+    icon: "text-emerald-600 dark:text-emerald-400",
+  },
+  failed: { bg: "bg-red-100 dark:bg-red-950/50", icon: "text-red-600 dark:text-red-400" },
+  pending: { bg: "bg-amber-100 dark:bg-amber-950/50", icon: "text-amber-600 dark:text-amber-400" },
+  progress: { bg: "bg-blue-100 dark:bg-blue-950/50", icon: "text-blue-600 dark:text-blue-400" },
+  review: { bg: "bg-blue-100 dark:bg-blue-950/50", icon: "text-blue-600 dark:text-blue-400" },
+  submitted: { bg: "bg-gray-100 dark:bg-gray-900/50", icon: "text-gray-600 dark:text-gray-400" },
+  expired: { bg: "bg-gray-100 dark:bg-gray-900/50", icon: "text-gray-600 dark:text-gray-400" },
+};
+
+/** A unit added reads as the reservation's own creation: the primary tint. */
+const CREATED_TONE = { bg: "bg-primary/10", icon: "text-primary" };
 import { groupReservationActivity } from "./util.product-activity";
 
 interface ProductActivityFeedProps {
@@ -46,6 +71,8 @@ export const ProductActivityFeed = ({
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const dateFnsLocale = resolveFormatLocale(locale).dateFns;
+  const { intl: formatLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
   const referenceNow = new Date(referenceDate);
 
   const query = useInfiniteQuery(
@@ -130,42 +157,63 @@ export const ProductActivityFeed = ({
               scrollFade
               scrollbarGutter
             >
-              <ul className="space-y-3 py-1 pr-1">
+              {/* The reservation page's history: a line through tinted icon
+                  circles, each event titled, its units as badges, its exact
+                  date and time on the right (how long ago on hover). */}
+              <div className="relative">
+              <div
+                aria-hidden
+                className="bg-border absolute top-1 bottom-1 left-5 w-px -translate-x-1/2"
+              />
+              <ul className="relative space-y-4 py-1 pr-1">
                 {groupedActivity.map(({ event, identifiers }) => {
                   const eventType = event.type as UnitEventType;
                   const config = UNIT_EVENT_CONFIG[eventType] ?? UNIT_EVENT_CONFIG.updated;
+                  const tone = UNIT_EVENT_TONES[config.variant];
                   const Icon = config.icon;
+                  const createdAt = new Date(event.createdAt);
 
                   return (
-                    <li key={event.id} className="flex items-start gap-2.5">
-                      <Badge
-                        aria-hidden="true"
-                        className="mt-0.5 size-6 min-w-0 rounded-full p-0"
-                        variant={config.variant}
+                    <li key={event.id} className="relative flex gap-3 pl-1">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full",
+                          eventType === "created" ? CREATED_TONE.bg : tone.bg,
+                        )}
                       >
-                        <Icon />
-                      </Badge>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm">
-                          <span className="font-medium">
+                        <Icon
+                          className={cn(
+                            "size-4",
+                            eventType === "created" ? CREATED_TONE.icon : tone.icon,
+                          )}
+                        />
+                      </span>
+                      <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <p className="text-sm font-medium">
                             {t(`dashboard.products.detail.activity.types.${eventType}`)}
-                          </span>
-                          {identifiers.length > 1 && (
-                            <span className="text-muted-foreground"> ×{identifiers.length}</span>
-                          )}
-                          {identifiers.length > 0 && (
-                            <span className="text-muted-foreground">
-                              {" "}
-                              · {identifiers.join(", ")}
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDistance(new Date(event.createdAt), referenceNow, {
+                          </p>
+                          {identifiers.map((identifier) => (
+                            <Badge
+                              key={identifier}
+                              variant="tertiary"
+                              className="h-4 border-0 px-1.5 py-0 font-mono text-[10px]"
+                            >
+                              {identifier}
+                            </Badge>
+                          ))}
+                        </div>
+                        <time
+                          dateTime={event.createdAt}
+                          title={formatDistance(createdAt, referenceNow, {
                             addSuffix: true,
                             locale: dateFnsLocale,
                           })}
-                        </p>
+                          className="text-muted-foreground shrink-0 text-xs tabular-nums"
+                        >
+                          {formatStoreDate(createdAt, timezone, "COMPACT_DATETIME", formatLocale)}
+                        </time>
                       </div>
                     </li>
                   );
@@ -196,6 +244,7 @@ export const ProductActivityFeed = ({
                   </li>
                 )}
               </ul>
+              </div>
             </ScrollArea>
           </div>
         )}
