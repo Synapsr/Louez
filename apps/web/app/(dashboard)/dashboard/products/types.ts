@@ -163,6 +163,8 @@ export interface ProductFormProps {
    * `null` hides every card (the page shows something else).
    */
   visibleSection?: ProductFormSectionKey | null;
+  /** A quiet line closing the Produit card in place (when it was created). */
+  productFootnote?: ReactNode;
 }
 
 export type ProductFormSectionKey = "product" | "pricing" | "stock" | "accessories";

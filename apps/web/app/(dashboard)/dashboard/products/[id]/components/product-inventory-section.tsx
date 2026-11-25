@@ -5,11 +5,13 @@ export const ProductInventorySection = ({
   inventoryDetail,
   stockKind,
   variantAxes,
+  embedded,
 }: ProductInventorySectionProps) => (
   <ProductInventorySectionView
     productId={productId}
     inventoryDetail={inventoryDetail}
     stockKind={stockKind}
     variantAxes={variantAxes}
+    embedded={embedded}
   />
 );

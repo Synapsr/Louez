@@ -154,6 +154,7 @@ export function ProductForm({
   imageBackgroundRemovalEnabled = false,
   canDelete = false,
   visibleSection,
+  productFootnote,
 }: ProductFormProps) {
   const router = useRouter();
   const t = useTranslations("dashboard.products.form");
@@ -791,6 +792,9 @@ export function ProductForm({
                         : undefined
                     }
                   />
+                  {isInPlace && productFootnote ? (
+                    <div className="mt-6">{productFootnote}</div>
+                  ) : null}
                 </div>
 
                 <div id="section-pricing" className="scroll-mt-8" hidden={hideSection("pricing")}>

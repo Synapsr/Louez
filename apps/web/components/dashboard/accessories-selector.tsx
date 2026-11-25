@@ -98,7 +98,7 @@ function AccessoryRow({
       />
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{product.name}</p>
+        <p className="line-clamp-2 text-sm font-medium sm:truncate">{product.name}</p>
         <p className="text-muted-foreground text-xs tabular-nums">
           {formatCurrency(parseFloat(product.price), currency)}
         </p>

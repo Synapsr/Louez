@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 
 import type { StockKindChangeBlocker } from "@louez/db";
 import {
-  Button,
   Card,
   CardAction,
   CardContent,
@@ -15,7 +14,6 @@ import {
   CardTitle,
   InputQuantity,
 } from "@louez/ui";
-import { DatabaseIcon } from "@louez/ui/icons";
 
 import { UnitTrackingEditor } from "@/components/dashboard/unit-tracking-editor";
 
@@ -54,7 +52,6 @@ export function ProductFormSectionStock({
   canDelete = false,
 }: ProductFormSectionStockProps) {
   const t = useTranslations("dashboard.products.form");
-  const tInventory = useTranslations("dashboard.inventory.productScoped");
 
   // A new product opens on the stock choice (four cards), unless the form
   // already carries one; once answered, the header menu changes it in place.
@@ -100,8 +97,9 @@ export function ProductFormSectionStock({
         </CardTitle>
         <CardDescription className="max-sm:col-span-2">{t("stockKindQuestion")}</CardDescription>
         {/* On a phone the action box dissolves into the header grid, as on the
-            pricing card: the answer beside the title, the inventory link on its
-            own line, so the question keeps the card's width. */}
+            pricing card: the answer beside the title, so the question keeps the
+            card's width. On the product page, the Stock tab's « Inventaire |
+            Gérer le stock » switch leads back to the inventory. */}
         <CardAction className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:contents">
           {step.isChoosing || option === "untracked" ? null : (
             <div className="max-sm:col-start-2 max-sm:row-start-1">
@@ -114,19 +112,6 @@ export function ProductFormSectionStock({
               />
             </div>
           )}
-          {productId && option !== "untracked" && !step.isChoosing ? (
-            <Button
-              variant="outline"
-              size="sm"
-              className="max-sm:col-span-2 max-sm:mt-1.5 max-sm:justify-self-end"
-              // Same page, inventory view of the Stock tab: a plain anchor so
-              // the fragment change reaches the tabs.
-              render={<a href={`/dashboard/products/${productId}#stock`} />}
-            >
-              <DatabaseIcon className="h-4 w-4" />
-              {tInventory("openInventory")}
-            </Button>
-          ) : null}
         </CardAction>
       </CardHeader>
 

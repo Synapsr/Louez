@@ -180,22 +180,43 @@ export const ProductHeader = ({
             <h1 className="text-lg font-bold tracking-tight wrap-break-word sm:text-2xl">
               {product.name}
             </h1>
-            <ProductStatusSelect
-              status={status}
-              onStatusChange={changeStatus}
-              disabled={isChanging}
-              readOnly={readOnly}
-            />
+            {/* Phone: the storefront (as an icon) and the menu share the
+                status's line, so the tabs come up a row. */}
+            <div className="flex items-center justify-between gap-2">
+              <ProductStatusSelect
+                status={status}
+                onStatusChange={changeStatus}
+                disabled={isChanging}
+                readOnly={readOnly}
+              />
+              <div className="flex shrink-0 items-center gap-2 sm:hidden">
+                {storefrontHref && (
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="size-11"
+                    disabled={readOnly}
+                    aria-label={tDetail('viewOnStorefront')}
+                    render={
+                      readOnly ? undefined : (
+                        <a href={storefrontHref} target="_blank" rel="noopener noreferrer" />
+                      )
+                    }
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </Button>
+                )}
+                {actionsMenu('size-11')}
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* The storefront and the menu: one row, the link taking the width on
-            a phone. */}
-        <div className="flex items-center gap-2 sm:shrink-0">
+        {/* From `sm`: the storefront link and the menu on the right. */}
+        <div className="flex items-center gap-2 max-sm:hidden sm:shrink-0">
           {storefrontHref && (
             <Button
               variant="outline"
-              className="max-sm:h-11 max-sm:flex-1"
               disabled={readOnly}
               render={
                 readOnly ? undefined : (
@@ -207,7 +228,7 @@ export const ProductHeader = ({
               {tDetail('viewOnStorefront')}
             </Button>
           )}
-          {actionsMenu('max-sm:size-11 max-sm:ms-auto')}
+          {actionsMenu()}
         </div>
       </div>
 

@@ -16,6 +16,7 @@ import { ProductCustomerFieldsCard } from "./components/product-customer-fields-
 import { ProductHeader } from "./components/product-header";
 import { productPermissions } from "../util.product-permissions";
 import { ProductDetailTabs } from "./components/product-detail-tabs";
+import { HIDE_SECTION_TITLE } from "./components/product-detail-tabs.constants";
 import { ProductInventorySection } from "./components/product-inventory-section";
 import { ProductReservationsSection } from "./components/product-reservations-section";
 import { ProductStatsSection } from "./components/product-stats-section";
@@ -143,6 +144,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
       <ProductDetailTabs
         formProps={formProps}
+        inventoryCount={inventoryDetail.mode === "tracked" ? inventoryDetail.units.length : 0}
         createdAt={product.createdAt}
         updatedAt={product.updatedAt}
         stats={
@@ -173,6 +175,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               inventoryDetail={inventoryDetail}
               stockKind={product.stockKind}
               variantAxes={formProps.product.bookingAttributeAxes ?? []}
+              embedded
             />
           ) : null
         }
@@ -183,7 +186,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           // page past the viewport instead of scrolling inside its container.
           // The custom fields asked when booking it follow.
           <div className="grid gap-8">
-            <div className="min-w-0">
+            <div className={`min-w-0 ${HIDE_SECTION_TITLE}`}>
               <ProductReservationsSection
                 reservationsPage={reservationsPage}
                 currency={currency}

@@ -10,7 +10,10 @@ import { cn } from "@louez/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { formatDate } from "@/lib/utils";
 
+import { PanelSegmentedControl } from "@/components/online-store/panel/panel-segmented-control";
+
 import { ProductForm } from "../../product-form";
+import { HIDE_FORM_SECTION_TITLES } from "./product-detail-tabs.constants";
 import type {
   ProductFormProps,
   ProductFormSectionKey,
@@ -78,13 +81,16 @@ interface ProductDetailTabsProps {
   reservations: ReactNode;
   /** The units' activity, for a product that tracks them, in Historique. */
   history: ReactNode | null;
+  /** How many units the inventory lists, beside its name in the switch. */
+  inventoryCount: number;
   /** Shown in Produit (created) and Historique (last changed). */
   createdAt: Date;
   updatedAt: Date;
   /**
    * A product tracking units opens Stock on its inventory (live statuses,
-   * service actions); « Gérer le stock » switches to the stock card. Other
-   * products show the stock card directly: its counter is the inventory.
+   * service actions); the « Inventaire | Gérer le stock » switch goes from one
+   * to the other. Other products show the stock card directly: its counter
+   * is the inventory.
    */
   inventory: ReactNode | null;
   /** The product form, edited in place one card per tab. */
@@ -104,6 +110,7 @@ export const ProductDetailTabs = ({
   createdAt,
   updatedAt,
   inventory,
+  inventoryCount,
   formProps,
 }: ProductDetailTabsProps) => {
   const { intl: formatLocale } = useFormatLocale();
@@ -161,10 +168,9 @@ export const ProductDetailTabs = ({
 
       {/* Réservations opens on the product's figures, tiles kept. Below and
           in the other tabs, the sections are the tab's content, not cards of a
-          form: no frame, no fill, no inner padding, and no step numbers (they
-          belong to the creation flow). What sits inside them keeps its own
-          frames. The stock card's « Ouvrir l'inventaire » leads back to the
-          inventory. */}
+          form: no frame, no fill, no inner padding, no step numbers (they
+          belong to the creation flow), and no title repeating the tab's name.
+          What sits inside them keeps its own frames. */}
       <div hidden={tab !== "reservations"} className="space-y-6 sm:space-y-8">
         {stats}
         <div className={FLAT_SECTIONS}>{reservations}</div>
@@ -183,16 +189,38 @@ export const ProductDetailTabs = ({
         {history}
       </div>
 
-      <div className={cn(FLAT_SECTIONS, TAB_WIDTH)}>
+      <div className={cn(FLAT_SECTIONS, HIDE_FORM_SECTION_TITLES, TAB_WIDTH)}>
+        {/* A product tracking units: its Stock tab has two views, the
+            inventory (live statuses, service actions) and the stock card. */}
+        {tab === "stock" && inventory !== null ? (
+          <div className="flex">
+            <PanelSegmentedControl
+              aria-label={labels.stock}
+              value={editingStock ? "manage" : "inventory"}
+              onChange={(next) => go("stock", next === "manage")}
+              options={[
+                {
+                  value: "inventory",
+                  label: t("detail.inventory.title"),
+                  count: inventoryCount,
+                },
+                { value: "manage", label: t("detail.inventory.manageStock") },
+              ]}
+            />
+          </div>
+        ) : null}
+
         {showsInventory ? inventory : null}
 
-        <ProductForm {...formProps} visibleSection={visibleSection} />
-
-        {tab === "product" ? (
-          <p className="text-muted-foreground text-xs">
-            {t("detail.quickFacts.createdAt")} {formatDate(createdAt, undefined, formatLocale)}
-          </p>
-        ) : null}
+        <ProductForm
+          {...formProps}
+          visibleSection={visibleSection}
+          productFootnote={
+            <p className="text-muted-foreground text-xs">
+              {t("detail.quickFacts.createdAt")} {formatDate(createdAt, undefined, formatLocale)}
+            </p>
+          }
+        />
       </div>
     </div>
   );

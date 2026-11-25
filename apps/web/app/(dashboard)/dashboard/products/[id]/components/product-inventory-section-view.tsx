@@ -17,6 +17,11 @@ export interface ProductInventorySectionProps {
   readOnly?: boolean;
   /** The product's variants, named as in the stock card. */
   variantAxes?: InventoryVariantAxis[];
+  /**
+   * In the Stock tab: no title nor « Gérer le stock » — the tab's own
+   * « Inventaire | Gérer le stock » switch names and leaves it.
+   */
+  embedded?: boolean;
 }
 
 export const ProductInventorySectionView = ({
@@ -25,12 +30,14 @@ export const ProductInventorySectionView = ({
   stockKind,
   readOnly = false,
   variantAxes,
+  embedded = false,
 }: ProductInventorySectionProps) => {
   const t = useTranslations("dashboard.products.detail.inventory");
   const isConsumable = stockKind === "consumable";
 
   return (
     <Card>
+      {embedded ? null : (
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Boxes className="h-4 w-4" />
@@ -56,6 +63,7 @@ export const ProductInventorySectionView = ({
           </Button>
         </CardAction>
       </CardHeader>
+      )}
       <CardContent>
         {inventoryDetail.mode === "simple" ? (
           <div className="flex items-center gap-8">

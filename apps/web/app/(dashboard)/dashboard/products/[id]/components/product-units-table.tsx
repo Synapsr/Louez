@@ -143,105 +143,135 @@ export const ProductUnitsTable = ({
     return <EmptyState icon={Package} title={t('noUnits')} />;
   }
 
+  // The notes column (conflicts, notes) only when one unit has something.
+  const showsIndicators = units.some((unit) => unit.hasConflicts || Boolean(unit.notes));
+
+  const renderIdentifier = (unit: ProductInventoryUnit) => (
+    <div className="flex items-center gap-2">
+      <span>{unit.identifier}</span>
+      {pendingUnitId === unit.id ? (
+        <Loader2 className="text-muted-foreground h-3.5 w-3.5 animate-spin" />
+      ) : null}
+    </div>
+  );
+
+  // The product's variants by their name, as tags (not the stored key:
+  // « shoe-size: 36 »).
+  const renderVariants = (unit: ProductInventoryUnit) => {
+    if (variantAxes.length > 0 && isUnitAttributes(unit.attributes)) {
+      return (
+        <span className="flex flex-wrap gap-1">
+          {variantAxes.map((axis, axisIndex) => {
+            const value = (unit.attributes as Record<string, string>)[axis.key]?.trim();
+            return value ? (
+              <span
+                key={axis.key}
+                title={axis.label}
+                className={cn(
+                  'inline-flex h-6 items-center rounded-md px-2 text-xs font-medium',
+                  AXIS_TAG_CLASSES[axisIndex % AXIS_TAG_CLASSES.length],
+                )}
+              >
+                <span className="sr-only">{axis.label} : </span>
+                {value}
+              </span>
+            ) : null;
+          })}
+        </span>
+      );
+    }
+    return (
+      formatUnitAttributes(isUnitAttributes(unit.attributes) ? unit.attributes : null) || null
+    );
+  };
+
+  // One status: in service (available, out today, in downtime) or retired,
+  // with why and when.
+  const renderStatus = (unit: ProductInventoryUnit) =>
+    unit.lifecycleStatus === 'retired' ? (
+      <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+        <Badge variant="expired">{t('retired')}</Badge>
+        {unit.retirementReason
+          ? tInventory(`retirementReasons.${unit.retirementReason}`)
+          : '—'}
+        {unit.retiredAt ? ` · ${formatDate(unit.retiredAt, undefined, formatLocale)}` : ''}
+      </span>
+    ) : unit.currentDowntime ? (
+      <Badge variant="pending">{t('inDowntime')}</Badge>
+    ) : unit.isBusyToday ? (
+      <Badge variant="progress">{t('busyToday')}</Badge>
+    ) : (
+      <Badge variant="success">{t('available')}</Badge>
+    );
+
+  const renderActions = (unit: ProductInventoryUnit) => (
+    <UnitRowActions
+      row={unit}
+      disabled={readOnly || pendingUnitId === unit.id}
+      onCloseDowntime={handleCloseDowntime}
+      onDeclareDowntime={setSelectedDowntimeUnit}
+      onEditDetails={setSelectedEditUnit}
+      onReinstate={handleReinstate}
+      onRetire={setSelectedRetireUnit}
+      onViewHistory={setSelectedHistoryUnit}
+    />
+  );
+
   return (
     <>
-      <div className="rounded-md border">
+      {/* Phone: one unit per line — its identifier (and its notes), under it
+          its variants and status, its menu on the right. */}
+      <ul className="divide-y rounded-md border sm:hidden">
+        {units.map((unit) => (
+          <li key={unit.id} className="flex items-start gap-2 py-3 ps-3 pe-1.5">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-sm font-medium">
+                {renderIdentifier(unit)}
+                {unit.hasConflicts || unit.notes ? (
+                  <span className="-my-2">
+                    <IndicatorsCell row={unit} />
+                  </span>
+                ) : null}
+              </div>
+              <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm">
+                {renderVariants(unit)}
+                {renderStatus(unit)}
+              </div>
+            </div>
+            <div className="-mt-1 shrink-0">{renderActions(unit)}</div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="rounded-md border max-sm:hidden">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>{t('identifier')}</TableHead>
               <TableHead>{variantAxes.length > 0 ? tUnits('variantsTitle') : t('attributes')}</TableHead>
               <TableHead>{t('unitStatus')}</TableHead>
-              <TableHead className="text-center">
-                {tInventory('table.notes')}
-              </TableHead>
+              {showsIndicators ? (
+                <TableHead className="text-center">{tInventory('table.notes')}</TableHead>
+              ) : null}
               <TableHead className="w-[70px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {units.map((unit) => {
-              const attributesLabel = formatUnitAttributes(
-                isUnitAttributes(unit.attributes) ? unit.attributes : null,
-              );
-              const isRetired = unit.lifecycleStatus === 'retired';
-
-              return (
-                <TableRow key={unit.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-2">
-                      <span>{unit.identifier}</span>
-                      {pendingUnitId === unit.id ? (
-                        <Loader2 className="text-muted-foreground h-3.5 w-3.5 animate-spin" />
-                      ) : null}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {/* The product's variants by their name, as tags (not the
-                        stored key: « shoe-size: 36 »). */}
-                    {variantAxes.length > 0 && isUnitAttributes(unit.attributes) ? (
-                      <span className="flex flex-wrap gap-1">
-                        {variantAxes.map((axis, axisIndex) => {
-                          const value = (unit.attributes as Record<string, string>)[axis.key]?.trim();
-                          return value ? (
-                            <span
-                              key={axis.key}
-                              title={axis.label}
-                              className={cn(
-                                'inline-flex h-6 items-center rounded-md px-2 text-xs font-medium',
-                                AXIS_TAG_CLASSES[axisIndex % AXIS_TAG_CLASSES.length],
-                              )}
-                            >
-                              <span className="sr-only">{axis.label} : </span>
-                              {value}
-                            </span>
-                          ) : null;
-                        })}
-                      </span>
-                    ) : (
-                      attributesLabel || '—'
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {/* One status: in service (available, out today, in
-                        downtime) or retired, with why and when. */}
-                    {isRetired ? (
-                      <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                        <Badge variant="expired">{t('retired')}</Badge>
-                        {unit.retirementReason
-                          ? tInventory(
-                              `retirementReasons.${unit.retirementReason}`,
-                            )
-                          : '—'}
-                        {unit.retiredAt
-                          ? ` · ${formatDate(unit.retiredAt, undefined, formatLocale)}`
-                          : ''}
-                      </span>
-                    ) : unit.currentDowntime ? (
-                      <Badge variant="pending">{t('inDowntime')}</Badge>
-                    ) : unit.isBusyToday ? (
-                      <Badge variant="progress">{t('busyToday')}</Badge>
-                    ) : (
-                      <Badge variant="success">{t('available')}</Badge>
-                    )}
-                  </TableCell>
+            {units.map((unit) => (
+              <TableRow key={unit.id}>
+                <TableCell className="font-medium">{renderIdentifier(unit)}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {renderVariants(unit) ?? '—'}
+                </TableCell>
+                <TableCell>{renderStatus(unit)}</TableCell>
+                {showsIndicators ? (
                   <TableCell className="text-center">
                     <IndicatorsCell row={unit} />
                   </TableCell>
-                  <TableCell>
-                    <UnitRowActions
-                      row={unit}
-                      disabled={readOnly || pendingUnitId === unit.id}
-                      onCloseDowntime={handleCloseDowntime}
-                      onDeclareDowntime={setSelectedDowntimeUnit}
-                      onEditDetails={setSelectedEditUnit}
-                      onReinstate={handleReinstate}
-                      onRetire={setSelectedRetireUnit}
-                      onViewHistory={setSelectedHistoryUnit}
-                    />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                ) : null}
+                <TableCell>{renderActions(unit)}</TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </div>

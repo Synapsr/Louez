@@ -12,6 +12,8 @@ interface PanelSegmentedOption<TValue extends string> {
   disabled?: boolean;
   /** What choosing it means, in a tooltip on the segment. */
   hint?: string;
+  /** A count beside the label (e.g. how many units). */
+  count?: number;
 }
 
 interface PanelSegmentedControlProps<TValue extends string> {
@@ -43,7 +45,7 @@ export const PanelSegmentedControl = <TValue extends string>({
     disabled={disabled}
     className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-lg bg-muted p-0.5"
   >
-    {options.map(({ value: optionValue, label, icon: Icon, disabled: optionDisabled, hint }) => {
+    {options.map(({ value: optionValue, label, icon: Icon, disabled: optionDisabled, hint, count }) => {
       const segment = (
         <label
           key={optionValue}
@@ -54,6 +56,9 @@ export const PanelSegmentedControl = <TValue extends string>({
           </span>
           {Icon ? <Icon aria-hidden className="size-4 shrink-0" /> : null}
           <span className="truncate">{label}</span>
+          {count !== undefined ? (
+            <span className="text-muted-foreground tabular-nums">{count}</span>
+          ) : null}
         </label>
       );
       if (!hint) return segment;
