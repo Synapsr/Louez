@@ -1758,7 +1758,7 @@
           "minimum": "Mindestpreis: {price} für {duration}.",
           "question": "Wie wird eine Dauer zwischen zwei Stufen berechnet?",
           "questionNoTiers": "Wie wird ein angefangener Zeitraum berechnet?",
-          "exampleIntro": "Zum Beispiel würde eine Miete von {duration} kosten:"
+          "exampleLine": "Beispiel: {duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "Langzeitrabatte",

@@ -75,16 +75,11 @@ export function PricingModeControl({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      {/* The one choice of the card, asked as a question, then an example
-          that every option answers with its own price. */}
-      <div className="flex flex-col gap-0.5">
-        <p id="pricing-mode-question" className="text-sm font-medium">
-          {t(hasTiers ? "calculationMode.question" : "calculationMode.questionNoTiers")}
-        </p>
-        <p className="text-muted-foreground text-xs">
-          {t("calculationMode.exampleIntro", { duration: exampleDuration })}
-        </p>
-      </div>
+      {/* The one choice of the card, asked as a question; each answer is named,
+          explained, then priced on the same example duration. */}
+      <p id="pricing-mode-question" className="text-sm font-medium">
+        {t(hasTiers ? "calculationMode.question" : "calculationMode.questionNoTiers")}
+      </p>
       <div
         role={readOnly ? undefined : "radiogroup"}
         aria-labelledby="pricing-mode-question"
@@ -121,14 +116,17 @@ export function PricingModeControl({
                   {isActive && <span className="bg-primary size-2 rounded-full" />}
                 </span>
               )}
-              <span className="min-w-0">
-                {/* The price first: it is what the merchant compares. */}
-                <span className="block text-base font-semibold tabular-nums">
-                  {exampleDuration} = {formatCurrency(draft.priceInMode(minutes, option.prorated), currency)}
-                </span>
-                <span className="block text-sm">{t(option.key)}</span>
-                <span className="text-muted-foreground block text-xs">
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-sm font-semibold">{t(option.key)}</span>
+                <span className="text-muted-foreground text-xs">
                   {t(hasTiers ? option.tiersDescription : option.description)}
+                </span>
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {t.rich("calculationMode.exampleLine", {
+                    duration: exampleDuration,
+                    price: formatCurrency(draft.priceInMode(minutes, option.prorated), currency),
+                    b: (chunks) => <span className="text-foreground font-semibold">{chunks}</span>,
+                  })}
                 </span>
               </span>
             </button>

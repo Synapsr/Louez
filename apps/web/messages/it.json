@@ -1719,7 +1719,7 @@
           "minimum": "Importo minimo: {price} per {duration}.",
           "question": "Come fatturare una durata tra due fasce?",
           "questionNoTiers": "Come fatturare un periodo iniziato?",
-          "exampleIntro": "Ad esempio, un noleggio di {duration} costerebbe:"
+          "exampleLine": "Esempio: {duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "Sconti a lungo termine",

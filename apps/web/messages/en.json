@@ -1758,7 +1758,7 @@
           "minimum": "Minimum charge: {price} for {duration}.",
           "question": "How should a duration between two tiers be charged?",
           "questionNoTiers": "How should a started period be charged?",
-          "exampleIntro": "For example, a {duration} rental would cost:"
+          "exampleLine": "Example: {duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "Long-term discounts",

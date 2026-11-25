@@ -1719,7 +1719,7 @@
           "minimum": "Opłata minimalna: {price} za {duration}.",
           "question": "Jak rozliczać czas między dwoma progami?",
           "questionNoTiers": "Jak rozliczać rozpoczęty okres?",
-          "exampleIntro": "Na przykład wynajem na {duration} kosztowałby:"
+          "exampleLine": "Przykład: {duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "Zniżki długoterminowe",

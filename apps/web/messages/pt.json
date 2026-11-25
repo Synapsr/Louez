@@ -1719,7 +1719,7 @@
           "minimum": "Valor mínimo: {price} por {duration}.",
           "question": "Como faturar uma duração entre dois escalões?",
           "questionNoTiers": "Como faturar um período iniciado?",
-          "exampleIntro": "Por exemplo, um aluguer de {duration} custaria:"
+          "exampleLine": "Exemplo: {duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "Descontos de longa duração",

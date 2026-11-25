@@ -1758,7 +1758,7 @@
           "minimum": "Importe mínimo: {price} por {duration}.",
           "question": "¿Cómo facturar una duración entre dos tramos?",
           "questionNoTiers": "¿Cómo facturar un periodo empezado?",
-          "exampleIntro": "Por ejemplo, un alquiler de {duration} costaría:"
+          "exampleLine": "Ejemplo: {duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "Descuentos a largo plazo",

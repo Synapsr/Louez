@@ -1758,7 +1758,7 @@
           "minimum": "Минимальная плата: {price} для {duration}.",
           "question": "Как считать срок между двумя ступенями?",
           "questionNoTiers": "Как считать начатый период?",
-          "exampleIntro": "Например, аренда на {duration} стоила бы:"
+          "exampleLine": "Пример: {duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "Долгосрочные скидки",

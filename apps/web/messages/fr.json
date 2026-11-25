@@ -1758,7 +1758,7 @@
           "minimum": "Minimum facturé : {price} pour {duration}.",
           "question": "Comment facturer une durée entre deux paliers ?",
           "questionNoTiers": "Comment facturer une période entamée ?",
-          "exampleIntro": "Par exemple, une location de {duration} coûterait :"
+          "exampleLine": "Exemple : {duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "Réductions longue durée",

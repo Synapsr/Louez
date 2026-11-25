@@ -1758,7 +1758,7 @@
           "minimum": "最低料金: {duration} の場合は {price}。",
           "question": "2つの段階の間の期間はどう請求しますか？",
           "questionNoTiers": "途中まで使った期間はどう請求しますか？",
-          "exampleIntro": "例えば、{duration}のレンタルは次の料金になります："
+          "exampleLine": "例：{duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "長期割引",

@@ -1758,7 +1758,7 @@
           "minimum": "최소 충전량: {duration}의 경우 {price}.",
           "question": "두 구간 사이의 기간은 어떻게 청구하나요?",
           "questionNoTiers": "시작된 기간은 어떻게 청구하나요?",
-          "exampleIntro": "예를 들어 {duration} 대여는 다음 금액입니다:"
+          "exampleLine": "예: {duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "장기 할인",

@@ -1758,7 +1758,7 @@
           "minimum": "Biaya minimum: {price} untuk {duration}.",
           "question": "Bagaimana menagih durasi di antara dua tingkat?",
           "questionNoTiers": "Bagaimana menagih periode yang sudah dimulai?",
-          "exampleIntro": "Misalnya, sewa {duration} akan dikenakan:"
+          "exampleLine": "Contoh: {duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "Diskon jangka panjang",

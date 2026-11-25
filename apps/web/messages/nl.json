@@ -1719,7 +1719,7 @@
           "minimum": "Minimumbedrag: {price} voor {duration}.",
           "question": "Hoe wordt een duur tussen twee staffels berekend?",
           "questionNoTiers": "Hoe wordt een begonnen periode berekend?",
-          "exampleIntro": "Een huur van {duration} zou bijvoorbeeld kosten:"
+          "exampleLine": "Voorbeeld: {duration} = <b>{price}</b>"
         },
         "pricingTiers": {
           "enableTiers": "Langdurige kortingen",
