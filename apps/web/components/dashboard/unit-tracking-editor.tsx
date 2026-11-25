@@ -27,7 +27,6 @@ import {
   Menu,
   MenuItem,
   MenuPopup,
-  MenuSeparator,
   MenuTrigger,
 } from "@louez/ui";
 import { Input } from "@louez/ui";
@@ -227,21 +226,19 @@ function useVariantGroups(
 }
 
 /**
- * One variant value of a unit, as a table cell: a single choice (a unit has
- * one pointure), opened on a list with its search field in view
- * (« Rechercher ou créer… »). The column's own values come first; while the
- * product has fewer than 3 variants, the other variants follow, so picking one
- * of their values adds that variant, as the row field did before.
- * `axisKey` is null in the « Variantes » column of a product with none yet.
+ * A unit's variant values in one field, one coloured tag per variant
+ * (« 37 », « Rose »): the most compact form once a product has two or three.
+ * The list opens on its search field (« Rechercher ou créer… »), the product's
+ * variants first; a value replaces the variant's previous one (a unit has one
+ * pointure), and below 3 variants the others follow, so picking one of their
+ * values adds that variant to the product.
  */
-function UnitVariantCell({
-  axisKey,
+function UnitVariantsField({
   registry,
-  value,
+  attributes,
   existingValuesByAxis,
   disabled,
   hasError,
-  quiet = false,
   placeholder,
   ariaLabel,
   onApply,
@@ -249,14 +246,11 @@ function UnitVariantCell({
   triggerRef,
   onManage,
 }: {
-  axisKey: string | null;
   registry: VariantRegistryEntry[];
-  value?: string;
+  attributes: Record<string, string> | undefined;
   existingValuesByAxis: Record<string, string[]>;
   disabled: boolean;
   hasError: boolean;
-  /** In a unit row: no frame until the row is hovered or the cell focused. */
-  quiet?: boolean;
   placeholder: string;
   ariaLabel: string;
   onApply: (patch: Record<string, string>) => void;
@@ -270,31 +264,65 @@ function UnitVariantCell({
   const anchorRef = useRef<HTMLDivElement>(null);
   const groups = useVariantGroups(registry, existingValuesByAxis, query);
 
-  const selected = useMemo(() => {
-    const current = value?.trim().toLowerCase();
-    if (!axisKey || !current) return null;
-    for (const group of groups) {
-      const match = group.items.find(
-        (item) => !item.kind && item.axisKey === axisKey && item.label.toLowerCase() === current,
-      );
-      if (match) return match;
+  // Case-insensitive lookup: a unit may hold "m" while the catalog lists "M".
+  const itemsByValue = useMemo(
+    () =>
+      new Map(
+        groups
+          .flatMap((group) => group.items)
+          .filter((item) => !item.kind)
+          .map((item) => [`${item.axisKey}::${item.label.toLowerCase()}`, item]),
+      ),
+    [groups],
+  );
+
+  const selectedItems = registry.flatMap((entry): VariantItemData[] => {
+    const value = attributes?.[entry.key]?.trim();
+    if (!value) return [];
+    return [
+      itemsByValue.get(`${entry.key}::${value.toLowerCase()}`) ?? {
+        value: `${entry.key}::${value}`,
+        label: value,
+        axisKey: entry.key,
+        axisLabel: entry.label,
+        axisIndex: entry.colorIndex,
+        colorHex: null,
+      },
+    ];
+  });
+
+  const handleChange = (next: VariantItemData[] | null) => {
+    const nextItems = next ?? [];
+    const regular = nextItems.filter((item) => !item.kind);
+    const creates = nextItems.filter((item) => item.kind === "create");
+    const patch: Record<string, string> = {};
+
+    for (const entry of registry) {
+      const current = attributes?.[entry.key]?.trim() || "";
+      const chosen = regular.filter((item) => item.axisKey === entry.key).map((item) => item.label);
+      let nextValue = current;
+      if (chosen.length === 0) nextValue = "";
+      else if (chosen.length === 1) nextValue = chosen[0];
+      else nextValue = chosen.find((v) => v !== current) ?? chosen[chosen.length - 1];
+      const created = creates.find((item) => item.axisKey === entry.key);
+      if (created) {
+        nextValue = created.label;
+        onPersistValue?.(entry.key, created.label);
+      }
+      if (nextValue !== current) patch[entry.key] = nextValue;
     }
-    return null;
-  }, [axisKey, groups, value]);
-  // A value the lists do not hold (typed before the catalog loaded) still shows.
-  const shownLabel = selected?.label ?? value?.trim() ?? "";
+
+    if (Object.keys(patch).length > 0) onApply(patch);
+    if (creates.length > 0) setQuery("");
+  };
 
   return (
     <div ref={anchorRef} className="min-w-0">
       <Combobox
         items={groups}
-        value={selected}
-        onValueChange={(item: VariantItemData | null) => {
-          if (!item) return;
-          if (item.kind === "create") onPersistValue?.(item.axisKey, item.label);
-          onApply({ [item.axisKey]: item.label });
-          setQuery("");
-        }}
+        multiple
+        value={selectedItems}
+        onValueChange={handleChange}
         inputValue={query}
         onInputValueChange={(next) => setQuery(next)}
         onOpenChange={(open) => {
@@ -306,30 +334,42 @@ function UnitVariantCell({
         }
         disabled={disabled}
       >
+        {/* Framed as every field, so it reads as editable. */}
         <ComboboxTrigger
           ref={triggerRef}
-          aria-label={shownLabel ? `${ariaLabel} : ${shownLabel}` : ariaLabel}
+          aria-label={
+            selectedItems.length
+              ? `${ariaLabel} : ${selectedItems.map((item) => item.label).join(", ")}`
+              : ariaLabel
+          }
           aria-invalid={hasError || undefined}
           className={cn(
-            "flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 text-left text-base outline-none transition-colors sm:text-sm",
-            "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24 data-[popup-open]:border-ring disabled:opacity-64",
-            quiet
-              ? "border-transparent group-hover/row:border-input group-hover/row:bg-background"
-              : "border-input bg-background",
-            hasError && "border-destructive/60 group-hover/row:border-destructive/60",
+            "border-input bg-background flex min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-1.5 py-1 text-left text-base shadow-[0_1px_--theme(--color-black/4%)] outline-none transition-colors sm:text-sm",
+            "hover:border-ring/48 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24 data-[popup-open]:border-ring disabled:opacity-64",
+            hasError && "border-destructive/60 hover:border-destructive/72",
           )}
         >
-          {shownLabel ? (
-            <span className="flex min-w-0 items-center gap-1.5 font-medium">
-              {selected?.colorHex && <ColorSwatch colorHex={selected.colorHex} />}
-              <span className="truncate">{shownLabel}</span>
+          {selectedItems.length ? (
+            <span className="flex min-w-0 flex-wrap items-center gap-1">
+              {selectedItems.map((item) => (
+                <span
+                  key={item.value}
+                  className={cn(
+                    "inline-flex h-6 max-w-full items-center gap-1.5 rounded-md px-2 text-xs font-medium",
+                    AXIS_CHIP_CLASSES[item.axisIndex % AXIS_CHIP_CLASSES.length],
+                  )}
+                >
+                  {item.colorHex && <ColorSwatch colorHex={item.colorHex} />}
+                  <span className="truncate">{item.label}</span>
+                </span>
+              ))}
             </span>
           ) : (
-            <span className="text-muted-foreground truncate">{placeholder}</span>
+            <span className="text-muted-foreground truncate px-1">{placeholder}</span>
           )}
-          <ChevronsUpDown className="text-muted-foreground size-3.5 shrink-0" />
+          <ChevronsUpDown className="text-muted-foreground me-1 size-3.5 shrink-0" />
         </ComboboxTrigger>
-        <ComboboxPopup anchor={anchorRef} className="min-w-56">
+        <ComboboxPopup anchor={anchorRef} className="min-w-60">
           <div className="border-b p-1.5">
             <ComboboxInput
               showTrigger={false}
@@ -337,9 +377,6 @@ function UnitVariantCell({
               startAddon={<Search />}
               placeholder={tForm("categorySearchPlaceholder")}
               aria-label={tForm("categorySearchPlaceholder")}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !groups.length) event.preventDefault();
-              }}
             />
           </div>
           <ComboboxList>
@@ -398,17 +435,8 @@ function UnitVariantCell({
   );
 }
 
-/** A variant column of the units table: its variant (null for « Variantes »,
- *  shown while the product has none) and what its cells list. */
-interface UnitVariantColumn {
-  key: string;
-  axisKey: string | null;
-  label: string;
-  listed: VariantRegistryEntry[];
-}
-
 /** Shared column template of the header, the rows and the add line (CSS vars
- *  set on the table): identifier, one column per variant, the row actions. */
+ *  set on the table): identifier, the variants field, the row actions. */
 const UNIT_GRID =
   "grid items-start gap-2 grid-cols-(--unit-cols-m) sm:grid-cols-(--unit-cols) sm:items-center";
 
@@ -418,7 +446,8 @@ function UnitRow({
   unitCount,
   bookingAttributeAxes,
   existingValuesByAxis,
-  columns,
+  variantsRegistry,
+  stackOnPhone,
   isDuplicate,
   isEmpty,
   disabled,
@@ -437,7 +466,10 @@ function UnitRow({
   unitCount: number;
   bookingAttributeAxes: BookingAttributeAxisInput[];
   existingValuesByAxis: Record<string, string[]>;
-  columns: UnitVariantColumn[];
+  /** What the row's variants field lists; empty when no variant is available. */
+  variantsRegistry: VariantRegistryEntry[];
+  /** On a phone, the variants field takes the line under the identifier. */
+  stackOnPhone: boolean;
   isDuplicate: boolean;
   isEmpty: boolean;
   disabled: boolean;
@@ -496,13 +528,12 @@ function UnitRow({
   return (
     <div
       className={cn(
-        "group/row border-b transition-colors last:border-b-0 hover:bg-muted/40",
+        "border-b transition-colors last:border-b-0",
         isDuplicate && "bg-destructive/5 hover:bg-destructive/5",
       )}
     >
       <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
         <div className={cn(UNIT_GRID, "px-2 py-1.5")}>
-          {/* Identifier: a field without a frame until the row is hovered. */}
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex min-w-0 items-center gap-2">
               <Input
@@ -511,11 +542,7 @@ function UnitRow({
                 value={unit.identifier}
                 onChange={(e) => onUpdate(index, { identifier: e.target.value })}
                 onBlur={() => onTouch(index)}
-                className={cn(
-                  "flex-1 border-transparent bg-transparent not-dark:bg-transparent before:hidden group-hover/row:border-input group-hover/row:bg-background has-focus-visible:border-ring has-focus-visible:bg-background dark:bg-transparent",
-                  (isDuplicate || isEmpty) &&
-                    "border-destructive/60 group-hover/row:border-destructive/60",
-                )}
+                className={cn("flex-1", (isDuplicate || isEmpty) && "border-destructive")}
                 disabled={disabled}
               />
               {hasActiveAssignment && <Badge variant="expired">{t("assignedUnit")}</Badge>}
@@ -523,36 +550,28 @@ function UnitRow({
             {isEmpty && <p className="text-destructive px-1 text-xs">{t("identifierRequired")}</p>}
           </div>
 
-          {/* One cell per variant column; under the identifier on a phone when
-              the product has two or three. */}
-          <div
-            className={cn(
-              columns.length > 1
-                ? "col-span-2 row-start-2 grid grid-cols-(--unit-axes) gap-2 sm:contents"
-                : "contents",
-            )}
-          >
-            {columns.map((column) => (
-              <UnitVariantCell
-                key={column.key}
-                axisKey={column.axisKey}
-                registry={column.listed}
-                value={column.axisKey ? unit.attributes?.[column.axisKey] : undefined}
+          {variantsRegistry.length > 0 ? (
+            <div className={cn(stackOnPhone && "col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto")}>
+              <UnitVariantsField
+                registry={variantsRegistry}
+                attributes={unit.attributes}
                 existingValuesByAxis={existingValuesByAxis}
                 disabled={disabled}
-                hasError={Boolean(column.axisKey) && missingVariantValue && !unit.attributes?.[column.axisKey ?? ""]?.trim()}
-                quiet={Boolean(column.axisKey)}
-                placeholder={column.axisKey ? column.label : column.listed.map((entry) => entry.label).join(", ")}
-                ariaLabel={column.label}
+                hasError={missingVariantValue}
+                placeholder={
+                  bookingAttributeAxes.length
+                    ? bookingAttributeAxes.map((axis) => axis.label).join(", ")
+                    : variantsRegistry.map((entry) => entry.label).join(", ")
+                }
+                ariaLabel={t("variantsTitle")}
                 onApply={(patch) => onUpdateAttributes(index, patch)}
                 onPersistValue={onPersistVariantValue}
                 onManage={onManageVariants}
               />
-            ))}
-          </div>
+            </div>
+          ) : null}
 
-          {/* Details and delete stay quiet: shown in full on the hovered row
-              (always on a touch screen), each named by its tooltip. */}
+          {/* Details and delete, each named by its tooltip. */}
           <div className="flex items-center justify-end gap-0.5">
             <Tooltip>
               {/* The collapsible is controlled: the button toggles it itself, so
@@ -590,7 +609,7 @@ function UnitRow({
                     onClick={() => onRemove(index)}
                     disabled={disabled || hasActiveAssignment}
                     aria-label={hasActiveAssignment ? t("deleteWarning") : t("deleteConfirm")}
-                    className="text-muted-foreground hover:text-destructive h-8 w-8 shrink-0 opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 max-sm:opacity-100"
+                    className="text-muted-foreground hover:text-destructive h-8 w-8 shrink-0"
                   />
                 }
               >
@@ -797,6 +816,8 @@ export function UnitTrackingEditor({
   const [touchedUnits, setTouchedUnits] = useState<Set<number>>(new Set());
   const [newRef, setNewRef] = useState("");
   const [newRefAttributes, setNewRefAttributes] = useState<Record<string, string>>({});
+  // Variant values given to every unit of a generated series.
+  const [genAttributes, setGenAttributes] = useState<Record<string, string>>({});
   const newRefInputRef = useRef<HTMLInputElement>(null);
   const newRefVariantsInputRef = useRef<HTMLButtonElement>(null);
   const [generatorOpen, setGeneratorOpen] = useState(seedsGenerator && declaredQuantity > 1);
@@ -898,9 +919,6 @@ export function UnitTrackingEditor({
     return map;
   }, [bookingAttributeAxes, units]);
 
-  const newRefVariantRegistry = variantRegistry.filter((entry) =>
-    bookingAttributeAxes.some((axis) => axis.key === entry.key),
-  );
   const newRefValuesByAxis = Object.fromEntries(
     bookingAttributeAxes.map((axis) => [
       axis.key,
@@ -918,40 +936,53 @@ export function UnitTrackingEditor({
     }).length;
   }, [bookingAttributeAxes, units]);
 
-  // The table's variant columns: one per variant of the product, each listing
-  // its values first and, below 3 variants, the others (picking one of their
-  // values adds that variant). Without any yet, one « Variantes » column
-  // offers them all, as the row field did.
+  // What a variants field lists: the product's variants first and, below 3,
+  // the others (picking one of their values adds that variant). Without any
+  // yet, they are all offered, as the row field did.
   const unusedVariantEntries = variantRegistry.filter(
     (entry) => !bookingAttributeAxes.some((axis) => axis.key === entry.key),
   );
   const canAddVariant = bookingAttributeAxes.length < 3;
-  const variantColumns: UnitVariantColumn[] =
-    bookingAttributeAxes.length > 0
-      ? bookingAttributeAxes.map((axis) => {
-          const entry = registryByKey.get(axis.key);
-          return {
-            key: axis.key,
-            axisKey: axis.key,
-            label: axis.label,
-            listed: [...(entry ? [entry] : []), ...(canAddVariant ? unusedVariantEntries : [])],
-          };
-        })
-      : variantRegistry.length > 0
-        ? [{ key: "__variants", axisKey: null, label: t("variantsTitle"), listed: variantRegistry }]
-        : [];
+  const productVariantEntries = bookingAttributeAxes
+    .map((axis) => registryByKey.get(axis.key))
+    .filter((entry): entry is VariantRegistryEntry => Boolean(entry));
+  const variantsListed = [
+    ...productVariantEntries,
+    ...(canAddVariant ? unusedVariantEntries : []),
+  ];
   const axisCount = bookingAttributeAxes.length;
-  const columnCount = variantColumns.length;
+  const hasVariantsColumn = variantsListed.length > 0;
+  // One variant fits beside the identifier on a phone; none (a long
+  // placeholder) or several take the line under it.
+  const stackVariantsOnPhone = axisCount !== 1;
   const unitGridVars = {
-    "--unit-cols": `minmax(0,1.2fr) ${columnCount ? `repeat(${columnCount},minmax(0,1fr)) ` : ""}4.5rem`,
+    "--unit-cols": hasVariantsColumn
+      ? "minmax(0,1fr) minmax(0,1.5fr) 6.5rem"
+      : "minmax(0,1fr) 6.5rem",
     "--unit-cols-m":
-      columnCount === 1
-        ? `minmax(0,1fr) minmax(0,${axisCount ? "5.5rem" : "1fr"}) 4.25rem`
+      hasVariantsColumn && !stackVariantsOnPhone
+        ? "minmax(0,1fr) minmax(0,6rem) 4.25rem"
         : "minmax(0,1fr) 4.25rem",
-    "--unit-axes": `repeat(${Math.max(columnCount, 1)},minmax(0,1fr))`,
-    "--unit-add-cols": `minmax(0,1.2fr) ${axisCount ? `repeat(${axisCount},minmax(0,1fr)) ` : ""}auto`,
-    "--unit-add-axes": `repeat(${Math.max(axisCount, 1)},minmax(0,1fr))`,
   } as CSSProperties;
+
+  /** Adds to the product the variants these values belong to (as picking a
+   *  value on a unit's line does), capped at 3; returns the axes to use. */
+  const ensureAxesFor = (attributes: Record<string, string>) => {
+    let axes = bookingAttributeAxes;
+    for (const [key, value] of Object.entries(attributes)) {
+      if (!value?.trim() || findMatchingVariant(key, axes)) continue;
+      if (axes.length >= 3) {
+        toastManager.add({ title: t("variantsMaxReached"), type: "error" });
+        continue;
+      }
+      const entry = registryByKey.get(key);
+      if (!entry) continue;
+      if (!entry.definitionId) void adoptRegistryEntry(entry);
+      axes = [...axes, { key, label: entry.label, position: axes.length }];
+    }
+    if (axes !== bookingAttributeAxes) onBookingAttributeAxesChange(axes);
+    return axes;
+  };
   const openVariantManager = () => setVariantManagerOpen(true);
 
   // The API holds a product to PRODUCT_LIST_LIMITS.units: past it, adding stops.
@@ -977,7 +1008,8 @@ export function UnitTrackingEditor({
       newRefVariantsInputRef.current?.focus();
       return;
     }
-    const attributes = canonicalizeAttributes(bookingAttributeAxes, newRefAttributes);
+    const axes = ensureAxesFor(newRefAttributes);
+    const attributes = canonicalizeAttributes(axes, newRefAttributes);
     onChange([
       ...units,
       {
@@ -1111,6 +1143,8 @@ export function UnitTrackingEditor({
     const from = getNextSequenceNumber(units, prefix);
     const to = from + count - 1;
     const padLength = Math.max(2, String(to).length);
+    const axes = ensureAxesFor(genAttributes);
+    const attributes = canonicalizeAttributes(axes, genAttributes);
 
     const newUnits: ProductUnitInput[] = [];
     for (let i = from; i <= to; i++) {
@@ -1122,20 +1156,23 @@ export function UnitTrackingEditor({
           purchasePrice: "",
           purchasedAt: null,
           images: [],
-          attributes: {},
+          attributes: { ...attributes },
         });
       }
     }
 
     if (newUnits.length > 0) {
       onChange([...units, ...newUnits]);
+      for (const [axisKey, value] of Object.entries(attributes)) {
+        void persistVariantValue(axisKey, value);
+      }
     }
   };
 
-  // Adding one unit: its reference, its value for each variant of the product,
-  // then « Ajouter ». The same columns as the table above it.
+  // Adding one unit: its reference and its variant values (which may add
+  // variants to the product, as on a unit's line), then « Ajouter ».
   const addLine = (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-(--unit-add-cols)">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-(--unit-cols)">
       <Input
         ref={newRefInputRef}
         aria-label={t("identifier")}
@@ -1151,24 +1188,20 @@ export function UnitTrackingEditor({
         disabled={disabled}
         className="min-w-0"
       />
-      {axisCount > 0 ? (
-        <div className="col-span-2 row-start-2 grid grid-cols-(--unit-add-axes) gap-2 sm:contents">
-          {bookingAttributeAxes.map((axis, axisIndex) => (
-            <UnitVariantCell
-              key={axis.key}
-              axisKey={axis.key}
-              registry={newRefVariantRegistry.filter((entry) => entry.key === axis.key)}
-              value={newRefAttributes[axis.key]}
-              existingValuesByAxis={newRefValuesByAxis}
-              disabled={disabled}
-              hasError={false}
-              placeholder={axis.label}
-              ariaLabel={`${t("addUnit")} — ${axis.label}`}
-              triggerRef={axisIndex === 0 ? newRefVariantsInputRef : undefined}
-              onApply={(patch) => setNewRefAttributes((current) => ({ ...current, ...patch }))}
-              onManage={openVariantManager}
-            />
-          ))}
+      {hasVariantsColumn ? (
+        <div className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto">
+          <UnitVariantsField
+            registry={variantsListed}
+            attributes={newRefAttributes}
+            existingValuesByAxis={newRefValuesByAxis}
+            disabled={disabled}
+            hasError={false}
+            placeholder={variantsListed.map((entry) => entry.label).join(", ")}
+            ariaLabel={`${t("addUnit")} — ${t("variantsTitle")}`}
+            triggerRef={newRefVariantsInputRef}
+            onApply={(patch) => setNewRefAttributes((current) => ({ ...current, ...patch }))}
+            onManage={openVariantManager}
+          />
         </div>
       ) : null}
       <Button
@@ -1204,12 +1237,23 @@ export function UnitTrackingEditor({
 
       {trackUnits && (
         <div className="space-y-3" style={unitGridVars}>
-          {/* Title and count; the variant tools live in the table's columns. */}
+          {/* Title and count; the shared variant catalogue stays one click
+              away, units or not. */}
           <div className="flex flex-wrap items-center gap-2">
             <Label>{t("title")}</Label>
             <Badge variant="expired" className="border">
               {trackedUnitsCount}
             </Badge>
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-primary hover:text-primary -me-2.5 ms-auto h-7 text-sm max-sm:h-11"
+              onClick={openVariantManager}
+              disabled={disabled}
+            >
+              <Settings2 data-slot="icon" className="size-4" />
+              {t("manageVariants")}
+            </Button>
           </div>
 
           <Collapsible open={generatorOpen} onOpenChange={setGeneratorOpen} className="space-y-3">
@@ -1252,10 +1296,11 @@ export function UnitTrackingEditor({
                   )}
                 >
                   <span className="px-2.5">{t("identifier")}</span>
-                  {variantColumns.map((column) => (
-                    <div key={column.key} className="flex min-w-0 items-center gap-1 px-2.5">
-                      <span className="truncate">{column.label}</span>
-                      {column.axisKey ? (
+                  {hasVariantsColumn ? (
+                    <div className="flex min-w-0 items-center gap-1 px-2.5">
+                      <span className="truncate">{t("variantsTitle")}</span>
+                      {/* Removing a variant from the product, one entry each. */}
+                      {axisCount > 0 ? (
                         <Menu>
                           <MenuTrigger
                             render={
@@ -1265,30 +1310,28 @@ export function UnitTrackingEditor({
                                 size="icon-xs"
                                 className="text-muted-foreground hover:text-foreground size-6"
                                 disabled={disabled}
-                                aria-label={`${column.label} — ${t("variantsTitle")}`}
+                                aria-label={`${t("variantsTitle")} — ${t("withdrawVariantConfirm")}`}
                               />
                             }
                           >
                             <MoreHorizontal className="size-4" />
                           </MenuTrigger>
                           <MenuPopup align="start">
-                            <MenuItem
-                              variant="destructive"
-                              onClick={() => removeBookingAxis(column.axisKey as string)}
-                            >
-                              <Trash2 />
-                              {t("withdrawVariantConfirm")}
-                            </MenuItem>
-                            <MenuSeparator />
-                            <MenuItem onClick={openVariantManager}>
-                              <Settings2 />
-                              {t("manageVariants")}
-                            </MenuItem>
+                            {bookingAttributeAxes.map((axis) => (
+                              <MenuItem
+                                key={axis.key}
+                                variant="destructive"
+                                onClick={() => removeBookingAxis(axis.key)}
+                              >
+                                <Trash2 />
+                                {t("withdrawVariantConfirm")} {axis.label}
+                              </MenuItem>
+                            ))}
                           </MenuPopup>
                         </Menu>
                       ) : null}
                     </div>
-                  ))}
+                  ) : null}
                   <span />
                 </div>
 
@@ -1307,7 +1350,8 @@ export function UnitTrackingEditor({
                       unitCount={units.length}
                       bookingAttributeAxes={bookingAttributeAxes}
                       existingValuesByAxis={existingValuesByAxis}
-                      columns={variantColumns}
+                      variantsRegistry={variantsListed}
+                      stackOnPhone={stackVariantsOnPhone}
                       isDuplicate={!!isDuplicate}
                       isEmpty={isEmpty}
                       disabled={disabled}
@@ -1324,8 +1368,7 @@ export function UnitTrackingEditor({
                   );
                 })}
 
-                {/* The table's last line adds one unit, with its variant values
-                    when the product has variants. */}
+                {/* The table's last line adds one unit, with its variant values. */}
                 <div className="border-t border-dashed p-2">{addLine}</div>
               </div>
             )}
@@ -1387,19 +1430,40 @@ export function UnitTrackingEditor({
                       ariaLabel={t("generatorCount")}
                     />
                   </div>
+                </div>
+                {/* Values shared by the whole series, as a size run of one colour. */}
+                {variantRegistry.length > 0 ? (
+                  <div className="mt-2">
+                    <Label className="text-muted-foreground text-xs">{t("variantsTitle")}</Label>
+                    <UnitVariantsField
+                      registry={variantsListed}
+                      attributes={genAttributes}
+                      existingValuesByAxis={existingValuesByAxis}
+                      disabled={disabled}
+                      hasError={false}
+                      placeholder={variantsListed.map((entry) => entry.label).join(", ")}
+                      ariaLabel={`${t("generateSeries")} — ${t("variantsTitle")}`}
+                      onApply={(patch) => setGenAttributes((current) => ({ ...current, ...patch }))}
+                      onManage={openVariantManager}
+                    />
+                  </div>
+                ) : null}
+                {/* What it will create, then the action, after every field. */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-muted-foreground min-w-0 text-xs">
+                    {generationPreview
+                      ? `${t("bulkPreview")} : ${generationPreview}`
+                      : t("generatorHint")}
+                  </p>
                   <Button
                     type="button"
                     onClick={handleGenerate}
                     disabled={disabled || unitsFull || !effectivePrefix.trim()}
+                    className="max-sm:w-full"
                   >
                     {t("bulkGenerate")}
                   </Button>
                 </div>
-                <p className="text-muted-foreground mt-2 text-xs">
-                  {generationPreview
-                    ? `${t("bulkPreview")} : ${generationPreview}`
-                    : t("generatorHint")}
-                </p>
               </div>
             </CollapsibleContent>
 
