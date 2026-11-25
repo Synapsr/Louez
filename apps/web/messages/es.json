@@ -2108,7 +2108,9 @@
         "editVideo": "Editar el vídeo",
         "removeVideo": "Quitar el vídeo",
         "promotion": {
+          "add": "Añadir una promoción",
           "title": "Promoción",
+          "remove": "Quitar promoción",
           "reduction": "Descuento",
           "description": "Se aplica automáticamente a las reservas realizadas durante la oferta. No acumulable con un código promocional.",
           "immediately": "Inmediatamente",

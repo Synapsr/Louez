@@ -2108,7 +2108,9 @@
         "editVideo": "비디오 편집",
         "removeVideo": "동영상 삭제",
         "promotion": {
+          "add": "프로모션 추가",
           "title": "프로모션",
+          "remove": "프로모션 삭제",
           "reduction": "할인",
           "description": "행사 기간 동안 이루어진 예약에 자동으로 적용됩니다. 프로모션 코드와 결합할 수 없습니다.",
           "immediately": "즉시",

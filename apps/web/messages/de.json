@@ -2108,7 +2108,9 @@
         "editVideo": "Video bearbeiten",
         "removeVideo": "Video entfernen",
         "promotion": {
+          "add": "Aktion hinzufügen",
           "title": "Aktion",
+          "remove": "Aktion entfernen",
           "reduction": "Rabatt",
           "description": "Gilt automatisch für Buchungen während der Aktion. Nicht mit einem Rabattcode kombinierbar.",
           "immediately": "Sofort",

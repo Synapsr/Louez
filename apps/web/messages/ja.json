@@ -2108,7 +2108,9 @@
         "editVideo": "ビデオを編集する",
         "removeVideo": "ビデオを削除する",
         "promotion": {
+          "add": "プロモーションを追加する",
           "title": "プロモーション",
+          "remove": "プロモーションを削除する",
           "reduction": "割引",
           "description": "オファー期間中に行われた予約に自動的に適用されます。プロモーションコードとの併用はできません。",
           "immediately": "すぐに",

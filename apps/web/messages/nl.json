@@ -2069,7 +2069,9 @@
         "editVideo": "Video bewerken",
         "removeVideo": "Video verwijderen",
         "promotion": {
+          "add": "Actie toevoegen",
           "title": "Actie",
+          "remove": "Actie verwijderen",
           "reduction": "Korting",
           "description": "Automatisch toegepast op boekingen tijdens de actie. Niet te combineren met een kortingscode.",
           "immediately": "Meteen",

@@ -2108,7 +2108,9 @@
         "editVideo": "编辑视频",
         "removeVideo": "删除视频",
         "promotion": {
+          "add": "添加促销",
           "title": "促销",
+          "remove": "删除促销",
           "reduction": "折扣",
           "description": "自动应用于优惠期间进行的预订。不能与促销代码结合使用。",
           "immediately": "立即",

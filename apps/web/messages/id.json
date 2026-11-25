@@ -2108,7 +2108,9 @@
         "editVideo": "Sunting video",
         "removeVideo": "Hapus video",
         "promotion": {
+          "add": "Tambahkan promosi",
           "title": "Promosi",
+          "remove": "Hapus promosi",
           "reduction": "Diskon",
           "description": "Diterapkan secara otomatis untuk pemesanan yang dilakukan selama penawaran. Tidak dapat digabungkan dengan kode promo.",
           "immediately": "Segera",
