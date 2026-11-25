@@ -1614,7 +1614,7 @@
         "deposit": "Depósito",
         "depositPlaceholder": "200.00",
         "depositHelp": "Cantidad retenida durante el alquiler",
-        "stock": "Ejemplares",
+        "stock": "Stock",
         "quantity": "Cantidad disponible",
         "quantityHelp": "Número de unidades disponibles para alquilar",
         "consumableQuantityHelp": "Stock en estantería: baja en cada reserva confirmada y sube cuando repones.",

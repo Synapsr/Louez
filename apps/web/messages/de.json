@@ -1614,7 +1614,7 @@
         "deposit": "Kaution",
         "depositPlaceholder": "200.00",
         "depositHelp": "Betrag, der während der Miete hinterlegt wird",
-        "stock": "Exemplare",
+        "stock": "Bestand",
         "quantity": "Verfügbare Menge",
         "quantityHelp": "Anzahl der zur Vermietung verfügbaren Einheiten",
         "consumableQuantityHelp": "Lagerbestand: Er sinkt bei jeder bestätigten Buchung und steigt, wenn Sie nachfüllen.",

@@ -182,6 +182,7 @@ export function AccessoriesSelector({
                 {link.required ? (
                   <div className="ml-auto flex items-center gap-2">
                     <InputQuantity
+                      variant="field"
                       value={link.quantity}
                       onChange={(next) =>
                         handleLinkChange(product.id, { quantity: next })

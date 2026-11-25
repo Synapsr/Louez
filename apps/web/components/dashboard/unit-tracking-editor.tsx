@@ -1088,6 +1088,8 @@ export function UnitTrackingEditor({
         <div className="grid gap-2">
           <Label>{t("quantityLabel")}</Label>
           <InputQuantity
+            variant="field"
+            className="w-fit"
             value={parseInt(quantity, 10) || 1}
             onChange={(next) => onQuantityChange(String(next))}
             min={1}

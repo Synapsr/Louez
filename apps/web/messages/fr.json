@@ -1614,7 +1614,7 @@
         "deposit": "Caution",
         "depositPlaceholder": "200.00",
         "depositHelp": "Montant bloqué pendant la location",
-        "stock": "Exemplaires",
+        "stock": "Stock",
         "quantity": "Quantité disponible",
         "quantityHelp": "Nombre d'unités disponibles à la location",
         "consumableQuantityHelp": "Stock en rayon : il diminue à chaque réservation confirmée et augmente quand vous réapprovisionnez.",

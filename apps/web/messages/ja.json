@@ -1614,7 +1614,7 @@
         "deposit": "保証金",
         "depositPlaceholder": "200.00",
         "depositHelp": "レンタル中の保有額",
-        "stock": "在庫数",
+        "stock": "在庫",
         "quantity": "在庫数",
         "quantityHelp": "レンタル可能戸数",
         "consumableQuantityHelp": "棚の在庫: 予約が確認されるたびに在庫が減り、再入荷すると補充されます。",

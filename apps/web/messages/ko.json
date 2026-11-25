@@ -1614,7 +1614,7 @@
         "deposit": "보증금",
         "depositPlaceholder": "200.00",
         "depositHelp": "렌탈기간 동안 보유금액",
-        "stock": "수량",
+        "stock": "재고",
         "quantity": "사용 가능 수량",
         "quantityHelp": "임대 가능 유닛 수",
         "consumableQuantityHelp": "선반에 있는 재고: 예약이 확정될 때마다 재고가 줄어들고 재입고되면 백업됩니다.",

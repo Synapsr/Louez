@@ -1575,7 +1575,7 @@
         "deposit": "Kaucja",
         "depositPlaceholder": "200,00",
         "depositHelp": "Kwota zatrzymana podczas wynajmu",
-        "stock": "Egzemplarze",
+        "stock": "Stan magazynowy",
         "quantity": "Dostępna ilość",
         "quantityHelp": "Liczba jednostek dostępnych do wynajmu",
         "consumableQuantityHelp": "Stan na półce: spada przy każdej potwierdzonej rezerwacji i rośnie po uzupełnieniu.",

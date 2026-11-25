@@ -1575,7 +1575,7 @@
         "deposit": "Borg",
         "depositPlaceholder": "200,00",
         "depositHelp": "Bedrag dat tijdens de verhuur wordt vastgehouden",
-        "stock": "Exemplaren",
+        "stock": "Voorraad",
         "quantity": "Beschikbare hoeveelheid",
         "quantityHelp": "Aantal beschikbare eenheden voor verhuur",
         "consumableQuantityHelp": "Voorraad in het schap: die daalt bij elke bevestigde reservering en stijgt wanneer u aanvult.",

@@ -1614,7 +1614,7 @@
         "deposit": "押金",
         "depositPlaceholder": "200.00",
         "depositHelp": "租赁期间持有的金额",
-        "stock": "件数",
+        "stock": "库存",
         "quantity": "可用数量",
         "quantityHelp": "可供出租的单位数量",
         "consumableQuantityHelp": "货架上的库存：每次确认的预订都会减少库存，并在您补货时增加库存。",

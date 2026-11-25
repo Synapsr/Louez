@@ -21,12 +21,11 @@ import { DatabaseIcon } from "@louez/ui/icons";
 import { UnitTrackingEditor } from "@/components/dashboard/unit-tracking-editor";
 
 import { useChoiceStep } from "../hooks/use-choice-step";
-import { useProductKindLabels } from "../hooks/use-product-kind-labels";
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
 import { getStockOption } from "../utils/util.product-kind-choices";
 import { ProductFormCardNumber } from "./product-form-card-number";
-import { ProductFormChoiceHeaderAction } from "./product-form-choice-header-action";
 import { ProductFormStockChoice } from "./product-form-stock-choice";
+import { ProductFormStockSwitch } from "./product-form-stock-switch";
 
 type QuantityFieldMeta = {
   errorMap?: Record<string, unknown>;
@@ -57,8 +56,8 @@ export function ProductFormSectionStock({
   const t = useTranslations("dashboard.products.form");
   const tInventory = useTranslations("dashboard.inventory.productScoped");
 
-  // A new product opens on the stock choice, unless the form already carries
-  // one; an existing product opens on its stock.
+  // A new product opens on the stock choice (four cards), unless the form
+  // already carries one; once answered, the header menu changes it in place.
   const step = useChoiceStep(
     Boolean(productId) ||
       (watchedValues.stockKind ?? "returnable") !== "returnable" ||
@@ -67,7 +66,6 @@ export function ProductFormSectionStock({
       (parseInt(watchedValues.quantity || "1", 10) || 1) > 1,
   );
 
-  const labels = useProductKindLabels();
   const option = getStockOption(watchedValues);
 
   // "Vélo gravel VFD" → "VELO-" : accent-stripped first word, used as the
@@ -83,15 +81,6 @@ export function ProductFormSectionStock({
     return firstWord ? `${firstWord}-` : "";
   }, [watchedValues.name]);
 
-  // The card asks its question; once answered, what the answer means sits
-  // at the top of the card instead.
-  const answerHelp =
-    option === "untracked"
-      ? t("untrackedStockHelp")
-      : option === "consumable"
-        ? t("consumableQuantityHelp")
-        : t("quantityHelp");
-
   return (
     <Card>
       <CardHeader>
@@ -104,13 +93,17 @@ export function ProductFormSectionStock({
             pricing card: the answer beside the title, the inventory link on its
             own line, so the question keeps the card's width. */}
         <CardAction className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:contents">
-          <div className="max-sm:col-start-2 max-sm:row-start-1">
-            <ProductFormChoiceHeaderAction
-              step={step}
-              choice={labels.stock[option]}
-              disabled={disabled}
-            />
-          </div>
+          {step.isChoosing ? null : (
+            <div className="max-sm:col-start-2 max-sm:row-start-1">
+              <ProductFormStockSwitch
+                form={form}
+                watchedValues={watchedValues}
+                productId={productId}
+                stockKindChangeBlockers={stockKindChangeBlockers}
+                disabled={disabled}
+              />
+            </div>
+          )}
           {productId && option !== "untracked" && !step.isChoosing ? (
             <Button
               variant="outline"
@@ -139,12 +132,15 @@ export function ProductFormSectionStock({
           />
         </CardContent>
       ) : option === "untracked" ? (
+        // Nothing to fill in: what the answer means is the card's content.
         <CardContent>
-          <p className="text-muted-foreground text-sm">{answerHelp}</p>
+          <p className="text-muted-foreground text-sm">{t("untrackedStockHelp")}</p>
         </CardContent>
       ) : (
-        <CardContent className="space-y-4">
-          <p className="text-muted-foreground text-sm">{answerHelp}</p>
+        // The field names itself (« Quantité disponible »): no sentence above it
+        // saying the same. A consumable's stock behaves differently, so that
+        // one keeps its line, under the field as a help text.
+        <CardContent className="space-y-2">
           <UnitTrackingEditor
             canDelete={canDelete}
             currency={currency}
@@ -168,6 +164,9 @@ export function ProductFormSectionStock({
             showValidationErrors={showValidationErrors}
             productId={productId}
           />
+          {option === "consumable" ? (
+            <p className="text-muted-foreground text-sm">{t("consumableQuantityHelp")}</p>
+          ) : null}
         </CardContent>
       )}
     </Card>

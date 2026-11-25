@@ -1575,7 +1575,7 @@
         "deposit": "Deposito",
         "depositPlaceholder": "200.00",
         "depositHelp": "Importo trattenuto durante il noleggio",
-        "stock": "Esemplari",
+        "stock": "Stock",
         "quantity": "Quantità disponibile",
         "quantityHelp": "Numero di unità disponibili per il noleggio",
         "consumableQuantityHelp": "Stock a magazzino: cala a ogni prenotazione confermata e risale quando rifornisci.",

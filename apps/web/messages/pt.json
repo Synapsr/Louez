@@ -1575,7 +1575,7 @@
         "deposit": "Caução",
         "depositPlaceholder": "200.00",
         "depositHelp": "Valor retido durante o aluguel",
-        "stock": "Exemplares",
+        "stock": "Estoque",
         "quantity": "Quantidade disponível",
         "quantityHelp": "Número de unidades disponíveis para aluguel",
         "consumableQuantityHelp": "Estoque na prateleira: diminui a cada reserva confirmada e aumenta quando você repõe.",

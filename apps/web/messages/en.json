@@ -1614,7 +1614,7 @@
         "deposit": "Deposit",
         "depositPlaceholder": "200.00",
         "depositHelp": "Amount held during the rental",
-        "stock": "Items",
+        "stock": "Stock",
         "quantity": "Available quantity",
         "quantityHelp": "Number of units available for rent",
         "consumableQuantityHelp": "Stock on the shelf: it goes down on every confirmed booking and back up when you restock.",
