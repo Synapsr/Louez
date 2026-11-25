@@ -119,15 +119,17 @@ export function PricingSimulator({
   return (
     // A tinted section of the card (no border inside a card), headed by what
     // it brings rather than a bare « Simuler » that reads as a button.
-    <Collapsible className={`bg-muted/50 rounded-xl ${className ?? ""}`}>
+    // The brand's blue, a step deeper than the selected mode above it, so the
+    // section stands out from the fields.
+    <Collapsible className={`bg-primary/10 rounded-xl ${className ?? ""}`}>
       <CollapsibleTrigger
         data-demo-target="pricing-simulator"
         render={<button type="button" />}
-        className="group flex w-full items-center gap-3 rounded-xl p-3 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24"
+        className="group hover:bg-primary/5 flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24"
       >
         <span
           aria-hidden
-          className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg"
+          className="bg-background text-primary flex size-9 shrink-0 items-center justify-center rounded-lg shadow-xs"
         >
           <ChartSpline className="size-4" />
         </span>
