@@ -29,6 +29,7 @@ import {
   TeamGlassIcon,
 } from "@louez/ui/icons/glass";
 import { ChevronDownIcon } from "@louez/ui/icons";
+import { POPUP_SEPARATOR } from "@louez/ui/lib/popup-styles";
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
 import { useHoverIntent } from "@/hooks/use-hover-intent";
 import { cn } from "@/lib/utils";
@@ -210,9 +211,24 @@ const buildNavigationItems = (
 /** Entries the phone's tab bar already shows, so its "Menu" sheet leaves them out. */
 const TAB_BAR_KEYS = new Set(["home", "reservations", "customers"]);
 
-/** A row of the rail's flyout. */
+/**
+ * A row of the rail's flyout: the app's menu row (`POPUP_ITEM`), lit on hover
+ * or focus since these are links, not menu items. The current page takes the
+ * selected ink of a menu, not a second filled row.
+ */
 const FLYOUT_ROW =
-  "hover:bg-accent data-active:bg-accent flex h-8 items-center gap-2 rounded-md px-2 text-[13px] transition-colors";
+  "ease-lagon hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground data-active:text-primary flex min-h-8 items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-sm font-medium outline-none transition-colors duration-100";
+
+/**
+ * Every notification marker of the dashboard shares one raspberry (requests waiting,
+ * AI credits running out, the bell): blue and orange side by side read as two
+ * meanings, and neither stood out. No ring around it.
+ */
+const MARKER = "bg-notification text-notification-foreground";
+
+/** A marker dot on the rail's icon. */
+const RAIL_DOT =
+  "absolute top-1 left-[calc(50%+4px)] hidden size-2 rounded-full group-data-[collapsible=icon]:block";
 
 const isNavigationItemActive = (pathname: string, href: string) => {
   if (href === "/dashboard") {
@@ -239,11 +255,12 @@ const NavSubItemBadge = ({ alert, badgeCount }: { alert?: boolean; badgeCount?: 
       className={cn(
         "ml-auto shrink-0 rounded-full",
         badgeCount == null
-          ? "bg-badge-warning-foreground size-2"
+          ? cn(MARKER, "size-2")
           : cn(
-              "px-1.5 py-0.5 text-[11px] leading-none font-semibold tabular-nums",
+              "inline-flex h-5 min-w-5 items-center justify-center px-1.5 text-[11px] leading-none font-semibold tabular-nums",
               alert
-                ? "bg-badge-warning-background text-badge-warning-foreground"
+                ? /* A balance, not a count: the marker's raspberry, softened. */
+                  "bg-notification/10 text-notification"
                 : "bg-sidebar-accent text-sidebar-foreground/70",
             ),
       )}
@@ -315,28 +332,32 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
           {/* A preview card waits ~600ms by default — right for a link
               preview, far too slow for a navigation rail. */}
           <PreviewCardTrigger delay={80} closeDelay={120} render={button} />
-          <PreviewCardPopup side="right" align="start" sideOffset={8} className="w-48 p-1">
-            <div className="flex w-full min-w-0 flex-col gap-1">
+          <PreviewCardPopup side="right" align="start" sideOffset={10} className="w-52 p-1">
+            <div className="flex w-full min-w-0 flex-col gap-0.5">
               {/* The section's name, when it has a page of its own that no row
                   lists (the assistant's chat): that page's link, as the row is in
                   the expanded sidebar. A section whose page is already one of its
                   rows (analytics) shows its rows alone — a name nobody can click
                   above them read as a broken link, and the rows name the section. */}
               {item.items.some((subItem) => subItem.href === item.href) ? null : (
-                <NavigationLink
-                  href={item.href}
-                  data-active={pathname === item.href || undefined}
-                  className={cn(FLYOUT_ROW, "text-foreground font-medium")}
-                >
-                  {t(item.key)}
-                </NavigationLink>
+                <>
+                  <NavigationLink
+                    href={item.href}
+                    data-active={pathname === item.href || undefined}
+                    className={cn(FLYOUT_ROW, "text-foreground font-semibold")}
+                  >
+                    {t(item.key)}
+                  </NavigationLink>
+                  {/* Sets the section's own page apart from the pages it holds. */}
+                  <div aria-hidden className={POPUP_SEPARATOR} />
+                </>
               )}
               {item.items.map((subItem) => (
                 <NavigationLink
                   key={subItem.href}
                   href={subItem.href}
                   data-active={isNavigationItemActive(pathname, subItem.href) || undefined}
-                  className={cn(FLYOUT_ROW, "text-foreground/70 data-active:text-foreground data-active:font-medium")}
+                  className={cn(FLYOUT_ROW, "text-foreground/75 data-active:font-semibold")}
                 >
                   {t(subItem.key)}
                   <NavSubItemBadge alert={subItem.alert} badgeCount={subItem.badgeCount} />
@@ -374,14 +395,21 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
       )}
       {item.badgeCount !== undefined && item.badgeCount > 0 && (
         <>
-          <SidebarMenuBadge className="bg-primary text-primary-foreground peer-data-[size=default]/menu-button:top-2 rounded-full px-1.5 text-[11px] font-bold tabular-nums">
+          {/* The base badge re-inks itself on the row's hover and active states,
+              which turned the count dark on its blue: both are restated. */}
+          <SidebarMenuBadge
+            className={cn(
+              MARKER,
+              "peer-hover/menu-button:text-notification-foreground peer-data-active/menu-button:text-notification-foreground peer-data-[size=default]/menu-button:top-2 rounded-full px-1.5 text-[11px] leading-none font-semibold tabular-nums",
+            )}
+          >
             {item.badgeCount}
             <span className="sr-only">{tSidebar("pendingRequests", { count: item.badgeCount })}</span>
           </SidebarMenuBadge>
           {/* Collapsed to the rail, the count becomes a dot on the icon. */}
           <span
             aria-hidden
-            className="bg-primary ring-sidebar absolute top-1 left-[calc(50%+4px)] hidden size-2.5 rounded-full ring-2 group-data-[collapsible=icon]:block"
+            className={cn(RAIL_DOT, MARKER)}
           />
         </>
       )}
@@ -393,7 +421,8 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
            its dot steps left of it. */
         <SidebarMenuBadge
           className={cn(
-            "bg-badge-warning-foreground peer-data-[size=default]/menu-button:top-3.5 size-2 min-w-0 rounded-full p-0",
+            MARKER,
+            "peer-data-[size=default]/menu-button:top-3.5 size-2 min-w-0 rounded-full p-0",
             hasSubItems && "right-9",
           )}
         >
@@ -405,7 +434,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
            icon carries a bare dot instead. */
         <span
           aria-hidden
-          className="bg-badge-warning-foreground ring-sidebar absolute top-1 left-[calc(50%+4px)] hidden size-2.5 rounded-full ring-2 group-data-[collapsible=icon]:block"
+          className={cn(RAIL_DOT, MARKER)}
         />
       )}
       {item.items && (

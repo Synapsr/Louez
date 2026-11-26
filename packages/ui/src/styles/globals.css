@@ -129,6 +129,8 @@
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-notification: var(--notification);
+  --color-notification-foreground: var(--notification-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-success: var(--success);
@@ -332,6 +334,11 @@
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
+  /* Notification markers (dots and counts): a raspberry, warmer and softer
+     than the error red, so "something new" never reads as "something broke".
+     White on it: 4.9:1. */
+  --notification: oklch(0.575 0.2 5);
+  --notification-foreground: oklch(0.985 0 0);
   --info: oklch(0.546 0.228 264);
   --info-foreground: oklch(0.985 0 0);
   --success: oklch(0.596 0.145 163.225);
@@ -496,6 +503,9 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
+  /* Lifted to stay visible on the dark ground (4.4:1), white on it 4:1. */
+  --notification: oklch(0.62 0.19 5);
+  --notification-foreground: oklch(0.985 0 0);
   --info: oklch(0.65 0.22 258);
   --info-foreground: oklch(0.985 0 0);
   --success: oklch(0.696 0.17 162.48);

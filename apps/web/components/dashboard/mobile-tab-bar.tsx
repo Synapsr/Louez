@@ -194,7 +194,7 @@ export const MobileTabBar = ({
                   <span className="relative">
                     <TabIcon icon={tab.icon} />
                     {tab.key === "reservations" && pendingCount > 0 && (
-                      <span className="bg-primary text-primary-foreground ring-sidebar absolute -top-1.5 left-[calc(100%-7px)] flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold tabular-nums ring-2">
+                      <span className="bg-notification text-notification-foreground absolute -top-1.5 left-[calc(100%-7px)] flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums">
                         {pendingCount}
                         <span className="sr-only">
                           {t("sidebar.pendingRequests", { count: pendingCount })}
@@ -239,7 +239,7 @@ export const MobileTabBar = ({
                 {creditsAlert && (
                   <span
                     aria-hidden
-                    className="bg-badge-warning-foreground ring-sidebar absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2"
+                    className="bg-notification absolute -top-0.5 -right-0.5 size-2 rounded-full"
                   />
                 )}
               </span>

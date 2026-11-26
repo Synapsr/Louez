@@ -104,6 +104,13 @@ const sheetParts = (close: () => void): ListParts => ({
   Separator: () => <div aria-hidden className={POPUP_SEPARATOR} />,
 });
 
+/**
+ * The count of requests waiting for an answer: the dashboard's notification
+ * raspberry (see dashboard-navigation), round like the bell's count, not the
+ * orange of the status chip.
+ */
+const PENDING_COUNT = "bg-notification text-notification-foreground rounded-full tabular-nums";
+
 export const DashboardNotificationsButton = () => {
   const { pendingCount, pendingReservations, pendingSupplierInvoices } = useReservationPolling();
   const t = useTranslations("dashboard.notificationsCenter");
@@ -211,7 +218,7 @@ export const DashboardNotificationsButton = () => {
               <TabsTab value="pending" className="min-w-0 gap-1 px-1.5 text-xs sm:text-xs">
                 <span className="truncate">{t("tabs.pending")}</span>
                 {waitingCount > 0 && (
-                  <Badge variant="pending" size="sm">
+                  <Badge variant="pending" size="sm" className={PENDING_COUNT}>
                     {waitingCount}
                   </Badge>
                 )}
@@ -268,7 +275,7 @@ export const DashboardNotificationsButton = () => {
                 <parts.Group>
                   <parts.Label className="flex items-center gap-2">
                     {t("pendingReservations")}
-                    <Badge variant="pending" size="sm">
+                    <Badge variant="pending" size="sm" className={PENDING_COUNT}>
                       {pendingCount}
                     </Badge>
                   </parts.Label>
@@ -286,7 +293,7 @@ export const DashboardNotificationsButton = () => {
                         )}
                       >
                         {getCustomerNameInitials(reservation.customerName ?? "")}
-                        <span className="bg-badge-pending-foreground ring-popover absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2" />
+                        <span className="bg-notification absolute -top-0.5 -right-0.5 size-2.5 rounded-full" />
                       </span>
                       {/* The name on its own line, so two requests never read the same;
                           the number and the pickup below. */}
@@ -418,7 +425,9 @@ export const DashboardNotificationsButton = () => {
         >
           <Bell className="h-4 w-4" />
           {badge && (
-            <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold">
+            /* The dashboard's one marker raspberry (see dashboard-navigation), on
+               the bell's corner. */
+            <span className="bg-notification text-notification-foreground absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums">
               {badge}
             </span>
           )}
@@ -447,7 +456,7 @@ export const DashboardNotificationsButton = () => {
         {badge && (
           <span
             aria-hidden
-            className="bg-primary ring-background absolute top-1.5 right-1.5 size-2.5 rounded-full ring-2"
+            className="bg-notification absolute top-1.5 right-1.5 size-2 rounded-full"
           />
         )}
       </Button>
