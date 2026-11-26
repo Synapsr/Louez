@@ -32,10 +32,13 @@ export const getVoiceAgentMascotState = ({
  * `isDirty` stays true once a field was touched, even when the value is put
  * back: the save bar must follow the values, not the history.
  */
-export const hasChangedValues = <T extends Record<string, unknown>>(
+// `object`, not `Record<string, unknown>`: form values are often interfaces,
+// which have no index signature.
+export const hasChangedValues = <T extends object>(
   values: T,
   savedValues: Partial<T> | undefined,
-): boolean => Object.keys(values).some((key) => !Object.is(values[key], savedValues?.[key]));
+): boolean =>
+  (Object.keys(values) as (keyof T)[]).some((key) => !Object.is(values[key], savedValues?.[key]));
 
 /** Open days only, one line each: "lundi – vendredi 09:00 – 18:00". */
 export const formatOpeningHoursLines = (rows: OpeningHoursRow[]): string[] =>

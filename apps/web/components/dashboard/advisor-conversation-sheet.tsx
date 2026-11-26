@@ -3,7 +3,15 @@
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useFormatter, useTranslations } from 'next-intl'
-import { CalendarDays, ChevronRight, Coins, Loader2, MessagesSquare, Phone } from 'lucide-react'
+import {
+  CalendarDays,
+  ChevronRight,
+  Coins,
+  Loader2,
+  MessagesSquare,
+  Phone,
+  RefreshCw,
+} from 'lucide-react'
 
 import {
   Badge,
@@ -52,6 +60,7 @@ export const AdvisorConversationSheet = ({
   showReservationLink = true,
 }: AdvisorConversationSheetProps) => {
   const t = useTranslations('dashboard.settings.aiAdvisor.conversations')
+  const tErrors = useTranslations('errors')
   const format = useFormatter()
 
   const transcriptQuery = useQuery({
@@ -173,7 +182,20 @@ export const AdvisorConversationSheet = ({
               />
             </>
           ) : (
-            <p className="text-muted-foreground text-sm">{t('transcriptError')}</p>
+            // A failed load is often passing (network, timeout): the way to
+            // try again sits right under the message.
+            <div role="alert" className="flex flex-col items-start gap-3">
+              <p className="text-muted-foreground text-sm">{t('transcriptError')}</p>
+              <Button
+                variant="outline"
+                className="max-sm:h-11"
+                isPending={transcriptQuery.isFetching}
+                onClick={() => void transcriptQuery.refetch()}
+              >
+                <RefreshCw />
+                {tErrors('tryAgain')}
+              </Button>
+            </div>
           )}
         </SheetPanel>
       </SheetContent>

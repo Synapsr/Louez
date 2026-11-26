@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Bot, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { parseAsInteger, parseAsStringLiteral, useQueryStates } from "nuqs";
+import { Bot, ChevronLeft, ChevronRight } from "lucide-react";
 
 import {
   Button,
@@ -19,17 +20,26 @@ import {
   TabsList,
   TabsTab,
 } from "@louez/ui";
+import { cn } from "@louez/utils";
 import type { AdvisorConversationFilter } from "@louez/validations";
 
 import { AdvisorConversationSheet } from "@/components/dashboard/advisor-conversation-sheet";
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
 import { orpc } from "@/lib/orpc/react";
 
 import { ConversationCard } from "./conversations/conversation-card";
 import { ConversationRow } from "./conversations/conversation-row";
 import { ConversationsEmptyState } from "./conversations/conversations-empty-state";
+import { ConversationsListSkeleton } from "./conversations/conversations-list-skeleton";
 
 const PAGE_SIZE = 20;
+
+const FILTERS = [
+  "all",
+  "converted",
+  "not_converted",
+] as const satisfies readonly AdvisorConversationFilter[];
 
 interface AdvisorConversationsSectionProps {
   /** Whether each source that feeds this page is switched on (empty state). */
@@ -45,16 +55,23 @@ export const AdvisorConversationsSection = ({
   const tNeedsALook = useTranslations("dashboard.needsALook");
   const searchParams = useSearchParams();
 
-  const [filter, setFilter] = useState<AdvisorConversationFilter>("all");
-  const [page, setPage] = useState(1);
+  // Filter and page live in the URL, so a reload, the back button or a shared
+  // link land on the same slice of the list.
+  const [{ filter, page: pageParam }, setListState] = useQueryStates({
+    filter: parseAsStringLiteral(FILTERS).withDefault("all"),
+    page: parseAsInteger.withDefault(1),
+  });
+  const page = Math.max(1, pageParam);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
 
   // Deep link (e.g. from the owner callback email): ?conversation=<id> opens
   // that call directly so the owner can read it and replay the recording.
+  // Keyed on the id itself: changing the filter or page rewrites the URL but
+  // must not reopen a conversation the owner already closed.
+  const deepLinkedConversationId = searchParams.get("conversation");
   useEffect(() => {
-    const id = searchParams.get("conversation");
-    if (id) setSelectedConversationId(id);
-  }, [searchParams]);
+    if (deepLinkedConversationId) setSelectedConversationId(deepLinkedConversationId);
+  }, [deepLinkedConversationId]);
 
   const conversationsQuery = useQuery({
     ...orpc.dashboard.aiAdvisor.listConversations.queryOptions({
@@ -66,14 +83,23 @@ export const AdvisorConversationsSection = ({
   const conversations = conversationsQuery.data?.conversations ?? [];
   const totalCount = conversationsQuery.data?.totalCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  // A list that failed to load is not an empty one: the error is checked first.
+  const isError = conversationsQuery.isError;
   // No conversation at all: explain what feeds the page instead of showing filters.
-  const hasNoConversation = !conversationsQuery.isPending && filter === "all" && totalCount === 0;
+  const hasNoConversation =
+    !isError && !conversationsQuery.isPending && filter === "all" && totalCount === 0;
+  // The previous page stays on screen while the next filter or page loads:
+  // dimmed, so it does not pass for the new result.
+  const isSwitching = conversationsQuery.isPlaceholderData;
 
   const handleFilterChange = (value: unknown) => {
     if (value === "all" || value === "converted" || value === "not_converted") {
-      setFilter(value);
-      setPage(1);
+      void setListState({ filter: value, page: 1 });
     }
+  };
+
+  const goToPage = (nextPage: number) => {
+    void setListState({ page: Math.min(totalPages, Math.max(1, nextPage)) });
   };
 
   const sheet = (
@@ -99,7 +125,7 @@ export const AdvisorConversationsSection = ({
     <Card className="flex min-w-0 flex-col">
       <CardPanel className="flex-1 space-y-4 p-4 sm:p-5">
         {/* Filters wait for the first answer: with no conversation at all they never show. */}
-        {!(filter === "all" && conversationsQuery.isPending) && (
+        {!(filter === "all" && (conversationsQuery.isPending || isError)) && (
         <Tabs value={filter} onValueChange={handleFilterChange} className="sm:items-start">
           <TabsList className="w-full sm:w-auto">
             <TabsTab value="all" className="flex-1 sm:flex-none">
@@ -115,23 +141,27 @@ export const AdvisorConversationsSection = ({
         </Tabs>
         )}
 
-        {conversationsQuery.isPending ? (
-          <div className="flex justify-center py-10">
-            <Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
-          </div>
+        {isError ? (
+          <QueryErrorState
+            onRetry={() => void conversationsQuery.refetch()}
+            isRetrying={conversationsQuery.isFetching}
+          />
+        ) : conversationsQuery.isPending ? (
+          <ConversationsListSkeleton />
         ) : conversations.length === 0 ? (
           <div className="flex flex-col items-center pb-4">
-            <DashboardEmptyState
-              icon={Bot}
-              title={t("empty")}
-              description={t("emptyFilteredDescription")}
-            />
+            {/* No title: « Aucune conversation pour le moment » is the arrival
+                state's; here conversations exist, none match the filter. */}
+            <DashboardEmptyState icon={Bot} description={t("emptyFilteredDescription")} />
             <Button variant="outline" className="h-11 sm:h-9" onClick={() => handleFilterChange("all")}>
               {tNeedsALook("viewAll")}
             </Button>
           </div>
         ) : (
-          <>
+          <div
+            aria-busy={isSwitching}
+            className={cn("transition-opacity", isSwitching && "opacity-60")}
+          >
             <div className="hidden md:block">
             <Table>
               <TableHeader>
@@ -170,7 +200,7 @@ export const AdvisorConversationsSection = ({
                 />
               ))}
             </ul>
-          </>
+          </div>
         )}
 
         {totalCount > PAGE_SIZE && (
@@ -182,7 +212,7 @@ export const AdvisorConversationsSection = ({
                 size="icon"
                 className="size-11"
                 aria-label={t("previousPage")}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                onClick={() => goToPage(page - 1)}
                 disabled={page <= 1}
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -192,7 +222,7 @@ export const AdvisorConversationsSection = ({
                 size="icon"
                 className="size-11"
                 aria-label={t("nextPage")}
-                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                onClick={() => goToPage(page + 1)}
                 disabled={page >= totalPages}
               >
                 <ChevronRight className="h-4 w-4" />

@@ -11,6 +11,7 @@ import { updateAiCreditsAutoTopup } from "@/app/(dashboard)/dashboard/ai-assista
 import { LOW_BALANCE_CREDITS } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import type { AiCreditPackage } from "@/lib/plans";
 
 import { RechargeButton } from "./recharge-button";
@@ -19,6 +20,9 @@ import { RechargeButton } from "./recharge-button";
 export const AUTO_TOPUP_SECTION_ID = "ai-credits-auto-topup";
 
 const THRESHOLD_ID = "ai-credits-auto-threshold";
+const THRESHOLD_ERROR_ID = "ai-credits-auto-threshold-error";
+/** The input's own `min`: a threshold of 0 would never trigger a recharge. */
+const MIN_THRESHOLD = 1;
 const LABEL_ID = "ai-credits-auto-label";
 const PACK_LABEL_ID = "ai-credits-auto-pack-label";
 
@@ -51,6 +55,7 @@ export const AiCreditsAutoTopup = ({
   hasBillingCustomer,
 }: AiCreditsAutoTopupProps) => {
   const t = useTranslations("dashboard.aiCredits");
+  const tValidation = useTranslations("validation");
   const format = useFormatter();
   const formatPrice = (cents: number) =>
     format.number(cents / 100, { style: "currency", currency: "EUR" });
@@ -70,6 +75,19 @@ export const AiCreditsAutoTopup = ({
     form.enabled !== baseline.enabled ||
     (form.enabled && (form.threshold !== baseline.threshold || form.pack !== baseline.pack));
 
+  // Leaving with unsaved settings asks first, as every other settings page does.
+  const { dialog: leaveDialog } = useLeaveGuard(dirty);
+
+  // Only the shown field is checked: with the recharge off the threshold is
+  // hidden and not used. An empty or 0 threshold used to be saved as 0.
+  const thresholdError = !form.enabled
+    ? null
+    : form.threshold.trim() === ""
+      ? tValidation("required")
+      : Number(form.threshold) < MIN_THRESHOLD
+        ? tValidation("minValue", { min: MIN_THRESHOLD })
+        : null;
+
   const update = (patch: Partial<AutoTopupForm>) => {
     setForm((current) => ({ ...current, ...patch }));
     setSaved(false);
@@ -77,6 +95,7 @@ export const AiCreditsAutoTopup = ({
   };
 
   const handleSave = async () => {
+    if (thresholdError) return;
     setSaving(true);
     setError(false);
     try {
@@ -130,18 +149,31 @@ export const AiCreditsAutoTopup = ({
             label={t("autoTopup.thresholdTitle")}
             description={t("autoTopup.thresholdHint", { count: LOW_BALANCE_CREDITS })}
             control={
-              <div className="flex items-center gap-2 @md/section:justify-end">
-                <Input
-                  id={THRESHOLD_ID}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  step={1}
-                  value={form.threshold}
-                  onChange={(event) => update({ threshold: event.target.value })}
-                  className="w-24"
-                />
-                <span className="text-muted-foreground text-sm">{t("creditsUnit")}</span>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 @md/section:justify-end">
+                  <Input
+                    id={THRESHOLD_ID}
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_THRESHOLD}
+                    step={1}
+                    value={form.threshold}
+                    onChange={(event) => update({ threshold: event.target.value })}
+                    aria-invalid={thresholdError ? true : undefined}
+                    aria-describedby={thresholdError ? THRESHOLD_ERROR_ID : undefined}
+                    className="w-24"
+                  />
+                  <span className="text-muted-foreground text-sm">{t("creditsUnit")}</span>
+                </div>
+                {thresholdError && (
+                  <p
+                    id={THRESHOLD_ERROR_ID}
+                    role="alert"
+                    className="text-destructive text-sm @md/section:text-right"
+                  >
+                    {thresholdError}
+                  </p>
+                )}
               </div>
             }
           />
@@ -224,12 +256,19 @@ export const AiCreditsAutoTopup = ({
               {t("autoTopup.saved")}
             </p>
           ) : (
-            <Button type="button" onClick={handleSave} isPending={saving} className="max-sm:h-11">
+            <Button
+              type="button"
+              onClick={handleSave}
+              isPending={saving}
+              disabled={thresholdError !== null}
+              className="max-sm:h-11"
+            >
               {t("autoTopup.save")}
             </Button>
           )}
         </div>
       )}
+      {leaveDialog}
     </SettingsSection>
   );
 };
