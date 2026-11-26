@@ -3757,6 +3757,7 @@
         "previous": "上期",
         "next": "下一期",
         "statusFilter": "按状态过滤",
+        "rangeLabel": "显示范围",
         "operationFilter": "按今天的操作过滤",
         "allOperations": "所有操作",
         "todaysDepartures": "今日出发班次",

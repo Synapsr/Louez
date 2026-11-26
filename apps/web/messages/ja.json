@@ -3757,6 +3757,7 @@
         "previous": "前期",
         "next": "次の期間",
         "statusFilter": "ステータスでフィルタリングする",
+        "rangeLabel": "表示期間",
         "operationFilter": "本日の運用で絞り込む",
         "allOperations": "すべての操作",
         "todaysDepartures": "本日の出発",

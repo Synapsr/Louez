@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
+  ReactNode,
   PointerEvent as ReactPointerEvent,
   UIEvent,
   WheelEvent as ReactWheelEvent,
@@ -113,6 +114,16 @@ interface ReservationsCalendarViewProps {
   getReservationHref?: (id: string) => string;
   readOnly?: boolean;
   persistFilters?: boolean;
+  /**
+   * One product's Calendrier (the product page): only its reservations, no
+   * product filter nor operation of the day, its own span and statuses, and a
+   * drag-created reservation starts with this product.
+   */
+  lockedProductId?: string;
+  /** Where a reservation opened from here comes back to (default: this page). */
+  returnTo?: string | null;
+  /** Before the toolbar's controls: the product page's view switcher. */
+  toolbarStart?: ReactNode;
 }
 
 // =============================================================================
@@ -130,6 +141,9 @@ export function ReservationsCalendarView({
   getReservationHref,
   readOnly = false,
   persistFilters = true,
+  lockedProductId,
+  returnTo: returnToOverride,
+  toolbarStart,
 }: ReservationsCalendarViewProps) {
   const tTimeline = useTranslations("dashboard.calendar.timeline");
   const locale = useLocale();
@@ -140,7 +154,7 @@ export function ReservationsCalendarView({
   // URL-persisted view state (zoom + status/product filters) — shareable links
   // ---------------------------------------------------------------------------
 
-  const filters = useTimelineFilters(products, storeId, persistFilters);
+  const filters = useTimelineFilters(products, storeId, persistFilters, lockedProductId);
   const { hiddenStatuses, selectedProductIds, todayOperation } = filters;
 
   const zoom = filters.range;
@@ -688,7 +702,8 @@ export function ReservationsCalendarView({
     end.setHours(DRAG_CREATE_END_HOUR, 0, 0, 0);
 
     const params = new URLSearchParams({
-      source: "calendar_timeline",
+      source: lockedProductId ? "product_timeline" : "calendar_timeline",
+      ...(lockedProductId ? { productId: lockedProductId } : {}),
       startDate: start.toISOString(),
       endDate: end.toISOString(),
     });
@@ -715,6 +730,11 @@ export function ReservationsCalendarView({
         filters={filters}
         currentDate={visibleDate}
         monthLabel={visibleMonthLabel}
+        isTodayVisible={
+          todayIndex >= visibleDayRange.startIndex && todayIndex <= visibleDayRange.endIndex
+        }
+        lockedToProduct={Boolean(lockedProductId)}
+        start={toolbarStart}
         isFetching={isFetching && hasCompletedInitialLoad}
         onPrevious={() => scrollByDays(-NAV_DAYS[zoom])}
         onNext={() => scrollByDays(NAV_DAYS[zoom])}
@@ -866,7 +886,7 @@ export function ReservationsCalendarView({
                         onOpenReservation ? () => onOpenReservation(item.reservation.id) : undefined
                       }
                       href={getReservationHref?.(item.reservation.id)}
-                      returnTo={returnTo}
+                      returnTo={returnToOverride !== undefined ? returnToOverride : returnTo}
                       isLabelSticky
                       continuesBeforeViewport={item.startIndex < visibleDayRange.startIndex}
                       style={{

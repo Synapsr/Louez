@@ -3718,6 +3718,7 @@
         "previous": "Vorige periode",
         "next": "Volgende periode",
         "statusFilter": "Filteren op status",
+        "rangeLabel": "Weergegeven periode",
         "operationFilter": "Filteren op handeling van vandaag",
         "allOperations": "Alle handelingen",
         "todaysDepartures": "Vertrekken vandaag",

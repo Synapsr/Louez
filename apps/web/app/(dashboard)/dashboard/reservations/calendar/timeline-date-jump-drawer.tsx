@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import { addDays, isSameDay, startOfDay, startOfWeek } from "date-fns";
 import { resolveFormatLocale } from "@/lib/i18n/format-locale";
-import { ArrowRight, CalendarDays, Search, X } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronDown, Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import {
@@ -21,6 +21,9 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
 } from "@louez/ui";
 
 import { parseTimelineDateQuery } from "./util.timeline-date-query";
@@ -28,11 +31,21 @@ import { parseTimelineDateQuery } from "./util.timeline-date-query";
 interface TimelineDateJumpDrawerProps {
   currentDate: Date;
   onDateChange: (date: Date) => void;
+  /**
+   * `popover` (computer): the month shown is the trigger, and the same
+   * search, shortcuts and calendar open beneath it. `drawer` (phone): a
+   * bottom sheet behind the date.
+   */
+  variant?: "drawer" | "popover";
+  /** The month shown, as the popover's trigger text. */
+  monthLabel?: string;
 }
 
 export const TimelineDateJumpDrawer = ({
   currentDate,
   onDateChange,
+  variant = "drawer",
+  monthLabel,
 }: TimelineDateJumpDrawerProps) => {
   const locale = useLocale();
   const t = useTranslations("dashboard.calendar.timeline");
@@ -97,28 +110,8 @@ export const TimelineDateJumpDrawer = ({
     setQuery("");
   };
 
-  return (
-    <Drawer position="bottom" open={open} onOpenChange={handleOpenChange}>
-      <DrawerTrigger
-        render={
-          <Button
-            variant="outline"
-            size="default"
-            className="max-w-36 min-w-0 capitalize"
-            aria-label={`${t("goToDate")}: ${triggerLabel}`}
-          />
-        }
-      >
-        <CalendarDays data-slot="icon" />
-        <span className="truncate">{triggerLabel}</span>
-      </DrawerTrigger>
-      <DrawerPopup showCloseButton>
-        <DrawerHeader>
-          <DrawerTitle>{t("goToDate")}</DrawerTitle>
-          {/* The sheet covers the timeline, so it restates where the user is */}
-          <DrawerDescription>{t("currentlyViewing", { date: currentLabel })}</DrawerDescription>
-        </DrawerHeader>
-        <DrawerPanel className="space-y-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))]">
+  const panel = (
+    <>
           <div className="space-y-2">
             {/* The group zeroes the control's own inline padding, so the gap
                 comes from here — otherwise the text sits on the icon. */}
@@ -225,6 +218,55 @@ export const TimelineDateJumpDrawer = ({
               }}
             />
           </div>
+    </>
+  );
+
+  if (variant === "popover") {
+    return (
+      <Popover open={open} onOpenChange={handleOpenChange}>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 min-w-0 px-2 text-sm font-medium"
+              aria-label={`${t("goToDate")}: ${currentLabel}`}
+            />
+          }
+        >
+          <span className="block truncate first-letter:uppercase">{monthLabel ?? triggerLabel}</span>
+          <ChevronDown data-slot="icon" className="text-muted-foreground size-3.5" />
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-80 space-y-3">
+          {panel}
+        </PopoverContent>
+      </Popover>
+    );
+  }
+
+  return (
+    <Drawer position="bottom" open={open} onOpenChange={handleOpenChange}>
+      <DrawerTrigger
+        render={
+          <Button
+            variant="outline"
+            size="default"
+            className="h-11 max-w-36 min-w-0 capitalize"
+            aria-label={`${t("goToDate")}: ${triggerLabel}`}
+          />
+        }
+      >
+        <CalendarDays data-slot="icon" />
+        <span className="truncate">{triggerLabel}</span>
+      </DrawerTrigger>
+      <DrawerPopup showCloseButton>
+        <DrawerHeader>
+          <DrawerTitle>{t("goToDate")}</DrawerTitle>
+          {/* The sheet covers the timeline, so it restates where the user is */}
+          <DrawerDescription>{t("currentlyViewing", { date: currentLabel })}</DrawerDescription>
+        </DrawerHeader>
+        <DrawerPanel className="space-y-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))]">
+          {panel}
         </DrawerPanel>
       </DrawerPopup>
     </Drawer>

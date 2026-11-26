@@ -32,6 +32,7 @@ import {
 import { reservationPlanningQueries } from "@/lib/queries/reservation-planning.queries";
 
 import { type CalendarRange, matchesTodayOperation } from "./calendar-query";
+import { TimelineResetFiltersButton } from "./timeline-controls";
 import { TimelineToolbar, useTimelineFilters } from "./timeline-toolbar";
 import type { Product, StoreTimelineReservation } from "./types";
 import { useTimelineDateAnchor } from "./use-timeline-date-anchor";
@@ -362,6 +363,7 @@ export function PlanningTimeline({
   );
   const [visibleDate, setVisibleDate] = useState(anchorDateRef.current);
   const [leftmostVisibleDayIndex, setLeftmostVisibleDayIndex] = useState(0);
+  const [rightmostVisibleDayIndex, setRightmostVisibleDayIndex] = useState(0);
 
   // ---------------------------------------------------------------------------
   // Scrolling: initial position, label sync, infinite extension
@@ -378,6 +380,16 @@ export function PlanningTimeline({
     const label = formatMonthLabel(centeredDate);
     setLeftmostVisibleDayIndex((previous) =>
       previous === leftmostIndex ? previous : leftmostIndex,
+    );
+    const rightmostIndex = Math.max(
+      leftmostIndex,
+      Math.min(
+        daysCount - 1,
+        Math.ceil((element.scrollLeft + element.clientWidth - PRODUCT_COLUMN_WIDTH) / dayWidth) - 1,
+      ),
+    );
+    setRightmostVisibleDayIndex((previous) =>
+      previous === rightmostIndex ? previous : rightmostIndex,
     );
     setVisibleDate((previous) =>
       previous.getTime() === centeredDate.getTime() ? previous : centeredDate,
@@ -626,6 +638,9 @@ export function PlanningTimeline({
         filters={filters}
         currentDate={visibleDate}
         monthLabel={visibleMonthLabel}
+        isTodayVisible={
+          todayIndex >= leftmostVisibleDayIndex && todayIndex <= rightmostVisibleDayIndex
+        }
         isFetching={isFetching && hasCompletedInitialLoad}
         onPrevious={() => scrollByDays(-NAV_DAYS[zoom])}
         onNext={() => scrollByDays(NAV_DAYS[zoom])}
@@ -644,6 +659,17 @@ export function PlanningTimeline({
           </AlertDescription>
         </Alert>
       )}
+
+      {/* Filters that leave nothing to show: say so, with the way back */}
+      {filters.hasActiveFilters &&
+        hasCompletedInitialLoad &&
+        !isFetching &&
+        blocks.every((block) => block.reservationCount === 0) && (
+          <div className="bg-muted/50 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg px-4 py-2.5">
+            <p className="text-sm font-medium">{t("emptyPeriodTitle")}</p>
+            <TimelineResetFiltersButton onReset={filters.resetFilters} />
+          </div>
+        )}
 
       {/* Timeline grid */}
       <div

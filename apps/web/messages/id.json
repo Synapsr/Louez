@@ -3757,6 +3757,7 @@
         "previous": "Periode sebelumnya",
         "next": "Periode berikutnya",
         "statusFilter": "Saring berdasarkan status",
+        "rangeLabel": "Rentang yang ditampilkan",
         "operationFilter": "Filter berdasarkan operasi hari ini",
         "allOperations": "Semua operasi",
         "todaysDepartures": "Keberangkatan hari ini",

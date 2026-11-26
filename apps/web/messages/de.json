@@ -3757,6 +3757,7 @@
         "previous": "Vorheriger Zeitraum",
         "next": "Nächster Zeitraum",
         "statusFilter": "Nach Status filtern",
+        "rangeLabel": "Angezeigter Zeitraum",
         "operationFilter": "Nach heutigem Vorgang filtern",
         "allOperations": "Alle Vorgänge",
         "todaysDepartures": "Heutige Abholungen",

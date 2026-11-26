@@ -3718,6 +3718,7 @@
         "previous": "Período anterior",
         "next": "Período seguinte",
         "statusFilter": "Filtrar por estado",
+        "rangeLabel": "Período exibido",
         "operationFilter": "Filtrar pela operação de hoje",
         "allOperations": "Todas as operações",
         "todaysDepartures": "Saídas de hoje",

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useQuery } from "@tanstack/react-query";
-import { LayoutGrid, List, Plus, SearchX } from "lucide-react";
+import { LayoutGrid, Plus, SearchX, Table2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsStringLiteral, useQueryState, useQueryStates } from "nuqs";
 
@@ -444,6 +444,7 @@ export function ReservationsPageContent({
             endSlot={
               <div className="hidden sm:block">
                 <ToggleGroup
+                  size="lg"
                   value={[displayMode]}
                   onValueChange={(value: string[]) => {
                     const selected = value[0];
@@ -451,11 +452,13 @@ export function ReservationsPageContent({
                     void setDisplayMode(selected as "cards" | "table");
                   }}
                 >
+                  {/* A table glyph for the table: the list glyph already
+                      names the Liste view in the switcher above. */}
                   <ToggleGroupItem value="cards" aria-label={t("displayCards")}>
                     <LayoutGrid className="h-4 w-4" />
                   </ToggleGroupItem>
                   <ToggleGroupItem value="table" aria-label={t("displayTable")}>
-                    <List className="h-4 w-4" />
+                    <Table2 className="h-4 w-4" />
                   </ToggleGroupItem>
                 </ToggleGroup>
               </div>
