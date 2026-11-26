@@ -36,6 +36,7 @@ import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { formatCurrency } from "@louez/utils";
+import { ProductThumbs } from "@/components/dashboard/home/product-thumbs";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -279,7 +280,10 @@ export function ReservationsTableView({
                     {/* Items (hidden on mobile) */}
                     <TableCell className="hidden md:table-cell">
                       <Tooltip>
-                        <TooltipTrigger render={<span className="cursor-help" />}>
+                        <TooltipTrigger
+                          render={<span className="flex cursor-help items-center gap-2.5" />}
+                        >
+                          <ProductThumbs items={reservation.items} size="lg" />
                           <span className="text-muted-foreground">
                             {reservation.items[0].quantity > 1 && (
                               <span className="font-medium text-foreground">

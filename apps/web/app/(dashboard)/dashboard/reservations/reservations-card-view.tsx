@@ -54,6 +54,7 @@ import {
   getPaymentStatus,
   getTodayOperation,
 } from "./reservations-utils";
+import { ProductThumbs } from "@/components/dashboard/home/product-thumbs";
 import { isMoneyCollectedInStatus } from "@/lib/reservations/util.payment-status";
 import {
   getReservationDetailHref,
@@ -269,8 +270,9 @@ export function ReservationsCardView({
                       </div>
                     </div>
 
-                    {/* Right: Amount */}
+                    {/* Right: what it takes, recognised at a glance, then the amount */}
                     <div className="flex items-center gap-2 self-start justify-self-end">
+                      <ProductThumbs items={reservation.items} size="lg" className="me-2" />
                       <span className="font-semibold text-lg">
                         {formatCurrency(parseFloat(reservation.totalAmount), currency)}
                       </span>

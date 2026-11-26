@@ -213,7 +213,10 @@ const reservationListItemSchema = z.object({
       quantity: z.number().int(),
       isCustomItem: z.boolean(),
       productSnapshot: z.object({ name: z.string() }),
-      product: z.object({ id: z.string(), name: z.string() }).nullable(),
+      /** `images`: the product's photo URLs, the first shown on the list's row. */
+      product: z
+        .object({ id: z.string(), name: z.string(), images: z.array(z.string()).nullable() })
+        .nullable(),
       selectedAttributes: attributesSchema.nullable(),
     }),
   ),

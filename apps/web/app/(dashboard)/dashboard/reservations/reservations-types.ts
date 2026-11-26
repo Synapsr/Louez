@@ -14,6 +14,8 @@ export interface ReservationItem {
   product: {
     id: string
     name: string
+    /** Photo URLs; the first ones make the row's thumbnails. */
+    images?: string[] | null
   } | null
   selectedAttributes?: Record<string, string> | null
 }

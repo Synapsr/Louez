@@ -436,7 +436,7 @@ export async function listReservations(reader: ReservationReader, input: ListRes
                 productSnapshot: true,
                 selectedAttributes: true,
               },
-              with: { product: { columns: { id: true, name: true } } },
+              with: { product: { columns: { id: true, name: true, images: true } } },
             },
             payments: {
               columns: {
