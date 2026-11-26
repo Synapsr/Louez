@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { DragDropProvider } from '@dnd-kit/react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { SearchX } from 'lucide-react'
 import { ProductGlassIcon, ReservationsGlassIcon, WhatsNewGlassIcon } from '@louez/ui/icons/glass'
 
 import { Button } from '@louez/ui'
@@ -12,13 +12,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import { cn, formatCurrency } from '@louez/utils'
 
-import { DashboardIconTile } from '@/components/dashboard/shared/dashboard-icon-tile'
+import { FilteredEmptyState } from '@/components/dashboard/shared/filtered-empty-state'
 import { DashboardPageEmptyState } from '@/components/dashboard/shared/dashboard-page-empty-state'
 import { ProductImage } from '@/components/product/product-image'
 import { useFormatLocale } from '@/hooks/use-format-locale'
 
 import { ProductActionDialogs } from './[id]/components/product-action-dialogs'
 import { useProductActions } from './[id]/hooks/use-product-actions'
+import { ProductDragHandle, useProductSortable } from './product-drag-handle'
+import { useProductsReorder } from './hooks/use-products-reorder'
 import { ProductRowMenu } from './product-row-menu'
 import { ProductsMobileList } from './products-mobile-list'
 import type { ProductListItem } from './types'
@@ -35,9 +37,11 @@ interface ProductsTableProps {
   isFiltered?: boolean
   onOpenProduct?: (id: string) => void
   getProductHref?: (id: string) => string
+  /** Rows carry a grip and a drop saves the new order at once. */
+  reorderable?: boolean
 }
 
-export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, canDelete = true, isFiltered = false, onOpenProduct, getProductHref }: ProductsTableProps) => {
+export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, canDelete = true, isFiltered = false, onOpenProduct, getProductHref, reorderable = false }: ProductsTableProps) => {
   const t = useTranslations('dashboard.products')
   const tForm = useTranslations('dashboard.products.form')
   const tCommon = useTranslations('common')
@@ -47,6 +51,9 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
   const [showActionsFade, setShowActionsFade] = useState(false)
 
   const actions = useProductActions({ readOnly })
+  const canReorder = reorderable && !readOnly && products.length > 1
+  const reorder = useProductsReorder(products)
+  const rows = canReorder ? reorder.products : products
 
   const formatPrice = (price: string) => formatCurrency(Number.parseFloat(price), currency, formatLocale)
   const getLinkProps = (product: ProductListItem) => ({
@@ -91,13 +98,10 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
       "before:pointer-events-none before:absolute before:inset-y-0 before:-left-6 before:w-6 before:bg-linear-to-r before:from-transparent before:via-background/70 before:to-background before:backdrop-blur-[1px] before:content-['']",
   )
 
+  // The products page puts its way back (clear, reset) in its own state
+  // before the table; other callers keep the plain title.
   if (products.length === 0 && isFiltered) {
-    return (
-      <section className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:py-16">
-        <DashboardIconTile icon={SearchX} accent="neutral" />
-        <h2 className="font-semibold text-balance">{t('noProducts')}</h2>
-      </section>
-    )
+    return <FilteredEmptyState title={t('noProducts')} />
   }
 
   if (products.length === 0) {
@@ -125,6 +129,11 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
         <Table ref={tableRef}>
           <TableHeader>
             <TableRow>
+              {canReorder && (
+                <TableHead className="w-0 pe-0">
+                  <span className="sr-only">{t('reorder')}</span>
+                </TableHead>
+              )}
               <TableHead className="w-[80px]">{t('images')}</TableHead>
               <TableHead>{t('name')}</TableHead>
               <TableHead>{t('category')}</TableHead>
@@ -142,72 +151,112 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {products.map((product) => {
-              const statusVariant = PRODUCT_STATUS_BADGE_VARIANTS[product.status || 'draft']
-
-              return (
-                <TableRow key={product.id}>
-                  <TableCell>
-                    <ProductImage
-                      src={product.images?.[0]}
-                      alt={product.name}
-                      sizes="64px"
-                      containerClassName="h-12 shrink-0"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Link
-                      {...getLinkProps(product)}
-                      data-product-open={product.id}
-                      className="font-medium hover:underline"
+          <DragDropProvider onDragEnd={reorder.finishMove}>
+            <TableBody>
+              {rows.map((product, index) => (
+                <ProductTableRow
+                  key={product.id}
+                  product={product}
+                  index={index}
+                  canReorder={canReorder}
+                >
+                  <>
+                    <TableCell>
+                      <ProductImage
+                        src={product.images?.[0]}
+                        alt={product.name}
+                        sizes="64px"
+                        containerClassName="h-12 shrink-0"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Link
+                        {...getLinkProps(product)}
+                        data-product-open={product.id}
+                        className="font-medium hover:underline"
+                      >
+                        {product.name}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {product.category?.name || '-'}
+                    </TableCell>
+                    <TableCell className="text-right font-medium">
+                      {formatPrice(product.price)}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {product.stockKind === 'untracked'
+                        ? tForm('stockKindUntracked')
+                        : formatListQuantity(product)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={PRODUCT_STATUS_BADGE_VARIANTS[product.status || 'draft']}>
+                        {t(`status.${product.status || 'draft'}`)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell
+                      className={cn(
+                        'sticky right-0 z-10 bg-background',
+                        hasHorizontalOverflow && 'border-l',
+                        actionsFadeClassName,
+                      )}
                     >
-                      {product.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {product.category?.name || '-'}
-                  </TableCell>
-                  <TableCell className="text-right font-medium">
-                    {formatPrice(product.price)}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    {product.stockKind === 'untracked'
-                      ? tForm('stockKindUntracked')
-                      : formatListQuantity(product)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={statusVariant}>
-                      {t(`status.${product.status || 'draft'}`)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell
-                    className={cn(
-                      'sticky right-0 z-10 bg-background',
-                      hasHorizontalOverflow && 'border-l',
-                      actionsFadeClassName,
-                    )}
-                  >
-                    <ProductRowMenu product={product} actions={actions} canDelete={canDelete} />
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
+                      <ProductRowMenu product={product} actions={actions} canDelete={canDelete} />
+                    </TableCell>
+                  </>
+                </ProductTableRow>
+              ))}
+            </TableBody>
+          </DragDropProvider>
         </Table>
       </div>
 
       <div className="md:hidden">
+        <DragDropProvider onDragEnd={reorder.finishMove}>
         <ProductsMobileList
-          products={products}
+          products={rows}
+          canReorder={canReorder}
           actions={actions}
           canDelete={canDelete}
           formatPrice={formatPrice}
           getLinkProps={getLinkProps}
         />
+        </DragDropProvider>
       </div>
 
       <ProductActionDialogs actions={actions} />
     </>
+  )
+}
+
+/** A table row; with reordering on, its first cell is the grip that moves it. */
+const ProductTableRow = ({
+  product,
+  index,
+  canReorder,
+  children,
+}: {
+  product: ProductListItem
+  index: number
+  canReorder: boolean
+  children: React.ReactNode
+}) => {
+  const { ref, handleRef, isDragging } = useProductSortable(product.id, index, !canReorder)
+
+  return (
+    <TableRow
+      ref={canReorder ? ref : undefined}
+      className={cn(
+        'group/row',
+        isDragging && 'relative z-30 bg-background shadow-lg ring-1 ring-border',
+      )}
+    >
+      {canReorder && (
+        <TableCell className="w-0 pe-0">
+          <ProductDragHandle handleRef={handleRef} />
+        </TableCell>
+      )}
+      {children}
+    </TableRow>
   )
 }

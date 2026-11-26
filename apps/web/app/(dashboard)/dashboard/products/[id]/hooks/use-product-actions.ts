@@ -46,6 +46,7 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
   const t = useTranslations('dashboard.products');
   const tForm = useTranslations('dashboard.products.form');
   const tErrors = useTranslations('errors');
+  const tCommon = useTranslations('common');
 
   /**
    * The list is served by React Query, the surrounding page (limits, banners,
@@ -62,6 +63,8 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
   const deleteMutation = useMutation(orpc.dashboard.products.delete.mutationOptions());
 
   const [isLoading, setIsLoading] = useState(false);
+  // The product an action runs on: its row shows the wait, not only a grey ⋯.
+  const [pendingProductId, setPendingProductId] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [productToDelete, setProductToDelete] =
     useState<ActionableProduct | null>(null);
@@ -81,16 +84,34 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
     return identifiers.length > 0 ? `${message} (${identifiers.join(', ')})` : message;
   };
 
-  const runAction = async (action: () => Promise<void>) => {
+  /** Resolves to whether the action went through; a failure is toasted here. */
+  const runAction = async (action: () => Promise<void>, productId?: string) => {
     setIsLoading(true);
+    setPendingProductId(productId ?? null);
     try {
       await action();
+      return true;
     } catch (error) {
       toastManager.add({ title: getActionErrorMessage(error), type: 'error' });
+      return false;
     } finally {
       setIsLoading(false);
+      setPendingProductId(null);
     }
   };
+
+  /**
+   * « Annuler » on a status change's toast: the product goes back to the
+   * status it had. A product without one reads as a draft everywhere.
+   */
+  const undoStatusAction = (product: ActionableProduct) => ({
+    children: tCommon('richTextEditor.undo'),
+    onClick: () =>
+      void runAction(async () => {
+        await statusMutation.mutateAsync({ id: product.id, status: product.status ?? 'draft' });
+        await refreshProducts();
+      }, product.id),
+  });
 
   const setStatus = async (product: ActionableProduct, status: 'active' | 'draft') => {
     if (readOnly) return;
@@ -99,9 +120,10 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
       toastManager.add({
         title: status === 'active' ? t('productPublished') : t('productUnpublished'),
         type: 'success',
+        actionProps: undoStatusAction(product),
       });
       await refreshProducts();
-    });
+    }, product.id);
   };
 
   /** Archives at once: `requestArchive` asks first when reservations hold the product. */
@@ -109,9 +131,13 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
     if (readOnly) return;
     await runAction(async () => {
       await statusMutation.mutateAsync({ id: product.id, status: 'archived' });
-      toastManager.add({ title: t('productArchived'), type: 'success' });
+      toastManager.add({
+        title: t('productArchived'),
+        type: 'success',
+        actionProps: undoStatusAction(product),
+      });
       await refreshProducts();
-    });
+    }, product.id);
   };
 
   /** The upcoming reservations, or null when they cannot be read: the action then goes on as before. */
@@ -129,8 +155,10 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
     product: ActionableProduct,
   ) => {
     setIsLoading(true);
+    setPendingProductId(product.id);
     const reservations = await readUpcomingReservations(product.id);
     setIsLoading(false);
+    setPendingProductId(null);
     if (!reservations || reservations.total === 0) return false;
     setReservationsCheck({ action, product, reservations });
     setReservationsDialogOpen(true);
@@ -147,16 +175,28 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
 
   const handleDuplicate = async (product: ActionableProduct) => {
     if (readOnly) return;
+    // Where the duplicate was asked from: « Annuler » comes back here, the
+    // copy's own page being about to disappear.
+    const origin = `${window.location.pathname}${window.location.search}`;
     await runAction(async () => {
       const copy = await duplicateMutation.mutateAsync({
         id: product.id,
         name: product.name ? `${product.name} ${tForm('copySuffix')}` : undefined,
       });
-      toastManager.add({ title: t('productDuplicated'), type: 'success' });
-      // The copy opens in its form, to be renamed and adapted.
-      router.push(`/dashboard/products/${copy.id}/edit`);
+      toastManager.add({
+        title: t('productDuplicated'),
+        type: 'success',
+        actionProps: {
+          children: tCommon('richTextEditor.undo'),
+          onClick: () =>
+            void deleteProduct({ id: copy.id, status: product.status }, { redirectTo: origin }),
+        },
+      });
+      // The copy opens in its form, to be renamed and adapted: straight on its
+      // page's Produit tab (`/edit` only redirects there, after a blank page).
+      router.push(`/dashboard/products/${copy.id}#section-product`);
       await queryClient.invalidateQueries({ queryKey: productsQueries.key() });
-    });
+    }, product.id);
   };
 
   const requestDelete = (product: ActionableProduct) => {
@@ -173,8 +213,8 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
    * route after deleting the product being viewed would just 404. The list
    * row actions don't need it (refreshing the list is correct there).
    */
-  const deleteProduct = async (product: ActionableProduct, options?: { redirectTo?: string }) => {
-    await runAction(async () => {
+  const deleteProduct = async (product: ActionableProduct, options?: { redirectTo?: string }) =>
+    runAction(async () => {
       await deleteMutation.mutateAsync({ id: product.id });
       toastManager.add({ title: t('productDeleted'), type: 'success' });
       if (options?.redirectTo) {
@@ -183,13 +223,14 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
       } else {
         await refreshProducts();
       }
-    });
-  };
+    }, product.id);
 
   const handleDelete = async (options?: { redirectTo?: string }) => {
     if (readOnly) return;
-    if (!productToDelete) return;
-    await deleteProduct(productToDelete, options);
+    if (!productToDelete || isLoading) return;
+    // The dialog stays open, its button pending, until the product is gone;
+    // a failure leaves it open on its toast.
+    if (!(await deleteProduct(productToDelete, options))) return;
     setDeleteDialogOpen(false);
     setProductToDelete(null);
   };
@@ -212,6 +253,7 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
   return {
     readOnly,
     isLoading,
+    pendingProductId,
     deleteDialogOpen,
     setDeleteDialogOpen,
     productToDelete,

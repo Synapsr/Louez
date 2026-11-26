@@ -67,9 +67,11 @@ interface ProductsFiltersProps {
   counts: ProductCounts;
   isLoadingCategories?: boolean;
   mobileTabsAction?: ReactNode;
+  onManageCategories?: () => void;
+  onCategoryAction?: (action: "edit" | "delete", categoryId: string) => void;
 }
 
-export const ProductsFilters = ({ categories, counts, isLoadingCategories, mobileTabsAction }: ProductsFiltersProps) => {
+export const ProductsFilters = ({ categories, counts, isLoadingCategories, mobileTabsAction, onManageCategories, onCategoryAction }: ProductsFiltersProps) => {
   const filters = useProductsFilters();
-  return <ProductsFiltersView categories={categories} counts={counts} isLoadingCategories={isLoadingCategories} mobileTabsAction={mobileTabsAction} {...filters} />;
+  return <ProductsFiltersView categories={categories} counts={counts} isLoadingCategories={isLoadingCategories} mobileTabsAction={mobileTabsAction} onManageCategories={onManageCategories} onCategoryAction={onCategoryAction} {...filters} />;
 };

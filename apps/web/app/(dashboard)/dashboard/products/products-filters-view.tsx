@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { useTranslations } from "next-intl";
-import { Badge, Tabs, TabsList, TabsTab } from "@louez/ui";
+import { Badge, Button, Tabs, TabsList, TabsTab } from "@louez/ui";
 import { SearchInput } from "@/components/ui/search-input";
 import { CategoryFilterCombobox, type CategoryFilterOption } from "./category-filter-combobox";
 import { PRODUCT_STATUS_FILTERS, type ProductCounts, type ProductStatusFilter } from "./types";
@@ -20,6 +20,10 @@ export interface ProductsFiltersViewProps {
   setStatus: (status: ProductStatusFilter) => void;
   setCategoryIds: (ids: string[]) => void;
   setSearch: (search: string) => void;
+  /** Opens the category manager from the category filter. */
+  onManageCategories?: () => void;
+  /** One category's ⋯ in the category filter. */
+  onCategoryAction?: (action: "edit" | "delete", categoryId: string) => void;
   /** Shown at the end of the tabs row on a phone, where the row has room for it. */
   mobileTabsAction?: ReactNode;
 }
@@ -36,9 +40,12 @@ export const ProductsFiltersView = ({
   setStatus,
   setCategoryIds,
   setSearch,
+  onManageCategories,
+  onCategoryAction,
   mobileTabsAction,
 }: ProductsFiltersViewProps) => {
   const t = useTranslations("dashboard.products");
+  const tCustomers = useTranslations("dashboard.customers");
   const tabsScrollRef = useRef<HTMLDivElement>(null);
 
   // On a phone the tabs scroll: keep the selected one in view.
@@ -58,6 +65,14 @@ export const ProductsFiltersView = ({
     { value: "draft", label: t("filters.draft") },
     { value: "archived", label: t("filters.archived") },
   ] satisfies { value: ProductStatusFilter; label: string }[];
+
+  // Anything away from the default list: one way back to all the products.
+  const isNarrowed = status !== "all" || categoryIds.length > 0 || search !== "";
+  const resetFilters = () => {
+    setStatus("all");
+    setCategoryIds([]);
+    setSearch("");
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-2 sm:gap-4">
@@ -109,7 +124,8 @@ export const ProductsFiltersView = ({
           clearLabel={t("clearSearch")}
         />
 
-        {(categories.length > 0 || categoryIds.length > 0) && (
+        {/* With a manager the filter always shows: it is where the first category is created. */}
+        {(categories.length > 0 || categoryIds.length > 0 || onManageCategories) && (
           <div className="max-w-[55%] shrink-0 sm:contents">
             <CategoryFilterCombobox
               autoFocus={autoFocus}
@@ -117,10 +133,18 @@ export const ProductsFiltersView = ({
               isLoading={isLoadingCategories}
               selectedCategoryIds={categoryIds}
               onChange={setCategoryIds}
+              onManageCategories={onManageCategories}
+              onCategoryAction={onCategoryAction}
             />
           </div>
         )}
       </div>
+
+      {isNarrowed && (
+        <Button type="button" variant="ghost" size="sm" className="max-sm:h-11" onClick={resetFilters}>
+          {tCustomers("filter.reset")}
+        </Button>
+      )}
     </div>
   );
 };

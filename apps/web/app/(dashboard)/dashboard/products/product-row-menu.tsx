@@ -29,6 +29,8 @@ export const ProductRowMenu = ({ product, actions, canDelete, triggerClassName }
   const tCommon = useTranslations('common')
   const isActive = product.status === 'active'
   const isArchived = product.status === 'archived'
+  // This row's action is running: its ⋯ turns into the wait, the others only grey.
+  const isPending = actions.pendingProductId === product.id
 
   return (
     <DropdownMenu>
@@ -40,13 +42,15 @@ export const ProductRowMenu = ({ product, actions, canDelete, triggerClassName }
             size="icon"
             className={triggerClassName}
             disabled={actions.readOnly || actions.isLoading}
+            isPending={isPending}
           />
         }
       >
         <MoreHorizontal className="h-4 w-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem render={<Link href={`/dashboard/products/${product.id}/edit`} />}>
+        {/* Straight to the Produit tab: `/edit` only redirects there, after a blank page. */}
+        <DropdownMenuItem render={<Link href={`/dashboard/products/${product.id}#section-product`} />}>
           <Pencil className="mr-2 h-4 w-4" />
           {tCommon('edit')}
         </DropdownMenuItem>

@@ -34,25 +34,33 @@ export const ProductActionDialogs = ({ actions, deleteRedirectTo }: ProductActio
   if (actions.readOnly) return null;
 
   const redirect = deleteRedirectTo ? { redirectTo: deleteRedirectTo } : undefined;
+  const isDeleting =
+    actions.productToDelete !== null && actions.pendingProductId === actions.productToDelete.id;
 
   return (
     <>
-      <AlertDialog open={actions.deleteDialogOpen} onOpenChange={actions.setDeleteDialogOpen}>
+      {/* Held open while the delete runs: closing it would hide whether it went through. */}
+      <AlertDialog
+        open={actions.deleteDialogOpen}
+        onOpenChange={(next) => (next || !isDeleting) && actions.setDeleteDialogOpen(next)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('deleteConfirm.title')}</AlertDialogTitle>
             <AlertDialogDescription>{t('deleteConfirm.description')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
+            <AlertDialogClose render={<Button variant="outline" />} disabled={isDeleting}>
               {tCommon('cancel')}
             </AlertDialogClose>
-            <AlertDialogClose
-              render={<Button variant="destructive" />}
-              onClick={() => actions.handleDelete(redirect)}
+            <Button
+              variant="destructive"
+              isPending={isDeleting}
+              pendingContent={tCommon('loading')}
+              onClick={() => void actions.handleDelete(redirect)}
             >
               {tCommon('delete')}
-            </AlertDialogClose>
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

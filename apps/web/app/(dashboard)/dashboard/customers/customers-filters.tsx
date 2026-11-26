@@ -23,6 +23,7 @@ import { SearchInput } from '@/components/ui/search-input';
 import { CustomersActiveFilters } from './customers-active-filters';
 import { CustomersFiltersSheet } from './customers-filters-sheet';
 import { CustomersMoreFilters } from './customers-more-filters';
+import { CUSTOMER_LIST_FILTER_KEYS } from './util.customer-list';
 
 interface CustomersFiltersProps {
   totalCount: number;
@@ -305,7 +306,10 @@ export const CustomersFilters = ({
         <CustomersActiveFilters
           filters={activeFilters}
           onRemove={(key) => setParams({ [key]: '' })}
-          onReset={() => setParams(Object.fromEntries(MORE_FILTER_KEYS.map((key) => [key, ''])))}
+          // Same reach as the no-results page's reset: the type narrows too.
+          onReset={() =>
+            setParams(Object.fromEntries(CUSTOMER_LIST_FILTER_KEYS.map((key) => [key, ''])))
+          }
         />
       )}
     </div>

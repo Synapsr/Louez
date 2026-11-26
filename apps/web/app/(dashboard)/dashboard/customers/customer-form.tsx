@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useTransition } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { useStore } from "@tanstack/react-form";
 import { useTranslations } from "next-intl";
 
 import {
@@ -20,6 +21,7 @@ import {
 import type { CustomerFormLayoutItem } from "@louez/validations";
 
 import { RootError } from "@/components/form/root-error";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { trackOpenReplayEvent } from "@/lib/openreplay/client";
 import { openReplayEvents } from "@/lib/openreplay/events";
 
@@ -50,6 +52,9 @@ export const CustomerForm = ({
   const router = useRouter();
   const t = useTranslations("dashboard.customers");
   const tCommon = useTranslations("common");
+  // The way to the new record: the button stays pending until it has loaded,
+  // so a second click cannot create the customer twice.
+  const [isRedirecting, startRedirect] = useTransition();
   const { form, rootError, fieldIssues, emailOwner } = useCustomerForm({
     initialCustomFields: {},
     items,
@@ -61,10 +66,13 @@ export const CustomerForm = ({
         source: openReplaySource,
       });
       toastManager.add({ title: t("customerCreated"), type: "success" });
-      router.push(`/dashboard/customers/${customerId}`);
+      startRedirect(() => router.push(`/dashboard/customers/${customerId}`));
     },
   });
   const { essentials, more } = useCustomerFormGroups(form, items);
+  // Saved, the typed values are on their way to the record: nothing to ask.
+  const isDirty = useStore(form.store, (state) => !state.isDefaultValue);
+  const { guard, dialog: leaveDialog } = useLeaveGuard(isDirty && !isRedirecting);
 
   useEffect(() => {
     trackOpenReplayEvent(openReplayEvents.dashboardCustomerCreationStarted, {
@@ -79,6 +87,7 @@ export const CustomerForm = ({
       <form.Form className="space-y-4 sm:space-y-6" formName="customer-create">
         {/* A taken e-mail is told under its field. */}
         <RootError error={emailOwner ? null : rootError} />
+        {leaveDialog}
 
         <Card>
           <CardHeader>
@@ -127,11 +136,11 @@ export const CustomerForm = ({
             type="button"
             variant="outline"
             className="max-md:h-11 max-md:flex-1"
-            onClick={() => router.back()}
+            onClick={() => guard(() => router.back())}
           >
             {tCommon("cancel")}
           </Button>
-          <form.SubscribeButton className="max-md:h-11 max-md:flex-1">
+          <form.SubscribeButton className="max-md:h-11 max-md:flex-1" isPending={isRedirecting}>
             {t("form.createCustomer")}
           </form.SubscribeButton>
         </div>

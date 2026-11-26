@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fromZonedTime } from 'date-fns-tz'
 
 import { orpc } from '@/lib/orpc/react'
+import { QueryErrorState } from '@/components/dashboard/shared/query-error-state'
 import { CUSTOMER_ACQUISITION_SOURCES, CUSTOMER_CREATED_VIA } from '@louez/types'
 
 import { CustomersFilters } from './customers-filters'
@@ -134,6 +135,12 @@ export function CustomersPageContent({
       {/* Customers Table - Visible */}
       {customersQuery.isPending ? (
         <CustomersListSkeleton />
+      ) : customersQuery.isError ? (
+        // Before the "no results" state: a failed load is not an empty match.
+        <QueryErrorState
+          onRetry={() => void customersQuery.refetch()}
+          isRetrying={customersQuery.isRefetching}
+        />
       ) : showNoResults ? (
         <CustomersNoResults
           onClearSearch={search ? () => removeParams(['search']) : undefined}
@@ -172,11 +179,14 @@ export function CustomersPageContent({
         </div>
       )}
 
-      <CustomersPagination
-        totalCount={filteredCount ?? totalCount}
-        page={page}
-        pageSize={pageSize}
-      />
+      {/* Nothing loaded, nothing to page through. */}
+      {!customersQuery.isError && (
+        <CustomersPagination
+          totalCount={filteredCount ?? totalCount}
+          page={page}
+          pageSize={pageSize}
+        />
+      )}
 
       {/* Upgrade Modal */}
       <UpgradeModal

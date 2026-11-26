@@ -3,20 +3,18 @@
 import type { MouseEventHandler } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { FolderOpen, Lock, Plus } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { Button } from "@louez/ui";
 import { NewFeatureBadge } from "@/components/dashboard/new-feature-badge";
 
 export const ProductsPageHeading = ({
   readOnly = false,
   isAtLimit = false,
-  onManageCategories,
   onUpgrade,
   onAddProduct,
 }: {
   readOnly?: boolean;
   isAtLimit?: boolean;
-  onManageCategories?: () => void;
   onUpgrade?: () => void;
   onAddProduct?: MouseEventHandler<HTMLAnchorElement>;
 }) => {
@@ -28,25 +26,6 @@ export const ProductsPageHeading = ({
         <p className="text-sm sm:text-base text-muted-foreground">{t("description")}</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <Button
-          disabled={readOnly}
-          variant="outline"
-          size="icon"
-          className="sm:hidden"
-          title={t("manageCategories")}
-          onClick={onManageCategories}
-        >
-          <FolderOpen className="h-4 w-4" />
-        </Button>
-        <Button
-          disabled={readOnly}
-          variant="outline"
-          className="hidden sm:inline-flex"
-          onClick={onManageCategories}
-        >
-          <FolderOpen className="mr-2 h-4 w-4" />
-          {t("manageCategories")}
-        </Button>
         {isAtLimit ? (
           <>
             <Button

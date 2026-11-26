@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { useStore } from "@tanstack/react-form";
 import { useTranslations } from "next-intl";
 
 import type { CustomerFieldValues } from "@louez/types";
@@ -21,6 +22,7 @@ import type { CustomerFormLayoutItem } from "@louez/validations";
 
 import { RootError } from "@/components/form/root-error";
 import { useStoreHasPermission } from "@/contexts/store-context";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 
 import { CustomerFormEssentials } from "../customer-form-essentials";
 import { CustomerFormFields } from "../customer-form-fields";
@@ -62,10 +64,18 @@ export const CustomerRecordSheet = ({
     },
   });
   const { essentials, more } = useCustomerFormGroups(form, items);
+  // Changed fields are asked about before the sheet closes (Esc, outside
+  // click, « Annuler ») or the page is left (« Personnaliser les champs »).
+  const isDirty = useStore(form.store, (state) => !state.isDefaultValue);
+  const { guard, dialog: leaveDialog } = useLeaveGuard(isDirty);
+  const close = () => guard(onClose);
 
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
+    <Sheet open onOpenChange={(open) => !open && close()}>
       <SheetPopup className="sm:max-w-xl">
+        {/* Inside the popup: the question stacks over the sheet, and a click on
+            it is not an outside click that would close the sheet again. */}
+        {leaveDialog}
         <form.AppForm>
           <form.Form className="flex h-full min-h-0 flex-col" formName="customer-edit">
             <SheetHeader>
@@ -90,7 +100,7 @@ export const CustomerRecordSheet = ({
               />
             </SheetPanel>
             <SheetFooter>
-              <Button type="button" variant="outline" onClick={onClose}>
+              <Button type="button" variant="outline" onClick={close}>
                 {t("detail.cancel")}
               </Button>
               <form.SubscribeButton>{t("detail.save")}</form.SubscribeButton>

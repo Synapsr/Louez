@@ -1,14 +1,16 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
 import { Badge, Card } from '@louez/ui'
+import { cn } from '@louez/utils'
 
 import { ProductImage } from '@/components/product/product-image'
 
 import type { ProductActions } from './[id]/hooks/use-product-actions'
+import { ProductDragHandle, useProductSortable } from './product-drag-handle'
 import { ProductRowMenu } from './product-row-menu'
 import type { ProductListItem } from './types'
 import { formatListQuantity } from './utils/util.product-list'
@@ -16,6 +18,8 @@ import { PRODUCT_STATUS_BADGE_VARIANTS } from './utils/util.product-status'
 
 interface ProductsMobileListProps {
   products: ProductListItem[]
+  /** Each card starts with a grip that moves it (inside the table's drag provider). */
+  canReorder?: boolean
   actions: ProductActions
   canDelete: boolean
   formatPrice: (price: string) => string
@@ -29,6 +33,7 @@ interface ProductsMobileListProps {
  */
 export const ProductsMobileList = ({
   products,
+  canReorder = false,
   actions,
   canDelete,
   formatPrice,
@@ -39,14 +44,11 @@ export const ProductsMobileList = ({
 
   return (
     <Card render={<ul />} className="divide-y overflow-hidden">
-      {products.map((product) => {
+      {products.map((product, index) => {
         const status = product.status || 'draft'
 
         return (
-          <li
-            key={product.id}
-            className="has-[a:focus-visible]:bg-well active:bg-well relative flex items-center gap-3 py-2.5 ps-3 pe-1 transition-colors"
-          >
+          <SortableItem key={product.id} id={product.id} index={index} canReorder={canReorder}>
             <ProductImage
               src={product.images?.[0]}
               alt={product.name}
@@ -81,9 +83,41 @@ export const ProductsMobileList = ({
               canDelete={canDelete}
               triggerClassName="relative size-11 shrink-0"
             />
-          </li>
+          </SortableItem>
         )
       })}
     </Card>
+  )
+}
+
+/** One card; with reordering on, a grip above the card's link moves it. */
+const SortableItem = ({
+  id,
+  index,
+  canReorder,
+  children,
+}: {
+  id: string
+  index: number
+  canReorder: boolean
+  children: ReactNode
+}) => {
+  const { ref, handleRef, isDragging } = useProductSortable(id, index, !canReorder)
+
+  return (
+    <li
+      ref={canReorder ? ref : undefined}
+      className={cn(
+        'has-[a:focus-visible]:bg-well active:bg-well relative flex items-center gap-3 py-2.5 ps-3 pe-1 transition-colors',
+        canReorder && 'ps-1',
+        isDragging && 'z-30 bg-background shadow-lg',
+      )}
+    >
+      {canReorder && (
+        // Above the link that covers the card, so a press here never opens it.
+        <ProductDragHandle handleRef={handleRef} className="relative z-10 -me-2 size-8 shrink-0 text-muted-foreground/60" />
+      )}
+      {children}
+    </li>
   )
 }

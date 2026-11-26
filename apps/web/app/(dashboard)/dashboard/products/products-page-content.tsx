@@ -3,10 +3,13 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowUpDown, SearchX } from 'lucide-react'
 
-import { Button } from '@louez/ui'
-import { CategoryManagerDrawer } from '@/components/categories/category-manager-drawer'
+import {
+  CategoryManagerDrawer,
+  type CategoryManagerAction,
+} from '@/components/categories/category-manager-drawer'
+import { FilteredEmptyState } from '@/components/dashboard/shared/filtered-empty-state'
+import { QueryErrorState } from '@/components/dashboard/shared/query-error-state'
 import { ProductsPageHeading } from './products-page-heading'
 import { useDebounce } from '@/hooks/use-debounce'
 import { useWhatsNew } from '@/hooks/use-whats-new'
@@ -15,7 +18,6 @@ import { categoriesQueries } from '@/lib/queries/categories.queries'
 import { productsQueries } from '@/lib/queries/products.queries'
 import { ProductsTable } from './products-table'
 import { ProductsFilters, useProductsFilters } from './products-filters'
-import { ProductsOrderDialog } from './products-order-dialog'
 import {
   UpgradeModal,
   LimitBanner,
@@ -50,11 +52,17 @@ export function ProductsPageContent({
   canDelete,
 }: ProductsPageContentProps) {
   const t = useTranslations('dashboard.products')
+  const tCustomers = useTranslations('dashboard.customers')
   const queryClient = useQueryClient()
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
-  const [showOrderDialog, setShowOrderDialog] = useState(false)
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false)
-  const { status, categoryIds, search, setCategoryIds, setSearch } = useProductsFilters()
+  // Set when the drawer opens for one category's ⋯ action, null for the list
+  const [categoryAction, setCategoryAction] = useState<CategoryManagerAction | null>(null)
+  const openCategoryManager = (action: CategoryManagerAction | null) => {
+    setCategoryAction(action)
+    setCategoryManagerOpen(true)
+  }
+  const { status, categoryIds, search, setStatus, setCategoryIds, setSearch } = useProductsFilters()
   // Fetch once typing pauses, but drop the search right away when it is cleared
   const debouncedSearch = useDebounce(search.trim(), 300)
   const querySearch = search.trim() ? debouncedSearch : ''
@@ -77,6 +85,8 @@ export function ProductsPageContent({
 
   const products = productsQuery.data?.items ?? []
   const counts = productsQuery.data?.counts ?? EMPTY_COUNTS
+  // A status or a category narrows the list (the search has its own way back).
+  const isFiltered = status !== 'all' || categoryIds.length > 0
 
   // Determine which products to show vs blur
   const displayLimit = limits.limit
@@ -120,7 +130,6 @@ export function ProductsPageContent({
       {/* Header */}
       <ProductsPageHeading
         isAtLimit={isAtLimit}
-        onManageCategories={() => setCategoryManagerOpen(true)}
         onUpgrade={() => setShowUpgradeModal(true)}
         onAddProduct={handleAddProductClick}
       />
@@ -136,68 +145,60 @@ export function ProductsPageContent({
         />
       )}
 
-      {/* Filters */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <ProductsFilters
-            categories={categoriesQuery.data?.items ?? []}
-            counts={counts}
-            isLoadingCategories={categoriesQuery.isPending}
-            mobileTabsAction={
-              products.length > 1 && (
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setShowOrderDialog(true)}
-                  title={t('reorder')}
-                  aria-label={t('reorder')}
-                >
-                  <ArrowUpDown className="h-4 w-4" />
-                </Button>
-              )
-            }
-          />
-        </div>
-        {products.length > 1 && (
-          <Button
-            variant="outline"
-            className="hidden shrink-0 sm:inline-flex"
-            onClick={() => setShowOrderDialog(true)}
-          >
-            <ArrowUpDown className="mr-2 h-4 w-4" />
-            {t('reorder')}
-          </Button>
-        )}
-      </div>
+      {/* Filters — reordering happens in the list itself (grip on each row) */}
+      <ProductsFilters
+        categories={categoriesQuery.data?.items ?? []}
+        counts={counts}
+        isLoadingCategories={categoriesQuery.isPending}
+        onManageCategories={() => openCategoryManager(null)}
+        onCategoryAction={(action, categoryId) => openCategoryManager({ action, categoryId })}
+      />
 
-      {/* Products Table - Visible */}
-      <div
-        className={
-          productsQuery.isPlaceholderData || productsQuery.isFetching
-            ? 'opacity-60 transition-opacity'
-            : 'transition-opacity'
-        }
-      >
-        {querySearch && products.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-12 text-center">
-            <SearchX className="h-12 w-12 text-muted-foreground" />
-            <h3 className="mt-4 text-lg font-semibold">{t('noSearchResults')}</h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t('noSearchResultsDescription', { search: querySearch })}
-            </p>
-            <Button variant="outline" className="mt-4" onClick={() => setSearch('')}>
-              {t('clearSearch')}
-            </Button>
-          </div>
-        ) : (
-          <ProductsTable
-            products={visibleProducts}
-            currency={currency}
-            canDelete={canDelete}
-            isFiltered={status !== 'all' || categoryIds.length > 0}
-          />
-        )}
-      </div>
+      {/* Products Table - Visible. A failed load says so before any empty
+          state: neither "no match" nor the welcome page would be true. */}
+      {productsQuery.isError ? (
+        <QueryErrorState
+          onRetry={() => void productsQuery.refetch()}
+          isRetrying={productsQuery.isRefetching}
+        />
+      ) : (
+        <div
+          className={
+            productsQuery.isPlaceholderData || productsQuery.isFetching
+              ? 'opacity-60 transition-opacity'
+              : 'transition-opacity'
+          }
+        >
+          {products.length === 0 && (querySearch || isFiltered) ? (
+            <FilteredEmptyState
+              title={
+                querySearch
+                  ? t('noSearchResultsDescription', { search: querySearch })
+                  : t('noProducts')
+              }
+              onClearSearch={querySearch ? () => setSearch('') : undefined}
+              clearSearchLabel={t('clearSearch')}
+              onResetFilters={
+                isFiltered
+                  ? () => {
+                      setStatus('all')
+                      setCategoryIds([])
+                    }
+                  : undefined
+              }
+              resetFiltersLabel={tCustomers('filter.reset')}
+            />
+          ) : (
+            <ProductsTable
+              products={visibleProducts}
+              currency={currency}
+              canDelete={canDelete}
+              isFiltered={isFiltered}
+              reorderable
+            />
+          )}
+        </div>
+      )}
 
       {/* Blurred Products Section */}
       {blurredProducts.length > 0 && (
@@ -231,13 +232,7 @@ export function ProductsPageContent({
         open={categoryManagerOpen}
         onOpenChange={setCategoryManagerOpen}
         onCategoryDeleted={handleCategoryDeleted}
-      />
-
-      {/* Products Order Dialog */}
-      <ProductsOrderDialog
-        open={showOrderDialog}
-        onOpenChange={setShowOrderDialog}
-        products={products}
+        startWith={categoryAction}
       />
     </div>
   )
