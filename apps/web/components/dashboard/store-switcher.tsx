@@ -16,7 +16,6 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
   Popover,
   PopoverPopup,
   PopoverTrigger,
@@ -47,19 +46,29 @@ function StoreLogo({
   name: string;
   size?: "sm" | "md";
 }) {
-  const dimensions = size === "sm" ? "size-6" : "size-8";
-  const textSize = size === "sm" ? "text-[10px]" : "text-sm";
+  // A logo that fails to load (a deleted file, a dead host) falls back to the
+  // initial: the row never shows a broken image and its alt text.
+  const [failed, setFailed] = useState(false);
+  const dimensions = size === "sm" ? "size-6 rounded-md" : "size-8 rounded-lg";
 
-  if (logoUrl) {
+  if (logoUrl && !failed) {
+    // Every logo sits in the same white tile, centred: wide marks and square
+    // ones line up as one column instead of spilling to the left.
     return (
-      <div className={cn("relative shrink-0 overflow-hidden rounded-md", dimensions)}>
+      <div
+        className={cn(
+          "bg-background ring-border/70 relative shrink-0 overflow-hidden ring-1",
+          dimensions,
+        )}
+      >
         <Image
           src={logoUrl}
           unoptimized={!canOptimizeImage(logoUrl)}
-          alt={name}
+          alt=""
           fill
-          className="object-contain object-left"
+          className="object-contain p-0.5"
           sizes={size === "sm" ? "40px" : "48px"}
+          onError={() => setFailed(true)}
         />
       </div>
     );
@@ -67,10 +76,11 @@ function StoreLogo({
 
   return (
     <div
+      aria-hidden
       className={cn(
-        "bg-primary/10 text-primary flex shrink-0 items-center justify-center rounded-md font-medium",
-        size === "sm" ? "size-6" : "size-8",
-        textSize,
+        "bg-primary/10 text-primary flex shrink-0 items-center justify-center font-semibold",
+        dimensions,
+        size === "sm" ? "text-[10px]" : "text-sm",
       )}
     >
       {name.charAt(0).toUpperCase()}
@@ -133,24 +143,37 @@ function getStoreSwitchDestination(pathname: string, onboardingCompleted: boolea
   return dashboardSection ? `/dashboard/${dashboardSection}` : "/dashboard";
 }
 
-function RoleBadge({
-  role,
+/**
+ * The store's second line, quiet: the role in grey, and only a setup left to
+ * finish gets a colour. Repeated on every row, an orange role turned the list
+ * into a wall of warnings.
+ */
+function StoreMeta({
+  store,
   t,
 }: {
-  role: StoreWithRole["role"];
+  store: StoreWithRole;
   t: ReturnType<typeof useTranslations<"dashboard.storeSwitcher">>;
 }) {
-  if (role === "platform_admin") {
-    return (
-      <span className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-500">
-        <AdminShieldIcon className="h-3 w-3" />
-        {t("roles.platform_admin")}
-      </span>
-    );
-  }
-
-  return <span className="text-muted-foreground text-xs capitalize">{t(`roles.${role}`)}</span>;
+  return (
+    <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs font-normal">
+      {store.role === "platform_admin" && <AdminShieldIcon className="size-3" aria-hidden />}
+      <span className="shrink-0">{t(`roles.${store.role}`)}</span>
+      {!store.onboardingCompleted && (
+        <>
+          <span aria-hidden className="size-1 shrink-0 bg-amber-500 rounded-full" />
+          <span className="truncate text-amber-600 dark:text-amber-500">
+            {t("onboardingIncomplete")}
+          </span>
+        </>
+      )}
+    </span>
+  );
 }
+
+/** A row of the menu's actions: the storefront links above, the footer below. */
+const MENU_ACTION =
+  "text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:ring-ring ease-lagon flex w-full min-w-0 items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-sm font-medium transition-colors duration-100 outline-hidden focus-visible:ring-2";
 
 export function StoreSwitcher({
   stores,
@@ -178,11 +201,18 @@ export function StoreSwitcher({
 
   const currentStore = stores.find((s) => s.id === currentStoreId);
 
+  // The store you are in heads the list, ticked: opening the menu first says
+  // where you are, then where you can go.
   const filteredStores = useMemo(() => {
-    if (!searchQuery) return stores;
     const query = searchQuery.toLowerCase();
-    return stores.filter((store) => store.name.toLowerCase().includes(query));
-  }, [stores, searchQuery]);
+    const matching = query
+      ? stores.filter((store) => store.name.toLowerCase().includes(query))
+      : stores;
+    return [
+      ...matching.filter((store) => store.id === currentStoreId),
+      ...matching.filter((store) => store.id !== currentStoreId),
+    ];
+  }, [stores, searchQuery, currentStoreId]);
 
   const handleStoreSelect = (storeId: string) => {
     if (storeId === currentStoreId) {
@@ -286,21 +316,12 @@ export function StoreSwitcher({
                 {t("online")}
               </span>
             )}
-            {currentStore && appearance === "card" && (
-              <div className="flex items-center gap-1.5">
-                <RoleBadge role={currentStore.role} t={t} />
-                {!currentStore.onboardingCompleted && (
-                  <span className="text-amber-600 dark:text-amber-500 text-xs">
-                    {t("onboardingIncomplete")}
-                  </span>
-                )}
-              </div>
-            )}
+            {currentStore && appearance === "card" && <StoreMeta store={currentStore} t={t} />}
           </div>
         </div>
         <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50 group-data-[collapsible=icon]:hidden" />
       </PopoverTrigger>
-      <PopoverPopup className="w-[260px] *:pt-0" align="start" sideOffset={8}>
+      <PopoverPopup className="w-[19.5rem] *:pt-0" align="start" sideOffset={8}>
         {storefront && (
           /* The public page in one line: its address opens it, the icon
              copies it. Extra pages (a reeent listing) follow as plain rows. */
@@ -313,7 +334,7 @@ export function StoreSwitcher({
                   rel="noopener noreferrer"
                   onClick={() => setOpen(false)}
                   title={link.label}
-                  className="text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:ring-ring ease-lagon flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-sm font-medium transition-colors duration-100 outline-hidden focus-visible:ring-2"
+                  className={cn(MENU_ACTION, "flex-1")}
                 >
                   <OpenInNewIcon className="text-primary size-4 shrink-0" aria-hidden />
                   <span className="truncate">
@@ -354,7 +375,7 @@ export function StoreSwitcher({
                   setOpen(false);
                   share.open();
                 }}
-                className="text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:ring-ring ease-lagon flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-sm font-medium transition-colors duration-100 outline-hidden focus-visible:ring-2"
+                className={MENU_ACTION}
               >
                 <Share2 className="text-primary size-4 shrink-0" aria-hidden />
                 {tSidebar("shareStore")}
@@ -372,7 +393,7 @@ export function StoreSwitcher({
               />
             </div>
           )}
-          <CommandList className="max-h-[300px] not-empty:p-0">
+          <CommandList className="max-h-[300px] not-empty:p-1">
             {filteredStores.length === 0 && searchQuery && (
               <div className="text-muted-foreground py-6 text-center text-sm">
                 {t("noStoresFound")}
@@ -380,61 +401,54 @@ export function StoreSwitcher({
             )}
             <CommandGroup>
               <CommandGroupLabel>{t("yourStores")}</CommandGroupLabel>
-              {filteredStores.map((store) => (
-                <CommandItem
-                  key={store.id}
-                  value={store.name}
-                  onClick={() => handleStoreSelect(store.id)}
-                  className="cursor-pointer py-2"
-                >
-                  <div className="mr-3">
+              {filteredStores.map((store) => {
+                const isCurrent = store.id === currentStoreId;
+                return (
+                  <CommandItem
+                    key={store.id}
+                    value={store.name}
+                    onClick={() => handleStoreSelect(store.id)}
+                    aria-current={isCurrent || undefined}
+                    className={cn("cursor-pointer gap-3 py-2", isCurrent && "bg-accent/60")}
+                  >
                     <StoreLogo logoUrl={store.logoUrl} name={store.name} />
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm">{store.name}</span>
-                    <div className="flex items-center gap-1.5">
-                      <RoleBadge role={store.role} t={t} />
-                      {!store.onboardingCompleted && (
-                        <span className="text-amber-600 dark:text-amber-500 text-xs">
-                          {t("onboardingIncomplete")}
-                        </span>
-                      )}
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span
+                        title={store.name}
+                        className={cn(
+                          "truncate text-sm leading-tight",
+                          isCurrent && "text-foreground font-semibold",
+                        )}
+                      >
+                        {store.name}
+                      </span>
+                      <StoreMeta store={store} t={t} />
                     </div>
-                  </div>
-                  {store.id === currentStoreId && (
-                    <CheckIcon className="text-primary ml-2 h-4 w-4 shrink-0" />
-                  )}
-                </CommandItem>
-              ))}
+                    {isCurrent && <CheckIcon className="text-primary size-4 shrink-0" aria-hidden />}
+                  </CommandItem>
+                );
+              })}
             </CommandGroup>
-            {showMultiStore && (
-              <>
-                <CommandSeparator />
-                <CommandGroup>
-                  <CommandItem onClick={handleMultiStoreView} className="cursor-pointer py-2">
-                    <div className="bg-primary/10 mr-3 flex size-6 items-center justify-center rounded-md md:size-8">
-                      <BuildingIcon className="text-primary h-4" />
-                    </div>
-                    <span className="text-sm">{t("multiStoreView")}</span>
-                  </CommandItem>
-                </CommandGroup>
-              </>
-            )}
-            {showCreateStore && (
-              <>
-                <CommandSeparator />
-                <CommandGroup>
-                  <CommandItem onClick={handleCreateStore} className="cursor-pointer py-2">
-                    <div className="mr-3 flex h-6 w-6 items-center justify-center rounded-md border border-dashed">
-                      <PlusIcon className="h-3.5 w-3.5" />
-                    </div>
-                    <span className="text-sm">{t("createNewStore")}</span>
-                  </CommandItem>
-                </CommandGroup>
-              </>
-            )}
           </CommandList>
         </Command>
+        {(showMultiStore || showCreateStore) && (
+          /* Out of the scrolling list: the way to another view or a new
+             store stays in sight however long the list is. */
+          <div className="border-border/70 flex flex-col gap-0.5 border-t p-1">
+            {showMultiStore && (
+              <button type="button" onClick={handleMultiStoreView} className={MENU_ACTION}>
+                <BuildingIcon className="text-primary size-4 shrink-0" aria-hidden />
+                <span className="truncate">{t("multiStoreView")}</span>
+              </button>
+            )}
+            {showCreateStore && (
+              <button type="button" onClick={handleCreateStore} className={MENU_ACTION}>
+                <PlusIcon className="text-primary size-4 shrink-0" aria-hidden />
+                <span className="truncate">{t("createNewStore")}</span>
+              </button>
+            )}
+          </div>
+        )}
       </PopoverPopup>
     </Popover>
   );
