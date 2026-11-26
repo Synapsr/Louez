@@ -31,8 +31,10 @@ export const FeatureLockedCard = ({ variant }: FeatureLockedCardProps) => {
   const tChat = useTranslations("dashboard.aiChat.limits");
 
   return (
-    <Card>
-      <CardPanel className="flex flex-col items-start justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+    // The card measures itself, not the screen: in the copilot's side panel
+    // the button goes under the text, as on a phone.
+    <Card className="@container">
+      <CardPanel className="flex flex-col items-start justify-between gap-4 p-4 @lg:flex-row @lg:items-center @lg:p-5">
         <div className="flex min-w-0 items-start gap-3">
           {variant === "assistant" ? (
             <AiMascot state="sleep" size={40} className="shrink-0" />
@@ -48,7 +50,7 @@ export const FeatureLockedCard = ({ variant }: FeatureLockedCardProps) => {
         </div>
         <Button
           render={<Link href="/dashboard/subscription" />}
-          className="w-full shrink-0 gap-2 sm:w-auto"
+          className="w-full shrink-0 gap-2 @lg:w-auto"
         >
           <Zap className="h-4 w-4" />
           {variant === "assistant" ? tChat("upgrade") : t("upgrade")}

@@ -83,7 +83,7 @@ export const ChatEmptyState = ({
 
   return (
     <motion.div
-      className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 py-4 sm:gap-8"
+      className="@container mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 py-4 sm:gap-8"
       initial={reducedMotion ? false : "hidden"}
       animate="visible"
       variants={containerVariants}
@@ -114,7 +114,7 @@ export const ChatEmptyState = ({
           </p>
         )}
         <div
-          className="grid gap-2 sm:grid-cols-2"
+          className="grid gap-2 @lg:grid-cols-2"
           role={locked ? "group" : undefined}
           aria-labelledby={locked ? examplesId : undefined}
         >

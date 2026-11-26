@@ -107,8 +107,10 @@ type DashboardCommandPaletteProps = {
   billingPagesEnabled?: boolean;
   electronicInvoicingEnabled?: boolean;
   onCreateReservation: () => void;
-  /** Opens the copilot's modal, which the header owns (its mascot opens it too). */
+  /** Opens the copilot beside the page (`ChatDock`). */
   onOpenAIChat: () => void;
+  /** Cmd+Shift+K: opens it, or closes it when it is open, like the mascot. */
+  onToggleAIChat: () => void;
   showAIChat: boolean;
 };
 
@@ -119,6 +121,7 @@ export const DashboardCommandPalette = ({
   electronicInvoicingEnabled = true,
   onCreateReservation,
   onOpenAIChat,
+  onToggleAIChat,
   showAIChat,
 }: DashboardCommandPaletteProps) => {
   const [open, setOpen] = useState(false);
@@ -194,7 +197,7 @@ export const DashboardCommandPalette = ({
     "aiAssistant",
     () => {
       setOpen(false);
-      onOpenAIChat();
+      onToggleAIChat();
     },
     { enabled: showAIChat, requireReset: true },
   );
@@ -684,7 +687,6 @@ export const DashboardCommandPalette = ({
           </Command>
         </CommandDialogPopup>
       </CommandDialog>
-
     </>
   );
 };

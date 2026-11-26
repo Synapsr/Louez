@@ -7,20 +7,25 @@ import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { useKeyboardHotkey } from "@/components/shared/keyboard-shortcuts-provider";
 
+import { CHAT_DOCK_TRIGGER_ATTRIBUTE } from "./chat-dock-context";
+
 interface ChatQuickAccessProps {
-  onOpen: () => void;
-  /** An answer is on its way in the modal: the mascot thinks meanwhile. */
+  /** Whether the copilot is shown (`ChatDock`): the button then reads as pressed. */
+  open: boolean;
+  onToggle: () => void;
+  /** An answer is on its way: the mascot thinks meanwhile. */
   thinking: boolean;
 }
 
 /**
  * The copilot's door in the header, next to the bell: its mascot, shaped like
- * the header's other buttons, opening the Cmd+Shift+K modal from any page.
- * On a plan without the assistant it opens the modal all the same, which
- * says so. On a touch screen its target reaches 44 px without growing the
+ * the header's other buttons, opening the panel beside the page (the sheet on
+ * a phone) from any page, and closing it, like Cmd+Shift+K. While the panel
+ * is open the button stays pressed. On a plan without the assistant it opens
+ * all the same, and the panel says so. On a touch screen its target reaches 44 px without growing the
  * button the bell sits beside.
  */
-export const ChatQuickAccess = ({ onOpen, thinking }: ChatQuickAccessProps) => {
+export const ChatQuickAccess = ({ open, onToggle, thinking }: ChatQuickAccessProps) => {
   const t = useTranslations("dashboard.aiChat");
   const shortcut = useKeyboardHotkey("aiAssistant");
 
@@ -33,10 +38,11 @@ export const ChatQuickAccess = ({ onOpen, thinking }: ChatQuickAccessProps) => {
               type="button"
               variant="outline"
               size="icon"
-              onClick={onOpen}
+              onClick={onToggle}
               aria-label={t("open")}
-              aria-haspopup="dialog"
-              className="in-[.theme-lagon]:bg-muted in-[.theme-lagon]:hover:bg-accent relative in-[.theme-lagon]:shadow-none in-[.theme-lagon]:hover:shadow-none pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-['']"
+              aria-expanded={open}
+              {...{ [CHAT_DOCK_TRIGGER_ATTRIBUTE]: "" }}
+              className="aria-expanded:bg-accent in-[.theme-lagon]:aria-expanded:bg-accent in-[.theme-lagon]:bg-muted in-[.theme-lagon]:hover:bg-accent relative in-[.theme-lagon]:shadow-none in-[.theme-lagon]:hover:shadow-none pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-['']"
             />
           }
         >

@@ -15,6 +15,8 @@ import { env } from "@/env";
 import { DashboardBreadcrumbs } from "@/components/dashboard/dashboard-breadcrumbs";
 import { DashboardBreadcrumbsProvider } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { DashboardHeaderActions } from "@/components/dashboard/dashboard-header-actions";
+import { ChatDock } from "@/components/dashboard/ai-chat/chat-dock";
+import { ChatDockProvider } from "@/components/dashboard/ai-chat/chat-dock-context";
 import { DashboardSidebarTrigger } from "@/components/dashboard/dashboard-sidebar-trigger";
 import { DashboardThemeShortcut } from "@/components/dashboard/dashboard-theme-shortcut";
 import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar";
@@ -187,6 +189,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
           >
           <ReservationPollingProvider interval={30000}>
             <div className="dashboard relative h-svh overflow-hidden">
+              <ChatDockProvider>
               <SidebarProvider className="h-full min-h-0 overflow-hidden">
                 <DashboardBreadcrumbsProvider>
                   <DashboardSidebar
@@ -237,8 +240,11 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                     </Suspense>
                     {children}
                   </DashboardContentFrame>
+                  {/* The copilot, beside the page from md, a sheet on a phone. */}
+                  {showAIChat && <ChatDock planSlug={planSlug} />}
                 </DashboardBreadcrumbsProvider>
               </SidebarProvider>
+              </ChatDockProvider>
               <Suspense fallback={null}>
                 <WelcomeOverlay
                   storeName={store.name}
