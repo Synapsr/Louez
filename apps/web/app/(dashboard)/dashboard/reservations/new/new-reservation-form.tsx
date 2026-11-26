@@ -50,11 +50,10 @@ import {
   dashboardReservationAnalyticsBaseProperties,
   productAnalyticsEvents,
 } from "@/lib/product-analytics/analytics-events";
-import { formatStoreDate } from "@/lib/utils/store-date";
 import { RentalPeriodTimeline } from "@/components/dashboard/rental-period-timeline";
 
 import { useAppForm } from "@/hooks/form/form";
-import { useFormatLocale } from "@/hooks/use-format-locale";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useHideMobileTabBar } from "@/hooks/use-mobile-tab-bar-hidden";
 
@@ -134,7 +133,6 @@ export function NewReservationForm({
   const tPricing = useTranslations("dashboard.settings.reservationSettings");
   const tErrors = useTranslations("errors");
   const tValidation = useTranslations("validation");
-  const { intl: formatLocale } = useFormatLocale();
   const posthog = usePostHog();
   // On the phone the action bar below is the only bar: the tab bar steps aside.
   useHideMobileTabBar();
@@ -786,6 +784,25 @@ export function NewReservationForm({
     !isPeriodReversed &&
     itemCount > 0 &&
     (!isDeliveryEnabled || delivery.canContinue);
+
+  // While the buttons wait, the first piece still missing is said under them,
+  // in the section order and with the words the sections use.
+  const missingMessage = !selectedCustomer
+    ? t("selectCustomerError")
+    : !(watchStartDate && watchEndDate)
+      ? t("selectDatesError")
+      : isPeriodReversed
+        ? tErrors("endDateBeforeStart")
+        : itemCount === 0
+          ? t("addItemError")
+          : isDeliveryEnabled && !delivery.canContinue
+            ? t("deliveryHasError")
+            : null;
+
+  // A customer picked, a date or an item set: leaving asks first. A customer
+  // prefilled from their page alone is not work to lose.
+  const isFormDirty = useStore(form.store, (s) => s.isDirty);
+  const { guard, dialog: leaveGuardDialog } = useLeaveGuard(isFormDirty || itemCount > 0);
 
   // Commercial discount resolved in currency units; the % mode applies to the
   // pre-delivery subtotal (products + custom items + insurance), like the
@@ -1674,8 +1691,9 @@ export function NewReservationForm({
             </aside>
           </div>
 
-          {/* Actions */}
-          <StepActions>
+          {/* Actions — top-aligned, so « Annuler » stays level with the two
+              buttons when the missing piece is said under them. */}
+          <StepActions className="items-start">
             <div>
               {/* No cancel on the phone: the breadcrumb and the back gesture
                   already cover leaving — the bar is for the two real decisions.
@@ -1685,7 +1703,7 @@ export function NewReservationForm({
                 variant="outline"
                 size="lg"
                 className="max-sm:hidden"
-                onClick={() => router.push("/dashboard/reservations")}
+                onClick={() => guard(() => router.push("/dashboard/reservations"))}
               >
                 {tCommon("cancel")}
               </Button>
@@ -1693,44 +1711,53 @@ export function NewReservationForm({
 
             {/* With the cancel gone on the phone, the two decisions share the
                 whole bar — flex-1 with a zero basis splits it evenly. */}
-            <div className="flex min-w-0 items-center gap-3 max-sm:flex-1 max-sm:gap-2">
-              <Button
-                type="submit"
-                variant="outline"
-                size="lg"
-                isPending={isSaving && sendAsQuoteRef.current}
-                disabled={isSaving || !isReady}
-                onClick={() => {
-                  sendAsQuoteRef.current = true;
-                }}
-                className="max-sm:flex-1 max-sm:px-4"
-              >
-                <FileText data-slot="icon" className="max-sm:hidden" />
-                {t("sendAsQuote")}
-              </Button>
-              <Button
-                type="submit"
-                size="lg"
-                isPending={isSaving && !sendAsQuoteRef.current}
-                disabled={isSaving || !isReady}
-                onClick={() => {
-                  sendAsQuoteRef.current = false;
-                }}
-                className="max-sm:flex-1 max-sm:px-4"
-              >
-                <Check data-slot="icon" className="max-sm:hidden" />
-                {/* On the phone the bar sums up: what creating commits to. */}
-                <span className={cn(hasItems && "max-sm:hidden")}>{t("create")}</span>
-                {hasItems && (
-                  <span className="tabular-nums sm:hidden">
-                    {t("createWithTotal", { total: formatCurrency(total) })}
-                  </span>
-                )}
-              </Button>
+            <div className="flex min-w-0 flex-col items-end gap-1.5 max-sm:flex-1 max-sm:items-stretch">
+              <div className="flex min-w-0 items-center gap-3 max-sm:gap-2">
+                <Button
+                  type="submit"
+                  variant="outline"
+                  size="lg"
+                  isPending={isSaving && sendAsQuoteRef.current}
+                  disabled={isSaving || !isReady}
+                  onClick={() => {
+                    sendAsQuoteRef.current = true;
+                  }}
+                  className="max-sm:flex-1 max-sm:px-4"
+                >
+                  <FileText data-slot="icon" className="max-sm:hidden" />
+                  {t("sendAsQuote")}
+                </Button>
+                <Button
+                  type="submit"
+                  size="lg"
+                  isPending={isSaving && !sendAsQuoteRef.current}
+                  disabled={isSaving || !isReady}
+                  onClick={() => {
+                    sendAsQuoteRef.current = false;
+                  }}
+                  className="max-sm:flex-1 max-sm:px-4"
+                >
+                  <Check data-slot="icon" className="max-sm:hidden" />
+                  {/* On the phone the bar sums up: what creating commits to. */}
+                  <span className={cn(hasItems && "max-sm:hidden")}>{t("create")}</span>
+                  {hasItems && (
+                    <span className="tabular-nums sm:hidden">
+                      {t("createWithTotal", { total: formatCurrency(total) })}
+                    </span>
+                  )}
+                </Button>
+              </div>
+              {!isReady && missingMessage && (
+                <p className="text-muted-foreground text-right text-xs max-sm:text-center">
+                  {missingMessage}
+                </p>
+              )}
             </div>
           </StepActions>
         </form.Form>
       </form.AppForm>
+
+      {leaveGuardDialog}
 
       <NewReservationConfirmDrawer
         open={confirmDrawer.isOpen}

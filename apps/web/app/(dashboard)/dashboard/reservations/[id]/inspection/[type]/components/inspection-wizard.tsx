@@ -30,6 +30,7 @@ import { cn } from "@louez/utils";
 
 import { invalidateReservationDetail } from "@/lib/orpc/invalidation";
 import { useImageUpload } from "@/hooks/use-image-upload";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 
 import { QuickConditionSelector, quickToFullCondition } from "./condition-selector";
 import { type CapturedPhoto, PhotoCapture } from "./photo-capture";
@@ -526,6 +527,21 @@ export function InspectionWizard({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [repairDowntimeSuggestion, setRepairDowntimeSuggestion] =
     useState<RepairDowntimeSuggestionState | null>(null);
+
+  // A photo taken, a state other than OK, a note or the signature: leaving
+  // the inspection before it is saved asks first. Saved, nothing is at stake.
+  const hasEnteredSomething =
+    !readOnly &&
+    completedAt === null &&
+    (signature !== null ||
+      globalNotes.trim() !== "" ||
+      Array.from(inspections.values()).some(
+        (inspection) =>
+          inspection.photos.length > 0 ||
+          inspection.condition !== "ok" ||
+          inspection.notes.trim() !== "",
+      ));
+  const { guard, dialog: leaveGuardDialog } = useLeaveGuard(hasEnteredSomething);
   // Photos not saved yet are never deleted on unmount: with Cache Components,
   // leaving the page hides it in an <Activity> boundary, which runs effect
   // cleanups but keeps this state, so the wizard would later save keys of
@@ -803,7 +819,7 @@ export function InspectionWizard({
                 size="icon"
                 className="h-8 w-8 shrink-0"
                 disabled={readOnly}
-                onClick={() => router.push(`/dashboard/reservations/${reservationId}`)}
+                onClick={() => guard(() => router.push(`/dashboard/reservations/${reservationId}`))}
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span className="sr-only">{t("wizard.back")}</span>
@@ -912,6 +928,8 @@ export function InspectionWizard({
           onDone={finishInspectionFlow}
         />
       )}
+
+      {leaveGuardDialog}
     </div>
   );
 }

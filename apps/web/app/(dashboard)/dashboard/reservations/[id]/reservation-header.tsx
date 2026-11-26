@@ -197,6 +197,8 @@ export function ReservationHeader({
         action,
         properties: { error_code: "clipboard_failed" },
       });
+      // The payment request's own wording for the same failure.
+      toastManager.add({ title: t("requestPaymentModal.copyFailed"), type: "error" });
     }
   };
 

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useQuery } from "@tanstack/react-query";
-import { LayoutGrid, Plus, SearchX, Table2 } from "lucide-react";
+import { LayoutGrid, Plus, Table2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsStringLiteral, useQueryState, useQueryStates } from "nuqs";
 
@@ -23,8 +23,9 @@ import { CalendarSyncIcon } from "@louez/ui/icons";
 import { CustomersGlassIcon, ProductGlassIcon, ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { DashboardPageEmptyState } from "@/components/dashboard/shared/dashboard-page-empty-state";
+import { FilteredEmptyState } from "@/components/dashboard/shared/filtered-empty-state";
+import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
 import { BlurOverlay, LimitBanner, UpgradeModal } from "@/components/dashboard/upgrade-modal";
 import { createDashboardReturnTo } from "@/lib/dashboard/util.reservation-navigation";
 import { reservationsQueries } from "@/lib/queries/reservations.queries";
@@ -37,7 +38,11 @@ import { PlanningTimeline } from "./calendar/planning-timeline";
 import type { Product as CalendarProduct } from "./calendar/types";
 import { ReservationConfirmDialogs, useReservationActions } from "./reservations-actions";
 import { ReservationsCardView } from "./reservations-card-view";
-import { ReservationsFilters } from "./reservations-filters";
+import {
+  RESERVATION_LIST_FILTER_KEYS,
+  ReservationsFilters,
+  hasReservationListFilters,
+} from "./reservations-filters";
 import { ReservationsPagination } from "./reservations-pagination";
 import { ReservationsTableView } from "./reservations-table-view";
 import { ReservationsPageHeading } from "./reservations-page-heading";
@@ -268,11 +273,26 @@ export function ReservationsPageContent({
   const isEmpty = reservationsQuery.data !== undefined && reservations.length === 0;
   const isTodayPeriod = period === "today";
 
+  const removeParams = (keys: readonly string[]) => {
+    const params = new URLSearchParams(searchParams.toString());
+    for (const key of [...keys, "page"]) params.delete(key);
+    const query = params.toString();
+    router.push(query ? `/dashboard/reservations?${query}` : "/dashboard/reservations");
+  };
+
+  // The way back from « Aucune réservation »: the search, the filters, or both.
   const renderNoResults = () => (
-    <section className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:py-16">
-      <DashboardIconTile icon={SearchX} accent="neutral" />
-      <h2 className="font-semibold text-balance">{t("noReservations")}</h2>
-    </section>
+    <FilteredEmptyState
+      title={t("noReservations")}
+      onClearSearch={search ? () => removeParams(["search"]) : undefined}
+      clearSearchLabel={t("clearSearch")}
+      onResetFilters={
+        hasReservationListFilters(searchParams)
+          ? () => removeParams(RESERVATION_LIST_FILTER_KEYS)
+          : undefined
+      }
+      resetFiltersLabel={tCalendar("timeline.resetFilters")}
+    />
   );
 
   const renderEmptyState = () => (
@@ -465,8 +485,14 @@ export function ReservationsPageContent({
             }
           />
 
-          {/* Reservations List */}
-          {isEmpty ? (
+          {/* Reservations List — a failed load says so before any empty
+              state, which would read as "nothing here". */}
+          {reservationsQuery.isError ? (
+            <QueryErrorState
+              onRetry={() => void reservationsQuery.refetch()}
+              isRetrying={reservationsQuery.isRefetching}
+            />
+          ) : isEmpty ? (
             storeHasReservations ? (
               renderNoResults()
             ) : (
@@ -474,7 +500,17 @@ export function ReservationsPageContent({
             )
           ) : (
             <>
-              {renderReservations(visibleReservations)}
+              {/* The previous page stays on screen while a filter change
+                  loads: dimmed, so it does not pass for the new result. */}
+              <div
+                aria-busy={reservationsQuery.isPlaceholderData}
+                className={cn(
+                  "transition-opacity",
+                  reservationsQuery.isPlaceholderData && "opacity-60",
+                )}
+              >
+                {renderReservations(visibleReservations)}
+              </div>
 
               {/* Blurred Reservations Section */}
               {blurredReservations.length > 0 && (

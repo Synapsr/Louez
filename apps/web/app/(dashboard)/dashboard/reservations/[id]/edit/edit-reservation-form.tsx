@@ -47,6 +47,7 @@ import { ReservationOverbookingDialog } from "@/components/dashboard/reservation
 import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
 import { cn, formatCurrency, getCurrencySymbol } from "@louez/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { evaluateReservationRules, type ReservationValidationWarning } from "@louez/utils";
 import { formatStoreDate } from "@/lib/utils/store-date";
@@ -1056,6 +1057,10 @@ export function EditReservationForm({
     hasDeliveryLocationChanges ||
     hasDeliveryAddressChanges;
 
+  // Changes not saved yet ask before leaving. The back arrow and « Annuler »
+  // are links to the reservation, which the guard stops on its own.
+  const { dialog: leaveGuardDialog } = useLeaveGuard(hasChanges);
+
   const hasScheduleChanges =
     (startDate?.getTime() ?? 0) !== new Date(reservation.startDate).getTime() ||
     (endDate?.getTime() ?? 0) !== new Date(reservation.endDate).getTime();
@@ -1697,6 +1702,7 @@ export function EditReservationForm({
         isPending={isLoading}
         onConfirm={handleConfirmOverbooking}
       />
+      {leaveGuardDialog}
     </TooltipProvider>
   );
 }

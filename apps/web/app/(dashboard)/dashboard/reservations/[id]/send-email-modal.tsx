@@ -35,6 +35,7 @@ import {
 } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { invalidateReservationAll, invalidateReservationDetail } from "@/lib/orpc/invalidation";
 import type { DashboardAccent } from "@/components/dashboard/shared/dashboard-accent";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
@@ -321,9 +322,18 @@ export function SendEmailModal({
     setCustomMessage("");
   };
 
+  // Closing resets the form: a message typed and not sent asks first.
+  const { guard, dialog: leaveGuardDialog } = useLeaveGuard(
+    open && (customMessage.trim() !== "" || customSubject.trim() !== ""),
+  );
+
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
-      resetForm();
+      guard(() => {
+        resetForm();
+        onOpenChange(false);
+      });
+      return;
     }
     onOpenChange(newOpen);
   };
@@ -509,6 +519,9 @@ export function SendEmailModal({
             templateId={selectedTemplate}
           />
         )}
+
+        {/* Inside the popup: a dialog nested in this one, not behind it. */}
+        {leaveGuardDialog}
       </DialogPopup>
     </Dialog>
   );

@@ -1949,23 +1949,42 @@ export function UnifiedPaymentSection({
       )}
 
       {/* Delete Payment Confirmation */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+      {/* Stays open while the payment is deleted: closing first would hide
+          the spinner and a refusal would land with nothing on screen. It
+          closes from handleDeletePayment once the deletion went through. */}
+      <AlertDialog
+        open={deleteDialogOpen}
+        onOpenChange={(next) => (next || !isLoading) && setDeleteDialogOpen(next)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("payment.deleteConfirmTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("payment.deleteConfirmDescription")}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {/* Which payment, as its row reads it: kind, method, amount. */}
+              {paymentToDelete && (
+                <span className="mb-1 block font-medium text-foreground tabular-nums">
+                  {getTypeLabel(paymentToDelete.type)} ·{" "}
+                  {t(`payment.methods.${paymentToDelete.method}`)} ·{" "}
+                  {money(paymentToDelete.amount)}
+                </span>
+              )}
+              {t("payment.deleteConfirmDescription")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button disabled={readOnly} variant="outline" />}>
+            <AlertDialogClose
+              render={<Button disabled={readOnly || isLoading} variant="outline" />}
+            >
               {tCommon("cancel")}
             </AlertDialogClose>
-            <AlertDialogClose
-              render={<Button disabled={readOnly} variant="destructive" />}
+            <Button
+              disabled={readOnly}
+              variant="destructive"
+              isPending={isLoading}
               onClick={handleDeletePayment}
             >
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {tCommon("delete")}
-            </AlertDialogClose>
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

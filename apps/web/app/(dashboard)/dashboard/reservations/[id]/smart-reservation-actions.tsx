@@ -491,6 +491,7 @@ export function SmartReservationActions({
     try {
       await cancelMutation.mutateAsync({ id: reservationId });
       toastManager.add({ title: t("reservationCancelled"), type: "success" });
+      setCancelDialogOpen(false);
       await invalidateReservationAll(queryClient, reservationId);
     } catch {
       captureReservationActionFailed({
@@ -502,7 +503,6 @@ export function SmartReservationActions({
       toastManager.add({ title: tErrors("generic"), type: "error" });
     } finally {
       setIsLoading(false);
-      setCancelDialogOpen(false);
     }
   };
 
@@ -1175,7 +1175,12 @@ export function SmartReservationActions({
       />
 
       {/* Cancel Dialog */}
-      <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+      {/* Stays open while the cancellation runs, so its spinner is seen and
+          a refusal is read next to the question; it closes once done. */}
+      <AlertDialog
+        open={cancelDialogOpen}
+        onOpenChange={(next) => (next || !isLoading) && setCancelDialogOpen(next)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("cancelConfirmTitle")}</AlertDialogTitle>
@@ -1197,16 +1202,19 @@ export function SmartReservationActions({
             </AlertDialogPanel>
           )}
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button disabled={readOnly} variant="outline" />}>
+            <AlertDialogClose
+              render={<Button disabled={readOnly || isLoading} variant="outline" />}
+            >
               {tCommon("back")}
             </AlertDialogClose>
-            <AlertDialogClose
-              render={<Button disabled={readOnly} variant="destructive" />}
+            <Button
+              disabled={readOnly}
+              variant="destructive"
+              isPending={isLoading}
               onClick={handleCancel}
             >
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {t("cancelReservation")}
-            </AlertDialogClose>
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

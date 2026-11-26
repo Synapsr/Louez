@@ -18,8 +18,12 @@ import {
   TabsList,
   TabsTab,
 } from "@louez/ui";
+import { cn } from "@louez/utils";
 
+import { ACTIVE_FILTER_CONTROL } from "@/components/dashboard/shared/filter-states";
 import { SearchInput } from "@/components/ui/search-input";
+
+import { TimelineResetFiltersButton } from "./calendar/timeline-controls";
 
 import type { ReservationCounts } from "./reservations-types";
 
@@ -44,6 +48,20 @@ const STATUS_KEYS = [
 ] as const;
 const PERIOD_KEYS = ["all", "today", "thisWeek", "thisMonth", "overdue"] as const;
 const PAYMENT_METHOD_KEYS = ["stripe", "cash", "card", "transfer", "check", "other"] as const;
+
+/**
+ * Everything that narrows the list, besides the search. `operation` comes
+ * from the home's « départs / retours du jour » links and has no control of
+ * its own here, so the reset is its only way out.
+ */
+export const RESERVATION_LIST_FILTER_KEYS = ["status", "period", "paymentMethod", "operation"];
+
+export function hasReservationListFilters(searchParams: URLSearchParams): boolean {
+  return RESERVATION_LIST_FILTER_KEYS.some((key) => {
+    const value = searchParams.get(key);
+    return Boolean(value) && value !== "all";
+  });
+}
 
 export const ReservationsFilters = ({
   counts,
@@ -165,6 +183,30 @@ export const ReservationsFilters = ({
     navigateToSearch("");
   };
 
+  // One way back to the whole list: every filter, the search and the page.
+  const isNarrowed =
+    currentStatus !== "all" ||
+    currentPeriod !== "all" ||
+    currentPaymentMethod !== "all" ||
+    Boolean(searchQuery || currentSearch) ||
+    Boolean(searchParams.get("operation"));
+
+  const resetFilters = () => {
+    latestSearchQueryRef.current = "";
+    setSearchQuery("");
+    handleSearch.cancel();
+    router.push(
+      `/dashboard/reservations?${createQueryString({
+        status: null,
+        period: null,
+        paymentMethod: null,
+        search: null,
+        operation: null,
+        page: null,
+      })}`,
+    );
+  };
+
   const getCount = (status: string): number => {
     if (status === "all") return counts.all;
     return counts[status as keyof Omit<ReservationCounts, "all">] || 0;
@@ -246,7 +288,9 @@ export const ReservationsFilters = ({
 
         {/* Period Filter */}
         <Select value={currentPeriod} onValueChange={handlePeriodChange}>
-          <SelectTrigger className="w-full sm:w-45">
+          <SelectTrigger
+            className={cn("w-full sm:w-45", currentPeriod !== "all" && ACTIVE_FILTER_CONTROL)}
+          >
             <SelectValue placeholder={t("period")}>
               {getPeriodLabel(urlToPeriodMap[currentPeriod] || "all")}
             </SelectValue>
@@ -261,7 +305,9 @@ export const ReservationsFilters = ({
         </Select>
 
         <Select value={currentPaymentMethod} onValueChange={handlePaymentMethodChange}>
-          <SelectTrigger className="w-full sm:w-48">
+          <SelectTrigger
+            className={cn("w-full sm:w-48", currentPaymentMethod !== "all" && ACTIVE_FILTER_CONTROL)}
+          >
             <SelectValue placeholder={t("paymentMethod")}>
               {currentPaymentMethod === "all"
                 ? t("allPaymentMethods")
@@ -279,6 +325,8 @@ export const ReservationsFilters = ({
             ))}
           </SelectContent>
         </Select>
+
+        {isNarrowed ? <TimelineResetFiltersButton onReset={resetFilters} /> : null}
 
         {endSlot}
       </div>

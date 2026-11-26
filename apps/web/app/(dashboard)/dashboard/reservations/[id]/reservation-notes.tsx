@@ -9,6 +9,7 @@ import { Button } from "@louez/ui";
 import { Textarea } from "@louez/ui";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
 
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { orpc } from "@/lib/orpc/react";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { reservationAnalyticsActions } from "@/lib/product-analytics/analytics-events";
@@ -59,6 +60,8 @@ export function ReservationNotes({
   const [isLoading, setIsLoading] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const queryClient = useQueryClient();
+  // A note typed and not saved would be lost by leaving the reservation.
+  const { dialog: leaveGuardDialog } = useLeaveGuard(hasChanges && !readOnly);
 
   useEffect(() => {
     // Keep in sync with server updates unless the user has unsaved edits.
@@ -152,6 +155,7 @@ export function ReservationNotes({
           </Button>
         )}
       </CardContent>
+      {leaveGuardDialog}
     </Card>
   );
 }
