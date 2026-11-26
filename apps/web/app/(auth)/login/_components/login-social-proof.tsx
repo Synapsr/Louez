@@ -90,7 +90,8 @@ export const LoginSocialProof = () => {
           </div>
           <span className="font-semibold">{t("socialProofRating")}</span>
         </div>
-        <p className="text-primary-foreground/80 mt-2 text-sm">{t("socialProofTrusted")}</p>
+        {/* Ink, not muted: muted text falls to 3.4:1 on the sky's darkest blue. */}
+        <p className="text-foreground mt-2 text-sm">{t("socialProofTrusted")}</p>
       </div>
 
       <Carousel
@@ -100,10 +101,13 @@ export const LoginSocialProof = () => {
         onMouseLeave={() => setIsPaused(false)}
         className="select-none"
       >
-        <CarouselContent className="-ml-0">
+        {/* A gap between the slides, so the next card never shows at the edge. */}
+        <CarouselContent className="-ml-8">
           {reviews.map((review, index) => (
-            <CarouselItem key={review.id} className="pl-0" aria-hidden={index !== activeIndex}>
-              <figure>
+            <CarouselItem key={review.id} className="pl-8" aria-hidden={index !== activeIndex}>
+              {/* Glass over the sky, as the site lays its screens on it. A
+                  tight shadow: the carousel's viewport would clip a long one. */}
+              <figure className="bg-background/70 shadow-card rounded-2xl p-6 ring-1 ring-white/80 backdrop-blur-md dark:ring-white/10">
                 <blockquote className="text-xl leading-relaxed font-medium">
                   &ldquo;{t(`${review.id}Quote`)}&rdquo;
                 </blockquote>
@@ -113,9 +117,9 @@ export const LoginSocialProof = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${t("visitShop")} — ${review.name}`}
-                    className="group inline-flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                    className="group focus-visible:ring-ring inline-flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5">
+                    <span className="shadow-card flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={review.logo}
@@ -126,7 +130,7 @@ export const LoginSocialProof = () => {
                     </span>
                     <span className="min-w-0">
                       <span className="block font-semibold">{review.name}</span>
-                      <span className="text-primary-foreground/70 flex items-center gap-1 text-sm">
+                      <span className="text-muted-foreground flex items-center gap-1 text-sm">
                         {t(`${review.id}Role`)}
                         <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100" />
                       </span>
@@ -147,8 +151,10 @@ export const LoginSocialProof = () => {
               aria-current={index === activeIndex}
               onClick={() => carouselApi?.scrollTo(index)}
               className={cn(
-                "relative h-1.5 rounded-full transition-all duration-300 outline-none after:absolute after:top-1/2 after:left-1/2 after:size-4 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] focus-visible:ring-2 focus-visible:ring-white/80",
-                index === activeIndex ? "w-6 bg-white" : "w-1.5 bg-white/30 hover:bg-white/50",
+                "focus-visible:ring-ring relative h-1.5 rounded-full transition-all duration-300 outline-none after:absolute after:top-1/2 after:left-1/2 after:size-4 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] focus-visible:ring-2",
+                index === activeIndex
+                  ? "bg-foreground w-6"
+                  : "bg-foreground/25 hover:bg-foreground/45 w-1.5",
               )}
             />
           ))}
@@ -156,13 +162,13 @@ export const LoginSocialProof = () => {
       </Carousel>
 
       {billingEnabled && (
-        <div className="space-y-3 border-t border-white/15 pt-8">
+        <div className="border-foreground/10 space-y-3 border-t pt-8">
           {perks.map((perk) => (
             <div key={perk} className="flex items-center gap-3">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/15">
+              <span className="bg-background text-primary-ink shadow-card flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
                 <Check className="h-3 w-3" strokeWidth={3} />
               </span>
-              <span className="text-primary-foreground/90 text-sm">{t(perk)}</span>
+              <span className="text-foreground text-sm">{t(perk)}</span>
             </div>
           ))}
         </div>

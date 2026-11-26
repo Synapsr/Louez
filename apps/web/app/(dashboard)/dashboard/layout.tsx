@@ -190,7 +190,8 @@ export default async function DashboardMainLayout({ children }: { children: Reac
           <ReservationPollingProvider interval={30000}>
             <div className="dashboard relative h-svh overflow-hidden">
               <ChatDockProvider>
-              <SidebarProvider className="h-full min-h-0 overflow-hidden">
+              {/* The ground is the site's blue sky, half veiled (globals.css, Ciel). */}
+              <SidebarProvider className="sky-ground sky-blue h-full min-h-0 overflow-hidden">
                 <DashboardBreadcrumbsProvider>
                   <DashboardSidebar
                     planSlug={planSlug}

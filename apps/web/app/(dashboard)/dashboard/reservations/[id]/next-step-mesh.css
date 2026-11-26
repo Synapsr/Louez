@@ -1,28 +1,41 @@
-/* The card that holds a reservation's status and its next step: a soft mesh
-   in the status's own colour (data-tone), drifting slowly, a fine dot grid
-   over it. Kept light so every text on it stays readable (WCAG AA): the
-   secondary text is darkened on it. */
+/* The card that holds a reservation's status and its next step: the
+   louez.io sky (globals.css, Ciel) in the status's own colour (data-tone).
+   The sky only lends its light, streaks and drift (`luminosity` blend); the
+   hue is the status's, from the tone's mesh under it. Kept light so every
+   text on it stays readable (WCAG AA): the secondary text is darkened on it. */
 @keyframes next-step-mesh-drift {
   0%,
   100% {
     background-position:
+      0 0,
+      0% 50%,
       0% 0%,
       100% 0%,
       100% 100%,
-      0% 100%,
-      0 0;
+      0% 100%;
   }
   50% {
     background-position:
+      0 0,
+      100% 50%,
       30% 20%,
       70% 10%,
       80% 70%,
-      10% 80%,
-      0 0;
+      10% 80%;
   }
 }
 
 .next-step-mesh {
+  /* A white veil over the tinted sky: the tone stays readable as a status,
+     but calm enough for every coloured text on it to reach AA. */
+  --mesh-veil: 0.35;
+  /* The coloured inks used on the card, a step darker than on plain white:
+     on the tint they would fall under 4.5:1 (refuse 3.5, settled 4.0,
+     urgency 2.4 and 4.0 measured on the darkest pixel). */
+  --color-destructive: oklch(0.5 0.2 27);
+  --color-badge-failed-foreground: oklch(0.49 0.16 29);
+  --color-badge-warning-foreground: oklch(0.46 0.12 60);
+  --color-emerald-700: oklch(0.43 0.1 163);
   --mesh-1: #ddd6fe;
   --mesh-2: #c7d2fe;
   --mesh-3: #f5d0fe;
@@ -89,18 +102,22 @@
   border-color: color-mix(in srgb, var(--mesh-ink) 18%, transparent);
   background-color: var(--mesh-base);
   background-image:
-    radial-gradient(at 0% 0%, color-mix(in srgb, var(--mesh-1) 70%, transparent) 0, transparent 55%),
-    radial-gradient(at 100% 0%, color-mix(in srgb, var(--mesh-2) 60%, transparent) 0, transparent 50%),
-    radial-gradient(at 100% 100%, color-mix(in srgb, var(--mesh-3) 50%, transparent) 0, transparent 55%),
-    radial-gradient(at 0% 100%, color-mix(in srgb, var(--mesh-4) 50%, transparent) 0, transparent 50%),
-    radial-gradient(color-mix(in srgb, var(--mesh-ink) 9%, transparent) 1px, transparent 1px);
+    linear-gradient(rgb(255 255 255 / var(--mesh-veil)), rgb(255 255 255 / var(--mesh-veil))),
+    url("/images/sky/pink.webp"),
+    radial-gradient(at 0% 0%, var(--mesh-1) 0, transparent 60%),
+    radial-gradient(at 100% 0%, var(--mesh-2) 0, transparent 55%),
+    radial-gradient(at 100% 100%, var(--mesh-3) 0, transparent 60%),
+    radial-gradient(at 0% 100%, var(--mesh-4) 0, transparent 55%);
   background-size:
+    100% 100%,
+    180% auto,
     160% 160%,
     160% 160%,
     160% 160%,
-    160% 160%,
-    14px 14px;
-  animation: next-step-mesh-drift 18s ease-in-out infinite;
+    160% 160%;
+  background-repeat: no-repeat;
+  background-blend-mode: normal, luminosity, normal, normal, normal, normal;
+  animation: next-step-mesh-drift 60s ease-in-out infinite;
 }
 
 /* Secondary text on the tint: darker than on white, so it keeps its contrast. */
@@ -108,15 +125,37 @@
   color: color-mix(in srgb, var(--color-foreground) 72%, var(--mesh-ink));
 }
 
+/* Dark: the tone glows from a dark base, the sky brushes its streaks over
+   it (`soft-light`) and a veil of the base on top keeps the card from
+   lighting up. The veil's position follows the sky's (lists repeat), which
+   a flat veil does not mind. */
 .dark .next-step-mesh {
+  /* Dark keeps the theme's own inks, but the refuse red is lifted: at
+     the theme's value it read 3.6:1 on the amber card. */
+  --color-destructive: oklch(0.78 0.14 22);
+  --color-badge-failed-foreground: var(--badge-failed-foreground);
+  --color-badge-warning-foreground: var(--badge-warning-foreground);
+  --color-emerald-700: oklch(50.8% 0.118 165.612);
   --mesh-base: color-mix(in srgb, var(--mesh-ink) 10%, #0c0c12);
   border-color: color-mix(in srgb, var(--mesh-ink) 30%, transparent);
   background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--mesh-base) 55%, transparent),
+      color-mix(in srgb, var(--mesh-base) 55%, transparent)
+    ),
+    url("/images/sky/pink.webp"),
     radial-gradient(at 0% 0%, color-mix(in srgb, var(--mesh-ink) 28%, transparent) 0, transparent 55%),
     radial-gradient(at 100% 0%, color-mix(in srgb, var(--mesh-2) 12%, transparent) 0, transparent 50%),
     radial-gradient(at 100% 100%, color-mix(in srgb, var(--mesh-3) 9%, transparent) 0, transparent 55%),
-    radial-gradient(at 0% 100%, color-mix(in srgb, var(--mesh-4) 7%, transparent) 0, transparent 50%),
-    radial-gradient(color-mix(in srgb, var(--mesh-1) 8%, transparent) 1px, transparent 1px);
+    radial-gradient(at 0% 100%, color-mix(in srgb, var(--mesh-4) 7%, transparent) 0, transparent 50%);
+  background-size:
+    100% 100%,
+    180% auto,
+    160% 160%,
+    160% 160%,
+    160% 160%,
+    160% 160%;
+  background-blend-mode: normal, soft-light, normal, normal, normal, normal;
 }
 
 .dark .next-step-mesh .text-muted-foreground {
