@@ -9,7 +9,7 @@ import { toZonedTime } from "date-fns-tz";
 
 import Link from "next/link";
 
-import { ArrowDownRight, ArrowUpRight, CalendarDays, Plus, Undo2 } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CalendarDays, Undo2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
@@ -46,7 +46,6 @@ import {
   WEEK_DAYS,
 } from "./util.week-reservations";
 
-const CREATE_RESERVATION_HREF = "/dashboard/reservations/new?source=dashboard_header";
 
 interface TodayCardProps {
   storeState: StoreState;
@@ -199,23 +198,13 @@ export const TodayCard = ({
     </span>
   );
 
-  const createReservation = (
-    <Button size="sm" variant="outline" render={<Link href={CREATE_RESERVATION_HREF} />}>
-      <Plus />
-      {t("today.createReservation")}
-    </Button>
-  );
-
   const empty = (() => {
     if (isNew) {
       return (
         <HomeEmptyState
-          size="compact"
-          illustration={{ main: ReservationsGlassIcon }}
+          icon={ReservationsGlassIcon}
           title={t("today.emptyTitle")}
           description={t("today.emptyText")}
-          story="firstDay"
-          action={createReservation}
         />
       );
     }
@@ -228,8 +217,6 @@ export const TodayCard = ({
         nextActivity={nextActivity}
         noneText={t("today.quiet.none")}
         onGoToDay={goToDay}
-        // Nothing planned at all: entering a booking is the way forward.
-        action={createReservation}
       />
     );
   })();
@@ -290,7 +277,6 @@ export const TodayCard = ({
           onRetry={otherWeek.retry}
           now={now}
           knownNextActivity={nextActivity}
-          action={createReservation}
           onGoToDay={goToDay}
         />
       </DashboardSectionCard>

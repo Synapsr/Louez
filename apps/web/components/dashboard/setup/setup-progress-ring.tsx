@@ -1,11 +1,39 @@
-/** The setup progress as a small ring, filled in green, the colour of progress. */
-export const SetupProgressRing = ({ progress }: { progress: number }) => {
+import { cn } from "@louez/utils";
+
+/**
+ * Progress as a small ring. Green, the colour of progress, for the setup
+ * list; orange for one thing started and not finished yet (online payment
+ * waiting on the owner or on Stripe), open on what is left.
+ */
+export const SetupProgressRing = ({
+  progress,
+  tone = "success",
+  className,
+}: {
+  progress: number;
+  tone?: "success" | "unfinished";
+  className?: string;
+}) => {
   const radius = 10;
   const circumference = radius * 2 * Math.PI;
 
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 -rotate-90">
-      <circle cx="12" cy="12" r={radius} fill="none" stroke="currentColor" strokeWidth="3.5" className="text-border" />
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className={cn("size-5 shrink-0 -rotate-90", className)}
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.5"
+        className={
+          tone === "success" ? "text-border" : "text-orange-500/24 dark:text-orange-400/24"
+        }
+      />
       <circle
         cx="12"
         cy="12"
@@ -16,7 +44,10 @@ export const SetupProgressRing = ({ progress }: { progress: number }) => {
         strokeDasharray={circumference}
         strokeDashoffset={circumference - (progress / 100) * circumference}
         strokeLinecap="round"
-        className="text-success ease-lagon transition-[stroke-dashoffset] duration-500"
+        className={cn(
+          "ease-lagon transition-[stroke-dashoffset] duration-500",
+          tone === "success" ? "text-success" : "text-orange-500 dark:text-orange-400",
+        )}
       />
     </svg>
   );

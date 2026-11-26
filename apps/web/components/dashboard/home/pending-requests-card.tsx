@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronRight, Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge, Button } from "@louez/ui";
 import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
+import { SetupProgressRing } from "@/components/dashboard/setup/setup-progress-ring";
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import { useStore } from "@/contexts/store-context";
 import type { FirstDayPath as FirstDayPathData } from "@/lib/dashboard/util.first-day-path";
@@ -18,6 +19,7 @@ import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { FirstDayPath } from "./first-day-path";
 import { HomeEmptyState } from "./home-empty-state";
 import { HomeListMore } from "./home-list-more";
+import { HomeRowTile } from "./home-row-tile";
 import { HomeScrollZone } from "./home-scroll-zone";
 import { PaymentsSetupStatus } from "./payments-setup-status";
 import type { PendingHomeReservation } from "./home-types";
@@ -27,8 +29,11 @@ const PENDING_HREF = "/dashboard/reservations?status=pending&source=home_pending
 /** The requests oldest start first: those whose date has passed lead the list. */
 const PAST_PENDING_HREF =
   "/dashboard/reservations?status=pending&sort=startDate&sortDirection=asc&source=home_pending";
-/** Rows shown while the cards are stacked; side by side, the card scrolls. */
-const STACKED_ROWS = 5;
+/**
+ * Rows shown while the cards are stacked; side by side, the card scrolls.
+ * Three, so that on a phone « Aujourd'hui » starts in the first screen.
+ */
+const STACKED_ROWS = 3;
 
 interface PendingRequestsCardProps {
   /** Soonest start first, as many as the side-by-side card scrolls through. */
@@ -77,9 +82,12 @@ export const PendingRequestsCard = ({
   const timeZone = resolveStoreTimezone(useStore().timezone);
 
   const showsPaymentsStatus = paymentsSetup !== null && !firstDay && !isFromReeent;
+  // The requests still to answer; those whose date has passed have their own line.
+  const liveCount = pendingCount - pastPendingCount;
+  const showsPath = firstDay !== null && pending.length === 0;
 
   const body = (() => {
-    if (firstDay && pending.length === 0) {
+    if (showsPath) {
       return (
         <HomeScrollZone label={t("pending.title")}>
           <FirstDayPath
@@ -98,20 +106,16 @@ export const PendingRequestsCard = ({
       return (
         <div className="flex flex-1 flex-col items-center justify-center">
           <HomeEmptyState
-            size="compact"
-            illustration={{ main: ReservationsGlassIcon }}
+            icon={ReservationsGlassIcon}
             title={t("requestsEmpty.upToDateTitle")}
             description={t("pending.empty")}
-            story="upToDate"
           />
         </div>
       );
     }
-    // The requests still to answer; the cut ones count those only.
-    const liveCount = pendingCount - pastPendingCount;
     return (
       <HomeScrollZone label={t("pending.title")}>
-        <div className="-mx-2 space-y-0.5 sm:-mx-3 @max-[55rem]/home:[&>*:nth-child(n+6)]:hidden">
+        <div className="-mx-2 space-y-0.5 sm:-mx-3 @max-[55rem]/home:[&>*:nth-child(n+4)]:hidden">
           {pending.map((reservation) => (
             <PendingListItem
               key={reservation.id}
@@ -138,20 +142,35 @@ export const PendingRequestsCard = ({
   return (
     <DashboardSectionCard
       title={t("pending.title")}
+      // The first-day path is the card's subject until the first request.
+      description={showsPath && firstDay.current !== null ? t("path.title") : undefined}
       className={cn("@min-[55rem]/home:min-h-0", className)}
       contentClassName="flex min-h-0 flex-col gap-3"
       action={
-        pendingCount > 0 ? (
+        showsPath && firstDay.current !== null ? (
+          // How far the path is, read like the sidebar's « Mise en route ».
+          <span className="text-muted-foreground inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums">
+            <SetupProgressRing
+              progress={(firstDay.completedCount / firstDay.steps.length) * 100}
+              className="size-4"
+            />
+            {firstDay.completedCount}/{firstDay.steps.length}
+          </span>
+        ) : liveCount > 0 ? (
+          // Counted: only what can still be answered; the passed ones have their line below.
           <>
             <Badge className="bg-primary text-primary-foreground rounded-full tabular-nums">
-              {pendingCount}
+              {liveCount}
             </Badge>
             <Button variant="ghost" size="sm" render={<Link href={PENDING_HREF} />}>
               <span className="max-sm:sr-only">{t("viewAll")}</span>
               <ArrowRight />
             </Button>
           </>
-        ) : undefined
+        ) : (
+          // Nothing to count: the header keeps its height, level with « Aujourd'hui ».
+          <span aria-hidden className="h-8" />
+        )
       }
     >
       {showsPaymentsStatus && paymentsSetup && (
@@ -163,10 +182,14 @@ export const PendingRequestsCard = ({
       {/* Requests whose date has passed can't be honoured as asked: summed
           up below the live ones, never in their way. */}
       {pastPendingCount > 0 && (
+        <div className="border-border shrink-0 border-t pt-2">
         <Link
           href={PAST_PENDING_HREF}
-          className="group bg-well hover:bg-well-hover text-muted-foreground focus-visible:ring-ring flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          className="group hover:bg-well text-muted-foreground focus-visible:ring-ring -mx-2 flex items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
+          <HomeRowTile tone="muted">
+            <Clock className="size-4.5" strokeWidth={1.9} />
+          </HomeRowTile>
           <span className="min-w-0 flex-1">
             {t.rich("pending.past", {
               count: pastPendingCount,
@@ -178,6 +201,7 @@ export const PendingRequestsCard = ({
             <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
           </span>
         </Link>
+        </div>
       )}
     </DashboardSectionCard>
   );

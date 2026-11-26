@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 
 import { RefreshCw } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -34,8 +33,6 @@ interface OtherDayProps {
   now: Date;
   /** The page's next activity after today: beyond what is loaded here, the best known. */
   knownNextActivity: HomeNextActivity | null;
-  /** What to do when nothing comes next. */
-  action: ReactNode;
   onGoToDay: (date: Date) => void;
 }
 
@@ -53,7 +50,6 @@ export const OtherDay = ({
   isRetrying,
   now,
   knownNextActivity,
-  action,
   onGoToDay,
 }: OtherDayProps) => {
   const t = useTranslations("dashboard.home.today.otherDay");
@@ -105,7 +101,6 @@ export const OtherDay = ({
         <NothingPlanned
           nextActivity={nextActivity}
           noneText={t("noneSoon", { weeks: NEXT_ACTIVITY_HORIZON_DAYS / 7 })}
-          action={action}
           onGoToDay={onGoToDay}
         />
       </div>

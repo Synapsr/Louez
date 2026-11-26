@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
-import { ArrowRight, Check, Clock, ExternalLink } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
@@ -12,6 +12,7 @@ import { ProductSolidIcon } from "@louez/ui/icons";
 import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
+import { SetupProgressRing } from "@/components/dashboard/setup/setup-progress-ring";
 import { useStoreHasPermission } from "@/contexts/store-context";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import type {
@@ -19,9 +20,13 @@ import type {
   FirstDayStepKey,
   FirstDayStepState,
 } from "@/lib/dashboard/util.first-day-path";
-import type { PaymentsSetupState } from "@/lib/dashboard/util.payments-setup";
+import {
+  PAYMENTS_SETUP_PROGRESS,
+  type PaymentsSetupState,
+} from "@/lib/dashboard/util.payments-setup";
 
 import { HomeEmptyState } from "./home-empty-state";
+import { HomeRowTile } from "./home-row-tile";
 import { ShareStoreActions } from "./share-store-actions";
 import { useStartStripeOnboarding } from "./use-start-stripe-onboarding";
 
@@ -65,11 +70,9 @@ export const FirstDayPath = ({
   if (path.current === null) {
     return (
       <HomeEmptyState
-        size="compact"
-        illustration={{ main: ReservationsGlassIcon }}
+        icon={ReservationsGlassIcon}
         title={t("path.readyTitle")}
         description={t("path.readyText")}
-        story="upToDate"
       />
     );
   }
@@ -98,7 +101,7 @@ export const FirstDayPath = ({
    * step's as small buttons, the others' as a plain link to their page.
    */
   const linkClassName =
-    "text-primary-ink inline-flex w-fit items-center gap-1 text-xs font-semibold hover:underline focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none";
+    "text-primary-ink inline-flex w-fit items-center gap-1 text-[13px] font-semibold hover:underline focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none";
 
   const stepLink = (href: string, label: string, external = false) =>
     external ? (
@@ -128,9 +131,10 @@ export const FirstDayPath = ({
           </Button>
         );
       }
+      // Ahead: the whole row leads to its page — a link would repeat the title.
       return state === "done"
         ? stepLink("/dashboard/products", t("path.steps.product.manage"))
-        : stepLink("/dashboard/products/new", t("setup.addFirstProduct"));
+        : null;
     }
 
     if (key === "payments") {
@@ -173,15 +177,43 @@ export const FirstDayPath = ({
     return stepLink(getAbsoluteUrl(), t("setup.viewStore"), true);
   };
 
+  // A step ahead whose action would only repeat its title opens as a whole row.
+  const rowHref = (key: FirstDayStepKey, state: FirstDayStepState) =>
+    key === "product" && state === "upcoming" ? "/dashboard/products/new" : null;
+
+  /**
+   * The step's tile, as the card's other rows: green ticked when done, the
+   * orange ring when started and not finished (Stripe's form left, or Stripe
+   * checking), the number in blue for the step to do and in grey for the next.
+   */
+  const stepTile = (key: FirstDayStepKey, state: FirstDayStepState, index: number) => {
+    if (state === "done") {
+      return (
+        <HomeRowTile tone="success">
+          <Check className="size-4.5" strokeWidth={2.6} />
+        </HomeRowTile>
+      );
+    }
+    const started =
+      key === "payments" && paymentsSetup !== null && paymentsSetup !== "start";
+    if (started) {
+      return (
+        <HomeRowTile tone="unfinished">
+          <SetupProgressRing
+            progress={PAYMENTS_SETUP_PROGRESS[paymentsSetup]}
+            tone="unfinished"
+            className="size-5.5"
+          />
+        </HomeRowTile>
+      );
+    }
+    return <HomeRowTile tone={state === "current" ? "primary" : "muted"}>{index + 1}</HomeRowTile>;
+  };
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-sm font-bold">{t("path.title")}</p>
-        <span className="text-muted-foreground font-mono text-xs tabular-nums">
-          {path.completedCount}/{path.steps.length}
-        </span>
-      </div>
-      {/* Drawn like the onboarding's steps: dots joined by a line, no boxes. */}
+    // The card's header carries the path's title and progress.
+    <div className="flex flex-col pt-1.5">
+      {/* Drawn like the onboarding's steps: tiles joined by a line, no boxes. */}
       <ol>
         {path.steps.map((step, index) => {
           const done = step.state === "done";
@@ -189,59 +221,59 @@ export const FirstDayPath = ({
           const waiting = step.state === "waiting";
           const text = stepText(step.key, step.state);
           const action = stepAction(step.key, step.state);
+          const href = rowHref(step.key, step.state);
+          const content = (
+            <>
+              {stepTile(step.key, step.state, index)}
+              <div className="flex min-w-0 flex-1 flex-col gap-1 pt-px">
+                <p
+                  className={cn(
+                    "flex flex-wrap items-center gap-2 text-sm font-semibold",
+                    done && "text-muted-foreground",
+                  )}
+                >
+                  {stepTitle(step.key, step.state)}
+                  {waiting && (
+                    <span className="bg-badge-warning-background text-badge-warning-foreground rounded-full px-2 py-0.5 text-[11px] font-bold">
+                      {t("path.steps.payments.verifyingBadge")}
+                    </span>
+                  )}
+                </p>
+                {text && (
+                  <p className="text-muted-foreground text-[13px] leading-snug text-pretty">
+                    {text}
+                  </p>
+                )}
+                {action && <div className="mt-1.5 flex flex-wrap gap-2">{action}</div>}
+              </div>
+            </>
+          );
           return (
             <li
               key={step.key}
               aria-current={current ? "step" : undefined}
-              className="relative flex gap-3 pb-5 last:pb-0"
+              className="relative pb-5.5 last:pb-0"
             >
               {index < path.steps.length - 1 && (
                 <span
                   aria-hidden
                   className={cn(
-                    "absolute start-2.5 top-7 bottom-1 w-0.5 rounded-full",
-                    done ? "bg-success/40" : "bg-border",
+                    "absolute start-[19px] top-[46px] bottom-1.5 w-0.5 rounded-full",
+                    done ? "bg-success/35" : "bg-border",
                   )}
                 />
               )}
-              <span
-                aria-hidden
-                className={cn(
-                  "flex size-5.5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold",
-                  done && "bg-success text-white",
-                  current && "bg-primary text-primary-foreground",
-                  // Waiting on Stripe, not on the owner: amber, apart from the blue of "to do".
-                  waiting && "bg-badge-warning-background text-badge-warning-foreground",
-                  step.state === "upcoming" && "bg-accent text-primary-ink/70",
-                )}
-              >
-                {done ? (
-                  <Check className="size-3" strokeWidth={3} />
-                ) : waiting ? (
-                  <Clock className="size-3" strokeWidth={2.5} />
-                ) : (
-                  index + 1
-                )}
-              </span>
-              <div className="flex min-w-0 flex-1">
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <p
-                    className={cn(
-                      "flex flex-wrap items-center gap-2 text-sm font-semibold",
-                      done && "text-muted-foreground",
-                    )}
-                  >
-                    {stepTitle(step.key, step.state)}
-                    {waiting && (
-                      <span className="bg-badge-warning-background text-badge-warning-foreground rounded-full px-2 py-0.5 text-[11px] font-bold">
-                        {t("path.steps.payments.verifyingBadge")}
-                      </span>
-                    )}
-                  </p>
-                  {text && <p className="text-muted-foreground text-xs text-pretty">{text}</p>}
-                  {action && <div className="mt-1.5 flex flex-wrap gap-2">{action}</div>}
-                </div>
-              </div>
+              {href ? (
+                <Link
+                  href={href}
+                  className="group hover:bg-well focus-visible:ring-ring -m-1.5 flex gap-3.5 rounded-xl p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  {content}
+                  <ChevronRight className="text-muted-foreground/60 group-hover:text-muted-foreground size-4 shrink-0 self-center transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              ) : (
+                <div className="flex gap-3.5">{content}</div>
+              )}
             </li>
           );
         })}

@@ -1,11 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import { ArrowRight } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { HomeGlassIcon, WhatsNewGlassIcon } from "@louez/ui/icons/glass";
+import { HomeGlassIcon } from "@louez/ui/icons/glass";
 
 import { useStore } from "@/contexts/store-context";
 import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
@@ -20,8 +18,6 @@ interface NothingPlannedProps {
   nextActivity: HomeNextActivity | null;
   /** Said when no next day is known. */
   noneText: string;
-  /** What to do when nothing comes next. */
-  action?: ReactNode;
   /** Opens the next day in the card itself. */
   onGoToDay: (date: Date) => void;
 }
@@ -35,7 +31,6 @@ export const NothingPlanned = ({
   title,
   nextActivity,
   noneText,
-  action,
   onGoToDay,
 }: NothingPlannedProps) => {
   const t = useTranslations("dashboard.home");
@@ -44,9 +39,7 @@ export const NothingPlanned = ({
 
   return (
     <HomeEmptyState
-      size="compact"
-      illustration={{ main: HomeGlassIcon, companions: [WhatsNewGlassIcon] }}
-      story="quietDay"
+      icon={HomeGlassIcon}
       title={title ?? t("today.otherDay.emptyTitle")}
       description={
         nextActivity ? (
@@ -69,7 +62,6 @@ export const NothingPlanned = ({
           noneText
         )
       }
-      action={nextActivity ? undefined : action}
     />
   );
 };

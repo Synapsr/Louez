@@ -104,7 +104,8 @@ export const HomeView = ({
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5">
             <HomeHeader firstName={firstName} timeOfDay={timeOfDay} />
-            {!isNew && <MonthSummary metrics={metrics} />}
+            {/* Once a reservation exists: a month of zeros says nothing yet. */}
+            {!isNew && metrics.totalReservations > 0 && <MonthSummary metrics={metrics} />}
           </div>
           {/* The first-day path has its own "share" step. */}
           {firstDay === null && <HomeShopLine />}

@@ -14,7 +14,8 @@ import { calculateGrowth } from "./home-utils";
  * The month on one quiet line beside the greeting: what came in and its
  * trend, the reservations and the new customers — this month only. The trend
  * compares with the same stretch of last month, so the 10th is never measured
- * against a full month. The full picture is one click away in the analytics.
+ * against a full month; it stays grey, up or down, since it asks for nothing.
+ * The full picture is one click away in the analytics.
  */
 export const MonthSummary = ({
   metrics,
@@ -43,10 +44,8 @@ export const MonthSummary = ({
         {growth !== null && (
           <span
             title={t("month.growthHint")}
-            className={cn(
-              "ms-1.5 text-xs font-bold tabular-nums",
-              growth >= 0 ? "text-success" : "text-destructive",
-            )}
+            // Grey either way: a trend asks for nothing, red is kept for what does.
+            className="text-muted-foreground ms-1.5 text-xs font-semibold tabular-nums"
           >
             {growth >= 0 ? "↗" : "↘"} {growth > 0 ? "+" : ""}
             {growth} %

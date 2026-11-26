@@ -12,6 +12,17 @@ import type { OnlinePaymentsStep } from "./setup-progress";
  */
 export type PaymentsSetupState = "start" | "resume" | "verifying";
 
+/**
+ * How far along each state is, for the orange ring that says « started, not
+ * finished »: a quarter before Stripe, half with the form left, nearly full
+ * while Stripe checks. No figure is shown, only the ring.
+ */
+export const PAYMENTS_SETUP_PROGRESS: Record<PaymentsSetupState, number> = {
+  start: 25,
+  resume: 55,
+  verifying: 85,
+};
+
 interface PaymentsSetupInput {
   onlinePaymentsStep: OnlinePaymentsStep;
   stripeAccountId: string | null;
