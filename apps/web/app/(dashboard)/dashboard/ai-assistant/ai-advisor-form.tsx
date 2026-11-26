@@ -141,7 +141,10 @@ export const AiAdvisorForm = ({
         return;
       }
       if (result.error) {
-        setRootError(result.error);
+        // The action returns an 'errors.*' key: show it in words (it used to
+        // print the raw key), as the voice agent does.
+        const short = result.error.replace(/^errors\./, "");
+        setRootError(tErrors.has(short) ? tErrors(short) : tErrors("generic"));
         return;
       }
       toastManager.add({ title: t("saved"), type: "success" });
