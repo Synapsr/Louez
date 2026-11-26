@@ -1,16 +1,20 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import Link from "next/link";
 
-import { ArrowRight, ImagePlus, MessagesSquare, PhoneCall } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Badge, Card, CardPanel } from "@louez/ui";
+import { Badge, Card, CardHeader, CardPanel, CardTitle } from "@louez/ui";
 import { cn } from "@louez/utils";
 
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { AI_DOT, AI_FOCUS, AI_LINK } from "@/components/dashboard/ai-credits/ai-tone";
+
+import { AdvisorMiniature } from "./perks/advisor-miniature";
+import { PhotoCompare } from "./perks/photo-compare";
+import { VoiceMiniature } from "./perks/voice-miniature";
 
 interface AiCreditsPerksProps {
   advisorEnabled: boolean;
@@ -20,16 +24,25 @@ interface AiCreditsPerksProps {
   bgRemovalCredits: number;
   voiceCreditsPerMinute: number;
   numberRentalCredits: number;
+  /** The storefront advisor as customers see it, for the advisor tile's miniature. */
+  advisorPreview: {
+    storeName: string;
+    logoUrl: string | null;
+    primaryColor: string;
+    welcomeMessage: string | null;
+  };
 }
 
 /**
- * The informative side of the wallet, for the merchant who does not use AI
- * yet as much as for the one who does: what credits unlock, what each use
- * costs, whether it is on, and where to turn it on.
+ * What credits unlock, for the merchant who does not use AI yet as much as
+ * for the one who does: each use shown as customers meet it (the advisor in
+ * the store's colours, a call, a photo before and after), what it costs,
+ * whether it is on, and where to turn it on. No figures here: the month's
+ * spending lives in the history, so the pitch never mixes with the data.
  *
- * A section of the page's flow. One list, two shapes, chosen by the page's
- * width (`@container/credits`): a swipeable row of cards with a position
- * marker under it on a phone, three tiles side by side from a tablet up.
+ * One list, two shapes, chosen by the card's own width (`@container/perks`):
+ * a swipeable row with a position marker under it on a phone, three tiles
+ * side by side from a tablet up.
  */
 export const AiCreditsPerks = ({
   advisorEnabled,
@@ -38,6 +51,7 @@ export const AiCreditsPerks = ({
   bgRemovalCredits,
   voiceCreditsPerMinute,
   numberRentalCredits,
+  advisorPreview,
 }: AiCreditsPerksProps) => {
   const t = useTranslations("dashboard.aiCredits");
   const tNav = useTranslations("dashboard.navigation");
@@ -47,10 +61,19 @@ export const AiCreditsPerks = ({
   const listRef = useRef<HTMLUListElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const perks = [
+  const perks: {
+    key: string;
+    visual: ReactNode;
+    title: string;
+    description: string;
+    rates: (string | null)[];
+    enabled: boolean;
+    href: string;
+    link: string;
+  }[] = [
     {
       key: "advisor",
-      icon: MessagesSquare,
+      visual: <AdvisorMiniature {...advisorPreview} />,
       title: t("page.perkAdvisorTitle"),
       description: t("page.perkAdvisorDescription"),
       rates: [t("topup.rateConversations")],
@@ -60,11 +83,13 @@ export const AiCreditsPerks = ({
     },
     {
       key: "voice",
-      icon: PhoneCall,
+      visual: <VoiceMiniature />,
       title: t("page.perkVoiceTitle"),
       description: t("page.perkVoiceDescription"),
       rates: [
-        voiceCreditsPerMinute > 0 ? tVoice("perMinuteChip", { credits: voiceCreditsPerMinute }) : null,
+        voiceCreditsPerMinute > 0
+          ? tVoice("perMinuteChip", { credits: voiceCreditsPerMinute })
+          : null,
         numberRentalCredits > 0 ? tVoice("rentalChip", { credits: numberRentalCredits }) : null,
       ],
       enabled: voiceEnabled,
@@ -73,7 +98,7 @@ export const AiCreditsPerks = ({
     },
     {
       key: "photos",
-      icon: ImagePlus,
+      visual: <PhotoCompare />,
       title: t("page.perkImagesTitle"),
       description: t("page.perkImagesDescription"),
       rates: [
@@ -89,7 +114,7 @@ export const AiCreditsPerks = ({
     },
   ];
 
-  // The phone's row: the card whose left edge is nearest the row's is current.
+  // The phone's row: the tile whose left edge is nearest the row's is current.
   const handleScroll = () => {
     const list = listRef.current;
     if (!list) return;
@@ -108,10 +133,12 @@ export const AiCreditsPerks = ({
   };
 
   return (
-    <Card className="min-w-0">
-      <CardPanel className="flex flex-col gap-4 p-4 sm:p-5">
-        <h3 className="text-base leading-snug font-semibold">{t("page.pitchTitle")}</h3>
-
+    // The page's other cards: the same header and padding (CardHeader/CardTitle).
+    <Card className="@container/perks min-w-0">
+      <CardHeader>
+        <CardTitle render={<h2 />}>{t("page.pitchTitle")}</CardTitle>
+      </CardHeader>
+      <CardPanel className="flex flex-col gap-3">
         <ul
           ref={listRef}
           onScroll={handleScroll}
@@ -119,50 +146,51 @@ export const AiCreditsPerks = ({
           tabIndex={0}
           aria-label={t("page.pitchTitle")}
           className={cn(
-            // `relative`: the cards' offsets are measured from the row itself.
-            "focus-visible:ring-ring/50 relative rounded-xl outline-none focus-visible:ring-[3px]",
-            // Phone: a swipeable row that bleeds to the card's edges.
-            "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] sm:-mx-5 sm:scroll-px-5 sm:px-5 [&::-webkit-scrollbar]:hidden",
-            // Tablet: three tiles side by side.
-            "@2xl/credits:mx-0 @2xl/credits:grid @2xl/credits:grid-cols-3 @2xl/credits:overflow-visible @2xl/credits:px-0",
+            // `relative`: the tiles' offsets are measured from the row itself.
+            "relative rounded-xl outline-none focus-visible:ring-[3px]",
+            AI_FOCUS,
+            // Phone: a swipeable row that bleeds to the card's edges. The
+            // bottom padding keeps the links' focus halo inside the scroller.
+            "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] sm:-mx-5 sm:scroll-px-5 sm:px-5 [&::-webkit-scrollbar]:hidden",
+            // Tablet up: three tiles side by side.
+            "@3xl/perks:mx-0 @3xl/perks:grid @3xl/perks:grid-cols-3 @3xl/perks:gap-6 @3xl/perks:overflow-visible @3xl/perks:px-0",
           )}
         >
-          {perks.map(({ key, icon, title, description, rates, enabled, href, link }) => (
+          {perks.map(({ key, visual, title, description, rates, enabled, href, link }) => (
             <li
               key={key}
-              className={cn(
-                "bg-muted/40 flex w-[80%] shrink-0 snap-start flex-col gap-2 rounded-xl p-3.5 @lg/credits:w-[46%]",
-                "@2xl/credits:w-auto",
-              )}
+              className="flex w-[80%] shrink-0 snap-start flex-col gap-2 @lg/perks:w-[46%] @3xl/perks:w-auto"
             >
-              <div className="flex items-center gap-2.5">
-                <DashboardIconTile icon={icon} accent="primary" size="sm" />
-                <p className="min-w-0 flex-1 text-sm leading-snug font-semibold">{title}</p>
-              </div>
-              <p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
-              <p className="text-foreground/80 text-xs font-medium">
-                {rates.filter(Boolean).join(" · ")}
-              </p>
-              <div className="mt-auto flex items-center justify-between gap-2 @2xl/credits:pt-1">
-                <Link
-                  href={href}
-                  className="text-primary-ink hover:text-primary focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-medium outline-none focus-visible:ring-[3px] @2xl/credits:min-h-0"
-                >
-                  {link}
-                  <ArrowRight className="size-3.5" aria-hidden />
-                </Link>
+              <div className="mb-1">{visual}</div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="text-sm leading-snug font-semibold">{title}</p>
                 {enabled && (
                   <Badge variant="success" size="sm">
                     {t("page.perkEnabled")}
                   </Badge>
                 )}
               </div>
+              <p className="text-muted-foreground text-sm leading-relaxed">{description}</p>
+              <p className="text-muted-foreground text-xs">{rates.filter(Boolean).join(" · ")}</p>
+              <div className="mt-auto pt-1">
+                <Link
+                  href={href}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-medium outline-none focus-visible:ring-[3px] @3xl/perks:min-h-0",
+                    AI_LINK,
+                    AI_FOCUS,
+                  )}
+                >
+                  {link}
+                  <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
+              </div>
             </li>
           ))}
         </ul>
 
-        {/* Where the phone's row stands; each dot also jumps to its card. */}
-        <div className="-my-2 flex justify-center @2xl/credits:hidden">
+        {/* Where the phone's row stands; each dot also jumps to its tile (44px targets). */}
+        <div className="-my-3 flex justify-center @3xl/perks:hidden">
           {perks.map(({ key, title }, index) => (
             <button
               key={key}
@@ -170,12 +198,15 @@ export const AiCreditsPerks = ({
               onClick={() => scrollTo(index)}
               aria-label={title}
               aria-current={index === activeIndex ? "true" : undefined}
-              className="group focus-visible:ring-ring/50 flex size-8 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]"
+              className={cn(
+                "flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]",
+                AI_FOCUS,
+              )}
             >
               <span
                 className={cn(
                   "block h-1.5 rounded-full transition-all duration-200 motion-reduce:transition-none",
-                  index === activeIndex ? "bg-primary w-4" : "bg-muted-foreground/30 w-1.5",
+                  index === activeIndex ? cn(AI_DOT, "w-4") : "bg-muted-foreground/75 w-1.5",
                 )}
               />
             </button>

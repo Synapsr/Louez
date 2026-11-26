@@ -7,6 +7,7 @@ import {
   useTransition,
   type ComponentType,
   type MouseEvent,
+  type ReactNode,
 } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -25,11 +26,23 @@ import {
 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
-import { Badge, Button, Tabs, TabsList, TabsTab } from "@louez/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+  Tabs,
+  TabsList,
+  TabsTab,
+} from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { AI_FOCUS, AI_LINK } from "@/components/dashboard/ai-credits/ai-tone";
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { formatCredits, secondsToMinutes } from "@/components/dashboard/ai-credits/util.ai-credits";
 
 import { AiCreditsUsageThumbnail } from "./ai-credits-usage-thumbnail";
@@ -63,6 +76,8 @@ interface AiCreditsHistoryProps {
   page: number;
   pageSize: number;
   purchases: AiCreditsPurchaseRow[];
+  /** This month's summary, at the head of the card (hidden for a newcomer). */
+  recap?: ReactNode;
 }
 
 /** Rows a tab shows before "Show more" unrolls the rest of its page. */
@@ -81,8 +96,11 @@ const HEADER_ROW = cn(ROW, "text-muted-foreground hidden pb-2 text-xs font-mediu
  * The way from a row to what it paid for: visible, not a hidden link, and
  * stretched over the whole row so a thumb never has to aim at it.
  */
-const ROW_LINK =
-  "text-primary-ink hover:text-primary focus-visible:ring-ring/50 mt-0.5 inline-flex items-center gap-1 rounded-sm text-xs font-medium outline-none after:absolute after:inset-0 focus-visible:ring-[3px]";
+const ROW_LINK = cn(
+  "mt-0.5 inline-flex items-center gap-1 rounded-sm text-xs font-medium outline-none after:absolute after:inset-0 focus-visible:ring-[3px]",
+  AI_LINK,
+  AI_FOCUS,
+);
 
 const STATUS_VARIANT: Record<AiCreditsPurchaseRow["status"], "success" | "pending" | "failed"> = {
   completed: "success",
@@ -104,6 +122,7 @@ export const AiCreditsHistory = ({
   page,
   pageSize,
   purchases,
+  recap,
 }: AiCreditsHistoryProps) => {
   const t = useTranslations("dashboard.aiCredits");
   const tReservation = useTranslations("dashboard.reservations.advisor");
@@ -125,7 +144,7 @@ export const AiCreditsHistory = ({
   const inlineDate = (value: string) => (
     <span className="whitespace-nowrap sm:hidden">
       {formatDay(value)}
-      <span className="text-muted-foreground/70"> · {formatTime(value)}</span>
+      <span className="text-muted-foreground"> · {formatTime(value)}</span>
     </span>
   );
   const router = useRouter();
@@ -213,20 +232,25 @@ export const AiCreditsHistory = ({
   };
 
   return (
-    <DashboardSectionCard
-      title={t("page.historyTitle")}
-      description={t("page.historyDescription")}
-      icon={History}
-      accent="neutral"
-      contentClassName="space-y-4"
-    >
-      <>
-        <Tabs value={shownTab} onValueChange={handleTabChange}>
-          <TabsList className="w-full sm:w-auto">
-            <TabsTab value="usage" className="flex-1 sm:flex-none">
+    <Card className="min-w-0">
+      <CardHeader>
+        <CardTitle render={<h2 />}>{t("page.historyTitle")}</CardTitle>
+        <CardDescription>{t("page.historyDescription")}</CardDescription>
+      </CardHeader>
+      <CardPanel className="space-y-4">
+        {recap}
+
+        {/* Underlined, like the app's other ledgers: the line runs the card's
+            width, the tabs sit at its start. */}
+        <Tabs value={shownTab} onValueChange={handleTabChange} className={cn(recap && "pt-4")}>
+          <TabsList
+            variant="underline"
+            className="border-border/70 w-full justify-start gap-x-5 border-b"
+          >
+            <TabsTab value="usage" className="grow-0 px-0">
               {t("page.tabUsage")}
             </TabsTab>
-            <TabsTab value="purchases" className="flex-1 sm:flex-none">
+            <TabsTab value="purchases" className="grow-0 px-0">
               {t("page.tabPurchases")}
             </TabsTab>
           </TabsList>
@@ -273,9 +297,7 @@ export const AiCreditsHistory = ({
                           {row.kind === "image_enhancement" && row.imageUrl ? (
                             <AiCreditsUsageThumbnail src={row.imageUrl} label={label} />
                           ) : (
-                            <span className="bg-muted/60 flex size-10 shrink-0 items-center justify-center rounded-lg">
-                              <Icon className="text-muted-foreground size-4" aria-hidden />
-                            </span>
+                            <DashboardIconTile icon={Icon} accent="neutral" className="size-10" />
                           )}
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">{label}</p>
@@ -299,7 +321,12 @@ export const AiCreditsHistory = ({
                                 <ArrowRight className="size-3" aria-hidden />
                               </Link>
                             ) : row.kind === "image_enhancement" && row.imageUrl ? (
-                              <a href={row.imageUrl} target="_blank" rel="noreferrer" className={ROW_LINK}>
+                              <a
+                                href={row.imageUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className={ROW_LINK}
+                              >
                                 {t("page.viewImage")}
                                 <ArrowUpRight className="size-3" aria-hidden />
                               </a>
@@ -332,7 +359,9 @@ export const AiCreditsHistory = ({
                           page > 1 ? (
                             <Link
                               href={hrefFor("usage", page - 1)}
-                              onClick={(event) => handlePageClick(event, hrefFor("usage", page - 1))}
+                              onClick={(event) =>
+                                handlePageClick(event, hrefFor("usage", page - 1))
+                              }
                             />
                           ) : undefined
                         }
@@ -349,7 +378,9 @@ export const AiCreditsHistory = ({
                           page < totalPages ? (
                             <Link
                               href={hrefFor("usage", page + 1)}
-                              onClick={(event) => handlePageClick(event, hrefFor("usage", page + 1))}
+                              onClick={(event) =>
+                                handlePageClick(event, hrefFor("usage", page + 1))
+                              }
                             />
                           ) : undefined
                         }
@@ -424,7 +455,7 @@ export const AiCreditsHistory = ({
             </>
           )}
         </div>
-      </>
-    </DashboardSectionCard>
+      </CardPanel>
+    </Card>
   );
 };

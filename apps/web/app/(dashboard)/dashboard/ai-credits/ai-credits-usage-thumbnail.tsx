@@ -4,6 +4,10 @@ import { useState } from "react";
 
 import { ImagePlus } from "lucide-react";
 
+import { cn } from "@louez/utils";
+
+import { AI_FOCUS } from "@/components/dashboard/ai-credits/ai-tone";
+
 interface AiCreditsUsageThumbnailProps {
   src: string;
   /** Names the link: the picture itself is decorative. */
@@ -26,7 +30,10 @@ export const AiCreditsUsageThumbnail = ({ src, label }: AiCreditsUsageThumbnailP
       rel="noreferrer"
       aria-label={label}
       title={label}
-      className="bg-muted focus-visible:ring-ring relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+      className={cn(
+        "bg-muted relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg focus-visible:ring-2 focus-visible:outline-none",
+        AI_FOCUS,
+      )}
     >
       <ImagePlus className="text-muted-foreground size-4" aria-hidden />
       {!broken && (

@@ -25,13 +25,14 @@ import { areAiCreditsEnabled, getAiCreditPackages, getAiCreditsOffers } from "@/
 import { getImageFiles } from "@/lib/storage/files";
 import { getCurrentStore } from "@/lib/store-context";
 import { hasStripeCustomer } from "@/lib/stripe/subscriptions";
+import { DEFAULT_STORE_THEME, type StoreThemeInput } from "@/lib/theme/util.store-theme";
 
 import { AiCreditsAutoTopup } from "./ai-credits-auto-topup";
-import { AiCreditsBalanceCard } from "./ai-credits-balance-card";
 import { AiCreditsHistory, type AiCreditsHistoryTab } from "./ai-credits-history";
 import { AiCreditsPerks } from "./ai-credits-perks";
+import { AiCreditsPlanCard } from "./ai-credits-plan-card";
+import { AiCreditsPrepaidCard } from "./ai-credits-prepaid-card";
 import { AiCreditsRecap } from "./ai-credits-recap";
-import { getMonthConvertedConversations } from "./converted-conversations";
 import { getMonthSpendByUse } from "./month-spend-by-use";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -43,10 +44,11 @@ const USAGE_PAGE_SIZE = 20;
 const PURCHASE_HISTORY_LIMIT = 30;
 
 /**
- * The AI wallet's own page: management on one side (the balance and its
- * recharge, this month's recap, automatic recharge, the two ledgers), and on
- * the other what credits unlock and what each use costs, for the merchant
- * who does not use AI yet. Extracted from the assistant page because credits are
+ * The AI wallet's own page, one card per section: what the plan includes
+ * this month (or the plan that would include credits), the prepaid credits
+ * with the page's one "Recharge" and automatic recharge, what credits unlock
+ * and what each use brought back, then the history, headed by this month's
+ * spend per use. Extracted from the assistant page because credits are
  * shared by every AI surface (storefront advisor, voice agent, number rental,
  * product-image enhancement) — not by the assistant alone.
  *
@@ -82,18 +84,16 @@ export default async function AiCreditsPage({
   const canTopup = packages.length > 0;
 
   const plan = await getStorePlan(store.id);
-  const [info, purchases, debits, summary, spend, convertedConversations, hasBillingCustomer] =
-    await Promise.all([
-      getAiCreditsInfo(store.id, plan),
-      getAiCreditHistory(store.id, PURCHASE_HISTORY_LIMIT),
-      getAiCreditDebitHistory(store.id, { page, pageSize: USAGE_PAGE_SIZE }),
-      getAiCreditUsageSummary(store.id),
-      getMonthSpendByUse(store.id),
-      getMonthConvertedConversations(store.id),
-      // A database read (never Stripe): whether automatic recharge has a
-      // customer to charge yet. On doubt, the page keeps its usual card note.
-      canTopup ? hasStripeCustomer(store.id).catch(() => true) : true,
-    ]);
+  const [info, purchases, debits, summary, spend, hasBillingCustomer] = await Promise.all([
+    getAiCreditsInfo(store.id, plan),
+    getAiCreditHistory(store.id, PURCHASE_HISTORY_LIMIT),
+    getAiCreditDebitHistory(store.id, { page, pageSize: USAGE_PAGE_SIZE }),
+    getAiCreditUsageSummary(store.id),
+    getMonthSpendByUse(store.id),
+    // A database read (never Stripe): whether automatic recharge has a
+    // customer to charge yet. On doubt, no "no card saved" note.
+    canTopup ? hasStripeCustomer(store.id).catch(() => true) : true,
+  ]);
 
   const voiceCreditsPerMinute = getPhoneCreditsPerMinute();
   const numberRentalCredits = getNumberRentalCredits();
@@ -127,6 +127,12 @@ export default async function AiCreditsPage({
   // The plan to suggest when one includes more monthly credits than the store's.
   const aiOffers = getAiCreditsOffers();
   const upgrade = nextAiCreditsOffer(plan.features.aiCreditsPerMonth, aiOffers);
+  const balance = { totalCredits, monthlyIncludedCredits, monthlyRemainingCredits, prepaidCredits };
+
+  // The advisor tile's miniature wears the storefront's own colors and logo,
+  // as the advisor's settings preview picks them.
+  const theme: StoreThemeInput = store.theme ?? DEFAULT_STORE_THEME;
+  const logoUrl = theme.mode === "dark" && store.darkLogoUrl ? store.darkLogoUrl : store.logoUrl;
 
   return (
     <SettingsPageShell title={t("page.title")} description={t("page.subtitle")} width="wide">
@@ -139,39 +145,42 @@ export default async function AiCreditsPage({
         upgrade={upgrade}
       />
 
-      {/* One column of sections: the wallet, what it did this month, what
-          credits unlock, then its settings and ledgers. */}
+      {/* One column of sections: the plan, the prepaid wallet, what credits
+          unlock, then the ledgers. */}
       <div className="@container/credits">
         <div className="flex flex-col gap-4 sm:gap-6">
-          <AiCreditsBalanceCard
-            balance={{
-              totalCredits,
-              monthlyIncludedCredits,
-              monthlyRemainingCredits,
-              prepaidCredits,
-            }}
+          <AiCreditsPlanCard balance={balance} upgrade={upgrade} />
+
+          <AiCreditsPrepaidCard
+            balance={balance}
             hasPurchased={hasPurchased}
             isNewcomer={isNewcomer}
             justRecharged={topup === "success"}
             canTopup={canTopup}
-            autoTopupEnabled={info.autoTopupEnabled}
             spentThisMonth={spentThisMonth}
-            upgrade={upgrade}
+            autoTopup={
+              // An unlimited month never runs out: nothing to refill.
+              canTopup && monthlyIncludedCredits !== null ? (
+                <AiCreditsAutoTopup
+                  enabled={info.autoTopupEnabled}
+                  thresholdCredits={
+                    info.autoTopupThresholdMicro ? microToCredits(info.autoTopupThresholdMicro) : 0
+                  }
+                  packIndex={
+                    info.autoTopupCredits === null
+                      ? null
+                      : packages.findIndex(
+                          (pack) =>
+                            pack.credits === info.autoTopupCredits &&
+                            pack.priceCents === info.autoTopupPriceCents,
+                        )
+                  }
+                  packages={packages}
+                  hasBillingCustomer={hasBillingCustomer}
+                />
+              ) : null
+            }
           />
-
-          {!isNewcomer && (
-            <AiCreditsRecap
-              summary={{
-                conversations: summary.conversations,
-                calls: summary.calls,
-                callSeconds: summary.callSeconds,
-                images: summary.images,
-                credits: spentThisMonth,
-              }}
-              spend={spend}
-              convertedConversations={convertedConversations}
-            />
-          )}
 
           <AiCreditsPerks
             advisorEnabled={Boolean(store.aiAdvisorSettings?.enabled)}
@@ -180,23 +189,13 @@ export default async function AiCreditsPage({
             bgRemovalCredits={getImageBgRemovalCredits()}
             voiceCreditsPerMinute={voiceCreditsPerMinute}
             numberRentalCredits={numberRentalCredits}
+            advisorPreview={{
+              storeName: store.name,
+              logoUrl,
+              primaryColor: theme.primaryColor,
+              welcomeMessage: store.aiAdvisorSettings?.welcomeMessage?.trim() || null,
+            }}
           />
-
-          {canTopup && (
-            <AiCreditsAutoTopup
-              enabled={info.autoTopupEnabled}
-              thresholdCredits={
-                info.autoTopupThresholdMicro ? microToCredits(info.autoTopupThresholdMicro) : 0
-              }
-              packIndex={packages.findIndex(
-                (pack) =>
-                  pack.credits === info.autoTopupCredits &&
-                  pack.priceCents === info.autoTopupPriceCents,
-              )}
-              packages={packages}
-              hasBillingCustomer={hasBillingCustomer}
-            />
-          )}
 
           <AiCreditsHistory
             tab={tab}
@@ -204,6 +203,7 @@ export default async function AiCreditsPage({
             pageSize={USAGE_PAGE_SIZE}
             usageTotal={debits.total}
             usage={usageRows}
+            recap={isNewcomer ? null : <AiCreditsRecap credits={spentThisMonth} spend={spend} />}
             purchases={purchases.map((row) => ({
               id: row.id,
               type: row.type,
