@@ -442,6 +442,7 @@
         "next": "Pagina successiva"
       },
       "sync": "Sincronizza",
+      "syncSuccess": "Fatture sincronizzate",
       "viewAll": "Apri la pagina completa"
     },
     "electronicInvoicingUnavailable": {
@@ -703,6 +704,8 @@
       "expiredOn": "Link scaduto il {date}",
       "resendInvitation": "Invia di nuovo l'invito",
       "cancelInvitation": "Annulla invito",
+      "cancelInvitationConfirmTitle": "Annullare l'invito di {email}?",
+      "cancelInvitationConfirmDescription": "Il link inviato non funzionerà più. Potrai invitare di nuovo questa persona più tardi.",
       "actionsFor": "Azioni per {name}",
       "removeConfirmTitle": "Rimuovere {name} dal team?",
       "removeConfirmDescription": "Questa persona perde subito l'accesso al negozio: clienti, prenotazioni e pagamenti. Potrai invitarla di nuovo in seguito."
@@ -2096,6 +2099,7 @@
       },
       "deleteConfirm": {
         "title": "Eliminare questo prodotto?",
+        "titleWithName": "Eliminare «{name}»?",
         "description": "Questa azione è irreversibile. Il prodotto verrà eliminato definitivamente."
       },
       "categoriesSelected": "{count} categorie",
@@ -2420,6 +2424,7 @@
       "createReservation": "Crea una prenotazione",
       "createManually": "Crea una prenotazione manualmente",
       "noReservations": "Nessuna prenotazione",
+      "noReservationsForSearch": "Nessuna prenotazione corrisponde a «{search}».",
       "noReservationsDescription": "Le prenotazioni appariranno qui",
       "searchReservations": "Cerca una prenotazione...",
       "clearSearch": "Cancella ricerca",
@@ -3488,6 +3493,7 @@
         "reset": "Reimposta filtri",
         "importRun": "Da un'importazione",
         "noResults": "Nessun cliente corrisponde a questi filtri.",
+        "noResultsForSearch": "Nessun cliente corrisponde a «{search}».",
         "from": "Da: {date}",
         "to": "A: {date}",
         "more": "Filtri",

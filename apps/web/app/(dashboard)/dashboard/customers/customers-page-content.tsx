@@ -143,6 +143,7 @@ export function CustomersPageContent({
         />
       ) : showNoResults ? (
         <CustomersNoResults
+          search={search}
           onClearSearch={search ? () => removeParams(['search']) : undefined}
           onResetFilters={
             hasCustomerListFilters(searchParams)

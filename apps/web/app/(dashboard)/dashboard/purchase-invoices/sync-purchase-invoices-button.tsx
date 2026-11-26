@@ -30,6 +30,7 @@ export const SyncPurchaseInvoicesButton = () => {
         return;
       }
       router.refresh();
+      toastManager.add({ title: t("syncSuccess"), type: "success" });
     });
   };
 

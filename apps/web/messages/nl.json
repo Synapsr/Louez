@@ -442,6 +442,7 @@
         "next": "Volgende pagina"
       },
       "sync": "Synchroniseren",
+      "syncSuccess": "Facturen gesynchroniseerd",
       "viewAll": "Volledige pagina openen"
     },
     "electronicInvoicingUnavailable": {
@@ -703,6 +704,8 @@
       "expiredOn": "Link verlopen op {date}",
       "resendInvitation": "Uitnodiging opnieuw sturen",
       "cancelInvitation": "Uitnodiging intrekken",
+      "cancelInvitationConfirmTitle": "Uitnodiging voor {email} intrekken?",
+      "cancelInvitationConfirmDescription": "De verstuurde link werkt dan niet meer. U kunt deze persoon later opnieuw uitnodigen.",
       "actionsFor": "Acties voor {name}",
       "removeConfirmTitle": "{name} uit het team verwijderen?",
       "removeConfirmDescription": "Deze persoon verliest direct de toegang tot de winkel: klanten, reserveringen en betalingen. Je kunt deze persoon later opnieuw uitnodigen."
@@ -2096,6 +2099,7 @@
       },
       "deleteConfirm": {
         "title": "Dit product verwijderen?",
+        "titleWithName": "„{name}” verwijderen?",
         "description": "Deze actie is onomkeerbaar. Het product wordt permanent verwijderd."
       },
       "categoriesSelected": "{count} categorieën",
@@ -2420,6 +2424,7 @@
       "createReservation": "Reservering aanmaken",
       "createManually": "Maak handmatig een reservering aan",
       "noReservations": "Geen reserveringen",
+      "noReservationsForSearch": "Geen reservering komt overeen met „{search}”.",
       "noReservationsDescription": "Reserveringen verschijnen hier",
       "searchReservations": "Zoek een reservering...",
       "clearSearch": "Zoekopdracht wissen",
@@ -3488,6 +3493,7 @@
         "reset": "Filters resetten",
         "importRun": "Uit een import",
         "noResults": "Geen klant komt overeen met deze filters.",
+        "noResultsForSearch": "Geen klant komt overeen met „{search}”.",
         "from": "Vanaf {date}",
         "to": "t/m {date}",
         "more": "Filters",

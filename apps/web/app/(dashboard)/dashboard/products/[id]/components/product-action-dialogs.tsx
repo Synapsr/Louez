@@ -46,7 +46,11 @@ export const ProductActionDialogs = ({ actions, deleteRedirectTo }: ProductActio
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('deleteConfirm.title')}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {actions.productToDelete?.name
+                ? t('deleteConfirm.titleWithName', { name: actions.productToDelete.name })
+                : t('deleteConfirm.title')}
+            </AlertDialogTitle>
             <AlertDialogDescription>{t('deleteConfirm.description')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -442,6 +442,7 @@
         "next": "Halaman berikutnya"
       },
       "sync": "Sinkronisasi",
+      "syncSuccess": "Faktur disinkronkan",
       "viewAll": "Buka halaman penuh"
     },
     "electronicInvoicingUnavailable": {
@@ -703,6 +704,8 @@
       "expiredOn": "Tautan kedaluwarsa pada {date}",
       "resendInvitation": "Kirim ulang undangan",
       "cancelInvitation": "Batalkan undangan",
+      "cancelInvitationConfirmTitle": "Batalkan undangan untuk {email}?",
+      "cancelInvitationConfirmDescription": "Tautan yang dikirim tidak akan berfungsi lagi. Anda dapat mengundang orang ini lagi nanti.",
       "actionsFor": "Tindakan untuk {name}",
       "removeConfirmTitle": "Keluarkan {name} dari tim?",
       "removeConfirmDescription": "Orang ini langsung kehilangan akses ke toko: pelanggan, reservasi, dan pembayaran. Anda dapat mengundangnya lagi nanti."
@@ -2135,6 +2138,7 @@
       },
       "deleteConfirm": {
         "title": "Hapus produk ini?",
+        "titleWithName": "Hapus “{name}”?",
         "description": "Tindakan ini tidak dapat diubah. Produk akan dihapus secara permanen."
       },
       "categoriesSelected": "Kategori {count}",
@@ -2459,6 +2463,7 @@
       "createReservation": "Buat reservasi",
       "createManually": "Buat reservasi secara manual",
       "noReservations": "Tidak ada reservasi",
+      "noReservationsForSearch": "Tidak ada reservasi yang cocok dengan “{search}”.",
       "noReservationsDescription": "Reservasi akan muncul di sini",
       "searchReservations": "Cari reservasi...",
       "clearSearch": "Hapus pencarian",
@@ -3527,6 +3532,7 @@
         "reset": "Setel ulang filter",
         "importRun": "Dari impor",
         "noResults": "Tidak ada pelanggan yang cocok dengan filter ini.",
+        "noResultsForSearch": "Tidak ada pelanggan yang cocok dengan “{search}”.",
         "from": "Dari {date}",
         "to": "sampai {date}",
         "more": "Filter",

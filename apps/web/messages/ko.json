@@ -442,6 +442,7 @@
         "next": "다음 페이지"
       },
       "sync": "동기화",
+      "syncSuccess": "청구서가 동기화되었습니다",
       "viewAll": "전체 페이지 열기"
     },
     "electronicInvoicingUnavailable": {
@@ -703,6 +704,8 @@
       "expiredOn": "{date}에 링크 만료",
       "resendInvitation": "초대 다시 보내기",
       "cancelInvitation": "초대 취소",
+      "cancelInvitationConfirmTitle": "{email} 초대를 취소할까요?",
+      "cancelInvitationConfirmDescription": "보낸 링크는 더 이상 작동하지 않습니다. 나중에 다시 초대할 수 있습니다.",
       "actionsFor": "{name} 작업",
       "removeConfirmTitle": "{name}님을 팀에서 제거할까요?",
       "removeConfirmDescription": "이 사람은 즉시 스토어(고객, 예약, 결제)에 접근할 수 없게 됩니다. 나중에 다시 초대할 수 있습니다."
@@ -2135,6 +2138,7 @@
       },
       "deleteConfirm": {
         "title": "이 제품을 삭제하시겠습니까?",
+        "titleWithName": "‘{name}’을(를) 삭제할까요?",
         "description": "이 작업은 되돌릴 수 없습니다. 제품이 영구적으로 삭제됩니다."
       },
       "categoriesSelected": "{count} 카테고리",
@@ -2459,6 +2463,7 @@
       "createReservation": "예약 만들기",
       "createManually": "수동으로 예약 생성",
       "noReservations": "예약 불가",
+      "noReservationsForSearch": "‘{search}’와(과) 일치하는 예약이 없습니다.",
       "noReservationsDescription": "예약 내용이 여기에 표시됩니다.",
       "searchReservations": "예약 검색...",
       "clearSearch": "검색 지우기",
@@ -3527,6 +3532,7 @@
         "reset": "필터 초기화",
         "importRun": "가져오기로 추가됨",
         "noResults": "이 필터와 일치하는 고객이 없습니다.",
+        "noResultsForSearch": "‘{search}’와(과) 일치하는 고객이 없습니다.",
         "from": "{date}부터",
         "to": "{date}까지",
         "more": "필터",

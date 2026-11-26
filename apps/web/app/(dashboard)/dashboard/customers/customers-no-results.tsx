@@ -10,6 +10,8 @@ import { Button } from "@louez/ui";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 
 interface CustomersNoResultsProps {
+  /** The search that found nothing, named in the title. */
+  search?: string;
   /** Shown when a search narrows the list. */
   onClearSearch?: () => void;
   /** Shown when a filter narrows the list. */
@@ -23,6 +25,7 @@ interface CustomersNoResultsProps {
  * then the way to create one, so a search that missed does not end in a duplicate.
  */
 export const CustomersNoResults = ({
+  search,
   onClearSearch,
   onResetFilters,
   readOnly = false,
@@ -32,7 +35,7 @@ export const CustomersNoResults = ({
   return (
     <section className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:py-16">
       <DashboardIconTile icon={SearchX} accent="neutral" />
-      <h2 className="font-semibold text-balance">{t("filter.noResults")}</h2>
+      <h2 className="font-semibold text-balance">{search ? t("filter.noResultsForSearch", { search }) : t("filter.noResults")}</h2>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {onClearSearch && (
           <Button variant="outline" className="max-sm:h-11" onClick={onClearSearch}>

@@ -57,7 +57,11 @@ export const ProductReservationsCheckDialog = ({
       <AlertDialogPopup>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {action === 'delete' ? t('deleteConfirm.title') : t('archiveConfirm.title')}
+            {action === 'delete'
+              ? product.name
+                ? t('deleteConfirm.titleWithName', { name: product.name })
+                : t('deleteConfirm.title')
+              : t('archiveConfirm.title')}
           </AlertDialogTitle>
           {action === 'delete' && (
             <AlertDialogDescription>{t('deleteConfirm.description')}</AlertDialogDescription>

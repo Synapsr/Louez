@@ -442,6 +442,7 @@
         "next": "Следующая страница"
       },
       "sync": "Синхронизировать",
+      "syncSuccess": "Счета синхронизированы",
       "viewAll": "Открыть полную страницу"
     },
     "electronicInvoicingUnavailable": {
@@ -703,6 +704,8 @@
       "expiredOn": "Ссылка истекла {date}",
       "resendInvitation": "Отправить приглашение снова",
       "cancelInvitation": "Отменить приглашение",
+      "cancelInvitationConfirmTitle": "Отменить приглашение для {email}?",
+      "cancelInvitationConfirmDescription": "Отправленная ссылка перестанет работать. Вы сможете пригласить этого человека позже.",
       "actionsFor": "Действия для {name}",
       "removeConfirmTitle": "Удалить {name} из команды?",
       "removeConfirmDescription": "Этот человек сразу теряет доступ к магазину: клиентам, бронированиям и платежам. Позже вы сможете пригласить его снова."
@@ -2135,6 +2138,7 @@
       },
       "deleteConfirm": {
         "title": "Удалить этот товар?",
+        "titleWithName": "Удалить «{name}»?",
         "description": "Это действие необратимо. Товар будет удален без возможности восстановления."
       },
       "categoriesSelected": "Категории {count}",
@@ -2459,6 +2463,7 @@
       "createReservation": "Создать бронирование",
       "createManually": "Создать бронирование вручную",
       "noReservations": "Никаких оговорок",
+      "noReservationsForSearch": "Нет бронирований, соответствующих «{search}».",
       "noReservationsDescription": "Бронирования появятся здесь",
       "searchReservations": "Искать бронирование...",
       "clearSearch": "Очистить поиск",
@@ -3527,6 +3532,7 @@
         "reset": "Сбросить фильтры",
         "importRun": "Из импорта",
         "noResults": "Нет клиентов, соответствующих этим фильтрам.",
+        "noResultsForSearch": "Нет клиентов, соответствующих «{search}».",
         "from": "С {date}",
         "to": "по {date}",
         "more": "Фильтры",

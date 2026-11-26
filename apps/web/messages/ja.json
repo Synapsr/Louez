@@ -442,6 +442,7 @@
         "next": "次のページ"
       },
       "sync": "同期",
+      "syncSuccess": "請求書を同期しました",
       "viewAll": "全ページを開く"
     },
     "electronicInvoicingUnavailable": {
@@ -703,6 +704,8 @@
       "expiredOn": "リンクの期限切れ：{date}",
       "resendInvitation": "招待を再送信",
       "cancelInvitation": "招待を取り消す",
+      "cancelInvitationConfirmTitle": "{email} への招待を取り消しますか？",
+      "cancelInvitationConfirmDescription": "送信したリンクは使えなくなります。後で改めて招待できます。",
       "actionsFor": "{name} の操作",
       "removeConfirmTitle": "{name} をチームから削除しますか？",
       "removeConfirmDescription": "このメンバーはすぐにショップ（顧客、予約、支払い）にアクセスできなくなります。後で再度招待できます。"
@@ -2135,6 +2138,7 @@
       },
       "deleteConfirm": {
         "title": "この商品を削除しますか?",
+        "titleWithName": "「{name}」を削除しますか？",
         "description": "この操作は元に戻せません。商品は完全に削除されます。"
       },
       "categoriesSelected": "{count} カテゴリ",
@@ -2459,6 +2463,7 @@
       "createReservation": "予約を作成する",
       "createManually": "手動で予約を作成する",
       "noReservations": "予約なし",
+      "noReservationsForSearch": "「{search}」に一致する予約はありません。",
       "noReservationsDescription": "ここに予約が表示されます",
       "searchReservations": "予約を検索...",
       "clearSearch": "検索をクリア",
@@ -3527,6 +3532,7 @@
         "reset": "フィルターをリセット",
         "importRun": "インポートから",
         "noResults": "これらのフィルターに一致する顧客はいません。",
+        "noResultsForSearch": "「{search}」に一致する顧客はいません。",
         "from": "{date}から",
         "to": "{date}まで",
         "more": "フィルター",

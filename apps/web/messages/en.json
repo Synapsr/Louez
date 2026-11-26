@@ -442,6 +442,7 @@
         "next": "Next page"
       },
       "sync": "Sync",
+      "syncSuccess": "Invoices synced",
       "viewAll": "Open the full page"
     },
     "electronicInvoicingUnavailable": {
@@ -703,6 +704,8 @@
       "expiredOn": "Link expired on {date}",
       "resendInvitation": "Resend invitation",
       "cancelInvitation": "Cancel invitation",
+      "cancelInvitationConfirmTitle": "Cancel the invitation for {email}?",
+      "cancelInvitationConfirmDescription": "The link they received will stop working. You can invite them again later.",
       "actionsFor": "Actions for {name}",
       "removeConfirmTitle": "Remove {name} from the team?",
       "removeConfirmDescription": "They lose access to the store right away: customers, reservations and payments. You can invite them again later."
@@ -2135,6 +2138,7 @@
       },
       "deleteConfirm": {
         "title": "Delete this product?",
+        "titleWithName": "Delete “{name}”?",
         "description": "This action is irreversible. The product will be permanently deleted."
       },
       "archiveConfirm": {
@@ -2459,6 +2463,7 @@
       "createReservation": "Create a reservation",
       "createManually": "Create a reservation manually",
       "noReservations": "No reservations",
+      "noReservationsForSearch": "No reservation matches “{search}”.",
       "noReservationsDescription": "Reservations will appear here",
       "searchReservations": "Search for a reservation...",
       "clearSearch": "Clear search",
@@ -3527,6 +3532,7 @@
         "reset": "Reset filters",
         "importRun": "From an import",
         "noResults": "No customer matches these filters.",
+        "noResultsForSearch": "No customer matches “{search}”.",
         "from": "From {date}",
         "to": "to {date}",
         "more": "Filters",

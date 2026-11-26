@@ -283,7 +283,7 @@ export function ReservationsPageContent({
   // The way back from « Aucune réservation »: the search, the filters, or both.
   const renderNoResults = () => (
     <FilteredEmptyState
-      title={t("noReservations")}
+      title={search ? t("noReservationsForSearch", { search }) : t("noReservations")}
       onClearSearch={search ? () => removeParams(["search"]) : undefined}
       clearSearchLabel={t("clearSearch")}
       onResetFilters={

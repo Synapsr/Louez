@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
@@ -7,6 +9,13 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import type { TeamInvitation } from "@louez/api/contracts/team";
 import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   Badge,
   Button,
   DropdownMenu,
@@ -59,9 +68,13 @@ export const TeamInvitationRow = ({
       onError,
     }),
   );
+  // Cancelling asks first, like removing a member: the link the person
+  // received stops working.
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const cancelMutation = useMutation(
     orpc.dashboard.team.cancelInvitation.mutationOptions({
       onSuccess: () => {
+        setConfirmOpen(false);
         toastManager.add({ title: t("invitationCancelled"), type: "success" });
         router.refresh();
       },
@@ -77,6 +90,7 @@ export const TeamInvitationRow = ({
     : t("invitedOn", { date: format.dateTime(new Date(invitation.invitedAt), dateFormat) });
 
   return (
+    <>
     <TeamRow
       data-demo-target="team-pending-invitation"
       avatar={
@@ -130,7 +144,10 @@ export const TeamInvitationRow = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={resend}>{t("resendInvitation")}</DropdownMenuItem>
-              <DropdownMenuItem className="text-destructive" onClick={cancel}>
+              <DropdownMenuItem
+                className="text-destructive"
+                onClick={() => !readOnly && setConfirmOpen(true)}
+              >
                 {t("cancelInvitation")}
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -138,5 +155,39 @@ export const TeamInvitationRow = ({
         )
       }
     />
+
+      {canManageMembers && (
+        // Held open while the cancel runs: closing it would hide whether it went through.
+        <AlertDialog
+          open={confirmOpen}
+          onOpenChange={(next) => (next || !cancelMutation.isPending) && setConfirmOpen(next)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t("cancelInvitationConfirmTitle", { email: invitation.email })}
+              </AlertDialogTitle>
+              <AlertDialogDescription>{t("cancelInvitationConfirmDescription")}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogClose
+                render={<Button type="button" variant="outline" />}
+                disabled={cancelMutation.isPending}
+              >
+                {t("cancel")}
+              </AlertDialogClose>
+              <Button
+                type="button"
+                variant="destructive"
+                isPending={cancelMutation.isPending}
+                onClick={cancel}
+              >
+                {t("cancelInvitation")}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </>
   );
 };
