@@ -12,6 +12,12 @@ import { useTranslations } from "next-intl";
 import type { PricingKind, PricingMode, StockKind } from "@louez/types";
 import {
   Button,
+  Dialog,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
   DropdownMenuContent,
   DropdownMenuItem,
   StepActions,
@@ -35,6 +41,7 @@ import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { SplitButton } from "@/components/shared/split-button";
 
 import { useAppForm } from "@/hooks/form/form";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { categoriesQueries } from "@/lib/queries/categories.queries";
@@ -140,6 +147,18 @@ function getDuplicateRateTierIndexes(rateTiers: RateTierInput[] | undefined): nu
   return Array.from(duplicates).sort((a, b) => a - b);
 }
 
+/**
+ * The stock card inside its dialog: frame, fill and padding go (the dialog is
+ * the frame), and its title, which the dialog's own title replaces, is kept
+ * for screen readers only.
+ */
+const STOCK_DIALOG_SECTION = [
+  "[&>[data-slot=card]]:rounded-none [&>[data-slot=card]]:border-0 [&>[data-slot=card]]:bg-transparent [&>[data-slot=card]]:shadow-none",
+  "[&_[data-slot=card-header]]:[--card-padding:0px] [&_[data-slot=card-panel]]:[--card-padding:0px] [&_[data-slot=card-footer]]:[--card-padding:0px]",
+  "[&>[data-slot=card]>[data-slot=card-header]>[data-slot=card-title]]:sr-only",
+  "[&_[data-slot=card-number]]:hidden",
+].join(" ");
+
 export function ProductForm({
   product,
   stockKindChangeBlockers = [],
@@ -155,6 +174,7 @@ export function ProductForm({
   canDelete = false,
   visibleSection,
   productFootnote,
+  stockDialog,
 }: ProductFormProps) {
   const router = useRouter();
   const t = useTranslations("dashboard.products.form");
@@ -495,8 +515,10 @@ export function ProductForm({
           toastManager.add({ title: t("productUpdated"), type: "success" });
           if (isInPlace) {
             // Stay on the tab: what was saved becomes the new baseline, and
-            // the page around it (figures, inventory) reloads.
+            // the page around it (figures, inventory) reloads. Saved from the
+            // stock dialog, it closes on the inventory.
             form.reset(value);
+            stockDialogRef.current?.onOpenChange(false);
             router.refresh();
             return;
           }
@@ -558,6 +580,9 @@ export function ProductForm({
     Boolean(s.fieldMeta.units?.errorMap?.onSubmit),
   );
   const isDirty = useStore(form.store, (s) => s.isDirty);
+  // Unsaved changes, on the product page as in creation: closing the tab,
+  // a link out of the page (back arrow, sidebar) and « Annuler » ask first.
+  const leaveGuard = useLeaveGuard(isDirty);
   const imagesPreviews = useStore(form.store, (s) => s.values.images ?? []);
   const imageHistory = useStore(form.store, (s) => s.values.imageHistory ?? []);
   const media = useProductFormMedia({
@@ -599,6 +624,40 @@ export function ProductForm({
 
   const handleReset = useCallback(() => {
     form.reset();
+  }, [form]);
+
+  // The stock dialog's Annuler (or Échap) undoes what changed while it was
+  // open, and only that: unsaved changes made in other tabs before it stay.
+  const stockDialogRef = useRef(stockDialog);
+  stockDialogRef.current = stockDialog;
+  const stockSnapshotRef = useRef<{
+    values: Record<string, unknown>;
+    wasDirty: boolean;
+  } | null>(null);
+  const isStockDialogOpen = stockDialog?.open ?? false;
+  useEffect(() => {
+    stockSnapshotRef.current = isStockDialogOpen
+      ? {
+          values: { ...(form.state.values as Record<string, unknown>) },
+          wasDirty: form.state.isDirty,
+        }
+      : null;
+  }, [form, isStockDialogOpen]);
+  const cancelStockDialog = useCallback(() => {
+    const snapshot = stockSnapshotRef.current?.values;
+    if (stockSnapshotRef.current && !stockSnapshotRef.current.wasDirty) {
+      // Nothing was pending when it opened: back to what is saved, and the
+      // save bar stays away.
+      form.reset();
+    } else if (snapshot) {
+      const current = form.state.values as Record<string, unknown>;
+      for (const key of Object.keys({ ...snapshot, ...current })) {
+        if (current[key] !== snapshot[key]) {
+          form.setFieldValue(key as never, snapshot[key] as never);
+        }
+      }
+    }
+    stockDialogRef.current?.onOpenChange(false);
   }, [form]);
 
   const handleCreateCategory = useCallback(
@@ -730,6 +789,20 @@ export function ProductForm({
         : t("pricePerWeek");
   const priceLabel =
     watchedValues.pricingKind === "fixed" ? t("fixedPriceLabel") : durationPriceLabel;
+  const stockSection = product ? (
+    <ProductFormSectionStock
+      form={form as unknown as ProductFormComponentApi}
+      canDelete={canDelete}
+      productId={product.id}
+      stockKindChangeBlockers={stockKindChangeBlockers}
+      watchedValues={watchedValues}
+      currency={currency}
+      disabled={isSaving}
+      showValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
+      prominentMode={isInPlace}
+    />
+  ) : null;
+
   const accessoriesSection = (
     <div id="section-accessories" className="scroll-mt-8" hidden={hideSection("accessories")}>
       <ProductFormSectionAccessories
@@ -737,6 +810,7 @@ export function ProductForm({
         availableAccessories={availableAccessories}
         currency={currency}
         disabled={isSaving}
+        asTab={isInPlace}
       />
     </div>
   );
@@ -757,6 +831,7 @@ export function ProductForm({
               <div className="min-w-0 flex-1 space-y-6">
                 <div id="section-product" className="scroll-mt-8" hidden={hideSection("product")}>
                   <ProductFormSectionProduct
+                    hideDescription={isInPlace}
                     form={form as unknown as ProductFormComponentApi}
                     showAiContext={showAiContext}
                     categories={allCategories}
@@ -821,26 +896,27 @@ export function ProductForm({
                     onSeasonalPricingsChange={setSeasonalPricings}
                     isLoadingSeasonalPricings={isLoadingSeasonalPricings}
                     canDeleteSeasons={canDelete}
+                    // On the product page: the shared settings in a column of
+                    // their own, the insurance closing it.
+                    layout={isInPlace ? "columns" : "stack"}
+                    asideExtra={
+                      isInPlace && product?.id ? (
+                        <ProductAssuranceSection productId={product.id} />
+                      ) : undefined
+                    }
                   />
                 </div>
 
-                <div id="section-stock" className="scroll-mt-8" hidden={hideSection("stock")}>
-                  <ProductFormSectionStock
-                    form={form as unknown as ProductFormComponentApi}
-                    canDelete={canDelete}
-                    productId={product.id}
-                    stockKindChangeBlockers={stockKindChangeBlockers}
-                    watchedValues={watchedValues}
-                    currency={currency}
-                    disabled={isSaving}
-                    showValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
-                  />
-                </div>
+                {stockDialog ? null : (
+                  <div id="section-stock" className="scroll-mt-8" hidden={hideSection("stock")}>
+                    {stockSection}
+                  </div>
+                )}
 
                 {accessoriesSection}
 
                 {/* Insurance is priced with the product: it sits with Tarification. */}
-                {product?.id ? (
+                {product?.id && !isInPlace ? (
                   <div hidden={hideSection("pricing")}>
                     <ProductAssuranceSection productId={product.id} />
                   </div>
@@ -848,7 +924,52 @@ export function ProductForm({
               </div>
             </div>
 
-            <FloatingSaveBar isDirty={isDirty} isLoading={isSaving} onReset={handleReset} />
+            {/* Under the stock dialog the bar would be out of reach: the
+                dialog has its own buttons. */}
+            <FloatingSaveBar
+              isDirty={isDirty && !isStockDialogOpen}
+              isLoading={isSaving}
+              onReset={handleReset}
+            />
+            {leaveGuard.dialog}
+
+            {stockDialog ? (
+              <Dialog
+                open={stockDialog.open}
+                onOpenChange={(open) => (open ? stockDialog.onOpenChange(true) : cancelStockDialog())}
+              >
+                <DialogPopup className="sm:max-w-4xl">
+                  <DialogHeader>
+                    <DialogTitle>{tDetail("inventory.manageStock")}</DialogTitle>
+                  </DialogHeader>
+                  {/* The card as the dialog's content: no frame of its own, no
+                      title repeating the dialog's (« Stock »). */}
+                  <DialogPanel>
+                    <div id="section-stock" className={STOCK_DIALOG_SECTION}>
+                      {stockSection}
+                    </div>
+                  </DialogPanel>
+                  <DialogFooter>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={cancelStockDialog}
+                      disabled={isSaving}
+                    >
+                      {tCommon("cancel")}
+                    </Button>
+                    <Button
+                      type="button"
+                      isPending={isSaving}
+                      disabled={!isDirty}
+                      onClick={() => form.handleSubmit()}
+                    >
+                      {tCommon("save")}
+                    </Button>
+                  </DialogFooter>
+                </DialogPopup>
+              </Dialog>
+            ) : null}
           </form.Form>
         </form.AppForm>
 
@@ -987,13 +1108,16 @@ export function ProductForm({
                 type="button"
                 variant="outline"
                 size="lg"
-                onClick={() => {
-                  clearProductCopyDraft();
-                  router.push("/dashboard/products");
-                }}
+                onClick={() =>
+                  leaveGuard.guard(() => {
+                    clearProductCopyDraft();
+                    router.push("/dashboard/products");
+                  })
+                }
               >
                 {tCommon("cancel")}
               </Button>
+              {leaveGuard.dialog}
             </div>
 
             {/* The main action says what the click does: publish the

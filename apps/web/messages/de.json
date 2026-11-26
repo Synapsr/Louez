@@ -1610,6 +1610,7 @@
         "categoryName": "Kategoriename",
         "categoryCreated": "Kategorie erstellt",
         "pricing": "Preise",
+        "pricingCommonTitle": "Für alle Zeiträume",
         "pricePerDay": "Preis pro Tag",
         "pricePerHour": "Preis pro Stunde",
         "pricePerWeek": "Preis pro Woche",
@@ -1622,6 +1623,7 @@
         "quantityHelp": "Anzahl der zur Vermietung verfügbaren Einheiten",
         "consumableQuantityHelp": "Lagerbestand: Er sinkt bei jeder bestätigten Buchung und steigt, wenn Sie nachfüllen.",
         "stockKindQuestion": "Wie soll der Bestand dieses Produkts verfolgt werden?",
+        "stockModeLabel": "Bestandsführung",
         "stockOptionBlocked": "Durch laufende Buchungen gesperrt.",
         "stockOptionRemovesUnits": "{count, plural, one {Die erfasste Einheit wird gelöscht.} other {Die # erfassten Einheiten werden gelöscht.}}",
         "choiceChange": "Auswahl ändern: {choice}",
@@ -1761,7 +1763,8 @@
           "minimum": "Mindestpreis: {price} für {duration}.",
           "question": "Wie wird eine Dauer zwischen zwei Stufen berechnet?",
           "questionNoTiers": "Wie wird ein angefangener Zeitraum berechnet?",
-          "exampleLine": "Beispiel: {duration} = <b>{price}</b>"
+          "exampleLine": "Beispiel: {duration} = <b>{price}</b>",
+          "inheritedFromBase": "In den Grundpreisen festgelegt, für alle Saisons."
         },
         "pricingTiers": {
           "enableTiers": "Langzeitrabatte",
@@ -1981,7 +1984,7 @@
         "accessorySuggested": "Vorgeschlagen",
         "seasonalPricing": "Saisonale Preisgestaltung",
         "seasonalPricingDescription": "Legen Sie unterschiedliche Tarife für bestimmte Zeiträume fest (Sommer, Feiertage usw.).",
-        "addSeasonalPeriod": "Zeitraum hinzufügen",
+        "addSeasonalPeriod": "Saisonpreis hinzufügen",
         "editSeasonalPeriod": "Zeitraum bearbeiten",
         "seasonalPeriodDescription": "Legen Sie einen Namen, einen Datumsbereich und Tarife für diesen saisonalen Zeitraum fest.",
         "seasonName": "Name des Zeitraums",
@@ -2349,6 +2352,7 @@
         "declareDowntime": "Ausfallzeit eintragen",
         "editDowntime": "Ausfallzeit bearbeiten",
         "closeDowntime": "Ausfallzeit schließen",
+        "backInService": "Wieder in Betrieb nehmen",
         "retire": "Einheit ausmustern",
         "reinstate": "Einheit reaktivieren",
         "editDetails": "Details bearbeiten",

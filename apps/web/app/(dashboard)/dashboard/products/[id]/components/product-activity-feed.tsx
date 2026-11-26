@@ -139,24 +139,8 @@ export const ProductActivityFeed = ({
     query.isFetchingNextPage,
   ]);
 
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Activity className="size-4" />
-          {t("dashboard.products.detail.activity.title")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {activity.length === 0 ? (
-          <EmptyState icon={Activity} title={t("dashboard.products.detail.activity.empty")} />
-        ) : (
-          <div ref={scrollAreaRef}>
-            <ScrollArea
-              className={cn("w-full", shouldConstrainHeight ? "h-96" : "h-auto")}
-              scrollFade
-              scrollbarGutter
-            >
+  const timeline = (
+    <>
               {/* The reservation page's history: a line through tinted icon
                   circles, each event titled, its units as badges, its exact
                   date and time on the right (how long ago on hover). */}
@@ -245,7 +229,36 @@ export const ProductActivityFeed = ({
                 )}
               </ul>
               </div>
+    </>
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Activity className="size-4" />
+          {t("dashboard.products.detail.activity.title")}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {activity.length === 0 ? (
+          <EmptyState icon={Activity} title={t("dashboard.products.detail.activity.empty")} />
+        ) : (
+          <div ref={scrollAreaRef}>
+            {/* Bounded (a card among others): its own scroll, from 7 events.
+                Unbounded (the Stock tab): no scroll area at all — it grows with
+                the page, and the page's own scroll carries it. */}
+            {unbounded ? (
+              timeline
+            ) : (
+            <ScrollArea
+              className={cn("w-full", shouldConstrainHeight ? "h-96" : "h-auto")}
+              scrollFade
+              scrollbarGutter
+            >
+              {timeline}
             </ScrollArea>
+            )}
           </div>
         )}
       </CardContent>

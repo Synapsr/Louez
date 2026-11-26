@@ -1610,6 +1610,7 @@
         "categoryName": "Nama kategori",
         "categoryCreated": "Kategori dibuat",
         "pricing": "Harga",
+        "pricingCommonTitle": "Untuk semua periode",
         "pricePerDay": "Harga per hari",
         "pricePerHour": "Harga per jam",
         "pricePerWeek": "Harga per minggu",
@@ -1622,6 +1623,7 @@
         "quantityHelp": "Jumlah unit yang tersedia untuk disewa",
         "consumableQuantityHelp": "Stok di rak: akan berkurang pada setiap pemesanan yang dikonfirmasi dan akan dicadangkan saat Anda mengisi ulang.",
         "stockKindQuestion": "Bagaimana cara melacak stok produk ini?",
+        "stockModeLabel": "Pelacakan stok",
         "stockOptionBlocked": "Dikunci oleh reservasi aktif.",
         "stockOptionRemovesUnits": "{count,plural,one{Unit yang terdaftar akan dihapus.} other{Itu # unit terdaftar akan dihapus.}}",
         "choiceChange": "Ubah pilihan: {choice}",
@@ -1761,7 +1763,8 @@
           "minimum": "Biaya minimum: {price} untuk {duration}.",
           "question": "Bagaimana menagih durasi di antara dua tingkat?",
           "questionNoTiers": "Bagaimana menagih periode yang sudah dimulai?",
-          "exampleLine": "Contoh: {duration} = <b>{price}</b>"
+          "exampleLine": "Contoh: {duration} = <b>{price}</b>",
+          "inheritedFromBase": "Diatur di tarif dasar, untuk semua musim."
         },
         "pricingTiers": {
           "enableTiers": "Diskon jangka panjang",
@@ -1981,7 +1984,7 @@
         "accessorySuggested": "Disarankan",
         "seasonalPricing": "Penetapan harga musiman",
         "seasonalPricingDescription": "Tetapkan tarif berbeda untuk periode tertentu (musim panas, hari libur, dll.).",
-        "addSeasonalPeriod": "Tambahkan titik",
+        "addSeasonalPeriod": "Tambah tarif musiman",
         "editSeasonalPeriod": "Periode penyuntingan",
         "seasonalPeriodDescription": "Tetapkan nama, rentang tanggal, dan tarif untuk periode musiman ini.",
         "seasonName": "Nama periode",
@@ -2349,6 +2352,7 @@
         "declareDowntime": "Nyatakan waktu henti",
         "editDowntime": "Edit waktu henti",
         "closeDowntime": "Tutup waktu henti",
+        "backInService": "Aktifkan kembali",
         "retire": "Unit pensiun",
         "reinstate": "Aktifkan kembali unit",
         "editDetails": "Sunting detailnya",

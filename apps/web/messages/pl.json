@@ -1571,6 +1571,7 @@
         "categoryName": "Nazwa kategorii",
         "categoryCreated": "Kategoria utworzona",
         "pricing": "Cennik",
+        "pricingCommonTitle": "Dla wszystkich okresów",
         "pricePerDay": "Cena za dzień",
         "pricePerHour": "Cena za godzinę",
         "pricePerWeek": "Cena za tydzień",
@@ -1583,6 +1584,7 @@
         "quantityHelp": "Liczba jednostek dostępnych do wynajmu",
         "consumableQuantityHelp": "Stan na półce: spada przy każdej potwierdzonej rezerwacji i rośnie po uzupełnieniu.",
         "stockKindQuestion": "Jak śledzić stan tego produktu?",
+        "stockModeLabel": "Śledzenie stanu",
         "stockOptionBlocked": "Zablokowane przez trwające rezerwacje.",
         "stockOptionRemovesUnits": "{count, plural, one {Zarejestrowana jednostka zostanie usunięta.} few {# zarejestrowane jednostki zostaną usunięte.} many {# zarejestrowanych jednostek zostanie usuniętych.} other {# zarejestrowanych jednostek zostanie usuniętych.}}",
         "choiceChange": "Zmień wybór: {choice}",
@@ -1722,7 +1724,8 @@
           "minimum": "Opłata minimalna: {price} za {duration}.",
           "question": "Jak rozliczać czas między dwoma progami?",
           "questionNoTiers": "Jak rozliczać rozpoczęty okres?",
-          "exampleLine": "Przykład: {duration} = <b>{price}</b>"
+          "exampleLine": "Przykład: {duration} = <b>{price}</b>",
+          "inheritedFromBase": "Ustawiane w cenach podstawowych, dla wszystkich sezonów."
         },
         "pricingTiers": {
           "enableTiers": "Zniżki długoterminowe",
@@ -1942,7 +1945,7 @@
         "accessorySuggested": "Sugerowane",
         "seasonalPricing": "Ceny sezonowe",
         "seasonalPricingDescription": "Ustaw różne stawki dla określonych okresów (lato, święta itp.).",
-        "addSeasonalPeriod": "Dodaj okres",
+        "addSeasonalPeriod": "Dodaj cenę sezonową",
         "editSeasonalPeriod": "Edytuj okres",
         "seasonalPeriodDescription": "Ustaw nazwę, zakres dat i stawki dla tego okresu sezonowego.",
         "seasonName": "Nazwa okresu",
@@ -2310,6 +2313,7 @@
         "declareDowntime": "Oznacz jako niedostępną",
         "editDowntime": "Edytuj niedostępność",
         "closeDowntime": "Zamknij przestój",
+        "backInService": "Przywróć do użytku",
         "retire": "Wycofaj jednostkę",
         "reinstate": "Przywróć jednostkę",
         "editDetails": "Edytuj szczegóły",

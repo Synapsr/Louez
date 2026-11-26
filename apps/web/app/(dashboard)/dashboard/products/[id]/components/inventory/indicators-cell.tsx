@@ -41,9 +41,10 @@ export const IndicatorsCell = ({ row }: IndicatorsCellProps) => {
                 <span className="text-muted-foreground inline-flex h-8 w-8 items-center justify-center rounded-md" />
               }
             >
-              <StickyNote className="h-4 w-4" />
+              <StickyNote className="h-4 w-4" aria-label={t('notes')} />
             </TooltipTrigger>
-            <TooltipContent>{t('notes')}</TooltipContent>
+            {/* The note itself, not the word « Notes ». */}
+            <TooltipContent className="max-w-xs whitespace-pre-line">{row.notes}</TooltipContent>
           </Tooltip>
         ) : null}
         {!row.hasConflicts && !row.notes ? (

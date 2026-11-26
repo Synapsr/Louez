@@ -1571,6 +1571,7 @@
         "categoryName": "Nome categoria",
         "categoryCreated": "Categoria creata",
         "pricing": "Prezzi",
+        "pricingCommonTitle": "Per tutti i periodi",
         "pricePerDay": "Prezzo al giorno",
         "pricePerHour": "Prezzo all'ora",
         "pricePerWeek": "Prezzo a settimana",
@@ -1583,6 +1584,7 @@
         "quantityHelp": "Numero di unità disponibili per il noleggio",
         "consumableQuantityHelp": "Stock a magazzino: cala a ogni prenotazione confermata e risale quando rifornisci.",
         "stockKindQuestion": "Come seguire lo stock di questo prodotto?",
+        "stockModeLabel": "Gestione dello stock",
         "stockOptionBlocked": "Bloccato da prenotazioni in corso.",
         "stockOptionRemovesUnits": "{count, plural, one {L'unità registrata verrà eliminata.} other {Le # unità registrate verranno eliminate.}}",
         "choiceChange": "Cambia scelta: {choice}",
@@ -1722,7 +1724,8 @@
           "minimum": "Importo minimo: {price} per {duration}.",
           "question": "Come fatturare una durata tra due fasce?",
           "questionNoTiers": "Come fatturare un periodo iniziato?",
-          "exampleLine": "Esempio: {duration} = <b>{price}</b>"
+          "exampleLine": "Esempio: {duration} = <b>{price}</b>",
+          "inheritedFromBase": "Si imposta nelle tariffe base, per tutte le stagioni."
         },
         "pricingTiers": {
           "enableTiers": "Sconti a lungo termine",
@@ -1942,7 +1945,7 @@
         "accessorySuggested": "Suggerito",
         "seasonalPricing": "Prezzi stagionali",
         "seasonalPricingDescription": "Imposta tariffe diverse per periodi specifici (estate, festività, ecc.).",
-        "addSeasonalPeriod": "Aggiungi periodo",
+        "addSeasonalPeriod": "Aggiungi una tariffa stagionale",
         "editSeasonalPeriod": "Modifica periodo",
         "seasonalPeriodDescription": "Imposta un nome, un intervallo di date e le tariffe per questo periodo stagionale.",
         "seasonName": "Nome del periodo",
@@ -2310,6 +2313,7 @@
         "declareDowntime": "Metti fuori servizio",
         "editDowntime": "Modifica indisponibilità",
         "closeDowntime": "Chiudi indisponibilità",
+        "backInService": "Rimetti in servizio",
         "retire": "Ritira dal parco",
         "reinstate": "Reintegra nel parco",
         "editDetails": "Modifica dettagli",

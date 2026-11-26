@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useTranslations } from 'next-intl';
 import { ArrowLeft, Copy, ExternalLink, MoreHorizontal, Trash2 } from 'lucide-react';
@@ -57,6 +57,11 @@ interface ProductHeaderProps {
   };
   storeSlug: string;
   readOnly?: boolean;
+  /**
+   * The product's figures (revenue, bookings, use, stock), read on every tab:
+   * under the name from `sm`, two by two under the whole header on a phone.
+   */
+  figures?: ReactNode;
   /** The member may delete products: otherwise the delete action is hidden. */
   canDelete?: boolean;
   onBack?: () => void;
@@ -66,6 +71,7 @@ export const ProductHeader = ({
   product,
   storeSlug,
   readOnly = false,
+  figures,
   canDelete = true,
   onBack,
 }: ProductHeaderProps) => {
@@ -150,18 +156,22 @@ export const ProductHeader = ({
         </div>
       </div>
 
+      {/* From `sm` a grid: back, photo, the name and status, the actions, all
+          centred on the photo's middle; the figures on the next row, from the
+          name's left edge to under the actions. The first group's wrapper
+          dissolves into it (`contents`). */}
       <div
         ref={headerRef}
-        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+        className="flex flex-col gap-3 sm:grid sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:items-center sm:gap-x-3 sm:gap-y-3"
       >
-        <div className="flex min-w-0 items-start gap-2 sm:gap-3">
+        <div className="flex min-w-0 items-start gap-2 sm:contents">
           <Button
             disabled={readOnly && !onBack}
             onClick={onBack}
             render={readOnly || onBack ? undefined : <Link href="/dashboard/products" />}
             variant="ghost"
             size="icon"
-            className="shrink-0 -ml-2 mt-0.5"
+            className="shrink-0 -ml-2 mt-0.5 sm:mt-0"
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="sr-only">{tCommon('back')}</span>
@@ -174,22 +184,23 @@ export const ProductHeader = ({
             containerClassName="aspect-square size-11 shrink-0 sm:size-14"
           />
 
-          {/* The name, and under it the status: a badge that opens the three
-              statuses. Dates live in their tabs (Produit, Historique). */}
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <h1 className="text-lg font-bold tracking-tight wrap-break-word sm:text-2xl">
-              {product.name}
-            </h1>
-            {/* Phone: the storefront (as an icon) and the menu share the
-                status's line, so the tabs come up a row. */}
-            <div className="flex items-center justify-between gap-2">
+          {/* The name with its status beside it (a badge that opens the three
+              statuses), the way a record names its state; under them, the
+              figures. On a phone the name takes its own line, and the status
+              shares the next one with the storefront (as an icon) and the
+              menu. Dates live in their tabs (Produit, Historique). */}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <h1 className="text-lg font-bold tracking-tight wrap-break-word max-sm:basis-full sm:text-2xl">
+                {product.name}
+              </h1>
               <ProductStatusSelect
                 status={status}
                 onStatusChange={changeStatus}
                 disabled={isChanging}
                 readOnly={readOnly}
               />
-              <div className="flex shrink-0 items-center gap-2 sm:hidden">
+              <div className="ms-auto flex shrink-0 items-center gap-2 sm:hidden">
                 {storefrontHref && (
                   <Button
                     variant="outline"
@@ -213,7 +224,7 @@ export const ProductHeader = ({
         </div>
 
         {/* From `sm`: the storefront link and the menu on the right. */}
-        <div className="flex items-center gap-2 max-sm:hidden sm:shrink-0">
+        <div className="flex items-center gap-2 max-sm:hidden sm:ms-1">
           {storefrontHref && (
             <Button
               variant="outline"
@@ -230,7 +241,13 @@ export const ProductHeader = ({
           )}
           {actionsMenu()}
         </div>
+
+        {figures ? (
+          <div className="max-sm:hidden sm:col-span-2 sm:col-start-3">{figures}</div>
+        ) : null}
       </div>
+
+      {figures ? <div className="border-t pt-3 sm:hidden">{figures}</div> : null}
 
       {!readOnly && (
         <ProductActionDialogs actions={actions} deleteRedirectTo="/dashboard/products" />

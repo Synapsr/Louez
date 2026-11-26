@@ -1610,6 +1610,7 @@
         "categoryName": "Nom de la catégorie",
         "categoryCreated": "Catégorie créée",
         "pricing": "Tarification",
+        "pricingCommonTitle": "Pour toutes les périodes",
         "pricePerDay": "Prix par jour",
         "pricePerHour": "Prix par heure",
         "pricePerWeek": "Prix par semaine",
@@ -1622,6 +1623,7 @@
         "quantityHelp": "Nombre d'unités disponibles à la location",
         "consumableQuantityHelp": "Stock en rayon : il diminue à chaque réservation confirmée et augmente quand vous réapprovisionnez.",
         "stockKindQuestion": "Comment suivre le stock de ce produit ?",
+        "stockModeLabel": "Suivi du stock",
         "stockOptionBlocked": "Verrouillé par des réservations en cours.",
         "stockOptionRemovesUnits": "{count, plural, one {L'unité enregistrée sera supprimée.} other {Les # unités enregistrées seront supprimées.}}",
         "choiceChange": "Modifier le choix : {choice}",
@@ -1761,7 +1763,8 @@
           "minimum": "Minimum facturé : {price} pour {duration}.",
           "question": "Comment facturer une durée entre deux tarifs ?",
           "questionNoTiers": "Comment facturer une période entamée ?",
-          "exampleLine": "Exemple : {duration} = <b>{price}</b>"
+          "exampleLine": "Exemple : {duration} = <b>{price}</b>",
+          "inheritedFromBase": "Choisi dans les tarifs de base, pour toutes les saisons."
         },
         "pricingTiers": {
           "enableTiers": "Réductions longue durée",
@@ -2049,7 +2052,7 @@
         },
         "seasonalPricing": "Tarifs saisonniers",
         "seasonalPricingDescription": "Définissez des tarifs différents pour des périodes spécifiques (été, vacances, etc.).",
-        "addSeasonalPeriod": "Ajouter une période",
+        "addSeasonalPeriod": "Ajouter un tarif saisonnier",
         "editSeasonalPeriod": "Modifier la période",
         "seasonalPeriodDescription": "Définissez un nom, une plage de dates et des tarifs pour cette période saisonnière.",
         "seasonName": "Nom de la période",
@@ -2349,6 +2352,7 @@
         "declareDowntime": "Mettre hors service",
         "editDowntime": "Modifier l'indisponibilité",
         "closeDowntime": "Clôturer l’indisponibilité",
+        "backInService": "Remettre en service",
         "retire": "Retirer du parc",
         "reinstate": "Réintégrer au parc",
         "editDetails": "Modifier les détails",

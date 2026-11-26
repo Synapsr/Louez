@@ -18,8 +18,8 @@ export interface ProductInventorySectionProps {
   /** The product's variants, named as in the stock card. */
   variantAxes?: InventoryVariantAxis[];
   /**
-   * In the Stock tab: no title nor « Gérer le stock » — the tab's own
-   * « Inventaire | Gérer le stock » switch names and leaves it.
+   * In the Stock tab: no title nor « Gérer le stock » — the tab names it
+   * and opens the stock dialog.
    */
   embedded?: boolean;
 }

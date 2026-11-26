@@ -140,14 +140,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         }}
         storeSlug={store.slug}
         canDelete={productPermissions(store.role).canDelete}
-      />
-
-      <ProductDetailTabs
-        formProps={formProps}
-        inventoryCount={inventoryDetail.mode === "tracked" ? inventoryDetail.units.length : 0}
-        createdAt={product.createdAt}
-        updatedAt={product.updatedAt}
-        stats={
+        figures={
           <ProductStatsSection
             revenueStats={revenueStats}
             reservationCounts={reservationCounts}
@@ -155,8 +148,16 @@ export default async function ProductPage({ params }: ProductPageProps) {
             inventoryDetail={inventoryDetail}
             stockKind={product.stockKind}
             currency={currency}
+            layout="line"
           />
         }
+      />
+
+      <ProductDetailTabs
+        formProps={formProps}
+        inventoryCount={inventoryDetail.mode === "tracked" ? inventoryDetail.units.length : 0}
+        createdAt={product.createdAt}
+        updatedAt={product.updatedAt}
         history={
           product.trackUnits ? (
             <ProductActivityFeed
@@ -186,7 +187,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           // page past the viewport instead of scrolling inside its container.
           // The custom fields asked when booking it follow.
           <div className="grid gap-8">
-            <div className={`min-w-0 ${HIDE_SECTION_TITLE}`}>
+            <div data-tab-section className={`min-w-0 ${HIDE_SECTION_TITLE}`}>
               <ProductReservationsSection
                 reservationsPage={reservationsPage}
                 currency={currency}
@@ -206,10 +207,27 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 }
                 quantity={product.quantity}
                 canCreate={product.status !== "archived"}
+                storeId={store.id}
+                calendarProduct={{
+                  id: product.id,
+                  name: product.name,
+                  quantity: product.quantity,
+                  images: product.images,
+                  trackUnits: product.trackUnits,
+                  stockKind: product.stockKind,
+                  units:
+                    inventoryDetail.mode === "tracked"
+                      ? inventoryDetail.units
+                          .filter((unit) => unit.lifecycleStatus === "active")
+                          .map((unit) => ({ id: unit.id, identifier: unit.identifier }))
+                      : [],
+                }}
               />
             </div>
 
-            <ProductCustomerFieldsCard productId={product.id} />
+            <div data-tab-section>
+              <ProductCustomerFieldsCard productId={product.id} />
+            </div>
           </div>
         }
       />

@@ -21,6 +21,11 @@ type ProductFormSectionProductProps = ProductInfoFieldsProps &
   Omit<ProductMediaFieldsProps, "showPhotosLabel"> & {
     /** The saved product's storefront page, when it is live there. */
     storefrontUrl?: string;
+    /**
+     * The section is the product page's Produit tab: the tab says what it
+     * holds, so the subtitle (« Nom, photos et description… ») is left out.
+     */
+    hideDescription?: boolean;
   };
 
 export function ProductFormSectionProduct(props: ProductFormSectionProductProps) {
@@ -34,9 +39,11 @@ export function ProductFormSectionProduct(props: ProductFormSectionProductProps)
           <ProductFormCardNumber value={1} />
           {t("productSection")}
         </CardTitle>
-        <CardDescription className={props.storefrontUrl ? "max-sm:col-span-2" : undefined}>
-          {t("productSectionDescription")}
-        </CardDescription>
+        {props.hideDescription ? null : (
+          <CardDescription className={props.storefrontUrl ? "max-sm:col-span-2" : undefined}>
+            {t("productSectionDescription")}
+          </CardDescription>
+        )}
         {props.storefrontUrl ? (
           // On a phone the link takes its own line, so the subtitle keeps the width.
           <CardAction className="max-sm:contents">

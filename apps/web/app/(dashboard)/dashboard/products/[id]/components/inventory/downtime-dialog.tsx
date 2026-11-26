@@ -191,14 +191,20 @@ export const DowntimeDialog = ({
                 onChange={setStartsAt}
                 timeStep={30}
               />
+              {/* Always typeable: an end date given turns « sans fin prévue »
+                  off, and that switch turned on clears it. (Disabled, the field
+                  looked usable while the keys went to the page — « d » of
+                  « demain » toggled the theme.) */}
               <ReservationDatePickerControl
                 id="downtime-ends-at"
                 label={t('endsAt')}
-                value={endsAt}
-                onChange={setEndsAt}
+                value={openEnded ? undefined : endsAt}
+                onChange={(next) => {
+                  setEndsAt(next);
+                  if (next) setOpenEnded(false);
+                }}
                 timeStep={30}
                 referenceDate={startsAt}
-                disabled={openEnded}
               />
             </div>
 
@@ -207,7 +213,10 @@ export const DowntimeDialog = ({
               <Switch
                 id="downtime-open-ended"
                 checked={openEnded}
-                onCheckedChange={setOpenEnded}
+                onCheckedChange={(next) => {
+                  setOpenEnded(next);
+                  if (next) setEndsAt(undefined);
+                }}
               />
             </div>
 

@@ -34,6 +34,8 @@ interface AccessoriesPickerDialogProps {
   onToggle: (productId: string) => void;
   currency: string;
   disabled?: boolean;
+  /** `link` beside a list (the form's additions), `button` as an empty state's action. */
+  trigger?: 'link' | 'button';
 }
 
 /**
@@ -47,6 +49,7 @@ export const AccessoriesPickerDialog = ({
   onToggle,
   currency,
   disabled = false,
+  trigger = 'link',
 }: AccessoriesPickerDialogProps) => {
   const t = useTranslations('dashboard.products.form');
   const tCommon = useTranslations('common');
@@ -77,13 +80,17 @@ export const AccessoriesPickerDialog = ({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
         render={
-          // A blue link, as the product form's other additions (« Ajouter une remise »).
-          <Button
-            type="button"
-            variant="ghost"
-            className="text-primary hover:text-primary -ml-2.5 h-7 self-start text-sm max-sm:h-11"
-            disabled={disabled || options.length === 0}
-          />
+          trigger === 'button' ? (
+            <Button type="button" disabled={disabled || options.length === 0} />
+          ) : (
+            // A blue link, as the product form's other additions (« Ajouter une remise »).
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-primary hover:text-primary -ml-2.5 h-7 self-start text-sm max-sm:h-11"
+              disabled={disabled || options.length === 0}
+            />
+          )
         }
       >
         <PlusIcon data-slot="icon" className="size-4" />

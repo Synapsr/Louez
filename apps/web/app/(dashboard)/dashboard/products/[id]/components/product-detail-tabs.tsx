@@ -4,22 +4,25 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { useTranslations } from "next-intl";
 
-import { Tabs, TabsList, TabsTab } from "@louez/ui";
+import { Settings2 } from "lucide-react";
+
+import { Badge, Button, Tabs, TabsList, TabsTab } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { formatDate } from "@/lib/utils";
 
-import { PanelSegmentedControl } from "@/components/online-store/panel/panel-segmented-control";
 
 import { ProductForm } from "../../product-form";
-import { HIDE_FORM_SECTION_TITLES } from "./product-detail-tabs.constants";
+import { getStockOption } from "../../utils/util.product-kind-choices";
+import { ProductStockModeSummary } from "./product-stock-mode-summary";
+import { FLAT_TAB_SECTIONS, HIDE_FORM_SECTION_TITLES } from "./product-detail-tabs.constants";
 import type {
   ProductFormProps,
   ProductFormSectionKey,
 } from "@/app/(dashboard)/dashboard/products/types";
 
-type ProductDetailTab = "reservations" | ProductFormSectionKey | "history";
+type ProductDetailTab = "reservations" | ProductFormSectionKey;
 
 const TABS: ProductDetailTab[] = [
   "reservations",
@@ -27,7 +30,6 @@ const TABS: ProductDetailTab[] = [
   "pricing",
   "stock",
   "accessories",
-  "history",
 ];
 
 const FLAT_SECTIONS = [
@@ -37,12 +39,14 @@ const FLAT_SECTIONS = [
   "[&_[data-slot=card-number]]:hidden",
 ].join(" ");
 
-const TAB_WIDTH = "max-w-5xl";
+const TAB_WIDTH = "mx-auto w-full max-w-5xl";
 
 /**
  * Each tab has its fragment, so links land on it: the old edit page's
  * `#section-*` anchors open the matching card, `#section-stock` the stock
- * editor itself; `#stock` is the inventory.
+ * editor itself (in its dialog over the inventory, for a product tracking
+ * units); `#stock` is the inventory, and the old `#history` lands there too:
+ * the units' activity follows it.
  */
 const tabFromHash = (hash: string): { tab: ProductDetailTab; editingStock: boolean } => {
   switch (hash) {
@@ -57,7 +61,7 @@ const tabFromHash = (hash: string): { tab: ProductDetailTab; editingStock: boole
     case "#section-accessories":
       return { tab: "accessories", editingStock: false };
     case "#history":
-      return { tab: "history", editingStock: false };
+      return { tab: "stock", editingStock: false };
     default:
       return { tab: "reservations", editingStock: false };
   }
@@ -66,24 +70,20 @@ const tabFromHash = (hash: string): { tab: ProductDetailTab; editingStock: boole
 const hashFor = (tab: ProductDetailTab, editingStock: boolean) =>
   tab === "reservations"
     ? "#reservations"
-    : tab === "history"
-      ? "#history"
-      : tab === "stock"
+    : tab === "stock"
       ? editingStock
         ? "#section-stock"
         : "#stock"
       : `#section-${tab}`;
 
 interface ProductDetailTabsProps {
-  /** The product's figures (revenue, bookings, use, stock), atop Réservations. */
-  stats: ReactNode;
   /** The Réservations tab: planning and what goes with it. */
   reservations: ReactNode;
-  /** The units' activity, for a product that tracks them, in Historique. */
+  /** The units' activity, for a product that tracks them, under its inventory. */
   history: ReactNode | null;
   /** How many units the inventory lists, beside its name in the switch. */
   inventoryCount: number;
-  /** Shown in Produit (created) and Historique (last changed). */
+  /** Shown at the end of Produit. */
   createdAt: Date;
   updatedAt: Date;
   /**
@@ -104,7 +104,6 @@ interface ProductDetailTabsProps {
  * them, so a change survives a tab switch and one bar saves it.
  */
 export const ProductDetailTabs = ({
-  stats,
   reservations,
   history,
   createdAt,
@@ -115,7 +114,6 @@ export const ProductDetailTabs = ({
 }: ProductDetailTabsProps) => {
   const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.products");
-  const tInventory = useTranslations("dashboard.inventory");
   const [tab, setTab] = useState<ProductDetailTab>("reservations");
   const [editingStock, setEditingStock] = useState(false);
 
@@ -142,14 +140,13 @@ export const ProductDetailTabs = ({
     pricing: t("form.pricing"),
     stock: t("form.stock"),
     accessories: t("form.accessories"),
-    history: tInventory("history.title"),
   };
 
-  const showsInventory = tab === "stock" && inventory !== null && !editingStock;
+  // A product tracking units: Stock shows its inventory, then its units'
+  // activity; « Gérer le stock » opens the stock card in a dialog over them.
+  const showsInventory = tab === "stock" && inventory !== null;
   const visibleSection =
-    tab === "reservations" || tab === "history" || showsInventory
-      ? null
-      : (tab as ProductFormSectionKey);
+    tab === "reservations" || showsInventory ? null : (tab as ProductFormSectionKey);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -166,58 +163,65 @@ export const ProductDetailTabs = ({
         </Tabs>
       </div>
 
-      {/* Réservations opens on the product's figures, tiles kept. Below and
-          in the other tabs, the sections are the tab's content, not cards of a
-          form: no frame, no fill, no inner padding, no step numbers (they
-          belong to the creation flow), and no title repeating the tab's name.
-          What sits inside them keeps its own frames. */}
-      <div hidden={tab !== "reservations"} className="space-y-6 sm:space-y-8">
-        {stats}
-        <div className={FLAT_SECTIONS}>{reservations}</div>
+      {/* The figures live in the header, read on every tab. In the tabs, the
+          sections are the tab's content, not cards of a form: no frame, no
+          fill, no inner padding, no step numbers (they belong to the creation
+          flow), and no title repeating the tab's name. What sits inside them
+          keeps its own frames. */}
+      <div hidden={tab !== "reservations"} className={FLAT_TAB_SECTIONS}>
+        {reservations}
       </div>
 
       {/* Réservations takes the page's width (a planning wants it); the
           other tabs are a form or a list and keep the width the app gives
           its forms (`max-w-5xl`, like the wide settings pages and the
-          reservation editor), from the tabs' left edge. */}
-      {/* Historique: when the product last changed, then what its units went
-          through. */}
-      <div hidden={tab !== "history"} className={cn(FLAT_SECTIONS, TAB_WIDTH)}>
-        <p className="text-muted-foreground text-sm">
-          {t("detail.quickFacts.updatedAt")} {formatDate(updatedAt, undefined, formatLocale)}
-        </p>
-        {history}
-      </div>
-
+          reservation editor), centred like them. */}
       <div className={cn(FLAT_SECTIONS, HIDE_FORM_SECTION_TITLES, TAB_WIDTH)}>
-        {/* A product tracking units: its Stock tab has two views, the
-            inventory (live statuses, service actions) and the stock card. */}
-        {tab === "stock" && inventory !== null ? (
-          <div className="flex">
-            <PanelSegmentedControl
-              aria-label={labels.stock}
-              value={editingStock ? "manage" : "inventory"}
-              onChange={(next) => go("stock", next === "manage")}
-              options={[
-                {
-                  value: "inventory",
-                  label: t("detail.inventory.title"),
-                  count: inventoryCount,
-                },
-                { value: "manage", label: t("detail.inventory.manageStock") },
-              ]}
+        {showsInventory ? (
+          <div className="space-y-6">
+            {/* How the stock is followed first: the inventory reads by it. */}
+            <ProductStockModeSummary
+              option={getStockOption({
+                stockKind: formProps.product?.stockKind ?? undefined,
+                trackUnits: formProps.product?.trackUnits,
+              })}
+              action={
+                <Button variant="outline" onClick={() => go("stock", true)}>
+                  <Settings2 data-slot="icon" className="size-4" />
+                  {t("detail.inventory.manageStock")}
+                </Button>
+              }
             />
+            <section className="space-y-3" aria-labelledby="product-inventory-title">
+              <h2 id="product-inventory-title" className="flex items-center gap-2 text-base font-semibold">
+                {t("detail.inventory.title")}
+                <Badge variant="secondary" size="sm" className="tabular-nums">
+                  {inventoryCount}
+                </Badge>
+              </h2>
+              {inventory}
+            </section>
           </div>
         ) : null}
 
-        {showsInventory ? inventory : null}
+        {showsInventory && history ? <div>{history}</div> : null}
 
         <ProductForm
           {...formProps}
           visibleSection={visibleSection}
+          stockDialog={
+            inventory !== null
+              ? {
+                  open: tab === "stock" && editingStock,
+                  onOpenChange: (open) => go("stock", open),
+                }
+              : undefined
+          }
           productFootnote={
             <p className="text-muted-foreground text-xs">
               {t("detail.quickFacts.createdAt")} {formatDate(createdAt, undefined, formatLocale)}
+              {" · "}
+              {t("detail.quickFacts.updatedAt")} {formatDate(updatedAt, undefined, formatLocale)}
             </p>
           }
         />

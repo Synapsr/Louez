@@ -30,10 +30,6 @@ export function ProductStatCard({
   trend,
   icon: Icon,
 }: ProductStatCardProps) {
-  const isPositive = trend !== undefined && trend.value > 0;
-  const isNegative = trend !== undefined && trend.value < 0;
-  const isNeutral = trend === undefined || trend.value === 0;
-
   return (
     <Card>
       <CardContent className="p-3 sm:p-4">
@@ -50,35 +46,37 @@ export function ProductStatCard({
         )}
 
         {trend && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-            <div
-              className={cn(
-                'flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium',
-                isPositive &&
-                  'bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400',
-                isNegative &&
-                  'bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400',
-                isNeutral && 'bg-muted text-muted-foreground',
-              )}
-            >
-              {isPositive && <ArrowUpRight className="h-3 w-3 shrink-0" />}
-              {isNegative && <ArrowDownRight className="h-3 w-3 shrink-0" />}
-              {isNeutral && <Minus className="h-3 w-3 shrink-0" />}
-              <span>
-                {isNeutral
-                  ? '0'
-                  : `${isPositive ? '+' : ''}${trend.value.toFixed(1)}`}
-                %
-              </span>
-            </div>
-            {trend.label && (
-              <span className="text-xs text-muted-foreground">
-                {trend.label}
-              </span>
-            )}
+          <div className="mt-2">
+            <TrendPill value={trend.value} label={trend.label} />
           </div>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/** The colored change pill, then what it compares with. */
+export function TrendPill({ value, label }: ProductStatCardTrend) {
+  const isPositive = value > 0;
+  const isNegative = value < 0;
+  const isNeutral = value === 0;
+
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
+      <span
+        className={cn(
+          'flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium',
+          isPositive && 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400',
+          isNegative && 'bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400',
+          isNeutral && 'bg-muted text-muted-foreground',
+        )}
+      >
+        {isPositive && <ArrowUpRight className="h-3 w-3 shrink-0" />}
+        {isNegative && <ArrowDownRight className="h-3 w-3 shrink-0" />}
+        {isNeutral && <Minus className="h-3 w-3 shrink-0" />}
+        <span>{isNeutral ? '0' : `${isPositive ? '+' : ''}${value.toFixed(1)}`}%</span>
+      </span>
+      {label && <span className="text-muted-foreground text-xs">{label}</span>}
+    </span>
   );
 }

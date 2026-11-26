@@ -16,7 +16,10 @@ import {
 } from '@louez/ui';
 import { cn, formatCurrency } from '@louez/utils';
 
+import { CartGlassIcon, ProductGlassIcon } from '@louez/ui/icons/glass';
+
 import { AccessoriesPickerDialog } from '@/components/dashboard/accessories-picker-dialog';
+import { GlassIllustration } from '@/components/dashboard/shared/glass-illustration';
 import { PanelSegmentedControl } from '@/components/online-store/panel/panel-segmented-control';
 import { ProductImage } from '@/components/product/product-image';
 
@@ -35,6 +38,12 @@ interface AccessoriesSelectorProps {
   onChange: (links: ProductAccessoryLinkInput[]) => void;
   currency?: string;
   disabled?: boolean;
+  /**
+   * With nothing chosen: `line`, a light dashed line in a long form (creation);
+   * `page`, the empty state of a tab that holds only this list (the product
+   * page's Accessoires).
+   */
+  emptyPresentation?: 'line' | 'page';
 }
 
 /**
@@ -176,8 +185,10 @@ export function AccessoriesSelector({
   onChange,
   currency = 'EUR',
   disabled = false,
+  emptyPresentation = 'line',
 }: AccessoriesSelectorProps) {
   const t = useTranslations('dashboard.products.form');
+  const tDetail = useTranslations('dashboard.products.detail.info');
 
   // Pair each link with its catalog entry; links pointing at a product that is
   // no longer selectable (archived, deleted) are dropped from the display.
@@ -233,6 +244,9 @@ export function AccessoriesSelector({
     onChange([...shown, ...value.filter((link) => !shownIds.has(link.accessoryId))]);
   };
 
+  const isEmpty = selectedLinks.length === 0;
+  const isEmptyPage = isEmpty && emptyPresentation === 'page';
+
   const picker = (
     <AccessoriesPickerDialog
       options={availableProducts}
@@ -240,16 +254,21 @@ export function AccessoriesSelector({
       onToggle={handleToggle}
       currency={currency}
       disabled={disabled}
+      trigger={isEmptyPage ? 'button' : 'link'}
     />
   );
 
-  const isEmpty = selectedLinks.length === 0;
 
   // The picker keeps one place in the tree in both states: choosing the first
   // accessory turns the empty line into the list without closing the picker.
   return (
     <div className="space-y-3">
-      {isEmpty ? null : (
+      {isEmptyPage ? (
+        <AccessoriesEmptyIntro
+          title={tDetail('noAccessories')}
+          description={t('accessoriesDescription')}
+        />
+      ) : isEmpty ? null : (
         <>
           <DragDropProvider onDragEnd={handleDragEnd}>
             <div className="bg-background divide-y overflow-hidden rounded-xl border">
@@ -271,21 +290,52 @@ export function AccessoriesSelector({
         </>
       )}
 
-      {/* Empty: a light dashed line saying none is chosen yet, the way to add
-          one beside it. Then the same link under the list. */}
+      {/* Empty, in a long form: a light dashed line saying none is chosen yet,
+          the way to add one beside it. Empty, as a tab of its own: the intro
+          above, the same picker as its button. Then the same link under the
+          list. */}
       <div
         className={cn(
-          isEmpty
-            ? 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-dashed px-4 py-2.5'
-            : 'flex',
+          isEmptyPage
+            ? 'flex justify-center pb-6'
+            : isEmpty
+              ? 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-dashed px-4 py-2.5'
+              : 'flex',
         )}
       >
-        {isEmpty ? (
+        {isEmpty && !isEmptyPage ? (
           <p className="text-muted-foreground text-sm">
             {t('accessoriesSelectedCount', { count: 0 })}
           </p>
         ) : null}
         {picker}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What an accessory is, for a product that has none yet: the Lagon glass
+ * illustration (the product, a smaller one beside it, the cart where the
+ * customer meets it), then the sentence the form already uses.
+ */
+export function AccessoriesEmptyIntro({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-6 px-4 pt-10 text-center sm:pt-14">
+      <GlassIllustration
+        main={ProductGlassIcon}
+        companions={[ProductGlassIcon, CartGlassIcon]}
+        size="sm"
+      />
+      <div className="animate-enter flex max-w-md flex-col items-center gap-1.5 [animation-delay:80ms]">
+        <h3 className="text-lg font-bold tracking-tight text-balance">{title}</h3>
+        <p className="text-muted-foreground text-sm text-balance">{description}</p>
       </div>
     </div>
   );

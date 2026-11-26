@@ -1610,6 +1610,7 @@
         "categoryName": "Category name",
         "categoryCreated": "Category created",
         "pricing": "Pricing",
+        "pricingCommonTitle": "For every period",
         "pricePerDay": "Price per day",
         "pricePerHour": "Price per hour",
         "pricePerWeek": "Price per week",
@@ -1622,6 +1623,7 @@
         "quantityHelp": "Number of units available for rent",
         "consumableQuantityHelp": "Stock on the shelf: it goes down on every confirmed booking and back up when you restock.",
         "stockKindQuestion": "How should this product's stock be tracked?",
+        "stockModeLabel": "Stock tracking",
         "stockOptionBlocked": "Locked by active reservations.",
         "stockOptionRemovesUnits": "{count, plural, one {The registered unit will be removed.} other {The # registered units will be removed.}}",
         "choiceChange": "Change choice: {choice}",
@@ -1761,7 +1763,8 @@
           "minimum": "Minimum charge: {price} for {duration}.",
           "question": "How should a duration between two rates be charged?",
           "questionNoTiers": "How should a started period be charged?",
-          "exampleLine": "Example: {duration} = <b>{price}</b>"
+          "exampleLine": "Example: {duration} = <b>{price}</b>",
+          "inheritedFromBase": "Set in the base rates, for every season."
         },
         "pricingTiers": {
           "enableTiers": "Long-term discounts",
@@ -1982,7 +1985,7 @@
         "accessoryRequiredHint": "Added to the customer's cart automatically.",
         "seasonalPricing": "Seasonal pricing",
         "seasonalPricingDescription": "Set different rates for specific periods (summer, holidays, etc.).",
-        "addSeasonalPeriod": "Add period",
+        "addSeasonalPeriod": "Add a seasonal rate",
         "editSeasonalPeriod": "Edit period",
         "seasonalPeriodDescription": "Set a name, date range and rates for this seasonal period.",
         "seasonName": "Period name",
@@ -2349,6 +2352,7 @@
         "declareDowntime": "Declare downtime",
         "editDowntime": "Edit downtime",
         "closeDowntime": "Close downtime",
+        "backInService": "Put back in service",
         "retire": "Retire unit",
         "reinstate": "Reinstate unit",
         "editDetails": "Edit details",

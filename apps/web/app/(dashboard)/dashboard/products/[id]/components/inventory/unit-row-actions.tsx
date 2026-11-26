@@ -31,6 +31,8 @@ interface UnitRowActionsProps {
   onReinstate: (row: ProductInventoryUnit) => void;
   onRetire: (row: ProductInventoryUnit) => void;
   onViewHistory: (row: ProductInventoryUnit) => void;
+  /** A desktop table row: the smaller icon button, for a compact row. */
+  compact?: boolean;
 }
 
 export const UnitRowActions = ({
@@ -42,6 +44,7 @@ export const UnitRowActions = ({
   onReinstate,
   onRetire,
   onViewHistory,
+  compact = false,
 }: UnitRowActionsProps) => {
   const t = useTranslations('dashboard.inventory.actions');
   const tCommon = useTranslations('common');
@@ -50,7 +53,7 @@ export const UnitRowActions = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" disabled={disabled} />}
+        render={<Button variant="ghost" size={compact ? "icon-sm" : "icon"} disabled={disabled} />}
       >
         <MoreHorizontal className="h-4 w-4" />
         <span className="sr-only">{tCommon('actions')}</span>
@@ -72,7 +75,11 @@ export const UnitRowActions = ({
         {row.currentDowntime ? (
           <DropdownMenuItem onClick={() => onCloseDowntime(row)}>
             <XCircle className="mr-2 h-4 w-4" />
-            {t('closeDowntime')}
+            {/* Under way, it ends now: the unit is back in service. Still to
+                come, it is closed before it starts. */}
+            {new Date(row.currentDowntime.startsAt) <= new Date()
+              ? t('backInService')
+              : t('closeDowntime')}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuSeparator />

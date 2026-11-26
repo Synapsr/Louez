@@ -42,6 +42,7 @@ export function PricingModeControl({
   className,
   trailing,
   readOnly = false,
+  stacked = false,
 }: {
   draft: PricingDraft;
   currency: string;
@@ -53,14 +54,14 @@ export function PricingModeControl({
   /** In a season the mode is the product's, so show which one applies and offer
    *  no choice — a disabled pair of options would only look broken. */
   readOnly?: boolean;
+  /** One answer per line: in a narrow column. */
+  stacked?: boolean;
 }) {
   const t = useTranslations("dashboard.products.form");
   const { short, long } = useDurationFormat();
 
   if (!draft.hasBaseRate) return null;
-  const options = readOnly
-    ? MODE_OPTIONS.filter((option) => option.prorated === draft.isProrated)
-    : MODE_OPTIONS;
+  const options = MODE_OPTIONS;
   // With tiers the modes differ between two of them; with the base rate alone,
   // on a period begun but not finished.
   const hasTiers = draft.validRates.length > 0;
@@ -73,6 +74,39 @@ export function PricingModeControl({
         ? long(minutes / DAY_MINUTES, "day")
         : short(minutes);
 
+  // A season bills as the base rates do: the choice is made there, for every
+  // season. Said as a statement, not as a lone card that reads like a choice
+  // with one answer.
+  if (readOnly) {
+    const option = MODE_OPTIONS.find((candidate) => candidate.prorated === draft.isProrated);
+    return (
+      <div className={cn("flex flex-col gap-2", className)}>
+        <p id="pricing-mode-question" className="text-sm font-medium">
+          {t(hasTiers ? "calculationMode.question" : "calculationMode.questionNoTiers")}
+        </p>
+        {option ? (
+          <div className="bg-muted/50 flex flex-col gap-0.5 rounded-xl px-3 py-2.5">
+            <span className="text-sm font-semibold">{t(option.key)}</span>
+            <span className="text-muted-foreground text-xs">
+              {t(hasTiers ? option.tiersDescription : option.description)}
+            </span>
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {t.rich("calculationMode.exampleLine", {
+                duration: exampleDuration,
+                price: formatCurrency(draft.priceInMode(minutes, option.prorated), currency),
+                b: (chunks) => <span className="text-foreground font-semibold">{chunks}</span>,
+              })}
+            </span>
+            <span className="text-muted-foreground mt-1 text-xs">
+              {t("calculationMode.inheritedFromBase")}
+            </span>
+          </div>
+        ) : null}
+        {trailing && <div className="mt-1">{trailing}</div>}
+      </div>
+    );
+  }
+
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       {/* The one choice of the card, asked as a question; each answer is named,
@@ -83,7 +117,7 @@ export function PricingModeControl({
       <div
         role={readOnly ? undefined : "radiogroup"}
         aria-labelledby="pricing-mode-question"
-        className="grid gap-2 sm:grid-cols-2"
+        className={cn("grid gap-2", !stacked && "sm:grid-cols-2")}
       >
         {options.map((option) => {
           const isActive = option.prorated === draft.isProrated;

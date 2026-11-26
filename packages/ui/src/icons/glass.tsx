@@ -14,6 +14,7 @@ export {
   IconBot as AiAssistantGlassIcon,
   IconBox as ProductGlassIcon,
   IconCalendar as ReservationsGlassIcon,
+  IconCart as CartGlassIcon,
   IconChartBar as AnalyticsGlassIcon,
   IconCreditCards as BillingGlassIcon,
   IconGear as SettingsGlassIcon,

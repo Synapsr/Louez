@@ -1610,6 +1610,7 @@
         "categoryName": "Название категории",
         "categoryCreated": "Категория создана",
         "pricing": "Цены",
+        "pricingCommonTitle": "Для всех периодов",
         "pricePerDay": "Цена за день",
         "pricePerHour": "Цена за час",
         "pricePerWeek": "Цена за неделю",
@@ -1622,6 +1623,7 @@
         "quantityHelp": "Количество квартир, доступных для аренды",
         "consumableQuantityHelp": "Запасы на полке: они уменьшаются при каждом подтвержденном бронировании и резервируются при пополнении запасов.",
         "stockKindQuestion": "Как следует отслеживать запасы этого продукта?",
+        "stockModeLabel": "Учёт запасов",
         "stockOptionBlocked": "Заблокировано активными резервированиями.",
         "stockOptionRemovesUnits": "{count,plural,one{Зарегистрированное устройство будет удалено.} many{# зарегистрированных объектов будут удалены.} other{# зарегистрированных объекта будут удалены.}}",
         "choiceChange": "Изменить выбор: {choice}",
@@ -1761,7 +1763,8 @@
           "minimum": "Минимальная плата: {price} для {duration}.",
           "question": "Как считать срок между двумя ступенями?",
           "questionNoTiers": "Как считать начатый период?",
-          "exampleLine": "Пример: {duration} = <b>{price}</b>"
+          "exampleLine": "Пример: {duration} = <b>{price}</b>",
+          "inheritedFromBase": "Задаётся в базовых тарифах, для всех сезонов."
         },
         "pricingTiers": {
           "enableTiers": "Долгосрочные скидки",
@@ -1981,7 +1984,7 @@
         "accessorySuggested": "Предлагается",
         "seasonalPricing": "Сезонные цены",
         "seasonalPricingDescription": "Устанавливайте разные тарифы для определенных периодов (лето, праздники и т. д.).",
-        "addSeasonalPeriod": "Добавить период",
+        "addSeasonalPeriod": "Добавить сезонный тариф",
         "editSeasonalPeriod": "Изменить период",
         "seasonalPeriodDescription": "Установите название, диапазон дат и тарифы для этого сезонного периода.",
         "seasonName": "Название периода",
@@ -2349,6 +2352,7 @@
         "declareDowntime": "Объявить о простое",
         "editDowntime": "Изменить время простоя",
         "closeDowntime": "Закрыть время простоя",
+        "backInService": "Вернуть в работу",
         "retire": "Удалить единицу",
         "reinstate": "Восстановить блок",
         "editDetails": "Изменить детали",

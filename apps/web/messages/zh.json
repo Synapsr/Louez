@@ -1610,6 +1610,7 @@
         "categoryName": "类别名称",
         "categoryCreated": "类别已创建",
         "pricing": "定价",
+        "pricingCommonTitle": "适用于所有时段",
         "pricePerDay": "每日价格",
         "pricePerHour": "每小时价格",
         "pricePerWeek": "每周价格",
@@ -1622,6 +1623,7 @@
         "quantityHelp": "可供出租的单位数量",
         "consumableQuantityHelp": "货架上的库存：每次确认的预订都会减少库存，并在您补货时增加库存。",
         "stockKindQuestion": "应该如何追踪该产品的库存？",
+        "stockModeLabel": "库存跟踪",
         "stockOptionBlocked": "被活跃预订锁定。",
         "stockOptionRemovesUnits": "{count,plural,one{已登记的单位将被删除。} other{的 # 注册单位将被删除。}}",
         "choiceChange": "更改选择：{choice}",
@@ -1761,7 +1763,8 @@
           "minimum": "最低费用：{duration} 为 {price}。",
           "question": "两个阶梯之间的时长如何计费？",
           "questionNoTiers": "已开始的周期如何计费？",
-          "exampleLine": "示例：{duration} = <b>{price}</b>"
+          "exampleLine": "示例：{duration} = <b>{price}</b>",
+          "inheritedFromBase": "在基础价格中设置，适用于所有季节。"
         },
         "pricingTiers": {
           "enableTiers": "长期折扣",
@@ -1981,7 +1984,7 @@
         "accessorySuggested": "推荐",
         "seasonalPricing": "季节性定价",
         "seasonalPricingDescription": "为特定时期（夏季、节假日等）设置不同的费率。",
-        "addSeasonalPeriod": "添加句号",
+        "addSeasonalPeriod": "添加季节价格",
         "editSeasonalPeriod": "编辑期间",
         "seasonalPeriodDescription": "设置该季节的名称、日期范围和费率。",
         "seasonName": "时期名称",
@@ -2349,6 +2352,7 @@
         "declareDowntime": "宣布停机",
         "editDowntime": "编辑停机时间",
         "closeDowntime": "关闭停机时间",
+        "backInService": "恢复使用",
         "retire": "退休单位",
         "reinstate": "恢复单位",
         "editDetails": "编辑详细信息",

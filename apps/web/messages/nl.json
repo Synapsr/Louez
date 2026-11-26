@@ -1571,6 +1571,7 @@
         "categoryName": "Categorienaam",
         "categoryCreated": "Categorie aangemaakt",
         "pricing": "Prijzen",
+        "pricingCommonTitle": "Voor alle periodes",
         "pricePerDay": "Prijs per dag",
         "pricePerHour": "Prijs per uur",
         "pricePerWeek": "Prijs per week",
@@ -1583,6 +1584,7 @@
         "quantityHelp": "Aantal beschikbare eenheden voor verhuur",
         "consumableQuantityHelp": "Voorraad in het schap: die daalt bij elke bevestigde reservering en stijgt wanneer u aanvult.",
         "stockKindQuestion": "Hoe wil je de voorraad van dit product volgen?",
+        "stockModeLabel": "Voorraadbeheer",
         "stockOptionBlocked": "Vergrendeld door lopende reserveringen.",
         "stockOptionRemovesUnits": "{count, plural, one {De geregistreerde eenheid wordt verwijderd.} other {De # geregistreerde eenheden worden verwijderd.}}",
         "choiceChange": "Keuze wijzigen: {choice}",
@@ -1722,7 +1724,8 @@
           "minimum": "Minimumbedrag: {price} voor {duration}.",
           "question": "Hoe wordt een duur tussen twee staffels berekend?",
           "questionNoTiers": "Hoe wordt een begonnen periode berekend?",
-          "exampleLine": "Voorbeeld: {duration} = <b>{price}</b>"
+          "exampleLine": "Voorbeeld: {duration} = <b>{price}</b>",
+          "inheritedFromBase": "Ingesteld bij de basistarieven, voor alle seizoenen."
         },
         "pricingTiers": {
           "enableTiers": "Langdurige kortingen",
@@ -1942,7 +1945,7 @@
         "accessorySuggested": "Voorgesteld",
         "seasonalPricing": "Seizoensprijzen",
         "seasonalPricingDescription": "Stel verschillende tarieven in voor specifieke periodes (zomer, feestdagen, enz.).",
-        "addSeasonalPeriod": "Periode toevoegen",
+        "addSeasonalPeriod": "Seizoenstarief toevoegen",
         "editSeasonalPeriod": "Periode bewerken",
         "seasonalPeriodDescription": "Stel een naam, datumbereik en tarieven in voor deze seizoensperiode.",
         "seasonName": "Naam van de periode",
@@ -2310,6 +2313,7 @@
         "declareDowntime": "Buiten gebruik stellen",
         "editDowntime": "Onbeschikbaarheid bewerken",
         "closeDowntime": "Buitengebruikstelling sluiten",
+        "backInService": "Weer in gebruik nemen",
         "retire": "Eenheid uitfaseren",
         "reinstate": "Eenheid herstellen",
         "editDetails": "Details bewerken",

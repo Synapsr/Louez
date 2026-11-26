@@ -1610,6 +1610,7 @@
         "categoryName": "카테고리 이름",
         "categoryCreated": "카테고리가 생성되었습니다.",
         "pricing": "가격",
+        "pricingCommonTitle": "모든 기간 공통",
         "pricePerDay": "하루 가격",
         "pricePerHour": "시간당 가격",
         "pricePerWeek": "주당 가격",
@@ -1622,6 +1623,7 @@
         "quantityHelp": "임대 가능 유닛 수",
         "consumableQuantityHelp": "선반에 있는 재고: 예약이 확정될 때마다 재고가 줄어들고 재입고되면 백업됩니다.",
         "stockKindQuestion": "이 제품의 재고를 어떻게 추적해야 합니까?",
+        "stockModeLabel": "재고 관리 방식",
         "stockOptionBlocked": "활성 예약으로 인해 잠겼습니다.",
         "stockOptionRemovesUnits": "{count,plural,one{등록된 유닛이 제거됩니다.} other{는 # 등록된 유닛이 제거됩니다.}}",
         "choiceChange": "선택 변경: {choice}",
@@ -1761,7 +1763,8 @@
           "minimum": "최소 충전량: {duration}의 경우 {price}.",
           "question": "두 구간 사이의 기간은 어떻게 청구하나요?",
           "questionNoTiers": "시작된 기간은 어떻게 청구하나요?",
-          "exampleLine": "예: {duration} = <b>{price}</b>"
+          "exampleLine": "예: {duration} = <b>{price}</b>",
+          "inheritedFromBase": "기본 요금에서 설정하며 모든 시즌에 적용됩니다."
         },
         "pricingTiers": {
           "enableTiers": "장기 할인",
@@ -1981,7 +1984,7 @@
         "accessorySuggested": "추천",
         "seasonalPricing": "계절별 가격",
         "seasonalPricingDescription": "특정 기간(여름, 공휴일 등)에 대해 다른 요금을 설정하세요.",
-        "addSeasonalPeriod": "기간 추가",
+        "addSeasonalPeriod": "시즌 요금 추가",
         "editSeasonalPeriod": "편집 기간",
         "seasonalPeriodDescription": "해당 계절 기간의 이름, 날짜 범위 및 요금을 설정합니다.",
         "seasonName": "기간명",
@@ -2349,6 +2352,7 @@
         "declareDowntime": "다운타임 선언",
         "editDowntime": "다운타임 수정",
         "closeDowntime": "다운타임 종료",
+        "backInService": "다시 사용하기",
         "retire": "유닛 은퇴",
         "reinstate": "장치 복원",
         "editDetails": "세부정보 수정",

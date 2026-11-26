@@ -42,6 +42,7 @@ export function PricingLadder({
   showValidationErrors = false,
   duplicateRateTierIndexes,
   autoFocus,
+  layout = "stack",
 }: PricingSectionProps) {
   const t = useTranslations("dashboard.products.form");
   const tValidation = useTranslations("validation");
@@ -51,6 +52,7 @@ export function PricingLadder({
   const duplicateRows = new Set(duplicateRateTierIndexes ?? []);
   // A season is saved on its own and has no form field to read errors from.
   const missingBaseRate = !isSeason && showValidationErrors && !draft.hasBaseRate;
+  const ratesOnly = layout === "rates";
 
   const secondaryOptions = (
     <PricingSecondaryOptions
@@ -63,6 +65,21 @@ export function PricingLadder({
 
   // A flat fee has no duration, so the ladder, the mode and the curve all have
   // nothing to say — only the amount, and what is charged alongside it.
+  if (scope === "fixed" && ratesOnly) {
+    // The deposit and the VAT are in the shared column beside it.
+    return (
+      <form.AppField name="price">
+        {(field) => (
+          <field.Input
+            label={t("fixedPrice")}
+            suffix={currencySymbol}
+            placeholder={t("pricePlaceholder")}
+          />
+        )}
+      </form.AppField>
+    );
+  }
+
   if (scope === "fixed") {
     return (
       <div className="space-y-5">
@@ -176,6 +193,19 @@ export function PricingLadder({
         )}
       </div>
 
+      {ratesOnly ? (
+        // How the rates shown come out on real durations: it follows the tab.
+        // How a duration between two rates is billed is set beside, for all.
+        draft.hasBaseRate ? (
+          <PricingSimulator
+            autoFocus={autoFocus}
+            draft={draft}
+            currency={currency}
+            disabled={disabled}
+            className="w-full"
+          />
+        ) : null
+      ) : (
       <PricingModeControl
         draft={draft}
         currency={currency}
@@ -191,7 +221,10 @@ export function PricingLadder({
           />
         }
       />
+      )}
 
+      {ratesOnly ? null : (
+      <>
       {/* After the rates and how they are charged, which belong together: the
           deposit is a condition of the rental, not a rate. A season shares the
           base deposit (see seasonalSettingsHint below). Alone here, it keeps the
@@ -215,6 +248,8 @@ export function PricingLadder({
         </p>
       ) : (
         secondaryOptions
+      )}
+      </>
       )}
     </div>
   );

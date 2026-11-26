@@ -165,6 +165,12 @@ export interface ProductFormProps {
   visibleSection?: ProductFormSectionKey | null;
   /** A quiet line closing the Produit card in place (when it was created). */
   productFootnote?: ReactNode;
+  /**
+   * In place, for a product tracking units: the stock card opens in this
+   * dialog (« Gérer le stock ») over the inventory, with its own Annuler /
+   * Enregistrer, instead of taking the Stock tab.
+   */
+  stockDialog?: { open: boolean; onOpenChange: (open: boolean) => void };
 }
 
 export type ProductFormSectionKey = "product" | "pricing" | "stock" | "accessories";

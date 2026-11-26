@@ -1571,6 +1571,7 @@
         "categoryName": "Nome da categoria",
         "categoryCreated": "Categoria criada",
         "pricing": "Preços",
+        "pricingCommonTitle": "Para todos os períodos",
         "pricePerDay": "Preço por dia",
         "pricePerHour": "Preço por hora",
         "pricePerWeek": "Preço por semana",
@@ -1583,6 +1584,7 @@
         "quantityHelp": "Número de unidades disponíveis para aluguel",
         "consumableQuantityHelp": "Estoque na prateleira: diminui a cada reserva confirmada e aumenta quando você repõe.",
         "stockKindQuestion": "Como acompanhar o stock deste produto?",
+        "stockModeLabel": "Controlo de stock",
         "stockOptionBlocked": "Bloqueado por reservas em curso.",
         "stockOptionRemovesUnits": "{count, plural, one {A unidade registada será eliminada.} other {As # unidades registadas serão eliminadas.}}",
         "choiceChange": "Alterar a escolha: {choice}",
@@ -1722,7 +1724,8 @@
           "minimum": "Valor mínimo: {price} por {duration}.",
           "question": "Como faturar uma duração entre dois escalões?",
           "questionNoTiers": "Como faturar um período iniciado?",
-          "exampleLine": "Exemplo: {duration} = <b>{price}</b>"
+          "exampleLine": "Exemplo: {duration} = <b>{price}</b>",
+          "inheritedFromBase": "Definido nas tarifas base, para todas as temporadas."
         },
         "pricingTiers": {
           "enableTiers": "Descontos de longa duração",
@@ -1942,7 +1945,7 @@
         "accessorySuggested": "Sugerido",
         "seasonalPricing": "Preços sazonais",
         "seasonalPricingDescription": "Defina tarifas diferentes para períodos específicos (verão, feriados, etc.).",
-        "addSeasonalPeriod": "Adicionar período",
+        "addSeasonalPeriod": "Adicionar uma tarifa sazonal",
         "editSeasonalPeriod": "Editar período",
         "seasonalPeriodDescription": "Defina um nome, um intervalo de datas e tarifas para este período sazonal.",
         "seasonName": "Nome do período",
@@ -2310,6 +2313,7 @@
         "declareDowntime": "Colocar fora de serviço",
         "editDowntime": "Editar indisponibilidade",
         "closeDowntime": "Fechar indisponibilidade",
+        "backInService": "Voltar a pôr em serviço",
         "retire": "Retirar unidade",
         "reinstate": "Reintegrar unidade",
         "editDetails": "Editar detalhes",

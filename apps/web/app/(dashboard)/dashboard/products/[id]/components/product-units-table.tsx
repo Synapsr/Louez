@@ -5,23 +5,27 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Package } from 'lucide-react';
+import { Info, Loader2, Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
   Badge,
+  Button,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   toastManager,
 } from '@louez/ui';
 import type { UnitAttributes } from '@louez/types';
 
 import { EmptyState } from '@/components/ui/empty-state';
-import { formatDate } from '@/lib/utils';
+import { formatDate, formatDateTime } from '@/lib/utils';
 import { useFormatLocale } from '@/hooks/use-format-locale';
 import { invalidateProductInventory } from '@/lib/orpc/invalidation';
 import { orpc } from '@/lib/orpc/react';
@@ -146,6 +150,24 @@ export const ProductUnitsTable = ({
   // The notes column (conflicts, notes) only when one unit has something.
   const showsIndicators = units.some((unit) => unit.hasConflicts || Boolean(unit.notes));
 
+  // The units in service first, in their order; those retired from the fleet
+  // after them, quieter.
+  const orderedUnits = [
+    ...units.filter((unit) => unit.lifecycleStatus !== 'retired'),
+    ...units.filter((unit) => unit.lifecycleStatus === 'retired'),
+  ];
+  // No variants on the product nor attributes on any unit: no empty column.
+  const showsVariants =
+    variantAxes.length > 0 ||
+    units.some((unit) =>
+      Boolean(formatUnitAttributes(isUnitAttributes(unit.attributes) ? unit.attributes : null)),
+    );
+  const now = new Date();
+  // A downtime is « current » once it has started; one still to come is the
+  // next: the unit is available until then.
+  const hasStarted = (unit: ProductInventoryUnit) =>
+    Boolean(unit.currentDowntime && new Date(unit.currentDowntime.startsAt) <= now);
+
   const renderIdentifier = (unit: ProductInventoryUnit) => (
     <div className="flex items-center gap-2">
       <span>{unit.identifier}</span>
@@ -186,26 +208,90 @@ export const ProductUnitsTable = ({
   };
 
   // One status: in service (available, out today, in downtime) or retired,
-  // with why and when.
-  const renderStatus = (unit: ProductInventoryUnit) =>
-    unit.lifecycleStatus === 'retired' ? (
-      <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-        <Badge variant="expired">{t('retired')}</Badge>
-        {unit.retirementReason
-          ? tInventory(`retirementReasons.${unit.retirementReason}`)
-          : '—'}
-        {unit.retiredAt ? ` · ${formatDate(unit.retiredAt, undefined, formatLocale)}` : ''}
-      </span>
-    ) : unit.currentDowntime ? (
-      <Badge variant="pending">{t('inDowntime')}</Badge>
-    ) : unit.isBusyToday ? (
-      <Badge variant="progress">{t('busyToday')}</Badge>
-    ) : (
-      <Badge variant="success">{t('available')}</Badge>
-    );
+  // with why and until when; a downtime still to come is said beside it.
+  const renderStatus = (unit: ProductInventoryUnit) => {
+    if (unit.lifecycleStatus === 'retired') {
+      return (
+        <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+          <Badge variant="expired">{t('retired')}</Badge>
+          {unit.retirementReason
+            ? tInventory(`retirementReasons.${unit.retirementReason}`)
+            : null}
+          {unit.retiredAt ? ` · ${formatDate(unit.retiredAt, undefined, formatLocale)}` : ''}
+        </span>
+      );
+    }
 
-  const renderActions = (unit: ProductInventoryUnit) => (
+    const downtime = unit.currentDowntime;
+    const inDowntime = hasStarted(unit);
+
+    return (
+      <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+        {inDowntime ? (
+          <Badge variant="pending">{t('inDowntime')}</Badge>
+        ) : unit.isBusyToday ? (
+          <Badge variant="progress">{t('busyToday')}</Badge>
+        ) : (
+          <Badge variant="success">{t('available')}</Badge>
+        )}
+        {downtime && inDowntime ? (
+          <span>
+            {tInventory('downtimeReasons.' + downtime.reason)}
+            {' · '}
+            {downtime.endsAt
+              ? tInventory('downtime.until', {
+                  date: formatDateTime(downtime.endsAt, formatLocale),
+                })
+              : tInventory('downtime.openEnded')}
+          </span>
+        ) : downtime ? (
+          <span>
+            {tInventory('downtime.next', {
+              reason: tInventory('downtimeReasons.' + downtime.reason),
+            })}
+            {' · '}
+            {formatDateTime(downtime.startsAt, formatLocale)}
+          </span>
+        ) : null}
+        {downtime?.note ? <DowntimeNote note={downtime.note} label={tInventory('downtimeDialog.note')} /> : null}
+      </span>
+    );
+  };
+
+  // The way back, beside the menu: a unit in downtime goes back in service, a
+  // retired one back into the fleet, in one click.
+  const renderQuickAction = (unit: ProductInventoryUnit) => {
+    if (readOnly) return null;
+    if (unit.lifecycleStatus === 'retired') {
+      return (
+        <Button
+          variant="outline"
+          size="xs"
+          disabled={pendingUnitId === unit.id}
+          onClick={() => void handleReinstate(unit)}
+        >
+          {tInventory('actions.reinstate')}
+        </Button>
+      );
+    }
+    if (hasStarted(unit)) {
+      return (
+        <Button
+          variant="outline"
+          size="xs"
+          disabled={pendingUnitId === unit.id}
+          onClick={() => void handleCloseDowntime(unit)}
+        >
+          {tInventory('actions.backInService')}
+        </Button>
+      );
+    }
+    return null;
+  };
+
+  const renderActions = (unit: ProductInventoryUnit, compact = false) => (
     <UnitRowActions
+      compact={compact}
       row={unit}
       disabled={readOnly || pendingUnitId === unit.id}
       onCloseDowntime={handleCloseDowntime}
@@ -222,8 +308,14 @@ export const ProductUnitsTable = ({
       {/* Phone: one unit per line — its identifier (and its notes), under it
           its variants and status, its menu on the right. */}
       <ul className="divide-y rounded-md border sm:hidden">
-        {units.map((unit) => (
-          <li key={unit.id} className="flex items-start gap-2 py-3 ps-3 pe-1.5">
+        {orderedUnits.map((unit) => (
+          <li
+            key={unit.id}
+            className={cn(
+              'flex items-start gap-2 py-3 ps-3 pe-1.5',
+              unit.lifecycleStatus === 'retired' && 'bg-muted/40',
+            )}
+          >
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex items-center justify-between gap-2 text-sm font-medium">
                 {renderIdentifier(unit)}
@@ -237,39 +329,67 @@ export const ProductUnitsTable = ({
                 {renderVariants(unit)}
                 {renderStatus(unit)}
               </div>
+              {renderQuickAction(unit)}
             </div>
             <div className="-mt-1 shrink-0">{renderActions(unit)}</div>
           </li>
         ))}
       </ul>
 
-      <div className="rounded-md border max-sm:hidden">
+      {/* Columns sized to what they hold — identifier, variants, status
+          (with why and until when), notes when any — the menu at the end. */}
+      <div className="overflow-hidden rounded-xl border max-sm:hidden">
         <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('identifier')}</TableHead>
-              <TableHead>{variantAxes.length > 0 ? tUnits('variantsTitle') : t('attributes')}</TableHead>
-              <TableHead>{t('unitStatus')}</TableHead>
-              {showsIndicators ? (
-                <TableHead className="text-center">{tInventory('table.notes')}</TableHead>
+          <TableHeader className="bg-muted/40">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="text-muted-foreground h-9 w-40 ps-4 text-xs font-medium">
+                {t('identifier')}
+              </TableHead>
+              {showsVariants ? (
+                <TableHead className="text-muted-foreground h-9 text-xs font-medium">
+                  {variantAxes.length > 0 ? tUnits('variantsTitle') : t('attributes')}
+                </TableHead>
               ) : null}
-              <TableHead className="w-[70px]"></TableHead>
+              <TableHead className="text-muted-foreground h-9 text-xs font-medium">
+                {t('unitStatus')}
+              </TableHead>
+              {showsIndicators ? (
+                <TableHead className="text-muted-foreground h-9 w-20 text-center text-xs font-medium">
+                  {tInventory('table.notes')}
+                </TableHead>
+              ) : null}
+              <TableHead className="h-9 w-14 min-w-14"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {units.map((unit) => (
-              <TableRow key={unit.id}>
-                <TableCell className="font-medium">{renderIdentifier(unit)}</TableCell>
-                <TableCell className="text-muted-foreground">
-                  {renderVariants(unit) ?? '—'}
+            {orderedUnits.map((unit) => (
+              <TableRow
+                key={unit.id}
+                className={cn(
+                  'last:border-b-0',
+                  unit.lifecycleStatus === 'retired' && 'bg-muted/40 text-muted-foreground',
+                )}
+              >
+                <TableCell className="py-1.5 ps-4 font-medium tabular-nums">
+                  {renderIdentifier(unit)}
                 </TableCell>
+                {showsVariants ? (
+                  <TableCell className="text-muted-foreground">
+                    {renderVariants(unit) ?? '—'}
+                  </TableCell>
+                ) : null}
                 <TableCell>{renderStatus(unit)}</TableCell>
                 {showsIndicators ? (
                   <TableCell className="text-center">
                     <IndicatorsCell row={unit} />
                   </TableCell>
                 ) : null}
-                <TableCell>{renderActions(unit)}</TableCell>
+                <TableCell className="py-1.5 pe-2">
+                  <div className="flex items-center justify-end gap-1.5">
+                    {renderQuickAction(unit)}
+                    {renderActions(unit, true)}
+                  </div>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -315,5 +435,25 @@ export const ProductUnitsTable = ({
       />
       </>}
     </>
+  );
+}
+
+/** A downtime's note, behind an ⓘ: read on hover or focus. */
+function DowntimeNote({ note, label }: { note: string; label: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-label={label}
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex size-5 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+          />
+        }
+      >
+        <Info className="size-3.5" />
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs whitespace-pre-line">{note}</TooltipContent>
+    </Tooltip>
   );
 }

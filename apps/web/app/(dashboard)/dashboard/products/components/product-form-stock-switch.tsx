@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDown, Pencil as PencilIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { StockKindChangeBlocker } from "@louez/db";
@@ -37,6 +37,12 @@ interface ProductFormStockSwitchProps {
   productId?: string;
   stockKindChangeBlockers: StockKindChangeBlocker[];
   disabled?: boolean;
+  /**
+   * `button`: the answer in the card header (creation). `block`: the answer
+   * as the card's first block, the question, the option's icon, name and
+   * description, the whole of it opening the menu (the product page).
+   */
+  variant?: "button" | "block";
 }
 
 /**
@@ -51,8 +57,10 @@ export const ProductFormStockSwitch = ({
   productId,
   stockKindChangeBlockers,
   disabled = false,
+  variant = "button",
 }: ProductFormStockSwitchProps) => {
   const t = useTranslations("dashboard.products.form");
+  const tCommon = useTranslations("common");
   const labels = useProductKindLabels();
   const { current, choose, noteFor, isBlocked, confirmDialog } = useStockOptionChooser({
     form,
@@ -71,21 +79,54 @@ export const ProductFormStockSwitch = ({
   return (
     <>
       <Menu>
-        <MenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={disabled}
-              aria-label={t("choiceChange", { choice: labels.stock[current] })}
-            />
-          }
-        >
-          <CurrentIcon className="text-primary size-4" />
-          {labels.stock[current]}
-          <ChevronsUpDown data-slot="icon" className="text-muted-foreground size-3.5" />
-        </MenuTrigger>
+        {variant === "block" ? (
+          // The answer said plainly, and one named button to change it: a
+          // « Modifier » reads better than a switch's chevrons for whom the
+          // app is new.
+          <div className="border-primary/25 bg-primary/5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border p-4">
+            <span
+              aria-hidden
+              className="bg-background text-primary flex size-11 shrink-0 items-center justify-center rounded-lg shadow-xs"
+            >
+              <CurrentIcon className="size-5" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-muted-foreground text-xs">{t("stockModeLabel")}</span>
+              <span className="text-base font-semibold">{labels.stock[current]}</span>
+              <span className="text-muted-foreground text-sm">{descriptions[current]}</span>
+            </span>
+            <MenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={disabled}
+                  className="max-sm:w-full"
+                  aria-label={t("choiceChange", { choice: labels.stock[current] })}
+                />
+              }
+            >
+              <PencilIcon data-slot="icon" className="size-4" />
+              {tCommon("edit")}
+            </MenuTrigger>
+          </div>
+        ) : (
+          <MenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={disabled}
+                aria-label={t("choiceChange", { choice: labels.stock[current] })}
+              />
+            }
+          >
+            <CurrentIcon className="text-primary size-4" />
+            {labels.stock[current]}
+            <ChevronsUpDown data-slot="icon" className="text-muted-foreground size-3.5" />
+          </MenuTrigger>
+        )}
         <MenuPopup align="end" className="w-80 max-w-[calc(100vw-2rem)]">
           {/* Reservations holding the stock kind: why the other options are
               out of reach, and where to settle them. */}

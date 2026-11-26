@@ -1610,6 +1610,7 @@
         "categoryName": "カテゴリ名",
         "categoryCreated": "カテゴリが作成されました",
         "pricing": "価格設定",
+        "pricingCommonTitle": "すべての期間に共通",
         "pricePerDay": "1日あたりの料金",
         "pricePerHour": "1時間あたりの料金",
         "pricePerWeek": "1週間あたりの料金",
@@ -1622,6 +1623,7 @@
         "quantityHelp": "レンタル可能戸数",
         "consumableQuantityHelp": "棚の在庫: 予約が確認されるたびに在庫が減り、再入荷すると補充されます。",
         "stockKindQuestion": "この商品の在庫はどのように追跡すればよいですか?",
+        "stockModeLabel": "在庫の管理方法",
         "stockOptionBlocked": "アクティブな予約によりロックされています。",
         "stockOptionRemovesUnits": "{count,plural,one{登録されているユニットが削除されます。} other{の # 登録されているユニットは削除されます。}}",
         "choiceChange": "選択肢を変更: {choice}",
@@ -1761,7 +1763,8 @@
           "minimum": "最低料金: {duration} の場合は {price}。",
           "question": "2つの段階の間の期間はどう請求しますか？",
           "questionNoTiers": "途中まで使った期間はどう請求しますか？",
-          "exampleLine": "例：{duration} = <b>{price}</b>"
+          "exampleLine": "例：{duration} = <b>{price}</b>",
+          "inheritedFromBase": "基本料金で設定し、すべてのシーズンに適用されます。"
         },
         "pricingTiers": {
           "enableTiers": "長期割引",
@@ -1981,7 +1984,7 @@
         "accessorySuggested": "おすすめ",
         "seasonalPricing": "季節料金",
         "seasonalPricingDescription": "特定の期間（夏期、休日など）に異なる料金を設定します。",
-        "addSeasonalPeriod": "期間を追加",
+        "addSeasonalPeriod": "シーズン料金を追加",
         "editSeasonalPeriod": "編集期間",
         "seasonalPeriodDescription": "この季節期間の名前、日付範囲、料金を設定します。",
         "seasonName": "時代名",
@@ -2349,6 +2352,7 @@
         "declareDowntime": "ダウンタイムを宣言する",
         "editDowntime": "ダウンタイムの編集",
         "closeDowntime": "ダウンタイムを閉じる",
+        "backInService": "使用を再開",
         "retire": "ユニットを退役させる",
         "reinstate": "ユニットを復元する",
         "editDetails": "詳細の編集",

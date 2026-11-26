@@ -39,6 +39,11 @@ interface ProductFormSectionStockProps {
   showValidationErrors?: boolean;
   /** The member may delete catalog variants and their values. */
   canDelete?: boolean;
+  /**
+   * The product page (its Stock tab or « Gérer le stock » dialog): the way the
+   * stock is followed is the card's first block, not a small header menu.
+   */
+  prominentMode?: boolean;
 }
 
 export function ProductFormSectionStock({
@@ -50,6 +55,7 @@ export function ProductFormSectionStock({
   disabled,
   showValidationErrors = false,
   canDelete = false,
+  prominentMode = false,
 }: ProductFormSectionStockProps) {
   const t = useTranslations("dashboard.products.form");
 
@@ -64,6 +70,8 @@ export function ProductFormSectionStock({
   );
 
   const option = getStockOption(watchedValues);
+  // « Sans suivi » keeps its four cards: they are the answer, already prominent.
+  const showsModeBlock = prominentMode && !step.isChoosing && option !== "untracked";
   const OptionIcon = STOCK_OPTION_ICONS[option];
 
   // Typing a quantity clears the « required » error the last submit left on it.
@@ -95,13 +103,15 @@ export function ProductFormSectionStock({
           <ProductFormCardNumber value={3} />
           {t("stock")}
         </CardTitle>
-        <CardDescription className="max-sm:col-span-2">{t("stockKindQuestion")}</CardDescription>
+        {showsModeBlock ? null : (
+          <CardDescription className="max-sm:col-span-2">{t("stockKindQuestion")}</CardDescription>
+        )}
         {/* On a phone the action box dissolves into the header grid, as on the
             pricing card: the answer beside the title, so the question keeps the
-            card's width. On the product page, the Stock tab's « Inventaire |
-            Gérer le stock » switch leads back to the inventory. */}
+            card's width. On the product page of a product tracking units,
+            this card is the « Gérer le stock » dialog. */}
         <CardAction className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:contents">
-          {step.isChoosing || option === "untracked" ? null : (
+          {step.isChoosing || option === "untracked" || showsModeBlock ? null : (
             <div className="max-sm:col-start-2 max-sm:row-start-1">
               <ProductFormStockSwitch
                 form={form}
@@ -114,6 +124,19 @@ export function ProductFormSectionStock({
           )}
         </CardAction>
       </CardHeader>
+
+      {showsModeBlock ? (
+        <CardContent className="mb-6">
+          <ProductFormStockSwitch
+            variant="block"
+            form={form}
+            watchedValues={watchedValues}
+            productId={productId}
+            stockKindChangeBlockers={stockKindChangeBlockers}
+            disabled={disabled}
+          />
+        </CardContent>
+      ) : null}
 
       {step.isChoosing ? (
         <CardContent>

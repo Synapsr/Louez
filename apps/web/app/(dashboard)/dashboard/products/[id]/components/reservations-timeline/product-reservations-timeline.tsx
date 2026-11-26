@@ -1,19 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, UIEvent } from "react";
 
 import { useRouter } from "next/navigation";
 
 import { matchQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CalendarIcon,
-  ChevronLeft,
-  ChevronRight,
-  ListFilter,
-  LocateFixed,
-  Wrench,
-} from "lucide-react";
+import { CalendarIcon, Wrench } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsArrayOf, parseAsStringLiteral, useQueryStates } from "nuqs";
 
@@ -21,25 +14,6 @@ import {
   Alert,
   AlertDescription,
   Button,
-  Checkbox,
-  Drawer,
-  DrawerClose,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerPanel,
-  DrawerPopup,
-  DrawerTitle,
-  DrawerTrigger,
-  Label,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Spinner,
 } from "@louez/ui";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
@@ -57,10 +31,20 @@ import type {
   ProductTimelineDowntime,
   ProductTimelineReservation,
 } from "./types";
-import { TimelineDateJumpDrawer } from "@/app/(dashboard)/dashboard/reservations/calendar/timeline-date-jump-drawer";
-import { TimelineFilterBadge } from "@/components/dashboard/reservations-timeline/timeline-filter-badge";
 import {
-  getStatusDotClass,
+  DEFAULT_VISIBLE_STATUSES,
+  RESERVATION_STATUSES,
+} from "@/app/(dashboard)/dashboard/reservations/calendar/calendar-query";
+import {
+  hasCustomStatusSelection,
+  TimelineFiltersDrawer,
+  TimelineNav,
+  TimelineRangeSelect,
+  TimelineResetFiltersButton,
+  TimelineStatusFilterPopover,
+} from "@/app/(dashboard)/dashboard/reservations/calendar/timeline-controls";
+import { TimelineDateJumpDrawer } from "@/app/(dashboard)/dashboard/reservations/calendar/timeline-date-jump-drawer";
+import {
   getTimelineStatus,
   TimelineReservationBar,
 } from "@/components/dashboard/reservations-timeline/timeline-reservation-bar";
@@ -109,22 +93,8 @@ const NAV_DAYS: Record<TimelineZoom, number> = {
   month: 30,
 };
 
-const ALL_STATUSES = [
-  "pending",
-  "confirmed",
-  "ongoing",
-  "completed",
-  "quote",
-  "cancelled",
-  "rejected",
-  "declined",
-] as const;
-
-/** Terminal/negative statuses hidden by default to reduce noise */
-const DEFAULT_HIDDEN_STATUSES = new Set(["cancelled", "rejected", "declined"]);
-const DEFAULT_VISIBLE_STATUSES = ALL_STATUSES.filter(
-  (status) => !DEFAULT_HIDDEN_STATUSES.has(status),
-);
+/** The statuses and their noise-reducing default, as on the reservations page. */
+const ALL_STATUSES = RESERVATION_STATUSES;
 
 const MONTH_ROW_HEIGHT = 26;
 const DAY_ROW_HEIGHT = 42;
@@ -173,172 +143,6 @@ function splitRange(start: Date, end: Date): Array<[Date, Date]> {
 }
 
 // =============================================================================
-// Filter controls — shared between the desktop toolbar row and the mobile
-// filter drawer, so both always offer exactly the same choices.
-// =============================================================================
-
-/**
- * Visible statuses, but only once the selection is non-default — the default
- * set already hides the terminal statuses, and badging that made the toolbar
- * read as "5 filters active" on a timeline nobody had touched.
- */
-function visibleStatusBadgeCount(hiddenStatuses: Set<string>): number | null {
-  const visible = ALL_STATUSES.filter((status) => !hiddenStatuses.has(status));
-  const isCustom =
-    visible.length !== DEFAULT_VISIBLE_STATUSES.length ||
-    DEFAULT_VISIBLE_STATUSES.some((status) => !visible.includes(status));
-
-  return isCustom ? visible.length : null;
-}
-
-function StatusFilterList({
-  hiddenStatuses,
-  onToggleStatus,
-  onSetVisibleStatuses,
-}: {
-  hiddenStatuses: Set<string>;
-  onToggleStatus: (status: string) => void;
-  onSetVisibleStatuses: (visible: Set<string>) => void;
-}) {
-  const t = useTranslations("dashboard.products.detail.reservations.timeline");
-  const tCalendar = useTranslations("dashboard.calendar");
-
-  return (
-    <div className="space-y-0.5">
-      {ALL_STATUSES.map((status) => (
-        <Label
-          key={status}
-          className="hover:bg-muted/60 flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal"
-        >
-          <Checkbox
-            data-product-timeline-status={status}
-            checked={!hiddenStatuses.has(status)}
-            onCheckedChange={() => onToggleStatus(status)}
-          />
-          <span className={cn("h-2 w-2 shrink-0 rounded-full", getStatusDotClass(status))} />
-          <span className="flex-1">{tCalendar(`status.${status}`)}</span>
-        </Label>
-      ))}
-      {hiddenStatuses.size > 0 && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mt-1 w-full"
-          onClick={() => onSetVisibleStatuses(new Set(ALL_STATUSES))}
-        >
-          {t("showAll")}
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function ZoomSelect({
-  zoom,
-  onZoomChange,
-  className,
-  size,
-  readOnly = false,
-}: {
-  readOnly?: boolean;
-  zoom: TimelineZoom;
-  onZoomChange: (value: string | null) => void;
-  className?: string;
-  size?: "sm";
-}) {
-  const tCalendar = useTranslations("dashboard.calendar");
-
-  return (
-    <Select disabled={readOnly} value={zoom} onValueChange={onZoomChange}>
-      <SelectTrigger size={size} className={className} aria-label={tCalendar("viewMode.label")}>
-        <CalendarIcon className="mr-1.5 h-3.5 w-3.5 shrink-0" />
-        <SelectValue>{tCalendar(`periods.${zoom}`)}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {TIMELINE_ZOOMS.map((period) => (
-          <SelectItem key={period} value={period} label={tCalendar(`periods.${period}`)}>
-            {tCalendar(`periods.${period}`)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
-/**
- * Mobile filter drawer — the same trade as the planning timeline: a phone
- * toolbar can't hold the controls next to the date navigation, so they move
- * behind one trigger and the navigation keeps the visible slot.
- */
-function TimelineFiltersDrawer({
-  hiddenStatuses,
-  zoom,
-  onToggleStatus,
-  onSetVisibleStatuses,
-  onZoomChange,
-}: {
-  hiddenStatuses: Set<string>;
-  zoom: TimelineZoom;
-  onToggleStatus: (status: string) => void;
-  onSetVisibleStatuses: (visible: Set<string>) => void;
-  onZoomChange: (value: string | null) => void;
-}) {
-  const tCalendar = useTranslations("dashboard.calendar");
-  const tTimeline = useTranslations("dashboard.calendar.timeline");
-  const [open, setOpen] = useState(false);
-  const badgeCount = visibleStatusBadgeCount(hiddenStatuses);
-
-  return (
-    <Drawer position="bottom" open={open} onOpenChange={setOpen}>
-      <DrawerTrigger
-        render={<Button variant="outline" size="icon" aria-label={tTimeline("filters")} />}
-      >
-        <ListFilter />
-        <TimelineFilterBadge count={badgeCount} />
-      </DrawerTrigger>
-      <DrawerPopup>
-        <DrawerHeader>
-          <DrawerTitle>{tTimeline("filters")}</DrawerTitle>
-          <DrawerDescription>{tTimeline("filtersDescription")}</DrawerDescription>
-        </DrawerHeader>
-        <DrawerPanel className="space-y-5">
-          <section className="space-y-2">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              {tCalendar("viewMode.label")}
-            </p>
-            <ZoomSelect zoom={zoom} onZoomChange={onZoomChange} className="w-full" />
-          </section>
-
-          <section className="space-y-2">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              {tTimeline("sectionStatus")}
-            </p>
-            <StatusFilterList
-              hiddenStatuses={hiddenStatuses}
-              onToggleStatus={onToggleStatus}
-              onSetVisibleStatuses={onSetVisibleStatuses}
-            />
-          </section>
-        </DrawerPanel>
-        <DrawerFooter>
-          <Button
-            variant="outline"
-            disabled={badgeCount === null}
-            onClick={() => {
-              onSetVisibleStatuses(new Set(DEFAULT_VISIBLE_STATUSES));
-              setOpen(false);
-            }}
-          >
-            {tTimeline("resetFilters")}
-          </Button>
-          <DrawerClose render={<Button />}>{tTimeline("applyFilters")}</DrawerClose>
-        </DrawerFooter>
-      </DrawerPopup>
-    </Drawer>
-  );
-}
-
-// =============================================================================
 // Component
 // =============================================================================
 
@@ -379,6 +183,16 @@ interface ProductReservationsTimelineProps {
   canCreate?: boolean;
   persistFilters?: boolean;
   initialDate?: Date;
+  /** Before the toolbar's controls: the Liste | Calendrier | Planning switch. */
+  toolbarStart?: ReactNode;
+  /** At the end of the toolbar, after the filters. */
+  toolbarEnd?: ReactNode;
+  /**
+   * The product page: the planning reaches the bottom of the screen when there
+   * is room (the day columns run on under the last unit); when there is not,
+   * it keeps the height its rows need (up to its cap) and the page scrolls.
+   */
+  fillViewport?: boolean;
 }
 
 export function ProductReservationsTimeline({
@@ -395,10 +209,12 @@ export function ProductReservationsTimeline({
   canCreate = true,
   persistFilters = true,
   initialDate,
+  toolbarStart,
+  toolbarEnd,
+  fillViewport = false,
 }: ProductReservationsTimelineProps) {
   const isCreateEnabled = !readOnly && canCreate;
   const t = useTranslations("dashboard.products.detail.reservations.timeline");
-  const tCalendar = useTranslations("dashboard.calendar");
   const tDowntime = useTranslations("dashboard.inventory.downtimeReasons");
   const tErrors = useTranslations("errors");
   const locale = useLocale();
@@ -444,6 +260,9 @@ export function ProductReservationsTimeline({
       resaStatus: ALL_STATUSES.filter((status) => visible.has(status)),
     });
   };
+
+  const hasCustomStatuses = hasCustomStatusSelection(filterState.resaStatus);
+  const resetStatuses = () => setVisibleStatuses(new Set(DEFAULT_VISIBLE_STATUSES));
 
   const toggleStatus = (status: string) => {
     const visible = new Set<string>(filterState.resaStatus);
@@ -720,6 +539,7 @@ export function ProductReservationsTimeline({
   const [visibleMonthLabel, setVisibleMonthLabel] = useState(() => formatMonthLabel(initialDate ?? new Date()));
   const [visibleDate, setVisibleDate] = useState(() => startOfDay(initialDate ?? new Date()));
   const [leftmostVisibleDayIndex, setLeftmostVisibleDayIndex] = useState(0);
+  const [rightmostVisibleDayIndex, setRightmostVisibleDayIndex] = useState(0);
 
   // ---------------------------------------------------------------------------
   // Scrolling: initial position, label sync, infinite extension
@@ -736,6 +556,16 @@ export function ProductReservationsTimeline({
     const label = formatMonthLabel(centeredDate);
     setLeftmostVisibleDayIndex((previous) =>
       previous === leftmostIndex ? previous : leftmostIndex,
+    );
+    const rightmostIndex = Math.max(
+      leftmostIndex,
+      Math.min(
+        daysCount - 1,
+        Math.ceil((element.scrollLeft + element.clientWidth - unitColumnWidth) / dayWidth) - 1,
+      ),
+    );
+    setRightmostVisibleDayIndex((previous) =>
+      previous === rightmostIndex ? previous : rightmostIndex,
     );
     setVisibleDate((previous) =>
       previous.getTime() === centeredDate.getTime() ? previous : centeredDate,
@@ -969,49 +799,57 @@ export function ProductReservationsTimeline({
 
   const timelineWidth = daysCount * dayWidth;
   const bodyHeight = rows.length * ROW_HEIGHT;
+  const viewportHeight = useViewportFill(scrollerRef, fillViewport);
+  const naturalHeight = headerHeight + bodyHeight;
+  const cappedHeight = Math.min(naturalHeight, headerHeight + MAX_BODY_HEIGHT);
+  // Room for all of it: down to the bottom. Not enough: what the rows need,
+  // within the cap — never squeezed into what happens to be left.
+  const scrollerHeight =
+    viewportHeight === null
+      ? null
+      : naturalHeight <= viewportHeight
+        ? viewportHeight
+        : Math.max(viewportHeight, cappedHeight);
+  // The rows' room beyond their own height, drawn as empty days (2: borders).
+  const fillerHeight =
+    scrollerHeight === null ? 0 : Math.max(0, scrollerHeight - naturalHeight - 2);
 
   return (
     <div className="space-y-2">
-      {/* Toolbar — one row on mobile: navigation stays visible, the controls
-          move into a drawer (same trade as the planning timeline) */}
-      <div className="flex min-w-0 items-center gap-2 sm:flex-wrap">
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            variant="outline"
-            size="icon-sm"
-            className="max-sm:size-9"
-            aria-label={t("previous")}
-            onClick={() => scrollByDays(-NAV_DAYS[zoom])}
-          >
-            <ChevronLeft />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="sm:hidden"
-            aria-label={tCalendar("today")}
-            onClick={goToToday}
-          >
-            <LocateFixed />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            className="max-sm:size-9"
-            aria-label={t("next")}
-            onClick={() => scrollByDays(NAV_DAYS[zoom])}
-          >
-            <ChevronRight />
-          </Button>
-          <Button variant="outline" size="sm" className="max-sm:hidden" onClick={goToToday}>
-            {tCalendar("today")}
-          </Button>
-        </div>
+      {/* The reservations page's toolbar, for one product: the view switch,
+          Semaine / 2 semaines / Mois, ‹ Aujourd'hui › and the month (it opens
+          « Aller à une date »); then the statuses, and « Réinitialiser les
+          filtres » once they are not the default. A phone keeps the
+          navigation and puts the rest behind « Filtres » and the date. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {toolbarStart ? (
+          <div className="flex shrink-0 items-center max-sm:basis-full">{toolbarStart}</div>
+        ) : null}
 
-        {/* The grid's own header already repeats the month on mobile */}
-        <span className="min-w-0 truncate text-sm font-medium first-letter:uppercase max-sm:hidden">
-          {visibleMonthLabel}
-        </span>
+        <TimelineRangeSelect
+          disabled={readOnly}
+          range={zoom}
+          onRangeChange={handleZoomChange}
+          className="max-sm:hidden"
+        />
+
+        <TimelineNav
+          onPrevious={() => scrollByDays(-NAV_DAYS[zoom])}
+          onNext={() => scrollByDays(NAV_DAYS[zoom])}
+          onToday={goToToday}
+          isTodayVisible={
+            todayIndex >= leftmostVisibleDayIndex && todayIndex <= rightmostVisibleDayIndex
+          }
+        />
+
+        <div inert={readOnly} className="max-sm:hidden">
+          <TimelineDateJumpDrawer
+            variant="popover"
+            monthLabel={visibleMonthLabel}
+            currentDate={visibleDate}
+            onDateChange={goToDate}
+          />
+        </div>
 
         {isFetching && hasLoadedOnce && (
           <Spinner className="text-muted-foreground size-3.5 shrink-0" />
@@ -1020,42 +858,27 @@ export function ProductReservationsTimeline({
         <div inert={readOnly} className="ms-auto flex shrink-0 items-center gap-1 sm:hidden">
           <TimelineFiltersDrawer
             hiddenStatuses={hiddenStatuses}
-            zoom={zoom}
             onToggleStatus={toggleStatus}
             onSetVisibleStatuses={setVisibleStatuses}
-            onZoomChange={handleZoomChange}
+            range={zoom}
+            onRangeChange={handleZoomChange}
+            activeCount={hasCustomStatuses ? 1 : 0}
+            onReset={resetStatuses}
           />
           <TimelineDateJumpDrawer currentDate={visibleDate} onDateChange={goToDate} />
         </div>
 
-        <div className="ms-auto hidden shrink-0 items-center gap-1 sm:flex">
-          <Popover modal={readOnly ? false : undefined}>
-            <PopoverTrigger
-              data-demo-target="product-timeline-status-filter"
-              render={<Button variant="outline" size="sm" aria-label={t("statusFilter")} />}
-            >
-              <ListFilter />
-              <TimelineFilterBadge count={visibleStatusBadgeCount(hiddenStatuses)} />
-            </PopoverTrigger>
-            <PopoverContent initialFocus={readOnly ? false : undefined} finalFocus={readOnly ? false : undefined} align="end" className="w-52">
-              <div className="p-1">
-                <StatusFilterList
-                  hiddenStatuses={hiddenStatuses}
-                  onToggleStatus={toggleStatus}
-                  onSetVisibleStatuses={setVisibleStatuses}
-                />
-              </div>
-            </PopoverContent>
-          </Popover>
-
-          <ZoomSelect
+        <div className="ms-auto hidden shrink-0 items-center gap-2 sm:flex">
+          <TimelineStatusFilterPopover
             readOnly={readOnly}
-            zoom={zoom}
-            onZoomChange={handleZoomChange}
-            size="sm"
-            className="w-32 sm:w-36"
+            hiddenStatuses={hiddenStatuses}
+            onToggleStatus={toggleStatus}
+            onSetVisibleStatuses={setVisibleStatuses}
           />
+          {hasCustomStatuses ? <TimelineResetFiltersButton onReset={resetStatuses} /> : null}
         </div>
+
+        {toolbarEnd ? <div className="flex shrink-0 items-center">{toolbarEnd}</div> : null}
       </div>
 
       {error && (
@@ -1082,7 +905,11 @@ export function ProductReservationsTimeline({
         ref={scrollerRef}
         onScroll={handleScroll}
         className="bg-card relative overflow-auto overscroll-x-contain rounded-lg border select-none"
-        style={{ maxHeight: headerHeight + MAX_BODY_HEIGHT }}
+        style={
+          scrollerHeight === null
+            ? { maxHeight: headerHeight + MAX_BODY_HEIGHT }
+            : { height: scrollerHeight }
+        }
       >
         <div className="relative" style={{ width: unitColumnWidth + timelineWidth }}>
           {/* Sticky header: months, days, availability */}
@@ -1197,7 +1024,7 @@ export function ProductReservationsTimeline({
           </div>
 
           {/* Body */}
-          <div className="relative" style={{ height: bodyHeight }}>
+          <div className="relative" style={{ height: bodyHeight + fillerHeight }}>
             {/* Background: weekends + day grid lines + today */}
             <div
               aria-hidden
@@ -1345,6 +1172,16 @@ export function ProductReservationsTimeline({
                 </div>
               </div>
             ))}
+            {/* The room left under the last unit: empty days, the unit column
+                carried on so the planning reads as one grid to the bottom. */}
+            {fillerHeight > 0 ? (
+              <div aria-hidden className="relative flex" style={{ height: fillerHeight }}>
+                <div
+                  className="bg-card sticky left-0 z-20 shrink-0 border-r"
+                  style={{ width: unitColumnWidth }}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
@@ -1355,4 +1192,59 @@ export function ProductReservationsTimeline({
       )}
     </div>
   );
+}
+
+/**
+ * The height from the top of `ref` to the bottom of the visible screen, in its
+ * scrolling container (the dashboard's, or the window), the page scrolled to
+ * the top; less the drag hint under the planning, the page's bottom padding
+ * and a phone's tab bar. `null` until measured, or when not asked.
+ */
+function useViewportFill(ref: React.RefObject<HTMLElement | null>, enabled: boolean) {
+  const [height, setHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!enabled || !element) {
+      setHeight(null);
+      return;
+    }
+
+    let parent: HTMLElement | null = element.parentElement;
+    while (parent && parent !== document.body) {
+      const { overflowY } = getComputedStyle(parent);
+      if (overflowY === "auto" || overflowY === "scroll") break;
+      parent = parent.parentElement;
+    }
+    const scroller = parent && parent !== document.body ? parent : null;
+
+    const measure = () => {
+      const top = element.getBoundingClientRect().top;
+      const offset = scroller
+        ? top - scroller.getBoundingClientRect().top + scroller.scrollTop
+        : top + window.scrollY;
+      const visible = scroller ? scroller.clientHeight : window.innerHeight;
+      // The tab bar's height is a `calc()`: resolved by a probe that uses it.
+      const probe = document.createElement("div");
+      probe.style.cssText =
+        "position:absolute;visibility:hidden;height:var(--dashboard-tabbar-h,0px)";
+      document.body.appendChild(probe);
+      const tabBar = probe.offsetHeight;
+      probe.remove();
+      // The drag hint (≈ 28 px) and the page's bottom padding (≈ 24 px).
+      setHeight(Math.max(0, Math.floor(visible - offset - tabBar - 52)));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (scroller) observer.observe(scroller);
+    observer.observe(document.documentElement);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [ref, enabled]);
+
+  return height;
 }

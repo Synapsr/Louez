@@ -6,14 +6,15 @@
  * stock card, with accessories underneath when the create flow asks for them.
  */
 
-import { useCallback, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { CalendarRange, Home, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
-  Badge,
+  Button,
   Card,
   CardAction,
   CardDescription,
@@ -38,9 +39,15 @@ import type {
   ProductFormValues,
   SeasonalPricingData,
 } from "../types";
+import { PricingDepositField } from "./pricing-deposit-field";
 import { PricingLadder } from "./pricing-ladder";
-import { PricingPeriodSelector } from "./pricing-period-selector";
-import { SeasonalActionsMenu, SeasonalSaveIndicator } from "./pricing-season-actions";
+import { PricingModeControl } from "./pricing-mode-control";
+import { PricingSecondaryOptions } from "./pricing-secondary-options";
+import {
+  SeasonalPeriodActionsButton,
+  SeasonalSaveIndicator,
+  useSeasonalPeriodActions,
+} from "./pricing-season-actions";
 import { ProductFormCardNumber } from "./product-form-card-number";
 import { ProductFormChoiceHeaderAction } from "./product-form-choice-header-action";
 import { ProductFormKindExamplesDialog } from "./product-form-kind-examples-dialog";
@@ -86,6 +93,15 @@ interface PricingStepProps {
   /** Preview rates locally, without seasonal mutations or metadata dialogs. */
   readOnly?: boolean;
   autoFocus?: boolean;
+  /**
+   * `columns` (the product page): the rates of the period shown on the left,
+   * what holds for every period — the pricing kind, how a duration between
+   * two rates is billed, the deposit, the VAT, `asideExtra` — on the right.
+   * `stack` (creation, demo): one column.
+   */
+  layout?: "stack" | "columns";
+  /** Closes the shared column (the insurance, on the product page). */
+  asideExtra?: ReactNode;
 }
 
 /** The create stepper shows pricing beside stock (and accessories below); the
@@ -153,9 +169,12 @@ function PricingCard(props: PricingStepProps) {
     stockKindLocked = false,
     readOnly = false,
     autoFocus,
+    layout = "stack",
+    asideExtra,
   } = props;
 
   const t = useTranslations("dashboard.products.form");
+  const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const { mutateAsync: updateSeasonalPricing } = useMutation(
     orpc.dashboard.products.updateSeasonalPricing.mutationOptions(),
@@ -221,6 +240,24 @@ function PricingCard(props: PricingStepProps) {
   const isSeason = Boolean(selectedPeriod);
   const draft = isSeason ? seasonal.draft : baseDraft;
 
+  const openNewPeriod = useCallback(() => {
+    setEditingPeriod(null);
+    setDialogOpen(true);
+  }, []);
+
+  const seasonActions = useSeasonalPeriodActions({
+    onBeforeDuplicate: seasonal.flush,
+    onDeleted: (period) => {
+      onSeasonalPricingsChange?.(seasonalPricings.filter((candidate) => candidate.id !== period.id));
+      if (period.id === selectedSeasonalPeriodId) onSelectSeasonalPeriod?.(null);
+    },
+    onDuplicated: (newId) => {
+      // The parent refetches on an empty list; then select the copy.
+      onSeasonalPricingsChange?.([]);
+      onSelectSeasonalPeriod?.(newId);
+    },
+  });
+
   /** Leaving a season must not drop what the debounce has not written yet. */
   const selectPeriod = useCallback(
     async (id: string | null) => {
@@ -230,6 +267,168 @@ function PricingCard(props: PricingStepProps) {
     [onSelectSeasonalPeriod, seasonal],
   );
 
+  // Today, in the store's calendar: a season whose last day has passed is over.
+  const today = format(new Date(), "yyyy-MM-dd");
+  // In order of dates, the seasons still to come or under way first; those
+  // over at the end, quieter (often kept to be duplicated a year later).
+  const orderedSeasons = [
+    ...seasonalPricings.filter((period) => period.endDate >= today),
+    ...seasonalPricings.filter((period) => period.endDate < today),
+  ];
+
+  /**
+   * Which rates the grid shows. With no season yet, « Tarifs de base » and the
+   * way to add one; with seasons, one tab per set of rates — the base, then
+   * each season with its dates — scrolling sideways when they overflow, the
+   * active season's menu inside its tab, « Ajouter » pinned at the end.
+   * Seasons exist only for prices by duration.
+   */
+  const ratesTabs =
+    productId && pricingKind === "duration" ? (
+      seasonalPricings.length === 0 ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h3 className="flex items-center gap-1.5 text-base font-semibold">
+            <Home className="text-muted-foreground size-4" />
+            {t("basePricing")}
+          </h3>
+          {readOnly ? null : (
+            // A blue link, as the form's other additions.
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-primary hover:text-primary -me-2.5 h-8 text-sm max-sm:h-11"
+              disabled={isSaving || isLoadingSeasonalPricings}
+              onClick={openNewPeriod}
+            >
+              <Plus data-slot="icon" className="size-4" />
+              {t("addSeasonalPeriod")}
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div className="mb-4 flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+          <SeasonTabsBar label={t("seasonalPricing")} activeKey={selectedSeasonalPeriodId ?? "base"}>
+            {[null, ...orderedSeasons].map((period) => {
+              const isActive = (period?.id ?? null) === selectedSeasonalPeriodId;
+              const isOver = Boolean(period && period.endDate < today);
+              return (
+                // The active season carries its own menu, inside its tab.
+                <div
+                  key={period?.id ?? "base"}
+                  data-tab-key={period?.id ?? "base"}
+                  className={cn(
+                    "flex shrink-0 items-center rounded-lg transition-colors",
+                    isActive
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                    isOver && !isActive && "opacity-60",
+                  )}
+                >
+                  <button
+                    data-pricing-period={period?.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    disabled={isLoadingSeasonalPricings}
+                    onClick={() => void selectPeriod(period?.id ?? null)}
+                    className="focus-visible:ring-ring/50 flex min-w-0 items-center gap-2 rounded-lg px-3 py-1.5 text-left outline-none focus-visible:ring-2"
+                  >
+                    {period ? (
+                      <CalendarRange aria-hidden className="size-4 shrink-0" />
+                    ) : (
+                      <Home aria-hidden className="size-4 shrink-0" />
+                    )}
+                    <span className="max-w-44 truncate text-sm font-medium">
+                      {period ? period.name : t("basePricing")}
+                    </span>
+                  </button>
+                  {period && isActive && !readOnly ? (
+                    <span className="pe-1">
+                      <SeasonalPeriodActionsButton
+                        disabled={isSaving || seasonActions.isPending}
+                        canDelete={canDeleteSeasons}
+                        onEdit={() => {
+                          setEditingPeriod(period);
+                          setDialogOpen(true);
+                        }}
+                        onDuplicate={() => void seasonActions.duplicate(period)}
+                        onDelete={() => seasonActions.requestDelete(period)}
+                      />
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </SeasonTabsBar>
+          {readOnly ? null : (
+            // Short, so the seasons keep the room: the full name for screen readers.
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label={t("addSeasonalPeriod")}
+              className="text-primary hover:text-primary shrink-0 max-sm:h-11"
+              disabled={isSaving || isLoadingSeasonalPricings}
+              onClick={openNewPeriod}
+            >
+              <Plus data-slot="icon" className="size-4" />
+              {tCommon("add")}
+            </Button>
+          )}
+          </div>
+          {/* The selected season's dates under the tabs, and the way to change
+              them (name and dates, in the season's dialog); its rates save
+              themselves, said at the end of the line. */}
+          {selectedPeriod ? (
+            <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 px-1">
+              <span className="text-muted-foreground text-sm tabular-nums">
+                {format(new Date(`${selectedPeriod.startDate}T00:00:00`), "d MMM yyyy", {
+                  locale: dateLocale,
+                })}
+                {" → "}
+                {format(new Date(`${selectedPeriod.endDate}T00:00:00`), "d MMM yyyy", {
+                  locale: dateLocale,
+                })}
+              </span>
+              {readOnly ? null : (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto p-0 text-sm max-sm:h-11"
+                  disabled={isSaving}
+                  onClick={() => {
+                    setEditingPeriod(selectedPeriod);
+                    setDialogOpen(true);
+                  }}
+                >
+                  {tCommon("edit")}
+                </Button>
+              )}
+              <span className="ms-auto">
+                <SeasonalSaveIndicator status={seasonal.status} />
+              </span>
+            </div>
+          ) : null}
+        </div>
+      )
+    ) : null;
+
+  const promotionField = (
+    <form.Field name="promotion">
+      {() => (
+        <ProductPromotionField
+          form={form}
+          values={watchedValues}
+          timezone={storeTimezone}
+          currency={currency}
+          disabled={isSaving || readOnly}
+          showValidationErrors={showValidationErrors}
+        />
+      )}
+    </form.Field>
+  );
+
+
   return (
     <Card>
       <CardHeader>
@@ -237,117 +436,21 @@ function PricingCard(props: PricingStepProps) {
           <ProductFormCardNumber value={2} />
           {t("pricing")}
         </CardTitle>
-        {/* The banner used to repeat the season name shown in the selector and
-            spend a whole strip on three rare actions. The dates it alone carried
-            are now the card's subtitle; the actions live in the header menu. */}
-        {selectedPeriod ? (
-          <CardDescription className="tabular-nums max-sm:col-span-2">
-            {format(new Date(`${selectedPeriod.startDate}T00:00:00`), "d MMM yyyy", {
-              locale: dateLocale,
-            })}
-            {" → "}
-            {format(new Date(`${selectedPeriod.endDate}T00:00:00`), "d MMM yyyy", {
-              locale: dateLocale,
-            })}
-          </CardDescription>
-        ) : step.isChoosing ? (
-          <CardDescription className="max-sm:col-span-2">{t("pricingKindQuestion")}</CardDescription>
-        ) : (
-          // Answered: the subtitle says what the mode in force does, and what
-          // switching to the other one would change.
-          <CardDescription className="max-sm:col-span-2 max-sm:row-start-3">
-            <span className="inline-flex items-center gap-1">
-              {t(pricingKind === "fixed" ? "pricingKindFixedDescription" : "pricingKindDurationDescription")}
-              <ProductFormKindExamplesDialog axis="pricing" value={pricingKind} />
-            </span>
-            {pricingKindSwitchNote && (
-              <span className="mt-1 block text-xs">{pricingKindSwitchNote}</span>
-            )}
-          </CardDescription>
-        )}
-        {/* On a phone the action box dissolves into the header grid: the answer
-            stays beside the title and the period selector takes its own line
-            under the subtitle, right-aligned, instead of wrapping under it. */}
-        <CardAction className="flex min-w-0 flex-wrap items-center gap-2 max-sm:contents">
-          {/* The answered switch is too wide to sit beside the title on a
-              phone: it takes the line under it, full width. */}
-          <div
-            className={cn(
-              "flex items-center gap-2",
-              step.isChoosing
-                ? "max-sm:col-start-2 max-sm:row-start-1"
-                : "max-sm:col-span-2 max-sm:row-start-2 max-sm:mt-2 max-sm:*:last:flex-1",
-            )}
-          >
-            <SeasonalSaveIndicator status={seasonal.status} />
-            {step.isChoosing ? (
+        {/* Choosing: the question, and the way back to the answer if there is
+            one. Answered, the mode switch opens the card's content, on the
+            left where the eye starts. */}
+        {step.isChoosing ? (
+          <>
+            <CardDescription className="max-sm:col-span-2">{t("pricingKindQuestion")}</CardDescription>
+            <CardAction className="max-sm:col-start-2 max-sm:row-start-1">
               <ProductFormChoiceHeaderAction
                 step={step}
                 choice={labels.pricing[pricingKind]}
                 disabled={isSaving || isSeason || readOnly}
               />
-            ) : (
-              <ProductFormPricingKindSwitch
-                form={form}
-                watchedValues={watchedValues}
-                stockKindLocked={stockKindLocked}
-                disabled={isSaving || isSeason || readOnly}
-              />
-            )}
-          </div>
-
-          {productId && !step.isChoosing && (
-            <div className="flex items-center gap-1.5 max-sm:col-span-2 max-sm:mt-1.5 max-sm:justify-self-end">
-              {/* `[&_button]:h-9` lifts the selector's size="sm" trigger onto the
-                  Select's min-h-9, without editing the shipped component. */}
-              <div className="[&_button]:h-9">
-                <PricingPeriodSelector
-                  selectedPeriodId={selectedSeasonalPeriodId}
-                  seasonalPricings={seasonalPricings}
-                  basePriceValue={watchedValues.basePriceDuration?.price}
-                  onSelectPeriod={selectPeriod}
-                  onAddPeriod={() => {
-                    setEditingPeriod(null);
-                    setDialogOpen(true);
-                  }}
-                  isLoading={isLoadingSeasonalPricings}
-                  readOnly={readOnly}
-                  autoFocus={autoFocus}
-                  trailing={
-                    seasonalPricings.length > 0 ? (
-                      <Badge variant="secondary" size="sm" className="tabular-nums">
-                        {seasonalPricings.length}
-                      </Badge>
-                    ) : null
-                  }
-                />
-              </div>
-              {selectedPeriod && !readOnly && (
-                <SeasonalActionsMenu
-                  period={selectedPeriod}
-                  disabled={isSaving}
-                  canDelete={canDeleteSeasons}
-                  onBeforeDuplicate={seasonal.flush}
-                  onEditMetadata={() => {
-                    setEditingPeriod(selectedPeriod);
-                    setDialogOpen(true);
-                  }}
-                  onDeleted={() => {
-                    onSeasonalPricingsChange?.(
-                      seasonalPricings.filter((period) => period.id !== selectedPeriod.id),
-                    );
-                    onSelectSeasonalPeriod?.(null);
-                  }}
-                  onDuplicated={(newId) => {
-                    // The parent refetches on an empty list; then select the copy.
-                    onSeasonalPricingsChange?.([]);
-                    onSelectSeasonalPeriod?.(newId);
-                  }}
-                />
-              )}
-            </div>
-          )}
-        </CardAction>
+            </CardAction>
+          </>
+        ) : null}
       </CardHeader>
 
       <CardPanel>
@@ -363,6 +466,119 @@ function PricingCard(props: PricingStepProps) {
           />
         ) : (
           <>
+            {layout === "columns" ? (
+              <div className="flex flex-col gap-6">
+                {/* The kind first, full width: everything under it depends on
+                    it. The two answers side by side, as when the product was
+                    created, the one in force marked — not a small switch. */}
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold">{t("pricingKindQuestion")}</h3>
+                  <ProductFormPricingKindChoice
+                    form={form}
+                    watchedValues={watchedValues}
+                    showCurrent
+                    stockKindLocked={stockKindLocked}
+                    disabled={isSaving || isSeason || readOnly}
+                    onChosen={() => undefined}
+                  />
+                </div>
+
+                {pricingKind === "duration" ? (
+                  // By duration: the rates of the period shown on the left, what
+                  // holds for every period on the right; stacked on a phone.
+                  <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
+                    <div className="min-w-0">
+                      {ratesTabs}
+
+                      <PricingLadder
+                        draft={draft}
+                        form={form}
+                        watchedValues={watchedValues}
+                        currency={currency}
+                        currencySymbol={currencySymbol}
+                        storeTaxSettings={storeTaxSettings}
+                        disabled={isSaving}
+                        autoFocus={autoFocus}
+                        scope={isSeason ? "season" : "base"}
+                        showValidationErrors={showValidationErrors}
+                        duplicateRateTierIndexes={duplicateRateTierIndexes}
+                        layout="rates"
+                        onSwitchToBase={() => {
+                          void selectPeriod(null);
+                        }}
+                      />
+                      {/* Under the rates and their simulation: it applies to them all. */}
+                      <div className="mt-5">{promotionField}</div>
+                    </div>
+
+                    <aside className="flex flex-col gap-5 rounded-xl lg:bg-muted/50 lg:p-4">
+                      <h3 className="text-sm font-semibold">{t("pricingCommonTitle")}</h3>
+                      <PricingModeControl
+                        draft={baseDraft}
+                        currency={currency}
+                        disabled={isSaving || readOnly}
+                        stacked
+                      />
+                      <PricingDepositField form={form} currencySymbol={currencySymbol} />
+                      <PricingSecondaryOptions
+                        form={form}
+                        watchedValues={watchedValues}
+                        storeTaxEnabled={Boolean(storeTaxSettings?.enabled)}
+                        storeTaxRate={storeTaxSettings?.defaultRate}
+                      />
+                      {asideExtra}
+                    </aside>
+                  </div>
+                ) : (
+                  // Flat rate: no period, no rates to tell apart — one column, the
+                  // price and the deposit side by side, then what goes with them.
+                  <div className="flex flex-col gap-5">
+                    <PricingLadder
+                      draft={draft}
+                      form={form}
+                      watchedValues={watchedValues}
+                      currency={currency}
+                      currencySymbol={currencySymbol}
+                      storeTaxSettings={storeTaxSettings}
+                      disabled={isSaving}
+                      autoFocus={autoFocus}
+                      scope="fixed"
+                      showValidationErrors={showValidationErrors}
+                      duplicateRateTierIndexes={duplicateRateTierIndexes}
+                    />
+                    {promotionField}
+                    {asideExtra}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+            {/* The mode first, on the left: what it does beside it, and what
+                switching would change under it. */}
+            <div className="mb-6 flex flex-col gap-1.5">
+              <div className="flex flex-col items-start gap-2">
+                <ProductFormPricingKindSwitch
+                  form={form}
+                  watchedValues={watchedValues}
+                  stockKindLocked={stockKindLocked}
+                  disabled={isSaving || isSeason || readOnly}
+                />
+                <p className="text-muted-foreground inline-flex min-w-0 items-center gap-1 text-sm">
+                  {t(
+                    pricingKind === "fixed"
+                      ? "pricingKindFixedDescription"
+                      : "pricingKindDurationDescription",
+                  )}
+                  <ProductFormKindExamplesDialog axis="pricing" value={pricingKind} />
+                </p>
+              </div>
+              {pricingKindSwitchNote && (
+                <p className="text-muted-foreground text-xs">{pricingKindSwitchNote}</p>
+              )}
+            </div>
+
+            {ratesTabs}
+
             <PricingLadder
               draft={draft}
               form={form}
@@ -384,22 +600,15 @@ function PricingCard(props: PricingStepProps) {
             <div
               className={isSeason ? "mt-3" : storeTaxSettings?.enabled ? undefined : "mt-5"}
             >
-              <form.Field name="promotion">
-                {() => (
-                  <ProductPromotionField
-                    form={form}
-                    values={watchedValues}
-                    timezone={storeTimezone}
-                    currency={currency}
-                    disabled={isSaving || readOnly}
-                    showValidationErrors={showValidationErrors}
-                  />
-                )}
-              </form.Field>
+              {promotionField}
             </div>
+              </>
+            )}
           </>
         )}
       </CardPanel>
+
+      {productId && !readOnly ? seasonActions.dialog : null}
 
       {productId && !readOnly && (
         <SeasonalPeriodFormDialog
@@ -467,5 +676,76 @@ function PricingCard(props: PricingStepProps) {
         />
       )}
     </Card>
+  );
+}
+
+/**
+ * The bar of rate tabs: it scrolls sideways when the seasons overflow, a fade
+ * on the edge saying there is more, and brings the active tab into view.
+ */
+function SeasonTabsBar({
+  label,
+  activeKey,
+  children,
+}: {
+  label: string;
+  activeKey: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fade, setFade] = useState({ start: false, end: false });
+
+  const measure = useCallback(() => {
+    const element = ref.current;
+    if (!element) return;
+    setFade({
+      start: element.scrollLeft > 1,
+      end: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+    });
+  }, []);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [measure]);
+
+  useEffect(() => {
+    const element = ref.current;
+    const tab = element?.querySelector<HTMLElement>(`[data-tab-key="${activeKey}"]`);
+    if (!element || !tab) return;
+    const left = tab.offsetLeft - element.offsetLeft;
+    if (left < element.scrollLeft || left + tab.offsetWidth > element.scrollLeft + element.clientWidth) {
+      element.scrollTo({ left: Math.max(0, left - 8), behavior: "smooth" });
+    }
+  }, [activeKey]);
+
+  const mask =
+    fade.start && fade.end
+      ? "[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)]"
+      : fade.end
+        ? "[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
+        : fade.start
+          ? "[mask-image:linear-gradient(to_right,transparent,black_2rem)]"
+          : undefined;
+
+  return (
+    <div
+      ref={ref}
+      role="group"
+      // The landing demo points at the rates, then clicks a season.
+      data-demo-target="pricing-period-selector"
+      aria-label={label}
+      onScroll={measure}
+      className={cn(
+        "bg-muted/70 flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto rounded-xl p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        mask,
+      )}
+    >
+      {children}
+    </div>
   );
 }

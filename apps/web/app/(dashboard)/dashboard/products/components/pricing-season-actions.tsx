@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * The actions a season carries. They used to sit in a full-width banner that
- * repeated the season name already shown in the header selector; name and dates
- * now live beside the card title, and the three rare actions collapse in here.
+ * The actions a season carries and its save indicator. Each season's actions
+ * sit on its row of the rates menu (« Tarifs de base » and the seasons).
  */
 
 import { useState } from "react";
@@ -56,27 +55,24 @@ export function SeasonalSaveIndicator({ status }: { status: SeasonalSaveStatus }
   );
 }
 
-export function SeasonalActionsMenu({
-  period,
-  onEditMetadata,
+/**
+ * What can be done to a season — edit its name and dates, duplicate it a year
+ * later, delete it — offered on its row of the rates menu. The confirmation
+ * and the requests live here, with the card, not in the menu: the menu closes
+ * when an action is chosen, and would take an open dialog with it.
+ */
+export function useSeasonalPeriodActions({
   onDeleted,
   onDuplicated,
   onBeforeDuplicate,
-  disabled,
-  canDelete = true,
 }: {
-  period: SeasonalPricingData;
-  onEditMetadata: () => void;
-  onDeleted: () => void;
+  onDeleted: (period: SeasonalPricingData) => void;
   onDuplicated: (newId: string) => void;
   onBeforeDuplicate: () => Promise<void>;
-  disabled?: boolean;
-  /** The member may delete seasons: otherwise the delete action is hidden. */
-  canDelete?: boolean;
 }) {
   const t = useTranslations("dashboard.products.form");
   const tErrors = useTranslations("errors");
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<SeasonalPricingData | null>(null);
   const duplicateMutation = useMutation(
     orpc.dashboard.products.duplicateSeasonalPricing.mutationOptions(),
   );
@@ -85,7 +81,7 @@ export function SeasonalActionsMenu({
   );
   const isPending = duplicateMutation.isPending || deleteMutation.isPending;
 
-  const handleDuplicate = async () => {
+  const duplicate = async (period: SeasonalPricingData) => {
     // Whatever is still pending in the debounce belongs in the copy.
     await onBeforeDuplicate();
     try {
@@ -98,72 +94,97 @@ export function SeasonalActionsMenu({
   };
 
   const handleDelete = async () => {
+    if (!pendingDelete) return;
     try {
-      await deleteMutation.mutateAsync({ id: period.id });
-      setConfirmOpen(false);
-      onDeleted();
+      await deleteMutation.mutateAsync({ id: pendingDelete.id });
+      onDeleted(pendingDelete);
+      setPendingDelete(null);
     } catch (error) {
       toastManager.add({ title: seasonalPricingErrorMessage(error, t, tErrors), type: "error" });
     }
   };
 
+  const dialog = (
+    <AlertDialog
+      open={pendingDelete !== null}
+      onOpenChange={(open) => {
+        if (!open) setPendingDelete(null);
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("deleteSeasonTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("deleteSeasonDescription", { name: pendingDelete?.name ?? "" })}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogClose render={<Button variant="outline" />}>{t("cancel")}</AlertDialogClose>
+          <Button variant="destructive" onClick={handleDelete} disabled={isPending}>
+            {t("deleteSeason")}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
+  return { duplicate, requestDelete: setPendingDelete, isPending, dialog };
+}
+
+/** A season's own menu, at the end of its row. */
+export function SeasonalPeriodActionsButton({
+  onEdit,
+  onDuplicate,
+  onDelete,
+  canDelete = true,
+  disabled,
+}: {
+  /** Left out where the season's dates carry their own « Modifier » link. */
+  onEdit?: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  /** The member may delete seasons: otherwise the delete action is hidden. */
+  canDelete?: boolean;
+  disabled?: boolean;
+}) {
+  const t = useTranslations("dashboard.products.form");
+
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground shrink-0"
-              disabled={disabled || isPending}
-              aria-label={t("seasonActions")}
-            />
-          }
-        >
-          <MoreHorizontal className="h-4 w-4" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={onEditMetadata}>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground shrink-0"
+            disabled={disabled}
+            aria-label={t("seasonActions")}
+          />
+        }
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {onEdit ? (
+          <DropdownMenuItem onClick={onEdit}>
             <Pencil className="mr-2 h-4 w-4" />
             {t("editPeriodMetadata")}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleDuplicate}>
-            <Copy className="mr-2 h-4 w-4" />
-            {t("duplicateSeason")}
-          </DropdownMenuItem>
-          {canDelete && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onClick={() => setConfirmOpen(true)}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                {t("deleteSeason")}
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("deleteSeasonTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              « {period.name} » et ses tarifs seront supprimés. Le tarif de base reprend la main sur
-              ces dates.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>{t("cancel")}</AlertDialogClose>
-            <Button variant="destructive" onClick={handleDelete} disabled={isPending}>
+        ) : null}
+        <DropdownMenuItem onClick={onDuplicate}>
+          <Copy className="mr-2 h-4 w-4" />
+          {t("duplicateSeason")}
+        </DropdownMenuItem>
+        {canDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={onDelete}>
+              <Trash2 className="mr-2 h-4 w-4" />
               {t("deleteSeason")}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
