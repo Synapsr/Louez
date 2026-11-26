@@ -168,6 +168,7 @@ export const AccountInfoForm = ({
               uploadLabel={tCommon("upload")}
               removeLabel={tCommon("remove")}
               kind="avatar"
+              shape="circle"
               isUploading={isUploading}
               messages={{
                 invalidType: t("photoError"),

@@ -107,6 +107,7 @@ export {
   TrendingUpSolid as TrendingUpSolidIcon,
   UserPlusSolid as UserPlusSolidIcon,
   UserSolid as UserSolidIcon,
+  UserCircle as UserCircleIcon,
   XCircleSolid as XCircleSolidIcon,
   ZapSolid as ZapSolidIcon,
 } from "@mynaui/icons-react";

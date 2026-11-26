@@ -9,20 +9,16 @@ import {
   useHotkeySequenceRecorder,
 } from "@tanstack/react-hotkeys";
 import { useMutation } from "@tanstack/react-query";
-import { Keyboard, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  toastManager,
-} from "@louez/ui";
+import { Button, toastManager } from "@louez/ui";
+import { KeyboardIcon } from "@louez/ui/icons";
+import { cn } from "@louez/utils";
+
+import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 
 import {
   findKeyboardShortcutConflict,
@@ -46,13 +42,26 @@ import { updateKeyboardShortcuts } from "./actions";
 const subscribeToPlatform = () => () => undefined;
 const getServerPlatform = () => "linux" as const;
 
-const formatShortcutBinding = (
-  binding: KeyboardShortcutBinding,
-  platform: ReturnType<typeof detectPlatform>,
-) =>
-  (Array.isArray(binding) ? binding : [binding])
-    .map((hotkey) => formatForDisplay(hotkey, { platform }))
-    .join(" ");
+/** A binding as keycaps: one cap per hotkey, a sequence reads cap by cap. */
+const ShortcutKeys = ({
+  binding,
+  platform,
+}: {
+  binding: KeyboardShortcutBinding;
+  platform: ReturnType<typeof detectPlatform>;
+}) => (
+  <span className="flex items-center gap-1">
+    {(Array.isArray(binding) ? binding : [binding]).map((hotkey, index) => (
+      <kbd
+        // A sequence can repeat a key (G G): the position keeps each cap apart.
+        key={index}
+        className="bg-muted text-foreground/80 inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1.5 font-sans text-[11px] font-semibold tracking-wide shadow-[inset_0_-1px_0_var(--border)]"
+      >
+        {formatForDisplay(hotkey, { platform })}
+      </kbd>
+    ))}
+  </span>
+);
 
 export const KeyboardShortcutsSettings = ({
   initialShortcuts,
@@ -180,16 +189,14 @@ export const KeyboardShortcutsSettings = ({
   );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Keyboard className="h-5 w-5" />
-          {t("title")}
-        </CardTitle>
-        <CardDescription>{t("description")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="divide-y rounded-xl border">
+    <DashboardSectionCard
+      title={t("title")}
+      description={t("description")}
+      icon={KeyboardIcon}
+    >
+      <div className="space-y-5">
+        {/* Rows split by hairlines, no box inside the card. */}
+        <div className="divide-border/70 divide-y">
           {keyboardShortcutIds.map((shortcutId) => {
             const definition = keyboardShortcutDefinitions[shortcutId];
             const isEditing =
@@ -209,14 +216,18 @@ export const KeyboardShortcutsSettings = ({
             return (
               <div
                 key={shortcutId}
-                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
               >
-                <span className="font-medium">{tActions(shortcutId)}</span>
-                <div className="flex items-center gap-2">
+                <span className="min-w-0 text-sm font-medium">{tActions(shortcutId)}</span>
+                <div className="flex shrink-0 items-center gap-1">
                   <Button
                     type="button"
                     variant="outline"
-                    className="min-w-32 justify-center"
+                    size="sm"
+                    className={cn(
+                      "min-w-28 justify-center",
+                      isEditing && "border-primary text-primary ring-primary/20 ring-3",
+                    )}
                     disabled={mutation.isPending}
                     onBlur={() => {
                       if (isEditing) {
@@ -235,22 +246,21 @@ export const KeyboardShortcutsSettings = ({
                   >
                     {isEditing ? (
                       recordingBinding ? (
-                        <kbd className="font-mono text-xs">
-                          {formatShortcutBinding(recordingBinding, platform)}
-                        </kbd>
+                        <ShortcutKeys binding={recordingBinding} platform={platform} />
                       ) : (
-                        t(definition.kind === "sequence" ? "recordingSequence" : "recording")
+                        <span className="text-xs">
+                          {t(definition.kind === "sequence" ? "recordingSequence" : "recording")}
+                        </span>
                       )
                     ) : (
-                      <kbd className="font-mono text-xs">
-                        {formatShortcutBinding(shortcuts[shortcutId], platform)}
-                      </kbd>
+                      <ShortcutKeys binding={shortcuts[shortcutId]} platform={platform} />
                     )}
                   </Button>
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon"
+                    size="icon-sm"
+                    className="text-muted-foreground"
                     disabled={!isCustom || mutation.isPending}
                     aria-label={t("resetAction", {
                       action: tActions(shortcutId),
@@ -265,19 +275,23 @@ export const KeyboardShortcutsSettings = ({
           })}
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-muted-foreground text-sm">{t("hint")}</p>
+        {/* Below the list, not in the header: there it would cut the description
+            short on a phone. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-muted-foreground text-xs">{t("hint")}</p>
           <Button
             type="button"
             variant="outline"
+            size="sm"
+            className="self-start sm:self-auto"
             disabled={!hasCustomShortcuts || mutation.isPending}
             onClick={() => mutation.mutate({})}
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw aria-hidden />
             {tCommon("reset")}
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </DashboardSectionCard>
   );
 };

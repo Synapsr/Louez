@@ -36,8 +36,14 @@ export function ThemeMenuSub() {
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
-        <MonitorIcon className="h-4 w-4" />
-        {t("label")}
+        <MonitorIcon />
+        <span className="flex-1">{t("label")}</span>
+        {/* The current choice, read without opening the submenu. */}
+        {mounted && theme && (
+          <span className="text-muted-foreground text-[13px] font-normal">
+            {t(theme as (typeof themes)[number]["labelKey"])}
+          </span>
+        )}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-44">
         {themes.map((item) => {

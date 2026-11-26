@@ -34,6 +34,7 @@ import {
   CrownIcon,
   LogoutIcon,
   OpenInNewIcon,
+  UserCircleIcon,
 } from "@louez/ui/icons";
 import { HelpGlassIcon } from "@louez/ui/icons/glass";
 
@@ -248,23 +249,42 @@ const UserMenu = ({
           {userEmail}
         </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
-        <ThemeMenuSub />
-        <LanguageMenuSub />
+      {/* Opens upward from the footer, a breath away from the avatar. */}
+      <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-64">
+        {/* Who is signed in: the rail hides the email, the menu says it. */}
+        <div className="flex items-center gap-3 px-2.5 pt-2 pb-2.5">
+          <UserAvatar
+            src={userImage}
+            seed={userId}
+            size={36}
+            className="ring-popover shadow-card ring-2"
+          />
+          <p
+            className="text-foreground min-w-0 truncate text-sm font-semibold"
+            title={userEmail}
+          >
+            {userEmail}
+          </p>
+        </div>
+        <DropdownMenuSeparator />
         <DropdownMenuItem render={<SidebarLink href="/dashboard/account" />}>
+          <UserCircleIcon />
           {t("title")}
         </DropdownMenuItem>
+        <ThemeMenuSub />
+        <LanguageMenuSub />
         {isPlatformAdmin && billingEnabled && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem render={<SidebarLink href="/admin" />}>
-              <AdminShieldIcon className="mr-2 h-4 w-4" />
+              <AdminShieldIcon />
               {t("administration")}
             </DropdownMenuItem>
           </>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
+          variant="destructive"
           onClick={() =>
             authClient.signOut({
               fetchOptions: {
@@ -274,9 +294,9 @@ const UserMenu = ({
               },
             })
           }
-          className="text-destructive cursor-pointer"
+          className="cursor-pointer"
         >
-          <LogoutIcon className="mr-2 h-4 w-4" />
+          <LogoutIcon />
           {tAuth("logout")}
         </DropdownMenuItem>
       </DropdownMenuContent>

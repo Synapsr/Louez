@@ -165,8 +165,12 @@ export function LanguageMenuSub() {
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
-        <GlobeIcon className="h-4 w-4" />
-        {t("label")}
+        <GlobeIcon />
+        <span className="flex-1">{t("label")}</span>
+        {/* The current language, read without opening the submenu. */}
+        <span className="text-muted-foreground text-[13px] font-normal">
+          {localeNames[locale]}
+        </span>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-48">
         {locales.map((loc) => (
