@@ -30,6 +30,7 @@ import {
 } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { ACTIVE_FILTER_CONTROL } from "@/components/dashboard/shared/filter-states";
 import { TimelineFilterBadge } from "@/components/dashboard/reservations-timeline/timeline-filter-badge";
 import { getStatusDotClass } from "@/components/dashboard/reservations-timeline/timeline-reservation-bar";
 
@@ -52,8 +53,7 @@ export const TIMELINE_CONTROL_HEIGHT = "h-11 sm:h-9";
 export const TIMELINE_ICON_CONTROL = "size-11 sm:size-9";
 
 /** A filter narrowed away from its default: tinted, so it shows even closed. */
-export const TIMELINE_ACTIVE_CONTROL =
-  "border-primary/40 bg-primary/8 text-primary hover:bg-primary/12 dark:bg-primary/16";
+export const TIMELINE_ACTIVE_CONTROL = ACTIVE_FILTER_CONTROL;
 
 /** True once the visible statuses differ from the noise-reducing default set. */
 export function hasCustomStatusSelection(visibleStatuses: readonly string[]) {
