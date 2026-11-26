@@ -23,6 +23,8 @@ export {
   IconHouse as HomeGlassIcon,
   IconPhone as InstallAppGlassIcon,
   IconSparkle2 as WhatsNewGlassIcon,
+  // The nav's Équipe: a briefcase, so it no longer mirrors Clients' people.
+  IconSuitcase as CollaboratorsGlassIcon,
   IconTeam as TeamGlassIcon,
   IconUsers as CustomersGlassIcon,
   IconWalletContent as AiCreditsGlassIcon,

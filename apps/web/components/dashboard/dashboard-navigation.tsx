@@ -21,15 +21,14 @@ import {
 import {
   AiAssistantGlassIcon,
   AnalyticsGlassIcon,
+  CollaboratorsGlassIcon,
   CustomersGlassIcon,
   HomeGlassIcon,
   ProductGlassIcon,
   ReservationsGlassIcon,
   SettingsGlassIcon,
-  TeamGlassIcon,
 } from "@louez/ui/icons/glass";
 import { ChevronDownIcon } from "@louez/ui/icons";
-import { POPUP_SEPARATOR } from "@louez/ui/lib/popup-styles";
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
 import { useHoverIntent } from "@/hooks/use-hover-intent";
 import { cn } from "@/lib/utils";
@@ -122,7 +121,9 @@ const analyticsNavigation = [
 ];
 
 const managementNavigation = [
-  { key: "team", href: "/dashboard/team", icon: TeamGlassIcon },
+  // A briefcase, not people: two people icons side by side (Clients, Équipe)
+  // read as one once the rail shows icons alone.
+  { key: "team", href: "/dashboard/team", icon: CollaboratorsGlassIcon },
   { key: "settings", href: "/dashboard/settings", icon: SettingsGlassIcon },
 ];
 
@@ -226,9 +227,12 @@ const FLYOUT_ROW =
  */
 const MARKER = "bg-notification text-notification-foreground";
 
-/** A marker dot on the rail's icon. */
+/**
+ * A marker dot at the rail square's top-right, just past the icon's edge: on
+ * the icon it bit the calendar and melted into the assistant's pink orb.
+ */
 const RAIL_DOT =
-  "absolute top-1 left-[calc(50%+4px)] hidden size-2 rounded-full group-data-[collapsible=icon]:block";
+  "absolute top-1 left-[calc(50%+10px)] hidden size-2 rounded-full group-data-[collapsible=icon]:block";
 
 const isNavigationItemActive = (pathname: string, href: string) => {
   if (href === "/dashboard") {
@@ -305,12 +309,14 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
   const expanded = pinned ?? (active || hoverIntent.hovered);
   const subListId = useId();
 
+  const opensFlyout = hasSubItems && collapsedToRail;
   const button = (
     <SidebarMenuButton
       render={<NavigationLink href={item.href} />}
       isActive={active && !openSection}
-      /* No tooltip: the rail shows each tab's label under its icon. A section
-         still opens its flyout there, to reach its other pages. */
+      /* The rail shows icons alone: a tab names itself in a tooltip, a section
+         in its flyout (which lists its pages), so the two never stack. */
+      tooltip={opensFlyout ? undefined : t(item.key)}
       className={cn(openSection && "text-sidebar-accent-foreground")}
     >
       <item.icon />
@@ -334,23 +340,19 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
           <PreviewCardTrigger delay={80} closeDelay={120} render={button} />
           <PreviewCardPopup side="right" align="start" sideOffset={10} className="w-52 p-1">
             <div className="flex w-full min-w-0 flex-col gap-0.5">
-              {/* The section's name, when it has a page of its own that no row
-                  lists (the assistant's chat): that page's link, as the row is in
-                  the expanded sidebar. A section whose page is already one of its
-                  rows (analytics) shows its rows alone — a name nobody can click
-                  above them read as a broken link, and the rows name the section. */}
+              {/* The section's own page, when no row lists it (the assistant's
+                  chat), heads the list as one more row: the section's pages
+                  read as one list. A bold title over a separator looked like a
+                  heading, not like the link it is. A section whose page is
+                  already one of its rows (analytics) shows its rows alone. */}
               {item.items.some((subItem) => subItem.href === item.href) ? null : (
-                <>
-                  <NavigationLink
-                    href={item.href}
-                    data-active={pathname === item.href || undefined}
-                    className={cn(FLYOUT_ROW, "text-foreground font-semibold")}
-                  >
-                    {t(item.key)}
-                  </NavigationLink>
-                  {/* Sets the section's own page apart from the pages it holds. */}
-                  <div aria-hidden className={POPUP_SEPARATOR} />
-                </>
+                <NavigationLink
+                  href={item.href}
+                  data-active={pathname === item.href || undefined}
+                  className={cn(FLYOUT_ROW, "text-foreground/75 data-active:font-semibold")}
+                >
+                  {t(item.key)}
+                </NavigationLink>
               )}
               {item.items.map((subItem) => (
                 <NavigationLink

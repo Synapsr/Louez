@@ -41,10 +41,12 @@ function StoreLogo({
   logoUrl,
   name,
   size = "md",
+  className,
 }: {
   logoUrl: string | null;
   name: string;
   size?: "sm" | "md";
+  className?: string;
 }) {
   // A logo that fails to load (a deleted file, a dead host) falls back to the
   // initial: the row never shows a broken image and its alt text.
@@ -59,6 +61,7 @@ function StoreLogo({
         className={cn(
           "bg-background ring-border/70 relative shrink-0 overflow-hidden ring-1",
           dimensions,
+          className,
         )}
       >
         <Image
@@ -81,6 +84,7 @@ function StoreLogo({
         "bg-primary/10 text-primary flex shrink-0 items-center justify-center font-semibold",
         dimensions,
         size === "sm" ? "text-[10px]" : "text-sm",
+        className,
       )}
     >
       {name.charAt(0).toUpperCase()}
@@ -275,7 +279,7 @@ export function StoreSwitcher({
               "h-auto w-full [&>span]:w-full justify-between p-2",
               // In the rail: the logo alone, wearing a small white switch badge
               // on its corner (below) in place of the row's chevron.
-              "group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1",
+              "group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0",
               appearance === "card"
                 ? // A raised white card on the nav ground: the store you work
                   // in is the first thing the sidebar states, it must not
@@ -294,6 +298,9 @@ export function StoreSwitcher({
               logoUrl={currentStore?.logoUrl || null}
               name={currentStore?.name || "?"}
               size="md"
+              /* In the rail, the 40px square of the rail's other tiles (the
+                 setup ring, the tabs). */
+              className="group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:rounded-[10px]"
             />
             {/* Rail only: the switch, as a white disc over the logo's corner. */}
             <span

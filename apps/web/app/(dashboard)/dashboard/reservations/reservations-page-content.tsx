@@ -412,7 +412,10 @@ export function ReservationsPageContent({
             <Button
               render={<Link href="/dashboard/reservations/new?source=reservations_page" />}
               aria-label={t("createReservation")}
-              className="max-xl:size-9 max-xl:px-0"
+              /* From md the header's "Nouvelle réservation" is the one creation
+                 button, as on every page; two blue buttons for one action read
+                 as two actions. Phones have no header button, so it stays. */
+              className="max-xl:size-9 max-xl:px-0 md:hidden"
             >
               <Plus className="h-4 w-4" />
               <span className="max-xl:hidden">{t("createReservation")}</span>

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CircleCheck, Clock, FileText, TriangleAlert } from "lucide-react";
+import { CircleCheck, Clock, FileText, TriangleAlert } from "lucide-react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 
 import {
@@ -471,8 +471,14 @@ export const DashboardNotificationsButton = () => {
     );
   };
 
+  /* The bell is the nav's glass, like the assistant's orb beside it: the
+     resting tone, lit on hover and while the panel is open. A ghost button:
+     the grey tile behind the glass read as a stain next to the search. */
   const triggerClassName =
-    "in-[.theme-lagon]:bg-muted in-[.theme-lagon]:hover:bg-accent relative in-[.theme-lagon]:shadow-none in-[.theme-lagon]:hover:shadow-none";
+    "relative [--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)] hover:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] hover:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] aria-expanded:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] aria-expanded:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] transition-[background-color,--nc-gradient-1-color-1,--nc-gradient-1-color-2] duration-200 ease-lagon [&_svg]:drop-shadow-[0_1px_1.5px_rgb(27_44_122/0.18)]";
+  const bellIcon = (surface: string) => (
+    <NotificationsGlassIcon uniqueId={`${illustrationId}-${surface}-bell`} size={24} className="size-6" />
+  );
 
   return (
     <>
@@ -484,20 +490,25 @@ export const DashboardNotificationsButton = () => {
         <DropdownMenuTrigger
           render={
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               className={cn(triggerClassName, "max-md:hidden")}
               aria-label={t("title")}
             />
           }
         >
-          <Bell className="h-4 w-4" />
+          {bellIcon("menu")}
           {badge && (
-            /* The dashboard's one marker raspberry (see dashboard-navigation), on
-               the bell's corner. */
-            <span className="bg-notification text-notification-foreground absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums">
-              {badge}
-            </span>
+            /* The dashboard's one marker raspberry (see dashboard-navigation),
+               as a dot like on phones: the exact count is in the panel, and a
+               standing "9+" read as an emergency. Screen readers keep it. */
+            <>
+              <span
+                aria-hidden
+                className="bg-notification absolute top-2 right-2 size-2 rounded-full"
+              />
+              <span className="sr-only">{badge}</span>
+            </>
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[22rem] max-w-[calc(100vw-2rem)] p-1.5">
@@ -509,7 +520,7 @@ export const DashboardNotificationsButton = () => {
           the rest of the navigation. Its marker is a dot: the count of
           requests already sits on the Réservations tab. */}
       <Button
-        variant="outline"
+        variant="ghost"
         size="icon"
         className={cn(triggerClassName, "md:hidden")}
         aria-label={t("title")}
@@ -520,7 +531,7 @@ export const DashboardNotificationsButton = () => {
           readAgainNow();
         }}
       >
-        <Bell className="h-4 w-4" />
+        {bellIcon("sheet")}
         {badge && (
           <span
             aria-hidden

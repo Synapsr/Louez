@@ -36,17 +36,22 @@ export const ChatQuickAccess = ({ open, onToggle, thinking }: ChatQuickAccessPro
           render={
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="icon"
               onClick={onToggle}
               aria-label={t("open")}
               aria-expanded={open}
               {...{ [CHAT_DOCK_TRIGGER_ATTRIBUTE]: "" }}
-              className="aria-expanded:bg-accent in-[.theme-lagon]:aria-expanded:bg-accent in-[.theme-lagon]:bg-muted in-[.theme-lagon]:hover:bg-accent relative in-[.theme-lagon]:shadow-none in-[.theme-lagon]:hover:shadow-none pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-['']"
+              /* A ghost button, like the bell: the orb needs no grey tile behind it.
+                 `size-full` lets the orb fill its own box instead of the
+                 button's icon size. */
+              className="relative [&_svg]:size-full pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-['']"
             />
           }
         >
-          <AiMascot state={thinking ? "think" : "idle"} role="assistant" size={24} />
+          {/* 28px: without its grey tile the orb read smaller than the bell
+            beside it, whose glyph fills more of its 24px box. */}
+          <AiMascot state={thinking ? "think" : "idle"} role="assistant" size={28} />
         </TooltipTrigger>
         <TooltipContent className="flex items-center gap-3">
           <span>{t("open")}</span>

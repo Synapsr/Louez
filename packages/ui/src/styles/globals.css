@@ -726,9 +726,12 @@
      stays near 2:1 on white; it always sits next to its text. */
   --glass-ink-1: #4fd6e3;
   --glass-ink-2: #2846c8;
-  /* Ardoise: nav rows at rest. Lit rows take the ink. */
-  --glass-rest-1: #5d6987;
-  --glass-rest-2: #232c45;
+  /* Lagon voilé: nav rows at rest — the lit ink's own blue, muted, so the
+     icons belong to the palette instead of a grey that read dull on the sky.
+     Lit rows add the écume and the card. Dark end 7:1 on the light sky; on
+     dark the light pane carries the silhouette, same values. */
+  --glass-rest-1: #8fa2dc;
+  --glass-rest-2: #33479a;
   --glass-pane-1: #f2f5ffd9;
   --glass-pane-2: #93a6d6c7;
   --glass-rim: #ffffff;

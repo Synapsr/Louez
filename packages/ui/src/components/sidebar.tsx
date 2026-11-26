@@ -28,9 +28,9 @@ const SIDEBAR_STORAGE_KEY = SIDEBAR_COOKIE_NAME;
 const SIDEBAR_COMPACT_MEDIA_QUERY = "(min-width: 768px) and (max-width: 1279px)";
 const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
-// Wide enough for a short label under each icon (11px, ~76px of room once
-// the inset padding is taken): a rail of bare icons left people guessing.
-const SIDEBAR_WIDTH_ICON = "5rem";
+// A 40px icon square with room around it: the rail shows icons alone, each
+// named in its tooltip (labels under the icons were cut in several locales).
+const SIDEBAR_WIDTH_ICON = "3.5rem";
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
   open: boolean;
@@ -538,7 +538,9 @@ const sidebarMenuButtonVariants = cva(
     // Hover: a light veil on the ground. Active: the veil plus a hairline
     // edge — the same posed card as the store card and the setup block, so
     // the nav speaks one surface language instead of lifting a white tile.
-    "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:shadow-card data-active:text-sidebar-accent-foreground data-active:font-semibold",
+    // Hover takes half the veil, so a hovered row never reads as a second
+    // current page: only the active row wears the full card.
+    "hover:bg-sidebar-accent/55 data-active:hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:shadow-card data-active:text-sidebar-accent-foreground data-active:font-semibold",
     "transition-[background-color,color,box-shadow,--nc-gradient-1-color-1,--nc-gradient-1-color-2] duration-200 ease-lagon",
 
     // --- Glass icon tone
@@ -561,15 +563,17 @@ const sidebarMenuButtonVariants = cva(
     "outline-hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-medium",
 
     // --- Special casing for menu actions and icon-collapsible
-    // Collapsed to the rail: the row becomes a tile — icon on top, its label
-    // underneath — spanning the rail's width, so every tab says its name
-    // without a hover. Side padding goes so the label gets the whole width.
-    "group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:h-auto! group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:rounded-[10px] group-data-[collapsible=icon]:px-0! group-data-[collapsible=icon]:py-1.5!",
+    // Collapsed to the rail: the row becomes a centred 40px square holding the
+    // icon alone, its name in the tooltip (or the section's flyout). The
+    // labels under the icons were dropped: they cost a wide rail and were cut
+    // in German, Russian, Polish, Spanish and Dutch.
+    "group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-[10px] group-data-[collapsible=icon]:p-0!",
 
     // --- SVG and content truncation
-    // Collapsed: the label shrinks to a caption under the icon, centred and
-    // cut with an ellipsis if a translation runs long.
-    "[&_svg]:size-5 [&_svg]:stroke-[1.65px] [&_svg]:shrink-0 [&>span:last-child]:truncate group-data-[collapsible=icon]:[&>span:last-child]:max-w-full group-data-[collapsible=icon]:[&>span:last-child]:px-0.5 group-data-[collapsible=icon]:[&>span:last-child]:text-center group-data-[collapsible=icon]:[&>span:last-child]:text-[11px] group-data-[collapsible=icon]:[&>span:last-child]:leading-[1.2] group-data-[collapsible=icon]:[&>span:last-child]:tracking-[-0.01em]",
+    // Collapsed: the icon alone carries the tab, so it takes the glass set's
+    // native 24px (20px read small in a 40px square); the label stays for
+    // screen readers only.
+    "[&_svg]:size-5 [&_svg]:stroke-[1.65px] [&_svg]:shrink-0 group-data-[collapsible=icon]:[&_svg]:size-6 [&>span:last-child]:truncate group-data-[collapsible=icon]:[&>span:last-child]:sr-only",
   ],
   {
     variants: {
@@ -637,11 +641,13 @@ function SidebarMenuButton({
   return (
     <Tooltip>
       {comp}
+      {/* In the rail the tooltip is the tab's name: set bold, as a label. */}
       <TooltipContent
         side="right"
         align="center"
         hidden={state !== "collapsed" || isMobile}
         {...tooltip}
+        className={cn("font-semibold", tooltip.className)}
       />
     </Tooltip>
   );

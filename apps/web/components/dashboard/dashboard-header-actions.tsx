@@ -155,7 +155,8 @@ export const DashboardHeaderActions = ({
             CSS, not useIsMobile, so the first paint never flashes this button. */}
         <div
           className={cn(
-            "hidden h-9 items-stretch overflow-hidden rounded-[10px] text-sm font-bold md:flex",
+            /* 40px, the height of the search, the bell and the assistant beside it. */
+            "hidden h-10 items-stretch overflow-hidden rounded-[10px] text-sm font-bold md:flex",
             isAtReservationLimit
               ? "border-input bg-background text-foreground border"
               : "from-primary/90 to-primary text-primary-foreground bg-linear-to-b shadow-[0_1px_2px_--theme(--color-black/12%),inset_0_1px_0_--theme(--color-white/28%)]",
