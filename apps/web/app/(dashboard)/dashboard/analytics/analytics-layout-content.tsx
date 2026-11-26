@@ -1,8 +1,22 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, type TransitionStartFunction, useContext, useTransition } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { cn } from "@louez/utils";
+
+/**
+ * The period filter sits in the header, the figures below: the filter starts
+ * its navigations in the layout's transition, so the figures can say they are
+ * being read again while the next page is on its way.
+ */
+const AnalyticsTransitionContext = createContext<{
+  isPending: boolean;
+  startTransition: TransitionStartFunction;
+} | null>(null);
+
+export const useAnalyticsTransition = () => useContext(AnalyticsTransitionContext);
 
 interface AnalyticsLayoutContentProps {
   children: ReactNode;
@@ -13,6 +27,7 @@ export const AnalyticsLayoutContent = ({ children, periodFilter }: AnalyticsLayo
   const t = useTranslations("dashboard.analytics");
   const tNav = useTranslations("dashboard.navigation");
   const pathname = usePathname();
+  const [isPending, startTransition] = useTransition();
   // Like the assistant's pages, each page is titled by its own name (the
   // sidebar's) and says what it holds; the breadcrumb carries the section's.
   // The section holds two pages and sales is its default one.
@@ -20,6 +35,7 @@ export const AnalyticsLayoutContent = ({ children, periodFilter }: AnalyticsLayo
     ? { title: tNav("analyticsTraffic"), description: t("trafficDescription") }
     : { title: tNav("analyticsSales"), description: t("salesDescription") };
   return (
+    <AnalyticsTransitionContext.Provider value={{ isPending, startTransition }}>
     <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0 space-y-1">
@@ -29,7 +45,18 @@ export const AnalyticsLayoutContent = ({ children, periodFilter }: AnalyticsLayo
         {periodFilter}
       </div>
 
-      {children}
+      {/* Dimmed, not replaced: the last figures stay readable until the new
+          period's arrive. */}
+      <div
+        aria-busy={isPending}
+        className={cn(
+          "transition-opacity duration-200",
+          isPending && "pointer-events-none opacity-60",
+        )}
+      >
+        {children}
+      </div>
     </div>
+    </AnalyticsTransitionContext.Provider>
   );
 };

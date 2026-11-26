@@ -139,7 +139,9 @@ export const ReferralLink = ({
             ) : (
               <Copy className="h-4 w-4" />
             )}
-            {t('copyLink')}
+            {/* The button itself confirms the copy for two seconds, like the
+                home page's link, not only the passing toast. */}
+            {copied ? t('linkCopied') : t('copyLink')}
           </Button>
         </div>
       </div>

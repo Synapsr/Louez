@@ -22,6 +22,7 @@ import {
   Sheet,
   SheetContent,
   SheetTitle,
+  Spinner,
   Tabs,
   TabsList,
   TabsTab,
@@ -33,6 +34,7 @@ import { cn } from "@louez/utils";
 import { aiCreditsAlert } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { DASHBOARD_ACCENT_SURFACE } from "@/components/dashboard/shared/dashboard-accent";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
 import { getCustomerNameInitials } from "@/components/dashboard/util.customer-initials";
 import { useReservationPolling } from "@/contexts/reservation-polling-context";
 import { useStore } from "@/contexts/store-context";
@@ -125,6 +127,11 @@ export const DashboardNotificationsButton = () => {
     void needsALookQueries.readAgain(queryClient, storeId);
   }, [pathname, queryClient, storeId]);
   const toCheck = needsALookInBell(needsALookQuery, useNeedsALookFormat());
+  // Until the read has answered, "nothing to check" is not known: a read still
+  // on its way or failed must not pass for the calm "Vous êtes à jour".
+  const toCheckLoading = needsALookQuery.isPending;
+  const toCheckFailed = needsALookQuery.isError;
+  const toCheckUnsettled = toCheckLoading || toCheckFailed;
 
   // AI credits running low or used up: computed from the balance the sidebar
   // already reads, listed first, and counted in the badge while it lasts.
@@ -140,12 +147,27 @@ export const DashboardNotificationsButton = () => {
   });
   const hasReservations = pendingReservations.length > 0;
   const hasSupplierInvoices = pendingSupplierInvoices > 0;
-  const nothingAtAll = waitingCount === 0 && toCheckCount === 0 && !creditsAlert;
+  const nothingElse = waitingCount === 0 && !creditsAlert;
+  const nothingAtAll = nothingElse && toCheckCount === 0 && !toCheckUnsettled;
 
   const showWaiting = tab !== "toCheck";
   const showToCheck = tab !== "pending";
   const tabIsEmpty =
-    (tab === "pending" && waitingCount === 0) || (tab === "toCheck" && toCheckCount === 0);
+    (tab === "pending" && waitingCount === 0) ||
+    (tab === "toCheck" && toCheckCount === 0 && !toCheckUnsettled);
+
+  const toCheckStatus = toCheckLoading ? (
+    <div className="flex justify-center px-4 py-6">
+      <Spinner className="text-muted-foreground size-5" />
+    </div>
+  ) : toCheckFailed ? (
+    <QueryErrorState
+      variant="inline"
+      className="m-1"
+      onRetry={() => void needsALookQuery.refetch()}
+      isRetrying={needsALookQuery.isFetching}
+    />
+  ) : null;
 
   const readAgainNow = () => void needsALookQueries.readAgain(queryClient, storeId, { always: true });
 
@@ -156,7 +178,11 @@ export const DashboardNotificationsButton = () => {
         <p className="px-2 pt-1.5 pb-2 font-semibold tracking-tight">{t("title")}</p>
       )}
 
-      {nothingAtAll ? (
+      {nothingElse && toCheckUnsettled ? (
+        // Only the read of what to check is left to answer: its state stands
+        // where the calm state would be.
+        toCheckStatus
+      ) : nothingAtAll ? (
         <div className="flex flex-col items-center gap-3 px-4 pt-2 pb-6 text-center">
           <NotificationsGlassIcon
             uniqueId={`${illustrationId}-${surface}-empty`}
@@ -336,6 +362,8 @@ export const DashboardNotificationsButton = () => {
                   ))}
                 </parts.Group>
               )}
+
+              {showToCheck && toCheckStatus}
             </div>
           )}
         </>

@@ -1,9 +1,13 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
+import { useTransition } from "react";
+
+import { useRouter } from "next/navigation";
+
+import { CircleCheck, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Card, CardPanel } from "@louez/ui";
+import { Button, Card, CardPanel } from "@louez/ui";
 
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import type { NeedsALookItem } from "@/lib/inbox/needs-a-look";
@@ -24,14 +28,28 @@ interface NeedsALookListProps {
 /** The items that need a look, oldest first, or the empty state. */
 export const NeedsALookList = ({ items, incomplete, canAcknowledge }: NeedsALookListProps) => {
   const t = useTranslations("dashboard.needsALook");
+  const tErrors = useTranslations("errors");
   const { format, visible, acknowledge, pendingId } = useNeedsALook(items);
+  const router = useRouter();
+  // The list comes with the page: reading it again is refreshing the page,
+  // the button spinning until the new one has arrived.
+  const [isRetrying, startRetry] = useTransition();
 
   return (
     <div className="space-y-3">
       {incomplete && (
-        <p role="status" className="text-muted-foreground text-sm">
-          {t("incomplete")}
-        </p>
+        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-muted-foreground text-sm">{t("incomplete")}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            isPending={isRetrying}
+            onClick={() => startRetry(() => router.refresh())}
+          >
+            <RefreshCw />
+            {tErrors("tryAgain")}
+          </Button>
+        </div>
       )}
       <Card>
         <CardPanel className="p-2 sm:p-3">

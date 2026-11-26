@@ -41,10 +41,17 @@ export const PurchaseInvoiceActions = ({
 }: PurchaseInvoiceActionsProps) => {
   const t = useTranslations("dashboard.purchaseInvoices.actions");
   const tErrors = useTranslations("errors");
+  const tOurActions = useTranslations("dashboard.purchaseInvoices.ourActions");
   const [isPending, startTransition] = useTransition();
   const [openDialog, setOpenDialog] = useState<"accept" | "refuse" | null>(null);
 
   const availability = getReceivedInvoiceActionAvailability(ourAction);
+  // A greyed entry says why: the answer already sent (« Réception confirmée »,
+  // « Acceptée », « Refusée ») is what closed it.
+  const closedBy =
+    ourAction === "none" ? null : (
+      <span className="text-muted-foreground ms-auto ps-4 text-xs">{tOurActions(ourAction)}</span>
+    );
 
   const run = (
     perform: () => Promise<ReceivedInvoiceActionResult>,
@@ -104,12 +111,14 @@ export const PurchaseInvoiceActions = ({
             }
           >
             {t("acknowledge")}
+            {!availability.canAcknowledge && closedBy}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={!availability.canAccept || isPending}
             onClick={() => setOpenDialog("accept")}
           >
             {t("accept")}
+            {!availability.canAccept && closedBy}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
@@ -117,6 +126,7 @@ export const PurchaseInvoiceActions = ({
             onClick={() => setOpenDialog("refuse")}
           >
             {t("refuse")}
+            {!availability.canRefuse && closedBy}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

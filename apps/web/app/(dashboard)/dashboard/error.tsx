@@ -9,11 +9,17 @@ import { useTranslations } from 'next-intl'
 export default function DashboardError({
   error,
   reset,
+  retry,
 }: {
   error: Error & { digest?: string }
   reset: () => void
+  retry?: () => void
 }) {
   const t = useTranslations('errors')
+  // `reset` only re-renders the segment with the same server payload, so a
+  // failed server fetch fails again. `retry` (Next 16.3+) refreshes the route
+  // first, which actually re-fetches the data.
+  const handleRetry = retry ?? reset
 
   useEffect(() => {
     console.error('Dashboard error:', error)
@@ -37,7 +43,7 @@ export default function DashboardError({
               {error.message}
             </div>
           )}
-          <Button onClick={reset} className="w-full">
+          <Button onClick={handleRetry} className="w-full">
             <RefreshCw className="mr-2 h-4 w-4" />
             {t('tryAgain')}
           </Button>

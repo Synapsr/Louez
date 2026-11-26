@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { revalidateLogic } from "@tanstack/react-form";
+import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
@@ -15,6 +15,7 @@ import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 
 import { useAppForm } from "@/hooks/form/form";
 import { useImageUpload } from "@/hooks/use-image-upload";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 
 import { updateAccountInfo } from "./actions";
 
@@ -43,6 +44,13 @@ export const AccountInfoForm = ({
   const tErrors = useTranslations("errors");
 
   const { uploadImage, deleteImage, isUploading } = useImageUpload("avatar");
+  // What the account holds now: the page's values until a save succeeds, then
+  // the saved ones. Kept here rather than resetting the form, whose defaults
+  // follow the props and would bring back the old name until the refresh lands.
+  const [saved, setSaved] = useState<AccountInfoFormValues>({
+    name: initialName,
+    image: initialImage,
+  });
   const selectedImageFile = useRef<File | null>(null);
   const localPreviewUrl = useRef<string | null>(null);
 
@@ -111,6 +119,7 @@ export const AccountInfoForm = ({
     onSubmit: async ({ value }) => {
       try {
         await mutation.mutateAsync(value);
+        setSaved(value);
         toastManager.add({ title: tSettings("settingsSaved"), type: "success" });
         router.refresh();
       } catch (error) {
@@ -122,6 +131,14 @@ export const AccountInfoForm = ({
       }
     },
   });
+
+  // Enregistrer wakes up once something differs from the account, and leaving
+  // with an unsaved change asks first.
+  const isDirty = useStore(
+    form.store,
+    (state) => state.values.name !== saved.name || state.values.image !== saved.image,
+  );
+  const { dialog: leaveDialog } = useLeaveGuard(isDirty);
 
   const handleImageSelected = useCallback(
     (file: File) => {
@@ -167,8 +184,9 @@ export const AccountInfoForm = ({
           {(field) => <field.Input label={t("name")} placeholder={t("namePlaceholder")} />}
         </form.AppField>
 
-        <form.SubscribeButton>{tSettings("saveChanges")}</form.SubscribeButton>
+        <form.SubscribeButton disabled={!isDirty}>{tSettings("saveChanges")}</form.SubscribeButton>
       </form.Form>
+      {leaveDialog}
     </form.AppForm>
   );
 };

@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useId, useState, type ComponentProps } from "react";
+import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import {
   PreviewCard,
@@ -38,8 +39,26 @@ type LocalNavigation = {
   onNavigate: (href: string) => void;
 };
 const NavigationContext = createContext<LocalNavigation | undefined>(undefined);
+
+const ANALYTICS_PATH = "/dashboard/analytics/";
+
+/**
+ * Ventes and Trafic read the same `?period=`: going from one to the other
+ * keeps the period being looked at instead of falling back to 30 days. Read
+ * from the address at click time, so the sidebar needs no search params.
+ */
+const analyticsHrefKeepingPeriod = (href: string): string | null => {
+  if (!href.startsWith(ANALYTICS_PATH) || !window.location.pathname.startsWith(ANALYTICS_PATH)) {
+    return null;
+  }
+  const period = new URLSearchParams(window.location.search).get("period");
+  return period ? `${href}?${new URLSearchParams({ period }).toString()}` : null;
+};
+
 function NavigationLink({ href, onClick, ...props }: ComponentProps<typeof SidebarLink>) {
   const local = useContext(NavigationContext);
+  const router = useRouter();
+  const { isMobile, setOpenMobile } = useSidebar();
   const unavailable = local?.availableHrefs && !local.availableHrefs.includes(String(href));
   return (
     <SidebarLink
@@ -54,6 +73,15 @@ function NavigationLink({ href, onClick, ...props }: ComponentProps<typeof Sideb
         if (local && !event.defaultPrevented) {
           event.preventDefault();
           if (!unavailable) local.onNavigate(String(href));
+          return;
+        }
+        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return;
+        const keepingPeriod = typeof href === "string" ? analyticsHrefKeepingPeriod(href) : null;
+        if (keepingPeriod) {
+          event.preventDefault();
+          // SidebarLink closes the drawer only for links it lets through.
+          if (isMobile) setOpenMobile(false);
+          router.push(keepingPeriod);
         }
       }}
     />

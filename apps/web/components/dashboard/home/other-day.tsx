@@ -2,9 +2,10 @@
 
 import type { ReactNode } from "react";
 
+import { RefreshCw } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Skeleton } from "@louez/ui";
+import { Button, Skeleton } from "@louez/ui";
 
 import { useStore } from "@/contexts/store-context";
 import { buildDayAgenda } from "@/lib/dashboard/util.day-agenda";
@@ -27,6 +28,9 @@ interface OtherDayProps {
   reservations: WeekReservation[];
   isLoading: boolean;
   isError: boolean;
+  /** Reads the day's reservations again after a failure. */
+  onRetry: () => void;
+  isRetrying: boolean;
   now: Date;
   /** The page's next activity after today: beyond what is loaded here, the best known. */
   knownNextActivity: HomeNextActivity | null;
@@ -45,12 +49,15 @@ export const OtherDay = ({
   reservations,
   isLoading,
   isError,
+  onRetry,
+  isRetrying,
   now,
   knownNextActivity,
   action,
   onGoToDay,
 }: OtherDayProps) => {
   const t = useTranslations("dashboard.home.today.otherDay");
+  const tErrors = useTranslations("errors");
   const format = useFormatter();
   const timeZone = resolveStoreTimezone(useStore().timezone);
   const calendarHref = getCalendarDayHref(date, timeZone);
@@ -66,7 +73,15 @@ export const OtherDay = ({
   }
 
   if (isError) {
-    return <p className="text-muted-foreground py-6 text-center text-sm">{t("error")}</p>;
+    return (
+      <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center">
+        <p className="text-muted-foreground text-sm">{t("error")}</p>
+        <Button variant="outline" size="sm" isPending={isRetrying} onClick={onRetry}>
+          <RefreshCw />
+          {tErrors("tryAgain")}
+        </Button>
+      </div>
+    );
   }
 
   const split = splitDay(reservations, storeDayKey(date, timeZone), timeZone);

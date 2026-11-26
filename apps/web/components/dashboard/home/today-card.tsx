@@ -118,6 +118,11 @@ export const TodayCard = ({
     reservations: toWeekReservations(weekQueries.map((query) => query.data)),
     isLoading: weekQueries.some((query) => query.isLoading),
     isError: weekQueries.some((query) => query.isError),
+    isRetrying: weekQueries.some((query) => query.isError && query.isFetching),
+    // Reads again only the chunks that failed.
+    retry: () => {
+      for (const query of weekQueries) if (query.isError) void query.refetch();
+    },
   };
 
   // This week's counts come with the page; another week's from its reservations.
@@ -281,6 +286,8 @@ export const TodayCard = ({
           reservations={otherWeek.reservations}
           isLoading={otherWeek.isLoading}
           isError={otherWeek.isError}
+          isRetrying={otherWeek.isRetrying}
+          onRetry={otherWeek.retry}
           now={now}
           knownNextActivity={nextActivity}
           action={createReservation}

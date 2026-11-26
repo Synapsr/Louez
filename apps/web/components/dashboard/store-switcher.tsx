@@ -20,6 +20,7 @@ import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
+  toastManager,
 } from "@louez/ui";
 import {
   AdminShieldIcon,
@@ -160,6 +161,7 @@ export function StoreSwitcher({
 }: StoreSwitcherProps) {
   const t = useTranslations("dashboard.storeSwitcher");
   const tSidebar = useTranslations("dashboard.sidebar");
+  const tErrors = useTranslations("errors");
   const share = useStoreShare();
   const [linkCopied, setLinkCopied] = useState(false);
 
@@ -192,15 +194,19 @@ export function StoreSwitcher({
     if (!selectedStore) return;
 
     startTransition(async () => {
-      const result = await switchStore(storeId);
-      if (result.success) {
-        const nextPath = getStoreSwitchDestination(pathname, selectedStore.onboardingCompleted);
-        setOpen(false);
-
-        // Force a full navigation so TanStack Query cache from previous store
-        // does not leak into the next store context on same-route switches.
-        window.location.assign(nextPath);
+      // A refused or failed switch must say so: the menu otherwise just stops
+      // spinning and stays on the current store, as if nothing was asked.
+      const result = await switchStore(storeId).catch(() => null);
+      if (!result?.success) {
+        toastManager.add({ title: tErrors("generic"), type: "error" });
+        return;
       }
+      const nextPath = getStoreSwitchDestination(pathname, selectedStore.onboardingCompleted);
+      setOpen(false);
+
+      // Force a full navigation so TanStack Query cache from previous store
+      // does not leak into the next store context on same-route switches.
+      window.location.assign(nextPath);
     });
   };
 

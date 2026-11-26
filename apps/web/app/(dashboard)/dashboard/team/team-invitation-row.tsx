@@ -100,7 +100,15 @@ export const TeamInvitationRow = ({
       action={
         canManageMembers &&
         invitation.expired && (
-          <Button variant="outline" size="sm" disabled={readOnly || isPending} onClick={resend}>
+          // The spinner says the resend is on its way; the button stays still
+          // while the cancel runs.
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={readOnly || cancelMutation.isPending}
+            isPending={resendMutation.isPending}
+            onClick={resend}
+          >
             {t("resend")}
           </Button>
         )

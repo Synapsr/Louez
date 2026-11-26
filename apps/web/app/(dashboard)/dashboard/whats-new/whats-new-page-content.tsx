@@ -98,6 +98,14 @@ export const WhatsNewPageContent = () => {
             icon={Sparkles}
             title={t("emptyTitle")}
           />
+          {/* An empty category is a dead end otherwise: the way back to every entry. */}
+          {filter !== "all" && (
+            <div className="-mt-2 flex justify-center px-4 pb-8">
+              <Button onClick={() => setFilter("all")} size="sm" variant="outline">
+                {t("viewAll")}
+              </Button>
+            </div>
+          )}
         </Card>
       ) : (
         <div className="space-y-8 sm:space-y-10">

@@ -254,7 +254,7 @@ export function SubscriptionManagement({
         setError(result.error);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue');
+      setError(err instanceof Error ? err.message : 'errors.generic');
     } finally {
       setLoading(null);
     }
@@ -309,7 +309,7 @@ export function SubscriptionManagement({
         window.location.href = result.url;
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue');
+      setError(err instanceof Error ? err.message : 'errors.generic');
     } finally {
       setLoading(null);
     }
@@ -328,7 +328,7 @@ export function SubscriptionManagement({
       router.refresh();
     } catch (err) {
       setShowCancelModal(false);
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue');
+      setError(err instanceof Error ? err.message : 'errors.generic');
     } finally {
       setLoading(null);
     }
@@ -356,7 +356,7 @@ export function SubscriptionManagement({
       await reactivateSubscription();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue');
+      setError(err instanceof Error ? err.message : 'errors.generic');
     } finally {
       setLoading(null);
     }
@@ -1177,7 +1177,14 @@ export function SubscriptionManagement({
       </Dialog>
 
       {/* Cancel Subscription Modal */}
-      <Dialog open={showCancelModal} onOpenChange={setShowCancelModal}>
+      {/* Like the plan change: the dialog stays until the cancellation has answered. */}
+      <Dialog
+        open={showCancelModal}
+        onOpenChange={(open) => {
+          if (!open && loading === 'cancel') return;
+          setShowCancelModal(open);
+        }}
+      >
         <DialogPopup className="sm:max-w-md">
           <DialogHeader className="space-y-4">
             <div className="bg-destructive/10 mx-auto flex h-12 w-12 items-center justify-center rounded-full">
@@ -1222,12 +1229,10 @@ export function SubscriptionManagement({
             <Button
               variant="destructive"
               onClick={handleCancelConfirm}
-              disabled={loading === 'cancel'}
+              isPending={loading === 'cancel'}
               className="w-full"
             >
-              {loading === 'cancel'
-                ? t('processing')
-                : t('cancelModal.confirm')}
+              {t('cancelModal.confirm')}
             </Button>
             <Button
               variant="ghost"
