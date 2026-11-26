@@ -18,6 +18,7 @@ import {
   resolveReservationBilling,
 } from "@louez/utils";
 
+import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { reservationsQueries } from "@/lib/queries/reservations.queries";
 import { captureReservationViewed } from "@/lib/product-analytics/reservation-analytics-client";
@@ -205,7 +206,17 @@ export function ReservationDetailClient({
     reservationId,
   ]);
 
-  if (!reservation) return null;
+  // A reload that failed: the page keeps the last loaded reservation and
+  // says it may be out of date, with « Réessayer » (no data at all: the
+  // error alone).
+  const loadFailed = !readOnly && reservationQuery.isError;
+  const retryLoad = () => void reservationQuery.refetch();
+
+  if (!reservation) {
+    return loadFailed ? (
+      <QueryErrorState onRetry={retryLoad} isRetrying={reservationQuery.isFetching} />
+    ) : null;
+  }
 
   const status = (reservation.status || "pending") as ReservationStatus;
   // Who this reservation is billed to: the booking snapshot, or the profile for older rows.
@@ -351,6 +362,14 @@ export function ReservationDetailClient({
         currency={currency}
         sentEmails={reservation.sentEmails || []}
       />
+
+      {loadFailed ? (
+        <QueryErrorState
+          variant="inline"
+          onRetry={retryLoad}
+          isRetrying={reservationQuery.isFetching}
+        />
+      ) : null}
 
       {/* The action card comes first: right under the header on a phone, at the
           top of the right column on a wide screen (rows: the card, then the
