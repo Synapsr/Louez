@@ -25,6 +25,7 @@ import { AdvisorCharCount } from "./advisor-char-count";
 import { resolveAdvisorStatus, toAdvisorFormValues } from "./advisor-form-state";
 import { AdvisorStatusCard } from "./advisor-status-card";
 import { FeatureLockedCard } from "./feature-locked-card";
+import { hasChangedValues } from "./voice/util.voice-agent";
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { AdvisorVisual } from "@/components/dashboard/shared/feature-intro/advisor-visual";
@@ -37,6 +38,7 @@ import {
   type AdvisorPreviewStore,
 } from "@/components/storefront/advisor/advisor-widget-preview";
 import { useAppForm } from "@/hooks/form/form";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 
 const createAiAdvisorSettingsSchema = (
   t: (key: string, params?: Record<string, string | number | Date>) => string,
@@ -90,6 +92,7 @@ export const AiAdvisorForm = ({
   const t = useTranslations("dashboard.settings.aiAdvisor");
   const tValidation = useTranslations("validation");
   const tCommon = useTranslations("common");
+  const tErrors = useTranslations("errors");
   const tIntro = useTranslations("dashboard.aiAssistant.intro.advisor");
   const tHero = useTranslations("dashboard.aiAssistant.hero");
   const tPages = useTranslations("dashboard.aiAssistant.pages");
@@ -128,7 +131,15 @@ export const AiAdvisorForm = ({
     }),
     onSubmit: async ({ value }) => {
       setRootError(null);
-      const result = await updateSettingsMutation.mutateAsync(value);
+      let result: Awaited<ReturnType<typeof updateAiAdvisorSettings>>;
+      try {
+        result = await updateSettingsMutation.mutateAsync(value);
+      } catch {
+        // A thrown action (network, server crash) is not a returned error:
+        // without this the save bar just stops spinning and nothing is said.
+        toastManager.add({ title: tErrors("generic"), type: "error" });
+        return;
+      }
       if (result.error) {
         setRootError(result.error);
         return;
@@ -141,8 +152,13 @@ export const AiAdvisorForm = ({
     },
   });
 
-  const isDirty = useStore(form.store, (s) => s.isDirty);
+  // Values against the saved ones, not TanStack's sticky `isDirty`: putting
+  // every value back must hide the save bar again (same as the voice agent).
+  const isDirty = useStore(form.store, (s) => hasChangedValues(s.values, savedValues));
   const values = useStore(form.store, (s) => s.values);
+  // Edits not saved yet: the Conversations, Products and AI-credits links
+  // and closing the tab ask first.
+  const leaveGuard = useLeaveGuard(isDirty);
 
   // Locked state for plans without AI advisor access
   if (!hasFeatureAccess) {
@@ -431,6 +447,7 @@ export const AiAdvisorForm = ({
           isLoading={updateSettingsMutation.isPending}
           onReset={() => form.reset()}
         />
+        {leaveGuard.dialog}
       </form.Form>
     </form.AppForm>
   );

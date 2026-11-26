@@ -1,17 +1,16 @@
 "use client";
 
-import { useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Copy, Loader2, MapPin, Search } from "lucide-react";
+import { Check, Copy, Loader2, MapPin, RefreshCw, Search } from "lucide-react";
 
 import {
   Alert,
   AlertDescription,
   AlertTitle,
   Button,
-  Input,
   Label,
   Radio,
   RadioGroup,
@@ -45,6 +44,7 @@ import { VoiceTariffChip } from "./voice/voice-tariff-chip";
 import { openAiCreditsTopup } from "@/components/dashboard/ai-credits-topup-host";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { SearchInput } from "@/components/ui/search-input";
 import { getCountryName } from "@louez/utils/countries";
 import { formatPhoneForDisplay } from "@/lib/sms/phone";
 import { supportsAreaCodeFilter } from "@/lib/voice/number-filter";
@@ -90,6 +90,9 @@ export const VoiceNumberProvisioning = ({
   const t = useTranslations("dashboard.settings.aiVoiceAgent.number");
   const tSetup = useTranslations("dashboard.settings.aiVoiceAgent.setup");
   const te = useTranslations("errors");
+  const tProducts = useTranslations("dashboard.products");
+  const tCustomerFields = useTranslations("dashboard.customers.fields");
+  const tPaymentModal = useTranslations("dashboard.reservations.requestPaymentModal");
   const locale = useLocale();
   const router = useRouter();
 
@@ -127,14 +130,26 @@ export const VoiceNumberProvisioning = ({
   // instead of failing silently.
   const onError = () => setError(showError("errors.unexpected"));
 
-  const copyWebhook = () => {
-    void navigator.clipboard?.writeText(webhookUrl).then(
-      () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      },
-      () => {},
-    );
+  // The label says « Copié » too, not only the icon; a refused clipboard
+  // (permissions, insecure context) says so instead of doing nothing.
+  const copiedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (copiedTimeout.current) clearTimeout(copiedTimeout.current);
+    },
+    [],
+  );
+  const copyWebhook = async () => {
+    try {
+      if (!navigator.clipboard) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(webhookUrl);
+    } catch {
+      toastManager.add({ title: tPaymentModal("copyFailed"), type: "error" });
+      return;
+    }
+    setCopied(true);
+    if (copiedTimeout.current) clearTimeout(copiedTimeout.current);
+    copiedTimeout.current = setTimeout(() => setCopied(false), 1500);
   };
 
   // Selecting a country (and optionally an area code) loads the available
@@ -160,6 +175,11 @@ export const VoiceNumberProvisioning = ({
         : null;
   const numbers: AvailableNumber[] =
     numbersResult && "numbers" in numbersResult ? numbersResult.numbers : [];
+
+  const clearFilter = () => {
+    setFilterInput("");
+    setAppliedFilter("");
+  };
 
   const selectCountry = (value: string) => {
     setCountry(value);
@@ -354,8 +374,12 @@ export const VoiceNumberProvisioning = ({
                 </TooltipProvider>
               </div>
               <div className="flex gap-2">
-                <Input
+                <SearchInput
                   id="voice-number-filter"
+                  // The dashboard's search shortcut stays with the page search.
+                  enableShortcut={false}
+                  clearLabel={tProducts("clearSearch")}
+                  onClear={clearFilter}
                   value={filterInput}
                   onChange={(event) => setFilterInput(event.target.value)}
                   onKeyDown={(event) => {
@@ -368,7 +392,7 @@ export const VoiceNumberProvisioning = ({
                     isAreaCodeCountry ? t("areaCodePlaceholder") : t("containsPlaceholder")
                   }
                   inputMode="numeric"
-                  className="flex-1"
+                  groupClassName="flex-1"
                 />
                 <Button
                   type="button"
@@ -386,8 +410,23 @@ export const VoiceNumberProvisioning = ({
           </div>
 
           {listError ? (
-            <div className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
-              {listError}
+            // retry: false on the query, so the way to try again is here.
+            <div
+              role="alert"
+              className="bg-destructive/10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg px-3 py-2.5"
+            >
+              <p className="text-destructive text-sm">{listError}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="max-sm:h-11"
+                isPending={numbersQuery.isFetching}
+                onClick={() => void numbersQuery.refetch()}
+              >
+                <RefreshCw data-slot="icon" />
+                {te("tryAgain")}
+              </Button>
             </div>
           ) : numbersQuery.isFetching ? (
             <div className="text-muted-foreground flex items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-sm">
@@ -399,8 +438,15 @@ export const VoiceNumberProvisioning = ({
               {t("searchHint")}
             </div>
           ) : numbers.length === 0 ? (
-            <div className="text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
-              {t("noResults")}
+            <div className="text-muted-foreground flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-8 text-center text-sm">
+              <p>{t("noResults")}</p>
+              {/* Digits narrowed the list to nothing: one click back to the
+                  country's numbers. */}
+              {appliedFilter && (
+                <Button type="button" variant="outline" size="sm" className="max-sm:h-11" onClick={clearFilter}>
+                  {tProducts("clearSearch")}
+                </Button>
+              )}
             </div>
           ) : (
             <>
@@ -472,10 +518,10 @@ export const VoiceNumberProvisioning = ({
                 variant="outline"
                 size="sm"
                 className="shrink-0 max-sm:h-11"
-                onClick={copyWebhook}
+                onClick={() => void copyWebhook()}
               >
                 {copied ? <Check data-slot="icon" /> : <Copy data-slot="icon" />}
-                {t("copy")}
+                {copied ? tCustomerFields("copied") : t("copy")}
               </Button>
             </div>
           </div>

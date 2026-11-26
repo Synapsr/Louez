@@ -58,6 +58,7 @@ import { VoiceVisual } from "@/components/dashboard/shared/feature-intro/voice-v
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { localeFlags, localeNames } from "@/i18n/config";
 import { phoneStrings } from "@/lib/ai/phone/messages";
 
@@ -143,6 +144,9 @@ export const VoiceAgentForm = ({
   const [rootError, setRootError] = useState<string | null>(null);
   // Turning the agent off detaches the bound number — confirmed via a dialog.
   const [confirmDisableOpen, setConfirmDisableOpen] = useState(false);
+  // A failed disable is said inside the dialog, next to the click, not at the
+  // top of the page behind it.
+  const [disableError, setDisableError] = useState<string | null>(null);
   const updateMutation = useMutation({ mutationFn: updateAiPhoneSettings });
 
   const form = useAppForm({
@@ -168,17 +172,23 @@ export const VoiceAgentForm = ({
 
   type VoiceAgentValues = typeof form.state.values;
 
-  /** The one save path: the save bar, and the disable dialog's confirm. */
-  const save = async (value: VoiceAgentValues) => {
-    setRootError(null);
+  /** An 'errors.*' key from the action, in words. */
+  const errorMessage = (key: string): string => {
+    const short = key.replace(/^errors\./, "");
+    return tErrors.has(short) ? tErrors(short) : tErrors("generic");
+  };
+
+  /**
+   * The one save path: the save bar, and the disable dialog's confirm.
+   * Returns the error to show (null once saved); each caller shows it where
+   * the owner clicked.
+   */
+  const save = async (value: VoiceAgentValues): Promise<string | null> => {
     const result = await updateMutation.mutateAsync({
       ...value,
       transferNumber: compactPhoneNumber(value.transferNumber),
     });
-    if (result.error) {
-      setRootError(result.error);
-      return;
-    }
+    if (result.error) return errorMessage(result.error);
     if (result.warning === "numberReleaseFailed") {
       // Saved, but the number could not be handed back: tell the owner it is
       // still attached (the daily job retries the cleanup).
@@ -188,6 +198,7 @@ export const VoiceAgentForm = ({
     form.options.defaultValues = value;
     form.reset();
     router.refresh();
+    return null;
   };
 
   // Saving with the agent off detaches a bound number (updateAiPhoneSettings).
@@ -198,7 +209,8 @@ export const VoiceAgentForm = ({
       setConfirmDisableOpen(true);
       return;
     }
-    await save(value);
+    setRootError(null);
+    setRootError(await save(value));
   };
 
   // Disabling takes effect at once: the saved settings with the agent off (the
@@ -207,10 +219,17 @@ export const VoiceAgentForm = ({
   const disableNow = async () => {
     const saved = form.options.defaultValues;
     if (!saved) return;
+    setDisableError(null);
+    let error: string | null;
     try {
-      await save({ ...saved, enabled: false });
+      error = await save({ ...saved, enabled: false });
     } catch {
-      toastManager.add({ title: tErrors("generic"), type: "error" });
+      error = tErrors("generic");
+    }
+    // Failed: the dialog stays, with the reason, so the owner can try again
+    // or cancel knowing the agent still answers.
+    if (error) {
+      setDisableError(error);
       return;
     }
     setConfirmDisableOpen(false);
@@ -221,6 +240,9 @@ export const VoiceAgentForm = ({
   const isDirty = useStore(form.store, (s) =>
     hasChangedValues(s.values, form.options.defaultValues),
   );
+  // Edits not saved yet: the opening hours' « Modifier », the other links and
+  // closing the tab ask first.
+  const leaveGuard = useLeaveGuard(isDirty);
   // The voice preview is generated in the currently selected language.
   const selectedLanguage = useStore(form.store, (s) => s.values.language);
   const recordCalls = useStore(form.store, (s) => s.values.recordCalls);
@@ -638,7 +660,17 @@ export const VoiceAgentForm = ({
         )}
 
         {boundNumber && (
-          <AlertDialog open={confirmDisableOpen} onOpenChange={setConfirmDisableOpen}>
+          <AlertDialog
+            open={confirmDisableOpen}
+            // Stays open while the agent is being stopped: closing it then
+            // would leave the outcome to a message elsewhere on the page.
+            onOpenChange={(open) => {
+              if (!open && updateMutation.isPending) return;
+              setConfirmDisableOpen(open);
+              // Cancelled after a failure: the next try starts clean.
+              if (!open) setDisableError(null);
+            }}
+          >
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>{t("disableConfirm.title")}</AlertDialogTitle>
@@ -648,9 +680,19 @@ export const VoiceAgentForm = ({
               </AlertDialogHeader>
               <AlertDialogPanel>
                 <VoiceStopDialogNotes isProvisioned={isProvisioned} />
+                {disableError && (
+                  <p
+                    role="alert"
+                    className="bg-destructive/10 text-destructive mt-3 rounded-lg p-3 text-sm"
+                  >
+                    {disableError}
+                  </p>
+                )}
               </AlertDialogPanel>
               <AlertDialogFooter>
-                <AlertDialogClose render={<Button variant="outline" />}>
+                <AlertDialogClose
+                  render={<Button variant="outline" disabled={updateMutation.isPending} />}
+                >
                   {tCommon("cancel")}
                 </AlertDialogClose>
                 <Button
@@ -670,6 +712,7 @@ export const VoiceAgentForm = ({
           isLoading={updateMutation.isPending}
           onReset={() => form.reset()}
         />
+        {leaveGuard.dialog}
       </form.Form>
     </form.AppForm>
   );
