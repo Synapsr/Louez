@@ -14,6 +14,7 @@ import {
   type AccountDeletionReason,
 } from "@louez/auth/account-deletion";
 import { authClient } from "@louez/auth/client";
+import { Trash2Icon } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -21,6 +22,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -163,6 +165,9 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
       <DialogTrigger render={<Button variant="destructive" />}>{t("deleteAccount")}</DialogTrigger>
       <DialogPopup showCloseButton={false}>
         <DialogHeader>
+          <DialogIcon tone="destructive">
+            <Trash2Icon />
+          </DialogIcon>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
@@ -181,8 +186,8 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
                 ))}
               </ul>
             </DialogPanel>
-            <DialogFooter variant="bare">
-              <DialogClose render={<Button autoFocus variant="outline" />}>
+            <DialogFooter variant="stacked">
+              <DialogClose render={<Button autoFocus variant="outline" size="xl" />}>
                 {t("accountDeletion.close")}
               </DialogClose>
             </DialogFooter>
@@ -195,8 +200,8 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
                 {t("accountDeletion.emailSentDescription", { email: preview.email })}
               </p>
             </DialogPanel>
-            <DialogFooter variant="bare">
-              <DialogClose render={<Button autoFocus variant="outline" />}>
+            <DialogFooter variant="stacked">
+              <DialogClose render={<Button autoFocus variant="outline" size="xl" />}>
                 {t("accountDeletion.close")}
               </DialogClose>
             </DialogFooter>
@@ -300,13 +305,13 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
                 </DialogPanel>
               )}
 
-              <DialogFooter>
+              <DialogFooter variant="stacked">
                 {step === "reason" ? (
                   <>
-                    <DialogClose render={<Button type="button" variant="outline" />}>
+                    <DialogClose render={<Button type="button" variant="ghost" size="lg" />}>
                       {t("accountDeletion.cancel")}
                     </DialogClose>
-                    <Button type="button" onClick={() => setStep("confirmation")}>
+                    <Button type="button" size="xl" onClick={() => setStep("confirmation")}>
                       {t("accountDeletion.continue")}
                     </Button>
                   </>
@@ -314,7 +319,8 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
                   <>
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
+                      size="lg"
                       disabled={deletionMutation.isPending}
                       onClick={() => setStep("reason")}
                     >
@@ -324,14 +330,15 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
                       render={
                         <Button
                           type="button"
-                          variant="outline"
+                          variant="ghost"
+                          size="lg"
                           disabled={deletionMutation.isPending}
                         />
                       }
                     >
                       {t("accountDeletion.cancel")}
                     </DialogClose>
-                    <form.SubscribeButton variant="destructive">
+                    <form.SubscribeButton variant="destructive" size="xl">
                       {verification === "email"
                         ? t("accountDeletion.sendConfirmation")
                         : t("accountDeletion.deleteNow")}

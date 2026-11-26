@@ -9,6 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { PhoneCallIcon, TriangleAlertIcon, VoicemailIcon } from "@louez/ui/icons";
+import { PhoneOffIcon } from "lucide-react";
 
 import {
   Alert,
@@ -19,6 +20,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPanel,
   AlertDialogTitle,
   AlertTitle,
@@ -673,6 +675,9 @@ export const VoiceAgentForm = ({
           >
             <AlertDialogContent>
               <AlertDialogHeader>
+                <AlertDialogIcon tone="destructive">
+                  <PhoneOffIcon />
+                </AlertDialogIcon>
                 <AlertDialogTitle>{t("disableConfirm.title")}</AlertDialogTitle>
                 <AlertDialogDescription>
                   {t("disableConfirm.description", { number: displayNumber ?? boundNumber })}
@@ -689,14 +694,17 @@ export const VoiceAgentForm = ({
                   </p>
                 )}
               </AlertDialogPanel>
-              <AlertDialogFooter>
+              <AlertDialogFooter variant="stacked">
                 <AlertDialogClose
-                  render={<Button variant="outline" disabled={updateMutation.isPending} />}
+                  render={
+                    <Button variant="ghost" size="lg" disabled={updateMutation.isPending} />
+                  }
                 >
                   {tCommon("cancel")}
                 </AlertDialogClose>
                 <Button
                   variant="destructive"
+                  size="xl"
                   isPending={updateMutation.isPending}
                   onClick={disableNow}
                 >

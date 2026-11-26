@@ -7,9 +7,11 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogTitle,
 } from "@louez/ui";
+import { BotIcon } from "@louez/ui/icons";
 
 import { ConnectAgentGuide } from "./connect-agent-guide";
 
@@ -31,7 +33,10 @@ export const ConnectAgentDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
+        <DialogHeader sky="pink">
+          <DialogIcon tone="ai">
+            <BotIcon />
+          </DialogIcon>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>

@@ -10,6 +10,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -142,7 +143,10 @@ export function EmailPreviewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal={modal}>
       <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className="max-w-2xl">
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="primary">
+            <EyeIcon />
+          </DialogIcon>
           <DialogTitle>{t("previewTitle")}</DialogTitle>
           <DialogDescription>
             {t("previewDescription", { name: customerFirstName })}

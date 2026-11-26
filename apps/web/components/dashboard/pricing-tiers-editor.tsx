@@ -17,6 +17,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogTitle,
   DialogTrigger,
@@ -517,7 +518,10 @@ export function PricingTiersEditor({
                         <HelpCircle className="h-4 w-4" />
                       </DialogTrigger>
                       <DialogContent className="max-w-lg">
-                        <DialogHeader>
+                        <DialogHeader sky="green">
+                          <DialogIcon tone="success">
+                            <TrendingDown />
+                          </DialogIcon>
                           <DialogTitle>{t("progressive.modal.title")}</DialogTitle>
                           <DialogDescription>{t("progressive.modal.intro")}</DialogDescription>
                         </DialogHeader>
@@ -547,9 +551,9 @@ export function PricingTiersEditor({
                             </div>
                           </div>
                         </DialogPanel>
-                        <DialogFooter>
+                        <DialogFooter variant="stacked">
                           <DialogClose
-                            render={<Button type="button" variant="outline" size="sm" />}
+                            render={<Button type="button" variant="outline" size="xl" />}
                           >
                             {tCommon("close")}
                           </DialogClose>

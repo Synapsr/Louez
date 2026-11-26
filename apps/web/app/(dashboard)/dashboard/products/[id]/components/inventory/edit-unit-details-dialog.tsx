@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { BarcodeIcon } from 'lucide-react';
 
 import {
   Button,
@@ -14,6 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -97,7 +99,10 @@ export const EditUnitDetailsDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup>
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon>
+            <BarcodeIcon />
+          </DialogIcon>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
             {unit ? t('description', { identifier: unit.identifier }) : ''}
@@ -138,11 +143,11 @@ export const EditUnitDetailsDialog = ({
             </div>
           </div>
         </DialogPanel>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>
+        <DialogFooter variant="stacked">
+          <DialogClose render={<Button variant="ghost" size="lg" />}>
             {t('cancel')}
           </DialogClose>
-          <Button onClick={handleSubmit} isPending={isSubmitting} disabled={!unit}>
+          <Button size="xl" onClick={handleSubmit} isPending={isSubmitting} disabled={!unit}>
             {t('submit')}
           </Button>
         </DialogFooter>

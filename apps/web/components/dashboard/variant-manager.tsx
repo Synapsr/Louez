@@ -32,6 +32,8 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
+  AlertDialogPanel,
   AlertDialogTitle,
   Badge,
   Button,
@@ -671,6 +673,9 @@ const VariantManager = ({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <Undo2 />
+            </AlertDialogIcon>
             <AlertDialogTitle>
               {t("withdrawVariantTitle", {
                 name: toWithdraw?.label ?? "",
@@ -682,19 +687,22 @@ const VariantManager = ({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {toWithdraw && (
-            <ul className="text-muted-foreground max-h-48 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
-              {productsUsing(toWithdraw).map((product) => (
-                <li key={product.id}>{product.name}</li>
-              ))}
-            </ul>
+            <AlertDialogPanel>
+              <ul className="text-muted-foreground max-h-48 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
+                {productsUsing(toWithdraw).map((product) => (
+                  <li key={product.id}>{product.name}</li>
+                ))}
+              </ul>
+            </AlertDialogPanel>
           )}
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button type="button" variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button type="button" variant="ghost" size="lg" />}>
               {tCommon("cancel")}
             </AlertDialogClose>
             <Button
               type="button"
               variant="destructive"
+              size="xl"
               onClick={() => void handleWithdraw()}
               isPending={withdrawMutation.isPending}
               disabled={isMutating}
@@ -714,18 +722,22 @@ const VariantManager = ({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <Trash2 />
+            </AlertDialogIcon>
             <AlertDialogTitle>{t("deleteVariantTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("deleteVariantDescription", { name: toDelete?.label ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button type="button" variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button type="button" variant="ghost" size="lg" />}>
               {tCommon("cancel")}
             </AlertDialogClose>
             <Button
               type="button"
               variant="destructive"
+              size="xl"
               onClick={() => void handleDelete()}
               isPending={deleteDefinitionMutation.isPending}
               disabled={isMutating}

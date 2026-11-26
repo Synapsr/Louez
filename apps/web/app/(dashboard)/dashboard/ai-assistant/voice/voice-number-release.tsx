@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { PhoneOffIcon, UnlinkIcon } from "lucide-react";
 
 import {
   AlertDialog,
@@ -12,6 +13,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPanel,
   AlertDialogTitle,
   AlertDialogTrigger,
@@ -97,6 +99,9 @@ export const VoiceNumberRelease = ({
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              {isProvisioned ? <PhoneOffIcon /> : <UnlinkIcon />}
+            </AlertDialogIcon>
             <AlertDialogTitle>
               {isProvisioned ? tNumber("releaseConfirmTitle") : tNumber("unlinkConfirmTitle")}
             </AlertDialogTitle>
@@ -109,12 +114,12 @@ export const VoiceNumberRelease = ({
           <AlertDialogPanel>
             <VoiceStopDialogNotes isProvisioned={isProvisioned} />
           </AlertDialogPanel>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
               {tNumber("cancel")}
             </AlertDialogClose>
             <AlertDialogClose
-              render={<Button variant="destructive" />}
+              render={<Button variant="destructive" size="xl" />}
               onClick={() => {
                 setError(null);
                 releaseMutation.mutate();

@@ -15,6 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -186,7 +187,10 @@ export const RepairDowntimeSuggestionDialog = ({
       }}
     >
       <DialogPopup className="max-w-lg">
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="primary">
+            <Wrench />
+          </DialogIcon>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
@@ -247,14 +251,21 @@ export const RepairDowntimeSuggestionDialog = ({
             ) : null}
           </div>
         </DialogPanel>
-        <DialogFooter>
-          <Button variant="outline" onClick={onDone} disabled={isSubmitting}>
+        <DialogFooter variant="stacked">
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={onDone}
+            disabled={isSubmitting}
+          >
             {t('skip')}
           </Button>
           {conflictsDetected ? (
-            <Button onClick={onDone}>{t('done')}</Button>
+            <Button size="xl" onClick={onDone}>
+              {t('done')}
+            </Button>
           ) : (
-            <Button onClick={handleSubmit} isPending={isSubmitting}>
+            <Button size="xl" onClick={handleSubmit} isPending={isSubmitting}>
               {t('submit')}
             </Button>
           )}

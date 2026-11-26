@@ -12,9 +12,11 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogTitle,
 } from "@louez/ui";
+import { BotIcon } from "@louez/ui/icons";
 
 import { AgentTermsFields } from "./agent-terms-fields";
 import { shownClientName } from "./util.agent-client";
@@ -58,7 +60,10 @@ export const AgentConnectionEditDialog = ({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
+        <DialogHeader sky="pink">
+          <DialogIcon tone="ai">
+            <BotIcon />
+          </DialogIcon>
           <DialogTitle>{t("list.editTitle", { client: clientName })}</DialogTitle>
           <DialogDescription>{t("list.editDescription")}</DialogDescription>
         </DialogHeader>
@@ -71,11 +76,12 @@ export const AgentConnectionEditDialog = ({
             disabled={pending}
           />
         </DialogPanel>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+        <DialogFooter variant="stacked">
+          <Button variant="ghost" size="lg" onClick={onClose}>
             {t("list.cancel")}
           </Button>
           <Button
+            size="xl"
             onClick={() => onSave(terms)}
             disabled={pending || !isAgentTermsComplete(terms)}
             isPending={pending}

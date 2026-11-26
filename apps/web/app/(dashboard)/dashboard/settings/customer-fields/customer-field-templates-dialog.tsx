@@ -1,11 +1,13 @@
 "use client";
 
+import { LayoutTemplate } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
   Dialog,
   DialogDescription,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -36,7 +38,10 @@ export const CustomerFieldTemplatesDialog = () => {
   return (
     <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
       <DialogPopup className="sm:max-w-5xl">
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="primary">
+            <LayoutTemplate />
+          </DialogIcon>
           <DialogTitle>{t("dialogTitle")}</DialogTitle>
           <DialogDescription>{t("dialogDescription")}</DialogDescription>
         </DialogHeader>

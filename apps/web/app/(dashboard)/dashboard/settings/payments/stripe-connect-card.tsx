@@ -15,6 +15,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   AlertDialogTrigger,
   Badge,
@@ -119,12 +120,20 @@ export function StripeConnectCard({
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
+          <AlertDialogIcon tone="destructive">
+            <UnlinkIcon />
+          </AlertDialogIcon>
           <AlertDialogTitle>{t("disconnectTitle")}</AlertDialogTitle>
           <AlertDialogDescription>{t("disconnectDescription")}</AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>{t("cancel")}</AlertDialogClose>
-          <AlertDialogClose render={<Button variant="destructive" />} onClick={handleDisconnect}>
+        <AlertDialogFooter variant="stacked">
+          <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
+            {t("cancel")}
+          </AlertDialogClose>
+          <AlertDialogClose
+            render={<Button variant="destructive" size="xl" />}
+            onClick={handleDisconnect}
+          >
             {t("disconnect")}
           </AlertDialogClose>
         </AlertDialogFooter>

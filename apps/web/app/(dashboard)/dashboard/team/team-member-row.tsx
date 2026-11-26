@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, UserMinusIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { TeamMember } from "@louez/api/contracts/team";
@@ -15,6 +15,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   Badge,
   Button,
@@ -146,16 +147,20 @@ export const TeamMemberRow = ({
         <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
+              <AlertDialogIcon tone="destructive">
+                <UserMinusIcon />
+              </AlertDialogIcon>
               <AlertDialogTitle>{t("removeConfirmTitle", { name: displayName })}</AlertDialogTitle>
               <AlertDialogDescription>{t("removeConfirmDescription")}</AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogClose render={<Button type="button" variant="outline" />}>
+            <AlertDialogFooter variant="stacked">
+              <AlertDialogClose render={<Button type="button" variant="ghost" size="lg" />}>
                 {tCommon("cancel")}
               </AlertDialogClose>
               <Button
                 type="button"
                 variant="destructive"
+                size="xl"
                 isPending={removeMutation.isPending}
                 onClick={() => removeMutation.mutate({ id: member.id })}
               >

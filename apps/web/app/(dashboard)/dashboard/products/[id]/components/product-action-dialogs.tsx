@@ -1,5 +1,6 @@
 'use client';
 
+import { Trash2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -9,6 +10,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   Button,
 } from '@louez/ui';
@@ -46,6 +48,9 @@ export const ProductActionDialogs = ({ actions, deleteRedirectTo }: ProductActio
       >
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <Trash2Icon />
+            </AlertDialogIcon>
             <AlertDialogTitle>
               {actions.productToDelete?.name
                 ? t('deleteConfirm.titleWithName', { name: actions.productToDelete.name })
@@ -53,12 +58,13 @@ export const ProductActionDialogs = ({ actions, deleteRedirectTo }: ProductActio
             </AlertDialogTitle>
             <AlertDialogDescription>{t('deleteConfirm.description')}</AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />} disabled={isDeleting}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button variant="ghost" size="lg" />} disabled={isDeleting}>
               {tCommon('cancel')}
             </AlertDialogClose>
             <Button
               variant="destructive"
+              size="xl"
               isPending={isDeleting}
               pendingContent={tCommon('loading')}
               onClick={() => void actions.handleDelete(redirect)}

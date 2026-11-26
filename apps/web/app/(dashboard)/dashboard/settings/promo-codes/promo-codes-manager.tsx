@@ -12,6 +12,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   Badge,
   Button,
@@ -290,15 +291,18 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <Trash2 />
+            </AlertDialogIcon>
             <AlertDialogTitle>{t("deleteConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>{t("deleteConfirm")}</AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
               {tCommon("cancel")}
             </AlertDialogClose>
             <AlertDialogClose
-              render={<Button variant="destructive" isPending={isLoading} />}
+              render={<Button variant="destructive" size="xl" isPending={isLoading} />}
               onClick={handleDelete}
               disabled={isLoading}
             >

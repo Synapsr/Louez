@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -47,21 +48,12 @@ export const PasskeySetupDialog = ({ open, email, onClose }: PasskeySetupDialogP
         initialFocus={actionRef}
         showCloseButton={!mutation.isPending}
       >
-        <DialogHeader className="items-center pt-8 text-center">
-          <div
-            className="bg-primary/10 text-primary mb-3 flex size-16 items-center justify-center rounded-2xl"
-            aria-hidden="true"
-          >
-            {mutation.isSuccess ? (
-              <CheckIcon className="size-8" />
-            ) : (
-              <FingerprintIcon className="size-8" />
-            )}
-          </div>
-          <DialogTitle className="text-balance leading-tight">
+        <DialogHeader sky="blue">
+          <DialogIcon>{mutation.isSuccess ? <CheckIcon /> : <FingerprintIcon />}</DialogIcon>
+          <DialogTitle>
             {t(mutation.isSuccess ? "setup.successTitle" : "setup.title")}
           </DialogTitle>
-          <DialogDescription className="text-pretty leading-relaxed">
+          <DialogDescription>
             {t(mutation.isSuccess ? "setup.successDescription" : "setup.description")}
           </DialogDescription>
         </DialogHeader>
@@ -83,7 +75,7 @@ export const PasskeySetupDialog = ({ open, email, onClose }: PasskeySetupDialogP
           )}
           {errorKey === "errors.reauthenticate" && <PasskeyReauthenticate />}
         </DialogPanel>
-        <DialogFooter variant="bare" className="sm:flex-col-reverse">
+        <DialogFooter variant="stacked">
           {!mutation.isSuccess && (
             <Button size="lg" variant="ghost" onClick={close} disabled={mutation.isPending}>
               {t("setup.later")}

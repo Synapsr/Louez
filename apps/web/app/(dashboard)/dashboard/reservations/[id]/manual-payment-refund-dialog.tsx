@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowDownLeft } from "lucide-react";
 
 import {
   Button,
@@ -11,6 +12,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -142,6 +144,9 @@ export const ManualPaymentRefundDialog = ({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogPopup className="max-w-sm">
         <DialogHeader>
+          <DialogIcon tone="destructive">
+            <ArrowDownLeft />
+          </DialogIcon>
           <DialogTitle>{t("payment.refundTitle")}</DialogTitle>
           <DialogDescription>
             {t("payment.refundDescription", {
@@ -197,11 +202,11 @@ export const ManualPaymentRefundDialog = ({
             </div>
           </div>
         </DialogPanel>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+        <DialogFooter variant="stacked">
+          <Button variant="ghost" size="lg" onClick={onClose}>
             {tCommon("cancel")}
           </Button>
-          <Button onClick={handleRefund} isPending={refundMutation.isPending}>
+          <Button size="xl" onClick={handleRefund} isPending={refundMutation.isPending}>
             {t("payment.refundConfirm")}
           </Button>
         </DialogFooter>

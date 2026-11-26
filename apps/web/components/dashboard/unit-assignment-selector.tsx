@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, useTransition } from 'react'
 
 import {
   AlertCircle,
+  AlertTriangle,
   Check,
   ChevronsUpDown,
   Loader2,
@@ -23,6 +24,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
 } from '@louez/ui';
 import {
@@ -603,7 +605,10 @@ export function UnitAssignmentSelector({
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader sky="blue">
+            <AlertDialogIcon tone="warning">
+              <AlertTriangle />
+            </AlertDialogIcon>
             <AlertDialogTitle>{t('bufferConflictTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
               {t('bufferConflictDescription', {
@@ -613,12 +618,12 @@ export function UnitAssignmentSelector({
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
               {t('bufferConflictCancel')}
             </AlertDialogClose>
             <AlertDialogClose
-              render={<Button />}
+              render={<Button size="xl" />}
               onClick={() => {
                 const request = bufferOverrideFailure;
                 setBufferOverrideFailure(null);

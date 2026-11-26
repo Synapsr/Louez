@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { CircleX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -10,6 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -51,6 +53,9 @@ export const PurchaseInvoiceRefuseDialog = ({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="sm:max-w-[460px]">
         <DialogHeader>
+          <DialogIcon tone="destructive">
+            <CircleX />
+          </DialogIcon>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description", { number: invoiceNumber })}</DialogDescription>
         </DialogHeader>
@@ -73,10 +78,11 @@ export const PurchaseInvoiceRefuseDialog = ({
           </div>
         </DialogPanel>
 
-        <DialogFooter>
+        <DialogFooter variant="stacked">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
+            size="lg"
             onClick={() => handleOpenChange(false)}
             disabled={isPending}
           >
@@ -85,6 +91,7 @@ export const PurchaseInvoiceRefuseDialog = ({
           <Button
             type="button"
             variant="destructive"
+            size="xl"
             onClick={() => onConfirm(reason.trim())}
             disabled={isPending}
             isPending={isPending}

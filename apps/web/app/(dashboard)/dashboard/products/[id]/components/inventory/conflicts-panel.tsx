@@ -16,6 +16,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   Button,
   Select,
@@ -286,7 +287,10 @@ export const ConflictsPanel = ({
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader sky="blue">
+            <AlertDialogIcon tone="warning">
+              <AlertTriangle />
+            </AlertDialogIcon>
             <AlertDialogTitle>{t('bufferConflictTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
               {t('bufferConflictDescription', {
@@ -299,12 +303,12 @@ export const ConflictsPanel = ({
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
               {t('bufferConflictCancel')}
             </AlertDialogClose>
             <AlertDialogClose
-              render={<Button />}
+              render={<Button size="xl" />}
               onClick={() => {
                 const request = bufferOverrideRequest;
                 setBufferOverrideRequest(null);

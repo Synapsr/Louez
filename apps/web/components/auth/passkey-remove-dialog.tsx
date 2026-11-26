@@ -10,12 +10,14 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
   DialogTrigger,
   toastManager,
 } from "@louez/ui";
+import { FingerprintIcon } from "@louez/ui/icons";
 import { passkeyMutations } from "@/lib/queries/passkey.queries";
 import { PasskeyReauthenticate } from "./passkey-reauthenticate";
 import { passkeyErrorKey } from "./util.passkey-errors";
@@ -49,6 +51,9 @@ export const PasskeyRemoveDialog = ({ id, lastPasskey }: { id: string; lastPassk
       </DialogTrigger>
       <DialogPopup showCloseButton={!mutation.isPending}>
         <DialogHeader>
+          <DialogIcon tone="destructive">
+            <FingerprintIcon />
+          </DialogIcon>
           <DialogTitle>{t("settings.removeTitle")}</DialogTitle>
           <DialogDescription>{t("settings.removeDescription")}</DialogDescription>
         </DialogHeader>
@@ -60,9 +65,9 @@ export const PasskeyRemoveDialog = ({ id, lastPasskey }: { id: string; lastPassk
             {errorKey === "errors.reauthenticate" && <PasskeyReauthenticate />}
           </DialogPanel>
         )}
-        <DialogFooter>
+        <DialogFooter variant="stacked">
           <Button
-            variant="outline"
+            variant="ghost"
             size="lg"
             onClick={() => setOpen(false)}
             disabled={mutation.isPending}
@@ -71,7 +76,7 @@ export const PasskeyRemoveDialog = ({ id, lastPasskey }: { id: string; lastPassk
           </Button>
           <Button
             variant="destructive"
-            size="lg"
+            size="xl"
             onClick={() => mutation.mutate(id)}
             isPending={mutation.isPending}
             disabled={mutation.isPending || errorKey === "errors.reauthenticate"}

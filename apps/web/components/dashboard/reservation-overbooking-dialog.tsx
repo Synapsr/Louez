@@ -10,6 +10,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -76,11 +77,11 @@ export const ReservationOverbookingDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle className="text-destructive h-5 w-5" />
-            {t(WORDING[intent].title)}
-          </DialogTitle>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="warning">
+            <AlertTriangle />
+          </DialogIcon>
+          <DialogTitle>{t(WORDING[intent].title)}</DialogTitle>
           <DialogDescription>{t(WORDING[intent].description)}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -115,11 +116,17 @@ export const ReservationOverbookingDialog = ({
             })}
           </div>
         </DialogPanel>
-        <DialogFooter className="flex-col gap-2 sm:flex-row">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter variant="stacked">
+          <Button type="button" variant="ghost" size="lg" onClick={() => onOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
-          <Button type="button" variant="destructive" isPending={isPending} onClick={onConfirm}>
+          <Button
+            type="button"
+            variant="destructive"
+            size="xl"
+            isPending={isPending}
+            onClick={onConfirm}
+          >
             {t(WORDING[intent].action)}
           </Button>
         </DialogFooter>

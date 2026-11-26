@@ -19,6 +19,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   Button,
   DropdownMenu,
@@ -113,14 +114,19 @@ export function useSeasonalPeriodActions({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
+          <AlertDialogIcon tone="destructive">
+            <Trash2 />
+          </AlertDialogIcon>
           <AlertDialogTitle>{t("deleteSeasonTitle")}</AlertDialogTitle>
           <AlertDialogDescription>
             {t("deleteSeasonDescription", { name: pendingDelete?.name ?? "" })}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>{t("cancel")}</AlertDialogClose>
-          <Button variant="destructive" onClick={handleDelete} disabled={isPending}>
+        <AlertDialogFooter variant="stacked">
+          <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
+            {t("cancel")}
+          </AlertDialogClose>
+          <Button variant="destructive" size="xl" onClick={handleDelete} disabled={isPending}>
             {t("deleteSeason")}
           </Button>
         </AlertDialogFooter>

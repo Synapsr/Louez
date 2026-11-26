@@ -8,6 +8,7 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -73,11 +74,11 @@ export const ProductFormKindExamplesDialog = (selection: ProductFormKindExamples
         <QuestionCircleIcon data-slot="icon" stroke={2.25} className="size-4" />
       </DialogTrigger>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <OptionIcon className="text-muted-foreground size-5 shrink-0" />
-            {t("title", { option })}
-          </DialogTitle>
+        <DialogHeader sky={selection.axis === "pricing" ? "green" : "blue"}>
+          <DialogIcon tone={selection.axis === "pricing" ? "success" : "primary"}>
+            <OptionIcon />
+          </DialogIcon>
+          <DialogTitle>{t("title", { option })}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <DialogPanel>

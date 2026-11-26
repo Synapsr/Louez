@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Check, Coins } from "lucide-react";
+import { Check, Coins, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -12,6 +12,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -55,7 +56,10 @@ export function ProductImageEnhancePromoDialog({
       }}
     >
       <DialogPopup className="max-w-md">
-        <DialogHeader>
+        <DialogHeader sky="pink">
+          <DialogIcon tone="ai">
+            <Sparkles />
+          </DialogIcon>
           <DialogTitle>{t("aiEnhancePromoTitle")}</DialogTitle>
           <DialogDescription>{t("aiEnhancePromoDescription")}</DialogDescription>
         </DialogHeader>
@@ -83,16 +87,18 @@ export function ProductImageEnhancePromoDialog({
           />
         </DialogPanel>
 
-        <DialogFooter>
+        <DialogFooter variant="stacked">
           <Button
             type="button"
             variant="ghost"
+            size="lg"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground sm:mr-auto"
+            className="text-muted-foreground hover:text-foreground"
           >
             {t("aiEnhancePromoClose")}
           </Button>
           <Button
+            size="xl"
             render={<Link href={AI_CREDITS_RECHARGE_HREF} target="_blank" rel="noreferrer" />}
             onClick={onClose}
           >

@@ -35,6 +35,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogTitle,
 } from '@louez/ui'
 import {
@@ -44,6 +45,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
 } from '@louez/ui'
 import { Input } from '@louez/ui'
@@ -502,10 +504,10 @@ export function DepositSection({
       <Dialog open={captureModalOpen} onOpenChange={setCaptureModalOpen}>
         <DialogPopup className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-red-500" />
-              {t('captureTitle')}
-            </DialogTitle>
+            <DialogIcon tone="destructive">
+              <AlertTriangle />
+            </DialogIcon>
+            <DialogTitle>{t('captureTitle')}</DialogTitle>
             <DialogDescription>
               {t('captureDescription')}
             </DialogDescription>
@@ -562,9 +564,10 @@ export function DepositSection({
           </div>
           </DialogPanel>
 
-          <DialogFooter>
+          <DialogFooter variant="stacked">
             <Button
-              variant="outline"
+              variant="ghost"
+              size="lg"
               onClick={() => setCaptureModalOpen(false)}
               disabled={isLoading}
             >
@@ -572,6 +575,7 @@ export function DepositSection({
             </Button>
             <Button
               variant="destructive"
+              size="xl"
               onClick={handleCapture}
               isPending={isLoading}
             >
@@ -584,21 +588,26 @@ export function DepositSection({
       {/* Release Confirmation Dialog */}
       <AlertDialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-emerald-500" />
-              {t('releaseTitle')}
-            </AlertDialogTitle>
+          <AlertDialogHeader sky="green">
+            <AlertDialogIcon tone="success">
+              <ShieldCheck />
+            </AlertDialogIcon>
+            <AlertDialogTitle>{t('releaseTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
               {t('releaseDescription', { amount: `${amount.toFixed(2)}${currencySymbol}` })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />} disabled={isLoading}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose
+              render={<Button variant="ghost" size="lg" />}
+              disabled={isLoading}
+            >
               {tCommon('cancel')}
             </AlertDialogClose>
             <AlertDialogClose
-              render={<Button className="bg-emerald-600 text-white hover:bg-emerald-700" />}
+              render={
+                <Button size="xl" className="bg-emerald-600 text-white hover:bg-emerald-700" />
+              }
               onClick={handleRelease}
               disabled={isLoading}
             >

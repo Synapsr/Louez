@@ -12,6 +12,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   Button,
   toastManager,
@@ -255,6 +256,9 @@ export function TulipAssurancePanel() {
             >
               <AlertDialogContent>
                 <AlertDialogHeader>
+                  <AlertDialogIcon tone="destructive">
+                    <UnlinkIcon />
+                  </AlertDialogIcon>
                   <AlertDialogTitle>
                     {t('disconnect.confirmTitle')}
                   </AlertDialogTitle>
@@ -262,12 +266,13 @@ export function TulipAssurancePanel() {
                     {t('disconnect.confirmDescription')}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogClose render={<Button variant="outline" />}>
+                <AlertDialogFooter variant="stacked">
+                  <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
                     {t('disconnect.cancelButton')}
                   </AlertDialogClose>
                   <Button
                     variant="destructive"
+                    size="xl"
                     disabled={disconnectTulipMutation.isPending}
                     onClick={async () => {
                       await disconnectTulipMutation.mutateAsync({});

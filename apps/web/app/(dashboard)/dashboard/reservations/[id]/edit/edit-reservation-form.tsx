@@ -36,6 +36,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogTitle,
 } from "@louez/ui";
 import { TooltipProvider } from "@louez/ui";
@@ -1464,11 +1465,11 @@ export function EditReservationForm({
       {/* Custom Item Dialog */}
       <Dialog open={showCustomItemDialog} onOpenChange={setShowCustomItemDialog}>
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <PenLine className="h-5 w-5" />
-              {tForm("customItem.dialogTitle")}
-            </DialogTitle>
+          <DialogHeader sky="blue">
+            <DialogIcon tone="primary">
+              <PenLine />
+            </DialogIcon>
+            <DialogTitle>{tForm("customItem.dialogTitle")}</DialogTitle>
             <DialogDescription>{tForm("customItem.dialogDescription")}</DialogDescription>
           </DialogHeader>
 
@@ -1631,10 +1632,11 @@ export function EditReservationForm({
             </div>
           </DialogPanel>
 
-          <DialogFooter>
+          <DialogFooter variant="stacked">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
+              size="lg"
               onClick={() => {
                 resetCustomItemForm();
                 setShowCustomItemDialog(false);
@@ -1644,6 +1646,7 @@ export function EditReservationForm({
             </Button>
             <Button
               type="button"
+              size="xl"
               onClick={handleAddCustomItem}
               disabled={getDurationForMode(customItemForm.pricingMode) === 0}
             >
@@ -1656,11 +1659,11 @@ export function EditReservationForm({
 
       <Dialog open={showValidationConfirmDialog} onOpenChange={setShowValidationConfirmDialog}>
         <DialogPopup className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
-              {t("edit.warningDialogTitle")}
-            </DialogTitle>
+          <DialogHeader sky="blue">
+            <DialogIcon tone="warning">
+              <AlertTriangle />
+            </DialogIcon>
+            <DialogTitle>{t("edit.warningDialogTitle")}</DialogTitle>
             <DialogDescription>{t("edit.warningDialogDescription")}</DialogDescription>
           </DialogHeader>
 
@@ -1678,15 +1681,16 @@ export function EditReservationForm({
             </div>
           </DialogPanel>
 
-          <DialogFooter>
+          <DialogFooter variant="stacked">
             <Button
-              variant="outline"
+              variant="ghost"
+              size="lg"
               onClick={() => setShowValidationConfirmDialog(false)}
               disabled={isLoading}
             >
               {tCommon("cancel")}
             </Button>
-            <Button onClick={handleConfirmWarningSave} isPending={isLoading}>
+            <Button size="xl" onClick={handleConfirmWarningSave} isPending={isLoading}>
               <AlertTriangle data-slot="icon" />
               {t("edit.confirmWithWarnings")}
             </Button>

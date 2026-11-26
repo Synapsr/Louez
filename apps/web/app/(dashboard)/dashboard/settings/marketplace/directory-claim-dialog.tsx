@@ -12,6 +12,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -105,15 +106,9 @@ export const DirectoryClaimDialog = ({
       </Button>
 
       <DialogPopup className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {isLinked ? (
-              <LinkIcon className="size-5 shrink-0" />
-            ) : (
-              <MapPinIcon className="size-5 shrink-0" />
-            )}
-            {t(isLinked ? "linkedTitle" : "title")}
-          </DialogTitle>
+        <DialogHeader sky="blue">
+          <DialogIcon>{isLinked ? <LinkIcon /> : <MapPinIcon />}</DialogIcon>
+          <DialogTitle>{t(isLinked ? "linkedTitle" : "title")}</DialogTitle>
           <DialogDescription>{t(isLinked ? "linkedDescription" : "description")}</DialogDescription>
         </DialogHeader>
 
@@ -163,8 +158,13 @@ export const DirectoryClaimDialog = ({
           )}
         </DialogPanel>
 
-        <DialogFooter>
-          <Button variant="ghost" disabled={isPending} onClick={() => handleDismiss(isLinked)}>
+        <DialogFooter variant="stacked">
+          <Button
+            variant="ghost"
+            size="lg"
+            disabled={isPending}
+            onClick={() => handleDismiss(isLinked)}
+          >
             {t(isLinked ? "unlinkAction" : "noneAction")}
           </Button>
         </DialogFooter>

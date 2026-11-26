@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { WrenchIcon } from 'lucide-react';
 
 import {
   Button,
@@ -14,6 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -148,7 +150,10 @@ export const DowntimeDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-2xl">
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon>
+            <WrenchIcon />
+          </DialogIcon>
           <DialogTitle>{t(isEditing ? 'editTitle' : 'title')}</DialogTitle>
           <DialogDescription>
             {unit ? t('description', { identifier: unit.identifier }) : ''}

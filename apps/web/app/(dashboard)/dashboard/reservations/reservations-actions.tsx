@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { Loader2, XCircle } from "lucide-react";
 import { usePostHog } from "posthog-js/react";
 
 import {
@@ -13,6 +13,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   Button,
   toastManager,
@@ -683,14 +684,20 @@ export function ReservationConfirmDialogs({
       <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <XCircle />
+            </AlertDialogIcon>
             <AlertDialogTitle>{t("cancelConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>{t("cancelConfirmDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
               {tCommon("back")}
             </AlertDialogClose>
-            <AlertDialogClose render={<Button variant="destructive" />} onClick={handleCancel}>
+            <AlertDialogClose
+              render={<Button variant="destructive" size="xl" />}
+              onClick={handleCancel}
+            >
               {loadingAction?.includes("cancel") ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : null}

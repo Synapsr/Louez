@@ -8,7 +8,9 @@ import { CreditCard, Sparkles, Check, X, ArrowRight } from 'lucide-react'
 import {
   Dialog,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -75,11 +77,11 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2.5">
-            <DashboardIconTile icon={CreditCard} accent="primary" />
-            {t('title')}
-          </DialogTitle>
+        <DialogHeader sky="green">
+          <DialogIcon tone="primary">
+            <CreditCard />
+          </DialogIcon>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
             {t('description', {
               price: priceEuros.toFixed(2).replace('.', ','),
@@ -183,31 +185,31 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
                 <p className="text-sm text-destructive">{error}</p>
               </div>
             )}
-
-            {/* Actions */}
-            <div className="flex gap-3 pt-3">
-              <Button
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                className="flex-1"
-                disabled={loading}
-              >
-                {t('cancel')}
-              </Button>
-              <Button
-                onClick={handlePurchase}
-                isPending={loading}
-                pendingContent={t('processing')}
-                className="flex-1 shadow-sm shadow-primary/20"
-              >
-                <CreditCard data-slot="icon" />
-                {t('pay', {
-                  amount: formatPrice(selectedPackage * priceCents),
-                })}
-              </Button>
-            </div>
           </div>
         </DialogPanel>
+
+        <DialogFooter variant="stacked">
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={() => onOpenChange(false)}
+            disabled={loading}
+          >
+            {t('cancel')}
+          </Button>
+          <Button
+            size="xl"
+            onClick={handlePurchase}
+            isPending={loading}
+            pendingContent={t('processing')}
+            className="shadow-sm shadow-primary/20"
+          >
+            <CreditCard data-slot="icon" />
+            {t('pay', {
+              amount: formatPrice(selectedPackage * priceCents),
+            })}
+          </Button>
+        </DialogFooter>
       </DialogPopup>
     </Dialog>
   )

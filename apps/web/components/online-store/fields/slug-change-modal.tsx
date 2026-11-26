@@ -17,6 +17,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -180,11 +181,11 @@ export function SlugChangeModal({ open, onOpenChange, currentSlug, domain }: Slu
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <LinkIcon className="h-5 w-5" />
-            {t("dashboard.settings.slugChange.title")}
-          </DialogTitle>
+        <DialogHeader sky="blue">
+          <DialogIcon>
+            <LinkIcon />
+          </DialogIcon>
+          <DialogTitle>{t("dashboard.settings.slugChange.title")}</DialogTitle>
           <DialogDescription>{t("dashboard.settings.slugChange.description")}</DialogDescription>
         </DialogHeader>
 

@@ -13,12 +13,11 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
-
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 
 const REPOSITORY_URL = "https://github.com/Synapsr/Louez";
 const REPOSITORY_LABEL = "Synapsr/Louez";
@@ -94,12 +93,12 @@ export function StarPrompt() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogPopup className="sm:max-w-md" initialFocus={starButtonRef}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2.5 text-balance">
-            <DashboardIconTile icon={Star} accent="pending" />
-            {t("title")}
-          </DialogTitle>
-          <DialogDescription className="text-pretty">{t("description")}</DialogDescription>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="warning">
+            <Star />
+          </DialogIcon>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
@@ -135,11 +134,16 @@ export function StarPrompt() {
           </div>
         </DialogPanel>
 
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)}>
+        <DialogFooter variant="stacked">
+          <Button variant="ghost" size="lg" onClick={() => setOpen(false)}>
             {t("later")}
           </Button>
-          <Button ref={starButtonRef} onClick={handleStar} className="gap-2 active:scale-[0.96]">
+          <Button
+            ref={starButtonRef}
+            size="xl"
+            onClick={handleStar}
+            className="gap-2 active:scale-[0.96]"
+          >
             <Star className="size-4" />
             {t("star")}
           </Button>

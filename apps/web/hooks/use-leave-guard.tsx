@@ -11,10 +11,12 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPopup,
   AlertDialogTitle,
   Button,
 } from "@louez/ui";
+import { TriangleAlertIcon } from "@louez/ui/icons";
 
 /**
  * Keeps what was typed from vanishing. While `isDirty`:
@@ -86,15 +88,19 @@ export function useLeaveGuard(isDirty: boolean): {
     <AlertDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
       <AlertDialogPopup>
         <AlertDialogHeader>
+          <AlertDialogIcon tone="warning">
+            <TriangleAlertIcon />
+          </AlertDialogIcon>
           <AlertDialogTitle>{t("common.unsavedChanges")}</AlertDialogTitle>
           <AlertDialogDescription>{t("dashboard.onlineStore.leaveConfirm")}</AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
+        <AlertDialogFooter variant="stacked">
+          <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
             {t("common.cancel")}
           </AlertDialogClose>
           <Button
             variant="destructive"
+            size="xl"
             onClick={() => {
               const proceed = pending;
               setPending(null);

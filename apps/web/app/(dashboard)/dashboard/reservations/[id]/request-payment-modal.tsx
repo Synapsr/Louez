@@ -24,6 +24,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogTitle,
 } from "@louez/ui";
 import { Label } from "@louez/ui";
@@ -280,15 +281,11 @@ export function RequestPaymentModal({
     return (
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogPopup className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {nothingSent ? (
-                <AlertCircle className="h-5 w-5 text-amber-600" />
-              ) : (
-                <Check className="h-5 w-5 text-green-600" />
-              )}
-              {t(nothingSent ? "notSentTitle" : "successTitle")}
-            </DialogTitle>
+          <DialogHeader sky="green">
+            <DialogIcon tone={nothingSent ? "warning" : "success"}>
+              {nothingSent ? <AlertCircle /> : <Check />}
+            </DialogIcon>
+            <DialogTitle>{t(nothingSent ? "notSentTitle" : "successTitle")}</DialogTitle>
             {delivery && (
               <DialogDescription>
                 {delivery.state === "sent"
@@ -325,19 +322,21 @@ export function RequestPaymentModal({
             </div>
           </DialogPanel>
 
-          <DialogFooter>
+          <DialogFooter variant="stacked">
             {linkFirst ? (
               <>
-                <Button variant="outline" onClick={() => handleOpenChange(false)}>
+                <Button variant="ghost" size="lg" onClick={() => handleOpenChange(false)}>
                   {tCommon("close")}
                 </Button>
-                <Button onClick={handleCopyLink}>
+                <Button size="xl" onClick={handleCopyLink}>
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {t("copyLink")}
                 </Button>
               </>
             ) : (
-              <Button onClick={() => handleOpenChange(false)}>{tCommon("close")}</Button>
+              <Button size="xl" onClick={() => handleOpenChange(false)}>
+                {tCommon("close")}
+              </Button>
             )}
           </DialogFooter>
         </DialogPopup>
@@ -348,11 +347,11 @@ export function RequestPaymentModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            {t("title")}
-          </DialogTitle>
+        <DialogHeader sky="green">
+          <DialogIcon tone="primary">
+            <CreditCard />
+          </DialogIcon>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
             {t("description", {
               name: `${customer.firstName} ${customer.lastName ?? ""}`.trim(),
@@ -534,11 +533,16 @@ export function RequestPaymentModal({
           )}
         </DialogPanel>
 
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={isLoading}>
+        <DialogFooter variant="stacked">
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={() => handleOpenChange(false)}
+            disabled={isLoading}
+          >
             {tCommon("cancel")}
           </Button>
-          <Button onClick={handleSubmit} isPending={isLoading} disabled={!canSubmit}>
+          <Button size="xl" onClick={handleSubmit} isPending={isLoading} disabled={!canSubmit}>
             <Send data-slot="icon" />
             {t("send")}
           </Button>

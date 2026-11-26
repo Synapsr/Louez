@@ -12,6 +12,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -176,7 +177,8 @@ export function ProductImageEnhanceDialog({
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <DialogPopup className="max-w-3xl">
-        <DialogHeader>
+        <DialogHeader sky="pink">
+          <DialogIcon tone="ai">{isBackgroundRemoval ? <Eraser /> : <Sparkles />}</DialogIcon>
           <DialogTitle>
             {t(isBackgroundRemoval ? "removeBackgroundDialogTitle" : "aiEnhanceDialogTitle")}
           </DialogTitle>

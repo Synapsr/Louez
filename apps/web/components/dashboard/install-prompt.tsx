@@ -12,6 +12,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -116,7 +117,8 @@ export const InstallPrompt = () => {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup className="max-w-sm">
-          <DialogHeader>
+          <DialogHeader sky="blue">
+            <DialogIcon tone="primary">{showIosSteps ? <SquarePlus /> : <Download />}</DialogIcon>
             <DialogTitle>{showIosSteps ? t("ios.title") : t("title")}</DialogTitle>
             <DialogDescription>{isWebview ? t("inApp") : t("subtitle")}</DialogDescription>
           </DialogHeader>
@@ -138,14 +140,13 @@ export const InstallPrompt = () => {
             </DialogPanel>
           )}
           {/* No toolbar band on a promo sheet: the actions sit on the sheet
-              surface. Mobile stacks them full-width (DialogFooter); desktop
-              keeps dismiss-left / commit-right. */}
-          <DialogFooter variant="bare" className="sm:justify-between">
-            <DialogClose render={<Button variant="tertiary" />} onClick={handleDismiss}>
+              surface, stacked full-width, the commit on top. */}
+          <DialogFooter variant="stacked">
+            <DialogClose render={<Button variant="ghost" size="lg" />} onClick={handleDismiss}>
               {t("later")}
             </DialogClose>
             {isActionable && (
-              <Button onClick={handleInstall} isPending={installing}>
+              <Button size="xl" onClick={handleInstall} isPending={installing}>
                 <Download />
                 {t("install")}
               </Button>

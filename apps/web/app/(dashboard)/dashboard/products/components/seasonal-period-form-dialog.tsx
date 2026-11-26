@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 
 import { useMutation } from '@tanstack/react-query';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, CalendarRangeIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFormatLocale } from '@/hooks/use-format-locale';
 
@@ -15,6 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogTitle,
   Input,
@@ -204,7 +205,10 @@ export function SeasonalPeriodFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader sky="green">
+          <DialogIcon tone="success">
+            <CalendarRangeIcon />
+          </DialogIcon>
           <DialogTitle>
             {isEditing ? t('editPeriodTitle') : t('createPeriodTitle')}
           </DialogTitle>
@@ -358,15 +362,16 @@ export function SeasonalPeriodFormDialog({
           </div>
         </DialogPanel>
 
-        <DialogFooter variant="bare">
+        <DialogFooter variant="stacked">
           <Button
-            variant="outline"
+            variant="ghost"
+            size="lg"
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
             {t('cancel')}
           </Button>
-          <Button onClick={handleSave} disabled={isPending}>
+          <Button size="xl" onClick={handleSave} disabled={isPending}>
             {isPending
               ? t('saving')
               : isEditing

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 import { useStore } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -13,6 +13,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -105,7 +106,10 @@ export const CustomerCreateDialog = ({
       <DialogPopup className="sm:max-w-2xl">
         <form.AppForm>
           <form.Form className="flex min-h-0 flex-col" formName="customer-quick-create">
-            <DialogHeader>
+            <DialogHeader sky="blue">
+              <DialogIcon tone="primary">
+                <UserPlus />
+              </DialogIcon>
               <DialogTitle>{t("quickCreate.title")}</DialogTitle>
               <DialogDescription>{t("quickCreate.description")}</DialogDescription>
             </DialogHeader>

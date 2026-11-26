@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 
 import { useTranslations } from "next-intl";
 
+import { KeyRoundIcon } from "lucide-react";
+
 import {
   Button,
   Dialog,
@@ -13,6 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -47,7 +50,10 @@ export const SetPasswordDialog = () => {
         {t("setPassword")}
       </DialogTrigger>
       <DialogPopup>
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon>
+            <KeyRoundIcon />
+          </DialogIcon>
           <DialogTitle>{t("setPasswordTitle")}</DialogTitle>
           <DialogDescription>{t("setPasswordDescription")}</DialogDescription>
         </DialogHeader>
@@ -73,11 +79,11 @@ export const SetPasswordDialog = () => {
               )}
             </DialogPanel>
 
-            <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>
+            <DialogFooter variant="stacked">
+              <DialogClose render={<Button type="button" variant="ghost" size="lg" />}>
                 {t("cancel")}
               </DialogClose>
-              <form.SubscribeButton>{t("setPasswordSubmit")}</form.SubscribeButton>
+              <form.SubscribeButton size="xl">{t("setPasswordSubmit")}</form.SubscribeButton>
             </DialogFooter>
           </form.Form>
         </form.AppForm>

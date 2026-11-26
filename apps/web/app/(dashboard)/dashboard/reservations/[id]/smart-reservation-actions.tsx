@@ -34,6 +34,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPanel,
   AlertDialogTitle,
   Button,
@@ -43,6 +44,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -1183,6 +1185,9 @@ export function SmartReservationActions({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <XCircle />
+            </AlertDialogIcon>
             <AlertDialogTitle>{t("cancelConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>{t("cancelConfirmDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
@@ -1201,15 +1206,16 @@ export function SmartReservationActions({
               </div>
             </AlertDialogPanel>
           )}
-          <AlertDialogFooter>
+          <AlertDialogFooter variant="stacked">
             <AlertDialogClose
-              render={<Button disabled={readOnly || isLoading} variant="outline" />}
+              render={<Button disabled={readOnly || isLoading} variant="ghost" size="lg" />}
             >
               {tCommon("back")}
             </AlertDialogClose>
             <Button
               disabled={readOnly}
               variant="destructive"
+              size="xl"
               isPending={isLoading}
               onClick={handleCancel}
             >
@@ -1255,9 +1261,11 @@ export function SmartReservationActions({
       {/* Inspection Prompt Dialog */}
       <Dialog open={!!inspectionPromptOpen} onOpenChange={() => setInspectionPromptOpen(null)}>
         <DialogPopup className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ClipboardCheck className="h-5 w-5 text-primary" />
+          <DialogHeader sky="blue">
+            <DialogIcon tone="primary">
+              <ClipboardCheck />
+            </DialogIcon>
+            <DialogTitle>
               {inspectionPromptOpen === "departure"
                 ? tInspection("smartActions.departureInspectionTitle")
                 : tInspection("smartActions.returnInspectionTitle")}
@@ -1289,11 +1297,12 @@ export function SmartReservationActions({
             </div>
           </DialogPanel>
 
-          <DialogFooter className="flex-col sm:flex-row gap-2">
+          <DialogFooter variant="stacked">
             {!inspectionRequired && (
               <Button
                 disabled={readOnly}
-                variant="outline"
+                variant="ghost"
+                size="lg"
                 onClick={() => {
                   setInspectionPromptOpen(null);
                   if (inspectionPromptOpen === "departure") {
@@ -1306,7 +1315,6 @@ export function SmartReservationActions({
                     setReturnConfirmOpen(true);
                   }
                 }}
-                className="sm:flex-1"
               >
                 {inspectionPromptOpen === "departure"
                   ? t("smartActions.skipInspectionPickup")
@@ -1315,12 +1323,12 @@ export function SmartReservationActions({
             )}
             <Button
               disabled={readOnly}
+              size="xl"
               render={
                 <Link
                   href={`/dashboard/reservations/${reservationId}/inspection/${inspectionPromptOpen}`}
                 />
               }
-              className="sm:flex-1"
             >
               <ClipboardCheck className="mr-2 h-4 w-4" />
               {tInspection("smartActions.startInspection")}

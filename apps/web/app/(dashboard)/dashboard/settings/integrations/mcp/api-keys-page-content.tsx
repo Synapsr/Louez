@@ -14,6 +14,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogTitle,
   Input,
@@ -392,7 +393,10 @@ export function ApiKeysPageContent({
         >
           {createdKey ? (
             <>
-              <DialogHeader>
+              <DialogHeader sky="blue">
+                <DialogIcon tone="success">
+                  <KeyIcon />
+                </DialogIcon>
                 <DialogTitle>{t("keyCreatedTitle")}</DialogTitle>
                 <DialogDescription>{t("keyCreatedDescription")}</DialogDescription>
               </DialogHeader>
@@ -412,8 +416,9 @@ export function ApiKeysPageContent({
                   <AlertDescription>{t("keyCreatedWarning")}</AlertDescription>
                 </Alert>
               </DialogPanel>
-              <DialogFooter>
+              <DialogFooter variant="stacked">
                 <Button
+                  size="xl"
                   onClick={() => {
                     setShowCreate(false);
                     setCreatedKey(null);
@@ -425,7 +430,10 @@ export function ApiKeysPageContent({
             </>
           ) : (
             <>
-              <DialogHeader>
+              <DialogHeader sky="blue">
+                <DialogIcon tone="primary">
+                  <KeyIcon />
+                </DialogIcon>
                 <DialogTitle>{t("createKeyTitle")}</DialogTitle>
                 <DialogDescription>{t("createKeyDescription")}</DialogDescription>
               </DialogHeader>
@@ -535,11 +543,12 @@ export function ApiKeysPageContent({
                   </div>
                 </div>
               </DialogPanel>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setShowCreate(false)}>
+              <DialogFooter variant="stacked">
+                <Button variant="ghost" size="lg" onClick={() => setShowCreate(false)}>
                   {t("cancel")}
                 </Button>
                 <Button
+                  size="xl"
                   onClick={() =>
                     createMutation.mutate({
                       name: newKeyName,
@@ -560,15 +569,19 @@ export function ApiKeysPageContent({
       <Dialog open={!!confirmRevoke} onOpenChange={() => setConfirmRevoke(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
+            <DialogIcon tone="destructive">
+              <Trash2 />
+            </DialogIcon>
             <DialogTitle>{t("revokeTitle")}</DialogTitle>
             <DialogDescription>{t("revokeDescription")}</DialogDescription>
           </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmRevoke(null)}>
+          <DialogFooter variant="stacked">
+            <Button variant="ghost" size="lg" onClick={() => setConfirmRevoke(null)}>
               {t("cancel")}
             </Button>
             <Button
               variant="destructive"
+              size="xl"
               onClick={() => {
                 if (confirmRevoke) revokeMutation.mutate({ keyId: confirmRevoke });
               }}

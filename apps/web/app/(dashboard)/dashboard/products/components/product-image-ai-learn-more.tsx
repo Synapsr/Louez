@@ -13,6 +13,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -209,8 +210,9 @@ export function ProductImageAiLearnMoreDialog({
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <DialogPopup className="max-w-4xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+        <DialogHeader sky="pink">
+          <DialogIcon tone="ai">{isBackgroundRemoval ? <Eraser /> : <Sparkles />}</DialogIcon>
+          <DialogTitle>
             {t(isBackgroundRemoval ? "removeBackgroundLearnMoreTitle" : "aiEnhanceLearnMoreTitle")}
           </DialogTitle>
           <DialogDescription>
@@ -316,12 +318,13 @@ export function ProductImageAiLearnMoreDialog({
           )}
         </DialogPanel>
 
-        <DialogFooter>
+        <DialogFooter variant="stacked">
           <Button
             type="button"
             variant="ghost"
+            size="lg"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground sm:mr-auto"
+            className="text-muted-foreground hover:text-foreground"
           >
             {tCommon("close")}
           </Button>
@@ -329,6 +332,7 @@ export function ProductImageAiLearnMoreDialog({
             <Button
               type="button"
               variant="outline"
+              size="xl"
               onClick={() => {
                 onClose();
                 onPrimaryAction();

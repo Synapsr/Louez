@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -7,6 +8,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPopup,
   AlertDialogTitle,
   Button,
@@ -37,23 +39,33 @@ export const PurchaseInvoiceAcceptDialog = ({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogPopup className="sm:max-w-[460px]">
-        <AlertDialogHeader>
+        <AlertDialogHeader sky="green">
+          <AlertDialogIcon tone="success">
+            <CircleCheck />
+          </AlertDialogIcon>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>
             {t("description", { number: invoiceNumber })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <AlertDialogFooter>
+        <AlertDialogFooter variant="stacked">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
+            size="lg"
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
             {tCommon("cancel")}
           </Button>
-          <Button type="button" onClick={onConfirm} disabled={isPending} isPending={isPending}>
+          <Button
+            type="button"
+            size="xl"
+            onClick={onConfirm}
+            disabled={isPending}
+            isPending={isPending}
+          >
             {t("confirm")}
           </Button>
         </AlertDialogFooter>

@@ -15,7 +15,16 @@ import {
   Zap,
   MessageSquare,
 } from "lucide-react";
-import { Dialog, DialogPopup, DialogHeader, DialogTitle, DialogDescription } from "@louez/ui";
+import {
+  Dialog,
+  DialogPopup,
+  DialogHeader,
+  DialogPanel,
+  DialogIcon,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@louez/ui";
 import { Button } from "@louez/ui";
 import { Badge } from "@louez/ui";
 import { cn } from "@louez/utils";
@@ -68,50 +77,29 @@ export function UpgradeModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md overflow-hidden p-0">
-        {/* Gradient header */}
-        <div className="relative bg-gradient-to-br from-primary/10 via-primary/5 to-transparent px-6 pt-8 pb-6">
-          {/* Decorative elements */}
-          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-          <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/5 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2" />
+        {/* The site's green sky (money, plans), fading into the body. */}
+        <DialogHeader sky="green">
+          <DialogIcon tone="primary">{isOverLimit ? <TrendingUp /> : <Icon />}</DialogIcon>
+          <DialogTitle>
+            {isOverLimit
+              ? t(`${limitType}.overLimitTitle`)
+              : t(`${limitType}.limitReachedTitle`)}
+          </DialogTitle>
+          <DialogDescription>
+            {isOverLimit
+              ? t(`${limitType}.overLimitDescription`, {
+                  count: currentCount,
+                  limit,
+                })
+              : t(`${limitType}.limitReachedDescription`, {
+                  count: currentCount,
+                  limit,
+                })}
+          </DialogDescription>
+        </DialogHeader>
 
-          <div className="relative">
-            {/* Icon with glow */}
-            <div className="flex justify-center mb-4">
-              <div className="relative">
-                <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl scale-150" />
-                <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-primary shadow-lg">
-                  {isOverLimit ? (
-                    <TrendingUp className="h-8 w-8 text-primary-foreground" />
-                  ) : (
-                    <Icon className="h-8 w-8 text-primary-foreground" />
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <DialogHeader className="space-y-3">
-              <DialogTitle className="text-center text-xl">
-                {isOverLimit
-                  ? t(`${limitType}.overLimitTitle`)
-                  : t(`${limitType}.limitReachedTitle`)}
-              </DialogTitle>
-              <DialogDescription className="text-center text-base">
-                {isOverLimit
-                  ? t(`${limitType}.overLimitDescription`, {
-                      count: currentCount,
-                      limit,
-                    })
-                  : t(`${limitType}.limitReachedDescription`, {
-                      count: currentCount,
-                      limit,
-                    })}
-              </DialogDescription>
-            </DialogHeader>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="px-6 pb-6">
+        {/* Content: the panel scrolls when the plan card outgrows a short screen. */}
+        <DialogPanel>
           {/* Success message */}
           {isOverLimit && (
             <div className="mb-6 rounded-lg bg-green-500/5 border border-green-500/20 p-4">
@@ -132,7 +120,7 @@ export function UpgradeModal({
           )}
 
           {/* Upgrade CTA card */}
-          <div className="rounded-lg border bg-card p-4 mb-6">
+          <div className="rounded-lg border bg-card p-4">
             <div className="flex items-center gap-3 mb-3">
               <Badge variant="progress" className="border-0 gap-1">
                 <StarSolidIcon className="h-3 w-3" />
@@ -159,34 +147,29 @@ export function UpgradeModal({
               ))}
             </ul>
           </div>
+        </DialogPanel>
 
-          {/* Actions */}
-          <div className="flex flex-col gap-2">
-            <Button
-              onClick={handleUpgrade}
-              disabled={isNavigating}
-              className="w-full gap-2"
-              size="lg"
-            >
-              {isNavigating ? (
-                t("loading")
-              ) : (
-                <>
-                  <Zap className="h-4 w-4" />
-                  {t("upgradeNow")}
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-              className="w-full text-muted-foreground"
-            >
-              {t("maybeLater")}
-            </Button>
-          </div>
-        </div>
+        <DialogFooter variant="stacked">
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={() => onOpenChange(false)}
+            className="text-muted-foreground"
+          >
+            {t("maybeLater")}
+          </Button>
+          <Button onClick={handleUpgrade} disabled={isNavigating} className="gap-2" size="xl">
+            {isNavigating ? (
+              t("loading")
+            ) : (
+              <>
+                <Zap className="h-4 w-4" />
+                {t("upgradeNow")}
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )}
+          </Button>
+        </DialogFooter>
       </DialogPopup>
     </Dialog>
   );

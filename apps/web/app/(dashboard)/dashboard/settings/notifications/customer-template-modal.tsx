@@ -8,6 +8,7 @@ import {
   Dialog,
   DialogPopup,
   DialogHeader,
+  DialogIcon,
   DialogTitle,
   DialogFooter,
   DialogPanel,
@@ -100,8 +101,11 @@ export function CustomerTemplateModal({
     <TooltipProvider>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogPopup className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-base">{t("title")}</DialogTitle>
+          <DialogHeader sky="blue">
+            <DialogIcon tone="primary">
+              <MailIcon />
+            </DialogIcon>
+            <DialogTitle>{t("title")}</DialogTitle>
           </DialogHeader>
 
           <DialogPanel>
@@ -252,15 +256,16 @@ export function CustomerTemplateModal({
             </div>
           </DialogPanel>
 
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" onClick={handleResetAll}>
+          <DialogFooter variant="stacked">
+            <Button variant="ghost" size="lg" onClick={handleResetAll}>
               {t("resetAll")}
             </Button>
-            <div className="flex-1" />
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button variant="ghost" size="lg" onClick={() => onOpenChange(false)}>
               {tc("cancel")}
             </Button>
-            <Button onClick={handleSave}>{tc("save")}</Button>
+            <Button size="xl" onClick={handleSave}>
+              {tc("save")}
+            </Button>
           </DialogFooter>
         </DialogPopup>
       </Dialog>

@@ -17,6 +17,7 @@ import {
   Dialog,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -713,7 +714,10 @@ export const InvoicingFlow = ({
           <DialogPopup className="sm:max-w-4xl">
             <form.AppForm>
               <form.Form className="contents">
-                <DialogHeader className="gap-4">
+                <DialogHeader sky="green" className="gap-4">
+                  <DialogIcon tone="primary">
+                    <FileCheckIcon />
+                  </DialogIcon>
                   <DialogTitle>{t("title")}</DialogTitle>
                   <div
                     role="progressbar"
@@ -724,7 +728,7 @@ export const InvoicingFlow = ({
                       current: step + 1,
                       total: INVOICING_SETUP_STEPS.length,
                     })}
-                    className="flex gap-1.5"
+                    className="flex gap-1.5 self-stretch"
                   >
                     {INVOICING_SETUP_STEPS.map((id, index) => (
                       <div

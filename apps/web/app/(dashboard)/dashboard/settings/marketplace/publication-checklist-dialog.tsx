@@ -14,6 +14,7 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -69,11 +70,11 @@ export const PublicationChecklistDialog = ({
       </Button>
 
       <DialogPopup className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ListCheckIcon className="size-5 shrink-0" />
-            {t("title")}
-          </DialogTitle>
+        <DialogHeader sky="blue">
+          <DialogIcon>
+            <ListCheckIcon />
+          </DialogIcon>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 

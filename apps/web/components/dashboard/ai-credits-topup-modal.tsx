@@ -24,6 +24,7 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -159,11 +160,11 @@ export function AiCreditsTopupModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2.5">
-            <DashboardIconTile icon={CreditCard} accent="primary" />
-            {t('title')}
-          </DialogTitle>
+        <DialogHeader sky="pink">
+          <DialogIcon tone="ai">
+            <CreditCard />
+          </DialogIcon>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
 

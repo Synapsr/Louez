@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import { MoreHorizontal } from "lucide-react";
+import { MailXIcon, MoreHorizontal } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { TeamInvitation } from "@louez/api/contracts/team";
@@ -15,6 +15,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   Badge,
   Button,
@@ -164,14 +165,17 @@ export const TeamInvitationRow = ({
         >
           <AlertDialogContent>
             <AlertDialogHeader>
+              <AlertDialogIcon tone="destructive">
+                <MailXIcon />
+              </AlertDialogIcon>
               <AlertDialogTitle>
                 {t("cancelInvitationConfirmTitle", { email: invitation.email })}
               </AlertDialogTitle>
               <AlertDialogDescription>{t("cancelInvitationConfirmDescription")}</AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter>
+            <AlertDialogFooter variant="stacked">
               <AlertDialogClose
-                render={<Button type="button" variant="outline" />}
+                render={<Button type="button" variant="ghost" size="lg" />}
                 disabled={cancelMutation.isPending}
               >
                 {t("cancel")}
@@ -179,6 +183,7 @@ export const TeamInvitationRow = ({
               <Button
                 type="button"
                 variant="destructive"
+                size="xl"
                 isPending={cancelMutation.isPending}
                 onClick={cancel}
               >

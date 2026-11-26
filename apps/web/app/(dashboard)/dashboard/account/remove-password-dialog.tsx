@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 
 import { useTranslations } from "next-intl";
 
+import { KeyRoundIcon } from "lucide-react";
+
 import {
   AlertDialog,
   AlertDialogClose,
@@ -13,6 +15,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
@@ -43,15 +46,21 @@ export const RemovePasswordDialog = () => {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
+          <AlertDialogIcon tone="destructive">
+            <KeyRoundIcon />
+          </AlertDialogIcon>
           <AlertDialogTitle>{t("removePasswordTitle")}</AlertDialogTitle>
           <AlertDialogDescription>{t("removePasswordDescription")}</AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" disabled={removal.isPending} />}>
+        <AlertDialogFooter variant="stacked">
+          <AlertDialogClose
+            render={<Button variant="ghost" size="lg" disabled={removal.isPending} />}
+          >
             {t("cancel")}
           </AlertDialogClose>
           <Button
             variant="destructive"
+            size="xl"
             isPending={removal.isPending}
             onClick={() => removal.mutate()}
           >

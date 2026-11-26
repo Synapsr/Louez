@@ -1,5 +1,6 @@
 "use client";
 
+import { XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -9,6 +10,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -54,6 +56,9 @@ export const RejectRequestDialog = ({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup>
         <DialogHeader>
+          <DialogIcon tone="destructive">
+            <XCircle />
+          </DialogIcon>
           <DialogTitle>{t("rejectDialog.title")}</DialogTitle>
           <DialogDescription>{t("rejectDialog.description")}</DialogDescription>
         </DialogHeader>
@@ -70,13 +75,19 @@ export const RejectRequestDialog = ({
             <p className="text-xs text-muted-foreground">{t("rejectDialog.reasonHint")}</p>
           </div>
         </DialogPanel>
-        <DialogFooter>
-          <Button disabled={readOnly} variant="outline" onClick={() => handleOpenChange(false)}>
+        <DialogFooter variant="stacked">
+          <Button
+            disabled={readOnly}
+            variant="ghost"
+            size="lg"
+            onClick={() => handleOpenChange(false)}
+          >
             {tCommon("cancel")}
           </Button>
           <Button
             disabled={readOnly}
             variant="destructive"
+            size="xl"
             onClick={() => void handleConfirm()}
             isPending={isPending}
           >

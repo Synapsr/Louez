@@ -4,6 +4,7 @@ import { useTransition } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { Trash2Icon } from "lucide-react";
 
 import {
   AlertDialog,
@@ -11,6 +12,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPopup,
   AlertDialogTitle,
   Button,
@@ -69,6 +71,9 @@ export const DeleteCustomerDialog = ({
     <AlertDialog open={open} onOpenChange={(next) => (next || !isPending) && onOpenChange(next)}>
       <AlertDialogPopup>
         <AlertDialogHeader>
+          <AlertDialogIcon tone="destructive">
+            <Trash2Icon />
+          </AlertDialogIcon>
           <AlertDialogTitle>
             {t("deleteConfirm.titleWithName", { name: customer.displayName })}
           </AlertDialogTitle>
@@ -76,12 +81,13 @@ export const DeleteCustomerDialog = ({
             {hasReservations ? tErrors("customerHasReservations") : t("deleteConfirm.description")}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />} disabled={isPending}>
+        <AlertDialogFooter variant="stacked">
+          <AlertDialogClose render={<Button variant="ghost" size="lg" />} disabled={isPending}>
             {tCommon("cancel")}
           </AlertDialogClose>
           <Button
             variant="destructive"
+            size="xl"
             isPending={isPending}
             pendingContent={tCommon("loading")}
             disabled={hasReservations}

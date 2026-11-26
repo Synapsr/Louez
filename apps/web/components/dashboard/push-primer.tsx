@@ -12,6 +12,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -97,7 +98,10 @@ export const PushPrimer = () => {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup className="max-w-sm">
-          <DialogHeader>
+          <DialogHeader sky="blue">
+            <DialogIcon tone="primary">
+              <BellRing />
+            </DialogIcon>
             <DialogTitle>{t("title")}</DialogTitle>
             <DialogDescription>{t("description")}</DialogDescription>
           </DialogHeader>
@@ -111,13 +115,12 @@ export const PushPrimer = () => {
             />
           </DialogPanel>
           {/* No toolbar band on a promo sheet: the actions sit on the sheet
-              surface. Mobile stacks them full-width (DialogFooter); desktop
-              keeps dismiss-left / commit-right. */}
-          <DialogFooter variant="bare" className="sm:justify-between">
-            <DialogClose render={<Button variant="tertiary" />} onClick={handleDismiss}>
+              surface, stacked full-width, the commit on top. */}
+          <DialogFooter variant="stacked">
+            <DialogClose render={<Button variant="ghost" size="lg" />} onClick={handleDismiss}>
               {tInstall("later")}
             </DialogClose>
-            <Button onClick={handleEnable} isPending={busy}>
+            <Button size="xl" onClick={handleEnable} isPending={busy}>
               <BellRing />
               {t("enable")}
             </Button>

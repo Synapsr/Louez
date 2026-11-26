@@ -459,7 +459,8 @@
   --badge-review-background: oklch(0.98 0.026 90.1);
   --badge-review-foreground: oklch(0.818 0.151 81);
   --badge-success-background: oklch(0.966 0.016 154.8);
-  --badge-success-foreground: oklch(0.72 0.156 150);
+  /* Same green, darker: 2.1:1 on its badge before, 5.1:1 now (AA). */
+  --badge-success-foreground: oklch(0.5 0.14 150);
   --badge-failed-background: oklch(0.963 0.015 22.1);
   --badge-failed-foreground: oklch(0.665 0.165 31.6);
   --badge-expired-background: oklch(0.958 0 0);
@@ -783,6 +784,129 @@
      fell to 1.8:1 here. */
   --glass-pane-1: #e6ecffd9;
   --glass-pane-2: #a3b4e6b3;
+}
+
+/* ---------------------------------------------------------------------------
+   Ciel — the louez.io skies: blurred clouds with horizontal streaks, blue
+   (arrival, the shop), pink (the AI assistant), green (money, plans). As on
+   the marketing site they frame a white or glass surface; never under
+   running text, one per screen.
+
+   Measured on each image's darkest and lightest pixel (WCAG AA):
+   - light, the sky as is: foreground ink 7.6:1 at worst on blue, 11.7:1 on
+     pink and green; muted text 5.2:1 on pink and green but 3.4:1 on blue,
+     so on the blue sky secondary text sits on glass (6:1) or uses the ink;
+   - dark, a deep night-blue veil (80%), bluer than the page so the sky
+     keeps its colour instead of turning grey: foreground 9.5:1, muted text
+     4.8:1 on all three;
+   - the ground under the nav (`.sky-ground`) keeps half of the plain ground
+     on top: ink 10.7:1, muted text 4.7:1, nav icon ink at rest 3.4:1
+     (1.4.11 asks 3:1), lit ink 4.6:1; in dark 88%: muted 6.3:1, lit ink
+     7.8:1, and the frosted pane carries the silhouette as before.
+   Drift is 80 s side to side and stops for reduced motion. The element
+   brings its own `relative overflow-hidden` (or `absolute`): these rules set
+   no position, so they never fight the utilities.
+   --------------------------------------------------------------------------- */
+.sky-blue {
+  --sky-image: url("/images/sky/blue.webp");
+}
+
+.sky-pink {
+  --sky-image: url("/images/sky/pink.webp");
+}
+
+.sky-green {
+  --sky-image: url("/images/sky/green.webp");
+}
+
+.sky {
+  --sky-veil: transparent;
+  isolation: isolate;
+}
+
+.dark .sky,
+.dark.sky {
+  --sky-veil: oklch(0.19 0.08 268 / 80%);
+}
+
+/* Light only: a third of the surface over the blue sky, so muted text
+   reaches AA on its darkest blue (3.4:1 → 4.5:1). The dark veil wins in dark. */
+.sky-soft {
+  --sky-veil: oklch(1 0 0 / 35%);
+}
+
+.sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(var(--sky-veil), var(--sky-veil)), var(--sky-image);
+  background-size: cover;
+  background-position: center;
+}
+
+/* Wider than its box so it can travel; the box's overflow hides the rest. */
+.sky-drift::before {
+  inset-inline: -12%;
+  animation: sky-drift 80s ease-in-out infinite alternate;
+}
+
+/* The sky fades into the surface below it (a header over a body). */
+.sky-fade::before {
+  mask-image: linear-gradient(180deg, #000 45%, transparent);
+}
+
+/* The other way: a sky rising from the bottom of a surface (empty states). */
+.sky-fade-up::before {
+  mask-image: linear-gradient(0deg, #000 25%, transparent);
+}
+
+@keyframes sky-drift {
+  from {
+    transform: translateX(-8%);
+  }
+  to {
+    transform: translateX(8%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-drift::before {
+    animation: none;
+  }
+}
+
+/* The dashboard's ground: the sky behind the nav and around the floating
+   page, half veiled by the plain ground (the `--sidebar` values, written out:
+   a `color-mix` with `transparent` in oklch can swing the hue to violet in
+   some browsers). The shell never scrolls, so `absolute` holds it in place. */
+.sky-ground {
+  --sky-veil: oklch(0.948 0.013 262.4 / 50%);
+  position: relative;
+  isolation: isolate;
+}
+
+.dark .sky-ground,
+.dark.sky-ground {
+  --sky-veil: oklch(0.183 0.031 263.4 / 88%);
+}
+
+.sky-ground::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(var(--sky-veil), var(--sky-veil)), var(--sky-image);
+  background-size: cover;
+  background-position: center;
+}
+
+/* The desktop nav lets the ground through; the phone drawer keeps its own.
+   Unlayered, so it beats the nav's `bg-sidebar` utility. */
+.sky-ground [data-slot="sidebar-inner"] {
+  background-color: transparent;
 }
 
 @layer base {

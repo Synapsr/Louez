@@ -31,6 +31,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -1790,11 +1791,11 @@ export function NewReservationForm({
       {/* Custom Item Dialog */}
       <Dialog open={showCustomItemDialog} onOpenChange={setShowCustomItemDialog}>
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <PenLine className="h-5 w-5" />
-              {t("customItem.dialogTitle")}
-            </DialogTitle>
+          <DialogHeader sky="blue">
+            <DialogIcon tone="primary">
+              <PenLine />
+            </DialogIcon>
+            <DialogTitle>{t("customItem.dialogTitle")}</DialogTitle>
             <DialogDescription>{t("customItem.dialogDescription")}</DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -1966,10 +1967,11 @@ export function NewReservationForm({
               )}
             </div>
           </DialogPanel>
-          <DialogFooter>
+          <DialogFooter variant="stacked">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
+              size="lg"
               onClick={() => {
                 resetCustomItemForm();
                 setShowCustomItemDialog(false);
@@ -1977,7 +1979,7 @@ export function NewReservationForm({
             >
               {tCommon("cancel")}
             </Button>
-            <Button type="button" onClick={handleAddCustomItem}>
+            <Button type="button" size="xl" onClick={handleAddCustomItem}>
               <Plus className="mr-1 h-4 w-4" />
               {t("customItem.addButton")}
             </Button>
@@ -1991,11 +1993,11 @@ export function NewReservationForm({
         onOpenChange={(open) => !open && closePriceOverrideDialog()}
       >
         <DialogPopup className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <PenLine className="h-5 w-5" />
-              {t("priceOverride.dialogTitle")}
-            </DialogTitle>
+          <DialogHeader sky="green">
+            <DialogIcon tone="primary">
+              <PenLine />
+            </DialogIcon>
+            <DialogTitle>{t("priceOverride.dialogTitle")}</DialogTitle>
             <DialogDescription>{t("priceOverride.dialogDescription")}</DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -2103,19 +2105,14 @@ export function NewReservationForm({
               )}
             </div>
           </DialogPanel>
-          <DialogFooter className="flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={resetPriceOverride}
-              className="sm:mr-auto"
-            >
+          <DialogFooter variant="stacked">
+            <Button type="button" variant="ghost" size="lg" onClick={resetPriceOverride}>
               {t("priceOverride.reset")}
             </Button>
-            <Button type="button" variant="outline" onClick={closePriceOverrideDialog}>
+            <Button type="button" variant="ghost" size="lg" onClick={closePriceOverrideDialog}>
               {tCommon("cancel")}
             </Button>
-            <Button type="button" onClick={applyPriceOverride}>
+            <Button type="button" size="xl" onClick={applyPriceOverride}>
               {t("priceOverride.apply")}
             </Button>
           </DialogFooter>

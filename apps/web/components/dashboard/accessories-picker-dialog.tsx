@@ -10,6 +10,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -98,11 +99,14 @@ export const AccessoriesPickerDialog = ({
       </DialogTrigger>
 
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="primary">
+            <PlusIcon />
+          </DialogIcon>
           <DialogTitle>{t('selectAccessories')}</DialogTitle>
           <DialogDescription>{t('selectAccessoriesDescription')}</DialogDescription>
           <SearchInput
-            groupClassName="mt-2"
+            groupClassName="mt-2 w-full text-left"
             placeholder={t('searchProducts')}
             clearLabel={t('clearSearch')}
             enableShortcut={false}
@@ -170,11 +174,11 @@ export const AccessoriesPickerDialog = ({
           )}
         </DialogPanel>
 
-        <DialogFooter className="sm:justify-between">
-          <p className="text-muted-foreground self-center text-sm max-sm:text-center">
+        <DialogFooter variant="stacked">
+          <p className="text-muted-foreground self-center text-center text-sm">
             {t('accessoriesSelectedCount', { count: selectedCount })}
           </p>
-          <Button type="button" onClick={() => handleOpenChange(false)}>
+          <Button type="button" size="xl" onClick={() => handleOpenChange(false)}>
             {tCommon('done')}
           </Button>
         </DialogFooter>

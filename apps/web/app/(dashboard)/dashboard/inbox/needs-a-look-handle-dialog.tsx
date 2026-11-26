@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Loader2 } from "lucide-react";
+import { CircleCheck, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -12,6 +12,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
@@ -40,18 +41,21 @@ export const NeedsALookHandleDialog = ({
         {t("markHandled")}
       </AlertDialogTrigger>
       <AlertDialogContent>
-        <AlertDialogHeader>
+        <AlertDialogHeader sky="blue">
+          <AlertDialogIcon tone="success">
+            <CircleCheck />
+          </AlertDialogIcon>
           <AlertDialogTitle>{t("confirm.title")}</AlertDialogTitle>
           <AlertDialogDescription>
             {t("confirm.description")}
             {heldBack && <> {t("confirm.heldBack")}</>}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
+        <AlertDialogFooter variant="stacked">
+          <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
             {t("confirm.cancel")}
           </AlertDialogClose>
-          <AlertDialogClose render={<Button />} onClick={() => void onConfirm()}>
+          <AlertDialogClose render={<Button size="xl" />} onClick={() => void onConfirm()}>
             {t("confirm.confirm")}
           </AlertDialogClose>
         </AlertDialogFooter>

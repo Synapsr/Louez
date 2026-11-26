@@ -15,6 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogTitle,
 } from '@louez/ui';
@@ -240,11 +241,11 @@ export function AddressMapModal({
   return (
     <Dialog mobileVariant="dialog" open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-[700px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MapPin className="h-5 w-5" />
-            {t('title')}
-          </DialogTitle>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="primary">
+            <MapPin />
+          </DialogIcon>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
 

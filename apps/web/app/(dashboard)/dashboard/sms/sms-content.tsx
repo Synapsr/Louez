@@ -33,6 +33,7 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -484,11 +485,11 @@ export function SmsContent({
       {/* SMS Detail Modal */}
       <Dialog open={!!selectedSms} onOpenChange={() => setSelectedSms(null)}>
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <MessageSquare className="h-5 w-5" />
-              {t("detail.title")}
-            </DialogTitle>
+          <DialogHeader sky="blue">
+            <DialogIcon tone="primary">
+              <MessageSquare />
+            </DialogIcon>
+            <DialogTitle>{t("detail.title")}</DialogTitle>
             <DialogDescription>
               {selectedSms &&
                 formatStoreDate(

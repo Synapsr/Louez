@@ -21,6 +21,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -30,7 +31,6 @@ import {
 } from "@louez/ui";
 import { cn } from "@louez/utils";
 
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { isLocale, localeNames } from "@/i18n/config";
 
 /** Above this many voices, a gender filter helps; below, the list reads at a glance. */
@@ -187,12 +187,11 @@ export const VoicePicker = ({
       {/* Full picker in a dedicated dialog */}
       <Dialog open={modalOpen} onOpenChange={closeModal}>
         <DialogPopup className="sm:max-w-lg">
-          <DialogHeader>
-            {/* pe-10 keeps the title clear of the close button */}
-            <DialogTitle className="flex items-center gap-2.5 pe-10">
-              <DashboardIconTile icon={AudioLinesIcon} accent="primary" />
-              {t("voiceModal.title")}
-            </DialogTitle>
+          <DialogHeader sky="pink">
+            <DialogIcon tone="ai">
+              <AudioLinesIcon />
+            </DialogIcon>
+            <DialogTitle>{t("voiceModal.title")}</DialogTitle>
             <DialogDescription>{t("voiceModal.description")}</DialogDescription>
           </DialogHeader>
 
@@ -304,12 +303,12 @@ export const VoicePicker = ({
             </div>
           </DialogPanel>
 
-          <DialogFooter className="flex items-center justify-between gap-2">
-            {!isUsingDefault ? (
+          <DialogFooter variant="stacked">
+            {!isUsingDefault && (
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
+                size="lg"
                 className="gap-1.5"
                 onClick={() => {
                   preview.stop();
@@ -319,10 +318,8 @@ export const VoicePicker = ({
                 <RotateCcwIcon className="h-3.5 w-3.5" />
                 {t("voiceModal.resetToRecommended")}
               </Button>
-            ) : (
-              <span />
             )}
-            <Button type="button" onClick={() => closeModal(false)}>
+            <Button type="button" size="xl" onClick={() => closeModal(false)}>
               {t("voiceModal.done")}
             </Button>
           </DialogFooter>

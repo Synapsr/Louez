@@ -52,6 +52,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -1137,7 +1138,10 @@ export function SubscriptionManagement({
         }}
       >
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader>
+          <DialogHeader sky="green">
+            <DialogIcon tone="primary">
+              <Crown />
+            </DialogIcon>
             <DialogTitle>{t('changePlan')}</DialogTitle>
           </DialogHeader>
           <DialogPanel>
@@ -1156,21 +1160,21 @@ export function SubscriptionManagement({
               />
             )}
           </DialogPanel>
-          <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button
-              onClick={handleChangePlan}
-              disabled={loading !== null || !canConfirmPlanChange(changePreview)}
-              className="w-full"
-            >
-              {loading !== null ? t('processing') : tCommon('confirm')}
-            </Button>
+          <DialogFooter variant="stacked">
             <Button
               variant="ghost"
+              size="lg"
               onClick={closeChangeDialog}
               disabled={loading !== null}
-              className="w-full"
             >
               {tCommon('cancel')}
+            </Button>
+            <Button
+              size="xl"
+              onClick={handleChangePlan}
+              disabled={loading !== null || !canConfirmPlanChange(changePreview)}
+            >
+              {loading !== null ? t('processing') : tCommon('confirm')}
             </Button>
           </DialogFooter>
         </DialogPopup>
@@ -1186,16 +1190,12 @@ export function SubscriptionManagement({
         }}
       >
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader className="space-y-4">
-            <div className="bg-destructive/10 mx-auto flex h-12 w-12 items-center justify-center rounded-full">
-              <AlertTriangle className="text-destructive h-6 w-6" />
-            </div>
-            <DialogTitle className="text-center text-xl">
-              {t('cancelModal.title')}
-            </DialogTitle>
-            <DialogDescription className="text-center">
-              {t('cancelModal.description')}
-            </DialogDescription>
+          <DialogHeader>
+            <DialogIcon tone="destructive">
+              <AlertTriangle />
+            </DialogIcon>
+            <DialogTitle>{t('cancelModal.title')}</DialogTitle>
+            <DialogDescription>{t('cancelModal.description')}</DialogDescription>
           </DialogHeader>
 
           <DialogPanel>
@@ -1225,22 +1225,22 @@ export function SubscriptionManagement({
             )}
           </DialogPanel>
 
-          <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button
-              variant="destructive"
-              onClick={handleCancelConfirm}
-              isPending={loading === 'cancel'}
-              className="w-full"
-            >
-              {t('cancelModal.confirm')}
-            </Button>
+          <DialogFooter variant="stacked">
             <Button
               variant="ghost"
+              size="lg"
               onClick={() => setShowCancelModal(false)}
               disabled={loading === 'cancel'}
-              className="w-full"
             >
               {t('cancelModal.cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              size="xl"
+              onClick={handleCancelConfirm}
+              isPending={loading === 'cancel'}
+            >
+              {t('cancelModal.confirm')}
             </Button>
           </DialogFooter>
         </DialogPopup>

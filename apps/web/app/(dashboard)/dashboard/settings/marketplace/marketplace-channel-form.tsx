@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { PowerOffIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { MarketplaceChannelState } from "@louez/api/services";
@@ -15,6 +16,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPanel,
   AlertDialogTitle,
   Badge,
@@ -216,6 +218,9 @@ export const MarketplaceChannelForm = ({
       <AlertDialog open={disableDialogOpen} onOpenChange={setDisableDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <PowerOffIcon />
+            </AlertDialogIcon>
             <AlertDialogTitle>{t("disable.title")}</AlertDialogTitle>
             <AlertDialogDescription>{t("disable.description")}</AlertDialogDescription>
           </AlertDialogHeader>
@@ -229,11 +234,14 @@ export const MarketplaceChannelForm = ({
               ))}
             </ul>
           </AlertDialogPanel>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
               {t("disable.cancel")}
             </AlertDialogClose>
-            <AlertDialogClose render={<Button variant="destructive" />} onClick={handleDisable}>
+            <AlertDialogClose
+              render={<Button variant="destructive" size="xl" />}
+              onClick={handleDisable}
+            >
               {t("disable.confirm")}
             </AlertDialogClose>
           </AlertDialogFooter>

@@ -29,6 +29,7 @@ import {
   DialogPopup,
   DialogDescription,
   DialogHeader,
+  DialogIcon,
   DialogTitle,
   DialogTrigger,
   DialogPanel,
@@ -689,7 +690,10 @@ export const DeliverySettingsForm = ({
                       {t("simulator.testAddress")}
                     </DialogTrigger>
                     <DialogPopup className="sm:max-w-lg">
-                      <DialogHeader>
+                      <DialogHeader sky="blue">
+                        <DialogIcon tone="primary">
+                          <SearchIcon />
+                        </DialogIcon>
                         <DialogTitle>{t("simulator.testAddressTitle")}</DialogTitle>
                         <DialogDescription>
                           {t("simulator.testAddressDescription")}
@@ -732,11 +736,19 @@ export const DeliverySettingsForm = ({
                           )}
                         </div>
                       </DialogPanel>
-                      <DialogFooter className="border-t pt-4">
-                        <Button variant="outline" onClick={() => setIsAddressDialogOpen(false)}>
+                      <DialogFooter variant="stacked">
+                        <Button
+                          variant="ghost"
+                          size="lg"
+                          onClick={() => setIsAddressDialogOpen(false)}
+                        >
                           {tCommon("cancel")}
                         </Button>
-                        <Button onClick={handleApplyTestDistance} disabled={testDistance === null}>
+                        <Button
+                          size="xl"
+                          onClick={handleApplyTestDistance}
+                          disabled={testDistance === null}
+                        >
                           {t("simulator.applyDistance")}
                         </Button>
                       </DialogFooter>
@@ -971,12 +983,15 @@ export const DeliverySettingsForm = ({
         {!readOnly && (
           <Dialog open={locationFormOpen} onOpenChange={setLocationFormOpen}>
             <DialogPopup>
+              <DialogHeader sky="blue">
+                <DialogIcon tone="primary">
+                  <MapPinIcon />
+                </DialogIcon>
+                <DialogTitle>{editingLocation ? t("locationsEdit") : t("locationsAdd")}</DialogTitle>
+                <DialogDescription>{t("locationsDialogDescription")}</DialogDescription>
+              </DialogHeader>
               <DialogPanel>
-                <DialogHeader>
-                  <DialogTitle>{editingLocation ? t("locationsEdit") : t("locationsAdd")}</DialogTitle>
-                  <DialogDescription>{t("locationsDialogDescription")}</DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
+                <div className="space-y-4">
                   <div className="grid gap-2">
                     <Label htmlFor="location-name">{t("locationsName")}</Label>
                     <Input
@@ -996,19 +1011,25 @@ export const DeliverySettingsForm = ({
                     />
                   </div>
                 </div>
-                <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setLocationFormOpen(false)}>
-                    {tCommon("cancel")}
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={handleSaveLocation}
-                    disabled={!locationName.trim() || !locationAddress.trim() || isPending}
-                  >
-                    {tCommon("save")}
-                  </Button>
-                </DialogFooter>
               </DialogPanel>
+              <DialogFooter variant="stacked">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  onClick={() => setLocationFormOpen(false)}
+                >
+                  {tCommon("cancel")}
+                </Button>
+                <Button
+                  type="button"
+                  size="xl"
+                  onClick={handleSaveLocation}
+                  disabled={!locationName.trim() || !locationAddress.trim() || isPending}
+                >
+                  {tCommon("save")}
+                </Button>
+              </DialogFooter>
             </DialogPopup>
           </Dialog>
         )}

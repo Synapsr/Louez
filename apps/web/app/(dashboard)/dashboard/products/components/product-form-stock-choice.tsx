@@ -16,11 +16,12 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   AlertTitle,
   Button,
 } from "@louez/ui";
-import { ArrowRightIcon, InfoCircleIcon } from "@louez/ui/icons";
+import { ArrowRightIcon, InfoCircleIcon, TriangleAlertIcon } from "@louez/ui/icons";
 
 import { getReservationDetailHref } from "@/lib/product-analytics/reservation-analytics";
 
@@ -127,17 +128,20 @@ export const useStockOptionChooser = ({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
+          <AlertDialogIcon tone="warning">
+            <TriangleAlertIcon />
+          </AlertDialogIcon>
           <AlertDialogTitle>{t("unitTracking.disableConfirm")}</AlertDialogTitle>
           <AlertDialogDescription>
             {t("stockOptionRemovesUnits", { count: unitCount })}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
+        <AlertDialogFooter variant="stacked">
+          <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
             {t("unitTracking.cancel")}
           </AlertDialogClose>
           <AlertDialogClose
-            render={<Button />}
+            render={<Button size="xl" />}
             onClick={() => {
               if (pendingOption) apply(pendingOption);
             }}

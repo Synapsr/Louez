@@ -21,6 +21,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPanel,
   AlertDialogTitle,
   Button,
@@ -573,6 +574,9 @@ export const CategoryManagerDrawer = ({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
+          <AlertDialogIcon tone="destructive">
+            <Trash2 />
+          </AlertDialogIcon>
           <AlertDialogTitle>
             {t('categories.deleteConfirm.title')}
           </AlertDialogTitle>
@@ -619,15 +623,16 @@ export const CategoryManagerDrawer = ({
           </AlertDialogPanel>
         )}
 
-        <AlertDialogFooter>
+        <AlertDialogFooter variant="stacked">
           <AlertDialogClose
-            render={<Button type="button" variant="outline" />}
+            render={<Button type="button" variant="ghost" size="lg" />}
           >
             {t('common.cancel')}
           </AlertDialogClose>
           <Button
             type="button"
             variant="destructive"
+            size="xl"
             onClick={() => void handleDelete()}
             isPending={deleteMutation.isPending}
             disabled={isMutating}

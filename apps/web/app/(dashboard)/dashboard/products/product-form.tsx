@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy } from "lucide-react";
+import { BoxesIcon, Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingKind, PricingMode, StockKind } from "@louez/types";
@@ -15,6 +15,7 @@ import {
   Dialog,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -939,7 +940,10 @@ export function ProductForm({
                 onOpenChange={(open) => (open ? stockDialog.onOpenChange(true) : cancelStockDialog())}
               >
                 <DialogPopup className="sm:max-w-4xl">
-                  <DialogHeader>
+                  <DialogHeader sky="blue">
+                    <DialogIcon>
+                      <BoxesIcon />
+                    </DialogIcon>
                     <DialogTitle>{tDetail("inventory.manageStock")}</DialogTitle>
                   </DialogHeader>
                   {/* The card as the dialog's content: no frame of its own, no

@@ -7,6 +7,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -99,11 +100,11 @@ export const ContractInStoreSignDialog = ({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <PenLine className="h-5 w-5" />
-            {t("title")}
-          </DialogTitle>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="primary">
+            <PenLine />
+          </DialogIcon>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
@@ -159,15 +160,15 @@ export const ContractInStoreSignDialog = ({
           </div>
         </DialogPanel>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2">
-          <Button variant="outline" onClick={() => handleOpenChange(false)} className="sm:flex-1">
+        <DialogFooter variant="stacked">
+          <Button variant="ghost" size="lg" onClick={() => handleOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
           <Button
+            size="xl"
             onClick={handleSubmit}
             isPending={signMutation.isPending}
             disabled={!canSubmit}
-            className="sm:flex-1"
           >
             {t("confirm")}
           </Button>

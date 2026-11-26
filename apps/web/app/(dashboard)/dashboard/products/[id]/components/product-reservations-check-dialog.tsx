@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 
-import { AlertTriangle, Trash2 } from 'lucide-react';
+import { AlertTriangle, Archive, Trash2 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import {
@@ -11,6 +11,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPanel,
   AlertDialogPopup,
   AlertDialogTitle,
@@ -56,6 +57,9 @@ export const ProductReservationsCheckDialog = ({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogPopup>
         <AlertDialogHeader>
+          <AlertDialogIcon tone="destructive">
+            {action === 'delete' ? <Trash2 /> : <Archive />}
+          </AlertDialogIcon>
           <AlertDialogTitle>
             {action === 'delete'
               ? product.name
@@ -107,17 +111,21 @@ export const ProductReservationsCheckDialog = ({
             )}
           </div>
         </AlertDialogPanel>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
+        <AlertDialogFooter variant="stacked">
+          <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
             {tCommon('cancel')}
           </AlertDialogClose>
           {action === 'delete' && (
-            <Button variant="destructive" onClick={() => onConfirm('delete')}>
+            <Button variant="destructive" size="xl" onClick={() => onConfirm('delete')}>
               <Trash2 className="h-4 w-4" />
               {tCommon('delete')}
             </Button>
           )}
-          {canArchive && <Button onClick={() => onConfirm('archive')}>{t('archive')}</Button>}
+          {canArchive && (
+            <Button size="xl" onClick={() => onConfirm('archive')}>
+              {t('archive')}
+            </Button>
+          )}
         </AlertDialogFooter>
       </AlertDialogPopup>
     </AlertDialog>

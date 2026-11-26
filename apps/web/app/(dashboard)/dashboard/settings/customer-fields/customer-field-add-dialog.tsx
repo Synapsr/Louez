@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 
-import { LayoutTemplate } from "lucide-react";
+import { LayoutTemplate, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { CUSTOMER_FIELD_TYPES } from "@louez/types";
@@ -11,6 +11,7 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -43,7 +44,10 @@ export const CustomerFieldAddDialog = () => {
       }}
     >
       <DialogPopup className="sm:max-w-2xl" finalFocus={() => !picked.current}>
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="primary">
+            <Plus />
+          </DialogIcon>
           <DialogTitle>{t("builder.picker.title")}</DialogTitle>
           <DialogDescription>{t(`dialog.scopes.${tab}Description`)}</DialogDescription>
         </DialogHeader>

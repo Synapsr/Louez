@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { PackageMinusIcon } from 'lucide-react';
 
 import {
   Button,
@@ -14,6 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -113,6 +115,9 @@ export const RetireDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-2xl">
         <DialogHeader>
+          <DialogIcon tone="destructive">
+            <PackageMinusIcon />
+          </DialogIcon>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
             {unit ? t('description', { identifier: unit.identifier }) : ''}
@@ -168,12 +173,13 @@ export const RetireDialog = ({
             ) : null}
           </div>
         </DialogPanel>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>
+        <DialogFooter variant="stacked">
+          <DialogClose render={<Button variant="ghost" size="lg" />}>
             {t('close')}
           </DialogClose>
           <Button
             variant="destructive"
+            size="xl"
             onClick={handleSubmit}
             isPending={isSubmitting}
             disabled={!unit || !reason}

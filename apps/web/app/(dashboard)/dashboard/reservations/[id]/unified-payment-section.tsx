@@ -41,6 +41,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogTitle,
 } from "@louez/ui";
 import {
@@ -56,6 +57,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
 } from "@louez/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
@@ -1567,7 +1569,10 @@ export function UnifiedPaymentSection({
           note only on demand. Enter records. */}
       <Dialog open={paymentModalOpen} onOpenChange={(open) => handlePaymentModalOpenChange(open)}>
         <DialogPopup className="max-w-sm" initialFocus={paymentAmountRef}>
-          <DialogHeader>
+          <DialogHeader sky="green">
+            <DialogIcon tone="primary">
+              <CreditCard />
+            </DialogIcon>
             <DialogTitle>{t("payment.recordPayment")}</DialogTitle>
             <DialogDescription>
               {paymentType === "rental"
@@ -1707,17 +1712,19 @@ export function UnifiedPaymentSection({
             </DialogPanel>
           </form>
 
-          <DialogFooter className="sm:justify-between">
+          <DialogFooter variant="stacked">
             <Button
               type="button"
               disabled={readOnly}
-              variant="outline"
+              variant="ghost"
+              size="lg"
               onClick={() => handlePaymentModalOpenChange(false)}
             >
               {tCommon("cancel")}
             </Button>
             <Button
               type="submit"
+              size="xl"
               form="record-payment-form"
               disabled={readOnly}
               isPending={isLoading}
@@ -1738,7 +1745,10 @@ export function UnifiedPaymentSection({
         onOpenChange={(open) => handleDepositReturnModalOpenChange(open)}
       >
         <DialogPopup className="max-w-sm">
-          <DialogHeader>
+          <DialogHeader sky="green">
+            <DialogIcon tone="primary">
+              <ArrowDownLeft />
+            </DialogIcon>
             <DialogTitle>{t("payment.returnDeposit")}</DialogTitle>
             <DialogDescription>{t("payment.returnDepositDescription")}</DialogDescription>
           </DialogHeader>
@@ -1830,15 +1840,21 @@ export function UnifiedPaymentSection({
             </div>
           </DialogPanel>
 
-          <DialogFooter>
+          <DialogFooter variant="stacked">
             <Button
               disabled={readOnly}
-              variant="outline"
+              variant="ghost"
+              size="lg"
               onClick={() => handleDepositReturnModalOpenChange(false)}
             >
               {tCommon("cancel")}
             </Button>
-            <Button disabled={readOnly} onClick={handleReturnDeposit} isPending={isLoading}>
+            <Button
+              disabled={readOnly}
+              size="xl"
+              onClick={handleReturnDeposit}
+              isPending={isLoading}
+            >
               {t("payment.return")}
             </Button>
           </DialogFooter>
@@ -1848,7 +1864,10 @@ export function UnifiedPaymentSection({
       {/* Record Damage Modal */}
       <Dialog open={damageModalOpen} onOpenChange={(open) => handleDamageModalOpenChange(open)}>
         <DialogPopup className="max-w-sm">
-          <DialogHeader>
+          <DialogHeader sky="green">
+            <DialogIcon tone="warning">
+              <AlertCircle />
+            </DialogIcon>
             <DialogTitle>{t("payment.recordDamage")}</DialogTitle>
             <DialogDescription>{t("payment.recordDamageDescription")}</DialogDescription>
           </DialogHeader>
@@ -1913,16 +1932,18 @@ export function UnifiedPaymentSection({
             </div>
           </DialogPanel>
 
-          <DialogFooter>
+          <DialogFooter variant="stacked">
             <Button
               disabled={readOnly}
-              variant="outline"
+              variant="ghost"
+              size="lg"
               onClick={() => handleDamageModalOpenChange(false)}
             >
               {tCommon("cancel")}
             </Button>
             <Button
               disabled={readOnly}
+              size="xl"
               onClick={handleRecordDamage}
               isPending={isLoading}
               variant="destructive"
@@ -1958,6 +1979,9 @@ export function UnifiedPaymentSection({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <Trash2 />
+            </AlertDialogIcon>
             <AlertDialogTitle>{t("payment.deleteConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {/* Which payment, as its row reads it: kind, method, amount. */}
@@ -1971,15 +1995,16 @@ export function UnifiedPaymentSection({
               {t("payment.deleteConfirmDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
+          <AlertDialogFooter variant="stacked">
             <AlertDialogClose
-              render={<Button disabled={readOnly || isLoading} variant="outline" />}
+              render={<Button disabled={readOnly || isLoading} variant="ghost" size="lg" />}
             >
               {tCommon("cancel")}
             </AlertDialogClose>
             <Button
               disabled={readOnly}
               variant="destructive"
+              size="xl"
               isPending={isLoading}
               onClick={handleDeletePayment}
             >
@@ -1993,10 +2018,10 @@ export function UnifiedPaymentSection({
       <Dialog open={captureModalOpen} onOpenChange={setCaptureModalOpen}>
         <DialogPopup className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-red-500" />
-              {t("deposit.captureTitle")}
-            </DialogTitle>
+            <DialogIcon tone="destructive">
+              <AlertCircle />
+            </DialogIcon>
+            <DialogTitle>{t("deposit.captureTitle")}</DialogTitle>
             <DialogDescription>{t("deposit.captureDescription")}</DialogDescription>
           </DialogHeader>
 
@@ -2045,9 +2070,10 @@ export function UnifiedPaymentSection({
             </div>
           </DialogPanel>
 
-          <DialogFooter>
+          <DialogFooter variant="stacked">
             <Button
-              variant="outline"
+              variant="ghost"
+              size="lg"
               onClick={() => setCaptureModalOpen(false)}
               disabled={readOnly || isLoading}
             >
@@ -2056,6 +2082,7 @@ export function UnifiedPaymentSection({
             <Button
               disabled={readOnly}
               variant="destructive"
+              size="xl"
               onClick={handleCapture}
               isPending={isLoading}
             >
@@ -2068,20 +2095,20 @@ export function UnifiedPaymentSection({
       {/* Release Deposit Confirmation */}
       <AlertDialog open={releaseDialogOpen} onOpenChange={setReleaseDialogOpen}>
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-emerald-500" />
-              {t("deposit.releaseTitle")}
-            </AlertDialogTitle>
+          <AlertDialogHeader sky="green">
+            <AlertDialogIcon tone="success">
+              <ShieldCheck />
+            </AlertDialogIcon>
+            <AlertDialogTitle>{t("deposit.releaseTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("deposit.releaseDescription", {
                 amount: money(deposit),
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
+          <AlertDialogFooter variant="stacked">
             <AlertDialogClose
-              render={<Button disabled={readOnly} variant="outline" />}
+              render={<Button disabled={readOnly} variant="ghost" size="lg" />}
               disabled={isLoading}
             >
               {tCommon("cancel")}
@@ -2090,6 +2117,7 @@ export function UnifiedPaymentSection({
               render={
                 <Button
                   disabled={readOnly}
+                  size="xl"
                   className="bg-emerald-600 text-white hover:bg-emerald-700"
                 />
               }

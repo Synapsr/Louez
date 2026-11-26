@@ -30,6 +30,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -900,7 +901,10 @@ function ProductVideoField({
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogPopup className="max-w-md">
-          <DialogHeader>
+          <DialogHeader sky="blue">
+            <DialogIcon>
+              <Video />
+            </DialogIcon>
             <DialogTitle>{t("videoUrl")}</DialogTitle>
             <DialogDescription>{t("videoUrlHelp")}</DialogDescription>
           </DialogHeader>
@@ -939,11 +943,11 @@ function ProductVideoField({
               )}
             </div>
           </DialogPanel>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+          <DialogFooter variant="stacked">
+            <Button type="button" variant="ghost" size="lg" onClick={() => setDialogOpen(false)}>
               {tCommon("cancel")}
             </Button>
-            <Button type="button" onClick={saveDraft} disabled={isDraftInvalid}>
+            <Button type="button" size="xl" onClick={saveDraft} disabled={isDraftInvalid}>
               {tCommon("save")}
             </Button>
           </DialogFooter>

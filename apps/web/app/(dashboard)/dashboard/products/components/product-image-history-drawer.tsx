@@ -13,6 +13,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   Badge,
   Button,
@@ -163,14 +164,17 @@ export const ProductImageHistoryDrawer = ({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <Trash2 />
+            </AlertDialogIcon>
             <AlertDialogTitle>{t("imageHistoryDeleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>{t("imageHistoryDeleteDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button type="button" variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button type="button" variant="ghost" size="lg" />}>
               {t("imageHistoryDeleteCancel")}
             </AlertDialogClose>
-            <Button type="button" variant="destructive" onClick={handleDelete}>
+            <Button type="button" variant="destructive" size="xl" onClick={handleDelete}>
               {t("imageHistoryDeleteConfirm")}
             </Button>
           </AlertDialogFooter>

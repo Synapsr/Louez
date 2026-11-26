@@ -252,12 +252,93 @@ const DialogPopup = ({
   );
 };
 
-const DialogHeader = ({ className, ...props }: React.ComponentProps<"div">) => (
+/**
+ * The louez.io skies behind a header (globals.css, Ciel), for the dialogs
+ * that ask the user to settle a situation or cross a milestone: blue for the
+ * shop and its rentals, green for money, pink for the AI. The blue sky keeps
+ * a light veil (`sky-soft`) so the muted description stays at AA.
+ * `shrink-0`: the sky's `overflow-hidden` drops the header's automatic
+ * minimum height, so the panel below (`h-full`) would squash it — the icon
+ * tile flattened and the description clipped.
+ */
+const DIALOG_SKY = {
+  blue: "sky-blue sky-soft",
+  green: "sky-green",
+  pink: "sky-pink",
+} as const;
+
+export type DialogSky = keyof typeof DIALOG_SKY;
+
+/**
+ * The tile that opens a dialog asking for one decision (the passkey setup is
+ * the reference). A header holding one switches to the centred composition on
+ * its own — tile, balanced title, description — so every such dialog shares
+ * the same measures; pair it with `<DialogFooter variant="stacked">`.
+ * `destructive` is for confirmations that delete, cancel or revoke: those keep
+ * no sky, so they never read as good news.
+ */
+const DIALOG_ICON_TONE = {
+  primary: "[--tile-tone:var(--primary)] bg-primary/10 text-primary",
+  success:
+    "[--tile-tone:var(--badge-success-foreground)] bg-badge-success-background text-badge-success-foreground",
+  warning:
+    "[--tile-tone:var(--badge-pending-foreground)] bg-badge-pending-background text-badge-pending-foreground",
+  destructive: "[--tile-tone:var(--destructive)] bg-destructive/10 text-destructive",
+  ai: "[--tile-tone:oklch(0.5_0.2_350)] bg-[oklch(0.6_0.215_355/12%)] text-[oklch(0.5_0.2_350)] dark:bg-[oklch(0.8_0.14_350/16%)] dark:text-[oklch(0.84_0.12_350)]",
+} as const;
+
+/* Off the sky the tile keeps its tone wash with a hairline of the same tone.
+   On a sky it turns to frosted glass — the sky shows through, the ink keeps
+   the tone — lifted by a soft glow of its tone. `srgb` mixes: a `color-mix`
+   with `transparent` in oklch can swing the hue. */
+const DIALOG_ICON_SURFACE = cn(
+  "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--tile-tone)_14%,transparent)]",
+  "in-data-sky:bg-white/70 in-data-sky:backdrop-blur-md",
+  "in-data-sky:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.75),0_1px_2px_rgb(15_23_60/0.06),0_12px_28px_-12px_color-mix(in_srgb,var(--tile-tone)_55%,transparent)]",
+  "dark:in-data-sky:bg-white/8 dark:in-data-sky:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12),0_12px_28px_-12px_color-mix(in_srgb,var(--tile-tone)_45%,transparent)]",
+);
+
+export type DialogIconTone = keyof typeof DIALOG_ICON_TONE;
+
+const DialogIcon = ({
+  className,
+  tone = "primary",
+  ...props
+}: React.ComponentProps<"div"> & { tone?: DialogIconTone }) => (
+  <div
+    aria-hidden="true"
+    className={cn(
+      "mb-3 flex size-16 shrink-0 items-center justify-center rounded-[18px] [&_svg]:size-7 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
+      // Short screens (small phones, landscape): a smaller tile leaves the
+      // scrolling panel the room between the header and the stacked actions.
+      "[@media(max-height:700px)]:mb-1 [@media(max-height:700px)]:size-12 [@media(max-height:700px)]:rounded-[14px] [@media(max-height:700px)]:[&_svg]:size-6",
+      DIALOG_ICON_TONE[tone],
+      DIALOG_ICON_SURFACE,
+      className,
+    )}
+    data-slot="dialog-icon"
+    {...props}
+  />
+);
+
+const DialogHeader = ({
+  className,
+  sky,
+  ...props
+}: React.ComponentProps<"div"> & { sky?: DialogSky }) => (
   <div
     className={cn(
       "flex flex-col gap-2 p-6 in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pb-3 max-sm:pb-4",
+      "has-[>[data-slot=dialog-icon]]:items-center has-[>[data-slot=dialog-icon]]:pt-8 has-[>[data-slot=dialog-icon]]:text-center",
+      "[@media(max-height:700px)]:has-[>[data-slot=dialog-icon]]:pt-6",
+      sky &&
+        cn(
+          "sky sky-drift sky-fade relative shrink-0 overflow-hidden rounded-t-[calc(var(--radius-2xl)-1px)] pt-8",
+          DIALOG_SKY[sky],
+        ),
       className,
     )}
+    data-sky={sky}
     data-slot="dialog-header"
     {...props}
   />
@@ -268,7 +349,9 @@ const DialogFooter = ({
   variant = "default",
   ...props
 }: React.ComponentProps<"div"> & {
-  variant?: "default" | "bare";
+  /** `stacked`: the actions one above the other at full width, main action
+   * on top (keep it last in the markup) — the foot of a `DialogIcon` dialog. */
+  variant?: "default" | "bare" | "stacked";
 }) => {
   const mode = useDialogMode();
 
@@ -290,7 +373,8 @@ const DialogFooter = ({
           // sit directly on the surface, as native sheets do. No `border-t`
           // here also gives the panel its bare (tight) bottom padding.
           (mode === "drawer" ? "pt-3" : "border-t bg-muted/72 py-3"),
-        variant === "bare" &&
+        variant === "stacked" && "sm:flex-col-reverse sm:justify-start sm:*:w-full",
+        (variant === "bare" || variant === "stacked") &&
           (mode === "drawer"
             ? "in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-3 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))]"
             : "in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-3 pt-3 pb-4 sm:pt-4 sm:pb-6"),
@@ -304,7 +388,12 @@ const DialogFooter = ({
 
 const DialogTitle = ({ className, ...props }: DialogPrimitive.Title.Props) => {
   const mode = useDialogMode();
-  const titleClassName = cn("font-heading font-semibold text-xl leading-none", className);
+  const titleClassName = cn(
+    "font-heading font-semibold text-xl leading-none",
+    "in-[[data-slot=dialog-header]:has(>[data-slot=dialog-icon])]:text-balance in-[[data-slot=dialog-header]:has(>[data-slot=dialog-icon])]:leading-tight",
+    "[@media(max-height:700px)]:in-[[data-slot=dialog-header]:has(>[data-slot=dialog-icon])]:text-lg",
+    className,
+  );
 
   return mode === "drawer" ? (
     <DrawerPrimitive.Title className={titleClassName} data-slot="dialog-title" {...props} />
@@ -315,7 +404,11 @@ const DialogTitle = ({ className, ...props }: DialogPrimitive.Title.Props) => {
 
 const DialogDescription = ({ className, ...props }: DialogPrimitive.Description.Props) => {
   const mode = useDialogMode();
-  const descriptionClassName = cn("text-muted-foreground text-sm", className);
+  const descriptionClassName = cn(
+    "text-muted-foreground text-sm",
+    "in-[[data-slot=dialog-header]:has(>[data-slot=dialog-icon])]:text-pretty in-[[data-slot=dialog-header]:has(>[data-slot=dialog-icon])]:leading-relaxed",
+    className,
+  );
 
   return mode === "drawer" ? (
     <DrawerPrimitive.Description
@@ -371,6 +464,7 @@ export {
   DialogPopup,
   DialogPopup as DialogContent,
   DialogHeader,
+  DialogIcon,
   DialogFooter,
   DialogTitle,
   DialogDescription,

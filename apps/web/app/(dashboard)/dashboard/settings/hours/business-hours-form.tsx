@@ -8,7 +8,7 @@ import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 
-import { Plus, Trash2 } from "lucide-react";
+import { CalendarOff, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { StoreSettings } from "@louez/types";
@@ -24,6 +24,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -537,7 +538,10 @@ function ClosurePeriodDialog({
         {t("addClosure")}
       </DialogTrigger>
       <DialogPopup className="max-w-3xl">
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="primary">
+            <CalendarOff />
+          </DialogIcon>
           <DialogTitle>{t("closureForm.title")}</DialogTitle>
           <DialogDescription>{t("closurePeriodsDescription")}</DialogDescription>
         </DialogHeader>

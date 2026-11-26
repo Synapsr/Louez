@@ -7,7 +7,7 @@ import { format, addDays } from "date-fns";
 import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 import { Mail, Smartphone } from "lucide-react";
 
-import { Dialog, DialogPopup, DialogHeader, DialogTitle } from "@louez/ui";
+import { Dialog, DialogPopup, DialogHeader, DialogIcon, DialogTitle } from "@louez/ui";
 import { Button } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Textarea } from "@louez/ui";
@@ -717,8 +717,11 @@ export function NotificationTemplateSheet({
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal={modal}>
       <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className="sm:max-w-4xl p-0 gap-0 max-h-[90vh] overflow-hidden">
-        <DialogHeader className="px-6 py-4 border-b shrink-0">
-          <DialogTitle className="text-base">{eventLabel}</DialogTitle>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="primary">
+            <Mail />
+          </DialogIcon>
+          <DialogTitle>{eventLabel}</DialogTitle>
         </DialogHeader>
 
         {/* Tab Switcher */}

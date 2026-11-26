@@ -9,6 +9,7 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -99,16 +100,12 @@ export const ReturnConfirmDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md">
-        <DialogHeader>
-          <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400">
-              <ArrowDownRight className="size-5" />
-            </span>
-            <div className="min-w-0 space-y-1">
-              <DialogTitle>{t("smartActions.returnConfirmTitle")}</DialogTitle>
-              <DialogDescription>{t("smartActions.returnConfirmDescription")}</DialogDescription>
-            </div>
-          </div>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="success">
+            <ArrowDownRight />
+          </DialogIcon>
+          <DialogTitle>{t("smartActions.returnConfirmTitle")}</DialogTitle>
+          <DialogDescription>{t("smartActions.returnConfirmDescription")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>

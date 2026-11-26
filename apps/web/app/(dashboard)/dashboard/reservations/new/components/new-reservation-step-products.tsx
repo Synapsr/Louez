@@ -27,6 +27,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
@@ -467,21 +468,22 @@ export function NewReservationStepProducts({
         }}
       >
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="text-destructive h-5 w-5" />
-              {t("addUnavailable.title")}
-            </DialogTitle>
+          <DialogHeader sky="blue">
+            <DialogIcon tone="warning">
+              <AlertTriangle />
+            </DialogIcon>
+            <DialogTitle>{t("addUnavailable.title")}</DialogTitle>
             <DialogDescription>
               {t("addUnavailable.description", {
                 name: confirmUnavailableProduct?.name ?? "",
               })}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex-col gap-2 sm:flex-row">
+          <DialogFooter variant="stacked">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
+              size="lg"
               onClick={() => setConfirmUnavailableProductId(null)}
             >
               {tCommon("cancel")}
@@ -489,6 +491,7 @@ export function NewReservationStepProducts({
             <Button
               type="button"
               variant="destructive"
+              size="xl"
               onClick={() => {
                 if (confirmUnavailableProductId) {
                   addProduct(confirmUnavailableProductId, { allowUnavailable: true });

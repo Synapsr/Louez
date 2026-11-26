@@ -12,6 +12,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPopup,
   AlertDialogTitle,
   AlertDialogTrigger,
@@ -22,6 +23,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -31,6 +33,7 @@ import {
   TooltipTrigger,
 } from "@louez/ui";
 import {
+  CalendarSyncIcon,
   CheckIcon,
   CopyIcon,
   GoogleCalendarIcon,
@@ -157,7 +160,10 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon tone="primary">
+            <CalendarSyncIcon />
+          </DialogIcon>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
@@ -217,25 +223,28 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
           </div>
         </DialogPanel>
 
-        <DialogFooter className="sm:justify-between">
+        <DialogFooter variant="stacked">
           {canManage && <AlertDialog>
             <AlertDialogTrigger
-              render={<Button variant="ghost" size="sm" isPending={regenerating} />}
+              render={<Button variant="ghost" size="lg" isPending={regenerating} />}
             >
               <RepeatSolidIcon data-slot="icon" />
               {t("regenerate.action")}
             </AlertDialogTrigger>
             <AlertDialogPopup className="sm:max-w-sm">
               <AlertDialogHeader>
+                <AlertDialogIcon tone="destructive">
+                  <RepeatSolidIcon />
+                </AlertDialogIcon>
                 <AlertDialogTitle>{t("regenerate.confirmTitle")}</AlertDialogTitle>
                 <AlertDialogDescription>{t("regenerate.hint")}</AlertDialogDescription>
               </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogClose render={<Button variant="outline" />}>
+              <AlertDialogFooter variant="stacked">
+                <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
                   {t("cancel")}
                 </AlertDialogClose>
                 <AlertDialogClose
-                  render={<Button variant="destructive" onClick={handleRegenerate} />}
+                  render={<Button variant="destructive" size="xl" onClick={handleRegenerate} />}
                 >
                   {t("regenerate.action")}
                 </AlertDialogClose>
@@ -243,7 +252,7 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
             </AlertDialogPopup>
           </AlertDialog>}
 
-          <DialogClose render={<Button variant="outline" />}>{t("done")}</DialogClose>
+          <DialogClose render={<Button variant="outline" size="xl" />}>{t("done")}</DialogClose>
         </DialogFooter>
       </DialogPopup>
     </Dialog>

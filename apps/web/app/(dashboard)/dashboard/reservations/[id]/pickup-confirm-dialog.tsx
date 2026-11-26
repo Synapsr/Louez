@@ -11,6 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -105,15 +106,11 @@ export const PickupConfirmDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {hasWarnings ? (
-              <AlertTriangle className="h-5 w-5 text-amber-500" />
-            ) : (
-              <ArrowUpRight className="h-5 w-5 text-primary" />
-            )}
-            {t("smartActions.pickupConfirmTitle")}
-          </DialogTitle>
+        <DialogHeader sky="blue">
+          <DialogIcon tone={hasWarnings ? "warning" : "primary"}>
+            {hasWarnings ? <AlertTriangle /> : <ArrowUpRight />}
+          </DialogIcon>
+          <DialogTitle>{t("smartActions.pickupConfirmTitle")}</DialogTitle>
           <DialogDescription>{t("smartActions.pickupConfirmDescription")}</DialogDescription>
         </DialogHeader>
 
@@ -221,23 +218,23 @@ export const PickupConfirmDialog = ({
           </div>
         </DialogPanel>
 
-        <DialogFooter className="flex-col gap-2 sm:flex-row">
+        <DialogFooter variant="stacked">
           <Button
             disabled={readOnly}
-            variant="outline"
+            variant="ghost"
+            size="lg"
             onClick={() => onOpenChange(false)}
-            className="sm:flex-1"
           >
             {tCommon("cancel")}
           </Button>
           <Button
+            size="xl"
             onClick={onConfirm}
             isPending={isPending}
             disabled={
               readOnly || contract.blocking || (needsAcknowledgement && !acknowledged)
             }
             className={cn(
-              "sm:flex-1",
               needsAcknowledgement && acknowledged && !contract.blocking
                 ? "bg-amber-600 text-white hover:bg-amber-700"
                 : "",

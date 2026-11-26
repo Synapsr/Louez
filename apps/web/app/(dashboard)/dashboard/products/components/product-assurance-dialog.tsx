@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 
+import { ShieldCheckIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
@@ -11,6 +12,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -152,7 +154,10 @@ export function ProductAssuranceDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon>
+            <ShieldCheckIcon />
+          </DialogIcon>
           <DialogTitle>{product.name}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
