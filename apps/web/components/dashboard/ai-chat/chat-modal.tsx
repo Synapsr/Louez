@@ -14,7 +14,7 @@ interface ChatModalProps {
 }
 
 /**
- * The copilot where there is no room for it beside the page (below `md`,
+ * The copilot where there is no room for it beside the page (below `lg`,
  * `ChatDock`): a dialog, a bottom sheet on a phone. Following a link from an
  * answer closes it, so the record shows.
  */

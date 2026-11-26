@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { cn } from "@louez/utils";
+
 import { FeatureLockedCard } from "@/app/(dashboard)/dashboard/ai-assistant/feature-locked-card";
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 
@@ -29,6 +31,11 @@ interface ChatEmptyStateProps {
    * before any question, and the suggestions become examples.
    */
   locked?: boolean;
+  /**
+   * A single narrow column (the side panel): the lock without its card, and
+   * the suggestions as one grouped list rather than a grid of tiles.
+   */
+  narrow?: boolean;
   /** Defaults to hidden so the modal can reuse this without the page's plan lookups. */
   advisorDiscovery?: ChatDiscovery;
   voiceDiscovery?: ChatDiscovery;
@@ -71,6 +78,7 @@ const itemVariants = {
 export const ChatEmptyState = ({
   onPrompt,
   locked = false,
+  narrow = false,
   advisorDiscovery = "hidden",
   voiceDiscovery = "hidden",
 }: ChatEmptyStateProps) => {
@@ -83,14 +91,17 @@ export const ChatEmptyState = ({
 
   return (
     <motion.div
-      className="@container mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 py-4 sm:gap-8"
+      className={cn(
+        "mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 py-4",
+        !narrow && "sm:gap-8",
+      )}
       initial={reducedMotion ? false : "hidden"}
       animate="visible"
       variants={containerVariants}
     >
       {locked ? (
         <motion.div variants={itemVariants}>
-          <FeatureLockedCard variant="assistant" />
+          <FeatureLockedCard variant="assistant" layout={narrow ? "stacked" : "row"} />
         </motion.div>
       ) : (
         <motion.div
@@ -114,7 +125,10 @@ export const ChatEmptyState = ({
           </p>
         )}
         <div
-          className="grid gap-2 @lg:grid-cols-2"
+          className={cn(
+            narrow ? "divide-y overflow-hidden rounded-xl border" : "grid gap-2 sm:grid-cols-2",
+            narrow && locked && "bg-muted/30",
+          )}
           role={locked ? "group" : undefined}
           aria-labelledby={locked ? examplesId : undefined}
         >
@@ -126,6 +140,7 @@ export const ChatEmptyState = ({
                 icon={icon}
                 label={prompt}
                 onClick={locked ? undefined : () => onPrompt(prompt)}
+                variant={narrow ? "row" : "card"}
               />
             );
           })}

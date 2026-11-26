@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { MouseEvent } from "react";
 
-import { Maximize2, PanelLeftClose, PanelLeftOpen, PenSquare, X } from "lucide-react";
+import { History, Maximize2, PenSquare, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -41,7 +41,7 @@ interface ChatSurfaceProps {
  * The copilot's chrome, shared by the side panel and the phone's sheet — the
  * same chat as `/dashboard/ai-assistant`, down to the shared empty state,
  * chips and composer. The header names the open conversation. Both are too
- * narrow for the history beside the conversation: its labelled button lays
+ * narrow for the history beside the conversation: its clock button lays
  * it over the conversation, and picking one (or starting a new one) folds
  * it back.
  */
@@ -98,7 +98,7 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
   };
 
   const failed = errorMessage !== null && messages[messages.length - 1]?.role === "user";
-  const HistoryIcon = historyOpen ? PanelLeftClose : PanelLeftOpen;
+  const toggleHistory = () => setHistoryOpen((current) => !current);
   const titleClassName = "truncate text-sm leading-none font-semibold";
   const historyId = `ai-chat-${container}-history`;
 
@@ -138,21 +138,28 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
               <TooltipContent>{t("openFullPage")}</TooltipContent>
             </Tooltip>
 
-            {/* History panel: named, and it says whether it is shown. */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className={cn(
-                "text-muted-foreground hover:text-foreground gap-1.5 px-2 max-sm:h-11",
-                historyOpen && "bg-muted text-foreground",
-              )}
-              onClick={() => setHistoryOpen((current) => !current)}
-              aria-expanded={historyOpen}
-              aria-controls={historyId}
-            >
-              <HistoryIcon className="size-4" />
-              {t("history.title")}
-            </Button>
+            {/* History: a clock, like the browsers' assistants; it says whether it is shown. */}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className={cn(
+                      "text-muted-foreground hover:text-foreground max-sm:size-11",
+                      historyOpen && "bg-muted text-foreground",
+                    )}
+                    onClick={toggleHistory}
+                    aria-label={t("history.title")}
+                    aria-expanded={historyOpen}
+                    aria-controls={historyId}
+                  />
+                }
+              >
+                <History className="size-4" />
+              </TooltipTrigger>
+              <TooltipContent>{t("history.title")}</TooltipContent>
+            </Tooltip>
 
             {/* New conversation */}
             {messages.length > 0 && (
@@ -231,7 +238,11 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
                   hideMascot={errorMessage !== null}
                 />
               ) : (
-                <ChatEmptyState onPrompt={send} locked={!access.available} />
+                <ChatEmptyState
+                  onPrompt={send}
+                  locked={!access.available}
+                  narrow={container === "panel"}
+                />
               )}
             </div>
           </div>

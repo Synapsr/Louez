@@ -14,8 +14,11 @@ import { useDashboardChat } from "./use-dashboard-chat";
 import { chatAccessOf } from "./util.chat-access";
 import type { ChatAccess } from "./util.chat-access";
 
-/** From `md` (the sidebar's own breakpoint) the copilot sits beside the page. */
-const SIDE_PANEL_QUERY = "(min-width: 768px)";
+/**
+ * From `lg` the copilot sits beside the page. Narrower, the page would be
+ * squeezed under the width its own layout expects (headers overflowing).
+ */
+const SIDE_PANEL_QUERY = "(min-width: 1024px)";
 
 /** The page that already is the full chat: the panel would only repeat it. */
 const FULL_CHAT_PATH = "/dashboard/ai-assistant";
@@ -29,10 +32,10 @@ const focusTrigger = () => {
  * palette (`ChatDockProvider`). It holds the conversation, so it outlives
  * a change of page, and of layout.
  *
- * From `md` it is a panel on the right, as the browser's assistants are: the
- * page stays in view and answers' links open beside it. From `xl` it takes
- * its own column and the page narrows; below, there would be no room left
- * for the page, so it lies over it. On a phone it is the bottom sheet.
+ * From `lg` it is a column on the right, as the browser's assistants are:
+ * the page narrows beside it, stays in view, and answers' links open there.
+ * The column gives up some width on a small screen so the page keeps room.
+ * Below, it is the dialog, a bottom sheet on a phone.
  */
 export const ChatDock = ({ planSlug }: { planSlug: string }) => {
   const { open, setOpen, setThinking } = useChatDock();
@@ -76,9 +79,9 @@ interface ChatPanelProps {
 
 /**
  * The copilot beside the page: a second surface on the dashboard's ground,
- * shaped like the page's own (same margin, radius and shadow). Nothing is
- * modal: the page stays usable around it. Escape closes it from inside, and
- * the focus goes back to the mascot.
+ * shaped like the page's own (same margin, radius and shadow), which makes
+ * room for it. Nothing is modal: the page stays usable beside it. Escape
+ * closes it from inside, and the focus goes back to the mascot.
  */
 const ChatPanel = ({ chat, access, onClose }: ChatPanelProps) => {
   const titleId = useId();
@@ -114,7 +117,7 @@ const ChatPanel = ({ chat, access, onClose }: ChatPanelProps) => {
       aria-labelledby={titleId}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className="bg-background shadow-overlay fixed inset-y-2.5 right-2.5 z-40 flex w-[min(400px,calc(100vw-20px))] flex-col overflow-hidden rounded-[20px] outline-hidden motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-4 motion-safe:duration-200 xl:static xl:z-auto xl:my-2.5 xl:mr-2.5 xl:w-[400px] xl:shrink-0"
+      className="bg-background shadow-overlay my-2.5 mr-2.5 flex w-[clamp(320px,34vw,400px)] shrink-0 flex-col overflow-hidden rounded-[20px] outline-hidden motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-4 motion-safe:duration-200"
     >
       <ChatSurface
         chat={chat}
