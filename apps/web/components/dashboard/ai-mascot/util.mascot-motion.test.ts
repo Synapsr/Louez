@@ -2,47 +2,66 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  hasIdleLife,
-  isCalmSize,
-  nextBlinkDelay,
-  nextGlance,
-  nextGlanceDelay,
+  frameRateOf,
+  isEngaged,
+  isLiveSize,
+  isWorkingState,
+  paletteOf,
+  shownState,
   toSvgIdPrefix,
 } from "./util.mascot-motion";
+import { activeOrb, claimOrb, releaseOrb } from "./util.orb-registry";
 
-const sequence = (...values: number[]) => {
-  let index = 0;
-  return () => values[index++] ?? 0;
-};
-
-test("icon sizes up to 28 px are calm", () => {
-  assert.equal(isCalmSize(20), true);
-  assert.equal(isCalmSize(28), true);
-  assert.equal(isCalmSize(32), false);
+test("icon sizes stay a static SVG, larger orbs may go live", () => {
+  assert.equal(isLiveSize(24), false);
+  assert.equal(isLiveSize(28), true);
 });
 
-test("closed-eye moods never blink, a calm mascot at rest stays still", () => {
-  assert.equal(hasIdleLife("sleep", false), false);
-  assert.equal(hasIdleLife("empty", false), false);
-  assert.equal(hasIdleLife("idle", true), false);
-  assert.equal(hasIdleLife("idle", false), true);
-  assert.equal(hasIdleLife("think", true), true);
+test("working states and hover wake the orb, rest does not", () => {
+  for (const state of ["listen", "think", "speak", "happy", "oops"] as const) {
+    assert.equal(isWorkingState(state), true);
+  }
+  for (const state of ["idle", "tired", "sleep", "empty"] as const) {
+    assert.equal(isWorkingState(state), false);
+    assert.equal(isEngaged(state, false), false);
+    assert.equal(isEngaged(state, true), true);
+  }
 });
 
-test("blinks come every 2.4 to 6 s, sometimes doubled", () => {
-  assert.equal(nextBlinkDelay(sequence(0.1)), 0.28);
-  assert.equal(nextBlinkDelay(sequence(0.5, 0)), 2.4);
-  assert.ok(Math.abs(nextBlinkDelay(sequence(0.5, 1)) - 6) < 1e-9);
+test("a hovered orb at rest listens; other states keep theirs", () => {
+  assert.equal(shownState("idle", true), "listen");
+  assert.equal(shownState("idle", false), "idle");
+  assert.equal(shownState("think", true), "think");
 });
 
-test("glances look ahead half the time, else stay inside the screen", () => {
-  assert.deepEqual(nextGlance(sequence(0.2)), [0, 0]);
-  assert.deepEqual(nextGlance(sequence(0.7, 1, 0)), [4, -2.5]);
-  assert.equal(nextGlanceDelay(sequence(0)), 1.5);
+test("busy orbs are smooth, resting ones cheap", () => {
+  assert.equal(frameRateOf("idle", true), 60);
+  assert.equal(frameRateOf("idle", false), 24);
+  assert.equal(frameRateOf("sleep", false), 15);
+  assert.equal(frameRateOf("tired", false), 15);
 });
 
-test("React ids become safe svg id prefixes", () => {
-  assert.equal(toSvgIdPrefix("«r1»"), "mascot-r1");
-  assert.equal(toSvgIdPrefix(":r2:"), "mascot-r2");
-  assert.equal(toSvgIdPrefix("_r_3_"), "mascot-_r_3_");
+test("one sky per costume, none falls back to the assistant", () => {
+  assert.equal(paletteOf("none"), paletteOf("assistant"));
+  assert.notEqual(paletteOf("advisor").sky, paletteOf("assistant").sky);
+  assert.notEqual(paletteOf("voice").sky, paletteOf("advisor").sky);
+});
+
+test("svg id prefixes drop the characters url(#…) cannot hold", () => {
+  assert.equal(toSvgIdPrefix(":r1:"), "mascot-r1");
+});
+
+test("only the orb that woke last stays live", () => {
+  const first = Symbol("first");
+  const second = Symbol("second");
+  let firstPreempted = 0;
+  claimOrb(first, () => firstPreempted++);
+  assert.equal(activeOrb(), first);
+  claimOrb(second, () => {});
+  assert.equal(firstPreempted, 1);
+  assert.equal(activeOrb(), second);
+  releaseOrb(first);
+  assert.equal(activeOrb(), second);
+  releaseOrb(second);
+  assert.equal(activeOrb(), null);
 });

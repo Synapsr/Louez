@@ -19,6 +19,7 @@ import { FeatureLockedCard } from "@/app/(dashboard)/dashboard/ai-assistant/feat
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 
 import { ChatDiscoveryCard } from "./chat-discovery-card";
+import { ChatOrb } from "./chat-orb";
 import { ChatSuggestionChip } from "./chat-suggestion-chip";
 
 /** Whether a customer-facing surface should be advertised, and behind which CTA. */
@@ -108,7 +109,10 @@ export const ChatEmptyState = ({
           variants={itemVariants}
           className="flex flex-col items-center gap-3 text-center"
         >
-          <AiMascot state="idle" size={48} />
+          {/* The chat's orb, centred until the first question carries it to the answer. */}
+          <ChatOrb>
+            <AiMascot state="idle" size={48} />
+          </ChatOrb>
           <div className="space-y-1">
             <h2 className="text-lg font-semibold tracking-tight text-balance sm:text-xl">
               {t("emptyState")}

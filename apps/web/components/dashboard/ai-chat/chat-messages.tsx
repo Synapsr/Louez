@@ -11,12 +11,17 @@ import Link from "next/link";
 import { ExternalLinkIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
-import { AiMascot, type AiMascotState } from "@/components/dashboard/ai-mascot/ai-mascot";
+import {
+  AiMascot,
+  AiOrbMark,
+  type AiMascotState,
+} from "@/components/dashboard/ai-mascot/ai-mascot";
 import { usePublicEnv } from "@/components/shared/public-env-provider";
 import { useStore } from "@/contexts/store-context";
 import { approvalCardOf, isChatFollowUp, type ApprovalCard } from "@/lib/ai/approval-card";
 
 import { ChatApprovalCard } from "./chat-approval-card";
+import { ChatOrb } from "./chat-orb";
 import { resolveChatLink } from "./util.chat-link";
 import { toolTraceOf, type WriteTrace } from "./util.tool-trace";
 
@@ -105,7 +110,15 @@ export const ChatMessages = ({
           return (
             <div key={message.id}>
               <div className={cn("flex", isUser ? "justify-end" : "justify-start gap-3")}>
-                {carriesMascot && <AiMascot state={mascotState} size={28} className="mt-0.5" />}
+                {/* The live orb on the answer being written; earlier answers keep a
+                    still mark in the same slot, so their text never shifts. */}
+                {carriesMascot ? (
+                  <ChatOrb className="mt-0.5">
+                    <AiMascot state={mascotState} size={28} />
+                  </ChatOrb>
+                ) : (
+                  !isUser && <AiOrbMark className="mt-0.5" />
+                )}
                 <div
                   className={cn(
                     "text-sm leading-relaxed",
@@ -139,7 +152,11 @@ export const ChatMessages = ({
 
         {waitsForAnswer && (
           <div className="flex items-center gap-3">
-            {!hideMascot && <AiMascot state="think" size={28} />}
+            {!hideMascot && (
+              <ChatOrb>
+                <AiMascot state="think" size={28} />
+              </ChatOrb>
+            )}
             <AnsweringLine />
           </div>
         )}

@@ -19,7 +19,6 @@ import {
   useSidebar,
 } from "@louez/ui";
 import {
-  AiAssistantGlassIcon,
   AnalyticsGlassIcon,
   CollaboratorsGlassIcon,
   CustomersGlassIcon,
@@ -30,6 +29,7 @@ import {
 } from "@louez/ui/icons/glass";
 import { ChevronDownIcon } from "@louez/ui/icons";
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
+import { AiAssistantNavIcon } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { useHoverIntent } from "@/hooks/use-hover-intent";
 import { cn } from "@/lib/utils";
 
@@ -92,6 +92,10 @@ const mainNavigation = [
   { key: "reservations", href: "/dashboard/reservations", icon: ReservationsGlassIcon },
   { key: "customers", href: "/dashboard/customers", icon: CustomersGlassIcon },
 ];
+
+const RailSizedAiIcon = () => (
+  <AiAssistantNavIcon className="group-data-[collapsible=icon]:size-6!" />
+);
 
 /** What the assistant produces first, then what configures it. */
 const aiAssistantSubItems = [
@@ -168,7 +172,9 @@ const buildAiAssistantItem = (
   return {
     key: "aiAssistant",
     href: "/dashboard/ai-assistant",
-    icon: AiAssistantGlassIcon,
+    // The assistant is the orb, as everywhere else in the dashboard. Its host
+    // sizes itself inline, so the rail's 24px is restated with `!`.
+    icon: RailSizedAiIcon,
     // The balance warning has to survive the wallet moving into a sub-entry:
     // the rail hides sub-entries, and the expanded tree only reveals them once
     // you are in the section, so the parent carries the marker.

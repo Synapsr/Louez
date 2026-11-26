@@ -1,31 +1,52 @@
-import type { AiMascotState } from "./ai-mascot";
-
-/** At this width and below the mascot sits among icons: calm and simplified. */
-export const CALM_MAX_SIZE = 28;
-
-/** How long the eyelids stay shut, in ms (the CSS closes and opens them). */
-export const BLINK_MS = 90;
-
-export const isCalmSize = (size: number) => size <= CALM_MAX_SIZE;
+import type { AiMascotRole, AiMascotState } from "./ai-mascot";
 
 /**
- * Blinking and glancing are the only motion driven from JS. Closed-eye moods
- * never blink; a calm (icon-sized) mascot at rest stays as still as the other
- * icons around it.
+ * At this width and below the orb stays a static SVG (CSS does its few
+ * moves): the shader would cost more than it shows among icons.
  */
-export const hasIdleLife = (state: AiMascotState, calm: boolean) =>
-  state !== "sleep" && state !== "empty" && !(calm && state === "idle");
+export const STATIC_MAX_SIZE = 24;
 
-/** Seconds before the next blink: 2.4 to 6 s, one time in five a quick double blink. */
-export const nextBlinkDelay = (random: () => number = Math.random) =>
-  random() < 0.2 ? 0.28 : 2.4 + random() * 3.6;
+/** After this long without an event, a live orb at rest freezes back to its SVG. */
+export const FREEZE_AFTER_MS = 8000;
 
-/** Where the eyes look next, in drawing units: half the time straight ahead. */
-export const nextGlance = (random: () => number = Math.random): [number, number] =>
-  random() < 0.5 ? [0, 0] : [(random() * 2 - 1) * 4, (random() * 2 - 1) * 2.5];
+/** The device pixel ratio the shader renders at, at most. */
+export const MAX_DPR = 1.5;
 
-/** Seconds before the next glance. */
-export const nextGlanceDelay = (random: () => number = Math.random) => 1.5 + random() * 3;
+export const isLiveSize = (size: number) => size > STATIC_MAX_SIZE;
+
+/** States where the orb is at work: they wake the shader. */
+const WORKING_STATES: ReadonlySet<AiMascotState> = new Set(["listen", "think", "speak", "happy", "oops"]);
+
+export const isWorkingState = (state: AiMascotState) => WORKING_STATES.has(state);
+
+/** The state the orb shows: a hovered or focused orb at rest listens. */
+export const shownState = (state: AiMascotState, hovered: boolean): AiMascotState =>
+  hovered && state === "idle" ? "listen" : state;
+
+/** Whether the orb should be animating right now (before the freeze delay). */
+export const isEngaged = (state: AiMascotState, hovered: boolean) => hovered || isWorkingState(state);
+
+/** Frames per second the live orb asks for: busy states are smooth, rest is cheap. */
+export const frameRateOf = (state: AiMascotState, engaged: boolean) => {
+  if (engaged) return 60;
+  if (state === "sleep" || state === "tired" || state === "empty") return 15;
+  return 24;
+};
+
+export type OrbPalette = { deep: string; sky: string; light: string; rim: string };
+
+/**
+ * One sky per costume, the app's rule for its skies: pink for the dashboard
+ * assistant, blue for the shop's advisor, green for the voice line.
+ */
+const PALETTES: Record<Exclude<AiMascotRole, "none">, OrbPalette> = {
+  assistant: { deep: "#4a3fd6", sky: "#f2a0c6", light: "#fff4fb", rim: "#5ce1e6" },
+  advisor: { deep: "#2846c8", sky: "#74c6f4", light: "#effcff", rim: "#5ce1e6" },
+  voice: { deep: "#1f56c4", sky: "#5edfc2", light: "#f1fff9", rim: "#b6f5e6" },
+};
+
+export const paletteOf = (role: AiMascotRole): OrbPalette =>
+  PALETTES[role === "none" ? "assistant" : role];
 
 /** React ids carry characters that break `url(#…)` references. */
 export const toSvgIdPrefix = (reactId: string) =>

@@ -22,6 +22,8 @@ import { ChatErrorBanner } from "./chat-error-banner";
 import { ChatHistory } from "./chat-history";
 import { ChatInput } from "./chat-input";
 import { ChatMessages } from "./chat-messages";
+import { ChatOrbGroup } from "./chat-orb";
+import { ChatSky } from "./chat-sky";
 import type { useDashboardChat } from "./use-dashboard-chat";
 import { useStickToBottom } from "./use-stick-to-bottom";
 import type { ChatAccess } from "./util.chat-access";
@@ -223,28 +225,31 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
             ref={scrollRef}
             onScroll={onScroll}
             onClick={handleContentClick}
-            className="min-h-0 flex-1 overflow-y-auto motion-safe:scroll-smooth"
+            className="relative min-h-0 flex-1 overflow-y-auto motion-safe:scroll-smooth"
           >
-            <div className="flex min-h-full flex-col px-4 py-4 sm:px-5">
-              {messages.length > 0 ? (
-                <ChatMessages
-                  messages={messages}
-                  isLoading={isLoading}
-                  onApprovalContinue={continueApproval}
-                  followUpIds={followUpIds}
-                  continuedIds={continuedIds}
-                  failed={failed}
-                  onRetry={limitKind === "upgrade" ? undefined : retry}
-                  hideMascot={errorMessage !== null}
-                />
-              ) : (
-                <ChatEmptyState
-                  onPrompt={send}
-                  locked={!access.available}
-                  narrow={container === "panel"}
-                />
-              )}
-            </div>
+            {messages.length === 0 && <ChatSky />}
+            <ChatOrbGroup id={`ai-chat-${container}`}>
+              <div className="relative flex min-h-full flex-col px-4 py-4 sm:px-5">
+                {messages.length > 0 ? (
+                  <ChatMessages
+                    messages={messages}
+                    isLoading={isLoading}
+                    onApprovalContinue={continueApproval}
+                    followUpIds={followUpIds}
+                    continuedIds={continuedIds}
+                    failed={failed}
+                    onRetry={limitKind === "upgrade" ? undefined : retry}
+                    hideMascot={errorMessage !== null}
+                  />
+                ) : (
+                  <ChatEmptyState
+                    onPrompt={send}
+                    locked={!access.available}
+                    narrow={container === "panel"}
+                  />
+                )}
+              </div>
+            </ChatOrbGroup>
           </div>
 
           {/* Error / rate limit banner */}
