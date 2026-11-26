@@ -1,5 +1,5 @@
 import type { CustomerFieldValues, CustomerSocialLinks, ProductPromotion } from "@louez/types";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -62,6 +62,29 @@ const id = () =>
 // Better Auth Tables
 // ============================================================================
 
+/**
+ * `users.first_touch_attribution`: the first touch a sign-up came with
+ * (apps/web lib/acquisition/first-touch.ts). Every field is optional except
+ * the channel derived from the others.
+ */
+export interface FirstTouchAttributionRecord {
+  channel: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_term?: string;
+  utm_content?: string;
+  gclid?: string;
+  gbraid?: string;
+  wbraid?: string;
+  gad_source?: string;
+  fbclid?: string;
+  landing_path?: string;
+  referrer_domain?: string;
+  /** When the site saw the touch, ISO 8601. */
+  ts?: string;
+}
+
 export const users = mysqlTable("users", {
   id: id(),
   email: varchar("email", { length: 255 }).notNull().unique(),
@@ -77,6 +100,12 @@ export const users = mysqlTable("users", {
   }),
   // First-touch acquisition origin captured from the signup-origin cookie (e.g. "reeent").
   signupOrigin: varchar("signup_origin", { length: 32 }),
+  // First-touch marketing attribution, read once at sign-up from the louez.io
+  // site's `louez_attribution` cookie (apps/web lib/acquisition/first-touch.ts):
+  // the derived channel and the utm/click ids, never a name or an address.
+  // Kept for a server-side ad conversion. Null when the account was created
+  // without a request, or before the column.
+  firstTouchAttribution: json("first_touch_attribution").$type<FirstTouchAttributionRecord>(),
   // Self-reported segment ("you are: independent / established store /
   // association / individual"), optional, captured on the profile onboarding step.
   businessType: varchar("business_type", { length: 32 }),
@@ -105,6 +134,51 @@ export const users = mysqlTable("users", {
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
 });
+
+/**
+ * The "account created" conversion owed to Google Ads for an account that came from an
+ * ad click (apps/web lib/acquisition/google-ads-conversion-record.ts): one row per account,
+ * added at sign-up when the louez.io cookie carried a click id and the upload is
+ * configured, then sent by the cron once the click is old enough. The account's id is
+ * the conversion's transaction id, so Google counts it once.
+ */
+export const googleAdsConversions = mysqlTable(
+  "google_ads_conversions",
+  {
+    userId: varchar("user_id", { length: 21 })
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clickIdType: mysqlEnum("click_id_type", ["gclid", "gbraid", "wbraid"]).notNull(),
+    clickId: varchar("click_id", { length: 255 }).notNull(),
+    // When the site saw the click (the cookie's `ts`), and when the account was created.
+    clickedAt: timestamp("clicked_at", { mode: "date", fsp: 3 }).notNull(),
+    convertedAt: timestamp("converted_at", { mode: "date", fsp: 3 }).notNull(),
+    // The person's consent to ad_user_data and ad_personalization, as captured at
+    // sign-up. Nothing captures it yet: `denied`, never assumed granted.
+    adUserDataConsent: mysqlEnum("ad_user_data_consent", ["granted", "denied"]).notNull(),
+    adPersonalizationConsent: mysqlEnum("ad_personalization_consent", [
+      "granted",
+      "denied",
+    ]).notNull(),
+    // pending → sending → sent; failed retries; expired (click too old) and abandoned
+    // (out of attempts) are never sent.
+    status: mysqlEnum("status", ["pending", "sending", "sent", "failed", "expired", "abandoned"])
+      .default("pending")
+      .notNull(),
+    attempts: int("attempts").default(0).notNull(),
+    nextAttemptAt: timestamp("next_attempt_at", { mode: "date", fsp: 3 }).notNull(),
+    lockedUntil: timestamp("locked_until", { mode: "date", fsp: 3 }),
+    // Google's id of the upload that took it, for its diagnostics.
+    requestId: varchar("request_id", { length: 255 }),
+    lastError: text("last_error"),
+    sentAt: timestamp("sent_at", { mode: "date", fsp: 3 }),
+    createdAt: timestamp("created_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+  },
+  (table) => ({
+    dueIdx: index("google_ads_conversions_due_idx").on(table.status, table.nextAttemptAt),
+  }),
+);
 
 export const accounts = mysqlTable(
   "accounts",
@@ -834,6 +908,12 @@ export const stores = mysqlTable(
     stripeAccountId: varchar("stripe_account_id", { length: 255 }),
     stripeOnboardingComplete: boolean("stripe_onboarding_complete").default(false),
     stripeChargesEnabled: boolean("stripe_charges_enabled").default(false),
+    // When the store's Stripe account could first take payments: set once, by the
+    // first write that finds charges enabled (packages/api services/stripe-connect.ts),
+    // which then counts `stripe_connect_completed`. Stores chargeable before the
+    // column, or that took a Stripe payment before, got their last update time
+    // instead, so none of them counts it again.
+    stripeConnectCompletedAt: timestamp("stripe_connect_completed_at", { mode: "date" }),
 
     // Email settings
     emailSettings: json("email_settings").$type<EmailSettings>().default({
@@ -879,10 +959,25 @@ export const stores = mysqlTable(
     discountDurationMonths: int("discount_duration_months").default(0).notNull(),
     stripeCouponId: varchar("stripe_coupon_id", { length: 255 }),
 
+    // The dashboard's offer of a Louez plan to a store a plan would have cost less
+    // (apps/web lib/billing/plan-offer.ts): when its card was last closed (hidden 30
+    // days), and when the owner was emailed about it (once, ever). Null until then.
+    planOfferDismissedAt: timestamp("plan_offer_dismissed_at", { mode: "date" }),
+    planOfferNotifiedAt: timestamp("plan_offer_notified_at", { mode: "date" }),
+
     // When the rules that decide what a unit holds last changed (the turnover
     // buffer, whether pending bookings block): a unit conflict they make
     // counts from then in the inbox. Null until the first change.
     availabilityRulesChangedAt: timestamp("availability_rules_changed_at", { mode: "date" }),
+
+    // Demo store (apps/web lib/demo): a sandbox a visitor opened from /demo/<trade>.
+    // Set: nothing leaves the store (no e-mail, SMS, push, Stripe, paid AI), and it
+    // stays out of search engines, the marketplace, KPIs and billing
+    // (packages/db demo-stores.ts). Deleted with its owner once it expires.
+    demoVertical: varchar("demo_vertical", { length: 32 }),
+    demoExpiresAt: timestamp("demo_expires_at", { mode: "date" }),
+    // Null while the demo store waits in the pool, ready for the next visitor.
+    demoClaimedAt: timestamp("demo_claimed_at", { mode: "date" }),
 
     // Metadata
     onboardingCompleted: boolean("onboarding_completed").default(false),
@@ -893,6 +988,13 @@ export const stores = mysqlTable(
     slugIdx: index("stores_slug_idx").on(table.slug),
     userIdx: index("stores_user_idx").on(table.userId),
     referralCodeIdx: index("stores_referral_code_idx").on(table.referralCode),
+    demoExpiresIdx: index("stores_demo_expires_idx").on(table.demoExpiresAt),
+    // The pool's claim walks it in creation order and locks one row at a time.
+    demoPoolIdx: index("stores_demo_pool_idx").on(
+      table.demoVertical,
+      table.demoClaimedAt,
+      table.createdAt,
+    ),
   }),
 );
 
@@ -1083,6 +1185,169 @@ export const storeMarketplaceCategoryMappings = mysqlTable(
     ),
     storeIdx: index("store_marketplace_category_mappings_store_idx").on(table.storeId),
     categoryIdx: index("store_marketplace_category_mappings_category_idx").on(table.categoryId),
+  }),
+);
+
+/**
+ * The "Se faire connaître" guide (docs/product/visibilite-boutiques.md): one
+ * row per step the store has decided, done or not for it. A step without a
+ * row is still to do. `step` is a key of `VISIBILITY_STEP_KEYS` (packages/api
+ * contracts/visibility.ts), kept as text so a step can be added without a
+ * migration.
+ */
+export const storeVisibilitySteps = mysqlTable(
+  "store_visibility_steps",
+  {
+    id: id(),
+    storeId: varchar("store_id", { length: 21 }).notNull(),
+    step: varchar("step", { length: 40 }).notNull(),
+    status: mysqlEnum("status", ["done", "skipped"]).notNull(),
+    // Who decided; null once their account is deleted.
+    userId: varchar("user_id", { length: 21 }),
+    decidedAt: timestamp("decided_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    storeStepUnique: unique("store_visibility_steps_store_step_unique").on(
+      table.storeId,
+      table.step,
+    ),
+  }),
+);
+
+/**
+ * How often AI crawlers read a storefront, per day: a count only, never an
+ * address, a user agent or a page (docs/product/visibilite-boutiques.md, phase 3).
+ * `crawler` is an AI_CRAWLERS key (packages/api contracts/ai-visibility.ts),
+ * `resource` what it read: a page, or the store's llms.txt files.
+ */
+export const storeAiCrawls = mysqlTable(
+  "store_ai_crawls",
+  {
+    id: id(),
+    storeId: varchar("store_id", { length: 21 }).notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    crawler: varchar("crawler", { length: 32 }).notNull(),
+    resource: mysqlEnum("resource", ["page", "llms_txt"]).notNull(),
+    hits: int("hits").default(0).notNull(),
+  },
+  (table) => ({
+    storeDayCrawlerUnique: unique("store_ai_crawls_store_day_crawler_resource_unique").on(
+      table.storeId,
+      table.day,
+      table.crawler,
+      table.resource,
+    ),
+  }),
+);
+
+/**
+ * A store's local partners (docs/product/liens-partenaires.md): a campsite, a
+ * hotel, a tourist office that sends customers through its own link
+ * (`?partner=<code>`). The store sets their commission and pays them itself;
+ * no money goes through Louez. `statementToken` opens the partner's read-only
+ * statement, without an account. Archived partners attribute nothing new.
+ */
+export const storePartners = mysqlTable(
+  "store_partners",
+  {
+    id: id(),
+    storeId: varchar("store_id", { length: 21 }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    contactName: varchar("contact_name", { length: 120 }),
+    contactEmail: varchar("contact_email", { length: 255 }),
+    contactPhone: varchar("contact_phone", { length: 40 }),
+    // What the link carries, unique in the store (PARTNER_CODE_PATTERN).
+    code: varchar("code", { length: 40 }).notNull(),
+    commissionType: mysqlEnum("commission_type", ["percent", "fixed"]).notNull(),
+    // A percentage (10.00 is 10 %) or an amount in the store's currency.
+    commissionValue: decimal("commission_value", { precision: 10, scale: 2 }).notNull(),
+    statementToken: varchar("statement_token", { length: 43 }).notNull(),
+    // The customer perk of the partner's link: one of the store's promo codes,
+    // applied at checkout when the visitor came through the link. Null: none.
+    promoCodeId: varchar("promo_code_id", { length: 21 }),
+    // The partner's e-mail notifications, set from its own space: where they
+    // go (null: the contact e-mail) and which ones it wants.
+    notifyEmail: varchar("notify_email", { length: 255 }),
+    notifyBookings: boolean("notify_bookings").default(true).notNull(),
+    notifyPayouts: boolean("notify_payouts").default(true).notNull(),
+    notifyStatements: boolean("notify_statements").default(true).notNull(),
+    // The last month (`YYYY-MM`) whose statement e-mail was queued: one per month.
+    statementSentMonth: varchar("statement_sent_month", { length: 7 }),
+    archivedAt: timestamp("archived_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    storeCodeUnique: unique("store_partners_store_code_unique").on(table.storeId, table.code),
+    statementTokenUnique: unique("store_partners_statement_token_unique").on(table.statementToken),
+  }),
+);
+
+/** A store's settings for Liens partenaires, one row once it changed one. */
+export const storePartnerSettings = mysqlTable("store_partner_settings", {
+  storeId: varchar("store_id", { length: 21 }).primaryKey(),
+  // How long a partner link holds, from the click to the booking
+  // (PARTNER_ATTRIBUTION_DAY_OPTIONS in @louez/api/contracts/partner-code).
+  attributionDays: int("attribution_days").default(30).notNull(),
+  updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+});
+
+/**
+ * A reservation attributed to a partner, one at most. The commission rule is
+ * copied from the partner when it is attributed: a later change of rate leaves
+ * it as it was. Its amount follows the reservation unless the store adjusted
+ * it; its state is read from the reservation's status.
+ */
+export const partnerBookings = mysqlTable(
+  "partner_bookings",
+  {
+    id: id(),
+    storeId: varchar("store_id", { length: 21 }).notNull(),
+    partnerId: varchar("partner_id", { length: 21 }).notNull(),
+    reservationId: varchar("reservation_id", { length: 21 }).notNull(),
+    commissionType: mysqlEnum("commission_type", ["percent", "fixed"]).notNull(),
+    commissionValue: decimal("commission_value", { precision: 10, scale: 2 }).notNull(),
+    // `link`: the storefront's partner cookie at checkout; `code`: the partner's
+    // code typed by the customer at checkout; `manual`: the store chose.
+    origin: mysqlEnum("origin", ["link", "code", "manual"]).notNull(),
+    // What the store decided to owe instead of the rule's amount (a partial
+    // refund, a goodwill gesture), and why. Null: the rule applies.
+    adjustedAmount: decimal("adjusted_amount", { precision: 10, scale: 2 }),
+    adjustmentNote: varchar("adjustment_note", { length: 200 }),
+    // Who attributed it by hand; null for a link, or once their account is deleted.
+    attributedBy: varchar("attributed_by", { length: 21 }),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    reservationUnique: unique("partner_bookings_reservation_unique").on(table.reservationId),
+    storePartnerIdx: index("partner_bookings_store_partner_idx").on(table.storeId, table.partnerId),
+  }),
+);
+
+/**
+ * What the store says it paid a partner for a month (`YYYY-MM`, the month the
+ * rentals ended, in the store's timezone). Louez moves no money: this is the
+ * store's own record, so its statement shows what is left to pay.
+ */
+export const partnerPayouts = mysqlTable(
+  "partner_payouts",
+  {
+    id: id(),
+    storeId: varchar("store_id", { length: 21 }).notNull(),
+    partnerId: varchar("partner_id", { length: 21 }).notNull(),
+    month: varchar("month", { length: 7 }).notNull(),
+    amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    // Who marked it paid; null once their account is deleted.
+    userId: varchar("user_id", { length: 21 }),
+    paidAt: timestamp("paid_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    storePartnerMonthIdx: index("partner_payouts_store_partner_month_idx").on(
+      table.storeId,
+      table.partnerId,
+      table.month,
+    ),
   }),
 );
 
@@ -1525,6 +1790,10 @@ export const customers = mysqlTable(
       "ai",
     ]),
     socialLinks: json("social_links").$type<CustomerSocialLinks>(),
+    // The customer of a test reservation (packages/db test-reservations.ts):
+    // kept out of counts, exports and the API. A real checkout with its e-mail
+    // makes it a real customer.
+    isTest: boolean("is_test").default(false).notNull(),
 
     // Internal notes
     notes: text("notes"),
@@ -1856,6 +2125,22 @@ export const reservations = mysqlTable(
 
     // Source
     source: varchar("source", { length: 20 }).default("online"),
+    // Where the booking came from, apart from how it was made (`source`):
+    // "marketplace" when the renter came from reeent, through its Booking API
+    // or a storefront visit carrying its channel. Null otherwise and on rows
+    // older than the column. It changes no fee: those read `source`.
+    salesChannel: varchar("sales_channel", { length: 20 }),
+
+    // A test reservation: the store owner's rehearsal of the customer journey
+    // (packages/db test-reservations.ts). It holds no stock, is never billed, and
+    // stays out of every count, export, calendar, API and message to a customer.
+    isTest: boolean("is_test").default(false).notNull(),
+    // The store's id on its one test reservation, null on every other row: the
+    // unique index below allows a single test reservation per store.
+    testStoreId: varchar("test_store_id", { length: 21 }).generatedAlwaysAs(
+      sql`(case when \`is_test\` then \`store_id\` else null end)`,
+      { mode: "virtual" },
+    ),
 
     // Tulip insurance contract
     tulipInsuranceOptIn: boolean("tulip_insurance_opt_in"),
@@ -1883,6 +2168,7 @@ export const reservations = mysqlTable(
     statusIdx: index("reservations_status_idx").on(table.status),
     dateIdx: index("reservations_date_idx").on(table.startDate, table.endDate),
     billableAtIdx: index("reservations_billable_at_idx").on(table.billableAt),
+    oneTestPerStore: unique("reservations_one_test_per_store").on(table.testStoreId),
   }),
 );
 
@@ -3840,6 +4126,15 @@ export const pageViews = mysqlTable(
     productId: varchar("product_id", { length: 21 }), // If viewing a product page
     categoryId: varchar("category_id", { length: 21 }), // If filtering by category
     referrer: varchar("referrer", { length: 500 }), // Where the user came from
+    // The link's `via` parameter, set by the dashboard's share tools (VISIT_SOURCES
+    // in packages/api contracts/visibility.ts): the channel the visit came from.
+    source: varchar("source", { length: 20 }),
+    // The AI assistant whose answer the visit came from (AI_ASSISTANTS in packages/api
+    // contracts/ai-visibility.ts), read from the referrer or the link's utm_source.
+    aiAssistant: varchar("ai_assistant", { length: 20 }),
+    // The store partner whose link the visitor followed (store_partners, `?partner=`),
+    // read from the storefront's partner cookie: kept for the whole attribution window.
+    partnerId: varchar("partner_id", { length: 21 }),
     device: deviceType.default("desktop"),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   },
@@ -4624,6 +4919,14 @@ export interface ApiHandoffPayload {
 }
 
 /**
+ * What a step to Stripe's dashboard carries (`stripe_dashboard`), when it opens on one
+ * payment: that payment, by its id. A step with none opens the dashboard's home.
+ */
+export interface ApiStripeDashboardPayload {
+  paymentId: string;
+}
+
+/**
  * What a person's approval of an operation carries (`operation_approval`,
  * packages/api services/approvals.ts): the request as the agent sent it,
  * the preview Louez showed for it, and the right the action needs.
@@ -4668,7 +4971,9 @@ export const apiHandoffs = mysqlTable(
     /** What the step is about within its kind: empty, or a team invitation's address hash. */
     subject: varchar("subject", { length: 64 }).default("").notNull(),
     /** What the page shows and the step acts on, for the kinds that need it. */
-    payload: json("payload").$type<ApiHandoffPayload | ApiApprovalPayload>(),
+    payload: json("payload").$type<
+      ApiHandoffPayload | ApiApprovalPayload | ApiStripeDashboardPayload
+    >(),
     /** An approval's procedure, by its router path (`dashboard.payments.record`); null for the other kinds. */
     procedure: varchar("procedure", { length: 128 }),
     /**

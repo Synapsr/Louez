@@ -128,11 +128,32 @@ const EXCLUDED_PREFIX = "packages/db/src/";
  */
 const ALLOWLIST = [
   {
+    file: "packages/api/src/services/test-reservations.ts",
+    writes: { reservationItems: 1, paymentDisputes: 1, payments: 1 },
+    reason:
+      "deletes a test reservation's rows; a test reservation is never billed and has no " +
+      "snapshot (packages/db test-reservations.ts)",
+  },
+  {
+    file: "apps/web/lib/test-reservations/simulate-payment.ts",
+    writes: { payments: 1 },
+    reason:
+      "the simulated payment of a test reservation, which is never billed and has no " +
+      "snapshot (packages/db test-reservations.ts)",
+  },
+  {
     file: "apps/web/lib/reservations/create-reservation.ts",
     writes: { payments: 1, reservationItems: 1 },
     reason:
       "in the transaction of changeReservationStatus (the superseded pending payments) and " +
       "insertReservation (the new items), which mark those reservations",
+  },
+  {
+    file: "apps/web/lib/demo/seed-demo-store.ts",
+    writes: { storeMembers: 1, subscriptions: 1 },
+    reason:
+      "a visitor's demo store (packages/db demo-stores.ts), never billed: markBillingDirty " +
+      "drops a demo store's marks, so it has no snapshot to keep",
   },
   {
     file: "apps/web/scripts/seed/index.ts",

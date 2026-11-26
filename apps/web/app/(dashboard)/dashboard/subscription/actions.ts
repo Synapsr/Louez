@@ -1,8 +1,11 @@
 'use server'
 
+import { refuseOnDemoStore } from "@/lib/demo/refuse-on-demo-store";
+
 import { z } from 'zod'
 
 import { parseAffiliateReferral } from '@/lib/acquisition/klibon'
+import { planCheckoutReturnUrls } from '@/lib/stripe/plan-checkout-urls'
 import { getCurrentStore, hasPermission } from '@/lib/store-context'
 import { BILLING_SETTINGS_PATH } from '@/lib/billing/billing-routes'
 import { log } from '@/lib/evlog'
@@ -21,15 +24,18 @@ import {
   switchToPayAsYouGo as switchToPayg,
 } from '@/lib/stripe/subscriptions'
 import { revalidatePath } from 'next/cache'
-import type { Currency } from '@/lib/plans.shared'
+import { getStorePlanCurrency } from '@/lib/billing/plan-pricing'
 import type { PlanChangePreviewAnswer } from './util.plan-change-preview'
 import { env } from '@/env'
 
 const planChangeSchema = z.object({
   planSlug: z.string().min(1).max(50),
   interval: z.enum(['monthly', 'yearly']),
-  currency: z.enum(['eur', 'usd']),
+  /** The live subscription's currency, which Stripe cannot change (planChangeTarget). */
+  currency: z.string().regex(/^[a-z]{3}$/),
 })
+
+type PlanChoice = Pick<z.infer<typeof planChangeSchema>, 'planSlug' | 'interval'>
 
 type CurrentStore = NonNullable<Awaited<ReturnType<typeof getCurrentStore>>>
 
@@ -45,23 +51,24 @@ const PLAN_PAYMENT_ERRORS: Partial<Record<SubscriptionPlanRefusal, string>> = {
 }
 
 /**
- * The plan's Stripe Checkout for the store, with its trial and coupon, and the Klibon
- * affiliate code the browser read (readAffiliateReferral) when it has Klibon's shape.
+ * The plan's Stripe Checkout for the store, in the store's own currency when its plans
+ * have prices in it, EUR otherwise (getStorePlanCurrency), with its trial and coupon, and
+ * the Klibon affiliate code the browser read (readAffiliateReferral) when it has Klibon's
+ * shape.
  */
-function openPlanCheckout(
+async function openPlanCheckout(
   store: CurrentStore,
-  { planSlug, interval, currency }: z.infer<typeof planChangeSchema>,
+  { planSlug, interval }: PlanChoice,
   affiliateReferral: string | null,
 ) {
   return createSubscriptionCheckoutSession({
     storeId: store.id,
     planSlug,
     interval,
-    currency,
+    currency: await getStorePlanCurrency(store.settings?.currency),
     trialDays: store.trialDays ?? 0,
     stripeCouponId: store.stripeCouponId ?? undefined,
-    successUrl: `${env.NEXT_PUBLIC_APP_URL}/dashboard/settings/subscription?success=true`,
-    cancelUrl: `${env.NEXT_PUBLIC_APP_URL}/dashboard/settings/subscription?canceled=true`,
+    ...planCheckoutReturnUrls(env.NEXT_PUBLIC_APP_URL),
     affiliateReferral: parseAffiliateReferral(affiliateReferral),
   })
 }
@@ -69,14 +76,11 @@ function openPlanCheckout(
 export async function createCheckoutSession({
   planSlug,
   interval,
-  currency,
   affiliateReferral = null,
-}: {
-  planSlug: string
-  interval: 'monthly' | 'yearly'
-  currency: Currency
-  affiliateReferral?: string | null
-}) {
+}: PlanChoice & { affiliateReferral?: string | null }) {
+  // A demo store (lib/demo) never reaches a provider from here.
+  const demoRefusal = await refuseOnDemoStore();
+  if (demoRefusal) return { ...demoRefusal, url: null };
   const store = await getCurrentStore()
   if (!store) {
     return { error: 'not_authenticated', url: null }
@@ -87,7 +91,7 @@ export async function createCheckoutSession({
   }
 
   try {
-    return await openPlanCheckout(store, { planSlug, interval, currency }, affiliateReferral)
+    return await openPlanCheckout(store, { planSlug, interval }, affiliateReferral)
   } catch (error) {
     // A live subscription changes plan in place (changeSubscriptionPlan).
     if (error instanceof SubscriptionPlanError) {
@@ -109,6 +113,9 @@ export async function createCheckoutSession({
 export async function previewPlanChange(
   input: z.infer<typeof planChangeSchema>,
 ): Promise<PlanChangePreviewAnswer> {
+  // A demo store (lib/demo) never reaches a provider from here.
+  const demoRefusal = await refuseOnDemoStore();
+  if (demoRefusal) return demoRefusal;
   const store = await getCurrentStore()
   if (!store) {
     return { error: 'not_authenticated' }
@@ -154,6 +161,9 @@ export async function changeSubscriptionPlan(
   input: z.infer<typeof planChangeSchema>,
   affiliateReferral: string | null = null,
 ): Promise<{ success: true } | { url: string | null } | { error: string }> {
+  // A demo store (lib/demo) never reaches a provider from here.
+  const demoRefusal = await refuseOnDemoStore();
+  if (demoRefusal) return demoRefusal;
   const store = await getCurrentStore()
   if (!store) {
     return { error: 'not_authenticated' }
@@ -194,6 +204,9 @@ export async function changeSubscriptionPlan(
  * loaded before the new plan started.
  */
 export async function keepCurrentPlan(): Promise<{ success: true } | { error: string }> {
+  // A demo store (lib/demo) never reaches a provider from here.
+  const demoRefusal = await refuseOnDemoStore();
+  if (demoRefusal) return demoRefusal;
   const store = await getCurrentStore()
   if (!store) {
     return { error: 'not_authenticated' }
@@ -220,6 +233,9 @@ export async function keepCurrentPlan(): Promise<{ success: true } | { error: st
 }
 
 export async function openCustomerPortal() {
+  // A demo store (lib/demo) never reaches a provider from here.
+  const demoRefusal = await refuseOnDemoStore();
+  if (demoRefusal) return { ...demoRefusal, url: null };
   const store = await getCurrentStore()
   if (!store) throw new Error('Unauthorized')
 
@@ -238,6 +254,9 @@ export async function openCustomerPortal() {
  * bills adds its card on the billing pages instead (louez-billing docs/api, Q39).
  */
 export async function openBillingPortal() {
+  // A demo store (lib/demo) never reaches a provider from here.
+  const demoRefusal = await refuseOnDemoStore();
+  if (demoRefusal) return { ...demoRefusal, url: null };
   const store = await getCurrentStore()
   if (!store) throw new Error('Unauthorized')
 
@@ -255,6 +274,9 @@ export async function openBillingPortal() {
 }
 
 export async function cancelSubscription() {
+  // A demo store (lib/demo) never reaches a provider from here.
+  const demoRefusal = await refuseOnDemoStore();
+  if (demoRefusal) return { ...demoRefusal, url: null };
   const store = await getCurrentStore()
   if (!store) throw new Error('Unauthorized')
 
@@ -273,6 +295,9 @@ export async function cancelSubscription() {
  * can confirm or show the effective date.
  */
 export async function switchToPayAsYouGo() {
+  // A demo store (lib/demo) never reaches a provider from here.
+  const demoRefusal = await refuseOnDemoStore();
+  if (demoRefusal) return { ...demoRefusal, url: null };
   const store = await getCurrentStore()
   if (!store) return { error: 'errors.unauthorized' as const }
 
@@ -291,6 +316,9 @@ export async function switchToPayAsYouGo() {
 }
 
 export async function reactivateSubscription() {
+  // A demo store (lib/demo) never reaches a provider from here.
+  const demoRefusal = await refuseOnDemoStore();
+  if (demoRefusal) return { ...demoRefusal, url: null };
   const store = await getCurrentStore()
   if (!store) throw new Error('Unauthorized')
 

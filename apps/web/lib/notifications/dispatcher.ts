@@ -10,7 +10,7 @@ import { formatSupplementalMessage } from "@/lib/i18n/supplemental-messages";
  * Supports: fr, en, de, es, it, nl, pl, pt, zh, ja, ru, id, ko
  */
 
-import { db } from "@louez/db";
+import { db, isDemoStore } from "@louez/db";
 import { stores, pushSubscriptions, storeMembers } from "@louez/db";
 import { eq } from "drizzle-orm";
 import { env } from "@/env";
@@ -48,6 +48,7 @@ import {
   reservationCurrencyOf,
 } from "@/lib/notifications/util.notification-currency";
 import { isPushConfigured, sendPush } from "@/lib/push/client";
+import { planReservationDispatch, sendWithTestMark } from "@/lib/test-reservations/message-policy";
 import { log } from "@/lib/evlog";
 import { buildAdminPushPayload } from "@/lib/push/notifications";
 import type { NotificationEventType, NotificationSettings } from "@louez/types";
@@ -110,6 +111,10 @@ export interface DispatchNotificationDeps {
   sendAdminSms: typeof sendAdminSms;
   /** Where a channel that threw is logged; the application's logger when absent. */
   logError?: (tag: string, message: string) => void;
+  /** The test-reservation message plan; read from the database when absent. */
+  planDispatch?: typeof planReservationDispatch;
+  /** Whether the store is a demo store (lib/demo); read from the database when absent. */
+  isDemoStore?: (storeId: string) => Promise<boolean>;
 }
 
 const defaultDispatchDeps: DispatchNotificationDeps = { sendAdminEventEmail, sendAdminSms };
@@ -884,6 +889,8 @@ export async function sendStoreNotificationChannel(
 ): Promise<{ skipped: string } | undefined> {
   const settings = ctx.store.notificationSettings || DEFAULT_SETTINGS;
   const prefs = { ...DEFAULT_SETTINGS[eventType], ...settings[eventType] };
+  // A demo store (lib/demo) sends nothing to anyone.
+  if (await isDemoStore(db, ctx.store.id)) return { skipped: "demo store" };
   if (!prefs[channel]) return { skipped: `the store turned ${channel} off` };
   const locale = getLocaleFromCountry(ctx.store.settings?.country);
 
@@ -936,12 +943,23 @@ export async function dispatchNotification(
     discord: { sent: false },
     push: { sent: false },
   };
+  // A demo store (lib/demo) sends nothing to anyone.
+  if (await (deps.isDemoStore ?? ((storeId) => isDemoStore(db, storeId)))(ctx.store.id)) {
+    return result;
+  }
 
   // Get notification preferences (use defaults if not set). Merge per-channel
   // over the defaults so stores saved before a channel existed (e.g. `push`)
   // still inherit that channel's default instead of resolving to undefined.
   const settings = ctx.store.notificationSettings || DEFAULT_SETTINGS;
-  const prefs = { ...DEFAULT_SETTINGS[eventType], ...settings[eventType] };
+  const storePrefs = { ...DEFAULT_SETTINGS[eventType], ...settings[eventType] };
+  // A test reservation reaches only the member who started it, by e-mail, marked
+  // "[Test]"; one gone sends nothing (lib/test-reservations message-policy.ts).
+  const plan = await (deps.planDispatch ?? planReservationDispatch)(ctx.reservation?.id);
+  if (!plan.send) return result;
+  const prefs = plan.emailOnly
+    ? { ...storePrefs, sms: false, push: false, discord: false }
+    : storePrefs;
 
   // Determine locale from store country
   const locale = getLocaleFromCountry(ctx.store.settings?.country);
@@ -957,7 +975,9 @@ export async function dispatchNotification(
   // Email to the store owner. Events without an owner template answer "not sent".
   if (prefs.email) {
     try {
-      result.email = await deps.sendAdminEventEmail(eventType, ctx);
+      result.email = await sendWithTestMark(plan.mark, () =>
+        deps.sendAdminEventEmail(eventType, ctx),
+      );
     } catch (error) {
       failed("email", error);
       result.email = { sent: false, error: describeChannelError(error) };
@@ -1031,6 +1051,8 @@ export interface SupplierInvoiceNotificationContext {
 export async function dispatchSupplierInvoiceReceived(
   ctx: SupplierInvoiceNotificationContext,
 ): Promise<void> {
+  // A demo store (lib/demo) sends nothing to anyone.
+  if (await isDemoStore(db, ctx.storeId)) return;
   const [store] = await db
     .select({
       id: stores.id,
@@ -1116,6 +1138,8 @@ export async function dispatchAdminReminder(
     discord: { sent: false },
     push: { sent: false },
   };
+  // A demo store (lib/demo) sends nothing to anyone.
+  if (await isDemoStore(db, ctx.store.id)) return result;
 
   const settings = ctx.store.notificationSettings || DEFAULT_SETTINGS;
   const prefs = settings[eventType] || DEFAULT_SETTINGS[eventType];
@@ -1320,6 +1344,8 @@ export async function dispatchAdminDigest(ctx: AdminDigestContext): Promise<Noti
     discord: { sent: false },
     push: { sent: false },
   };
+  // A demo store (lib/demo) sends nothing to anyone.
+  if (await isDemoStore(db, ctx.store.id)) return result;
 
   const locale = getLocaleFromCountry(ctx.store.settings?.country);
 

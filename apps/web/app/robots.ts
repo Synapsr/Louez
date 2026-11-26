@@ -2,9 +2,11 @@ import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 
+import { AI_ROBOTS_TOKENS } from "@louez/api/contracts/ai-visibility";
+
 import { isSearchIndexingEnabled } from "@/lib/search-indexing";
 import { isLoopbackHost } from "@/lib/util.host";
-import { getRequestHost, isStorefrontHost } from "@/lib/util.storefront-host";
+import { getRequestHost, isStorefrontHost, resolveStoreFromHost } from "@/lib/util.storefront-host";
 
 // Paths that hold nothing indexable. Storefront funnels (customer sessions,
 // checkout, one-shot links) leak funnel URLs into search results; the
@@ -13,8 +15,8 @@ import { getRequestHost, isStorefrontHost } from "@/lib/util.storefront-host";
 // Product images (/files/…) stay crawlable on purpose.
 const PRIVATE_PATHS = [
   "/api/",
-  // Storefront funnels (/checkout also covers /checkout/return and
-  // /checkout/cancelled; /confirmation/{id} is a request's confirmation)
+  // Storefront funnels (/checkout also covers /checkout/return,
+  // /checkout/paid and /checkout/cancelled; /confirmation/{id} is a request's confirmation)
   "/account",
   "/checkout",
   "/pay/",
@@ -58,17 +60,24 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     };
   }
 
+  // A demo store (lib/demo): a visitor's sandbox, never crawled.
+  if ((await resolveStoreFromHost())?.demoVertical) {
+    return { rules: { userAgent: "*", disallow: "/" } };
+  }
+
   const headerStore = await headers();
   const host = await getRequestHost();
   const forwardedProtocol = headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim();
   const protocol = forwardedProtocol || (isLoopbackHost(host.split(":")[0]) ? "http" : "https");
 
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: PRIVATE_PATHS,
-    },
+    rules: [
+      // AI assistants' crawlers, named so a store reads as open to them: a
+      // crawler follows its own group only, hence the same private paths.
+      // Counted in « Se faire connaître » (docs/product/visibilite-boutiques.md).
+      { userAgent: [...AI_ROBOTS_TOKENS], allow: "/", disallow: PRIVATE_PATHS },
+      { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
+    ],
     sitemap: `${protocol}://${host}/sitemap.xml`,
   };
 }

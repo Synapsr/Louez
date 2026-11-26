@@ -6,6 +6,7 @@ import {
   consumeReservationStock,
   customers,
   db,
+  excludeTestCustomers,
   getBlockingReservationStatuses,
   insertReservation,
   isReservationChangeBusyError,
@@ -29,20 +30,16 @@ import {
 import {
   STORE_NOT_ACCEPTING_RESERVATIONS_ERROR,
   withCustomerNotificationDefaults,
-  type BookingAttributeAxis,
   type ProductSnapshot,
   type StoreSettings,
   type UnitAttributes,
 } from "@louez/types";
 import {
-  DEFAULT_COMBINATION_KEY,
   billingFromCustomer,
-  buildCombinationKey,
-  canonicalizeAttributes,
   evaluateReservationRules,
   getDeliveryAvailability,
-  hasCompleteAttributes,
   normalizeCurrency,
+  readLineChoice,
 } from "@louez/utils";
 import { isPossiblePhoneNumberInput } from "@louez/validations";
 
@@ -65,14 +62,15 @@ import { createReservationPresentation } from "./approval-presentations";
 import { capacityVerdictMetadata, turnoverBufferVerdictMetadata } from "./capacity-verdict";
 import { buildPrimaryLocationSnapshot } from "./location-snapshots";
 import {
-  checkoutLineBreakdown,
+  catalogueLineValues,
   computeReservationTotals,
   getReservationItemTaxFields,
   priceCart,
   type PricedCart,
   type ReservationTotals,
 } from "./price-cart";
-import { loadPricingCatalog, type PricingCatalog } from "./pricing-catalog";
+import { type PricingCatalog } from "./catalogue-line-pricing";
+import { loadPricingCatalog } from "./pricing-catalog";
 import { validateRequiredAccessoryLines } from "./required-accessories";
 import { validateReservationContract } from "./reservation-contract-validation";
 import {
@@ -242,29 +240,6 @@ const MESSAGE_OF = {
     effect: "reservation.confirmationEmail",
   },
 } as const;
-
-/**
- * What a line chose, read against the product under its lock: its exact
- * combination when every axis has a value, none when it left a choice open
- * (any unit that matches what it did choose serves it). The dashboard's
- * manual creation reads it the same way.
- */
-function lineChoice(
-  product: { trackUnits: boolean | null; bookingAttributeAxes: BookingAttributeAxis[] | null },
-  requested: UnitAttributes | undefined,
-): { combinationKey: string | null; selectedAttributes: UnitAttributes | null } {
-  const axes = product.bookingAttributeAxes ?? [];
-  const chosen = canonicalizeAttributes(axes, requested);
-  const combinationKey =
-    axes.length > 0
-      ? hasCompleteAttributes(axes, chosen)
-        ? buildCombinationKey(axes, chosen)
-        : null
-      : product.trackUnits
-        ? DEFAULT_COMBINATION_KEY
-        : null;
-  return { combinationKey, selectedAttributes: Object.keys(chosen).length > 0 ? chosen : null };
-}
 
 /** The first field this version refuses, in the order of `RESERVATION_CREATE_REFUSED_OPTIONS`. */
 function refusedOption(input: CreateReservationInput) {
@@ -552,7 +527,14 @@ export async function createStoreReservation(
         const [row] = await tx
           .select()
           .from(customers)
-          .where(and(eq(customers.id, input.customer.id), eq(customers.storeId, storeId)));
+          .where(
+            and(
+              eq(customers.id, input.customer.id),
+              eq(customers.storeId, storeId),
+              // A test customer never gets a real booking.
+              excludeTestCustomers(),
+            ),
+          );
         if (!row) return refuse(reservationCreateErrors.customerNotFound(input.customer.id));
         customer = { kind: "existing", row };
       } else {
@@ -624,7 +606,7 @@ export async function createStoreReservation(
 
       // The stock: a confirmation's check, without the buffer then with it.
       const choices = input.lines.map((line) =>
-        lineChoice(locked.get(line.productId)!, line.selectedAttributes),
+        readLineChoice(locked.get(line.productId)!, line.selectedAttributes),
       );
       if (consumableShort(input.lines, locked)) {
         return refuse(reservationErrors.itemsUnavailable("errors.consumableInsufficientStock"));
@@ -833,19 +815,11 @@ export async function createStoreReservation(
           productId: line.productId,
           isCustomItem: false,
           quantity: line.quantity,
-          unitPrice: money(line.unitPrice),
-          depositPerUnit: money(line.depositPerUnit),
-          totalPrice: money(line.subtotal),
-          // The checkout's pricing facts, the promotion included, on every line (slice 9).
-          pricingBreakdown: checkoutLineBreakdown(product, line, tax),
+          // The checkout's stored line, the promotion included (slice 9).
+          ...catalogueLineValues(product, line, tax),
           productSnapshot: snapshot,
           combinationKey: choice.combinationKey,
           selectedAttributes: choice.selectedAttributes,
-          taxRate: tax.taxRate?.toFixed(2) ?? null,
-          taxAmount: tax.taxAmount?.toFixed(2) ?? null,
-          priceExclTax: tax.priceExclTax?.toFixed(2) ?? null,
-          totalExclTax: tax.totalExclTax?.toFixed(2) ?? null,
-          taxExempt: false,
         });
       }
 

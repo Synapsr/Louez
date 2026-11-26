@@ -6,14 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  Check,
-  FileText,
-  PenLine,
-  Plus,
-  ShieldCheckIcon,
-} from "lucide-react";
+import { AlertTriangle, Check, FileText, PenLine, ShieldCheckIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
@@ -21,10 +14,7 @@ import type { CapacityShortfall } from "@louez/api/contracts/reservations";
 import type { PricingMode, UnitAttributes } from "@louez/types";
 import { toastManager } from "@louez/ui";
 import { Button } from "@louez/ui";
-import { Input } from "@louez/ui";
-import { Textarea } from "@louez/ui";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 import { InputPrice, StepActions, Tabs, TabsList, TabsTrigger } from "@louez/ui";
 import {
   Dialog,
@@ -39,6 +29,7 @@ import {
 import { Label } from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
 
+import { NewReservationPartnerCard } from "@/components/dashboard/partners/new-reservation-partner-card";
 import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-dialog";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
@@ -47,6 +38,7 @@ import { invalidateManualCreationQuotes, invalidateReservationList } from "@/lib
 import { trackOpenReplayEvent } from "@/lib/openreplay/client";
 import { openReplayEvents } from "@/lib/openreplay/events";
 import { orpc } from "@/lib/orpc/react";
+import { partnersMutations } from "@/lib/queries/partners.queries";
 import {
   dashboardReservationAnalyticsBaseProperties,
   productAnalyticsEvents,
@@ -62,6 +54,7 @@ import { useStoreTimezone } from "@/contexts/store-context";
 
 import { getManualReservationAvailability } from "../actions";
 import { NewReservationConfirmDrawer } from "./components/new-reservation-confirm-drawer";
+import { NewReservationCustomItemDialog } from "./components/new-reservation-custom-item-dialog";
 import { NewReservationStepCustomer } from "./components/new-reservation-step-customer";
 import { NewReservationStepDelivery } from "./components/new-reservation-step-delivery";
 import { NewReservationStepProducts } from "./components/new-reservation-step-products";
@@ -87,6 +80,7 @@ import type {
 } from "./types";
 import { buildRecapDeliveryLeg, buildRecapItemLines } from "./utils/recap-lines";
 import { creationTotals } from "./utils/creation-totals";
+import type { CustomItemValues } from "./utils/custom-item-form";
 import { buildProductCombinations, getLineQuantityConstraints } from "./utils/variant-lines";
 import { createManualReservationSchema } from "./validation";
 
@@ -96,12 +90,6 @@ function createLineId() {
   }
 
   return `line_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function pricingModeToBasePeriodMinutes(mode: PricingMode): number {
-  if (mode === "hour") return 60;
-  if (mode === "week") return 10080;
-  return 1440;
 }
 
 type PriceOverrideMode = "unit" | "total" | "percent";
@@ -124,6 +112,7 @@ export function NewReservationForm({
   storeLocations,
   taxSettings,
   currency,
+  pricedAt,
 }: NewReservationFormProps & { onReservationCreated: () => void }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -131,7 +120,6 @@ export function NewReservationForm({
   const timezone = useStoreTimezone();
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
-  const tPricing = useTranslations("dashboard.settings.reservationSettings");
   const tErrors = useTranslations("errors");
   const tValidation = useTranslations("validation");
   const posthog = usePostHog();
@@ -173,17 +161,13 @@ export function NewReservationForm({
   const [gateDialogOpen, setGateDialogOpen] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>([]);
   const [customItems, setCustomItems] = useState<CustomItem[]>([]);
-  const [showCustomItemDialog, setShowCustomItemDialog] = useState(false);
-  const [customItemForm, setCustomItemForm] = useState({
-    name: "",
-    description: "",
-    unitPrice: "",
-    totalPrice: "",
-    deposit: "",
-    quantity: "1",
-    pricingMode: "day" as PricingMode,
-  });
-  const [priceInputMode, setPriceInputMode] = useState<"unit" | "total">("total");
+  // Each opening is a new session, which the dialog is keyed by: it starts from
+  // the item edited, or empty.
+  const [customItemDialog, setCustomItemDialog] = useState<{
+    open: boolean;
+    item: CustomItem | null;
+    session: number;
+  }>({ open: false, item: null, session: 0 });
   const [sendConfirmationEmail, setSendConfirmationEmail] = useState(true);
   const [globalDiscount, setGlobalDiscount] = useState<{
     mode: "amount" | "percent";
@@ -242,6 +226,10 @@ export function NewReservationForm({
     value: null,
     note: null,
   });
+
+  // Liens partenaires: the partner who sent this customer, credited once it is created.
+  const [partnerId, setPartnerId] = useState<string | null>(null);
+  const creditPartnerMutation = useMutation(partnersMutations.setForReservation());
 
   const createReservationMutation = useMutation({
     ...orpc.dashboard.reservations.createManualReservation.mutationOptions({
@@ -486,6 +474,12 @@ export function NewReservationForm({
             : t("reservationCreated"),
         type: "success",
       });
+      if (partnerId && result.reservationId) {
+        // The reservation exists either way; a failed credit is set again from its page.
+        await creditPartnerMutation
+          .mutateAsync({ reservationId: result.reservationId, partnerId })
+          .catch(() => toastManager.add({ title: t("partnerNotCredited"), type: "warning" }));
+      }
       onReservationCreated();
       // Back to the list the reservation now sits in, ready for the next call.
       router.replace("/dashboard/reservations");
@@ -676,6 +670,7 @@ export function NewReservationForm({
   } = useNewReservationPricing({
     startDate: watchStartDate,
     endDate: watchEndDate,
+    pricedAt,
     selectedProducts,
     customItems,
     products,
@@ -1075,134 +1070,22 @@ export function NewReservationForm({
   };
 
   // Custom item management
-  const resetCustomItemForm = () => {
-    setCustomItemForm({
-      name: "",
-      description: "",
-      unitPrice: "",
-      totalPrice: "",
-      deposit: "",
-      quantity: "1",
-      pricingMode: "day",
-    });
+  const openCustomItemDialog = (item: CustomItem | null) => {
+    setCustomItemDialog((current) => ({ open: true, item, session: current.session + 1 }));
   };
 
-  const customItemDuration =
-    watchStartDate && watchEndDate
-      ? calculateDurationForMode(watchStartDate, watchEndDate, customItemForm.pricingMode)
-      : 0;
-
-  // Calculate unit price from total price
-  const calculateUnitPriceFromTotal = (totalPrice: string, qty: string) => {
-    const total = parseFloat(totalPrice);
-    const quantity = parseInt(qty) || 1;
-    if (isNaN(total) || total <= 0 || customItemDuration <= 0) return "";
-    return (total / (quantity * customItemDuration)).toFixed(2);
-  };
-
-  // Calculate total price from unit price
-  const calculateTotalFromUnitPrice = (unitPrice: string, qty: string) => {
-    const unit = parseFloat(unitPrice);
-    const quantity = parseInt(qty) || 1;
-    if (isNaN(unit) || unit <= 0 || customItemDuration <= 0) return "";
-    return (unit * quantity * customItemDuration).toFixed(2);
-  };
-
-  // Handle unit price change
-  const handleUnitPriceChange = (value: string) => {
-    const quantity = customItemForm.quantity;
-    setCustomItemForm({
-      ...customItemForm,
-      unitPrice: value,
-      totalPrice: calculateTotalFromUnitPrice(value, quantity),
-    });
-  };
-
-  // Handle total price change
-  const handleTotalPriceChange = (value: string) => {
-    const quantity = customItemForm.quantity;
-    setCustomItemForm({
-      ...customItemForm,
-      totalPrice: value,
-      unitPrice: calculateUnitPriceFromTotal(value, quantity),
-    });
-  };
-
-  // Handle quantity change for custom item form
-  const handleCustomItemQuantityChange = (value: string) => {
-    if (priceInputMode === "total") {
-      // Recalculate unit price based on total
-      setCustomItemForm({
-        ...customItemForm,
-        quantity: value,
-        unitPrice: calculateUnitPriceFromTotal(customItemForm.totalPrice, value),
-      });
+  const saveCustomItem = (values: CustomItemValues) => {
+    const editedId = customItemDialog.item?.id;
+    if (editedId) {
+      setCustomItems((current) =>
+        current.map((item) => (item.id === editedId ? { ...values, id: editedId } : item)),
+      );
+      toastManager.add({ title: t("customItem.updated"), type: "success" });
     } else {
-      // Recalculate total based on unit price
-      setCustomItemForm({
-        ...customItemForm,
-        quantity: value,
-        totalPrice: calculateTotalFromUnitPrice(customItemForm.unitPrice, value),
-      });
+      setCustomItems((current) => [...current, { ...values, id: createLineId() }]);
+      toastManager.add({ title: t("customItem.added"), type: "success" });
     }
-  };
-
-  const handleAddCustomItem = () => {
-    let unitPrice: number;
-
-    if (priceInputMode === "total") {
-      // Calculate unit price from total
-      const totalPrice = parseFloat(customItemForm.totalPrice);
-      const quantity = parseInt(customItemForm.quantity) || 1;
-      if (isNaN(totalPrice) || totalPrice <= 0) {
-        toastManager.add({
-          title: t("customItem.priceRequired"),
-          type: "error",
-        });
-        return;
-      }
-      if (customItemDuration <= 0) {
-        toastManager.add({
-          title: t("customItem.selectPeriodFirst"),
-          type: "error",
-        });
-        return;
-      }
-      unitPrice = totalPrice / (quantity * customItemDuration);
-    } else {
-      unitPrice = parseFloat(customItemForm.unitPrice);
-      if (isNaN(unitPrice) || unitPrice <= 0) {
-        toastManager.add({
-          title: t("customItem.priceRequired"),
-          type: "error",
-        });
-        return;
-      }
-    }
-
-    const deposit = parseFloat(customItemForm.deposit) || 0;
-    const quantity = parseInt(customItemForm.quantity) || 1;
-
-    if (!customItemForm.name.trim()) {
-      toastManager.add({ title: t("customItem.nameRequired"), type: "error" });
-      return;
-    }
-
-    const newItem: CustomItem = {
-      id: `custom-${Date.now()}`,
-      name: customItemForm.name.trim(),
-      description: customItemForm.description.trim(),
-      unitPrice,
-      deposit,
-      quantity,
-      pricingMode: customItemForm.pricingMode,
-      basePeriodMinutes: pricingModeToBasePeriodMinutes(customItemForm.pricingMode),
-    };
-
-    setCustomItems([...customItems, newItem]);
-    resetCustomItemForm();
-    setShowCustomItemDialog(false);
-    toastManager.add({ title: t("customItem.added"), type: "success" });
+    setCustomItemDialog((current) => ({ ...current, open: false }));
   };
 
   const updateCustomItemQuantity = (id: string, delta: number) => {
@@ -1381,16 +1264,21 @@ export function NewReservationForm({
   const totals = creationTotals({
     productLines: selectedProducts.flatMap((line) => {
       const product = products.find((item) => item.id === line.productId);
-      return product
-        ? [
-            {
-              amount: getProductPricingDetails(product, line).lineSubtotal,
-              taxSettings: product.taxSettings ?? null,
-            },
-          ]
-        : [];
+      if (!product) return [];
+      const pricing = getProductPricingDetails(product, line);
+      return [
+        {
+          subtotal: pricing.lineSubtotal,
+          unitPrice: pricing.lineUnitPrice,
+          typed: pricing.hasPriceOverride,
+          taxSettings: product.taxSettings ?? null,
+        },
+      ];
     }),
-    customLines: customItems.map((item) => ({ amount: getCustomItemTotal(item) })),
+    customLines: customItems.map((item) => ({
+      subtotal: getCustomItemTotal(item),
+      unitPrice: item.unitPrice,
+    })),
     insuranceAmount: tulipInsuranceAmount,
     deliveryFee: delivery.totalFee,
     // Rounded as it is sent.
@@ -1596,7 +1484,8 @@ export function NewReservationForm({
                   updateQuantity={updateQuantity}
                   updateSelectedAttributes={updateSelectedAttributes}
                   removeSelectedProductLine={removeSelectedProductLine}
-                  onOpenCustomItemDialog={() => setShowCustomItemDialog(true)}
+                  onAddCustomItem={() => openCustomItemDialog(null)}
+                  onEditCustomItem={openCustomItemDialog}
                   updateCustomItemQuantity={updateCustomItemQuantity}
                   removeCustomItem={removeCustomItem}
                   onTulipInsuranceOptInChange={setTulipInsuranceOptIn}
@@ -1639,6 +1528,8 @@ export function NewReservationForm({
                   />
                 </div>
               )}
+
+              <NewReservationPartnerCard partnerId={partnerId} onChange={setPartnerId} />
 
               <div id="section-notes" className="scroll-mt-8 max-lg:order-last">
                 <Card>
@@ -1788,204 +1679,17 @@ export function NewReservationForm({
         availabilityWarnings={availabilityWarnings}
       />
 
-      {/* Custom Item Dialog */}
-      <Dialog open={showCustomItemDialog} onOpenChange={setShowCustomItemDialog}>
-        <DialogPopup className="sm:max-w-md">
-          <DialogHeader sky="blue">
-            <DialogIcon tone="primary">
-              <PenLine />
-            </DialogIcon>
-            <DialogTitle>{t("customItem.dialogTitle")}</DialogTitle>
-            <DialogDescription>{t("customItem.dialogDescription")}</DialogDescription>
-          </DialogHeader>
-          <DialogPanel>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="custom-name">{t("customItem.name")} *</Label>
-                <Input
-                  id="custom-name"
-                  placeholder={t("customItem.namePlaceholder")}
-                  value={customItemForm.name}
-                  onChange={(e) =>
-                    setCustomItemForm({
-                      ...customItemForm,
-                      name: e.target.value,
-                    })
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="custom-description">{t("customItem.description")}</Label>
-                <Textarea
-                  id="custom-description"
-                  placeholder={t("customItem.descriptionPlaceholder")}
-                  value={customItemForm.description}
-                  onChange={(e) =>
-                    setCustomItemForm({
-                      ...customItemForm,
-                      description: e.target.value,
-                    })
-                  }
-                  className="resize-none"
-                  rows={2}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="custom-quantity">{t("customItem.quantity")}</Label>
-                  <Input
-                    id="custom-quantity"
-                    type="number"
-                    min="1"
-                    value={customItemForm.quantity}
-                    onChange={(e) => handleCustomItemQuantityChange(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="custom-deposit">{t("customItem.deposit")}</Label>
-                  <div className="relative">
-                    <Input
-                      id="custom-deposit"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      placeholder="0.00"
-                      value={customItemForm.deposit}
-                      onChange={(e) =>
-                        setCustomItemForm({
-                          ...customItemForm,
-                          deposit: e.target.value,
-                        })
-                      }
-                      className="pr-8"
-                    />
-                    <span className="text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-sm">
-                      €
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="custom-pricing-mode">{t("customItem.pricingPeriod")}</Label>
-                <Select
-                  value={customItemForm.pricingMode}
-                  onValueChange={(value) =>
-                    setCustomItemForm({
-                      ...customItemForm,
-                      pricingMode: value as PricingMode,
-                    })
-                  }
-                >
-                  <SelectTrigger id="custom-pricing-mode">
-                    <SelectValue>
-                      {customItemForm.pricingMode === "hour" && tPricing("pricingHour")}
-                      {customItemForm.pricingMode === "day" && tPricing("pricingDay")}
-                      {customItemForm.pricingMode === "week" && tPricing("pricingWeek")}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="hour" label={tPricing("pricingHour")}>
-                      {tPricing("pricingHour")}
-                    </SelectItem>
-                    <SelectItem value="day" label={tPricing("pricingDay")}>
-                      {tPricing("pricingDay")}
-                    </SelectItem>
-                    <SelectItem value="week" label={tPricing("pricingWeek")}>
-                      {tPricing("pricingWeek")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {customItemDuration > 0 && (
-                <div className="bg-muted/30 space-y-3 rounded-lg border p-3">
-                  <div className="text-muted-foreground flex items-center justify-between text-sm">
-                    <span>{t("customItem.pricingPeriod")}</span>
-                    <span className="text-foreground font-medium">
-                      {customItemDuration}{" "}
-                      {tCommon(
-                        customItemForm.pricingMode === "hour"
-                          ? "hourUnit"
-                          : customItemForm.pricingMode === "week"
-                            ? "weekUnit"
-                            : "dayUnit",
-                        { count: customItemDuration },
-                      )}{" "}
-                      × {customItemForm.quantity || 1}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="custom-total" className="text-xs">
-                        {t("customItem.totalPrice")} *
-                      </Label>
-                      <div className="relative">
-                        <Input
-                          id="custom-total"
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          placeholder="0.00"
-                          value={customItemForm.totalPrice}
-                          onChange={(e) => handleTotalPriceChange(e.target.value)}
-                          onFocus={() => setPriceInputMode("total")}
-                          className="pr-8"
-                        />
-                        <span className="text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-sm">
-                          €
-                        </span>
-                      </div>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="custom-unit" className="text-xs">
-                        {t("customItem.unitPrice")}
-                      </Label>
-                      <div className="relative">
-                        <Input
-                          id="custom-unit"
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          placeholder="0.00"
-                          value={customItemForm.unitPrice}
-                          onChange={(e) => handleUnitPriceChange(e.target.value)}
-                          onFocus={() => setPriceInputMode("unit")}
-                          className="pr-20"
-                        />
-                        <span className="text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-sm">
-                          €/{getPricingUnitLabel(customItemForm.pricingMode)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {customItemDuration === 0 && (
-                <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-600 dark:border-amber-800 dark:bg-amber-950/30">
-                  {t("customItem.selectPeriodFirst")}
-                </p>
-              )}
-            </div>
-          </DialogPanel>
-          <DialogFooter variant="stacked">
-            <Button
-              type="button"
-              variant="ghost"
-              size="lg"
-              onClick={() => {
-                resetCustomItemForm();
-                setShowCustomItemDialog(false);
-              }}
-            >
-              {tCommon("cancel")}
-            </Button>
-            <Button type="button" size="xl" onClick={handleAddCustomItem}>
-              <Plus className="mr-1 h-4 w-4" />
-              {t("customItem.addButton")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
+      <NewReservationCustomItemDialog
+        key={customItemDialog.session}
+        open={customItemDialog.open}
+        onOpenChange={(open) => setCustomItemDialog((current) => ({ ...current, open }))}
+        item={customItemDialog.item}
+        startDate={watchStartDate}
+        endDate={watchEndDate}
+        calculateDurationForMode={calculateDurationForMode}
+        currency={currency}
+        onSave={saveCustomItem}
+      />
 
       {/* Price Override Dialog */}
       <Dialog

@@ -39,6 +39,7 @@ import {
   ContactMessageEmail,
   VoiceNumberBillingEmail,
   BalanceLimitEmail,
+  PlanOfferEmail,
   TeamInvitationEmail,
   RewardUnlockedEmail,
   ThankYouReviewEmail,
@@ -48,6 +49,9 @@ import {
   DepositAuthorizationRequestEmail,
   QuoteSentEmail,
   SupplierInvoiceReceivedEmail,
+  PartnerNotificationEmail,
+  getPartnerNotificationSubject,
+  type PartnerNotification,
 } from './templates'
 
 interface Store {
@@ -1508,6 +1512,88 @@ export async function sendBalanceLimitEmail({
   }
 }
 
+// Plan offer email: a Louez plan would have cost the store less than what it paid Louez
+// in a month (lib/billing/plan-offer.ts). Sent once per store, from an outbox row whose
+// id keys the log row, so a retry after a lost outcome sends nothing again.
+export async function sendPlanOfferEmail({
+  id,
+  to,
+  storeId,
+  storeName,
+  primaryColor,
+  plan,
+  source,
+  period,
+  month,
+  paid,
+  price,
+  priceWithVat,
+  savings,
+  ctaUrl,
+  locale = 'fr',
+}: {
+  id: string
+  to: string
+  storeId: string
+  storeName: string
+  primaryColor?: string
+  plan: string
+  source: 'legacy' | 'service'
+  period: 'current' | 'previous'
+  month: string
+  paid: string
+  price: string
+  priceWithVat: string | null
+  savings: string
+  ctaUrl: string
+  locale?: EmailLocale
+}) {
+  const t = getEmailTranslations(locale)
+  const subject = (period === 'current' ? t.planOffer.subjectCurrent : t.planOffer.subjectPrevious)
+    .replace('{storeName}', storeName)
+    .replace('{plan}', plan)
+  const html = await render(
+    PlanOfferEmail({
+      storeName,
+      primaryColor: primaryColor || '#0066FF',
+      plan,
+      source,
+      period,
+      month,
+      paid,
+      price,
+      priceWithVat,
+      savings,
+      ctaUrl,
+      locale,
+    })
+  )
+
+  try {
+    const result = await sendEmail({ to, subject, html, fromName: 'Louez.io' })
+    await logEmail({
+      id,
+      storeId,
+      to,
+      subject,
+      templateType: 'plan_offer',
+      status: 'sent',
+      messageId: result.messageId,
+    })
+    return { success: true }
+  } catch (error) {
+    await logEmail({
+      storeId,
+      to,
+      subject,
+      templateType: 'plan_offer',
+      status: 'failed',
+      error: String(error),
+    })
+    throw error
+  }
+}
+
 // Team Invitation Email
 export async function sendTeamInvitationEmail({
   to,
@@ -2391,4 +2477,42 @@ export async function sendSupplierInvoiceReceivedEmail({
     })
     throw error
   }
+}
+
+// Liens partenaires: a partner's e-mail (a booking credited, a payment, a month's statement)
+export async function sendPartnerNotificationEmail({
+  to,
+  storeName,
+  storeLogoUrl,
+  primaryColor,
+  partnerName,
+  notification,
+  spaceUrl,
+  locale = 'fr',
+}: {
+  to: string
+  storeName: string
+  storeLogoUrl?: string | null
+  /** The store's colour: the e-mail wears it, as its customers' e-mails do. */
+  primaryColor?: string | null
+  partnerName: string
+  notification: PartnerNotification
+  spaceUrl: string
+  locale?: EmailLocale
+}) {
+  const subject = getPartnerNotificationSubject(locale, storeName, notification)
+  const logo = await resolveEmailLogo(storeLogoUrl)
+  const html = await render(
+    PartnerNotificationEmail({
+      storeName,
+      storeLogoUrl: logo.url,
+      primaryColor: primaryColor ?? undefined,
+      partnerName,
+      notification,
+      spaceUrl,
+      locale,
+    })
+  )
+  const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: storeName })
+  return { success: true, messageId: result.messageId }
 }

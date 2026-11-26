@@ -1,4 +1,8 @@
 {
+  "testReservation": {
+    "subjectPrefix": "[Тест] ",
+    "banner": "Это тестовое бронирование: деньги не списаны."
+  },
   "common": {
     "greeting": "Привет {name}!",
     "regards": "С уважением,",
@@ -386,5 +390,42 @@
   },
   "customMessage": {
     "subject": "О вашем бронировании #{number}"
+  },
+  "planOffer": {
+    "subjectCurrent": "{storeName}: в этом месяце тариф {plan} обошёлся бы дешевле",
+    "subjectPrevious": "{storeName}: в прошлом месяце тариф {plan} обошёлся бы дешевле",
+    "title": "С тарифом {plan} вы сэкономили бы {savings}",
+    "bodyCurrentCommission": "В этом месяце {storeName} уже заплатил Louez {paid} комиссии. С тарифом {plan} вы не платите комиссию с аренды.",
+    "bodyPreviousCommission": "В прошлом месяце {storeName} заплатил Louez {paid} комиссии. С тарифом {plan} вы не платите комиссию с аренды.",
+    "bodyCurrentFees": "В этом месяце {storeName} уже заплатил Louez {paid} сборов за бронирования. С тарифом {plan} сбора за бронирование нет.",
+    "bodyPreviousFees": "В прошлом месяце {storeName} заплатил Louez {paid} сборов за бронирования. С тарифом {plan} сбора за бронирование нет.",
+    "monthLabel": "Месяц:",
+    "paidLabel": "Оплачено Louez:",
+    "planLabel": "Тариф {plan}:",
+    "planPrice": "{price} без НДС в месяц",
+    "planPriceWithVat": "{price} без НДС в месяц ({priceWithVat} с НДС)",
+    "savingsLabel": "Экономия:",
+    "cta": "Посмотреть предложение",
+    "footer": "Ежемесячная подписка без обязательств, отмена в любой момент. Комиссии Stripe и маркетплейса reeent сохраняются."
+  },
+  "partnerNotification": {
+    "greeting": "Здравствуйте, {partner}!",
+    "cta": "Открыть мой кабинет партнёра",
+    "footer": "Вы получили это письмо, потому что магазин {store} добавил вас в партнёры. Выберите, какие письма получать, в кабинете партнёра.",
+    "booking": {
+      "subject": "Новое бронирование благодаря вам в {store}",
+      "title": "Новое бронирование благодаря вам",
+      "body": "Клиент забронировал в {store} благодаря вам. Ожидаемая комиссия: {amount}, причитается после завершения аренды, {endDate}."
+    },
+    "payout": {
+      "subject": "{store}: вам выплачено {amount}",
+      "title": "Выплата получена",
+      "body": "Магазин {store} отметил, что выплатил вам {amount} за {month}. Спасибо за ваши рекомендации!"
+    },
+    "statement": {
+      "subject": "Ваш отчёт за {month} в {store}",
+      "title": "Ваш отчёт за {month}",
+      "body": "{bookings, plural, one {# бронирование} few {# бронирования} many {# бронирований} other {# бронирования}} благодаря вам. К выплате: {due}. Уже выплачено: {paid}. Осталось выплатить: {remaining}."
+    }
   }
 }

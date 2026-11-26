@@ -241,6 +241,7 @@ export function ReservationHeader({
             <ReservationBackButton onBack={onBack} readOnly={readOnly} />
 
             <ReservationIdentity
+              reservationId={reservationId}
               reservationNumber={reservationNumber}
               reservationSource={reservationSource}
               status={status}

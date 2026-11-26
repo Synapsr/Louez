@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { getAccessoryCandidates } from "@louez/api/services";
 import {
   db,
+  excludeTestReservations,
   getBlockingReservationStatuses,
   getEffectiveProductQuantities,
   getProductStockKindChangeBlockers,
@@ -135,6 +136,8 @@ export async function loadProductFormProps(store: CurrentStore, id: string) {
               inArray(reservationItemUnits.productUnitId, unitIds),
               eq(reservations.storeId, store.id),
               inArray(reservations.status, blockingStatuses),
+              // A test reservation holds no unit.
+              excludeTestReservations(),
               reservationStillHoldsUnitsSql(),
             ),
           )

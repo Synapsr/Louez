@@ -95,12 +95,8 @@ export const CHECKOUT_DEMO_ADDRESS_SOURCE: AddressInputSource = {
       secondaryText: `${address.postalCode} ${address.city}`,
     }));
   },
-  resolve: (query) =>
-    CHECKOUT_DEMO_ADDRESSES.find(
-      (address) =>
-        address.placeId === query ||
-        normalizeAddress(address.formattedAddress) === normalizeAddress(query),
-    ) ?? null,
+  details: (placeId) =>
+    CHECKOUT_DEMO_ADDRESSES.find((address) => address.placeId === placeId) ?? null,
 };
 
 export const resolveDemoCheckoutDistance = ({
@@ -163,7 +159,9 @@ export const CHECKOUT_DEMO_PROMO = {
   isValidating: false,
   validationError: null,
   validate: () => {},
+  applyPartnerPerk: () => {},
   remove: () => {},
+  removePartnerPerk: () => {},
   clearError: () => {},
 } satisfies ConfirmProps["promo"];
 
@@ -217,7 +215,7 @@ export const getDemoCheckout = (period: RentalPeriodValue, locale: Locale) => {
     values,
     paidReservation: {
       ...detail,
-      outcome: { event: "paid", paymentStatus: "paid" },
+      outcome: { event: "paid", paymentStatus: "received" },
       fulfillment: {
         ...detail.fulfillment,
         fulfillment: { pickup: place, dropoff: place, isSamePlace: true },

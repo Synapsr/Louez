@@ -50,12 +50,13 @@ export const getReservationBalance = (
   },
   storeCurrency: string,
 ): CustomerReservationBalance => {
-  const rentalPaid = getRentalPaid(reservation.payments, reservation.currency || storeCurrency);
+  const currency = reservation.currency || storeCurrency;
+  const rentalPaid = getRentalPaid(reservation.payments, currency);
   const { collected, returned } = getDepositTotals(reservation.payments);
   return {
     rentalAmount: getReservationRentalAmount(reservation),
     rentalPaid,
-    rentalRemaining: getRentalRemaining(reservation, rentalPaid),
+    rentalRemaining: getRentalRemaining(reservation, rentalPaid, currency),
     depositAmount: Number(reservation.depositAmount) || 0,
     depositCollected: collected,
     depositReturned: returned,

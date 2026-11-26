@@ -80,7 +80,9 @@
     "addressInput": {
       "placeholder": "Cerca un indirizzo...",
       "coordinatesSaved": "Coordinate salvate",
-      "editLocation": "Modifica posizione"
+      "editLocation": "Modifica posizione",
+      "chooseFromList": "Scegli l’indirizzo dall’elenco.",
+      "chooseFromListOrMap": "Scegli l’indirizzo dall’elenco o posizionalo sulla mappa."
     },
     "addressModal": {
       "title": "Dettagli indirizzo",
@@ -331,6 +333,61 @@
     }
   },
   "dashboard": {
+    "testReservation": {
+      "badge": "Test",
+      "start": "Fai una prenotazione di prova",
+      "resume": "Riprendi la prenotazione di prova",
+      "startError": "Il negozio non si è aperto in modalità di prova. Riprova.",
+      "toast": {
+        "description": "Il tuo negozio è pronto. Fai una prenotazione di prova per vedere cosa vivono i tuoi clienti."
+      },
+      "homeCard": {
+        "title": "Primo passo",
+        "description": "Prenota sul tuo negozio come un cliente, poi gestisci la prenotazione qui. Niente viene pagato né fatturato.",
+        "dismiss": "Nascondi"
+      },
+      "guide": {
+        "title": "Prenotazione di prova",
+        "description": "Gestiscila come una vera prenotazione, con i pulsanti di questa pagina.",
+        "closed": "Questa prenotazione di prova si è fermata a metà. Eliminala per farne un'altra.",
+        "howTo": "Come si fa?",
+        "expires": "Verrà eliminata automaticamente il {date}.",
+        "steps": {
+          "confirm": {
+            "title": "Conferma",
+            "help": "Clicca su «{button}» in questa pagina. Ricevi l'e-mail di conferma, come il tuo cliente."
+          },
+          "departureInspection": {
+            "title": "Ritiro",
+            "help": "Compila il verbale di consegna, come alla consegna dell'attrezzatura.",
+            "action": "Compila il verbale di consegna"
+          },
+          "pickup": {
+            "title": "Ritiro",
+            "help": "Clicca su «{button}» quando il cliente parte con l'attrezzatura."
+          },
+          "return": {
+            "title": "Restituzione e chiusura",
+            "help": "Al rientro dell'attrezzatura, clicca su «{button}». Il noleggio è concluso."
+          }
+        }
+      },
+      "done": {
+        "title": "Tutto pronto. Condividi il tuo negozio",
+        "description": "Hai visto cosa vivono i tuoi clienti. Non resta che dare loro il link.",
+        "share": "Condividi il mio negozio",
+        "marketplace": "La mia pubblicazione su reeent"
+      },
+      "delete": {
+        "button": "Elimina i dati di prova",
+        "title": "Eliminare i dati di prova?",
+        "description": "La prenotazione di prova, il suo cliente di prova, i pagamenti simulati e i verbali vengono eliminati. I tuoi prodotti e le impostazioni restano invariati.",
+        "cancel": "Annulla",
+        "confirm": "Elimina",
+        "success": "Dati di prova eliminati",
+        "error": "L'eliminazione non è riuscita. Riprova."
+      }
+    },
     "featureIntro": {
       "trustTitle": "Il controllo resta a te",
       "visuals": {
@@ -1052,6 +1109,11 @@
       "analyticsTraffic": "Analisi del traffico",
       "multiStore": "Multi-negozio",
       "aiCredits": "Crediti IA",
+      "visibility": "Farsi conoscere",
+      "visibilityFirstCustomers": "Primi clienti",
+      "visibilityAi": "Farsi trovare dalle IA",
+      "analyticsAi": "Assistenti IA",
+      "visibilityPartners": "Partner",
       "menu": "Menu"
     },
     "home": {
@@ -1161,17 +1223,37 @@
         "share": "Condividi",
         "shareTitle": "Il mio negozio di noleggio"
       },
+      "planOffer": {
+        "titleCurrentCommission": "Questo mese hai pagato {paid} di commissione.",
+        "titlePreviousCommission": "Il mese scorso hai pagato {paid} di commissione.",
+        "titleCurrentFees": "Questo mese hai pagato {paid} di costi per prenotazione.",
+        "titlePreviousFees": "Il mese scorso hai pagato {paid} di costi per prenotazione.",
+        "comparisonWithVat": "Con {plan} avresti pagato {price} IVA esclusa ({priceWithVat} IVA inclusa).",
+        "comparison": "Con {plan} avresti pagato {price} IVA esclusa.",
+        "cta": "Passa a {plan}",
+        "noCommitment": "Senza vincoli, disdici quando vuoi.",
+        "dismiss": "Nascondi per 30 giorni",
+        "detailsToggle": "Come viene calcolato",
+        "detailsMonth": "Mese",
+        "detailsPaidCommission": "Commissione pagata, IVA inclusa",
+        "detailsPaidFees": "Costi per prenotazione pagati",
+        "detailsPlan": "Abbonamento {plan}",
+        "detailsPlanPrice": "{price} IVA esclusa al mese",
+        "detailsPlanPriceWithVat": "{price} IVA esclusa al mese, cioè {priceWithVat} con IVA al {vatRate}",
+        "detailsSavings": "Risparmio",
+        "detailsNote": "Calcolato con le tariffe del tuo negozio. Con un abbonamento restano dovute le commissioni Stripe e quelle del marketplace reeent."
+      },
+      "nextStep": {
+        "firstProduct": {
+          "title": "Aggiungi il tuo primo prodotto",
+          "description": "Cosa noleggi e a quale prezzo: i tuoi clienti potranno poi prenotarlo online."
+        }
+      },
       "share": {
-        "title": "Condividi il tuo negozio",
-        "description": "Invia il link del tuo negozio ai tuoi clienti",
         "copyLink": "Copia link",
         "copied": "Copiato!",
-        "whatsappMessage": "Scopri il nostro negozio di noleggio: {url}",
-        "email": "Email",
-        "emailSubject": "Scopri il nostro negozio di noleggio",
         "copyShort": "Copia",
         "messageLabel": "Messaggio da inviare",
-        "copyMessage": "Copia il messaggio",
         "messageCopied": "Messaggio copiato",
         "qrHint": "Da stampare per il bancone, i volantini o la vetrina.",
         "downloadPng": "Scarica in PNG",
@@ -2680,7 +2762,6 @@
         "ignoreEmailFailure": "Ignora",
         "lockPrice": "Blocca prezzo",
         "unlockPrice": "Torna al prezzo automatico (sostituisce il prezzo inserito)",
-        "adjustmentPositive": "Dovrà essere riscosso un supplemento di {amount}.",
         "adjustmentNegative": "Può essere emesso un rimborso di {amount}.",
         "warningDialogTitle": "Conferma modifica eccezionale",
         "warningDialogDescription": "Questo aggiornamento non rispetta le regole abituali di prenotazione. Verifichi gli avvisi prima di salvare.",
@@ -2703,6 +2784,8 @@
           "included": "Incluso",
           "totalFee": "Tariffa di consegna totale",
           "tooFar": "L'indirizzo supera la distanza massima ({maxDistance} km)",
+          "outboundAddressNotChosen": "Scegli l’indirizzo di consegna dall’elenco o posizionalo sulla mappa.",
+          "returnAddressNotChosen": "Scegli l’indirizzo di ritiro dall’elenco o posizionalo sulla mappa.",
           "savings": "Risparmio",
           "deliveryFee": "Spese di consegna"
         }
@@ -2888,14 +2971,13 @@
         "originalPrice": "Prezzo originale",
         "totalSavings": "Risparmio totale",
         "customItem": {
-          "title": "Articoli personalizzati",
-          "add": "Aggiungi",
           "button": "Personalizzato",
           "units": "unità",
           "badge": "Personalizzato",
-          "empty": "Nessun articolo personalizzato aggiunto",
           "dialogTitle": "Aggiungi un articolo personalizzato",
           "dialogDescription": "Crea un articolo eccezionale per questa prenotazione",
+          "editDialogTitle": "Modifica l'articolo personalizzato",
+          "editDialogDescription": "Modifica i dettagli di questo articolo per questa prenotazione",
           "name": "Nome articolo",
           "namePlaceholder": "Es.: Spese di pulizia",
           "description": "Descrizione (opzionale)",
@@ -2909,7 +2991,12 @@
           "addButton": "Aggiungi",
           "nameRequired": "Inserisci un nome per l'articolo",
           "priceRequired": "Inserisci un prezzo valido",
-          "added": "Articolo personalizzato aggiunto"
+          "added": "Articolo personalizzato aggiunto",
+          "updated": "Articolo personalizzato aggiornato",
+          "editLabel": "Modifica {name}",
+          "decreaseLabel": "Riduci la quantità di {name}",
+          "increaseLabel": "Aumenta la quantità di {name}",
+          "removeLabel": "Rimuovi {name}"
         },
         "priceOverride": {
           "dialogTitle": "Modifica prezzo",
@@ -2978,6 +3065,7 @@
           "remove": "Rimuovi lo sconto",
           "edit": "Modifica lo sconto"
         },
+        "partnerNotCredited": "Prenotazione creata, ma non è stata attribuita al partner. Aggiungilo dalla prenotazione.",
         "createWithTotal": "Crea · {total}",
         "addAxisLine": "Aggiungi {axis}",
         "depositEdit": "Modifica la cauzione",
@@ -3025,6 +3113,12 @@
         "overbooked": "Overbooking",
         "turnoverBufferOverridden": "Margine ridotto",
         "contract_signed": "Contratto firmato",
+        "inspection_departure_started": "Verbale di ritiro iniziato",
+        "inspection_departure_completed": "Verbale di ritiro completato",
+        "inspection_return_started": "Verbale di riconsegna iniziato",
+        "inspection_return_completed": "Verbale di riconsegna completato",
+        "inspection_damage_detected": "Danni rilevati nel verbale",
+        "inspection_signed": "Verbale firmato dal cliente",
         "contractUnsigned": "Senza contratto firmato",
         "signedBy": "Firmato da {name}",
         "showAll": "Mostra tutto ({count} eventi)",
@@ -3053,7 +3147,14 @@
             "generic": "Autorizzazione del deposito fallita. Chieda al cliente di riprovare o di utilizzare un'altra carta.",
             "closedByStore": "Richiesta chiusa dal negozio: nessuna autorizzazione trovata in Stripe."
           }
-        }
+        },
+        "refundDone": "Rimborso effettuato",
+        "refundFailed": "Rimborso non riuscito",
+        "refundToCheck": "Rimborso da verificare in Stripe",
+        "approvedBy": "Approvato da",
+        "refundIssued": "Rimborso emesso su Stripe",
+        "stripeRefundCount": "Stripe conta {amount} di rimborsi su questo pagamento",
+        "stripeRefundCountFull": "Stripe conta questo pagamento come rimborsato per intero"
       },
       "unitAssignment": {
         "title": "Assegnazione unità",
@@ -3079,6 +3180,7 @@
         "autofillHint": "Unità suggerite selezionate. Clicchi su Salva per confermare.",
         "suggestUnits": "Suggerisci unità"
       },
+      "openChoice": "da definire",
       "smartActions": {
         "paymentIncomplete": "Noleggio non pagato ({remaining} rimanente)",
         "depositNotCollected": "Deposito non riscosso ({amount})",
@@ -3220,7 +3322,102 @@
         "statusFailed": "Non riuscito",
         "statusReleasePending": "Rilascio in corso",
         "requestPayment": "Richiedi pagamento",
-        "invoiceGenerated": "Fattura {number} generata"
+        "invoiceGenerated": "Fattura {number} generata",
+        "refundProcessing": "Rimborso in corso",
+        "refundIssued": "Rimborso emesso su Stripe",
+        "stripeRefund": {
+          "action": "Rimborsa",
+          "actions": "Azioni del pagamento",
+          "viewInStripe": "Vedi in Stripe",
+          "openStripeSpace": "Apri la mia dashboard Stripe",
+          "openInStripe": "Apri in Stripe",
+          "blocked": {
+            "disputed": "Contestazione aperta",
+            "notSettled": "Non ancora regolato",
+            "noPermission": "Non consentito per il tuo ruolo"
+          },
+          "blockedHint": {
+            "disputed": "Questo pagamento ha una contestazione aperta: potrà essere rimborsato quando si chiude.",
+            "notSettled": "Stripe non ha ancora regolato questo pagamento: potrà essere rimborsato in seguito.",
+            "noPermission": "Il tuo ruolo non consente rimborsi.",
+            "stripePermission": "Solo un membro che gestisce le impostazioni del negozio può aprire Stripe."
+          },
+          "title": "Rimborsa un pagamento online",
+          "description": "Il denaro torna sulla carta o sul mezzo che ha pagato.",
+          "loading": "Lettura del pagamento da Stripe…",
+          "amount": "Importo da rimborsare",
+          "amountHint": "Fino a {amount}",
+          "amountInvalid": "Inserisci un importo superiore a zero.",
+          "amountExceeds": "Si può rimborsare al massimo {amount}.",
+          "reason": "Motivo",
+          "reasons": {
+            "requested_by_customer": "Richiesto dal cliente",
+            "duplicate": "Pagamento duplicato"
+          },
+          "note": "Nota (facoltativa)",
+          "notePlaceholder": "Conservata con il rimborso, per il tuo team",
+          "noteTooLong": "Al massimo {max} caratteri.",
+          "summary": {
+            "title": "Riepilogo",
+            "amount": "Rimborso",
+            "to": "Verso",
+            "card": "Carta {brand} che termina con {last4}",
+            "payer": "Il mezzo che ha pagato",
+            "payment": "Pagamento",
+            "paymentValue": "{type}, {amount} il {date}",
+            "reservation": "Prenotazione",
+            "reservationValue": "n. {number} · {customer}",
+            "alreadyRefunded": "Già rimborsato",
+            "inFlight": "In rimborso",
+            "remainingAfter": "Ancora rimborsabile dopo questo rimborso",
+            "balance": "L’importo esce dal tuo saldo Stripe. Le eventuali commissioni di piattaforma prelevate su questa parte ti vengono restituite.",
+            "noMessage": "Al cliente non viene inviato alcun messaggio.",
+            "final": "Un rimborso non può essere annullato.",
+            "creditNote": "Verrà emessa una nota di credito."
+          },
+          "confirm": "Rimborsa {amount}",
+          "confirmNoAmount": "Rimborsa",
+          "toast": {
+            "succeeded": "Rimborso riuscito",
+            "pending": "Rimborso in corso",
+            "pendingDescription": "Stripe lo sta elaborando. Questa pagina si aggiorna da sola.",
+            "failed": "Stripe non è riuscito a effettuare il rimborso",
+            "alreadyInProgress": "Un rimborso di questo pagamento è in elaborazione",
+            "alreadyInProgressDescription": "Il suo esito apparirà nello storico dei pagamenti."
+          },
+          "failedRow": "Rimborso non riuscito. {reason}",
+          "failures": {
+            "disputed": "Il pagamento è contestato.",
+            "balance": "Il tuo saldo Stripe è insufficiente.",
+            "card": "La carta che ha pagato non può più riceverlo.",
+            "alreadyRefunded": "Stripe aveva già rimborsato questo pagamento.",
+            "notMade": "Stripe non ha effettuato alcun rimborso.",
+            "canceled": "Il rimborso è stato annullato su Stripe.",
+            "generic": "Controlla il pagamento in Stripe."
+          },
+          "errors": {
+            "exceedsRefundable": "Su questo pagamento si possono ancora rimborsare al massimo {amount}.",
+            "currencyNotSupported": "I pagamenti in {currency} non possono essere rimborsati tramite Louez.",
+            "disputed": "Questo pagamento ha una contestazione aperta: potrà essere rimborsato quando si chiude.",
+            "notSettled": "Stripe non ha ancora regolato questo pagamento: non c’è nulla da rimborsare finché non lo fa.",
+            "notRefundable": "Questo pagamento non può essere rimborsato online.",
+            "chargeShared": "Questo pagamento Stripe è condiviso con un’altra prenotazione: rimborsalo dalla dashboard Stripe.",
+            "noStripeAccount": "Il negozio non ha un account Stripe da cui rimborsare.",
+            "amountInvalid": "Inserisci un importo superiore a zero, senza più decimali di quelli consentiti dalla valuta.",
+            "takenByHand": "Questo pagamento è stato registrato a mano: registra invece il rimborso che hai effettuato.",
+            "notFound": "Questo pagamento non esiste più. Ricarica la pagina.",
+            "stripeUnavailable": "Stripe non ha risposto: non è stato rimborsato nulla. Riprova tra un momento.",
+            "notInStripe": "Stripe non ha ancora un pagamento per questa riga.",
+            "inProgress": "Questo rimborso è ancora in invio. Attendi un momento, poi invialo di nuovo: non verrà fatto due volte.",
+            "outcomeUnknown": "Louez non ha potuto confermare se questo rimborso è andato a buon fine. Controlla lo storico dei pagamenti prima di rimborsare di nuovo.",
+            "alreadyInProgress": "Un rimborso di questo pagamento è in elaborazione: il suo esito apparirà nello storico dei pagamenti."
+          },
+          "repeat": {
+            "question": "Un rimborso di {amount} è stato fatto alle {time} da {name}. Rimborsare di nuovo lo stesso importo?",
+            "questionNoName": "Un rimborso di {amount} è stato fatto alle {time}. Rimborsare di nuovo lo stesso importo?",
+            "confirm": "Rimborsa di nuovo {amount}"
+          }
+        }
       },
       "requestPaymentModal": {
         "title": "Richiedi pagamento",
@@ -3906,6 +4103,39 @@
         "productViews": "Visualizzazioni prodotti",
         "cartAdditions": "Aggiunte al carrello",
         "orders": "Ordini"
+      },
+      "ai": {
+        "stats": {
+          "visits": "Visite dagli assistenti IA",
+          "vsPrevious": "vs periodo precedente",
+          "share": "Quota delle tue visite",
+          "shareOf": "su {count, plural, one {# visita} other {# visite}} in totale",
+          "bookings": "Prenotazioni",
+          "bookingsSubtitle": "durante queste visite",
+          "crawls": "Letture dei crawler IA",
+          "llmsTxt": "{count, plural, =0 {nessuna del tuo llms.txt} one {di cui # del tuo llms.txt} other {di cui # del tuo llms.txt}}"
+        },
+        "trend": {
+          "title": "Visite dagli assistenti IA",
+          "description": "E le loro prenotazioni",
+          "visits": "Visite",
+          "bookings": "Prenotazioni"
+        },
+        "byAssistant": {
+          "title": "Per assistente"
+        },
+        "improve": "Migliora ciò che le IA sanno di te",
+        "notIncluded": {
+          "title": "Non incluso nel tuo piano",
+          "description": "Le visite dagli assistenti IA non fanno parte del tuo piano attuale."
+        },
+        "note": {
+          "title": "Come contiamo",
+          "visits": "Una visita conta per un assistente quando arriva dalla sua pagina (ChatGPT, Perplexity, Claude, Gemini, Copilot, Le Chat…) o da un link da lui marcato.",
+          "bookings": "Una prenotazione conta quando è fatta online durante quella visita, nella stessa scheda. Dice che il cliente è arrivato tramite un assistente, non che l'assistente l'abbia decisa.",
+          "minimum": "Alcune app di assistenti non dicono da dove arriva il visitatore: quelle visite contano come dirette. Queste cifre sono un minimo.",
+          "crawls": "Le letture sono i passaggi dei robot degli assistenti sul tuo negozio e sul suo llms.txt: un contatore, niente sulle persone."
+        }
       }
     },
     "multiStore": {
@@ -4096,6 +4326,10 @@
         },
         "pricesExcludingTax": "Prezzi IVA esclusa",
         "excludingTax": "IVA escl.",
+        "currencyNote": {
+          "subscription": "Il tuo abbonamento è fatturato in {currency}.",
+          "fallback": "Prezzi in {currency}: i piani non possono ancora essere fatturati in {storeCurrency}."
+        },
         "payAsYouGo": {
           "title": "Pagamento a consumo",
           "description": "Vieni fatturato per noleggio. Nessun piano mensile, nessun limite.",
@@ -5915,14 +6149,6 @@
           "captureDeposit": "Trattenere dal deposito",
           "createPayment": "Crea pagamento"
         },
-        "activity": {
-          "departureStarted": "Verbale di ritiro iniziato",
-          "departureCompleted": "Verbale di ritiro completato",
-          "returnStarted": "Verbale di riconsegna iniziato",
-          "returnCompleted": "Verbale di riconsegna completato",
-          "damageDetected": "Danno rilevato: {description}",
-          "signed": "Verbale firmato dal cliente"
-        },
         "prompt": {
           "departureTitle": "Effettuare il verbale?",
           "departureDescription": "Documenta lo stato dell'attrezzatura prima di consegnarla al cliente.",
@@ -7489,7 +7715,11 @@
       "productsEdit": "Modifica",
       "reservationsEdit": "Modifica",
       "settingsCustomerFields": "Scheda cliente",
-      "needsALook": "Da verificare"
+      "needsALook": "Da verificare",
+      "visibility": "Fatti conoscere",
+      "visibilityAi": "Farsi trovare dalle IA",
+      "analyticsAi": "Assistenti IA",
+      "visibilityPartners": "Partner"
     },
     "notificationsCenter": {
       "title": "Notifiche",
@@ -7733,12 +7963,12 @@
         "upgrade": "Passa a {plan}"
       }
     },
-    "starPrompt": {
+    "reviewPrompt": {
       "title": "Louez è gratuito, per sempre",
       "description": "Nessun abbonamento, nessuna commissione sulle tue prenotazioni. Non riceverai mai una fattura da noi.",
-      "pitch": "L'unico pagamento che ti chiediamo è una stella su GitHub. Due secondi, ed è ciò che tiene in vita il progetto.",
-      "sourceHint": "Sfoglia il codice sorgente",
-      "star": "Lascia una stella",
+      "pitch": "Una sola richiesta, se hai cinque minuti: una recensione onesta su G2, con pregi e difetti. Aiuta altre attività di noleggio a scegliere. Anche una stella su GitHub aiuta.",
+      "review": "Lascia una recensione su G2",
+      "star": "Lascia una stella su GitHub",
       "later": "Più tardi"
     },
     "headerMenu": {
@@ -7785,7 +8015,8 @@
         "viewProduct": "Vedi il prodotto",
         "invoicingSettings": "Impostazioni di fatturazione",
         "notificationSettings": "Impostazioni delle notifiche",
-        "openTeam": "Apri il team"
+        "openTeam": "Apri il team",
+        "openPartner": "Apri il partner"
       },
       "facts": {
         "stripeCharge": "Addebito Stripe",
@@ -7862,10 +8093,356 @@
       },
       "unknownTitle": "Qualcosa da verificare",
       "neutral": "Louez non è riuscito a risolverlo da solo. Aprilo per vedere cosa è successo.",
-      "viewAll": "Vedi tutto"
+      "viewAll": "Vedi tutto",
+      "partnerPayoutDue": {
+        "title": "Commissione da pagare",
+        "summary": "Devi {amount} a {partner} per i noleggi conclusi a {month}. Pagalo, poi segna il mese come pagato."
+      }
+    },
+    "visibility": {
+      "title": "Fatti conoscere",
+      "description": "Tre semplici mosse perché i clienti ti trovino e prenotino online.",
+      "steps": {
+        "share_contacts": {
+          "title": "Avvisa clienti e amici",
+          "description": "I tuoi primi clienti sono le persone che ti conoscono già."
+        },
+        "qr_poster": {
+          "title": "Metti un QR code nel tuo negozio",
+          "description": "I clienti di passaggio prenotano il prossimo noleggio dal telefono."
+        },
+        "google_business": {
+          "title": "Aggiungi il tuo link a Google Maps",
+          "description": "Chi ti cerca su Google arriva direttamente alla prenotazione."
+        }
+      },
+      "status": {
+        "done": "Fatto",
+        "skipped": "Non fa per me"
+      },
+      "actions": {
+        "start": "Inizia",
+        "open": "Apri",
+        "done": "Fatto",
+        "skip": "Non fa per me",
+        "reopen": "Segna come da fare"
+      },
+      "share": {
+        "title": "Condividi il tuo negozio",
+        "description": "Invia il link dalle tue app, alle persone che scegli tu.",
+        "targetLabel": "Cosa vuoi condividere?",
+        "targetStore": "Tutto il negozio",
+        "messageStore": "Ciao! Ora puoi prenotare online da {storeName}: {url}",
+        "messageProduct": "Ciao! {productName} è a noleggio da {storeName} e puoi prenotarlo online: {url}",
+        "emailSubject": "Prenota online da {storeName}",
+        "email": "E-mail",
+        "copyLink": "Copia il link",
+        "copyMessage": "Copia il messaggio",
+        "copied": "Copiato!",
+        "moreIdeas": "Poster QR, Google Maps: altri modi per farti conoscere"
+      },
+      "poster": {
+        "headline": "Prenota online",
+        "scanHint": "Inquadra con la fotocamera del telefono",
+        "save": "Salva il poster",
+        "previewAlt": "Anteprima del poster",
+        "fileName": "poster"
+      },
+      "google": {
+        "step1": "Apri il tuo profilo su Google Business Profile, oppure creane uno: è gratis.",
+        "step2": "Clicca su «Modifica profilo», poi sul campo «Sito web».",
+        "step3": "Incolla il tuo link e salva. Se Google propone «Prenotazioni», aggiungi il link anche lì.",
+        "open": "Apri Google Business Profile",
+        "copyLink": "Copia il mio link",
+        "copied": "Copiato!"
+      },
+      "visits": {
+        "title": "Visite dai tuoi link condivisi",
+        "period": "Ultimi 28 giorni",
+        "empty": "Ancora nessuna visita. I link e il QR code di questa pagina vengono conteggiati qui.",
+        "sources": {
+          "whatsapp": "WhatsApp",
+          "sms": "SMS",
+          "email": "E-mail",
+          "facebook": "Facebook",
+          "copy": "Link copiato",
+          "qr": "QR code",
+          "google": "Google"
+        }
+      },
+      "other": {
+        "title": "Altri canali",
+        "reeent": {
+          "title": "Pubblica su reeent",
+          "description": "Il marketplace del noleggio"
+        },
+        "website": {
+          "title": "Prenotazione sul tuo sito",
+          "description": "Aggiungi il widget di prenotazione a un sito che hai già"
+        }
+      },
+      "notReady": {
+        "title": "Il tuo negozio non è ancora pronto",
+        "description": "Aggiungi un prodotto e metti online il negozio prima di condividerlo.",
+        "action": "Torna alla home"
+      },
+      "homeCard": {
+        "title": "Trova i tuoi primi clienti",
+        "next": "Prossimo passo: {step}",
+        "action": "Continua",
+        "dismiss": "Nascondi"
+      },
+      "ai": {
+        "title": "Farsi trovare dalle IA",
+        "description": "ChatGPT, Claude, Perplexity e Gemini leggono il tuo negozio per rispondere ai tuoi futuri clienti.",
+        "readyCount": "{ready} su {total} pronti",
+        "indexingOff": "Questa istanza nasconde i suoi negozi ai motori di ricerca e agli assistenti IA (LOUEZ_SEARCH_INDEXING=off).",
+        "items": {
+          "description": {
+            "title": "Una descrizione del negozio",
+            "missing": "Qualche frase su cosa noleggi e dove: è ciò che un assistente riprende."
+          },
+          "address": {
+            "title": "Il tuo indirizzo",
+            "missing": "Senza indirizzo, un assistente non può proporti a chi cerca nelle vicinanze."
+          },
+          "businessHours": {
+            "title": "I tuoi orari di apertura",
+            "missing": "Un assistente risponde a «è aperto?» con i tuoi orari."
+          },
+          "products": {
+            "title": "Prodotti con foto e prezzo",
+            "count": "{ready} prodotti su {total} hanno foto e prezzo",
+            "none": "Ancora nessun prodotto online"
+          }
+        },
+        "status": {
+          "ready": "pronto",
+          "missing": "da completare"
+        },
+        "fix": "Completa",
+        "stats": {
+          "visits": "Visite da un assistente IA",
+          "crawls": "Letture dei crawler IA",
+          "period": "Ultimi 28 giorni",
+          "bookings": "Prenotazioni durante queste visite"
+        },
+        "details": "Dettagli",
+        "table": {
+          "assistant": "Assistente",
+          "visits": "Visite",
+          "reads": "Letture",
+          "bookings": "Prenotazioni"
+        },
+        "assistants": {
+          "other": "Altre IA"
+        },
+        "empty": "Ancora nessuna visita né lettura: gli assistenti IA impiegano spesso qualche settimana a scoprire un nuovo negozio.",
+        "llmsTxt": {
+          "reads": "La tua pagina per le IA (llms.txt): {count, plural, =0 {non ancora letta} one {letta una volta} other {letta # volte}}",
+          "open": "Vedi la pagina"
+        },
+        "note": "Un assistente non indica sempre da dove arriva un visitatore: queste cifre sono un minimo.",
+        "readiness": {
+          "title": "Cosa devono sapere le IA"
+        },
+        "results": {
+          "title": "Cosa ti hanno portato le IA",
+          "openAnalytics": "Vedi l'andamento in Analisi"
+        },
+        "summary": {
+          "fold": "Comprimi",
+          "unfold": "Espandi",
+          "openPage": "Vedi i dettagli",
+          "complete": "Completa le mie informazioni"
+        },
+        "notIncluded": {
+          "title": "Non incluso nel tuo piano",
+          "description": "Farsi trovare dagli assistenti IA non fa parte del tuo piano attuale."
+        }
+      }
+    },
+    "partners": {
+      "title": "Partner",
+      "description": "Campeggi, hotel, uffici turistici: dai loro un link. Quando un cliente prenota tramite quel link, devi loro la commissione che hai scelto e li paghi tu direttamente.",
+      "add": "Aggiungi un partner",
+      "toPay": "Da pagare:",
+      "archived": "Archiviato",
+      "bookings": "{count, plural, =0 {Nessuna prenotazione} one {# prenotazione} other {# prenotazioni}}",
+      "dueAmount": "{amount} da pagare",
+      "archivedNotice": "Questo partner è archiviato: il suo link non gli attribuisce più nuove prenotazioni. I suoi estratti restano consultabili.",
+      "empty": {
+        "title": "Premia chi ti consiglia",
+        "description": "Il campeggio, l'hotel o l'ufficio turistico della zona ti manda già clienti? Dagli un link: Louez conta le prenotazioni e calcola la sua commissione.",
+        "steps": {
+          "add": "Aggiungi un partner e la sua commissione, per esempio il 10%.",
+          "share": "Dagli il suo link e il suo poster QR.",
+          "pay": "Ogni mese Louez calcola quanto gli devi; lo paghi tu direttamente."
+        }
+      },
+      "rule": {
+        "percent": "{value}% del noleggio",
+        "fixed": "{value} per prenotazione"
+      },
+      "form": {
+        "titleCreate": "Nuovo partner",
+        "titleEdit": "Modifica partner",
+        "description": "Bastano un nome e una commissione. Il suo link è pronto appena salvi.",
+        "name": "Nome",
+        "namePlaceholder": "Campeggio I Pini",
+        "nameRequired": "Indica il nome del partner.",
+        "commission": "Commissione",
+        "types": {
+          "percent": "Percentuale del noleggio",
+          "fixed": "Importo fisso per prenotazione"
+        },
+        "rate": "Percentuale",
+        "amount": "Importo",
+        "percentInvalid": "Tra 0 e 100.",
+        "amountInvalid": "Indica un importo positivo.",
+        "baseHint": "Calcolata sul prezzo del noleggio al netto degli sconti, senza deposito, consegna né assicurazione.",
+        "rateChangeHint": "Una modifica vale per le prossime prenotazioni.",
+        "contact": "Recapiti (facoltativo)",
+        "contactName": "Persona di riferimento",
+        "contactEmail": "Email",
+        "contactPhone": "Telefono",
+        "emailInvalid": "Questa email non è valida.",
+        "cancel": "Annulla",
+        "create": "Aggiungi",
+        "save": "Salva",
+        "perk": "Vantaggio per i suoi clienti",
+        "perkHint": "Uno dei tuoi codici promozionali, applicato in automatico quando un cliente arriva dal suo link o inserisce il suo codice.",
+        "perkNone": "Nessuno"
+      },
+      "link": {
+        "title": "Il suo link",
+        "description": "Ogni prenotazione fatta dopo un clic su questo link viene attribuita a {partner}. Il prezzo per il cliente non cambia.",
+        "copy": "Copia",
+        "copied": "Link copiato",
+        "poster": "Poster QR",
+        "posterTitle": "Poster per {partner}",
+        "posterDescription": "Il QR code apre il tuo negozio con il suo link.",
+        "posterFileName": "poster-partner",
+        "sendEmail": "Email",
+        "emailSubject": "Il Suo link partner di {store}",
+        "message": "Buongiorno,\n\necco il Suo link partner per {store}: {link}\nRiceve {rule} su ogni noleggio prenotato tramite questo link, una volta concluso il noleggio.\n\nLa Sua area partner, per seguire i Suoi guadagni e scegliere le notifiche: {space}\n\nGrazie per averci consigliato!",
+        "posterRecommended": "Consigliato da {partner}",
+        "messageWithoutSpace": "Buongiorno,\n\necco il Suo link partner per {store}: {link}\nRiceve {rule} su ogni noleggio prenotato tramite questo link, una volta concluso il noleggio.\n\nGrazie per averci consigliato!"
+      },
+      "statement": {
+        "title": "Estratto",
+        "due": "Dovuto",
+        "paid": "Pagato",
+        "remaining": "Da pagare",
+        "upcoming": "In arrivo: {amount}",
+        "visits": "{count, plural, =0 {Nessuna visita dal suo link} one {# visita dal suo link} other {# visite dal suo link}}",
+        "export": "Esporta (CSV)",
+        "markPaid": "Segna come pagato",
+        "markPaidTitle": "Segnare {amount} come pagato per {month}?",
+        "markPaidDescription": "Paghi tu direttamente {partner} (bonifico, contanti…). Louez lo registra così non paghi mai due volte.",
+        "cancel": "Annulla",
+        "payout": "Pagato {amount} il {date}",
+        "cancelPayout": "Annulla",
+        "empty": "Nessuna prenotazione tramite questo partner questo mese.",
+        "rules": "La commissione si calcola sul prezzo del noleggio al netto degli sconti, senza deposito, consegna né assicurazione. È dovuta quando il noleggio è concluso e annullata se la prenotazione viene annullata. Il mese è quello in cui termina il noleggio. Questo estratto non è una fattura.",
+        "manual": "aggiunta a mano",
+        "adjusted": "Modificata (calcolo: {amount})",
+        "actions": "Azioni",
+        "adjust": "Modifica la commissione",
+        "remove": "Togli dal partner",
+        "removed": "Prenotazione tolta dal partner",
+        "states": {
+          "upcoming": "In arrivo",
+          "due": "Dovuta",
+          "cancelled": "Annullata"
+        },
+        "csv": {
+          "number": "Prenotazione",
+          "startDate": "Inizio",
+          "endDate": "Fine",
+          "base": "Noleggio",
+          "rule": "Regola",
+          "commission": "Commissione",
+          "state": "Stato",
+          "note": "Nota"
+        },
+        "byCode": "dal suo codice"
+      },
+      "adjust": {
+        "title": "Commissione della prenotazione {number}",
+        "description": "La regola dà {amount}. Indica quanto gli devi davvero, per esempio dopo un rimborso parziale.",
+        "amount": "Importo dovuto",
+        "amountInvalid": "Indica un importo pari o superiore a zero.",
+        "note": "Motivo",
+        "notePlaceholder": "Rimborso parziale",
+        "reset": "Torna alla regola",
+        "save": "Salva"
+      },
+      "reservation": {
+        "title": "Partner",
+        "attribute": "Attribuisci a un partner",
+        "change": "Cambia partner",
+        "remove": "Togli il partner",
+        "commission": "{amount}, {state}",
+        "origin": {
+          "link": "Dal suo link",
+          "manual": "Aggiunto a mano",
+          "code": "Dal suo codice"
+        }
+      },
+      "menu": {
+        "label": "Azioni del partner",
+        "edit": "Modifica",
+        "copySpace": "Copia il link della sua area",
+        "spaceCopied": "Link dell'area copiato",
+        "rotateSpace": "Cambia il link della sua area",
+        "rotated": "Nuovo link dell'area: quello vecchio non funziona più.",
+        "archive": "Archivia",
+        "restore": "Ripristina"
+      },
+      "window": "{count, plural, one {Un link partner vale # giorno, dal clic alla prenotazione.} other {Un link partner vale # giorni, dal clic alla prenotazione.}}",
+      "changeWindow": "Modifica",
+      "perkLine": "vantaggio cliente: {code}",
+      "notified": {
+        "yes": "Riceve un'email per ogni prenotazione e ogni pagamento.",
+        "no": "Non riceve email: aggiungi il suo indirizzo, oppure può attivarle dalla sua area."
+      },
+      "settings": {
+        "title": "Durata di un link partner",
+        "description": "Una prenotazione viene attribuita al partner se il cliente ha cliccato sul suo link entro questo periodo. Un codice inserito al pagamento conta sempre.",
+        "window": "Durata",
+        "days": "{count, plural, one {# giorno} other {# giorni}}",
+        "cancel": "Annulla",
+        "save": "Salva"
+      },
+      "newReservation": {
+        "title": "Partner",
+        "description": "Questo cliente arriva da un partner? La prenotazione gli verrà attribuita.",
+        "none": "Nessun partner"
+      },
+      "readOnly": "Sola lettura: solo il proprietario e gli amministratori gestiscono i partner e i loro pagamenti."
     }
   },
   "storefront": {
+    "testMode": {
+      "banner": "Modalità test: non viene addebitato nulla.",
+      "leave": "Esci dalla modalità test",
+      "emailLocked": "Le e-mail di test ti vengono inviate a {email}.",
+      "badge": "Test",
+      "contractWatermark": "TEST — senza valore",
+      "payment": {
+        "title": "Pagamento simulato",
+        "description": "Nessuna carta, nessun addebito.",
+        "reservation": "Prenotazione {number}",
+        "amountDue": "Importo da pagare",
+        "deposit": "Cauzione",
+        "depositNote": "La cauzione non viene trattenuta durante un test.",
+        "submit": "Simula il pagamento",
+        "notPending": "Questa prenotazione non è più in attesa di pagamento.",
+        "viewReservation": "Vedi la prenotazione",
+        "depositNoteDemo": "The deposit is settled when the equipment is picked up."
+      }
+    },
     "notFound": {
       "title": "Questa pagina non è disponibile",
       "description": "Il prodotto o la pagina che cerchi non esiste più o non è ancora online.",
@@ -8107,7 +8684,7 @@
       "bookingAttributeNone": "Nessuno",
       "availableForSelection": "Disponibili per questa selezione: {count}",
       "quantityPerCombinationHint": "La quantità si applica solo all'opzione selezionata. Aggiunga un'altra opzione come riga separata.",
-      "quantityCanSplitHint": "Senza una scelta precisa, gli articoli vengono presi tra le opzioni disponibili (una riga per opzione nel carrello).",
+      "openOptionsHint": "Le opzioni lasciate aperte saranno scelte dal noleggiatore.",
       "inCartCount": "Già nel carrello: {count}",
       "selectionUnavailable": "Nessuna combinazione disponibile per questa selezione.",
       "gallery": {
@@ -8582,7 +9159,9 @@
         "placeholder": "Inserisci il tuo codice",
         "apply": "Applica",
         "discount": "Sconto ({code})",
-        "remove": "Rimuovi il codice promozionale"
+        "remove": "Rimuovi il codice promozionale",
+        "partnerPerk": "Vantaggio partner",
+        "removePartnerPerk": "Rimuovi il vantaggio partner"
       },
       "lineNeedsUpdate": "Alcune righe non sono più disponibili. Aggiorni il carrello prima di inviare.",
       "advisor": {
@@ -8656,6 +9235,8 @@
         "redirecting": "Reindirizzamento…",
         "alreadyPaidTitle": "Prenotazione già pagata",
         "alreadyPaidDescription": "La tua prenotazione {number} è confermata. Non serve alcun altro pagamento.",
+        "balanceDueTitle": "Prenotazione confermata",
+        "balanceDueDescription": "La tua prenotazione {number} è confermata. Restano da pagare {amount}: puoi pagarli dalla tua prenotazione.",
         "viewReservation": "Vedi la mia prenotazione",
         "errors": {
           "notFound": "Questa prenotazione non è stata trovata.",
@@ -8664,9 +9245,25 @@
           "sessionFailed": "Non è stato possibile riavviare il pagamento. Riprova tra poco."
         }
       },
+      "paid": {
+        "metaTitle": "Pagamento",
+        "received": "Il pagamento della prenotazione {number} presso {store} è stato ricevuto.",
+        "receivedEmailed": "Il pagamento della prenotazione {number} presso {store} è stato ricevuto. Ti abbiamo inviato una conferma via e-mail.",
+        "unverifiedTitle": "Pagamento non ancora verificato",
+        "unverified": "Non abbiamo ancora potuto verificare il pagamento della prenotazione {number} presso {store}. Se è andato a buon fine, la prenotazione verrà aggiornata."
+      },
       "customFields": {
         "savedSummary": "Informazioni già registrate",
         "detailsIntro": "Queste informazioni aiutano {store} a preparare la tua attrezzatura."
+      },
+      "partnerCode": {
+        "question": "Viene da parte di un partner?",
+        "placeholder": "Codice partner",
+        "apply": "Applica",
+        "notFound": "Questo codice non corrisponde a nessun partner.",
+        "credited": "Consigliato da {partner}",
+        "remove": "Rimuovi il partner",
+        "rateLimited": "Troppi tentativi: riprova tra qualche minuto. Puoi prenotare subito."
       }
     },
     "confirmation": {
@@ -8856,6 +9453,8 @@
         "confirmedDescription": "La tua prenotazione è confermata",
         "allSet": "Tutto a posto",
         "allSetDescription": "La tua prenotazione è confermata e pagata. Ti aspettiamo alla data e ora previste.",
+        "balanceDue": "Confermata, saldo da pagare",
+        "balanceDueDescription": "La tua prenotazione è confermata. Restano da pagare {amount}.",
         "ongoing": "In corso",
         "ongoingDescription": "Noleggio in corso",
         "completed": "Completata",
@@ -8891,6 +9490,7 @@
       "amountPaid": "Importo pagato",
       "securityNote": "Accesso sicuro via email. Nessuna password richiesta.",
       "payNow": "Paga ora",
+      "payBalance": "Paga il saldo",
       "paymentInProgress": "Pagamento in corso",
       "paymentRequired": "Pagamento richiesto",
       "confirmedAwaitingPayment": "In attesa di pagamento",
@@ -8980,8 +9580,6 @@
         "payment_received": "Pagamento online ricevuto",
         "payment_received_amount": "Pagamento online ricevuto ({amount})",
         "payment_failed": "Pagamento online rifiutato",
-        "refunded": "Rimborso effettuato",
-        "refunded_amount": "Rimborso di {amount}",
         "payment_added_rental": "Pagamento del noleggio registrato ({amount})",
         "payment_added_deposit": "Cauzione ricevuta ({amount})",
         "payment_added_deposit_return": "Cauzione restituita ({amount})",
@@ -8999,7 +9597,8 @@
         "inspection_departure_completed": "Verbale di consegna compilato",
         "inspection_return_completed": "Verbale di riconsegna compilato",
         "inspection_damage_detected": "Danni rilevati nel verbale",
-        "inspection_signed": "Verbale firmato"
+        "inspection_signed": "Verbale firmato",
+        "stripe_refund_count": "{amount} di rimborso conteggiato da Stripe su questo pagamento"
       },
       "inspections": {
         "title": "Verbali di stato",
@@ -9049,6 +9648,15 @@
           "refunded": "Rimborsato",
           "cancelled": "Annullato",
           "authorized": "Autorizzato"
+        },
+        "refundStatus": {
+          "done": "Rimborsato",
+          "issued": "Emesso",
+          "processing": "In corso",
+          "failed": "Non riuscito"
+        },
+        "refundedStatus": {
+          "issued": "Rimborso emesso"
         }
       },
       "reviewPrompt": {
@@ -9245,6 +9853,14 @@
       "signIn": "Accedi",
       "allRightsReserved": "Tutti i diritti riservati.",
       "poweredBy": "Powered by",
+      "louezCredit": {
+        "home": "Louez",
+        "bike": "Louez, software per il noleggio di bici",
+        "ski": "Louez, software per il noleggio di sci",
+        "tools": "Louez, software per il noleggio di attrezzi",
+        "watersport": "Louez, software per il noleggio nautico",
+        "sound": "Louez, software per il noleggio di audio e luci"
+      },
       "navigation": "Navigazione",
       "catalog": "Catalogo",
       "reviews": "Recensioni",
@@ -9446,6 +10062,48 @@
         "acquisitionSourceDetail": "Specifica",
         "socialLinks": "Social e link"
       }
+    },
+    "llms": {
+      "summary": "Noleggio di attrezzatura da {store}.",
+      "intro": "{store} noleggia online: prenota su {url}.",
+      "practicalTitle": "Informazioni pratiche",
+      "address": "Indirizzo: {address}",
+      "map": "Mappa: {url}",
+      "phone": "Telefono: {phone}",
+      "email": "E-mail: {email}",
+      "hours": "Orari: {hours}",
+      "closed": "chiuso",
+      "bookingPayment": "Prenotazione e pagamento online, confermati subito",
+      "bookingPartialPayment": "Prenotazione online con un acconto del {percent}%; il resto si paga in negozio",
+      "bookingRequest": "Prenotazione online su richiesta: il negozio conferma ogni prenotazione",
+      "minDuration": "Noleggio minimo: {duration}",
+      "maxDuration": "Noleggio massimo: {duration}",
+      "advanceNotice": "Prenotare con almeno {duration} di anticipo",
+      "pickup": "Ritiro e riconsegna in negozio",
+      "pickupLocations": "Ritiro e riconsegna in negozio o in uno dei suoi punti di ritiro",
+      "delivery": {
+        "optional": "Consegna disponibile",
+        "required": "Solo consegna, nessun ritiro",
+        "included": "Consegna inclusa"
+      },
+      "currency": "Prezzi in {currency}",
+      "catalogTitle": "Catalogo",
+      "pricesNote": "Tariffe per durata di noleggio; il prezzo esatto e la disponibilità per date precise sono sulla pagina di ogni prodotto.",
+      "noProducts": "Ancora nessun prodotto online.",
+      "otherProducts": "Altri prodotti",
+      "deposit": "Cauzione: {amount}",
+      "truncated": "Il catalogo completo è online: {url}",
+      "pagesTitle": "Pagine",
+      "pages": {
+        "home": "Home",
+        "catalog": "Catalogo",
+        "about": "Chi siamo",
+        "contact": "Contatti",
+        "terms": "Condizioni generali",
+        "legal": "Note legali"
+      },
+      "fullFile": "Tutti i prodotti con la loro descrizione",
+      "footer": "Dati del negozio online, aggiornati al {date}."
     }
   },
   "onboarding": {
@@ -9928,6 +10586,10 @@
     }
   },
   "errors": {
+    "testReservationExists": "Hai già una prenotazione di test. Eliminala dalla dashboard per farne un'altra.",
+    "testReservationRefused": "Non è possibile su una prenotazione di test: non viene addebitato nulla.",
+    "testModeRequired": "La modalità test non è più attiva. Riavviala dalla dashboard.",
+    "testPaymentBusy": "Il pagamento simulato è già in corso. Riprova tra un istante.",
     "storeNotAcceptingReservations": "Questo negozio non accetta prenotazioni online al momento. {hasContact, select, yes {Contatta il negozio: {contact}} other {Contatta direttamente il negozio.}}",
     "generic": "Si è verificato un errore",
     "contractNotSignable": "Questo contratto non può più essere firmato.",
@@ -10055,6 +10717,8 @@
     "deliveryNotEnabled": "La consegna non è attivata per questo negozio",
     "deliveryMinimumOrderAmountNotMet": "La consegna è disponibile a partire da {amount} di noleggio",
     "deliveryAddressRequired": "Inserisci un indirizzo di consegna valido",
+    "deliveryAddressNotChosen": "L’indirizzo di consegna deve essere scelto dall’elenco o posizionato sulla mappa.",
+    "returnAddressNotChosen": "L’indirizzo di ritiro deve essere scelto dall’elenco o posizionato sulla mappa.",
     "storeCoordinatesNotConfigured": "Le coordinate del negozio non sono configurate",
     "deliveryTooFar": "L'indirizzo di consegna è troppo lontano (massimo {maxDistance} km)",
     "deliveryRequired": "La consegna è obbligatoria per questo negozio",
@@ -10154,7 +10818,15 @@
     "depositAttempt": {
       "needsStripe": "Louez ha trovato su Stripe un'autorizzazione per questa richiesta, ma non corrisponde a quanto richiesto (importo, carta o riferimento modificati): Louez non l'ha registrata e la richiesta resta aperta. Annullala dalla dashboard di Stripe, poi fai clic su «Chiudi la richiesta». Se invece la incassi su Stripe, Louez non registra quell'importo e la richiesta resta aperta: contatta l'assistenza Louez.",
       "none": "Questa prenotazione non ha più autorizzazioni non confermate."
-    }
+    },
+    "planOfferUnavailable": "Questa offerta non vale più per il tuo negozio. Trovi gli abbonamenti nella pagina Abbonamento.",
+    "aiVisibilityNotIncluded": "Il tuo piano non include la visibilità presso gli assistenti IA.",
+    "partnerNotFound": "Questo partner non esiste o è stato archiviato.",
+    "partnerNothingToPay": "Non resta nulla da pagare a questo partner per questo mese.",
+    "partnerReservationNotAttributed": "Questa prenotazione non è attribuita a nessun partner.",
+    "partnerPerkNotFound": "Questo codice promozionale non esiste nel tuo negozio.",
+    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "partnerPerkUnavailable": "Il vantaggio partner non è più disponibile: lo abbiamo rimosso. Controlla il totale, poi prenota di nuovo."
   },
   "welcome": {
     "hello": "Benvenuto su Louez, {name}",
@@ -10275,7 +10947,7 @@
     },
     "confirm": {
       "label": "Chiedi conferma prima delle azioni sensibili",
-      "description": "Prima di un’eliminazione o di un messaggio a un cliente, l’agente riceve prima un’anteprima e deve confermare; ha istruzione di mostrargliela prima. Registrare un pagamento o una restituzione del deposito già effettuata, eliminare un pagamento, confermare una prenotazione oltre lo stock disponibile o senza rispettare il margine di rotazione, rimuovere un membro e annullare un invito richiedono la sua approvazione, anche con questa opzione disattivata: l’agente le dà un link e lei approva o rifiuta su una pagina di Louez, dal suo account. Spendere crediti IA chiede sempre conferma, anche se disattivato."
+      "description": "Prima di un’eliminazione o di un messaggio a un cliente, l’agente riceve prima un’anteprima e deve confermare; ha istruzione di mostrargliela prima. Registrare un pagamento o una restituzione del deposito già effettuata, eliminare un pagamento, rimborsare un pagamento o registrare un rimborso già effettuato, creare o confermare una prenotazione, o cambiarne le date, oltre lo stock disponibile o senza rispettare il margine di rotazione, rimuovere un membro e annullare un invito richiedono la sua approvazione, anche con questa opzione disattivata: l’agente le dà un link e lei approva o rifiuta su una pagina di Louez, dal suo account. Spendere crediti IA chiede sempre conferma, anche se disattivato."
     },
     "bundlesTitle": "Strumenti mostrati",
     "bundlesHint": "L’agente vede questi gruppi di strumenti. Potrà aggiungerne altri in seguito.",
@@ -10425,7 +11097,7 @@
       },
       "stripe_dashboard": {
         "title": "Apri la tua dashboard Stripe",
-        "description": "Il tuo agente IA ti chiede di aprire la dashboard Stripe di «{store}».",
+        "description": "Continua verso la dashboard Stripe di «{store}», dove accedi a Stripe.",
         "continue": "Apri Stripe"
       },
       "billing_card_setup": {
@@ -10728,6 +11400,141 @@
           }
         }
       }
+    }
+  },
+  "partnerSpace": {
+    "metaTitle": "Area partner",
+    "title": "Buongiorno {partner}",
+    "howItWorks": "Riceve {rule} su ogni noleggio prenotato grazie a Lei, tramite il Suo link o il Suo codice. Un link vale {days} giorni dopo il clic. La commissione è dovuta una volta concluso il noleggio.",
+    "perk": "I Suoi clienti usufruiscono del codice {code}.",
+    "archived": "Il negozio ha sospeso questa collaborazione: le nuove prenotazioni non Le vengono più attribuite.",
+    "rule": {
+      "percent": "{value}% del noleggio",
+      "fixed": "{value} per prenotazione"
+    },
+    "overview": {
+      "toReceive": {
+        "label": "Da ricevere",
+        "hint": "Noleggi conclusi, non ancora pagati."
+      },
+      "upcoming": {
+        "label": "In arrivo",
+        "hint": "Noleggi prenotati, non ancora conclusi."
+      },
+      "received": {
+        "label": "Ricevuto",
+        "hint": "Quanto il negozio Le ha pagato."
+      }
+    },
+    "activity": {
+      "title": "Attività recente",
+      "empty": "Ancora nessuna prenotazione grazie a Lei. Condivida il Suo link o il Suo poster.",
+      "booking": "Nuova prenotazione",
+      "bookingWhen": "il {date} · noleggio fino al {end}",
+      "payout": "Pagamento per {month}",
+      "payoutWhen": "il {date}"
+    },
+    "link": {
+      "title": "Il Suo link",
+      "description": "Lo dia ai Suoi ospiti: email di benvenuto, poster alla reception, messaggio.",
+      "copy": "Copia",
+      "copied": "Link copiato",
+      "poster": "Poster QR",
+      "posterTitle": "Il Suo poster",
+      "posterDescription": "Il codice QR apre il negozio con il Suo link.",
+      "posterFileName": "poster",
+      "code": "Il Suo codice, da comunicare a voce: {code}",
+      "posterRecommended": "Consigliato da {partner}"
+    },
+    "months": {
+      "title": "Mese per mese",
+      "due": "Dovuto",
+      "paid": "Pagato",
+      "remaining": "Da pagare",
+      "upcoming": "In arrivo: {amount} per noleggi non ancora conclusi.",
+      "empty": "Nessuna prenotazione grazie a Lei questo mese.",
+      "rentalEnds": "Noleggio fino al {date}"
+    },
+    "states": {
+      "upcoming": "In arrivo",
+      "due": "Dovuta",
+      "cancelled": "Annullata",
+      "paid": "Pagata"
+    },
+    "notifications": {
+      "title": "Le mie notifiche",
+      "description": "Riceva un'email quando guadagna qualcosa.",
+      "email": "Indirizzo email",
+      "emailPlaceholder": "nome@esempio.it",
+      "bookings": {
+        "title": "Nuova prenotazione",
+        "description": "Quando un cliente prenota grazie a Lei."
+      },
+      "payouts": {
+        "title": "Pagamento ricevuto",
+        "description": "Quando il negozio registra di averLa pagata."
+      },
+      "statements": {
+        "title": "Estratto mensile",
+        "description": "All'inizio di ogni mese, il riepilogo del mese precedente."
+      },
+      "save": "Salva",
+      "saved": "Notifiche salvate",
+      "failed": "Impossibile salvare. Riprovi."
+    },
+    "rules": "La commissione riguarda le prenotazioni fatte grazie a Lei. È dovuta quando il noleggio è concluso e annullata se la prenotazione viene annullata. Questa pagina non mostra nulla sui clienti e non è una fattura.",
+    "paidBy": "{store} La paga direttamente. Louez calcola questi importi; nessun pagamento passa da Louez.",
+    "eyebrow": "Area partner · {store}",
+    "visitStore": "Vai al negozio",
+    "poweredBy": "Realizzato con",
+    "quick": {
+      "copy": "Copia il mio link",
+      "poster": "Il mio poster QR"
+    }
+  },
+  "demo": {
+    "launcher": {
+      "preparing": "Opening your sample store…",
+      "start": "Open the demo",
+      "retry": "Try again",
+      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "errors": {
+        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
+        "capacity": "All our demo stores are busy. Try again in a few minutes.",
+        "failed": "The demo could not open. Try again in a moment."
+      },
+      "ready": "Ready"
+    },
+    "banner": {
+      "short": "Demo store",
+      "line": "Demo store · made-up data, nothing is sent or charged",
+      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
+      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
+      "openStorefront": "View the storefront",
+      "signup": "Create my free store",
+      "signupShort": "Create my store"
+    },
+    "storefrontBanner": {
+      "short": "Demo store",
+      "line": "Demo store · book as a customer would, the payment is simulated",
+      "dashboard": "See the rental side",
+      "signup": "Create my free store",
+      "signupShort": "Create my store"
+    },
+    "guide": {
+      "title": "Things to try",
+      "progress": "{done} of {total}"
+    },
+    "storefrontGuide": {
+      "title": "Choose your case",
+      "simulated": "The payment is simulated, nothing is charged.",
+      "otherScenario": "The other scenario",
+      "ownerSide": "See the rental side"
+    },
+    "ownerSide": {
+      "title": "This booking has reached the rental shop",
+      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
+      "cta": "See the rental side"
     }
   }
 }

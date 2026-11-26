@@ -12,6 +12,8 @@ import { SidebarProvider } from "@louez/ui";
 
 import { env } from "@/env";
 
+import { DemoBanner } from "@/components/demo/demo-banner";
+import { DemoGuide } from "@/components/demo/demo-guide";
 import { DashboardBreadcrumbs } from "@/components/dashboard/dashboard-breadcrumbs";
 import { DashboardBreadcrumbsProvider } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { DashboardHeaderActions } from "@/components/dashboard/dashboard-header-actions";
@@ -24,7 +26,7 @@ import { ReservationGateBanner } from "@/components/dashboard/reservation-gate-b
 import { ReservationPollingProvider } from "@/components/dashboard/reservation-polling-provider";
 import { SettingsSearchFocus } from "@/components/dashboard/settings-search-focus";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
-import { StarPrompt } from "@/components/dashboard/star-prompt";
+import { ReviewPrompt } from "@/components/dashboard/review-prompt";
 import { WelcomeOverlay } from "@/components/dashboard/welcome-overlay";
 import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
@@ -43,6 +45,7 @@ import { getStoreLimits, getStorePlan } from "@/lib/plan-limits";
 import { areAiCreditsEnabled } from "@/lib/plans";
 import { isElectronicInvoicingEnabled } from "@/lib/invoicing/feature";
 import { isCurrentUserPlatformAdmin } from "@/lib/platform-admin";
+import { getDemoDashboardContext } from "@/lib/demo/demo-dashboard";
 import { getCurrentStore, getUserStores } from "@/lib/store-context";
 import { getCurrentPlanSlug } from "@/lib/stripe/subscriptions";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
@@ -124,7 +127,9 @@ export default async function DashboardMainLayout({ children }: { children: Reac
   }
 
   const settings = (store.settings as StoreSettings) || {};
-  const showAIChat = isAIChatConfigured();
+  // A demo store (lib/demo) calls no paid model: its dashboard has no assistant.
+  const demo = await getDemoDashboardContext(store);
+  const showAIChat = isAIChatConfigured() && !demo;
 
   // Get current plan for the store
   const [
@@ -188,10 +193,30 @@ export default async function DashboardMainLayout({ children }: { children: Reac
             listingUrl={marketplaceListingUrl}
           >
           <ReservationPollingProvider interval={30000}>
-            <div className="dashboard relative h-svh overflow-hidden">
+            <div
+              className={
+                demo
+                  ? // The demo bar (h-10) sits above everything: the fixed sidebar starts below it.
+                    "dashboard relative flex h-svh flex-col overflow-hidden [&_[data-slot=sidebar-container]]:top-10 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.5rem)]"
+                  : "dashboard relative h-svh overflow-hidden"
+              }
+            >
+              {demo ? (
+                <DemoBanner
+                  storefrontUrl={demo.storefrontUrl}
+                  signupUrl={demo.signupUrl}
+                  hoursLeft={demo.hoursLeft}
+                />
+              ) : null}
               <ChatDockProvider>
               {/* The ground is the site's blue sky, half veiled (globals.css, Ciel). */}
-              <SidebarProvider className="sky-ground sky-blue h-full min-h-0 overflow-hidden">
+              <SidebarProvider
+                className={
+                  demo
+                    ? "sky-ground sky-blue min-h-0 flex-1 overflow-hidden"
+                    : "sky-ground sky-blue h-full min-h-0 overflow-hidden"
+                }
+              >
                 <DashboardBreadcrumbsProvider>
                   <DashboardSidebar
                     planSlug={planSlug}
@@ -246,15 +271,19 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                 </DashboardBreadcrumbsProvider>
               </SidebarProvider>
               </ChatDockProvider>
+              {demo ? <DemoGuide storeId={store.id} steps={demo.steps} /> : null}
               <Suspense fallback={null}>
-                <WelcomeOverlay
-                  storeName={store.name}
-                  firstName={session.user.name?.split(" ")[0] ?? ""}
-                />
-                <PasskeyEnrollment />
+                {/* A demo visitor is not welcomed as a new owner, nor asked for a passkey. */}
+                {demo ? null : (
+                  <WelcomeOverlay
+                    storeName={store.name}
+                    firstName={session.user.name?.split(" ")[0] ?? ""}
+                  />
+                )}
+                {demo ? null : <PasskeyEnrollment />}
                 <SettingsSearchFocus />
                 {/* Self-hosted instances only: the cloud never asks. */}
-                {isSelfHosted() && <StarPrompt />}
+                {isSelfHosted() && <ReviewPrompt />}
               </Suspense>
             </div>
           </ReservationPollingProvider>

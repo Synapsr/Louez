@@ -10,6 +10,14 @@ import { isStandaloneMode } from "@/lib/deployment";
 import { NO_INDEX_DIRECTIVE, isSearchIndexingEnabled } from "@/lib/search-indexing";
 import { activeStoreSwitchPath } from "@/lib/util.active-store-link";
 import { getSubdomain, isLoopbackHost } from "@/lib/util.host";
+import { MARKETPLACE_SALES_CHANNEL, SALES_CHANNEL_COOKIE } from "@/lib/util.sales-channel";
+import {
+  PARTNER_COOKIE,
+  PARTNER_COOKIE_MAX_AGE,
+  PARTNER_LINK_PARAM,
+  encodePartnerCookie,
+} from "@/lib/partners/partner-cookie";
+import { isPartnerSpacePath, parsePartnerCode } from "@louez/api/contracts/partner-code";
 import {
   buildDemoSecurityHeaders,
   buildEmbedSecurityHeaders,
@@ -84,6 +92,7 @@ function withRuntimeSecurityHeaders(
     // The same condition that renders the tag (components/klibon-tag.tsx).
     klibonEnabled: isBillingEnabled() && Boolean(readRuntimeEnv("KLIBON_PROGRAM_ID")),
     openReplayIngestPoint: publicEnv.NEXT_PUBLIC_OPENREPLAY_INGEST_POINT,
+    umamiScriptUrl: publicEnv.NEXT_PUBLIC_UMAMI_SCRIPT_URL,
   };
   const securityHeaders = isDemoPath(pathname)
     ? buildDemoSecurityHeaders(options)
@@ -100,9 +109,6 @@ function withRuntimeSecurityHeaders(
   return response;
 }
 
-const SALES_CHANNEL_COOKIE = "louez_channel";
-const MARKETPLACE_CHANNEL = "marketplace";
-
 // Routes that should never be rewritten to storefront (dashboard/auth routes)
 const DASHBOARD_ROUTES = [
   "/login",
@@ -115,6 +121,7 @@ const DASHBOARD_ROUTES = [
   "/invitation",
   "/multi-store",
   "/admin", // platform-admin area (gated in its layout)
+  "/demo/", // the one-click demo stores (lib/demo), never a storefront slug
 ];
 
 /**
@@ -179,9 +186,9 @@ function createStorefrontRewrite(request: NextRequest, slug: string) {
   const url = createInternalRewriteUrl(request, `/${slug}${pathname}`);
   const requestedChannel = request.nextUrl.searchParams.get("channel");
   const hasMarketplaceCookie =
-    request.cookies.get(SALES_CHANNEL_COOKIE)?.value === MARKETPLACE_CHANNEL;
+    request.cookies.get(SALES_CHANNEL_COOKIE)?.value === MARKETPLACE_SALES_CHANNEL;
   const isMarketplaceChannel =
-    requestedChannel === MARKETPLACE_CHANNEL ||
+    requestedChannel === MARKETPLACE_SALES_CHANNEL ||
     (requestedChannel !== "direct" && hasMarketplaceCookie);
   const requestHeaders = new Headers(request.headers);
 
@@ -200,7 +207,7 @@ function createStorefrontRewrite(request: NextRequest, slug: string) {
   requestHeaders.set("x-storefront-path", `${pathname}${request.nextUrl.search}`);
 
   if (isMarketplaceChannel) {
-    requestHeaders.set("x-sales-channel", MARKETPLACE_CHANNEL);
+    requestHeaders.set("x-sales-channel", MARKETPLACE_SALES_CHANNEL);
   }
 
   // Embed routes drop the app chrome (used by the layout).
@@ -214,8 +221,8 @@ function createStorefrontRewrite(request: NextRequest, slug: string) {
     },
   });
 
-  if (requestedChannel === MARKETPLACE_CHANNEL) {
-    response.cookies.set(SALES_CHANNEL_COOKIE, MARKETPLACE_CHANNEL, {
+  if (requestedChannel === MARKETPLACE_SALES_CHANNEL) {
+    response.cookies.set(SALES_CHANNEL_COOKIE, MARKETPLACE_SALES_CHANNEL, {
       path: "/",
       sameSite: "lax",
       httpOnly: true,
@@ -223,6 +230,23 @@ function createStorefrontRewrite(request: NextRequest, slug: string) {
     });
   } else if (requestedChannel === "direct" && hasMarketplaceCookie) {
     response.cookies.delete(SALES_CHANNEL_COOKIE);
+  }
+
+  // A partner's link (Liens partenaires): last click wins, for the longest
+  // window a store may choose; the checkout checks the store's own window and
+  // whether the code names one of its partners. Signed with the server's
+  // secret, read at runtime like the rest of this file's configuration.
+  const partnerCode = parsePartnerCode(request.nextUrl.searchParams.get(PARTNER_LINK_PARAM));
+  const partnerSecret = readRuntimeEnv("AUTH_SECRET");
+  if (partnerCode && partnerSecret) {
+    const value = encodePartnerCookie(slug, partnerCode, new Date(), partnerSecret);
+    response.cookies.set(PARTNER_COOKIE, value, {
+      maxAge: PARTNER_COOKIE_MAX_AGE,
+      path: "/",
+      sameSite: "lax",
+      httpOnly: true,
+      secure: !isLoopbackHost((request.headers.get("host") ?? "").split(":")[0]),
+    });
   }
 
   return response;
@@ -436,9 +460,11 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
     return withRuntimeSecurityHeaders(response, pathname, getRuntimePublicEnv());
   }
 
-  // A handoff's URL may hold a secret: the root layout loads no analytics for it, and
-  // no page or redirect of it tells another site where the user came from.
-  if (isHandoffPath(pathname)) {
+  // A handoff's URL may hold a secret, and so does a partner's space
+  // (Liens partenaires): the root layout loads no analytics for them, no page or
+  // redirect of them tells another site where the user came from, and in
+  // standalone mode they stay off the storefront.
+  if (isHandoffPath(pathname) || isPartnerSpacePath(pathname)) {
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set(HANDOFF_ROUTE_HEADER, "1");
     const response = withRuntimeSecurityHeaders(

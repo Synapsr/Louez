@@ -1,14 +1,14 @@
 /**
  * One reading of a reservation's payments, shared by the account list and
- * the reservation page. "Paid" means the rental itself is settled: a
- * completed `rental` payment. Deposits, holds and refunds never count.
+ * the reservation page. Whether the rental is settled is its balance
+ * (`getRentalBalance`, `util.rental-amount.ts`); deposits, holds and refunds
+ * are read here.
  */
 
 import {
   getRentalPaid,
   getSettledPaymentAmount,
   isCustomerDepositHoldRow,
-  isPaymentInCurrency,
   isStripeRefundRow,
 } from "@louez/utils";
 
@@ -30,7 +30,12 @@ export interface PaymentLike {
   releaseOwedAt?: Date | string | null;
 }
 
-export type ReservationPaymentStatus = "paid" | "processing" | "unpaid";
+/**
+ * Whether the payment the customer just made has landed (`received`), is still
+ * on its way (`processing`), or nothing was paid (`unpaid`). It says nothing of
+ * what remains: a deposit received leaves the balance due.
+ */
+export type ReservationPaymentStatus = "received" | "processing" | "unpaid";
 
 // One in-memory definition of a Stripe refund row, shared with the cash ledger.
 export { isStripeRefundRow };
@@ -48,25 +53,126 @@ export const isRefundRow = (payment: PaymentLike): boolean =>
 export const isFailedRefundRow = (payment: PaymentLike): boolean =>
   isRefundRow(payment) && (payment.status === "failed" || payment.status === "cancelled");
 
-/** With `currency`, the reservation's, a payment in another currency pays nothing. */
-export const isRentalPaid = (payments: readonly PaymentLike[], currency?: string): boolean =>
-  payments.some(
-    (payment) =>
-      payment.type === "rental" &&
-      payment.status === "completed" &&
-      !isRefundRow(payment) &&
-      (!currency || isPaymentInCurrency(payment, currency)),
+/** Stripe's word on a refund asked through Louez, by the refund row it made (`reservation.refunds`). */
+export type RefundStatusByRow = ReadonlyMap<string, "pending" | "succeeded" | "failed">;
+
+export const refundStatusByRow = (
+  refunds: readonly {
+    refundPaymentId: string | null;
+    status: "pending" | "succeeded" | "failed";
+  }[],
+): RefundStatusByRow =>
+  new Map(
+    refunds.flatMap((refund) =>
+      refund.refundPaymentId ? [[refund.refundPaymentId, refund.status] as const] : [],
+    ),
   );
+
+/**
+ * What a payment row is, for whoever shows it: money the store took (`receipt`), a card
+ * hold (`hold`), or money given back (`refund`, by hand or through Stripe, in each of its
+ * shapes, `isRefundRow`). Louez counts a refund as Stripe counts it (its row is `completed`
+ * from the moment Stripe made it) but states it made only when it knows: a refund is
+ * `failed` when it gave nothing back; `processing` while the operation Louez asked it with
+ * waits for Stripe's final word; `done` once that operation succeeded, or when the store
+ * recorded it by hand (its own word); `issued` for a Stripe refund no operation of Louez's
+ * follows (made in Stripe's own dashboard, by the extension, or before operations existed):
+ * Stripe made it, and nothing stored says whether it settled. The one reading of the
+ * payment card, the history and the customer's page; the totals read the rows by their own
+ * rules.
+ */
+export type RefundState = "done" | "issued" | "processing" | "failed";
+
+export type PaymentRowReading =
+  | { kind: "receipt" }
+  | { kind: "hold" }
+  | { kind: "refund"; state: RefundState };
+
+/** A refund that went through Stripe, in any of its shapes. */
+const isStripeRefund = (payment: PaymentLike) =>
+  payment.method === "stripe" || isStripeRefundRow(payment);
+
+export const readPaymentRow = (
+  payment: PaymentLike,
+  refundStatuses: RefundStatusByRow = new Map(),
+): PaymentRowReading => {
+  if (payment.type === "deposit_hold") return { kind: "hold" };
+  if (!isRefundRow(payment)) return { kind: "receipt" };
+  const stated = payment.id ? refundStatuses.get(payment.id) : undefined;
+  if (isFailedRefundRow(payment) || stated === "failed") return { kind: "refund", state: "failed" };
+  if (stated === "pending" || payment.status === "pending") {
+    return { kind: "refund", state: "processing" };
+  }
+  if (stated === "succeeded" || !isStripeRefund(payment)) return { kind: "refund", state: "done" };
+  return { kind: "refund", state: "issued" };
+};
+
+/**
+ * A payment Stripe counts as refunded in full (status `refunded`): `done`, said refunded,
+ * only when every refund of it is known made; else `issued`, never said refunded. Done
+ * needs all of:
+ * - no refund id stamped on the payment itself (the oldest webhooks' shape, whose refund
+ *   has no row of its own to read);
+ * - no Stripe refund row of the reservation without a link to a payment: the rows cannot
+ *   tell whether such a refund came off this payment or another of the reservation, so
+ *   Louez stays neutral;
+ * - at least one refund linked to it, and each reading `done` by `readPaymentRow` (none
+ *   issued, in progress or failed).
+ */
+export const refundedPaymentState = (
+  payment: PaymentLike,
+  payments: readonly PaymentLike[],
+  refunds: readonly {
+    refundPaymentId: string | null;
+    status: "pending" | "succeeded" | "failed";
+  }[],
+): "done" | "issued" => {
+  if (payment.stripeRefundId) return "issued";
+  const unlinkedStripeRefund = payments.some(
+    (candidate) => isStripeRefundRow(candidate) && !candidate.refundOfPaymentId,
+  );
+  if (unlinkedStripeRefund) return "issued";
+  const statuses = refundStatusByRow(refunds);
+  const linked = payments.filter(
+    (candidate) => payment.id !== undefined && candidate.refundOfPaymentId === payment.id,
+  );
+  const allMade =
+    linked.length > 0 &&
+    linked.every((candidate) => {
+      const read = readPaymentRow(candidate, statuses);
+      return read.kind === "refund" && read.state === "done";
+    });
+  return allMade ? "done" : "issued";
+};
 
 /** A rental payment still `pending` (3DS, webhook lag). */
 export const hasRentalPaymentInProgress = (payments: readonly PaymentLike[]): boolean =>
   payments.some((payment) => payment.type === "rental" && payment.status === "pending");
 
+/** A Stripe Checkout Session id as a payment's landing names it: `cs_` and its characters, at most 255. */
+const CHECKOUT_SESSION_ID = /^cs_[A-Za-z0-9_]{1,252}$/;
+
+/**
+ * What the page reached after a payment (`?event=paid&session_id=`) says of it:
+ * the payment of that Checkout Session only, refunds left out, has landed
+ * (`received`) or is on its way (`processing`). A session given once, well
+ * formed, is the only one read: absent, given twice, malformed or oversized, or
+ * naming no payment of the reservation, it says nothing (`unpaid`), so a deposit
+ * received earlier never reads as the payment just made.
+ */
 export const getReservationPaymentStatus = (
   payments: readonly PaymentLike[],
+  sessionId: string | readonly string[] | null | undefined,
 ): ReservationPaymentStatus => {
-  if (isRentalPaid(payments)) return "paid";
-  if (hasRentalPaymentInProgress(payments)) return "processing";
+  if (typeof sessionId !== "string" || !CHECKOUT_SESSION_ID.test(sessionId)) return "unpaid";
+  const rental = payments.filter(
+    (payment) =>
+      payment.type === "rental" &&
+      !isRefundRow(payment) &&
+      payment.stripeCheckoutSessionId === sessionId,
+  );
+  if (rental.some((payment) => payment.status === "completed")) return "received";
+  if (hasRentalPaymentInProgress(rental)) return "processing";
   return "unpaid";
 };
 
@@ -208,13 +314,16 @@ export const getReservationMoneyBadge = ({
 export const getCustomerPaymentRows = <T extends PaymentLike>(
   payments: readonly T[],
   depositPaymentIntentId: string | null | undefined,
+  refundStatuses?: RefundStatusByRow,
 ): T[] => {
   const captured = payments.some(
     (payment) => payment.type === "deposit_capture" && payment.status === "completed",
   );
   return payments.filter((payment) => {
-    // A refund that gave nothing back is no money given back to the customer.
-    if (isFailedRefundRow(payment)) return false;
+    // A refund that gave nothing back is no money given back to the customer: its row
+    // failed, or the operation that asked for it did (`readPaymentRow`).
+    const read = readPaymentRow(payment, refundStatuses);
+    if (read.kind === "refund" && read.state === "failed") return false;
     if (payment.type !== "deposit_hold") return true;
     if (!isCustomerDepositHoldRow(payment, depositPaymentIntentId)) return false;
     return !(captured && payment.status === "completed");

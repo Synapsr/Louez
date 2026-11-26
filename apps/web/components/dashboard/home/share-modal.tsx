@@ -1,19 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+
+import Link from "next/link";
 
 import {
+  ArrowRight,
   Check,
   ChevronRight,
   Copy,
   Download,
+  Facebook,
   Mail,
   MessageCircle,
   Share2,
   Smartphone,
 } from "lucide-react";
+import { log } from "evlog/next/client";
 import { useTranslations } from "next-intl";
-import { QRCodeSVG } from "qrcode.react";
+
+import type { VisitSource } from "@louez/api/contracts/visibility";
 
 import {
   Button,
@@ -28,6 +34,10 @@ import {
   Textarea,
 } from "@louez/ui";
 
+import { useVisibilityAnalytics } from "@/components/dashboard/visibility/use-visibility-analytics";
+import { useStore } from "@/contexts/store-context";
+import { withVisitSource } from "@/lib/visibility/util.visit-source";
+
 const COPIED_FEEDBACK_MS = 1800;
 const QR_EXPORT_SIZE = 480;
 const QR_EXPORT_PADDING = 48;
@@ -36,7 +46,7 @@ interface ShareModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   storeUrl: string;
-  storeName?: string;
+  storeName: string;
 }
 
 /** "Maison Pointure" → "maison-pointure", for the QR code file name. */
@@ -56,8 +66,10 @@ const useCopied = () => {
       await navigator.clipboard.writeText(text);
       setCopied(true);
       window.setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
+      return true;
     } catch {
       // Clipboard refused (permissions, old browser): the text stays selectable.
+      return false;
     }
   };
   return { copied, copy };
@@ -68,13 +80,21 @@ const useCopied = () => {
  * button, a message the owner can adjust before it leaves, the channels that
  * send that message, and the QR code — always there, ready to print for the
  * counter or a flyer. On a phone the system share sheet comes first.
+ *
+ * Every link it sends carries its channel (`?via=`), so the visits it brings
+ * are counted on the "Se faire connaître" page, whose guide it links to.
  */
 export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareModalProps) {
   const t = useTranslations("dashboard.home.share");
-  const qrRef = useRef<HTMLDivElement>(null);
+  const tShare = useTranslations("dashboard.visibility.share");
+  const { storeId } = useStore();
+  const analytics = useVisibilityAnalytics(storeId);
+  const qrUrl = withVisitSource(storeUrl, "qr");
+  // The code as a PNG, drawn in the browser by qr-code-styling (as the poster's).
+  const [qrImage, setQrImage] = useState<string | null>(null);
   const link = useCopied();
   const text = useCopied();
-  const [message, setMessage] = useState(() => t("whatsappMessage", { url: storeUrl }));
+  const [message, setMessage] = useState(() => tShare("messageStore", { storeName, url: storeUrl }));
   // The system sheet exists on phones (and a few desktops): only offered there.
   const [canNativeShare, setCanNativeShare] = useState(false);
 
@@ -88,32 +108,58 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
 
   // A fresh, untouched message each time the sheet opens.
   useEffect(() => {
-    if (open) setMessage(t("whatsappMessage", { url: storeUrl }));
-  }, [open, storeUrl, t]);
+    if (open) setMessage(tShare("messageStore", { storeName, url: storeUrl }));
+  }, [open, storeUrl, storeName, tShare]);
 
-  const openExternal = (href: string) => window.open(href, "_blank", "noopener,noreferrer");
+  /** The message as it leaves on a channel: its link marked with that channel. */
+  const messageVia = (source: VisitSource) =>
+    message.replaceAll(storeUrl, withVisitSource(storeUrl, source));
+
+  const openExternal = (source: VisitSource, href: string) => {
+    analytics.shareUsed("storefront_card", source, "store");
+    window.open(href, "_blank", "noopener,noreferrer");
+  };
+
+  const copyVia = async (copier: ReturnType<typeof useCopied>, text: string) => {
+    if (await copier.copy(text)) analytics.shareUsed("storefront_card", "copy", "store");
+  };
 
   const channels = [
     {
       key: "whatsapp",
       label: "WhatsApp",
       icon: MessageCircle,
-      onClick: () => openExternal(`https://wa.me/?text=${encodeURIComponent(message)}`),
+      onClick: () =>
+        openExternal(
+          "whatsapp",
+          `https://wa.me/?text=${encodeURIComponent(messageVia("whatsapp"))}`,
+        ),
     },
     {
       key: "email",
-      label: t("email"),
+      label: tShare("email"),
       icon: Mail,
       onClick: () =>
         openExternal(
-          `mailto:?subject=${encodeURIComponent(t("emailSubject"))}&body=${encodeURIComponent(message)}`,
+          "email",
+          `mailto:?subject=${encodeURIComponent(tShare("emailSubject", { storeName }))}&body=${encodeURIComponent(messageVia("email"))}`,
         ),
     },
     {
       key: "sms",
       label: "SMS",
       icon: Smartphone,
-      onClick: () => openExternal(`sms:?body=${encodeURIComponent(message)}`),
+      onClick: () => openExternal("sms", `sms:?body=${encodeURIComponent(messageVia("sms"))}`),
+    },
+    {
+      key: "facebook",
+      label: "Facebook",
+      icon: Facebook,
+      onClick: () =>
+        openExternal(
+          "facebook",
+          `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(withVisitSource(storeUrl, "facebook"))}`,
+        ),
     },
   ];
 
@@ -125,9 +171,48 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
     }
   };
 
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    const draw = async () => {
+      // The library touches `window` when it loads: only in the browser.
+      const { default: QRCodeStyling } = await import("qr-code-styling");
+      const qr = new QRCodeStyling({
+        type: "canvas",
+        width: QR_EXPORT_SIZE,
+        height: QR_EXPORT_SIZE,
+        margin: 0,
+        data: qrUrl,
+        qrOptions: { errorCorrectionLevel: "H" },
+        dotsOptions: { color: "#000000" },
+        backgroundOptions: { color: "#ffffff" },
+      });
+      const blob = await qr.getRawData("png");
+      if (!(blob instanceof Blob)) throw new Error("qr-code-styling returned no PNG");
+      return URL.createObjectURL(blob);
+    };
+    draw()
+      .then((url) => {
+        if (cancelled) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        objectUrl = url;
+        setQrImage(url);
+      })
+      .catch((error: unknown) => {
+        log.warn({ action: "share_modal_qr_failed", error: String(error) });
+        if (!cancelled) setQrImage(null);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [open, qrUrl]);
+
   const handleDownloadQR = () => {
-    const svg = qrRef.current?.querySelector("svg");
-    if (!svg) return;
+    if (!qrImage) return;
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     const image = new Image();
@@ -139,12 +224,11 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(image, QR_EXPORT_PADDING, QR_EXPORT_PADDING, QR_EXPORT_SIZE, QR_EXPORT_SIZE);
       const anchor = document.createElement("a");
-      anchor.download = `qr-code-${toFileSlug(storeName ?? "")}.png`;
+      anchor.download = `qr-code-${toFileSlug(storeName)}.png`;
       anchor.href = canvas.toDataURL("image/png");
       anchor.click();
     };
-    const svgData = new XMLSerializer().serializeToString(svg);
-    image.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svgData)))}`;
+    image.src = qrImage;
   };
 
   return (
@@ -154,8 +238,8 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
           <DialogIcon tone="primary">
             <Share2 />
           </DialogIcon>
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("description")}</DialogDescription>
+          <DialogTitle>{tShare("title")}</DialogTitle>
+          <DialogDescription>{tShare("description")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
@@ -167,10 +251,10 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
                 <Button
                   size="sm"
                   variant={link.copied ? "outline" : "default"}
-                  onClick={() => link.copy(storeUrl)}
+                  onClick={() => copyVia(link, withVisitSource(storeUrl, "copy"))}
                 >
                   {link.copied ? <Check className="text-success" /> : <Copy />}
-                  {link.copied ? t("copied") : t("copyShort")}
+                  {link.copied ? tShare("copied") : t("copyShort")}
                 </Button>
               </div>
 
@@ -193,9 +277,9 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
                     ...channels,
                     {
                       key: "copy-message",
-                      label: text.copied ? t("messageCopied") : t("copyMessage"),
+                      label: text.copied ? t("messageCopied") : tShare("copyMessage"),
                       icon: text.copied ? Check : Copy,
-                      onClick: () => text.copy(message),
+                      onClick: () => copyVia(text, messageVia("copy")),
                     },
                   ].map((channel) => (
                     <button
@@ -239,23 +323,37 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
 
             {/* The QR code, always in view: for the counter, a flyer, the window. */}
             <div className="bg-muted/40 flex flex-col items-center gap-3 rounded-xl border p-4 text-center">
-              <div ref={qrRef} className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5">
-                <QRCodeSVG
-                  value={storeUrl}
-                  size={148}
-                  level="H"
-                  marginSize={0}
-                  bgColor="#ffffff"
-                  fgColor="#000000"
-                />
+              <div className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5">
+                {qrImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- a local blob URL
+                  <img src={qrImage} alt="" width={148} height={148} className="size-37" />
+                ) : (
+                  <div className="size-37" />
+                )}
               </div>
               <p className="text-muted-foreground text-xs text-balance">{t("qrHint")}</p>
-              <Button size="sm" variant="outline" onClick={handleDownloadQR} className="w-full">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleDownloadQR}
+                disabled={!qrImage}
+                className="w-full"
+              >
                 <Download />
                 {t("downloadPng")}
               </Button>
             </div>
           </div>
+
+          {/* The poster and the Google profile live in the "Se faire connaître" guide. */}
+          <Link
+            href="/dashboard/visibility"
+            onClick={() => onOpenChange(false)}
+            className="text-primary-ink mt-5 inline-flex items-center gap-1 text-sm font-medium hover:underline"
+          >
+            {tShare("moreIdeas")}
+            <ArrowRight className="size-4" />
+          </Link>
         </DialogPanel>
       </DialogPopup>
     </Dialog>

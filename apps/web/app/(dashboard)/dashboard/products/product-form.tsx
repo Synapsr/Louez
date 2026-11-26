@@ -74,6 +74,7 @@ import type {
   ProductFormValues,
   SeasonalPricingData,
 } from "./types";
+import { useFirstProductToast } from "@/components/dashboard/test-reservation/use-first-product-toast";
 
 type ProductFormSubmitIntent = "save" | "save-and-duplicate";
 const PRODUCT_COPY_DRAFT_STORAGE_KEY = "louez:product-copy-draft";
@@ -176,6 +177,7 @@ export function ProductForm({
   visibleSection,
   productFootnote,
   stockDialog,
+  isFirstProduct = false,
 }: ProductFormProps) {
   const router = useRouter();
   const t = useTranslations("dashboard.products.form");
@@ -209,6 +211,7 @@ export function ProductForm({
     };
   }, []);
   const getProductStorefrontUrl = useProductStorefrontUrl();
+  const showFirstProductToast = useFirstProductToast();
   const queryClient = useQueryClient();
   const {
     isSaving,
@@ -527,19 +530,24 @@ export function ProductForm({
           return;
         }
 
-        // The new product's page shows what was just created; its storefront
-        // page is one click away, when it is live there.
-        const storefrontUrl = saved.links.storefront;
-        toastManager.add({
-          title: t("productCreated"),
-          type: "success",
-          actionProps: storefrontUrl
-            ? {
-                children: tDetail("viewOnStorefront"),
-                onClick: () => window.open(storefrontUrl, "_blank", "noopener,noreferrer"),
-              }
-            : undefined,
-        });
+        // The store's first live product: its toast offers the test
+        // reservation. Otherwise the new product's page shows what was just
+        // created; its storefront page is one click away, when it is live there.
+        if (isFirstProduct && value.status === "active") {
+          showFirstProductToast(t("productCreated"));
+        } else {
+          const storefrontUrl = saved.links.storefront;
+          toastManager.add({
+            title: t("productCreated"),
+            type: "success",
+            actionProps: storefrontUrl
+              ? {
+                  children: tDetail("viewOnStorefront"),
+                  onClick: () => window.open(storefrontUrl, "_blank", "noopener,noreferrer"),
+                }
+              : undefined,
+          });
+        }
         router.push(`/dashboard/products/${saved.id}`);
       } catch (error) {
         if (copyDraft) {

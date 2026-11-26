@@ -5,6 +5,7 @@ import {
   apiOperations,
   customers,
   db,
+  excludeTestReservations,
   inboxAcknowledgements,
   isPaymentReceiptSql,
   lockStoreRow,
@@ -82,6 +83,7 @@ import {
 } from "./handoffs";
 import { IMAGE_JOB_KINDS, imageOperationOf } from "./product-images";
 import { getLaunchChecklist } from "./launch";
+import { readDuePartnerMonths } from "./partner-space";
 import { findConflictingAssignments, loadStoreUnitWindows } from "./unit-conflicts";
 
 /**
@@ -164,6 +166,7 @@ export const INBOX_ITEM_DOMAINS: Record<InboxItemType, readonly ApiDomain[]> = {
   approval_waiting: [],
   invitation_not_sent: ["team"],
   image_job_failed: ["products"],
+  partner_payout_due: ["online_store"],
 };
 
 export type InboxRights = Partial<Record<ApiDomain, boolean>>;
@@ -499,6 +502,8 @@ const bookingRequests: Source = async (window, shaper) => {
     .where(
       and(
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         eq(reservations.status, "pending"),
         sql`COALESCE(${reservations.source}, 'online') <> 'marketplace'`,
         notExists(
@@ -552,6 +557,8 @@ const dateChangeRequests: Source = async (window, shaper) => {
     .where(
       and(
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         inArray(reservations.status, ["confirmed", "ongoing"]),
         eq(reservationActivity.activityType, "note_updated"),
         sql`${field("$.kind")} = 'return_date_request'`,
@@ -614,6 +621,8 @@ const latePickups: Source = async (window, shaper) => {
     .where(
       and(
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         eq(reservations.status, "confirmed"),
         gt(reservations.endDate, new Date(window.now.getTime() - STALE_PICKUP_DAYS * DAY_MS)),
         inWindow(window, "pickup_overdue", occurred, reservations.id),
@@ -660,6 +669,8 @@ const lateReturns: Source = async (window, shaper) => {
     .where(
       and(
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         eq(reservations.status, "ongoing"),
         inWindow(window, "return_overdue", occurred, reservations.id),
       ),
@@ -711,6 +722,8 @@ const expiringDeposits: Source = async (window, shaper) => {
     .where(
       and(
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         inArray(reservations.status, ["pending", "confirmed", "ongoing"]),
         eq(reservations.depositStatus, "authorized"),
         isNotNull(reservations.depositAuthorizationExpiresAt),
@@ -784,6 +797,8 @@ const unconfirmedDeposits: Source = async (window, shaper) => {
     .where(
       and(
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         eq(payments.type, "deposit_hold"),
         eq(payments.status, "pending"),
         inWindow(window, "deposit_unconfirmed", occurred, payments.id),
@@ -848,6 +863,8 @@ const unreleasedDeposits: Source = async (window, shaper) => {
     .where(
       and(
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         eq(payments.type, "deposit_hold"),
         isNotNull(payments.releaseOwedAt),
         inWindow(window, "deposit_release_failed", occurred, payments.id),
@@ -909,6 +926,8 @@ const unconfirmedRefunds: Source = async (window, shaper) => {
     .where(
       and(
         eq(o.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         inArray(o.status, ["requested", "unresolved"]),
         inWindow(window, "refund_unconfirmed", occurred, o.id),
       ),
@@ -983,6 +1002,8 @@ const undoneRefunds: Source = async (window, shaper) => {
     .where(
       and(
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         eq(payments.status, "failed"),
         isStripeRefundPaymentSql(),
         // The payment it gives back: by its link, or, for an older refund row with none,
@@ -1054,6 +1075,8 @@ const failedPayments: Source = async (window, shaper) => {
     .where(
       and(
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         inArray(reservations.status, ["pending", "quote", "confirmed", "ongoing"]),
         inArray(reservationActivity.activityType, ["payment_failed", "deposit_failed"]),
         gt(
@@ -1172,6 +1195,8 @@ const openDisputes: Source = async (window, shaper) => {
     .where(
       and(
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         eq(paymentDisputes.status, "open"),
         inWindow(window, "dispute_open", occurred, paymentDisputes.id),
       ),
@@ -1274,6 +1299,8 @@ const unitConflicts: Source = async (window, shaper) => {
       .where(
         and(
           eq(reservations.storeId, window.storeId),
+          // Test reservations stay out of the inbox.
+          excludeTestReservations(),
           inArray(
             reservations.id,
             page.map((entry) => entry.conflict.reservationId),
@@ -1358,6 +1385,8 @@ const overbookings: Source = async (window, shaper) => {
     .where(
       and(
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         inArray(reservations.status, ["pending", "quote", "confirmed", "ongoing"]),
         gt(reservations.endDate, window.now),
         inArray(reservationActivity.activityType, CAPACITY_VERDICT_ACTIVITY_TYPES),
@@ -1477,6 +1506,8 @@ const rejectedEinvoices: Source = async (window, shaper) => {
       and(
         eq(invoices.storeId, window.storeId),
         eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
         or(
           eq(invoices.transmissionStatus, "rejected"),
           and(eq(invoices.transmissionStatus, "failed"), isNull(invoices.nextAttemptAt)),
@@ -1577,6 +1608,8 @@ const unsentMessages: Source = async (window, shaper) => {
         eq(apiEffects.storeId, window.storeId),
         eq(apiEffects.status, "abandoned"),
         inArray(apiEffects.type, [...MESSAGE_TYPES]),
+        // Test reservations stay out of the inbox; a message of none stays in.
+        or(isNull(reservations.id), excludeTestReservations()),
         inWindow(window, "message_not_sent", apiEffects.nextAttemptAt, apiEffects.id),
       ),
     )
@@ -1657,7 +1690,12 @@ const unissuedCreditNotes: Source = async (window, shaper) => {
     .from(apiEffects)
     .innerJoin(
       reservations,
-      and(eq(reservations.id, apiEffects.reservationId), eq(reservations.storeId, window.storeId)),
+      and(
+        eq(reservations.id, apiEffects.reservationId),
+        eq(reservations.storeId, window.storeId),
+        // Test reservations stay out of the inbox.
+        excludeTestReservations(),
+      ),
     )
     .leftJoin(customers, eq(customers.id, reservations.customerId))
     .where(
@@ -2230,6 +2268,37 @@ const failedImageJobs: Source = async (window, shaper) => {
   });
 };
 
+/**
+ * A month that ended with commissions due to a partner and not marked paid
+ * (services/partner-space.ts): the store pays its partners itself, Louez
+ * only reminds it. Dated when the month ended, in the store's time zone.
+ */
+const duePartnerPayouts: Source = async (window, shaper) => {
+  const { store, urls } = shaper.reader;
+  const due = await readDuePartnerMonths(window.storeId, window.now);
+  return due.map((month) =>
+    candidate("partner_payout_due", `${month.partnerId}:${month.month}`, {
+      severity: "info",
+      occurredAt: month.endedAt,
+      summary: `${month.partnerName} is owed ${month.remaining.toFixed(2)} ${month.currency} in commissions for ${month.month}. The store pays its partners itself, then marks the month paid.`,
+      reservation: null,
+      details: {
+        partnerId: month.partnerId,
+        partnerName: month.partnerName,
+        month: month.month,
+        amount: month.remaining,
+        currency: month.currency,
+      },
+      tools: ["partners_get_statement"],
+      links: dashboardPageLinks(
+        urls,
+        store,
+        `/dashboard/visibility/partners/${encodeURIComponent(month.partnerId)}`,
+      ),
+    }),
+  );
+};
+
 const SOURCES: Record<InboxItemType, Source> = {
   booking_request: bookingRequests,
   date_change_request: dateChangeRequests,
@@ -2255,10 +2324,15 @@ const SOURCES: Record<InboxItemType, Source> = {
   approval_waiting: waitingApprovals,
   invitation_not_sent: unsentInvitations,
   image_job_failed: failedImageJobs,
+  partner_payout_due: duePartnerPayouts,
 };
 
 /** Sources computed in code, filtered on the window here rather than in SQL. */
-const COMPUTED: ReadonlySet<InboxItemType> = new Set(["billing_gate_closed", "store_not_live"]);
+const COMPUTED: ReadonlySet<InboxItemType> = new Set([
+  "billing_gate_closed",
+  "store_not_live",
+  "partner_payout_due",
+]);
 
 // --- Reading -----------------------------------------------------------------
 

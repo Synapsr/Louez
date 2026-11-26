@@ -9,6 +9,7 @@ import { alias } from "drizzle-orm/mysql-core";
 import { drizzle } from "drizzle-orm/mysql-proxy";
 import { formatInTimeZone } from "date-fns-tz";
 import * as paymentReceipts from "@louez/db/payment-receipts";
+import * as testReservations from "@louez/db/test-reservations";
 import * as schema from "@louez/db/schema";
 import utils from "@louez/utils";
 import * as windowUtils from "./sales-window.ts";
@@ -24,11 +25,13 @@ function loadQueries(file, db, extra = {}) {
     ...orm,
     ...schema,
     ...paymentReceipts,
+    ...testReservations,
     ...windowUtils,
     db,
     alias,
     formatInTimeZone,
     Date,
+    currencyMinorDigits: utils.currencyMinorDigits,
     ...extra,
   });
 }
@@ -39,6 +42,7 @@ function fixture() {
     args.reduce((a, b) => (a > b ? a : b)),
   );
   sqlite.function("LEAST", { varargs: true }, (...args) => args.reduce((a, b) => (a < b ? a : b)));
+  sqlite.function("FLOOR", (value) => Math.floor(value));
   sqlite.function("minutes_between", (a, b) =>
     Math.trunc((Date.parse(b + "Z") - Date.parse(a + "Z")) / 60000),
   );
@@ -54,6 +58,8 @@ function fixture() {
       ('foreign', 'other-store', 'customer', 'confirmed', '2026-09-10 00:00:00', '2026-09-11 00:00:00', 1000, 1000, 0, NULL);
     INSERT INTO products VALUES ('bike', 'store', 'Bike', 'bike', 1, 0, 'active', 'returnable'), ('free', 'store', 'Free', NULL, 1, 0, 'active', 'returnable');
     INSERT INTO reservation_items VALUES ('a','r','bike',1,200), ('b','r','bike',1,35), ('c','r','free',1,0), ('d','r',NULL,1,28), ('e','r','deleted',1,28);
+    ALTER TABLE reservations ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE customers ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0;
   `);
   const db = drizzle(async (sql, params) => {
     const statement = sqlite.prepare(sql.replaceAll("TIMESTAMPDIFF(MINUTE,", "minutes_between("));
@@ -199,6 +205,26 @@ test("upcoming balances subtract payments, restore manual refunds and ignore dep
     result = await f.queries.getUpcomingRevenue(STORE, now);
     // A total never contains the deposit (migration 0108): 391 less the 200 paid.
     assert.equal(result.revenue, 191, "the total as stored, beside its 100 euro deposit");
+  } finally {
+    f.sqlite.close();
+  }
+});
+
+test("upcoming balances count a leftover below the currency's minor unit as settled", async () => {
+  const f = fixture();
+  try {
+    const YEN_STORE = { id: "store", currency: "JPY" };
+    f.sqlite.exec("UPDATE reservations SET total_amount=100.6, currency='JPY' WHERE id='r'");
+    f.pay("paid", 100, new Date("2026-09-01"));
+    let result = await f.queries.getUpcomingRevenue(YEN_STORE, now);
+    assert.equal(result.revenue, 0);
+    assert.equal(result.reservationCount, 0);
+    f.sqlite.exec("DELETE FROM payments");
+    f.pay("paid", 50, new Date("2026-09-01"));
+    result = await f.queries.getUpcomingRevenue(YEN_STORE, now);
+    // ¥50.60 left: ¥50 can still be asked.
+    assert.equal(result.revenue, 50);
+    assert.equal(result.reservationCount, 1);
   } finally {
     f.sqlite.close();
   }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { and, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
@@ -8,7 +9,9 @@ import {
   getCustomerFieldValues,
   listCustomerFieldDefinitions,
 } from "@louez/api/services/customer-fields";
-import { db, promoCodes, storeLocations } from "@louez/db";
+import { env as authEnv } from "@louez/auth/env";
+import { db, promoCodes, storeLocations, storePartners } from "@louez/db";
+import { checkoutPerkView, findCheckoutPartner } from "@louez/api/services/partners";
 import {
   listAskedProfileFields,
   pickCustomerProfileValues,
@@ -24,15 +27,19 @@ import { PageTracker } from "@/components/storefront/page-tracker";
 import { StorefrontPageRefresh } from "@/components/storefront/ui/storefront-page-refresh";
 import { StorefrontSection } from "@/components/storefront/ui/storefront-section";
 import { isAdvisorReachableForStore } from "@/lib/ai/advisor/eligibility";
+import { demoCheckoutCustomer } from "@/lib/demo/demo-checkout";
+import { DEMO_VERTICALS, isDemoVerticalKey } from "@/lib/demo/verticals";
 import { resolveTulipIntegrationForStore } from "@/lib/integrations/tulip/state";
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import { generateStoreMetadata } from "@/lib/seo";
 import { getStoreBySlug, type StorefrontStore } from "@/lib/storefront/get-store-by-slug";
+import { getStorefrontTestMode } from "@/lib/test-reservations/storefront-test-mode";
+import { PARTNER_COOKIE, readPartnerCookie } from "@/lib/partners/partner-cookie";
 import { getMinRentalMinutes } from "@louez/utils";
 
 import { getCustomerSession } from "../account/actions";
 import { CheckoutForm } from "./checkout-form";
-import type { CheckoutLocationOption } from "./checkout.types";
+import type { CheckoutLinkPartner, CheckoutLocationOption } from "./checkout.types";
 import { toCheckoutInitialCustomer } from "./util.checkout-customer";
 
 interface CheckoutPageProps {
@@ -160,6 +167,33 @@ export async function generateMetadata({ params }: CheckoutPageProps): Promise<M
   });
 }
 
+/** True when the store has an active partner: the checkout offers a partner code field. */
+const hasActivePartners = async (storeId: string): Promise<boolean> => {
+  const [row] = await db
+    .select({ id: storePartners.id })
+    .from(storePartners)
+    .where(and(eq(storePartners.storeId, storeId), isNull(storePartners.archivedAt)))
+    .limit(1);
+  return Boolean(row);
+};
+
+/**
+ * The partner whose link brought the visitor, within the store's window
+ * (Liens partenaires): only what the customer sees of its perk. Neither its
+ * name nor the perk's promo code reaches the page; the server applies the
+ * perk at booking.
+ */
+const getLinkPartner = async (store: StorefrontStore): Promise<CheckoutLinkPartner | null> => {
+  const link = readPartnerCookie(
+    (await cookies()).get(PARTNER_COOKIE)?.value,
+    store.slug,
+    authEnv.AUTH_SECRET,
+  );
+  if (!link) return null;
+  const partner = await findCheckoutPartner({ storeId: store.id, ...link });
+  return partner ? { perk: checkoutPerkView(partner.perk) } : null;
+};
+
 const CheckoutPage = async ({ params }: CheckoutPageProps) => {
   const { slug } = await params;
   const store = await getStoreBySlug(slug);
@@ -168,13 +202,29 @@ const CheckoutPage = async ({ params }: CheckoutPageProps) => {
     notFound();
   }
 
-  const [tulip, locations, activePromoCodes, advisorReachable, session] = await Promise.all([
+  const [
+    tulip,
+    locations,
+    activePromoCodes,
+    advisorReachable,
+    signedInSession,
+    testMode,
+    activePartners,
+    linkPartner,
+  ] = await Promise.all([
     resolveTulipIntegrationForStore(store.id),
     getCheckoutLocations(store),
     hasActivePromoCodes(store.id),
     isAdvisorReachableForStore(store),
     getCustomerSession(slug),
+    getStorefrontTestMode(store.id),
+    hasActivePartners(store.id),
+    getLinkPartner(store),
   ]);
+  // A test checkout books for the owner (lib/test-reservations): no customer's
+  // values on file prefill it.
+  const session = testMode ? null : signedInSession;
+  const [testFirstName = "", ...testLastName] = (testMode?.ownerName ?? "").trim().split(/\s+/);
 
   const tulipMode = tulip.settings.enabled ? tulip.settings.publicMode : "no_public";
   const savedCustomerFieldValues = session
@@ -212,14 +262,38 @@ const CheckoutPage = async ({ params }: CheckoutPageProps) => {
             mode: tulipMode,
           }}
           hasActivePromoCodes={activePromoCodes}
+          // A test checkout credits no partner (lib/test-reservations).
+          linkPartner={testMode ? null : linkPartner}
+          acceptsPartnerCode={!testMode && activePartners}
           advisorMode={advisorReachable ? (store.aiAdvisorSettings?.mode ?? null) : null}
           businessHours={store.settings?.businessHours}
           advanceNoticeMinutes={store.settings?.advanceNoticeMinutes ?? 0}
           minRentalMinutes={getMinRentalMinutes(store.settings)}
           timezone={store.settings?.timezone}
-          initialCustomer={session ? toCheckoutInitialCustomer(session.customer) : null}
+          initialCustomer={
+            session
+              ? toCheckoutInitialCustomer(session.customer)
+              : // A demo store (lib/demo): the visitor books as its invented customer.
+                store.demoVertical
+                ? { ...demoCheckoutCustomer }
+                : null
+          }
           initialCustomerFieldValues={savedCustomerFieldValues}
           initialCustomerProfileValues={savedCustomerProfileValues}
+          demoAddresses={
+            isDemoVerticalKey(store.demoVertical)
+              ? DEMO_VERTICALS[store.demoVertical].deliveryAddresses
+              : null
+          }
+          testMode={
+            testMode
+              ? {
+                  email: testMode.ownerEmail,
+                  firstName: testFirstName,
+                  lastName: testLastName.join(" "),
+                }
+              : null
+          }
         />
       </StorefrontSection>
     </>

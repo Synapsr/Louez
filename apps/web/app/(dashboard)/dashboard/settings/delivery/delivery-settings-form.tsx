@@ -708,6 +708,8 @@ export const DeliverySettingsForm = ({
                             <AddressInput
                               id={`${fieldId}-test-address`}
                               value={testAddress}
+                              latitude={testLatitude}
+                              longitude={testLongitude}
                               onChange={handleTestAddressChange}
                               placeholder={t("simulator.testAddressPlaceholder")}
                             />

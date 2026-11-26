@@ -7,6 +7,7 @@ import {
   ContractSignatureBadge,
   showsContractSignature,
 } from "@/components/dashboard/contract-signature-badge";
+import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
 import { PaymentStatusBadge } from "./payment-status-badge";
 import { STATUS_CONFIG } from "../reservations-utils";
 
@@ -14,6 +15,7 @@ export interface ReservationIdentityProps extends Omit<
   ComponentProps<typeof PaymentStatusBadge>,
   "className" | "status"
 > {
+  reservationId: string;
   reservationNumber: string;
   /** "phone" when the voice agent took the reservation. */
   reservationSource?: string | null;
@@ -22,6 +24,7 @@ export interface ReservationIdentityProps extends Omit<
 }
 
 export const ReservationIdentity = ({
+  reservationId,
   reservationNumber,
   reservationSource,
   status,
@@ -43,6 +46,7 @@ export const ReservationIdentity = ({
         <Badge variant={STATUS_CONFIG[status].badgeVariant} className="font-medium">
           {t(`status.${status}`)}
         </Badge>
+        <TestBadge reservationId={reservationId} />
         <PaymentStatusBadge
           rentalAmount={rentalAmount}
           rentalPaid={rentalPaid}

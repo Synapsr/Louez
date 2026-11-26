@@ -14,6 +14,7 @@ import { useBillingNoteLabel } from "@/hooks/use-billing-note-label";
 import { getLineOriginalTotal } from "./util.line-savings";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getRecordedBilledMinutes } from "@/lib/reservations/util.billed-duration";
+import { describeLineAttributes } from "@/lib/reservations/util.line-attributes";
 import { subtotalInclTaxOf } from "@/lib/reservations/util.subtotal-incl-tax";
 
 export interface ReservationDisplayItem {
@@ -25,6 +26,8 @@ export interface ReservationDisplayItem {
   selectedAttributes?: Record<string, string> | null;
   /** How the line was priced, as recorded: read for the billed length only. */
   pricingBreakdown?: Record<string, unknown> | null;
+  /** The exact combination booked; null when the line left a choice open. */
+  combinationKey?: string | null;
   productSnapshot?: { name?: string; selectedAttributes?: Record<string, string> | null } | null;
   product?: {
     name: string;
@@ -116,16 +119,13 @@ export const ReservationItemsCard = ({
             {(reservation.items || []).map((item) => {
               const itemProductId = typeof item.productId === "string" ? item.productId : null;
               const isTulipInsured = itemProductId !== null && insuredProductIds.has(itemProductId);
-              const displayAttributes =
-                item.selectedAttributes || item.productSnapshot?.selectedAttributes || null;
-              const attributeLabelsByKey =
-                item.product?.bookingAttributeAxes?.reduce(
-                  (acc: Record<string, string>, axis: BookingAttributeAxis) => {
-                    acc[axis.key] = axis.label;
-                    return acc;
-                  },
-                  {},
-                ) || null;
+              const lineAttributes = describeLineAttributes({
+                selectedAttributes:
+                  item.selectedAttributes || item.productSnapshot?.selectedAttributes,
+                combinationKey: item.combinationKey,
+                axes: item.product?.bookingAttributeAxes,
+                trackUnits: item.product?.trackUnits,
+              });
               const unitPrice = formatCurrency(parseFloat(item.unitPrice), currency, formatLocale);
               const unitAssignment = renderUnitAssignment?.(item);
               const lineOriginal = getLineOriginalTotal(item);
@@ -184,16 +184,17 @@ export const ReservationItemsCard = ({
                         </Badge>
                       )}
                     </div>
-                    {displayAttributes && Object.keys(displayAttributes).length > 0 && (
+                    {lineAttributes.length > 0 && (
                       <div className="flex flex-wrap gap-1">
-                        {Object.entries(displayAttributes)
-                          .filter(([, value]) => Boolean(value && String(value).trim()))
-                          .sort(([a], [b]) => a.localeCompare(b, "en"))
-                          .map(([key, value]) => (
-                            <Badge key={`${item.id}-${key}`} variant="expired" className="text-xs">
-                              {attributeLabelsByKey?.[key] || key}: {String(value).trim()}
-                            </Badge>
-                          ))}
+                        {lineAttributes.map((attribute) => (
+                          <Badge
+                            key={`${item.id}-${attribute.key}`}
+                            variant="expired"
+                            className="text-xs"
+                          >
+                            {attribute.label}: {attribute.value ?? t("openChoice")}
+                          </Badge>
+                        ))}
                       </div>
                     )}
                     {billingNote && <p className="text-xs text-muted-foreground">{billingNote}</p>}

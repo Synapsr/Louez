@@ -1,6 +1,8 @@
 import {
   customers,
   db,
+  excludeTestCustomers,
+  excludeTestReservations,
   payments,
   products,
   productsTulip,
@@ -55,6 +57,10 @@ import { analyticsEventIdentity, enqueueEffects } from "../platform/effects";
 import { platformErrors } from "../platform/errors";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import { customerNameSearchCondition, customerSearchCondition } from "./customer-search";
+import {
+  listReservationOnlineRefunds,
+  listReservationPaymentDisputes,
+} from "./reservation-refunds";
 import { storeTodayBounds, TODAY_OPERATION_DATES } from "./util.reservation-period";
 
 /**
@@ -75,6 +81,20 @@ export interface ReservationReader {
   payments: boolean;
   /** The store's time zone, for the list's "today". */
   timezone?: string | null;
+  /**
+   * The reader sees the store's test reservation: a person in the dashboard
+   * only (`canSeeTestReservations`, platform/test-reservation-visibility.ts).
+   * Anyone else reads as if it did not exist.
+   */
+  testReservations: boolean;
+}
+
+/** The reader's store, without its test reservation unless the reader may see it. */
+function readerStore(reader: Pick<ReservationReader, "storeId" | "testReservations">): SQL {
+  return and(
+    eq(reservations.storeId, reader.storeId),
+    reader.testReservations ? undefined : excludeTestReservations(),
+  ) as SQL;
 }
 
 /** What settles the rental (`getRentalPaid`), in its currency, as a decimal string. */
@@ -261,11 +281,13 @@ function periodBounds(period: "week" | "month", now = new Date()) {
 }
 
 /** Reservations per dashboard tab, every filter left out. */
-export async function countReservationsByTab(storeId: string): Promise<ReservationCounts> {
+export async function countReservationsByTab(
+  reader: Pick<ReservationReader, "storeId" | "testReservations">,
+): Promise<ReservationCounts> {
   const rows = await db
     .select({ status: reservations.status, count: count() })
     .from(reservations)
-    .where(eq(reservations.storeId, storeId))
+    .where(readerStore(reader))
     .groupBy(reservations.status);
   const by = new Map(rows.map((row) => [row.status, row.count]));
   const of = (status: string) => by.get(status as (typeof rows)[number]["status"]) ?? 0;
@@ -297,7 +319,7 @@ export async function listReservations(reader: ReservationReader, input: ListRes
   if (input.paymentMethod && !reader.payments) {
     throw platformErrors.permissionDenied("payments:read");
   }
-  const conditions: SQL[] = [eq(reservations.storeId, storeId)];
+  const conditions: SQL[] = [readerStore(reader)];
   if (input.paymentMethod) {
     conditions.push(
       exists(
@@ -394,7 +416,7 @@ export async function listReservations(reader: ReservationReader, input: ListRes
       .from(reservations)
       .leftJoin(customers, eq(reservations.customerId, customers.id))
       .where(filters),
-    countReservationsByTab(storeId),
+    countReservationsByTab(reader),
   ]);
 
   const page = pageRows.slice(0, limit);
@@ -466,6 +488,7 @@ export async function listReservations(reader: ReservationReader, input: ListRes
         ...row,
         customer: reader.customers ? row.customer : null,
         rentalPaid: rentalPaidOf(row.payments, currency ?? reader.currency),
+        currency: currency ?? reader.currency,
         payments: reader.payments
           ? row.payments.map(({ currency: _currency, ...payment }) => payment)
           : [],
@@ -504,7 +527,7 @@ export async function getReservation(
   executor: Pick<typeof db, "query" | "select" | "selectDistinct"> = db,
 ): Promise<Reservation> {
   const row = await executor.query.reservations.findFirst({
-    where: and(eq(reservations.id, id), eq(reservations.storeId, reader.storeId)),
+    where: and(eq(reservations.id, id), readerStore(reader)),
     columns: {
       storeId: false,
       signatureIp: false,
@@ -621,8 +644,19 @@ export async function getReservation(
           )
       : [];
 
+  // What the payment rows cannot say: whether Stripe has given a refund's final word, who
+  // asked or approved it, and the disputes that stop a refund.
+  const refunds = reader.payments
+    ? await listReservationOnlineRefunds(executor, reader.storeId, row.id, row.payments)
+    : [];
+  const disputes = reader.payments
+    ? await listReservationPaymentDisputes(executor, row.id, row.payments)
+    : [];
+
   const reservation: Reservation = {
     ...row,
+    refunds,
+    disputes,
     rentalPaid: rentalPaidOf(row.payments, row.currency ?? reader.currency),
     currency: row.currency ?? reader.currency,
     insuredProductIds: insured.map((mapping) => mapping.productId),
@@ -645,6 +679,8 @@ function withoutPayments(reservation: Reservation): Reservation {
   return {
     ...reservation,
     payments: [],
+    refunds: [],
+    disputes: [],
     stripePaymentMethodId: null,
     activity: reservation.activity.map((entry) => ({
       ...entry,
@@ -684,12 +720,18 @@ function withoutCustomer(reservation: Reservation): Reservation {
   };
 }
 
-/** The reservation's number, or not found in this store. */
-export async function assertOwnedReservation(storeId: string, id: string) {
+/**
+ * The reservation's number, or not found in this store: a test reservation is
+ * not found by a reader that may not see it.
+ */
+export async function assertOwnedReservation(
+  reader: Pick<ReservationReader, "storeId" | "testReservations">,
+  id: string,
+) {
   const [row] = await db
     .select({ id: reservations.id, number: reservations.number })
     .from(reservations)
-    .where(and(eq(reservations.id, id), eq(reservations.storeId, storeId)))
+    .where(and(eq(reservations.id, id), readerStore(reader)))
     .limit(1);
   if (!row) throw reservationErrors.notFound(id);
   return row;
@@ -708,12 +750,14 @@ export async function updateReservationNotes(
     storeId: string;
     store: ApiEventStore;
     transport: Transport;
+    /** The caller sees test reservations (`ReservationReader.testReservations`). */
+    testReservations: boolean;
     ports: Pick<ApiPorts, "afterCommit" | "dispatchEffects">;
   },
   input: { id: string; notes: string },
 ) {
   const { storeId, transport } = caller;
-  const owned = await assertOwnedReservation(storeId, input.id);
+  const owned = await assertOwnedReservation(caller, input.id);
   const updatedAt = new Date();
   const effectIds = await db.transaction(async (tx) => {
     await tx
@@ -757,7 +801,7 @@ export async function pollReservations(reader: ReservationReader): Promise<Reser
   const { storeId } = reader;
   // A pending reservation waits on the owner unless its online checkout is
   // underway: that one confirms itself when paid (same reading as the home).
-  const pending = and(eq(reservations.storeId, storeId), eq(reservations.status, "pending"));
+  const pending = and(readerStore(reader), eq(reservations.status, "pending"));
   const awaitsOwner = and(
     pending,
     notExists(
@@ -809,8 +853,8 @@ export async function pollReservations(reader: ReservationReader): Promise<Reser
           ),
         )
         .where(and(eq(receivedInvoices.storeId, storeId), eq(receivedInvoices.ourAction, "none"))),
-      db.select({ count: count() }).from(reservations).where(eq(reservations.storeId, storeId)),
-      countReservationsByTab(storeId),
+      db.select({ count: count() }).from(reservations).where(readerStore(reader)),
+      countReservationsByTab(reader),
     ]);
 
   // The photo that says what each request takes: its first product with one,
@@ -875,7 +919,7 @@ export async function listCalendarPeriod(
   assertWindow(window);
   const rows = await db.query.reservations.findMany({
     where: and(
-      eq(reservations.storeId, reader.storeId),
+      readerStore(reader),
       lte(reservations.startDate, window.to),
       gte(reservations.endDate, window.from),
     ),
@@ -975,7 +1019,7 @@ export async function getPlanningTimeline(
     .leftJoin(products, eq(reservationItems.productId, products.id))
     .where(
       and(
-        eq(reservations.storeId, reader.storeId),
+        readerStore(reader),
         lte(reservations.startDate, window.to),
         gte(reservations.endDate, window.from),
       ),
@@ -1125,12 +1169,7 @@ export async function listUpcoming(
       .from(reservations)
       .leftJoin(customers, eq(reservations.customerId, customers.id))
       .where(
-        and(
-          eq(reservations.storeId, reader.storeId),
-          eq(reservations.status, status),
-          gte(date, from),
-          lte(date, to),
-        ),
+        and(readerStore(reader), eq(reservations.status, status), gte(date, from), lte(date, to)),
       )
       .orderBy(asc(date), asc(reservations.id))
       .limit(limit + 1);
@@ -1161,11 +1200,7 @@ export async function listOverdue(
     .from(reservations)
     .leftJoin(customers, eq(reservations.customerId, customers.id))
     .where(
-      and(
-        eq(reservations.storeId, reader.storeId),
-        eq(reservations.status, "ongoing"),
-        lte(reservations.endDate, now),
-      ),
+      and(readerStore(reader), eq(reservations.status, "ongoing"), lte(reservations.endDate, now)),
     )
     .orderBy(asc(reservations.endDate), asc(reservations.id))
     .limit(limit + 1);
@@ -1230,7 +1265,7 @@ export async function globalSearch(
       })
       .from(reservations)
       .leftJoin(customers, eq(reservations.customerId, customers.id))
-      .where(and(eq(reservations.storeId, storeId), reservationMatch))
+      .where(and(readerStore(reader), reservationMatch))
       .orderBy(desc(reservations.createdAt), desc(reservations.id))
       .limit(GLOBAL_SEARCH_LIMIT),
     reader.customers
@@ -1246,6 +1281,8 @@ export async function globalSearch(
           .where(
             and(
               eq(customers.storeId, storeId),
+              // A test customer is seen by whoever sees test reservations.
+              reader.testReservations ? undefined : excludeTestCustomers(),
               customerSearchCondition(storeId, query, { sensitive: reader.sensitiveFields }),
             ),
           )

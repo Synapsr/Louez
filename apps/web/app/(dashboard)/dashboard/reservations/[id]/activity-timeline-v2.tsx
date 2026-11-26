@@ -46,12 +46,18 @@ import {
   showsOverbookedBadge,
   showsTurnoverBufferOverriddenBadge,
 } from './utils/capacity-verdict-badge'
+import { readPaymentRow } from '@/lib/reservations/util.payment-status'
 import { formatPaymentFailureDescription } from './utils/payment-failure-description'
 import {
   getPaymentActivityDisplay,
   isHiddenActivity,
   type PaymentActivityTone,
 } from './util.activity-timeline'
+import {
+  type RefundActivityContext,
+  refundActivityTitleKey,
+  refundActivityView,
+} from './utils/refund-activity'
 
 type ActivityType =
   | 'created'
@@ -108,19 +114,24 @@ interface Activity {
 }
 
 interface ActivityTimelinePayment {
+  id?: string
   type: string
   method: string
   status: string
   paidAt: Date | string | null
-  amount?: string | number | null
+  amount: string | number
   currency?: string | null
   stripePaymentIntentId?: string | null
   stripeCheckoutSessionId?: string | null
+  stripeRefundId?: string | null
+  refundOfPaymentId?: string | null
 }
 
 interface ActivityTimelineV2Props {
   activities: Activity[]
   payments?: ActivityTimelinePayment[]
+  /** The refunds asked through Louez (`reservation.refunds`): Stripe's word, who approved. */
+  refunds?: RefundActivityContext['refunds']
   reservationCreatedAt: Date
   reservationSource: string | null
   currency?: string
@@ -160,6 +171,18 @@ const NEUTRAL_ICON = {
   bgColor: 'bg-gray-100 dark:bg-gray-900/50',
   iconColor: 'text-gray-600 dark:text-gray-400',
 }
+
+/**
+ * A refund line's amount badge, by the reader's state: made, issued at Stripe,
+ * in progress, failed. In the history's own tones: money given back is
+ * neutral, what Stripe has not settled yet is pending.
+ */
+const REFUND_BADGE = {
+  done: { variant: PAYMENT_TONE_VARIANT.out, sign: '-' },
+  issued: { variant: PAYMENT_TONE_VARIANT.pending, sign: '-' },
+  processing: { variant: PAYMENT_TONE_VARIANT.pending, sign: '-' },
+  failed: { variant: PAYMENT_TONE_VARIANT.failed, sign: '' },
+} as const
 
 const ACTIVITY_CONFIG: Record<
   ActivityType,
@@ -327,6 +350,7 @@ function getUserInitials(name: string | null, email: string): string {
 export function ActivityTimelineV2({
   activities,
   payments = [],
+  refunds = [],
   reservationCreatedAt,
   reservationSource,
   currency = 'EUR',
@@ -372,6 +396,8 @@ export function ActivityTimelineV2({
   for (const [index, payment] of payments.entries()) {
     if (payment.method !== 'stripe' || payment.status !== 'completed') continue
     if (payment.type !== 'rental' || !payment.paidAt) continue
+    // Money received, never a refund: the reader the payment card uses.
+    if (readPaymentRow(payment).kind !== 'receipt') continue
 
     const paymentIntentId = payment.stripePaymentIntentId || undefined
     const checkoutSessionId = payment.stripeCheckoutSessionId || undefined
@@ -496,13 +522,29 @@ export function ActivityTimelineV2({
         : null
     const isPickupWithoutSignature =
       activity.activityType === 'picked_up' && activity.metadata?.contractUnsigned === true
-    // Money given back or deleted is titled with the payments card's own words.
+    // A refund of an online payment, told as one, by the shape its writer gave the line.
+    const refundView = refundActivityView(activity, { payments, refunds })
+    const refundApprover = refundView?.kind === 'refund' ? refundView.approvedBy : null
+    // Refunded from the dashboard: the person who did it, as a line by a user is signed.
+    const refundRequester =
+      refundView?.kind === 'refund' && !refundApprover ? refundView.requestedBy : null
+    const signedBy = activity.user ?? refundRequester
+    // A refund's amount, as a badge; Stripe's count is written in its title, as information.
+    const refundLine = refundView?.kind === 'refund' ? refundView : null
+    const stripeCount =
+      refundView?.kind === 'stripe_count' && refundView.amount !== null
+        ? formatCurrency(refundView.amount, paymentCurrency, formatLocale)
+        : ''
+    // Money given back or deleted is titled with the payments card's own words;
+    // a refund of an online payment by the state Louez knows it in.
     const activityTitle = isDamage
       ? t('payment.damageRecorded')
       : isSignatureLinkSent
       ? t('contract.signatureLinkSent')
       : isPaymentRequest
       ? t('requestPaymentModal.success')
+      : refundView
+      ? t(refundActivityTitleKey(refundView), { amount: stripeCount })
       : paymentDisplay.title === 'depositReturn'
         ? t('payment.types.depositReturn')
         : paymentDisplay.title === 'refund'
@@ -518,19 +560,23 @@ export function ActivityTimelineV2({
       ? DAMAGE_ICON
       : isSignatureLinkSent
       ? ACTIVITY_CONFIG.access_link_sent
-      : paymentDisplay.tone === 'out' || paymentDisplay.title === 'deleted'
+      : refundView || paymentDisplay.tone === 'out' || paymentDisplay.title === 'deleted'
         ? NEUTRAL_ICON
         : config
 
     const isLastVisibleBeforeFade =
       !isExpanded && index === initialVisibleCount - 1 && hasMoreActivities
     const isTechnicalDetailExpanded = Boolean(expandedTechnicalDetails[activity.id])
-    const formattedDescription = formatPaymentFailureDescription({
-      activityType: activity.activityType,
-      description: activity.description,
-      metadata: activity.metadata,
-      t: (key, values) => t(key, values),
-    })
+    // A refund line says what it is in its title: an older writer's text ("Refund of …
+    // processed") would state a settlement Louez does not know.
+    const formattedDescription = refundView
+      ? null
+      : formatPaymentFailureDescription({
+          activityType: activity.activityType,
+          description: activity.description,
+          metadata: activity.metadata,
+          t: (key, values) => t(key, values),
+        })
 
     return (
       <div
@@ -615,8 +661,26 @@ export function ActivityTimelineV2({
                   {paymentTypeLabel}
                 </Badge>
               )}
+              {/* A refund's amount: counted off (-), struck when Stripe failed it */}
+              {refundLine && refundLine.amount !== null && (
+                <Badge
+                  variant={REFUND_BADGE[refundLine.state].variant}
+                  className={cn(
+                    'h-4 px-1.5 py-0 font-mono text-[10px]',
+                    refundLine.state === 'failed' && 'line-through'
+                  )}
+                >
+                  {REFUND_BADGE[refundLine.state].sign}
+                  {formatCurrency(
+                    refundLine.amount,
+                    refundLine.currency || paymentCurrency,
+                    formatLocale,
+                  )}
+                </Badge>
+              )}
               {/* Payment amount badge */}
-              {paymentAmount !== null &&
+              {!refundView &&
+                paymentAmount !== null &&
                 PAYMENT_AMOUNT_ACTIVITY_TYPES.has(activity.activityType) && (
                   <Badge
                     variant={PAYMENT_TONE_VARIANT[paymentDisplay.tone]}
@@ -659,21 +723,42 @@ export function ActivityTimelineV2({
           </div>
 
           {/* User info; a contract signed in store names its signer instead */}
-          {activity.user && !contractSignerName && (
+          {signedBy && !contractSignerName && (
             <div className="flex items-center gap-2 mt-1">
               <Avatar className="h-4 w-4">
                 <AvatarImage
-                  src={activity.user.image || undefined}
-                  alt={activity.user.name || activity.user.email}
+                  src={signedBy.image || undefined}
+                  alt={signedBy.name || signedBy.email}
                 />
                 <AvatarFallback className="text-[8px] bg-muted">
-                  {getUserInitials(activity.user.name, activity.user.email)}
+                  {getUserInitials(signedBy.name, signedBy.email)}
                 </AvatarFallback>
               </Avatar>
               <span className="text-xs text-muted-foreground">
                 {t('activityBy')}{' '}
                 <span className="font-medium text-foreground">
-                  {activity.user.name || activity.user.email}
+                  {signedBy.name || signedBy.email}
+                </span>
+              </span>
+            </div>
+          )}
+
+          {/* The person who approved a refund an agent asked for */}
+          {!activity.user && refundApprover && (
+            <div className="flex items-center gap-2 mt-1">
+              <Avatar className="h-4 w-4">
+                <AvatarImage
+                  src={refundApprover.image || undefined}
+                  alt={refundApprover.name || refundApprover.email}
+                />
+                <AvatarFallback className="text-[8px] bg-muted">
+                  {getUserInitials(refundApprover.name, refundApprover.email)}
+                </AvatarFallback>
+              </Avatar>
+              <span className="text-xs text-muted-foreground">
+                {t('activity.approvedBy')}{' '}
+                <span className="font-medium text-foreground">
+                  {refundApprover.name || refundApprover.email}
                 </span>
               </span>
             </div>
@@ -694,7 +779,7 @@ export function ActivityTimelineV2({
           )}
 
           {/* Show "by customer" for online reservations/payments */}
-          {!activity.user &&
+          {!signedBy &&
             !contractSignerName &&
             (activitySource === 'online' || CUSTOMER_ACTIVITY_TYPES.has(activity.activityType)) && (
               <div className="flex items-center gap-2 mt-1">
@@ -706,7 +791,8 @@ export function ActivityTimelineV2({
             )}
 
           {/* Show "system" for other cases without user */}
-          {!activity.user &&
+          {!signedBy &&
+            !refundApprover &&
             activitySource !== 'online' &&
             !activitySource &&
             !CUSTOMER_ACTIVITY_TYPES.has(activity.activityType) && (

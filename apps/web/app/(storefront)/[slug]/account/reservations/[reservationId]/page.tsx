@@ -1,4 +1,5 @@
 import { listReservationItemDetails } from "@louez/api/services/customer-fields-online";
+import { listReservationOnlineRefunds } from "@louez/api/services/reservation-refunds";
 import { canCustomerEditReservationDetails, toAccountCustomerField } from "@louez/validations";
 
 import { ReservationPageView } from "@/components/storefront/account/reservation-page-view";
@@ -24,6 +25,7 @@ import {
 } from "@louez/db";
 
 import { ReservationCartReset } from "@/components/storefront/account/reservation-cart-reset";
+import { cartResetOutcome } from "@/components/storefront/account/util.cart-reset-outcome";
 import type { ReservationDepositView } from "@/components/storefront/account/reservation-deposit-card";
 import type { ReservationInspectionView } from "@/components/storefront/account/reservation-inspections-card";
 
@@ -34,6 +36,7 @@ import {
 
 import type { ReservationUpdateView } from "@/components/storefront/account/reservation-updates-card";
 
+import { DemoOwnerSideCard } from "@/components/storefront/account/demo-owner-side-card";
 import { ReviewPromptCard } from "@/components/storefront/review-prompt-card";
 
 import { StorefrontPageRefresh } from "@/components/storefront/ui/storefront-page-refresh";
@@ -51,11 +54,12 @@ import {
 import {
   getCustomerPaymentRows,
   getDamageFees,
-  getRentalPaid,
   getReservationPaymentStatus,
-  isRefundRow,
-  isRentalPaid,
+  readPaymentRow,
+  refundedPaymentState,
+  refundStatusByRow,
 } from "@/lib/reservations/util.payment-status";
+import { getRentalBalance } from "@/lib/reservations/util.rental-amount";
 import { getReservationActions } from "@/lib/reservations/util.reservation-actions";
 import { getReservationUpdates } from "@/lib/reservations/util.reservation-updates";
 import { getCheckoutFailure } from "@/lib/reservations/util.checkout-failure";
@@ -99,7 +103,7 @@ const getRentalDetails = async (
 
 interface ReservationDetailPageProps {
   params: Promise<{ slug: string; reservationId: string }>;
-  searchParams: Promise<{ event?: string | string[] }>;
+  searchParams: Promise<{ event?: string | string[]; session_id?: string | string[] }>;
 }
 
 /**
@@ -189,7 +193,7 @@ export default async function ReservationDetailPage({
 
   if (!reservation) notFound();
 
-  const [insuredProductIds, rentalDetails, inspectionRows] = await Promise.all([
+  const [insuredProductIds, rentalDetails, inspectionRows, onlineRefunds] = await Promise.all([
     getReservationInsuredProductIds(reservation),
     getRentalDetails(store.id, reservation),
     db
@@ -210,7 +214,10 @@ export default async function ReservationDetailPage({
           inArray(inspections.status, ["completed", "signed"]),
         ),
       ),
+    // Whether Stripe has settled each refund: one still processing is not money back yet.
+    listReservationOnlineRefunds(db, store.id, reservation.id, reservation.payments),
   ]);
+  const refundStatuses = refundStatusByRow(onlineRefunds);
   const photoCounts =
     inspectionRows.length > 0
       ? await db
@@ -238,22 +245,23 @@ export default async function ReservationDetailPage({
     formatStoreDate(date, timezone, preset, formatLocale);
 
   const status = toReservationStatus(reservation.status);
-  const rentalPaid = isRentalPaid(reservation.payments);
-  const rentalPaidAmount = getRentalPaid(
-    reservation.payments,
-    reservationCurrency(reservation.currency, store.settings),
-  );
+  const currency = reservationCurrency(reservation.currency, store.settings);
+  const rentalBalance = getRentalBalance(reservation, currency);
   const damageFees = getDamageFees(reservation.payments);
-  const paymentStatus = getReservationPaymentStatus(reservation.payments);
+  // The payment the landing names by its session; nothing for a link that names none.
+  const paymentStatus = getReservationPaymentStatus(reservation.payments, query.session_id);
+  // A test reservation is never paid or held online (lib/test-reservations): no
+  // payment and no deposit button.
   const actions = getReservationActions({
     status: reservation.status,
-    isRentalPaid: rentalPaid,
+    rentalDue: rentalBalance.due,
     isSigned: reservation.signedAt !== null,
-    stripeAccountId: store.stripeAccountId,
+    stripeAccountId: reservation.isTest ? null : store.stripeAccountId,
     stripeChargesEnabled: store.stripeChargesEnabled,
   });
   const event = parseReservationOutcomeEvent(query.event);
-  const stripeActive = Boolean(store.stripeAccountId) && store.stripeChargesEnabled === true;
+  const stripeActive =
+    !reservation.isTest && Boolean(store.stripeAccountId) && store.stripeChargesEnabled === true;
 
   const depositView = getCustomerDepositView(reservation);
   const deposit: ReservationDepositView | null = (() => {
@@ -320,28 +328,29 @@ export default async function ReservationDetailPage({
     ? { storeSlug: slug, reservationId }
     : null;
 
-  const updates: ReservationUpdateView[] = getReservationUpdates(reservation.activity).map(
-    (update) => ({
-      id: update.id,
-      kind: update.kind,
-      dateLabel: formatDate(update.at, "DATE_AT_TIME"),
-      amount: "amount" in update ? update.amount : null,
-      paymentType: update.kind === "payment_added" ? update.paymentType : undefined,
-      byCustomer: update.kind === "cancelled" ? update.byCustomer : undefined,
-      note:
-        update.kind === "rejected" || update.kind === "deposit_captured"
-          ? update.reason
-          : update.kind === "inspection_damage_detected"
-            ? update.description
-            : null,
-      periodLabel:
-        update.kind === "modified" && update.startDate && update.endDate
-          ? formatStoreDateRange(update.startDate, update.endDate, timezone, formatLocale)
-          : update.kind === "extension_confirmed"
-            ? formatStoreDateRange(reservation.startDate, update.endDate, timezone, formatLocale)
-            : null,
-    }),
-  );
+  const updates: ReservationUpdateView[] = getReservationUpdates(
+    reservation.activity,
+    reservation.payments,
+  ).map((update) => ({
+    id: update.id,
+    kind: update.kind,
+    dateLabel: formatDate(update.at, "DATE_AT_TIME"),
+    amount: "amount" in update ? update.amount : null,
+    paymentType: update.kind === "payment_added" ? update.paymentType : undefined,
+    byCustomer: update.kind === "cancelled" ? update.byCustomer : undefined,
+    note:
+      update.kind === "rejected" || update.kind === "deposit_captured"
+        ? update.reason
+        : update.kind === "inspection_damage_detected"
+          ? update.description
+          : null,
+    periodLabel:
+      update.kind === "modified" && update.startDate && update.endDate
+        ? formatStoreDateRange(update.startDate, update.endDate, timezone, formatLocale)
+        : update.kind === "extension_confirmed"
+          ? formatStoreDateRange(reservation.startDate, update.endDate, timezone, formatLocale)
+          : null,
+  }));
 
   const inspectionViews: ReservationInspectionView[] = inspectionRows
     .sort((a, b) => (a.type === b.type ? 0 : a.type === "departure" ? -1 : 1))
@@ -385,9 +394,13 @@ export default async function ReservationDetailPage({
   return (
     <>
       <StorefrontPageRefresh renderedAt={Date.now()} />
-      <ReservationCartReset event={event} />
+      <ReservationCartReset
+        reservationId={reservation.id}
+        outcome={cartResetOutcome(event, paymentStatus)}
+      />
       <ReservationPageView
         number={reservation.number}
+        isTest={reservation.isTest}
         status={status}
         cancelledRequest={cancelledRequest}
         periodLabel={formatStoreDateRange(
@@ -418,17 +431,32 @@ export default async function ReservationDetailPage({
         reviewPrompt={
           reviewUrl ? <ReviewPromptCard storeName={store.name} reviewUrl={reviewUrl} /> : null
         }
+        demoPrompt={
+          store.demoVertical ? <DemoOwnerSideCard reservationId={reservation.id} /> : null
+        }
         rentalDetails={
           <ReservationRentalDetails reservationId={reservationId} initialData={rentalDetails} />
         }
         outcome={{
-          event: status === "pending" || status === "confirmed" ? event : null,
+          // A payment's landing names its session: its banner shows only that
+          // payment, received or on its way, whatever the rental's status, since the
+          // balance is paid until after the rental; nothing when it names none.
+          event:
+            event === "paid"
+              ? paymentStatus === "unpaid" || isClosedReservationStatus(status)
+                ? null
+                : event
+              : status === "pending" || status === "confirmed"
+                ? event
+                : null,
           paymentStatus: paymentStatus,
         }}
         statusCard={{
           status: status,
           cancelledRequest: cancelledRequest,
-          isRentalPaid: rentalPaid,
+          rentalPaid: rentalBalance.paid,
+          rentalDue: rentalBalance.due,
+          currency,
           checkoutFailure: getCheckoutFailure(reservation.status, reservation.activity),
           paymentRequired: status === "confirmed" && actions.canPay,
           customerEmail: session.customer.email,
@@ -440,6 +468,7 @@ export default async function ReservationDetailPage({
           hasPayment: reservation.payments.some((payment) =>
             ["completed", "authorized"].includes(payment.status),
           ),
+          paysBalance: rentalBalance.paid > 0,
           contractHref: getStorefrontUrl(slug, `${reservationPath}/contract`),
         }}
         fulfillment={{
@@ -477,9 +506,11 @@ export default async function ReservationDetailPage({
               : t(`depositCard.states.${depositStateKey}.badge`),
           damageFees: damageFees,
           total: Number.parseFloat(reservation.totalAmount),
-          amountPaid: rentalPaidAmount,
-          isUnsettled: rentalPaidAmount === 0 && !isClosedReservationStatus(status),
+          amountPaid: rentalBalance.paid,
+          remainingDue: rentalBalance.due,
+          isUnsettled: rentalBalance.paid === 0 && !isClosedReservationStatus(status),
           notes: reservation.customerNotes,
+          currency,
         }}
         updates={{
           updates: updates,
@@ -528,6 +559,7 @@ export default async function ReservationDetailPage({
           payments: getCustomerPaymentRows(
             reservation.payments,
             reservation.depositPaymentIntentId,
+            refundStatuses,
           ).map((payment) => ({
             id: payment.id,
             type: payment.type,
@@ -536,7 +568,11 @@ export default async function ReservationDetailPage({
             amount: Number.parseFloat(payment.amount),
             dateLabel: formatDate(payment.paidAt ?? payment.createdAt, "SHORT_DATE"),
             note: ["deposit_capture", "damage"].includes(payment.type) ? payment.notes : null,
-            isRefund: isRefundRow(payment),
+            reading: readPaymentRow(payment, refundStatuses),
+            refunded:
+              payment.status === "refunded"
+                ? refundedPaymentState(payment, reservation.payments, onlineRefunds)
+                : null,
           })),
         }}
         inspections={{

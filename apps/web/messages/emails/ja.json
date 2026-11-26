@@ -1,4 +1,8 @@
 {
+  "testReservation": {
+    "subjectPrefix": "[テスト] ",
+    "banner": "これはテスト予約です：料金は請求されていません。"
+  },
   "common": {
     "greeting": "{name} さん、こんにちは。",
     "regards": "よろしくお願いします。",
@@ -386,5 +390,42 @@
   },
   "customMessage": {
     "subject": "ご予約について #{number}"
+  },
+  "planOffer": {
+    "subjectCurrent": "{storeName}：今月は{plan}プランの方がお得です",
+    "subjectPrevious": "{storeName}：先月は{plan}プランの方がお得でした",
+    "title": "{plan}なら{savings}節約できました",
+    "bodyCurrentCommission": "今月、{storeName}はすでにLouezに手数料{paid}をお支払いいただいています。{plan}プランなら、レンタルの手数料はかかりません。",
+    "bodyPreviousCommission": "先月、{storeName}はLouezに手数料{paid}をお支払いいただきました。{plan}プランなら、レンタルの手数料はかかりません。",
+    "bodyCurrentFees": "今月、{storeName}はすでにLouezに予約手数料{paid}をお支払いいただいています。{plan}プランなら、予約ごとの手数料はかかりません。",
+    "bodyPreviousFees": "先月、{storeName}はLouezに予約手数料{paid}をお支払いいただきました。{plan}プランなら、予約ごとの手数料はかかりません。",
+    "monthLabel": "対象月：",
+    "paidLabel": "Louezへの支払い：",
+    "planLabel": "{plan}プラン：",
+    "planPrice": "月額{price}（税抜）",
+    "planPriceWithVat": "月額{price}（税抜、税込{priceWithVat}）",
+    "savingsLabel": "節約額：",
+    "cta": "オファーを見る",
+    "footer": "月額プラン、契約期間の縛りなし、いつでも解約できます。Stripeの手数料とreeentマーケットプレイスの手数料はかかります。"
+  },
+  "partnerNotification": {
+    "greeting": "{partner} 様",
+    "cta": "パートナーページを開く",
+    "footer": "{store} があなたをパートナーとして登録したため、このメールをお送りしています。受け取るメールはパートナーページで選べます。",
+    "booking": {
+      "subject": "{store} であなたの紹介による新しい予約がありました",
+      "title": "あなたの紹介で新しい予約がありました",
+      "body": "お客様があなたの紹介で {store} を予約しました。見込みの紹介料：{amount}（レンタルが終了する {endDate} に確定）。"
+    },
+    "payout": {
+      "subject": "{store} から {amount} のお支払い",
+      "title": "お支払いを受け取りました",
+      "body": "{store} は、{month}に終了したレンタル分として {amount} をお支払いしたことを記録しました。ご紹介いただきありがとうございます！"
+    },
+    "statement": {
+      "subject": "{store} の{month}の明細",
+      "title": "{month}の明細",
+      "body": "あなたの紹介による予約：{bookings, plural, other {#件}}。支払額：{due}。支払い済み：{paid}。未払い：{remaining}。"
+    }
   }
 }

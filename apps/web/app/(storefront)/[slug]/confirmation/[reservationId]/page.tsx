@@ -98,7 +98,9 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
   return (
     <StorefrontSection width="narrow" contentClassName="flex flex-col gap-6">
       {/* Only right after sending the request, not when the owner comes back later. */}
-      {pass?.reservationId === reservation.id && <ReservationCartReset event="requested" />}
+      {pass?.reservationId === reservation.id && (
+        <ReservationCartReset reservationId={reservation.id} outcome="requested" />
+      )}
       <OutcomeHeader
         tone="success"
         icon={<CheckIcon />}

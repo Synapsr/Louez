@@ -806,6 +806,69 @@
       "when": 1794850441218,
       "tag": "0109_refund_operation_pending",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "5",
+      "when": 1794904545333,
+      "tag": "0110_lifecycle_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "5",
+      "when": 1794919412917,
+      "tag": "0111_reservation_sales_channel",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "5",
+      "when": 1794925700579,
+      "tag": "0112_plan_offer",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "5",
+      "when": 1794929154749,
+      "tag": "0113_test_reservations",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "5",
+      "when": 1795013162719,
+      "tag": "0114_store_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "5",
+      "when": 1795021327540,
+      "tag": "0115_google_ads_conversions",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "5",
+      "when": 1795031744621,
+      "tag": "0116_ai_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "5",
+      "when": 1795429263349,
+      "tag": "0117_demo_stores",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "5",
+      "when": 1795619665348,
+      "tag": "0118_partner_links",
+      "breakpoints": true
     }
   ]
 }

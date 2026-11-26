@@ -241,7 +241,7 @@ export function NewReservationConfirmDrawer({
                     />
                   )}
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="truncate font-medium">
+                    <p title={line.name} className="line-clamp-2 font-medium wrap-break-word">
                       <span className="text-muted-foreground tabular-nums">{line.quantity}× </span>
                       {line.name}
                     </p>

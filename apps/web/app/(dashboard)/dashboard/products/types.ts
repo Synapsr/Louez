@@ -171,6 +171,8 @@ export interface ProductFormProps {
    * Enregistrer, instead of taking the Stock tab.
    */
   stockDialog?: { open: boolean; onOpenChange: (open: boolean) => void };
+  /** The store has no active product yet: its creation offers the test reservation. */
+  isFirstProduct?: boolean;
 }
 
 export type ProductFormSectionKey = "product" | "pricing" | "stock" | "accessories";

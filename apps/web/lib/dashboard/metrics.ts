@@ -1,6 +1,14 @@
 import { and, count, eq, gte, lt, notExists, sql } from 'drizzle-orm';
 
-import { customers, db, payments, products, reservations } from '@louez/db';
+import {
+  customers,
+  db,
+  excludeTestCustomers,
+  excludeTestReservations,
+  payments,
+  products,
+  reservations,
+} from '@louez/db';
 
 import { getReceiptTotals, type SalesStore } from '@louez/api/services/sales-analytics';
 
@@ -142,7 +150,8 @@ export async function getStoreMetrics(store: SalesStore, day: StoreDay): Promise
         newThisMonth: sql<number>`SUM(CASE WHEN ${customers.createdAt} >= ${monthStart} THEN 1 ELSE 0 END)`,
       })
       .from(customers)
-      .where(eq(customers.storeId, storeId)),
+      // Test customers and test reservations are left out of the counters.
+      .where(and(eq(customers.storeId, storeId), excludeTestCustomers())),
 
     // Reservation counts by status
     db
@@ -156,7 +165,7 @@ export async function getStoreMetrics(store: SalesStore, day: StoreDay): Promise
         overdueReturns: sql<number>`SUM(CASE WHEN ${reservations.status} = 'ongoing' AND ${reservations.endDate} < ${todayStart} THEN 1 ELSE 0 END)`,
       })
       .from(reservations)
-      .where(eq(reservations.storeId, storeId)),
+      .where(and(eq(reservations.storeId, storeId), excludeTestReservations())),
 
     // Today's operations
     Promise.all([
@@ -167,6 +176,7 @@ export async function getStoreMetrics(store: SalesStore, day: StoreDay): Promise
           and(
             eq(reservations.storeId, storeId),
             eq(reservations.status, 'confirmed'),
+            excludeTestReservations(),
             gte(reservations.startDate, todayStart),
             lt(reservations.startDate, tomorrowStart),
           ),
@@ -178,6 +188,7 @@ export async function getStoreMetrics(store: SalesStore, day: StoreDay): Promise
           and(
             eq(reservations.storeId, storeId),
             eq(reservations.status, 'ongoing'),
+            excludeTestReservations(),
             gte(reservations.endDate, todayStart),
             lt(reservations.endDate, tomorrowStart),
           ),
@@ -189,7 +200,9 @@ export async function getStoreMetrics(store: SalesStore, day: StoreDay): Promise
     db
       .select({ count: count() })
       .from(reservations)
-      .where(and(eq(reservations.storeId, storeId), awaitsOwnerDecisionSql())),
+      .where(
+        and(eq(reservations.storeId, storeId), awaitsOwnerDecisionSql(), excludeTestReservations()),
+      ),
   ]);
 
   return {

@@ -1,4 +1,8 @@
 {
+  "testReservation": {
+    "subjectPrefix": "[测试] ",
+    "banner": "这是一个测试预订：未收取任何费用。"
+  },
   "common": {
     "greeting": "您好{name}，",
     "regards": "最好的问候，",
@@ -386,5 +390,42 @@
   },
   "customMessage": {
     "subject": "关于您的预订#{number}"
+  },
+  "planOffer": {
+    "subjectCurrent": "{storeName}：本月使用 {plan} 套餐会更划算",
+    "subjectPrevious": "{storeName}：上月使用 {plan} 套餐会更划算",
+    "title": "使用 {plan}，您本可节省 {savings}",
+    "bodyCurrentCommission": "本月 {storeName} 已向 Louez 支付 {paid} 的佣金。订阅 {plan} 套餐后，您的租赁无需再支付佣金。",
+    "bodyPreviousCommission": "上月 {storeName} 向 Louez 支付了 {paid} 的佣金。订阅 {plan} 套餐后，您的租赁无需再支付佣金。",
+    "bodyCurrentFees": "本月 {storeName} 已向 Louez 支付 {paid} 的预订费用。订阅 {plan} 套餐后，无需按预订付费。",
+    "bodyPreviousFees": "上月 {storeName} 向 Louez 支付了 {paid} 的预订费用。订阅 {plan} 套餐后，无需按预订付费。",
+    "monthLabel": "月份：",
+    "paidLabel": "已付给 Louez：",
+    "planLabel": "{plan} 套餐：",
+    "planPrice": "每月 {price}（不含税）",
+    "planPriceWithVat": "每月 {price}（不含增值税，含税 {priceWithVat}）",
+    "savingsLabel": "节省：",
+    "cta": "查看优惠",
+    "footer": "按月订阅，无需长期合约，可随时取消。Stripe 手续费和 reeent 市场费用仍需支付。"
+  },
+  "partnerNotification": {
+    "greeting": "{partner}，您好：",
+    "cta": "查看我的合作伙伴专区",
+    "footer": "您收到此邮件，是因为 {store} 已将您添加为合作伙伴。您可以在合作伙伴专区选择要接收的邮件。",
+    "booking": {
+      "subject": "您为 {store} 带来了一笔新预订",
+      "title": "您带来了一笔新预订",
+      "body": "一位客户经您推荐在 {store} 预订。您的预计佣金：{amount}，在租赁于 {endDate} 结束后支付。"
+    },
+    "payout": {
+      "subject": "{store} 已向您支付 {amount}",
+      "title": "收到付款",
+      "body": "{store} 已记录向您支付 {amount}，用于 {month} 结束的租赁。感谢您的推荐！"
+    },
+    "statement": {
+      "subject": "您在 {store} 的 {month} 对账单",
+      "title": "您的 {month} 对账单",
+      "body": "经您推荐的预订：{bookings, plural, other {# 笔}}。应付：{due}。已付：{paid}。待支付：{remaining}。"
+    }
   }
 }

@@ -1,4 +1,8 @@
 {
+  "testReservation": {
+    "subjectPrefix": "[Prueba] ",
+    "banner": "Esta es una reserva de prueba: no se ha cobrado nada."
+  },
   "common": {
     "greeting": "Hola {name},",
     "regards": "Saludos cordiales,",
@@ -376,5 +380,42 @@
   },
   "customMessage": {
     "subject": "Sobre su reserva #{number}"
+  },
+  "planOffer": {
+    "subjectCurrent": "{storeName}: la suscripción {plan} te saldría más barata este mes",
+    "subjectPrevious": "{storeName}: la suscripción {plan} te habría salido más barata el mes pasado",
+    "title": "Con {plan} habrías ahorrado {savings}",
+    "bodyCurrentCommission": "Este mes, {storeName} ya ha pagado {paid} de comisión a Louez. Con la suscripción {plan} no pagas comisión por tus alquileres.",
+    "bodyPreviousCommission": "El mes pasado, {storeName} pagó {paid} de comisión a Louez. Con la suscripción {plan} no pagas comisión por tus alquileres.",
+    "bodyCurrentFees": "Este mes, {storeName} ya ha pagado {paid} en tarifas por reserva a Louez. Con la suscripción {plan} no pagas tarifa por reserva.",
+    "bodyPreviousFees": "El mes pasado, {storeName} pagó {paid} en tarifas por reserva a Louez. Con la suscripción {plan} no pagas tarifa por reserva.",
+    "monthLabel": "Mes:",
+    "paidLabel": "Pagado a Louez:",
+    "planLabel": "Suscripción {plan}:",
+    "planPrice": "{price} sin IVA al mes",
+    "planPriceWithVat": "{price} sin IVA al mes ({priceWithVat} con IVA)",
+    "savingsLabel": "Ahorro:",
+    "cta": "Ver la oferta",
+    "footer": "Suscripción mensual, sin permanencia, cancela cuando quieras. Las comisiones de Stripe y del marketplace reeent siguen aplicándose."
+  },
+  "partnerNotification": {
+    "greeting": "Hola, {partner}:",
+    "cta": "Ver mi espacio de socio",
+    "footer": "Recibe este correo porque {store} le ha añadido como socio. Elija qué correos recibe desde su espacio de socio.",
+    "booking": {
+      "subject": "Nueva reserva gracias a usted en {store}",
+      "title": "Una nueva reserva gracias a usted",
+      "body": "Un cliente ha reservado en {store} gracias a usted. Su comisión prevista: {amount}, que se deberá cuando termine el alquiler, el {endDate}."
+    },
+    "payout": {
+      "subject": "{store} le ha pagado {amount}",
+      "title": "Pago recibido",
+      "body": "{store} ha registrado que le ha pagado {amount} por los alquileres terminados en {month}. ¡Gracias por sus recomendaciones!"
+    },
+    "statement": {
+      "subject": "Su extracto de {month} en {store}",
+      "title": "Su extracto de {month}",
+      "body": "{bookings, plural, one {# reserva} other {# reservas}} gracias a usted. Adeudado: {due}. Ya pagado: {paid}. Pendiente de pago: {remaining}."
+    }
   }
 }

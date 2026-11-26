@@ -3,6 +3,8 @@ import { and, asc, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-or
 import {
   billingSyncState,
   db,
+  excludeTestReservations,
+  notDemoStoreId,
   isPaymentReceiptSql,
   markReservation,
   paymentRequests,
@@ -249,6 +251,10 @@ async function loadCandidates(): Promise<Candidate[]> {
       and(
         inArray(payments.status, [...MOVED_STATUSES]),
         isPaymentReceiptSql(),
+        // A test reservation's payments are simulated and never billed (packages/db test-reservations.ts).
+        excludeTestReservations(),
+        // Nor a demo store's (packages/db demo-stores.ts).
+        notDemoStoreId(reservations.storeId),
         or(
           isNull(payments.grossMinor),
           isNull(payments.insuranceShareMinor),

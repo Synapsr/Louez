@@ -80,7 +80,9 @@
     "addressInput": {
       "placeholder": "住所を検索してください...",
       "coordinatesSaved": "座標が保存されました",
-      "editLocation": "場所を編集する"
+      "editLocation": "場所を編集する",
+      "chooseFromList": "リストから住所を選択してください。",
+      "chooseFromListOrMap": "リストから住所を選択するか、地図上で指定してください。"
     },
     "addressModal": {
       "title": "住所詳細",
@@ -331,6 +333,61 @@
     }
   },
   "dashboard": {
+    "testReservation": {
+      "badge": "テスト",
+      "start": "テスト予約をする",
+      "resume": "テスト予約を再開する",
+      "startError": "ストアをテストモードで開けませんでした。もう一度お試しください。",
+      "toast": {
+        "description": "ストアの準備ができました。テスト予約をして、お客様の体験を確かめましょう。"
+      },
+      "homeCard": {
+        "title": "最初のステップ",
+        "description": "お客様と同じようにストアで予約し、その予約をここで管理します。支払いや請求は発生しません。",
+        "dismiss": "非表示"
+      },
+      "guide": {
+        "title": "テスト予約",
+        "description": "このページのボタンで、本物の予約と同じように管理してください。",
+        "closed": "このテスト予約は途中で止まりました。削除すると、もう一度やり直せます。",
+        "howTo": "やり方は？",
+        "expires": "{date} に自動で削除されます。",
+        "steps": {
+          "confirm": {
+            "title": "確定",
+            "help": "このページの「{button}」をクリックします。お客様と同じように確認メールが届きます。"
+          },
+          "departureInspection": {
+            "title": "受け渡し",
+            "help": "機材を渡すときと同じように、受け渡し時の点検を行います。",
+            "action": "受け渡し時の点検を行う"
+          },
+          "pickup": {
+            "title": "受け渡し",
+            "help": "お客様が機材を持ち出すときに「{button}」をクリックします。"
+          },
+          "return": {
+            "title": "返却と完了",
+            "help": "機材が戻ったら「{button}」をクリックします。レンタルは完了です。"
+          }
+        }
+      },
+      "done": {
+        "title": "準備完了。ストアを共有しましょう",
+        "description": "お客様の体験を確かめました。あとはリンクを届けるだけです。",
+        "share": "ストアを共有する",
+        "marketplace": "reeent での掲載"
+      },
+      "delete": {
+        "button": "テストデータを削除",
+        "title": "テストデータを削除しますか？",
+        "description": "テスト予約、そのテスト顧客、模擬支払い、点検記録が削除されます。商品と設定はそのままです。",
+        "cancel": "キャンセル",
+        "confirm": "削除",
+        "success": "テストデータを削除しました",
+        "error": "削除できませんでした。もう一度お試しください。"
+      }
+    },
     "featureIntro": {
       "trustTitle": "主導権はあなたに",
       "visuals": {
@@ -1052,6 +1109,11 @@
       "store": "私の店",
       "multiStore": "多店舗展開",
       "aiCredits": "AIクレジット",
+      "visibility": "知ってもらう",
+      "visibilityFirstCustomers": "最初のお客様",
+      "visibilityAi": "AI に見つけてもらう",
+      "analyticsAi": "AI アシスタント",
+      "visibilityPartners": "パートナー",
       "menu": "メニュー"
     },
     "multiStore": {
@@ -1200,17 +1262,37 @@
         "share": "シェアする",
         "shareTitle": "私のレンタル店"
       },
+      "planOffer": {
+        "titleCurrentCommission": "今月は手数料として{paid}をお支払いいただいています。",
+        "titlePreviousCommission": "先月は手数料として{paid}をお支払いいただきました。",
+        "titleCurrentFees": "今月は予約手数料として{paid}をお支払いいただいています。",
+        "titlePreviousFees": "先月は予約手数料として{paid}をお支払いいただきました。",
+        "comparisonWithVat": "{plan}なら{price}（税抜）、税込{priceWithVat}で済みました。",
+        "comparison": "{plan}なら{price}（税抜）で済みました。",
+        "cta": "{plan}に切り替える",
+        "noCommitment": "契約期間の縛りなし、いつでも解約できます。",
+        "dismiss": "30日間表示しない",
+        "detailsToggle": "計算方法",
+        "detailsMonth": "対象月",
+        "detailsPaidCommission": "支払った手数料（税込）",
+        "detailsPaidFees": "支払った予約手数料",
+        "detailsPlan": "{plan}プラン",
+        "detailsPlanPrice": "月額{price}（税抜）",
+        "detailsPlanPriceWithVat": "月額{price}（税抜）、付加価値税{vatRate}込みで{priceWithVat}",
+        "detailsSavings": "節約額",
+        "detailsNote": "ストアの実際の料金で計算しています。プランご利用中も、Stripeの手数料とreeentマーケットプレイスの手数料はかかります。"
+      },
+      "nextStep": {
+        "firstProduct": {
+          "title": "最初の商品を追加しましょう",
+          "description": "レンタルするものと料金を登録すると、お客様がオンラインで予約できるようになります。"
+        }
+      },
       "share": {
-        "title": "ストアを共有する",
-        "description": "ストアのリンクを顧客に送信します",
         "copyLink": "リンクをコピー",
         "copied": "コピーしました！",
-        "whatsappMessage": "レンタルストアをチェックしてください: {url}",
-        "email": "電子メール",
-        "emailSubject": "レンタルショップをご覧ください",
         "copyShort": "コピー",
         "messageLabel": "送信するメッセージ",
-        "copyMessage": "メッセージをコピー",
         "messageCopied": "メッセージをコピーしました",
         "qrHint": "カウンターやチラシ、ショーウィンドウ用に印刷できます。",
         "downloadPng": "PNG でダウンロード",
@@ -2719,7 +2801,6 @@
         "ignoreEmailFailure": "無視する",
         "lockPrice": "ロック価格",
         "unlockPrice": "自動価格設定に戻る (入力した価格を置き換えます)",
-        "adjustmentPositive": "追加の {amount} を収集する必要があります。",
         "adjustmentNegative": "{amount} の払い戻しが可能です。",
         "warningDialogTitle": "例外的な変更を確認する",
         "warningDialogDescription": "この更新は通常の予約ルールと一致しません。保存する前に警告を確認してください。",
@@ -2742,6 +2823,8 @@
           "included": "付属",
           "totalFee": "配送料の合計",
           "tooFar": "住所が最大距離 ({maxDistance} km) を超えています",
+          "outboundAddressNotChosen": "リストから配送先住所を選択するか、地図上で指定してください。",
+          "returnAddressNotChosen": "リストから回収先住所を選択するか、地図上で指定してください。",
           "savings": "貯蓄",
           "deliveryFee": "配送料"
         }
@@ -2927,14 +3010,13 @@
         "originalPrice": "元の価格",
         "totalSavings": "総節約額",
         "customItem": {
-          "title": "カスタムアイテム",
-          "add": "追加",
           "button": "カスタムアイテム",
           "units": "ユニット",
           "badge": "カスタム",
-          "empty": "カスタムアイテムは追加されていません",
           "dialogTitle": "カスタム項目を追加する",
           "dialogDescription": "この予約に対して例外的なアイテムを作成する",
+          "editDialogTitle": "カスタムアイテムを編集する",
+          "editDialogDescription": "この予約のアイテムの詳細を変更する",
           "name": "項目名",
           "namePlaceholder": "例：クリーニング料",
           "description": "説明 (オプション)",
@@ -2948,7 +3030,12 @@
           "addButton": "追加",
           "nameRequired": "アイテムの名前を入力してください",
           "priceRequired": "有効な価格を入力してください",
-          "added": "カスタムアイテムが追加されました"
+          "added": "カスタムアイテムが追加されました",
+          "updated": "カスタムアイテムが更新されました",
+          "editLabel": "{name}を編集",
+          "decreaseLabel": "{name}の数量を減らす",
+          "increaseLabel": "{name}の数量を増やす",
+          "removeLabel": "{name}を削除"
         },
         "priceOverride": {
           "dialogTitle": "価格を編集する",
@@ -3017,6 +3104,7 @@
           "remove": "割引を削除する",
           "edit": "割引を編集"
         },
+        "partnerNotCredited": "予約を作成しましたが、パートナーには計上されませんでした。予約画面から追加してください。",
         "createWithTotal": "作成 · {total}",
         "addAxisLine": "{axis}を追加",
         "depositEdit": "保証金を編集",
@@ -3064,6 +3152,12 @@
         "overbooked": "オーバーブッキング",
         "turnoverBufferOverridden": "バッファー短縮",
         "contract_signed": "契約署名",
+        "inspection_departure_started": "貸出時の検査を開始",
+        "inspection_departure_completed": "貸出時の検査が完了",
+        "inspection_return_started": "返却時の検査を開始",
+        "inspection_return_completed": "返却時の検査が完了",
+        "inspection_damage_detected": "検査で損傷を確認",
+        "inspection_signed": "お客様が検査報告書に署名",
         "contractUnsigned": "契約未署名",
         "signedBy": "署名者：{name}",
         "showAll": "すべて表示 ({count} イベント)",
@@ -3092,7 +3186,14 @@
             "generic": "入金の承認に失敗しました。再試行するか、別のカードを使用するようお客様に依頼します。",
             "closedByStore": "ストアが要求を閉じました：Stripe にオーソリは見つかりませんでした。"
           }
-        }
+        },
+        "refundDone": "返金済み",
+        "refundFailed": "返金失敗",
+        "refundToCheck": "Stripeで返金を確認してください",
+        "approvedBy": "承認者",
+        "refundIssued": "Stripeで返金を発行済み",
+        "stripeRefundCount": "Stripeはこの支払いに{amount}の返金を計上しています",
+        "stripeRefundCountFull": "Stripeはこの支払いを全額返金として計上しています"
       },
       "unitAssignment": {
         "title": "単位の割り当て",
@@ -3118,6 +3219,7 @@
         "bufferConflictConfirm": "とにかく割り当てる",
         "suggestUnits": "ユニットの提案"
       },
+      "openChoice": "未選択",
       "smartActions": {
         "paymentIncomplete": "レンタル未払い ({remaining} 残り)",
         "depositNotCollected": "保証金未受領（{amount}）",
@@ -3259,7 +3361,102 @@
         "statusFailed": "失敗",
         "statusReleasePending": "解除中",
         "requestPayment": "支払いを要求する",
-        "invoiceGenerated": "請求書 {number} が生成されました"
+        "invoiceGenerated": "請求書 {number} が生成されました",
+        "refundProcessing": "返金処理中",
+        "refundIssued": "Stripeで返金を発行済み",
+        "stripeRefund": {
+          "action": "返金",
+          "actions": "支払いの操作",
+          "viewInStripe": "Stripe で表示",
+          "openStripeSpace": "Stripe のマイページを開く",
+          "openInStripe": "Stripe で開く",
+          "blocked": {
+            "disputed": "異議申し立て中",
+            "notSettled": "未確定",
+            "noPermission": "あなたの役割では許可されていません"
+          },
+          "blockedHint": {
+            "disputed": "この支払いには異議申し立てがあります。終了後に返金できます。",
+            "notSettled": "Stripe でこの支払いはまだ確定していません。確定後に返金できます。",
+            "noPermission": "あなたの役割では返金できません。",
+            "stripePermission": "Stripe を開けるのは、ストアの設定を管理するメンバーだけです。"
+          },
+          "title": "オンライン支払いを返金",
+          "description": "お金は支払いに使われたカードまたは方法に戻ります。",
+          "loading": "Stripe から支払いを読み込んでいます…",
+          "amount": "返金額",
+          "amountHint": "最大 {amount}",
+          "amountInvalid": "0 より大きい金額を入力してください。",
+          "amountExceeds": "返金できるのは最大 {amount} です。",
+          "reason": "理由",
+          "reasons": {
+            "requested_by_customer": "お客様の依頼",
+            "duplicate": "重複した支払い"
+          },
+          "note": "メモ（任意）",
+          "notePlaceholder": "返金とともにチーム向けに保存されます",
+          "noteTooLong": "{max} 文字以内で入力してください。",
+          "summary": {
+            "title": "概要",
+            "amount": "返金",
+            "to": "返金先",
+            "card": "末尾 {last4} の {brand} カード",
+            "payer": "支払いに使われた方法",
+            "payment": "支払い",
+            "paymentValue": "{type}、{amount}（{date}）",
+            "reservation": "予約",
+            "reservationValue": "#{number} · {customer}",
+            "alreadyRefunded": "返金済み",
+            "inFlight": "返金処理中",
+            "remainingAfter": "この返金後の返金可能額",
+            "balance": "金額はあなたの Stripe 残高から差し引かれます。この部分にプラットフォーム手数料がかかっていた場合は返還されます。",
+            "noMessage": "お客様にメッセージは送信されません。",
+            "final": "返金は取り消せません。",
+            "creditNote": "クレジットノートが発行されます。"
+          },
+          "confirm": "{amount} を返金",
+          "confirmNoAmount": "返金",
+          "toast": {
+            "succeeded": "返金が完了しました",
+            "pending": "返金を処理中です",
+            "pendingDescription": "Stripe が処理しています。このページは自動で更新されます。",
+            "failed": "Stripe は返金できませんでした",
+            "alreadyInProgress": "この支払いの返金を処理中です",
+            "alreadyInProgressDescription": "結果は支払い履歴に表示されます。"
+          },
+          "failedRow": "返金に失敗しました。{reason}",
+          "failures": {
+            "disputed": "支払いに異議申し立てがあります。",
+            "balance": "Stripe の残高が不足しています。",
+            "card": "支払いに使われたカードでは受け取れなくなっています。",
+            "alreadyRefunded": "Stripe はこの支払いをすでに返金していました。",
+            "notMade": "Stripe は返金を行いませんでした。",
+            "canceled": "返金は Stripe でキャンセルされました。",
+            "generic": "Stripe で支払いを確認してください。"
+          },
+          "errors": {
+            "exceedsRefundable": "この支払いでまだ返金できるのは最大 {amount} です。",
+            "currencyNotSupported": "{currency} の支払いは Louez から返金できません。",
+            "disputed": "この支払いには異議申し立てがあります。終了後に返金できます。",
+            "notSettled": "Stripe でこの支払いはまだ確定していません。確定するまで返金するものはありません。",
+            "notRefundable": "この支払いはオンラインで返金できません。",
+            "chargeShared": "この Stripe の支払いは別の予約と共有されています。Stripe ダッシュボードから返金してください。",
+            "noStripeAccount": "ストアには返金元となる Stripe アカウントがありません。",
+            "amountInvalid": "0 より大きく、通貨で許される桁数以内の金額を入力してください。",
+            "takenByHand": "この支払いは手動で受け取ったものです。代わりに行った返金を記録してください。",
+            "notFound": "この支払いはもう存在しません。ページを再読み込みしてください。",
+            "stripeUnavailable": "Stripe から応答がありませんでした。何も返金されていません。しばらくしてからもう一度お試しください。",
+            "notInStripe": "Stripe にはこの行の支払いがまだありません。",
+            "inProgress": "この返金はまだ送信中です。少し待ってからもう一度送信してください。二重に行われることはありません。",
+            "outcomeUnknown": "Louez はこの返金が完了したか確認できませんでした。もう一度返金する前に支払い履歴を確認してください。",
+            "alreadyInProgress": "この支払いの返金を処理中です。結果は支払い履歴に表示されます。"
+          },
+          "repeat": {
+            "question": "{time} に {name} が {amount} を返金しました。同じ金額をもう一度返金しますか？",
+            "questionNoName": "{time} に {amount} の返金が行われました。同じ金額をもう一度返金しますか？",
+            "confirm": "{amount} をもう一度返金"
+          }
+        }
       },
       "requestPaymentModal": {
         "title": "支払いを要求する",
@@ -3945,6 +4142,39 @@
         "productViews": "製品ビュー",
         "cartAdditions": "カートの追加",
         "orders": "注文"
+      },
+      "ai": {
+        "stats": {
+          "visits": "AI アシスタントからの訪問",
+          "vsPrevious": "前期間との比較",
+          "share": "訪問全体に占める割合",
+          "shareOf": "全 {count, plural, other {# 件}}の訪問のうち",
+          "bookings": "予約",
+          "bookingsSubtitle": "その訪問中",
+          "crawls": "AI クローラーの読み取り",
+          "llmsTxt": "{count, plural, =0 {llms.txt はまだ読まれていません} other {うち llms.txt が # 回}}"
+        },
+        "trend": {
+          "title": "AI アシスタントからの訪問",
+          "description": "その予約も表示",
+          "visits": "訪問",
+          "bookings": "予約"
+        },
+        "byAssistant": {
+          "title": "アシスタント別"
+        },
+        "improve": "AI が知っている情報を充実させる",
+        "notIncluded": {
+          "title": "ご利用のプランに含まれていません",
+          "description": "AI アシスタントからの訪問は現在のプランに含まれていません。"
+        },
+        "note": {
+          "title": "集計方法",
+          "visits": "アシスタントのページ（ChatGPT、Perplexity、Claude、Gemini、Copilot、Le Chat など）や、アシスタントが付けたリンクから来た訪問を、そのアシスタントに数えます。",
+          "bookings": "その訪問中に同じブラウザタブでオンライン予約された場合に数えます。お客様がアシスタント経由で来たことを示すもので、アシスタントが予約を決めたことを示すものではありません。",
+          "minimum": "一部のアシスタントアプリは訪問者の出どころを伝えません。それらの訪問は直接の訪問として数えられるため、これらの数値は最低値です。",
+          "crawls": "読み取りは、アシスタントのロボットがショップと llms.txt を訪れた回数です。カウントのみで、個人に関する情報は含みません。"
+        }
       }
     },
     "settings": {
@@ -4442,6 +4672,10 @@
         },
         "pricesExcludingTax": "価格は含まれておりません。 VAT",
         "excludingTax": "除くVAT",
+        "currencyNote": {
+          "subscription": "サブスクリプションは{currency}で請求されます。",
+          "fallback": "価格は{currency}です。プランはまだ{storeCurrency}で請求できません。"
+        },
         "payAsYouGo": {
           "title": "従量課金制",
           "description": "レンタルごとに請求されます。月額プランや上限はありません。",
@@ -6053,14 +6287,6 @@
           "captureDeposit": "デポジットからの回収",
           "createPayment": "支払いの作成"
         },
-        "activity": {
-          "departureStarted": "出国検査開始",
-          "departureCompleted": "出国検査完了",
-          "returnStarted": "返送検査開始",
-          "returnCompleted": "返品検査完了",
-          "damageDetected": "検出された損傷: {description}",
-          "signed": "顧客が署名した検査"
-        },
         "prompt": {
           "departureTitle": "検査を行いますか?",
           "departureDescription": "顧客に引き渡す前に、機器の状態を文書化します。",
@@ -7489,7 +7715,11 @@
       "productsEdit": "編集",
       "reservationsEdit": "編集",
       "settingsCustomerFields": "顧客情報",
-      "needsALook": "要確認"
+      "needsALook": "要確認",
+      "visibility": "お店を知ってもらう",
+      "visibilityAi": "AI に見つけてもらう",
+      "analyticsAi": "AI アシスタント",
+      "visibilityPartners": "パートナー"
     },
     "notificationsCenter": {
       "title": "通知",
@@ -7733,12 +7963,12 @@
         "upgrade": "{plan} にアップグレード"
       }
     },
-    "starPrompt": {
+    "reviewPrompt": {
       "title": "Louez は永久に無料です",
       "description": "購読料や予約手数料はかかりません。当社から請求書が届くことはありません。",
-      "pitch": "私たちが要求する唯一の支払いは、GitHub のスターです。所要時間は 2 秒ですが、それがプロジェクトを継続させるのです。",
-      "sourceHint": "ソースコードを参照する",
-      "star": "スターを残す",
+      "pitch": "5 分ほどお時間があれば、ひとつだけお願いがあります。G2 に率直なレビューをお寄せください。良い点も悪い点も歓迎です。ほかのレンタル事業者が選ぶ助けになります。GitHub のスターも励みになります。",
+      "review": "G2 でレビューを書く",
+      "star": "GitHub でスターを付ける",
       "later": "たぶん後で"
     },
     "headerMenu": {
@@ -7785,7 +8015,8 @@
         "viewProduct": "商品を見る",
         "invoicingSettings": "請求書の設定",
         "notificationSettings": "通知の設定",
-        "openTeam": "チームを開く"
+        "openTeam": "チームを開く",
+        "openPartner": "パートナーを開く"
       },
       "facts": {
         "stripeCharge": "Stripe の請求",
@@ -7862,10 +8093,356 @@
       },
       "unknownTitle": "確認事項",
       "neutral": "Louez が自動で解決できませんでした。開いて内容を確認してください。",
-      "viewAll": "すべて見る"
+      "viewAll": "すべて見る",
+      "partnerPayoutDue": {
+        "title": "支払う紹介料",
+        "summary": "{month}に終了したレンタル分として、{partner} に {amount} を支払う必要があります。支払い後、その月を支払い済みにしてください。"
+      }
+    },
+    "visibility": {
+      "title": "お店を知ってもらう",
+      "description": "お客様に見つけてもらい、オンラインで予約してもらうための3つの簡単なステップです。",
+      "steps": {
+        "share_contacts": {
+          "title": "お客様や友人に伝えましょう",
+          "description": "最初のお客様は、すでにあなたを知っている人たちです。"
+        },
+        "qr_poster": {
+          "title": "お店にQRコードを貼りましょう",
+          "description": "来店したお客様が、次のレンタルをスマホから予約できます。"
+        },
+        "google_business": {
+          "title": "Google マップにリンクを追加しましょう",
+          "description": "Googleで検索した人が、そのまま予約ページに進めます。"
+        }
+      },
+      "status": {
+        "done": "完了",
+        "skipped": "自分には不要"
+      },
+      "actions": {
+        "start": "始める",
+        "open": "開く",
+        "done": "完了",
+        "skip": "自分には不要",
+        "reopen": "未対応に戻す"
+      },
+      "share": {
+        "title": "ストアを共有",
+        "description": "お好きな相手に、普段使っているアプリでリンクを送りましょう。",
+        "targetLabel": "何を共有しますか？",
+        "targetStore": "ストア全体",
+        "messageStore": "こんにちは！{storeName}でオンライン予約ができるようになりました：{url}",
+        "messageProduct": "こんにちは！{storeName}で{productName}をレンタルできます。オンラインで予約できます：{url}",
+        "emailSubject": "{storeName}でオンライン予約",
+        "email": "メール",
+        "copyLink": "リンクをコピー",
+        "copyMessage": "メッセージをコピー",
+        "copied": "コピーしました！",
+        "moreIdeas": "QRポスター、Google マップ：知ってもらうその他の方法"
+      },
+      "poster": {
+        "headline": "オンライン予約",
+        "scanHint": "スマホのカメラで読み取り",
+        "save": "ポスターを保存",
+        "previewAlt": "ポスターのプレビュー",
+        "fileName": "poster"
+      },
+      "google": {
+        "step1": "Google Business Profileでプロフィールを開くか、無料で作成してください。",
+        "step2": "「プロフィールを編集」をクリックし、「ウェブサイト」欄を選びます。",
+        "step3": "リンクを貼り付けて保存します。Googleに「予約」の項目があれば、そちらにもリンクを追加してください。",
+        "open": "Google Business Profileを開く",
+        "copyLink": "自分のリンクをコピー",
+        "copied": "コピーしました！"
+      },
+      "visits": {
+        "title": "共有したリンクからの訪問",
+        "period": "過去28日間",
+        "empty": "まだ訪問はありません。このページのリンクとQRコードからの訪問がここに集計されます。",
+        "sources": {
+          "whatsapp": "WhatsApp",
+          "sms": "SMS",
+          "email": "メール",
+          "facebook": "Facebook",
+          "copy": "コピーしたリンク",
+          "qr": "QRコード",
+          "google": "Google"
+        }
+      },
+      "other": {
+        "title": "その他のチャネル",
+        "reeent": {
+          "title": "reeentに掲載",
+          "description": "レンタルのマーケットプレイス"
+        },
+        "website": {
+          "title": "自社サイトで予約",
+          "description": "すでにお持ちのサイトに予約ウィジェットを追加"
+        }
+      },
+      "notReady": {
+        "title": "ストアの準備がまだ整っていません",
+        "description": "共有する前に、商品を追加してストアを公開してください。",
+        "action": "ホームに戻る"
+      },
+      "homeCard": {
+        "title": "最初のお客様を獲得しましょう",
+        "next": "次のステップ：{step}",
+        "action": "続ける",
+        "dismiss": "非表示"
+      },
+      "ai": {
+        "title": "AI に見つけてもらう",
+        "description": "ChatGPT、Claude、Perplexity、Gemini はあなたのショップを読み、将来のお客様の質問に答えます。",
+        "readyCount": "{total} 項目中 {ready} 項目が完了",
+        "indexingOff": "このインスタンスはショップを検索エンジンと AI アシスタントから隠しています（LOUEZ_SEARCH_INDEXING=off）。",
+        "items": {
+          "description": {
+            "title": "ショップの説明",
+            "missing": "何をどこでレンタルしているかを数文で。AI アシスタントはこれを引用します。"
+          },
+          "address": {
+            "title": "住所",
+            "missing": "住所がないと、AI アシスタントは近くで探している人にあなたを紹介できません。"
+          },
+          "businessHours": {
+            "title": "営業時間",
+            "missing": "AI アシスタントは「今開いている?」に営業時間で答えます。"
+          },
+          "products": {
+            "title": "写真と価格のある商品",
+            "count": "{total} 件中 {ready} 件の商品に写真と価格があります",
+            "none": "公開中の商品はまだありません"
+          }
+        },
+        "status": {
+          "ready": "完了",
+          "missing": "未完了"
+        },
+        "fix": "入力する",
+        "stats": {
+          "visits": "AI アシスタントからの訪問",
+          "crawls": "AI クローラーの読み取り",
+          "period": "過去 28 日間",
+          "bookings": "その訪問中の予約"
+        },
+        "details": "詳細",
+        "table": {
+          "assistant": "アシスタント",
+          "visits": "訪問",
+          "reads": "読み取り",
+          "bookings": "予約"
+        },
+        "assistants": {
+          "other": "その他の AI"
+        },
+        "empty": "訪問も読み取りもまだありません。AI アシスタントが新しいショップを見つけるには数週間かかることがよくあります。",
+        "llmsTxt": {
+          "reads": "AI 向けページ（llms.txt）：{count, plural, =0 {まだ読まれていません} other {# 回読まれました}}",
+          "open": "ページを見る"
+        },
+        "note": "AI アシスタントは訪問者の出どころを必ず伝えるわけではありません。これらの数値は最低値です。",
+        "readiness": {
+          "title": "AI が知っておくべきこと"
+        },
+        "results": {
+          "title": "AI がもたらした成果",
+          "openAnalytics": "分析で推移を見る"
+        },
+        "summary": {
+          "fold": "折りたたむ",
+          "unfold": "展開する",
+          "openPage": "詳細を見る",
+          "complete": "情報を入力する"
+        },
+        "notIncluded": {
+          "title": "ご利用のプランに含まれていません",
+          "description": "AI アシスタントに見つけてもらう機能は現在のプランに含まれていません。"
+        }
+      }
+    },
+    "partners": {
+      "title": "パートナー",
+      "description": "キャンプ場、ホテル、観光案内所にリンクを渡しましょう。お客様がそのリンクから予約すると、設定した紹介料をパートナーに支払います。支払いはご自身で行います。",
+      "add": "パートナーを追加",
+      "toPay": "未払い：",
+      "archived": "アーカイブ済み",
+      "bookings": "{count, plural, =0 {予約なし} other {# 件の予約}}",
+      "dueAmount": "{amount} 支払い予定",
+      "archivedNotice": "このパートナーはアーカイブ済みです。リンクからの新しい予約は計上されません。明細は引き続き確認できます。",
+      "empty": {
+        "title": "お店を紹介してくれる人にお礼を",
+        "description": "地元のキャンプ場、ホテル、観光案内所からすでにお客様が来ていますか？リンクを渡せば、Louez が予約を数えて紹介料を計算します。",
+        "steps": {
+          "add": "パートナーと紹介料（例：10%）を追加します。",
+          "share": "リンクとQRポスターを渡します。",
+          "pay": "毎月 Louez が支払額を計算します。支払いはご自身で行います。"
+        }
+      },
+      "rule": {
+        "percent": "レンタル料金の{value}%",
+        "fixed": "予約1件につき{value}"
+      },
+      "form": {
+        "titleCreate": "新しいパートナー",
+        "titleEdit": "パートナーを編集",
+        "description": "名前と紹介料だけで始められます。保存するとすぐにリンクが使えます。",
+        "name": "名前",
+        "namePlaceholder": "松林キャンプ場",
+        "nameRequired": "パートナーの名前を入力してください。",
+        "commission": "紹介料",
+        "types": {
+          "percent": "レンタル料金の割合",
+          "fixed": "予約1件ごとの定額"
+        },
+        "rate": "割合",
+        "amount": "金額",
+        "percentInvalid": "0〜100の間で入力してください。",
+        "amountInvalid": "正の金額を入力してください。",
+        "baseHint": "割引後のレンタル料金で計算します。保証金、配送料、保険料は含みません。",
+        "rateChangeHint": "変更は今後の予約に適用されます。",
+        "contact": "連絡先（任意）",
+        "contactName": "担当者",
+        "contactEmail": "メールアドレス",
+        "contactPhone": "電話番号",
+        "emailInvalid": "メールアドレスが正しくありません。",
+        "cancel": "キャンセル",
+        "create": "追加",
+        "save": "保存",
+        "perk": "パートナー経由のお客様への特典",
+        "perkHint": "プロモーションコードのいずれか。お客様がパートナーのリンクから来たとき、またはそのコードを入力したときに自動で適用されます。",
+        "perkNone": "なし"
+      },
+      "link": {
+        "title": "パートナーのリンク",
+        "description": "このリンクをクリックした後の予約はすべて {partner} に計上されます。お客様の料金は変わりません。",
+        "copy": "コピー",
+        "copied": "リンクをコピーしました",
+        "poster": "QRポスター",
+        "posterTitle": "{partner} 用のポスター",
+        "posterDescription": "QRコードから、パートナーのリンク付きでストアが開きます。",
+        "posterFileName": "partner-poster",
+        "sendEmail": "メール",
+        "emailSubject": "{store} のパートナーリンク",
+        "message": "こんにちは。\n\n{store} のパートナーリンクをお送りします：{link}\nこのリンクから予約されたレンタルごとに、レンタル終了後に {rule} をお支払いします。\n\nパートナーページで報酬の確認や通知の設定ができます：{space}\n\nご紹介いただきありがとうございます！",
+        "posterRecommended": "{partner} のおすすめ",
+        "messageWithoutSpace": "こんにちは。\n\n{store} のパートナーリンクをお送りします：{link}\nこのリンクから予約されたレンタルごとに、レンタル終了後に {rule} をお支払いします。\n\nご紹介いただきありがとうございます！"
+      },
+      "statement": {
+        "title": "明細",
+        "due": "支払額",
+        "paid": "支払い済み",
+        "remaining": "未払い",
+        "upcoming": "今後の予定：{amount}",
+        "visits": "{count, plural, =0 {リンクからの訪問なし} other {リンクからの訪問 # 件}}",
+        "export": "エクスポート（CSV）",
+        "markPaid": "支払い済みにする",
+        "markPaidTitle": "{month} の {amount} を支払い済みにしますか？",
+        "markPaidDescription": "{partner} への支払いはご自身で行います（振込、現金など）。二重払いを防ぐため、Louez が記録します。",
+        "cancel": "キャンセル",
+        "payout": "{date} に {amount} を支払い済み",
+        "cancelPayout": "取り消す",
+        "empty": "今月、このパートナー経由の予約はありません。",
+        "rules": "紹介料は割引後のレンタル料金にかかり、保証金、配送料、保険料は含みません。レンタル終了時に確定し、予約がキャンセルされた場合は取り消されます。計上月はレンタルが終了した月です。この明細は請求書ではありません。",
+        "manual": "手動で追加",
+        "adjusted": "調整済み（計算値：{amount}）",
+        "actions": "操作",
+        "adjust": "紹介料を調整",
+        "remove": "パートナーから外す",
+        "removed": "予約をパートナーから外しました",
+        "states": {
+          "upcoming": "予定",
+          "due": "確定",
+          "cancelled": "取り消し"
+        },
+        "csv": {
+          "number": "予約",
+          "startDate": "開始",
+          "endDate": "終了",
+          "base": "レンタル料金",
+          "rule": "ルール",
+          "commission": "紹介料",
+          "state": "状態",
+          "note": "メモ"
+        },
+        "byCode": "コード経由"
+      },
+      "adjust": {
+        "title": "予約 {number} の紹介料",
+        "description": "ルールによる計算では {amount} です。一部返金の後など、実際に支払う額を入力してください。",
+        "amount": "支払額",
+        "amountInvalid": "0以上の金額を入力してください。",
+        "note": "理由",
+        "notePlaceholder": "一部返金",
+        "reset": "ルールの計算に戻す",
+        "save": "保存"
+      },
+      "reservation": {
+        "title": "パートナー",
+        "attribute": "パートナーに計上",
+        "change": "パートナーを変更",
+        "remove": "パートナーを外す",
+        "commission": "{amount}、{state}",
+        "origin": {
+          "link": "リンク経由",
+          "manual": "手動で追加",
+          "code": "コード経由"
+        }
+      },
+      "menu": {
+        "label": "パートナーの操作",
+        "edit": "編集",
+        "copySpace": "パートナーページのリンクをコピー",
+        "spaceCopied": "パートナーページのリンクをコピーしました",
+        "rotateSpace": "パートナーページのリンクを変更",
+        "rotated": "パートナーページのリンクを新しくしました。古いリンクは使えません。",
+        "archive": "アーカイブ",
+        "restore": "元に戻す"
+      },
+      "window": "{count, plural, other {パートナーリンクはクリックから予約まで#日間有効です。}}",
+      "changeWindow": "変更",
+      "perkLine": "お客様特典：{code}",
+      "notified": {
+        "yes": "予約や支払いのたびにメールが届きます。",
+        "no": "メールは届きません。メールアドレスを追加するか、パートナー自身がパートナーページで有効にできます。"
+      },
+      "settings": {
+        "title": "パートナーリンクの有効期間",
+        "description": "お客様がこの期間内にパートナーのリンクをクリックしていれば、予約はそのパートナーに計上されます。決済時に入力されたコードは常に有効です。",
+        "window": "期間",
+        "days": "{count, plural, other {#日}}",
+        "cancel": "キャンセル",
+        "save": "保存"
+      },
+      "newReservation": {
+        "title": "パートナー",
+        "description": "このお客様はパートナーの紹介ですか？予約はそのパートナーに計上されます。",
+        "none": "パートナーなし"
+      },
+      "readOnly": "読み取り専用: パートナーとその支払いを管理できるのは所有者と管理者のみです。"
     }
   },
   "storefront": {
+    "testMode": {
+      "banner": "テストモード：料金は一切請求されません。",
+      "leave": "テストモードを終了",
+      "emailLocked": "テストメールは {email} に送信されます。",
+      "badge": "テスト",
+      "contractWatermark": "テスト — 無効",
+      "payment": {
+        "title": "支払いのシミュレーション",
+        "description": "カード不要、請求なし。",
+        "reservation": "予約 {number}",
+        "amountDue": "お支払い金額",
+        "deposit": "保証金",
+        "depositNote": "テスト中は保証金を預かりません。",
+        "submit": "支払いをシミュレート",
+        "notPending": "この予約は支払い待ちではなくなりました。",
+        "viewReservation": "予約を見る",
+        "depositNoteDemo": "The deposit is settled when the equipment is picked up."
+      }
+    },
     "notFound": {
       "title": "このページは利用できません",
       "description": "お探しの製品またはページは存在しないか、まだオンラインになっていません。",
@@ -8107,7 +8684,7 @@
       },
       "availableForSelection": "この選択で利用可能なもの: {count}",
       "quantityPerCombinationHint": "数量は選択したオプションにのみ適用されます。別のオプションを別の行として追加します。",
-      "quantityCanSplitHint": "特に指定がない場合、商品は利用可能なオプションから割り当てられます（オプションごとにカートの行が分かれます）。",
+      "openOptionsHint": "選択しなかったオプションはレンタル店が選びます。",
       "inCartCount": "すでにカートに入っています: {count}",
       "selectionUnavailable": "この選択では組み合わせはできません。",
       "gallery": {
@@ -8582,7 +9159,9 @@
         "placeholder": "コードを入力してください",
         "apply": "申し込む",
         "discount": "割引 ({code})",
-        "remove": "プロモーションコードを削除する"
+        "remove": "プロモーションコードを削除する",
+        "partnerPerk": "パートナー特典",
+        "removePartnerPerk": "パートナー特典を削除する"
       },
       "lineNeedsUpdate": "一部の回線はご利用いただけなくなりました。送信する前にカートを更新してください。",
       "advisor": {
@@ -8656,6 +9235,8 @@
         "redirecting": "リダイレクト中…",
         "alreadyPaidTitle": "予約はすでに支払い済みです",
         "alreadyPaidDescription": "{number} のご予約が確認されました。それ以上の支払いは必要ありません。",
+        "balanceDueTitle": "予約が確定しました",
+        "balanceDueDescription": "ご予約 {number} は確定しました。残り{amount}のお支払いが必要です。予約ページからお支払いいただけます。",
         "viewReservation": "私の予約を見る",
         "errors": {
           "notFound": "この予約は見つかりませんでした。",
@@ -8664,9 +9245,25 @@
           "sessionFailed": "支払いを再開できませんでした。しばらくしてからもう一度試してください。"
         }
       },
+      "paid": {
+        "metaTitle": "お支払い",
+        "received": "{store}での予約{number}のお支払いを受け付けました。",
+        "receivedEmailed": "{store}での予約{number}のお支払いを受け付けました。確認メールをお送りしました。",
+        "unverifiedTitle": "お支払いはまだ確認できていません",
+        "unverified": "{store}での予約{number}のお支払いをまだ確認できていません。お支払いが完了していれば、予約は更新されます。"
+      },
       "customFields": {
         "savedSummary": "入力済みの情報",
         "detailsIntro": "この情報は、{store}が機材を準備する際に役立ちます。"
+      },
+      "partnerCode": {
+        "question": "パートナーからのご紹介ですか？",
+        "placeholder": "パートナーコード",
+        "apply": "適用",
+        "notFound": "このコードに該当するパートナーはありません。",
+        "credited": "{partner} のご紹介",
+        "remove": "パートナーを外す",
+        "rateLimited": "試行回数が多すぎます。数分後にもう一度お試しください。予約はすぐにできます。"
       }
     },
     "confirmation": {
@@ -8856,6 +9453,8 @@
         "confirmedDescription": "ご予約が確定しました",
         "allSet": "準備完了",
         "allSetDescription": "予約が確認され、支払いが完了します。ご予定の日時にお会いできることを楽しみにしております。",
+        "balanceDue": "確定済み・残額のお支払いが必要です",
+        "balanceDueDescription": "ご予約が確定しました。残り{amount}のお支払いが必要です。",
         "ongoing": "進行中",
         "ongoingDescription": "レンタル中",
         "completed": "完了",
@@ -8891,6 +9490,7 @@
       "amountPaid": "支払った金額",
       "securityNote": "安全な電子メールログイン。パスワードは必要ありません。",
       "payNow": "今すぐお支払いください",
+      "payBalance": "残額を支払う",
       "paymentInProgress": "支払い処理",
       "paymentRequired": "支払いが必要です",
       "confirmedAwaitingPayment": "支払い待ち",
@@ -8980,8 +9580,6 @@
         "payment_received": "オンライン支払いを受け取りました",
         "payment_received_amount": "オンライン支払いを受け取りました ({amount})",
         "payment_failed": "オンライン支払いが拒否されました",
-        "refunded": "払い戻しが行われました",
-        "refunded_amount": "{amount}の返金",
         "payment_added_rental": "レンタル料の支払いが記録されました ({amount})",
         "payment_added_deposit": "デポジットを受け取りました ({amount})",
         "payment_added_deposit_return": "デポジットが返還されました ({amount})",
@@ -8999,7 +9597,8 @@
         "inspection_departure_completed": "集荷状況レポート完了",
         "inspection_return_completed": "返品条件レポート完了",
         "inspection_damage_detected": "コンディションレポートに記載されたダメージ",
-        "inspection_signed": "状態報告書に署名"
+        "inspection_signed": "状態報告書に署名",
+        "stripe_refund_count": "この支払いについてStripeが計上した返金：{amount}"
       },
       "inspections": {
         "title": "状態レポート",
@@ -9049,6 +9648,15 @@
           "refunded": "返金されました",
           "cancelled": "キャンセルされました",
           "authorized": "承認済み"
+        },
+        "refundStatus": {
+          "done": "返金済み",
+          "issued": "発行済み",
+          "processing": "処理中",
+          "failed": "失敗"
+        },
+        "refundedStatus": {
+          "issued": "返金を発行済み"
         }
       },
       "reviewPrompt": {
@@ -9245,6 +9853,14 @@
       "signIn": "サインイン",
       "allRightsReserved": "すべての著作権は留保されています。",
       "poweredBy": "提供元",
+      "louezCredit": {
+        "home": "Louez",
+        "bike": "Louez、自転車レンタル管理ソフト",
+        "ski": "Louez、スキーレンタル管理ソフト",
+        "tools": "Louez、工具レンタル管理ソフト",
+        "watersport": "Louez、ウォータースポーツレンタル管理ソフト",
+        "sound": "Louez、音響・照明レンタル管理ソフト"
+      },
       "navigation": "ナビゲーション",
       "catalog": "カタログ",
       "reviews": "レビュー",
@@ -9446,6 +10062,48 @@
         "acquisitionSourceDetail": "具体的にご記入ください",
         "socialLinks": "SNS・リンク"
       }
+    },
+    "llms": {
+      "summary": "{store} の機材レンタル。",
+      "intro": "{store} はオンラインでレンタルを受け付けています：{url} で予約できます。",
+      "practicalTitle": "基本情報",
+      "address": "住所：{address}",
+      "map": "地図：{url}",
+      "phone": "電話：{phone}",
+      "email": "メール：{email}",
+      "hours": "営業時間：{hours}",
+      "closed": "休業",
+      "bookingPayment": "オンラインで予約・決済、すぐに確定",
+      "bookingPartialPayment": "オンライン予約時に {percent}% の前金、残りはショップで支払い",
+      "bookingRequest": "オンラインでリクエスト予約：各予約はショップが確定します",
+      "minDuration": "最短レンタル期間：{duration}",
+      "maxDuration": "最長レンタル期間：{duration}",
+      "advanceNotice": "{duration} 以上前に予約",
+      "pickup": "ショップで受け取り・返却",
+      "pickupLocations": "ショップまたは受け取り拠点で受け取り・返却",
+      "delivery": {
+        "optional": "配送あり",
+        "required": "配送のみ（受け取り不可）",
+        "included": "配送料込み"
+      },
+      "currency": "価格の通貨：{currency}",
+      "catalogTitle": "カタログ",
+      "pricesNote": "レンタル期間ごとの料金です。特定の日程の正確な価格と在庫は各商品ページをご覧ください。",
+      "noProducts": "公開中の商品はまだありません。",
+      "otherProducts": "その他の商品",
+      "deposit": "保証金：{amount}",
+      "truncated": "全カタログはオンラインで見られます：{url}",
+      "pagesTitle": "ページ",
+      "pages": {
+        "home": "ホーム",
+        "catalog": "カタログ",
+        "about": "ショップについて",
+        "contact": "お問い合わせ",
+        "terms": "利用規約",
+        "legal": "法的表示"
+      },
+      "fullFile": "すべての商品とその説明",
+      "footer": "オンラインショップのデータ、{date} 時点。"
     }
   },
   "onboarding": {
@@ -9928,6 +10586,10 @@
     }
   },
   "errors": {
+    "testReservationExists": "テスト予約がすでにあります。新しく作成するにはダッシュボードから削除してください。",
+    "testReservationRefused": "テスト予約ではできません：料金は請求されません。",
+    "testModeRequired": "テストモードは無効になりました。ダッシュボードから再開してください。",
+    "testPaymentBusy": "シミュレーション決済はすでに処理中です。しばらくしてからもう一度お試しください。",
     "storeNotAcceptingReservations": "このストアは現在オンライン予約を受け付けていません。{hasContact, select, yes {ストアの連絡先：{contact}} other {ストアに直接お問い合わせください。}}",
     "generic": "エラーが発生しました",
     "contractNotSignable": "この契約はもう署名できません。",
@@ -10055,6 +10717,8 @@
     "deliveryNotEnabled": "このストアでは配達が有効になっていません",
     "deliveryMinimumOrderAmountNotMet": "レンタルの{amount}より配送可能です",
     "deliveryAddressRequired": "有効な配送先住所を入力してください",
+    "deliveryAddressNotChosen": "配送先住所はリストから選択するか、地図上で指定する必要があります。",
+    "returnAddressNotChosen": "回収先住所はリストから選択するか、地図上で指定する必要があります。",
     "storeCoordinatesNotConfigured": "店舗座標が設定されていません",
     "deliveryTooFar": "配送先住所が遠すぎます (最大 {maxDistance} km)",
     "deliveryRequired": "この店舗には配達が必要です",
@@ -10154,7 +10818,15 @@
     "depositAttempt": {
       "needsStripe": "Louez はこの要求に対するオーソリを Stripe で見つけましたが、要求した内容と一致しません（金額、カード、または参照が変更されています）。Louez はこれを記録しておらず、要求は開いたままです。Stripe ダッシュボードでキャンセルしてから、「要求を閉じる」をクリックしてください。代わりに Stripe で回収した場合、Louez はその金額を記録せず、要求は開いたままになります。Louez サポートにお問い合わせください。",
       "none": "この予約には未確認のオーソリはもうありません。"
-    }
+    },
+    "planOfferUnavailable": "このオファーはストアに適用されなくなりました。プランはサブスクリプションのページでご確認ください。",
+    "aiVisibilityNotIncluded": "ご利用のプランには AI アシスタントでの表示が含まれていません。",
+    "partnerNotFound": "このパートナーは存在しないか、アーカイブされています。",
+    "partnerNothingToPay": "このパートナーへの今月の未払いはありません。",
+    "partnerReservationNotAttributed": "この予約はどのパートナーにも計上されていません。",
+    "partnerPerkNotFound": "このプロモーションコードはストアに存在しません。",
+    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "partnerPerkUnavailable": "パートナー特典はご利用いただけなくなったため、削除しました。合計金額をご確認のうえ、もう一度予約してください。"
   },
   "welcome": {
     "hello": "Louez へようこそ、{name}さん",
@@ -10275,7 +10947,7 @@
     },
     "confirm": {
       "label": "重要な操作の前に確認を求める",
-      "description": "削除や顧客へのメッセージの前に、エージェントはまずプレビューを受け取り、確認する必要があります。エージェントには、まずそれをあなたに見せるよう指示しています。支払いの記録、返却済みのデポジットの記録、支払いの削除、在庫を超える予約やレンタル間の間隔がターンオーバーバッファーより短い予約の確定、メンバーの削除、招待の取り消しには、この設定がオフでもあなたの承認が必要です。エージェントがリンクを渡すので、Louez のページでご自身のアカウントにログインして承認または拒否します。AI クレジットの消費は、この設定がオフでも常に確認を求めます。"
+      "description": "削除や顧客へのメッセージの前に、エージェントはまずプレビューを受け取り、確認する必要があります。エージェントには、まずそれをあなたに見せるよう指示しています。支払いの記録、返却済みのデポジットの記録、支払いの削除、支払いの返金、返金済みの金額の記録、在庫を超える予約やレンタル間の間隔がターンオーバーバッファーより短い予約の作成・確定・日程変更、メンバーの削除、招待の取り消しには、この設定がオフでもあなたの承認が必要です。エージェントがリンクを渡すので、Louez のページでご自身のアカウントにログインして承認または拒否します。AI クレジットの消費は、この設定がオフでも常に確認を求めます。"
     },
     "bundlesTitle": "表示するツール",
     "bundlesHint": "エージェントにはこれらのツールセットが表示されます。後から追加できます。",
@@ -10425,7 +11097,7 @@
       },
       "stripe_dashboard": {
         "title": "Stripe ダッシュボードを開く",
-        "description": "AI エージェントが、「{store}」の Stripe ダッシュボードを開くよう求めています。",
+        "description": "「{store}」の Stripe ダッシュボードに進み、Stripe にログインします。",
         "continue": "Stripe を開く"
       },
       "billing_card_setup": {
@@ -10728,6 +11400,141 @@
           }
         }
       }
+    }
+  },
+  "partnerSpace": {
+    "metaTitle": "パートナーページ",
+    "title": "{partner} 様",
+    "howItWorks": "あなたのリンクまたはコードを通じて予約されたレンタルごとに {rule} を受け取れます。リンクはクリックから{days}日間有効です。紹介料はレンタル終了時に確定します。",
+    "perk": "あなたのお客様はコード {code} をご利用いただけます。",
+    "archived": "ストアがこのパートナーシップを一時停止しました。新しい予約はあなたに計上されません。",
+    "rule": {
+      "percent": "レンタル料金の{value}%",
+      "fixed": "予約1件につき{value}"
+    },
+    "overview": {
+      "toReceive": {
+        "label": "受取予定",
+        "hint": "終了済みで、まだ支払われていないレンタル。"
+      },
+      "upcoming": {
+        "label": "今後の予定",
+        "hint": "予約済みで、まだ終了していないレンタル。"
+      },
+      "received": {
+        "label": "受取済み",
+        "hint": "ストアからあなたへの支払い額。"
+      }
+    },
+    "activity": {
+      "title": "最近のアクティビティ",
+      "empty": "まだご紹介による予約はありません。リンクやポスターを共有しましょう。",
+      "booking": "新しい予約",
+      "bookingWhen": "{date} · レンタル期間：{end}まで",
+      "payout": "{month}分のお支払い",
+      "payoutWhen": "{date}"
+    },
+    "link": {
+      "title": "あなたのリンク",
+      "description": "お客様にお渡しください：ウェルカムメール、受付のポスター、メッセージなど。",
+      "copy": "コピー",
+      "copied": "リンクをコピーしました",
+      "poster": "QRポスター",
+      "posterTitle": "あなたのポスター",
+      "posterDescription": "QRコードを読み取ると、あなたのリンク経由でストアが開きます。",
+      "posterFileName": "poster",
+      "code": "口頭で伝えるためのコード：{code}",
+      "posterRecommended": "{partner} のおすすめ"
+    },
+    "months": {
+      "title": "月ごとの内訳",
+      "due": "支払額",
+      "paid": "支払い済み",
+      "remaining": "未払い",
+      "upcoming": "今後の予定：まだ終了していないレンタル分 {amount}",
+      "empty": "今月、ご紹介による予約はありません。",
+      "rentalEnds": "レンタル期間：{date}まで"
+    },
+    "states": {
+      "upcoming": "予定",
+      "due": "確定",
+      "cancelled": "取り消し",
+      "paid": "支払い済み"
+    },
+    "notifications": {
+      "title": "通知設定",
+      "description": "報酬が発生したときにメールでお知らせします。",
+      "email": "メールアドレス",
+      "emailPlaceholder": "taro@example.jp",
+      "bookings": {
+        "title": "新しい予約",
+        "description": "お客様があなたの紹介で予約したとき。"
+      },
+      "payouts": {
+        "title": "支払いの受領",
+        "description": "ストアがあなたへの支払いを記録したとき。"
+      },
+      "statements": {
+        "title": "月次明細",
+        "description": "毎月初めに、前月のまとめをお送りします。"
+      },
+      "save": "保存",
+      "saved": "通知設定を保存しました",
+      "failed": "保存できませんでした。もう一度お試しください。"
+    },
+    "rules": "紹介料は、あなたの紹介で行われた予約が対象です。レンタル終了時に確定し、予約がキャンセルされた場合は取り消されます。このページに顧客情報は表示されず、請求書ではありません。",
+    "paidBy": "{store} から直接お支払いします。金額は Louez が計算していますが、お金が Louez を経由することはありません。",
+    "eyebrow": "パートナーページ · {store}",
+    "visitStore": "ストアを見る",
+    "poweredBy": "Powered by",
+    "quick": {
+      "copy": "リンクをコピー",
+      "poster": "QRポスター"
+    }
+  },
+  "demo": {
+    "launcher": {
+      "preparing": "Opening your sample store…",
+      "start": "Open the demo",
+      "retry": "Try again",
+      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "errors": {
+        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
+        "capacity": "All our demo stores are busy. Try again in a few minutes.",
+        "failed": "The demo could not open. Try again in a moment."
+      },
+      "ready": "Ready"
+    },
+    "banner": {
+      "short": "Demo store",
+      "line": "Demo store · made-up data, nothing is sent or charged",
+      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
+      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
+      "openStorefront": "View the storefront",
+      "signup": "Create my free store",
+      "signupShort": "Create my store"
+    },
+    "storefrontBanner": {
+      "short": "Demo store",
+      "line": "Demo store · book as a customer would, the payment is simulated",
+      "dashboard": "See the rental side",
+      "signup": "Create my free store",
+      "signupShort": "Create my store"
+    },
+    "guide": {
+      "title": "Things to try",
+      "progress": "{done} of {total}"
+    },
+    "storefrontGuide": {
+      "title": "Choose your case",
+      "simulated": "The payment is simulated, nothing is charged.",
+      "otherScenario": "The other scenario",
+      "ownerSide": "See the rental side"
+    },
+    "ownerSide": {
+      "title": "This booking has reached the rental shop",
+      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
+      "cta": "See the rental side"
     }
   }
 }

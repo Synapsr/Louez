@@ -71,7 +71,8 @@ interface NewReservationStepProductsProps {
   updateQuantity: (lineId: string, delta: number) => void;
   updateSelectedAttributes: (lineId: string, axisKey: string, value: string | undefined) => void;
   removeSelectedProductLine: (lineId: string) => void;
-  onOpenCustomItemDialog: () => void;
+  onAddCustomItem: () => void;
+  onEditCustomItem: (item: CustomItem) => void;
   updateCustomItemQuantity: (id: string, delta: number) => void;
   removeCustomItem: (id: string) => void;
   onTulipInsuranceOptInChange: (value: boolean) => void;
@@ -110,7 +111,8 @@ export function NewReservationStepProducts({
   updateQuantity,
   updateSelectedAttributes,
   removeSelectedProductLine,
-  onOpenCustomItemDialog,
+  onAddCustomItem,
+  onEditCustomItem,
   updateCustomItemQuantity,
   removeCustomItem,
   onTulipInsuranceOptInChange,
@@ -274,7 +276,7 @@ export function NewReservationStepProducts({
         className="text-muted-foreground hover:text-foreground min-w-0 shrink"
         onClick={() => {
           if (guardPeriodSelected()) {
-            onOpenCustomItemDialog();
+            onAddCustomItem();
           }
         }}
       >
@@ -337,6 +339,7 @@ export function NewReservationStepProducts({
                     }
                     total={getCustomItemTotal(item)}
                     onQuantityChange={(delta) => updateCustomItemQuantity(item.id, delta)}
+                    onEdit={() => onEditCustomItem(item)}
                     onRemove={() => removeCustomItem(item.id)}
                   />
                 ))}

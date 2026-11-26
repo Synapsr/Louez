@@ -6,6 +6,8 @@ import { getTranslations } from 'next-intl/server';
 
 import {
   db,
+  excludeTestCustomers,
+  excludeTestReservations,
   getBlockingReservationStatuses,
   getEffectiveProductQuantities,
 } from '@louez/db';
@@ -16,6 +18,8 @@ import {
   reservations,
   storeLocations,
 } from '@louez/db';
+
+import { buildSeasonalPricingConfigs } from '@louez/api/services/catalogue-line-pricing';
 
 import { getDashboardTulipInsuranceModeFromSettings } from '@/lib/integrations/tulip/settings';
 import { resolveTulipIntegrationForStore } from '@/lib/integrations/tulip/state';
@@ -32,7 +36,8 @@ export const instant = false;
 
 async function getCustomers(storeId: string) {
   return db.query.customers.findMany({
-    where: eq(customers.storeId, storeId),
+    // A test customer is never offered for a real booking.
+    where: and(eq(customers.storeId, storeId), excludeTestCustomers()),
     orderBy: (customers, { desc }) => [desc(customers.createdAt)],
   });
 }
@@ -88,29 +93,12 @@ async function getProductsWithTiers(storeId: string) {
         attributes: unit.attributes ?? null,
         inDowntimeNow: currentDowntimeUnitIds.has(unit.id),
       })),
-      seasonalPricings: p.seasonalPricings.map((sp) => ({
-        id: sp.id,
-        name: sp.name,
-        startDate: sp.startDate,
-        endDate: sp.endDate,
-        basePrice: parseFloat(sp.price),
-        tiers: sp.tiers
-          .filter((t) => t.minDuration !== null && t.discountPercent !== null)
-          .map((t) => ({
-            id: t.id,
-            minDuration: t.minDuration!,
-            discountPercent: parseFloat(t.discountPercent!),
-            displayOrder: t.displayOrder ?? 0,
-          })),
-        rates: sp.tiers
-          .filter((t) => t.period !== null && t.price !== null)
-          .map((t) => ({
-            id: t.id,
-            period: t.period!,
-            price: parseFloat(t.price!),
-            displayOrder: t.displayOrder ?? 0,
-          })),
-      })),
+      // As the server's catalogue reads them (`loadPricingCatalog`): the form prices with them.
+      seasonalPricings:
+        buildSeasonalPricingConfigs(
+          p.seasonalPricings,
+          p.seasonalPricings.flatMap((sp) => sp.tiers),
+        ).get(p.id) ?? [],
     }))
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 }
@@ -132,6 +120,8 @@ async function getActiveReservations(
     where: and(
       eq(reservations.storeId, storeId),
       inArray(reservations.status, blockingStatuses),
+      // A test reservation holds no stock.
+      excludeTestReservations(),
       or(
         gte(reservations.endDate, thirtyDaysAgo),
         exists(
@@ -243,6 +233,8 @@ export default async function NewReservationPage({
         products={productsList}
         taxSettings={store.settings?.tax}
         currency={reservationCurrency(null, store.settings)}
+        // The server's clock decides which promotions are in force, not the browser's.
+        pricedAt={new Date()}
         tulipInsuranceMode={tulipInsuranceMode}
         businessHours={store.settings?.businessHours}
         advanceNoticeMinutes={store.settings?.advanceNoticeMinutes || 0}

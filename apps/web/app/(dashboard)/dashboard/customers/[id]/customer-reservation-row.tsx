@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@louez/ui";
 import { formatCurrency, isBusinessBilling, resolveReservationBilling } from "@louez/utils";
 
+import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 
 import { PaymentStatusBadge } from "../../reservations/[id]/payment-status-badge";
@@ -113,9 +114,12 @@ export const CustomerReservationRow = ({
         )}
       </div>
       <div className="flex flex-col items-end gap-1.5">
-        <Badge variant={STATUS_CONFIG[reservation.status].badgeVariant}>
-          {tReservations(`status.${reservation.status}`)}
-        </Badge>
+        <div className="flex items-center gap-1">
+          <Badge variant={STATUS_CONFIG[reservation.status].badgeVariant}>
+            {tReservations(`status.${reservation.status}`)}
+          </Badge>
+          <TestBadge reservationId={reservation.id} />
+        </div>
         <span className="text-sm font-medium tabular-nums">
           {formatCurrency(parseFloat(reservation.totalAmount), currency, formatLocale)}
         </span>

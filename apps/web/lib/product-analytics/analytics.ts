@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { AnalyticsEventIdentity } from '@louez/api/platform/effects';
+import { db, isDemoStore, isTestReservation } from '@louez/db';
 
 import { env } from '@/env';
 import { providerSignal } from '@/lib/api/effect-signal';
@@ -11,6 +12,27 @@ import {
   productAnalyticsEvents,
   type ReservationAnalyticsAction,
 } from '@/lib/product-analytics/analytics-events';
+
+/**
+ * PostHog's store group for an event about a store: `$groups` from its
+ * `store_id`, so a store's events (its owner's, its customers') read together.
+ * An event without a store_id is left as it is.
+ */
+export function withStoreGroup(properties: Record<string, unknown>): Record<string, unknown> {
+  const storeId = properties.store_id;
+  if (typeof storeId !== 'string' || storeId.length === 0) return properties;
+  return { ...properties, $groups: { store: storeId } };
+}
+
+/**
+ * Whether the event is about a demo store (lib/demo): a visitor's sandbox is no
+ * business metric, so its events never reach PostHog. The demo's own funnel
+ * (lib/demo/demo-analytics.ts) is sent apart.
+ */
+async function isAboutDemoStore(properties: Record<string, unknown> | undefined): Promise<boolean> {
+  const storeId = properties?.store_id;
+  return typeof storeId === 'string' && storeId.length > 0 && (await isDemoStore(db, storeId));
+}
 
 type ProductServerEvent = {
   distinctId: string | null | undefined;
@@ -23,7 +45,8 @@ type ProductServerEvent = {
  * outbox row: throws when PostHog did not take it (the SDK's flush swallows
  * HTTP failures), answers `skipped` when analytics is not set up here. It
  * honours an outbox sender's abort (lib/api/effect-signal.ts). The caller
- * gives every property, its area's base ones included. `identity` is the
+ * gives every property, its area's base ones included; one with a `store_id`
+ * gets its store group (`withStoreGroup`). `identity` is the
  * row's: the same event id and time on every retry, so PostHog keeps one
  * event (its `uuid` and `timestamp`, as posthog-node sends them).
  */
@@ -40,6 +63,7 @@ export async function captureServerEventOrThrow({
 }): Promise<{ skipped: string } | undefined> {
   if (!distinctId) return { skipped: 'no one to count the event on' };
   if (!env.NEXT_PUBLIC_POSTHOG_KEY) return { skipped: 'analytics is not set up' };
+  if (await isAboutDemoStore(properties)) return { skipped: 'demo store' };
   const host = (env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com').replace(/\/$/, '');
   const response = await fetch(`${host}/i/v0/e/`, {
     method: 'POST',
@@ -51,7 +75,7 @@ export async function captureServerEventOrThrow({
       // What posthog-node adds to a server event: no GeoIP from the server's
       // address, and the library that sent it.
       properties: {
-        ...properties,
+        ...withStoreGroup(properties),
         $lib: 'posthog-node',
         $geoip_disable: true,
       },
@@ -89,14 +113,15 @@ export async function captureProductServerEvent({
   if (!distinctId) return;
 
   try {
+    if (await isAboutDemoStore(properties)) return;
     const posthog = getPostHogServer();
     posthog.capture({
       distinctId,
       event,
-      properties: {
+      properties: withStoreGroup({
         ...productAnalyticsBaseProperties,
         ...properties,
-      },
+      }),
     });
     await shutdownPostHogServer();
   } catch {
@@ -133,6 +158,8 @@ const reservationActionEvent = ({
 });
 
 export async function captureReservationActionSucceeded(event: ReservationActionSucceeded) {
+  // A test reservation has its own events (lib/test-reservations), never this one.
+  if (await isTestReservation(db, event.reservationId).catch(() => false)) return;
   await captureProductServerEvent(reservationActionEvent(event));
 }
 

@@ -2,7 +2,7 @@ import type { ReservationEffectRunner, ReservationGateReason, Transaction } from
 import type { StoreSettings } from "@louez/types";
 
 import type { StripeConnectClient } from "../adapters/stripe-connect";
-import type { BillingStatus } from "../contracts/billing";
+import type { BillingStatus, PlanOfferView } from "../contracts/billing";
 import type { Transport } from "./actor";
 import type { ReportServerError } from "./error-reporting";
 import type { RefusalLogEvent } from "./refusal-log";
@@ -21,6 +21,11 @@ import type { RefusalLogEvent } from "./refusal-log";
 export interface ApiPorts {
   /** Features of the plan in force for the store (billing owns plans). */
   planFeatures: (storeId: string) => Promise<{ apiAccess: boolean }>;
+  /**
+   * Whether the store gets « Être trouvé par les IA » (the app's
+   * `canUseAiVisibility`, where it is decided). Absent: it does not.
+   */
+  aiVisibility?: (storeId: string) => Promise<boolean>;
   storage: StoragePort;
   /**
    * The effects of a committed write that the app still owns: page
@@ -343,6 +348,22 @@ export interface StripeRefundChecked {
   };
 }
 
+/** What a payment taken online could give back now, read without a lock (minor units). */
+export interface StripeRefundPreview {
+  /** Upper case. */
+  currency: string;
+  /** The card that paid, when Stripe states it. */
+  card: { brand: string; last4: string } | null;
+  ceiling: {
+    paidMinor: number;
+    refundedMinor: number;
+    inFlightMinor: number;
+    refundableMinor: number;
+  };
+  /** Whether a refund of it gets a credit note: the store issues invoices and the payment has one. */
+  creditNote: boolean;
+}
+
 /** A refund operation as its caller reads it. */
 export interface StripeRefundView {
   id: string;
@@ -376,6 +397,17 @@ export interface StripeRefundsPort {
     paymentId: string;
   }) => Promise<
     { ok: false; refusal: StripeRefundRefusal } | { ok: true; charge: StripeRefundCharge }
+  >;
+  /**
+   * The charge read at Stripe, then what it could give back now and the refusals any
+   * amount would get, read without a lock: nothing written. Throws when Stripe cannot
+   * be read.
+   */
+  preview: (input: {
+    storeId: string;
+    paymentId: string;
+  }) => Promise<
+    { ok: false; refusal: StripeRefundRefusal } | { ok: true; preview: StripeRefundPreview }
   >;
   /** In the caller's transaction, under the reservation's lock: every check, nothing written. */
   check: (
@@ -562,6 +594,27 @@ export interface BillingPort {
     storeId: string;
     checkoutSessionId: string;
   }) => Promise<"refreshed" | "pending">;
+  /**
+   * The plan that would have cost the store less than what it paid Louez, as its
+   * dashboard offers it now, or null (apps/web lib/billing/plan-offer.ts). Absent: no
+   * offer.
+   */
+  planOffer?: (input: { storeId: string; now: Date }) => Promise<PlanOfferView | null>;
+  /** Counts the offer's card as seen by `userId`, with the figures it showed. Never throws. */
+  recordPlanOfferShown?: (input: {
+    storeId: string;
+    userId: string;
+    offer: PlanOfferView;
+  }) => Promise<void>;
+  /**
+   * The offered plan's Stripe Checkout, monthly, no trial, opened only while the offer
+   * still applies; null when it no longer does.
+   */
+  startPlanOfferCheckout?: (input: {
+    storeId: string;
+    affiliateReferral: string | null;
+    now: Date;
+  }) => Promise<{ url: string; offer: PlanOfferView } | null>;
 }
 
 /** Whether the billing service would open a card setup for the store now. */
@@ -771,13 +824,21 @@ export interface StoragePort {
   ) => Promise<UploadTarget | null>;
   /** Absolute URL of the app's upload endpoint for an upload token. */
   uploadUrl: (token: string) => string;
-  /** Stores bytes received by the app's upload endpoint. */
+  /** Stores bytes under a key, with their type. */
   put: (key: string, body: Uint8Array, contentType: string) => Promise<void>;
   /** Size and type of a stored object, or null when there is none. */
   head: (key: string) => Promise<{ size: number; contentType: string } | null>;
-  /** The first `length` bytes of a stored object. */
-  readStart: (key: string, length: number) => Promise<Uint8Array>;
+  /**
+   * A stored object's bytes, reading at most `maxBytes` of them (a larger
+   * object gives its first `maxBytes`); null when there is none.
+   */
+  read: (key: string, maxBytes: number) => Promise<Uint8Array | null>;
   /** Makes a stored object publicly readable; returns its public URL. */
   publish: (key: string) => Promise<string>;
+  /** One page of the objects whose key starts with `prefix`, with when each was written. */
+  list: (
+    prefix: string,
+    cursor?: string,
+  ) => Promise<{ items: { key: string; lastModified: Date | null }[]; cursor: string | null }>;
   delete: (key: string) => Promise<void>;
 }

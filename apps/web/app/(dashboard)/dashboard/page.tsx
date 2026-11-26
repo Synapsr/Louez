@@ -2,12 +2,25 @@ import { auth } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
 import { getMarketplaceChannelState, getMarketplaceCohortStatus } from "@louez/api/services";
 import { storeHasAgentConnection } from "@louez/api/services/agent-grants";
-import { salesStore, type SalesStore } from "@louez/api/services/sales-analytics";
-import { db, reservations, users } from "@louez/db";
+import {
+  getReceiptTotals,
+  salesStore,
+  type SalesStore,
+} from "@louez/api/services/sales-analytics";
+import { db, excludeTestReservations, reservations, users } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 import { and, asc, count, eq, gte, inArray, lt, or } from "drizzle-orm";
 import { env } from "@/env";
 import { parseDismissedNotices, type DismissibleNoticeId } from "@louez/api/contracts/dismissed-notices";
+import type { GetTestReservationOutput } from "@louez/api/contracts/test-reservations";
+import type { VisibilityView } from "@louez/api/contracts/visibility";
+import type { LaunchChecklistView } from "@louez/api/contracts/launch";
+import {
+  nextVisibilityStep,
+  shouldOfferVisibilityGuide,
+} from "@/components/dashboard/visibility/util.visibility-steps";
+import { serverApi } from "@/lib/api/server-api";
+import { isBillingEnabled } from "@/lib/billing/mode";
 import {
   awaitsOwnerDecisionSql,
   getStoreMetrics,
@@ -28,11 +41,15 @@ import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
 import {
+  HomeNextStep,
   HomeView,
   ReservationsCalendarPrefetch,
+  TEST_RESERVATION_NOTICE_ID,
+  canClaimLaunchSeat,
+  isEstablishedStore,
+  pickHomeNextStep,
   shouldOfferAgentAssistant,
   type HomeCalendarDay,
-  type HomeCohortNotice,
   type HomeNextActivity,
   type OverdueHomeReservation,
 } from "@/components/dashboard/home";
@@ -65,10 +82,14 @@ const listRelations = {
 // Data Fetching Functions
 // =============================================================================
 
+// The test reservation has its own card (test-reservations): every read of
+// the home leaves it out, as the metrics do.
+
 async function getTodaysDeparturesList(storeId: string, day: StoreDay) {
   const rows = await db.query.reservations.findMany({
     where: and(
       eq(reservations.storeId, storeId),
+      excludeTestReservations(),
       eq(reservations.status, "confirmed"),
       gte(reservations.startDate, day.todayStart),
       lt(reservations.startDate, day.tomorrowStart),
@@ -88,6 +109,7 @@ async function getTodaysReturnsList(storeId: string, day: StoreDay) {
   const rows = await db.query.reservations.findMany({
     where: and(
       eq(reservations.storeId, storeId),
+      excludeTestReservations(),
       eq(reservations.status, "ongoing"),
       gte(reservations.endDate, day.todayStart),
       lt(reservations.endDate, day.tomorrowStart),
@@ -112,6 +134,7 @@ async function getHandledTodayCount(storeId: string, day: StoreDay) {
     .where(
       and(
         eq(reservations.storeId, storeId),
+        excludeTestReservations(),
         or(handledToday(reservations.pickedUpAt), handledToday(reservations.returnedAt)),
       ),
     );
@@ -127,6 +150,7 @@ async function getOverdueList(storeId: string, day: StoreDay): Promise<OverdueHo
     db.query.reservations.findMany({
       where: and(
         eq(reservations.storeId, storeId),
+        excludeTestReservations(),
         eq(reservations.status, "ongoing"),
         lt(reservations.endDate, day.todayStart),
       ),
@@ -137,6 +161,7 @@ async function getOverdueList(storeId: string, day: StoreDay): Promise<OverdueHo
     db.query.reservations.findMany({
       where: and(
         eq(reservations.storeId, storeId),
+        excludeTestReservations(),
         eq(reservations.status, "confirmed"),
         lt(reservations.startDate, day.todayStart),
       ),
@@ -168,6 +193,7 @@ async function getPendingReservationsList(storeId: string, day: StoreDay) {
     db.query.reservations.findMany({
       where: and(
         eq(reservations.storeId, storeId),
+        excludeTestReservations(),
         awaitsOwnerDecisionSql(),
         gte(reservations.startDate, day.now),
       ),
@@ -181,6 +207,7 @@ async function getPendingReservationsList(storeId: string, day: StoreDay) {
       .where(
         and(
           eq(reservations.storeId, storeId),
+          excludeTestReservations(),
           awaitsOwnerDecisionSql(),
           lt(reservations.startDate, day.now),
         ),
@@ -207,6 +234,7 @@ async function getWeekCalendar(
       .where(
         and(
           eq(reservations.storeId, storeId),
+          excludeTestReservations(),
           eq(reservations.status, "confirmed"),
           gte(reservations.startDate, day.tomorrowStart),
           lt(reservations.startDate, weekEnd),
@@ -219,6 +247,7 @@ async function getWeekCalendar(
       .where(
         and(
           eq(reservations.storeId, storeId),
+          excludeTestReservations(),
           inArray(reservations.status, ["confirmed", "ongoing"]),
           gte(reservations.endDate, day.tomorrowStart),
           lt(reservations.endDate, weekEnd),
@@ -268,6 +297,7 @@ async function getNextActivity(
       .where(
         and(
           eq(reservations.storeId, storeId),
+          excludeTestReservations(),
           eq(reservations.status, "confirmed"),
           gte(reservations.startDate, weekEnd),
         ),
@@ -280,6 +310,7 @@ async function getNextActivity(
       .where(
         and(
           eq(reservations.storeId, storeId),
+          excludeTestReservations(),
           inArray(reservations.status, ["confirmed", "ongoing"]),
           gte(reservations.endDate, weekEnd),
         ),
@@ -294,36 +325,17 @@ async function getNextActivity(
 }
 
 /**
- * The launch-cohort line: the earned waiver, or the seats still open. A reeent
- * store that has not earned it yet does not get the seats pitch: it already
- * signed up, and its banner carries the offer while it waits on Stripe.
+ * Where the store stands with reeent's launch cohort: its channel and the
+ * seats still open. The channel lookup must never take the home down: on a
+ * failed read the home simply offers no seat.
  */
-async function getCohortNotice(
-  storeId: string,
-  isFromReeent: boolean,
-  dismissedNoticeIds: DismissibleNoticeId[],
-): Promise<HomeCohortNotice | null> {
-  // The channel lookup must never take the home down.
+async function getLaunchCohort(storeId: string) {
   try {
     const [channelState, cohort] = await Promise.all([
       getMarketplaceChannelState({ storeId }),
       getMarketplaceCohortStatus(env.REEENT_LAUNCH_COHORT_SIZE),
     ]);
-    const lifetimeFeeWaiverAt = channelState.channel?.lifetimeFeeWaiverAt ?? null;
-    if (lifetimeFeeWaiverAt === null && isFromReeent) return null;
-    // Same public listing as the sidebar's "Voir ma page reeent" (dashboard layout).
-    const listingUrl =
-      env.MARKETPLACE_URL && channelState.channel?.status === "published"
-        ? new URL(`/fr/go/louez/${storeId}`, env.MARKETPLACE_URL).toString()
-        : null;
-    return {
-      lifetimeFeeWaiverAt,
-      cohortRank: channelState.channel?.cohortRank ?? null,
-      remaining: cohort.remaining,
-      total: cohort.total,
-      listingUrl,
-      dismissedNoticeIds,
-    };
+    return { channel: channelState.channel, remaining: cohort.remaining };
   } catch {
     return null;
   }
@@ -336,12 +348,21 @@ interface DashboardContentProps {
   storeSlug: string;
   storeName: string;
   firstName: string;
-  userId: string | undefined;
   day: StoreDay;
   isFromReeent: boolean;
   onlinePaymentsStep: OnlinePaymentsStep;
   stripeAccountId: string | null;
   stripeOnboardingComplete: boolean | null;
+  launchChecklist: LaunchChecklistView;
+  dismissedNoticeIds: DismissibleNoticeId[];
+  /** The test reservation's card, or null when the store does not need it. */
+  testReservation: GetTestReservationOutput | null;
+  /** The "Se faire connaître" guide's card, or null when it is not offered. */
+  visibility: VisibilityView | null;
+  /** The user owns the store, so may be offered a plan (the billing pages are the owner's). */
+  isStoreOwner: boolean;
+  /** A demo store (lib/demo): no marketplace seat nor agent to offer. */
+  isDemoStore: boolean;
 }
 
 async function DashboardContent({
@@ -350,12 +371,17 @@ async function DashboardContent({
   storeSlug,
   storeName,
   firstName,
-  userId,
   day,
   isFromReeent,
   onlinePaymentsStep,
   stripeAccountId,
   stripeOnboardingComplete,
+  launchChecklist,
+  dismissedNoticeIds,
+  testReservation,
+  visibility,
+  isStoreOwner,
+  isDemoStore,
 }: DashboardContentProps) {
   const [
     metrics,
@@ -364,8 +390,9 @@ async function DashboardContent({
     handledTodayCount,
     overdue,
     pendingList,
-    user,
     hasAgentConnection,
+    allTimeReceipts,
+    launchCohort,
   ] = await Promise.all([
     getStoreMetrics(sales, day),
     getTodaysDeparturesList(storeId, day),
@@ -373,15 +400,11 @@ async function DashboardContent({
     getHandledTodayCount(storeId, day),
     getOverdueList(storeId, day),
     getPendingReservationsList(storeId, day),
-    userId
-      ? db.query.users.findFirst({
-          columns: { dismissedNotices: true },
-          where: eq(users.id, userId),
-        })
-      : null,
     storeHasAgentConnection(storeId),
+    // A rental payment received makes the store established (isEstablishedStore).
+    getReceiptTotals(sales, { end: day.now }),
+    getLaunchCohort(storeId),
   ]);
-  const dismissed = parseDismissedNotices(user?.dismissedNotices);
   const pending = pendingList.rows;
   const hasPending = pending.length > 0 || pendingList.pastCount > 0;
 
@@ -409,13 +432,37 @@ async function DashboardContent({
   });
   const todayCounts = { departures: metrics.todaysDepartures, returns: metrics.todaysReturns };
 
-  const [week, cohortNotice] = await Promise.all([
-    isNew ? emptyWeek(day) : getWeekCalendar(storeId, day, todayCounts),
-    // A reeent store waiting on Stripe has its own banner, which carries the offer.
-    isFromReeent && paymentsSetup !== null
-      ? null
-      : getCohortNotice(storeId, isFromReeent, dismissed),
-  ]);
+  const billingEnabled = isBillingEnabled();
+  const assistant =
+    !isDemoStore && shouldOfferAgentAssistant({ dismissedNoticeIds, hasAgentConnection })
+      ? getMcpEndpoint()
+      : null;
+  const launchSeatOpen =
+    !isDemoStore &&
+    launchCohort !== null &&
+    canClaimLaunchSeat({
+      billingEnabled,
+      isFromReeent,
+      hasLifetimeFeeWaiver: Boolean(launchCohort.channel?.lifetimeFeeWaiverAt),
+      publishedOnReeent: Boolean(launchCohort.channel?.publishedAt),
+      remainingSeats: launchCohort.remaining,
+      dismissedNoticeIds,
+    });
+  // One guidance card at a time (docs/product/accueil-prochaine-etape.md).
+  const nextStep = pickHomeNextStep({
+    dismissedNoticeIds,
+    reeentAwaitsStripe: isFromReeent && onlinePaymentsStep === "todo",
+    hasActiveProduct: launchChecklist.catalog.hasActiveProduct,
+    established: isEstablishedStore({ ...metrics, allTimeRevenue: allTimeReceipts.revenue }),
+    hasRealReservation: launchChecklist.milestones?.firstReservation ?? false,
+    testReservationStatus: testReservation?.reservation?.status ?? null,
+    canOfferPlan: isStoreOwner && billingEnabled,
+    visibilityHasNextStep: visibility !== null && nextVisibilityStep(visibility.steps) !== null,
+    agentAssistantOffered: assistant !== null,
+    launchSeatOpen,
+  });
+
+  const week = isNew ? emptyWeek(day) : await getWeekCalendar(storeId, day, todayCounts);
   // Today's empty state names it, and so does any quiet day picked in the week.
   const nextActivity = isNew ? null : await getNextActivity(storeId, day, week);
 
@@ -440,14 +487,20 @@ async function DashboardContent({
         nextActivity={nextActivity}
         firstDay={firstDay}
         paymentsSetup={paymentsSetup}
-        cohortNotice={cohortNotice}
-        agentAssistant={
-          shouldOfferAgentAssistant({ dismissedNoticeIds: dismissed, hasAgentConnection })
-            ? getMcpEndpoint()
-            : null
-        }
         isFromReeent={isFromReeent}
-        reeentUrl={env.MARKETPLACE_URL ?? null}
+        nextStep={
+          <HomeNextStep
+            choice={nextStep}
+            storeId={storeId}
+            paymentsSetup={paymentsSetup}
+            reeentUrl={env.MARKETPLACE_URL ?? null}
+            firstDayPathShown={showRequests && firstDay !== null}
+            assistant={assistant}
+            testReservation={testReservation}
+            visibility={visibility}
+            launchOfferSeats={launchSeatOpen && launchCohort ? launchCohort.remaining : null}
+          />
+        }
         today={day.todayStart}
         now={day.now}
       />
@@ -466,6 +519,31 @@ export default async function DashboardHomePage() {
   const session = await auth();
   const firstName = session?.user?.name?.split(" ")[0] || "";
   const settings: StoreSettings | null = store.settings;
+  const userRow = session?.user?.id
+    ? await db.query.users.findFirst({
+        columns: { dismissedNotices: true },
+        where: eq(users.id, session.user.id),
+      })
+    : undefined;
+  const dismissedNoticeIds = parseDismissedNotices(userRow?.dismissedNotices);
+
+  const api = await serverApi();
+  const launchChecklist = await api.stores.getLaunchChecklist({});
+  const [testReservation, visibility] = await Promise.all([
+    // The test reservation's card: a product to book, no real reservation yet, not closed.
+    launchChecklist.catalog.hasActiveProduct &&
+    !launchChecklist.milestones?.firstReservation &&
+    !dismissedNoticeIds.includes(TEST_RESERVATION_NOTICE_ID)
+      ? api.testReservations.get({})
+      : null,
+    shouldOfferVisibilityGuide({
+      online: launchChecklist.online,
+      hasActiveProduct: launchChecklist.catalog.hasActiveProduct,
+      dismissedNoticeIds,
+    })
+      ? api.visibility.get({})
+      : null,
+  ]);
 
   // Same reading as the sidebar's setup list (dashboard layout).
   const onlinePaymentsStep: OnlinePaymentsStep =
@@ -482,12 +560,17 @@ export default async function DashboardHomePage() {
       storeSlug={store.slug}
       storeName={store.name}
       firstName={firstName}
-      userId={session?.user?.id}
       day={getStoreDay(new Date(), settings?.timezone)}
       isFromReeent={store.signupOrigin === REEENT_SIGNUP_ORIGIN}
       onlinePaymentsStep={onlinePaymentsStep}
       stripeAccountId={store.stripeAccountId}
       stripeOnboardingComplete={store.stripeOnboardingComplete}
+      launchChecklist={launchChecklist}
+      dismissedNoticeIds={dismissedNoticeIds}
+      testReservation={testReservation}
+      visibility={visibility}
+      isStoreOwner={store.role === "owner"}
+      isDemoStore={Boolean(store.demoVertical)}
     />
   );
 }

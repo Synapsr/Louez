@@ -56,6 +56,11 @@ export const manifest: Manifest = {
       "description": "The store's figures: its dashboard's, its revenue over a period, and how each product performs."
     },
     {
+      "name": "partners",
+      "title": "Partners",
+      "description": "The store's local partners, such as campsites and hotels that send customers through their own link, and their monthly statements: what each booking earns them and what the store owes."
+    },
+    {
       "name": "online-store",
       "title": "Online store",
       "description": "The store's public site: its address, its appearance and its images."
@@ -333,7 +338,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/categories/image-uploads/complete",
       "summary": "Complete Category Image Upload",
-      "description": "Finishes a category image upload started with `POST /categories/image-uploads`, once its file was sent: checks the file at the `key` (its size, and that its bytes are an image of the declared type), makes it publicly readable and returns its `url`, its type and its size. `imageUrl` takes that `url` in `POST /categories` and `PATCH /categories/{id}`. It changes no category. A key that is not a category upload of the store answers `UPLOAD_NOT_OWNED`; a key with no file sent yet, `UPLOAD_NOT_FOUND`. A file over 5 MB (`UPLOAD_TOO_LARGE`) or whose bytes are not an image of the declared type (`UPLOAD_CONTENT_INVALID`) is refused and stays private: start over with a new upload. Completing the same key again returns the same answer.",
+      "description": "Finishes a category image upload started with `POST /categories/image-uploads`, once its file was sent: reads the file at the `key` once, checks those bytes (their size, and that they are an image of the declared type) and publishes exactly them under the image's own key. Returns its public `url`, that `key` (not the upload's: in the store's folder, named after the upload's id and the kind, as `<id>-category.png`), its type and its size. `imageUrl` takes that `url` in `POST /categories` and `PATCH /categories/{id}`. It changes no category. A key that is not a category upload of the store answers `UPLOAD_NOT_OWNED`; a key with no file sent yet, `UPLOAD_NOT_FOUND`. A file over 5 MB (`UPLOAD_TOO_LARGE`) or whose bytes are not an image of the declared type (`UPLOAD_CONTENT_INVALID`) is refused and never published: start over with a new upload. Completing the same key again returns the same answer, even if another file was sent since; simultaneous completions keep one of the files they checked, and the type and size returned are the image's as stored.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -1064,7 +1069,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/products/image-uploads/complete",
       "summary": "Complete Product Image Upload",
-      "description": "Finishes an upload started with `POST /products/image-uploads`: checks the file sent to the `key`, makes it publicly readable and returns its `url`, type and size. A product takes that url in its `images` (`POST /products`, `PATCH /products/{id}`); this call changes no product and deletes nothing. A key with nothing uploaded answers `UPLOAD_NOT_FOUND`, and a key that is not a product upload of the store `UPLOAD_NOT_OWNED`. A file that is not a valid image of the declared type answers `UPLOAD_CONTENT_INVALID` and stays private: start a new upload. Completing a good upload again returns the same answer.",
+      "description": "Finishes an upload started with `POST /products/image-uploads`: reads the file sent to the `key` once, checks those bytes and publishes exactly them under the image's own key. Returns its public `url`, that `key` (not the upload's: in the store's folder, named after the upload's id and the kind, as `<id>-product.png`), its type and its size. A product takes that url in its `images` (`POST /products`, `PATCH /products/{id}`); this call changes no product. A key with nothing uploaded answers `UPLOAD_NOT_FOUND`, and a key that is not a product upload of the store `UPLOAD_NOT_OWNED`. A file over 15 MB (`UPLOAD_TOO_LARGE`) or that is not a valid image of the declared type (`UPLOAD_CONTENT_INVALID`) is refused and never published: start a new upload. Completing a good upload again returns the same answer, even if another file was sent since; simultaneous completions keep one of the files they checked, and the type and size returned are the image's as stored.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -2930,7 +2935,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/online-store/image-uploads/complete",
       "summary": "Complete Storefront Image Upload",
-      "description": "Finishes a storefront image upload started with `POST /online-store/image-uploads`, once its file was sent: with the same `kind` and the `key`, checks the file (its size, and that its bytes are an image of the declared type), makes it publicly readable and returns its `url`, its type and its size. `PATCH /online-store/appearance` takes that `url` (`logoUrl`, `darkLogoUrl`, `faviconUrl` or `heroImages`). It changes nothing on the storefront. A key that is not a storefront upload of the store answers `UPLOAD_NOT_OWNED`; a key with no file sent yet, `UPLOAD_NOT_FOUND`. A file over the kind's limit (`UPLOAD_TOO_LARGE`) or whose bytes are not an image of the declared type (`UPLOAD_CONTENT_INVALID`) is refused and stays private: start over with a new upload. Completing the same key again returns the same answer.",
+      "description": "Finishes a storefront image upload started with `POST /online-store/image-uploads`, once its file was sent: with the same `kind` and the `key`, reads the file once, checks those bytes (their size, and that they are an image of the declared type) and publishes exactly them under the image's own key. Returns its public `url`, that `key` (not the upload's: in the store's folder, named after the upload's id and the kind, as `<id>-logo.png` or `<id>-hero.png`), its type and its size. `PATCH /online-store/appearance` takes that `url` (`logoUrl`, `darkLogoUrl`, `faviconUrl` or `heroImages`). It changes nothing on the storefront. A key that is not a storefront upload of the store answers `UPLOAD_NOT_OWNED`; a key with no file sent yet, `UPLOAD_NOT_FOUND`. A file over the kind's limit (`UPLOAD_TOO_LARGE`) or whose bytes are not an image of the declared type (`UPLOAD_CONTENT_INVALID`) is refused and never published: start over with a new upload. Completing the same key again returns the same answer, even if another file was sent since; simultaneous completions keep one of the files they checked, and the type and size returned are the image's as stored.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -3128,6 +3133,56 @@ export const manifest: Manifest = {
           "flag": "limit",
           "kind": "integer",
           "description": "Products to rank, 10 by default, 50 at most."
+        }
+      ],
+      "body": null,
+      "idempotent": false,
+      "confirmation": false
+    },
+    {
+      "id": "partners_list",
+      "group": "partners",
+      "action": "list",
+      "method": "GET",
+      "path": "/partners",
+      "summary": "List Partners",
+      "description": "Returns the store's partners with their commission rule and their figures for a month (`month`, YYYY-MM, the current one by default): bookings, `due`, `paid`, `remaining`, `upcoming` and visits through their link. Amounts are in `currency`, rounded to its minor unit. A commission is computed on the rental after discount, without deposit, delivery or insurance; it is `upcoming` until the rental ends, `due` once completed or past its end, `cancelled` with the reservation. The store pays its partners itself: `paid` is what it recorded.",
+      "pathParams": [],
+      "query": [
+        {
+          "name": "month",
+          "flag": "month",
+          "kind": "string",
+          "description": "The month to sum up, YYYY-MM, in the store's time zone. Defaults to the current one."
+        }
+      ],
+      "body": null,
+      "idempotent": false,
+      "confirmation": false
+    },
+    {
+      "id": "partners_get_statement",
+      "group": "partners",
+      "action": "get-statement",
+      "method": "GET",
+      "path": "/partners/{partnerId}/statement",
+      "summary": "Get Partner Statement",
+      "description": "Returns a partner's statement for a month (`month`, YYYY-MM, the current one by default): its reservations with dates, rental base, commission, adjustment and state, the month's totals and the recorded payments. Amounts are in `currency`, rounded to its minor unit. A commission is computed on the rental after discount, without deposit, delivery or insurance; it is `upcoming` until the rental ends, `due` once completed or past its end, `cancelled` with the reservation. The store pays its partners itself: `paid` is what it recorded. It never holds the link to the partner's own space: the dashboard gives that link only to a person who manages the store's partners.",
+      "pathParams": [
+        {
+          "name": "partnerId",
+          "flag": "partner-id",
+          "kind": "string",
+          "required": true,
+          "description": "The partner's id, from partners_list."
+        }
+      ],
+      "query": [
+        {
+          "name": "month",
+          "flag": "month",
+          "kind": "string",
+          "description": "The month, YYYY-MM: the month the rentals end in. Defaults to the current one."
         }
       ],
       "body": null,
@@ -4344,7 +4399,8 @@ export const manifest: Manifest = {
             "handoff_waiting",
             "approval_waiting",
             "invitation_not_sent",
-            "image_job_failed"
+            "image_job_failed",
+            "partner_payout_due"
           ],
           "list": true,
           "description": "Only items of these types, among those the caller may read: a type it may not read stays out. Leave it out for every type. A cursor follows the types of the call that returned it: pass the same types with it."
@@ -4558,7 +4614,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/payments/{paymentId}/refunds",
       "summary": "Refund Payment",
-      "description": "Refunds all or part of a payment the store took online, back to the means that paid it, through Stripe: a `rental`, `damage`, `adjustment` or `deposit_capture` payment. The amount is in the payment's own currency, with at most its decimals. Partial refunds may follow one another. One refund is one durable operation: it reaches Stripe at most once, and its outcome can always be read with `GET /payments/{paymentId}/refunds/{refundId}`. No message is sent to the customer. Refused, before anything is asked, for a payment the store does not have (`PAYMENT_NOT_FOUND`); one taken by hand, whose refund is recorded instead (`REFUND_PAYMENT_TAKEN_BY_HAND`); an amount that is zero, negative, or has more decimals than the payment's currency (`REFUND_AMOUNT_INVALID`); a three-decimal currency (`REFUND_CURRENCY_NOT_SUPPORTED`); a deposit hold, a refund row or a failed payment (`PAYMENT_NOT_REFUNDABLE`); a payment not settled at Stripe (`PAYMENT_NOT_SETTLED`); an open dispute (`PAYMENT_DISPUTED`); a charge recorded on several reservations (`PAYMENT_CHARGE_SHARED`); no Stripe account (`NO_STRIPE_ACCOUNT`); and an amount above what the charge can still give back, refunds given by hand and refunds in progress counted (`REFUND_EXCEEDS_REFUNDABLE`, whose details give the amounts paid, refunded, being refunded and refundable, and the currency). Stripe not answering the first read refuses with `STRIPE_UNAVAILABLE`, nothing asked. A dashboard session is refused with `REFUND_NOT_FROM_DASHBOARD`. It needs the approval of the key's owner, whatever the key's confirmation setting: the first call changes nothing and answers 412 `APPROVAL_REQUIRED` with a preview of the refund, the payment and what stays refundable and `data.details.approval.url`, a Louez page where the key's owner, signed in, approves or refuses within 24 hours. `GET /handoffs/{id}`, with the approval's id, says where it stands; read it every 30 seconds or more. Once it is approved, the same request with the approval's id in `Louez-Confirmation` carries it out, once, within an hour and while the store is still as the preview showed. The operation's own refusals (a record not found, a balance exceeded) answer first, so an approval error comes only for a request that is otherwise still valid. A refusal answers 409 `APPROVAL_DECLINED`. For 412 `APPROVAL_INVALID`, check `details.reason` before retrying: `used` means the action already ran; `approver_not_allowed` means someone allowed must act in Louez; `expired` or `state_changed` requires a new preview, requested without `Louez-Confirmation`; `other_request` requires this request's approval, or a new approval. Too many approval requests answers 429 `APPROVALS_FULL`, with `Retry-After`. The guide's \"Approvals\" section describes each answer. Even once approved, Stripe may still refuse the refund (a dispute opened meanwhile, a balance too low): it then answers failed with the reason, the approval is spent, and nothing else changes. The answer is the refund's state: `pending` while Stripe has not given the final outcome (`detail` `sending` while Louez may still send it, `awaiting_provider` once only Stripe's own account of the charge settles it, `processing` once Stripe has issued the refund and the bank is processing it: recorded among the reservation's payments, not yet received by the customer, and it may still fail), `succeeded` once Stripe states the refund succeeded, or `failed` with `failure`. It never answers an error once the refund is recorded. The platform's `Idempotency-Key` answers the same refund, as first answered or, if that answer was lost, as it is now (`Louez-Replayed`); it may be `pending`: read the refund for its outcome rather than repeating the request. Returns the reservation's number and, with a key that can read reservations, its `links.dashboard`.",
+      "description": "Refunds all or part of a payment the store took online, back to the means that paid it, through Stripe: a `rental`, `damage`, `adjustment` or `deposit_capture` payment. The amount is in the payment's own currency, with at most its decimals. Partial refunds may follow one another. One refund is one durable operation: it reaches Stripe at most once, and its outcome can always be read with `GET /payments/{paymentId}/refunds/{refundId}`. No message is sent to the customer. Refused, before anything is asked, for a payment the store does not have (`PAYMENT_NOT_FOUND`); one taken by hand, whose refund is recorded instead (`REFUND_PAYMENT_TAKEN_BY_HAND`); an amount that is zero, negative, or has more decimals than the payment's currency (`REFUND_AMOUNT_INVALID`); a three-decimal currency (`REFUND_CURRENCY_NOT_SUPPORTED`); a deposit hold, a refund row or a failed payment (`PAYMENT_NOT_REFUNDABLE`); a payment not settled at Stripe (`PAYMENT_NOT_SETTLED`); an open dispute (`PAYMENT_DISPUTED`); a charge recorded on several reservations (`PAYMENT_CHARGE_SHARED`); no Stripe account (`NO_STRIPE_ACCOUNT`); and an amount above what the charge can still give back, refunds given by hand and refunds in progress counted (`REFUND_EXCEEDS_REFUNDABLE`, whose details give the amounts paid, refunded, being refunded and refundable, and the currency). Stripe not answering the first read refuses with `STRIPE_UNAVAILABLE`, nothing asked. A refund asked from a dashboard session, which no approval stops, is also refused while another refund of the payment has no known outcome yet (`REFUND_ALREADY_IN_PROGRESS`), and for the same amount as a refund of the payment made in the last 10 minutes unless `confirmRepeat` is true (`REFUND_REPEAT_UNCONFIRMED`, whose `details` give `refundedAt`, `by`, `amount` and `currency`); an API key ignores `confirmRepeat`. It needs the approval of the key's owner, whatever the key's confirmation setting: the first call changes nothing and answers 412 `APPROVAL_REQUIRED` with a preview of the refund, the payment and what stays refundable and `data.details.approval.url`, a Louez page where the key's owner, signed in, approves or refuses within 24 hours. `GET /handoffs/{id}`, with the approval's id, says where it stands; read it every 30 seconds or more. Once it is approved, the same request with the approval's id in `Louez-Confirmation` carries it out, once, within an hour and while the store is still as the preview showed. The operation's own refusals (a record not found, a balance exceeded) answer first, so an approval error comes only for a request that is otherwise still valid. A refusal answers 409 `APPROVAL_DECLINED`. For 412 `APPROVAL_INVALID`, check `details.reason` before retrying: `used` means the action already ran; `approver_not_allowed` means someone allowed must act in Louez; `expired` or `state_changed` requires a new preview, requested without `Louez-Confirmation`; `other_request` requires this request's approval, or a new approval. Too many approval requests answers 429 `APPROVALS_FULL`, with `Retry-After`. The guide's \"Approvals\" section describes each answer. Even once approved, Stripe may still refuse the refund (a dispute opened meanwhile, a balance too low): it then answers failed with the reason, the approval is spent, and nothing else changes. The answer is the refund's state: `pending` while Stripe has not given the final outcome (`detail` `sending` while Louez may still send it, `awaiting_provider` once only Stripe's own account of the charge settles it, `processing` once Stripe has issued the refund and the bank is processing it: recorded among the reservation's payments, not yet received by the customer, and it may still fail), `succeeded` once Stripe states the refund succeeded, or `failed` with `failure`. It never answers an error once the refund is recorded. The platform's `Idempotency-Key` answers the same refund, as first answered or, if that answer was lost, as it is now (`Louez-Replayed`); it may be `pending`: read the refund for its outcome rather than repeating the request. Returns the reservation's number and, with a key that can read reservations, its `links.dashboard`.",
       "pathParams": [
         {
           "name": "paymentId",
@@ -4594,6 +4650,12 @@ export const manifest: Manifest = {
             "flag": "notes",
             "kind": "string",
             "description": "Optional notes, kept on the refund"
+          },
+          {
+            "name": "confirmRepeat",
+            "flag": "confirm-repeat",
+            "kind": "boolean",
+            "description": "From the dashboard: confirms a refund of the same amount as one made on this payment in the last 10 minutes (REFUND_REPEAT_UNCONFIRMED). An API key's or an agent's refund is approved by a person instead, and ignores it"
           }
         ]
       },
@@ -4636,7 +4698,7 @@ export const manifest: Manifest = {
       "method": "DELETE",
       "path": "/payments/{paymentId}",
       "summary": "Delete Payment",
-      "description": "Deletes a payment recorded on a reservation: it leaves the reservation's balance and the billing figures. A payment made through Stripe is refused: refund it in Stripe. It needs the approval of the key's owner, whatever the key's confirmation setting: the first call changes nothing and answers 412 `APPROVAL_REQUIRED` with a preview of the payment and `data.details.approval.url`, a Louez page where the key's owner, signed in, approves or refuses within 24 hours. `GET /handoffs/{id}`, with the approval's id, says where it stands; read it every 30 seconds or more. Once it is approved, the same request with the approval's id in `Louez-Confirmation` carries it out, once, within an hour and while the store is still as the preview showed. The operation's own refusals (a record not found, a balance exceeded) answer first, so an approval error comes only for a request that is otherwise still valid. A refusal answers 409 `APPROVAL_DECLINED`. For 412 `APPROVAL_INVALID`, check `details.reason` before retrying: `used` means the action already ran; `approver_not_allowed` means someone allowed must act in Louez; `expired` or `state_changed` requires a new preview, requested without `Louez-Confirmation`; `other_request` requires this request's approval, or a new approval. Too many approval requests answers 429 `APPROVALS_FULL`, with `Retry-After`. The guide's \"Approvals\" section describes each answer. Returns the reservation's number and, with a key that can read reservations, its `links.dashboard`.",
+      "description": "Deletes a payment recorded on a reservation: it leaves the reservation's balance and the billing figures. A payment made through Stripe is refused: refund it with `POST /payments/{paymentId}/refunds` instead. It needs the approval of the key's owner, whatever the key's confirmation setting: the first call changes nothing and answers 412 `APPROVAL_REQUIRED` with a preview of the payment and `data.details.approval.url`, a Louez page where the key's owner, signed in, approves or refuses within 24 hours. `GET /handoffs/{id}`, with the approval's id, says where it stands; read it every 30 seconds or more. Once it is approved, the same request with the approval's id in `Louez-Confirmation` carries it out, once, within an hour and while the store is still as the preview showed. The operation's own refusals (a record not found, a balance exceeded) answer first, so an approval error comes only for a request that is otherwise still valid. A refusal answers 409 `APPROVAL_DECLINED`. For 412 `APPROVAL_INVALID`, check `details.reason` before retrying: `used` means the action already ran; `approver_not_allowed` means someone allowed must act in Louez; `expired` or `state_changed` requires a new preview, requested without `Louez-Confirmation`; `other_request` requires this request's approval, or a new approval. Too many approval requests answers 429 `APPROVALS_FULL`, with `Retry-After`. The guide's \"Approvals\" section describes each answer. Returns the reservation's number and, with a key that can read reservations, its `links.dashboard`.",
       "pathParams": [
         {
           "name": "paymentId",
@@ -4675,12 +4737,19 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/payments/stripe/dashboard",
       "summary": "Open Stripe Dashboard",
-      "description": "Starts a visit to the store's own Stripe dashboard (payouts, disputes, bank details), where the person signs in to Stripe. It returns `url`, a link to the step's page in Louez, to open in a browser: it opens for the Louez user the key belongs to, once signed in, who goes on to the provider from there and comes back. Only that person can finish the step. The link works for 24 hours. Calling again returns the same link for 24 more hours, an expired one included; after a step completed or failed, it starts a new one. `handoff.id` is what `GET /handoffs/{id}` takes to read where the step stands: `pending`, `opened`, `completed`, `expired` or `failed`. The step completes once the person is on their way to Stripe. Refused with `NO_STRIPE_ACCOUNT` when the store has no Stripe account, and `STRIPE_NOT_CONFIGURED` when this Louez has no Stripe.",
+      "description": "Starts a visit to the store's own Stripe dashboard (payouts, disputes, bank details), where the person signs in to Stripe. With `paymentId`, a payment taken online, it opens on that payment where the account it was taken on has its own Stripe dashboard (a Standard account), in test mode's pages for a test payment; an Express account, or a payment whose account Louez did not record, opens on the home. It returns `url`, a link to the step's page in Louez, to open in a browser: it opens for the Louez user the key belongs to, once signed in, who goes on to the provider from there and comes back. Only that person can finish the step. The link works for 24 hours. Calling again returns the same link for 24 more hours, an expired one included; after a step completed or failed, it starts a new one. `handoff.id` is what `GET /handoffs/{id}` takes to read where the step stands: `pending`, `opened`, `completed`, `expired` or `failed`. The step completes once the person is on their way to Stripe. Refused with `NO_STRIPE_ACCOUNT` when the store has no Stripe account, `STRIPE_NOT_CONFIGURED` when this Louez has no Stripe, `PAYMENT_NOT_FOUND` for a payment the store does not have, and `PAYMENT_NOT_IN_STRIPE` for one taken by hand or that Stripe has no payment for yet.",
       "pathParams": [],
       "query": [],
       "body": {
         "required": true,
-        "fields": []
+        "fields": [
+          {
+            "name": "paymentId",
+            "flag": "payment-id",
+            "kind": "string",
+            "description": "A payment taken online, by its ID among the reservation's payments: the dashboard opens on it where the account it was taken on has its own Stripe dashboard"
+          }
+        ]
       },
       "idempotent": true,
       "confirmation": false

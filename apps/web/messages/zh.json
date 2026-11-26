@@ -80,7 +80,9 @@
     "addressInput": {
       "placeholder": "搜索地址...",
       "coordinatesSaved": "坐标已保存",
-      "editLocation": "编辑位置"
+      "editLocation": "编辑位置",
+      "chooseFromList": "请从列表中选择地址。",
+      "chooseFromListOrMap": "请从列表中选择地址，或在地图上标出。"
     },
     "addressModal": {
       "title": "地址详情",
@@ -331,6 +333,61 @@
     }
   },
   "dashboard": {
+    "testReservation": {
+      "badge": "测试",
+      "start": "进行一次测试预订",
+      "resume": "继续测试预订",
+      "startError": "无法以测试模式打开店铺，请重试。",
+      "toast": {
+        "description": "您的店铺已准备就绪。进行一次测试预订，看看您的客户会经历什么。"
+      },
+      "homeCard": {
+        "title": "第一步",
+        "description": "像客户一样在您的店铺下单，然后在这里管理这笔预订。不会产生任何付款或账单。",
+        "dismiss": "隐藏"
+      },
+      "guide": {
+        "title": "测试预订",
+        "description": "像真实预订一样管理它，使用本页上的按钮即可。",
+        "closed": "这笔测试预订中途停止了。删除它即可重新开始。",
+        "howTo": "怎么操作？",
+        "expires": "它将于 {date} 自动删除。",
+        "steps": {
+          "confirm": {
+            "title": "确认",
+            "help": "点击本页上的“{button}”。您会像客户一样收到确认邮件。"
+          },
+          "departureInspection": {
+            "title": "取件",
+            "help": "进行取件检查，就像交付设备时一样。",
+            "action": "进行取件检查"
+          },
+          "pickup": {
+            "title": "取件",
+            "help": "客户带着设备离开时，点击“{button}”。"
+          },
+          "return": {
+            "title": "归还并结束",
+            "help": "设备归还后，点击“{button}”。租赁即完成。"
+          }
+        }
+      },
+      "done": {
+        "title": "一切就绪。分享您的店铺",
+        "description": "您已经看到客户会经历什么。现在只需把链接发给他们。",
+        "share": "分享我的店铺",
+        "marketplace": "我在 reeent 上的发布"
+      },
+      "delete": {
+        "button": "删除测试数据",
+        "title": "删除测试数据？",
+        "description": "测试预订、其测试客户、模拟付款和检查记录都将被删除。您的商品和设置保持不变。",
+        "cancel": "取消",
+        "confirm": "删除",
+        "success": "测试数据已删除",
+        "error": "删除失败，请重试。"
+      }
+    },
     "featureIntro": {
       "trustTitle": "一切由您掌控",
       "visuals": {
@@ -1052,6 +1109,11 @@
       "store": "我的商店",
       "multiStore": "多店",
       "aiCredits": "AI 额度",
+      "visibility": "让人知道你",
+      "visibilityFirstCustomers": "第一批客户",
+      "visibilityAi": "让 AI 找到你",
+      "analyticsAi": "AI 助手",
+      "visibilityPartners": "合作伙伴",
       "menu": "菜单"
     },
     "multiStore": {
@@ -1200,17 +1262,37 @@
         "share": "分享",
         "shareTitle": "我的出租店"
       },
+      "planOffer": {
+        "titleCurrentCommission": "本月您已支付 {paid} 的佣金。",
+        "titlePreviousCommission": "上月您支付了 {paid} 的佣金。",
+        "titleCurrentFees": "本月您已支付 {paid} 的预订费用。",
+        "titlePreviousFees": "上月您支付了 {paid} 的预订费用。",
+        "comparisonWithVat": "使用 {plan}，您只需支付 {price}（不含增值税），含税 {priceWithVat}。",
+        "comparison": "使用 {plan}，您只需支付 {price}（不含税）。",
+        "cta": "切换到 {plan}",
+        "noCommitment": "无需长期合约，可随时取消。",
+        "dismiss": "30 天内不再显示",
+        "detailsToggle": "计算方式",
+        "detailsMonth": "月份",
+        "detailsPaidCommission": "已付佣金（含增值税）",
+        "detailsPaidFees": "已付预订费用",
+        "detailsPlan": "{plan} 套餐",
+        "detailsPlanPrice": "每月 {price}（不含税）",
+        "detailsPlanPriceWithVat": "每月 {price}（不含增值税），按 {vatRate} 增值税计为 {priceWithVat}",
+        "detailsSavings": "节省",
+        "detailsNote": "按您店铺的实际费率计算。订阅套餐后，Stripe 手续费和 reeent 市场费用仍需支付。"
+      },
+      "nextStep": {
+        "firstProduct": {
+          "title": "添加您的第一个商品",
+          "description": "您出租的物品及其价格：之后客户即可在线预订。"
+        }
+      },
       "share": {
-        "title": "分享您的商店",
-        "description": "将您的商店链接发送给您的客户",
         "copyLink": "复制链接",
         "copied": "复制了！",
-        "whatsappMessage": "查看我们的租赁店：{url}",
-        "email": "电子邮件",
-        "emailSubject": "探索我们的租赁店",
         "copyShort": "复制",
         "messageLabel": "要发送的消息",
-        "copyMessage": "复制消息",
         "messageCopied": "消息已复制",
         "qrHint": "可打印后放在柜台、传单或橱窗上。",
         "downloadPng": "下载 PNG",
@@ -2719,7 +2801,6 @@
         "ignoreEmailFailure": "忽略",
         "lockPrice": "锁定价格",
         "unlockPrice": "返回自动定价（替换输入的价格）",
-        "adjustmentPositive": "需要额外收集 {amount}。",
         "adjustmentNegative": "可退款{amount}。",
         "warningDialogTitle": "确认异常变更",
         "warningDialogDescription": "此更新与通常的预订规则不符。保存前查看警告。",
@@ -2742,6 +2823,8 @@
           "included": "包含",
           "totalFee": "总运费",
           "tooFar": "地址超出最大距离（{maxDistance} 公里）",
+          "outboundAddressNotChosen": "请从列表中选择配送地址，或在地图上标出。",
+          "returnAddressNotChosen": "请从列表中选择取回地址，或在地图上标出。",
           "savings": "储蓄",
           "deliveryFee": "送货费"
         }
@@ -2927,14 +3010,13 @@
         "originalPrice": "原价",
         "totalSavings": "节省总额",
         "customItem": {
-          "title": "定制项目",
-          "add": "添加",
           "button": "定制项目",
           "units": "单位",
           "badge": "定制",
-          "empty": "未添加自定义项目",
           "dialogTitle": "添加自定义项目",
           "dialogDescription": "为这次预订创造一个特殊的项目",
+          "editDialogTitle": "编辑自定义项目",
+          "editDialogDescription": "修改此预订中该项目的详细信息",
           "name": "商品名称",
           "namePlaceholder": "例如：清洁费",
           "description": "说明（可选）",
@@ -2948,7 +3030,12 @@
           "addButton": "添加",
           "nameRequired": "请输入商品名称",
           "priceRequired": "请输入有效价格",
-          "added": "添加了自定义项目"
+          "added": "添加了自定义项目",
+          "updated": "自定义项目已更新",
+          "editLabel": "编辑{name}",
+          "decreaseLabel": "减少{name}的数量",
+          "increaseLabel": "增加{name}的数量",
+          "removeLabel": "删除{name}"
         },
         "priceOverride": {
           "dialogTitle": "编辑价格",
@@ -3017,6 +3104,7 @@
           "remove": "删除折扣",
           "edit": "编辑折扣"
         },
+        "partnerNotCredited": "预订已创建，但未计入合作伙伴。请在预订中添加。",
         "createWithTotal": "创建 · {total}",
         "addAxisLine": "添加{axis}",
         "depositEdit": "编辑押金",
@@ -3064,6 +3152,12 @@
         "overbooked": "超额预订",
         "turnoverBufferOverridden": "缓冲已缩短",
         "contract_signed": "合同已签署",
+        "inspection_departure_started": "交付检查已开始",
+        "inspection_departure_completed": "交付检查已完成",
+        "inspection_return_started": "归还检查已开始",
+        "inspection_return_completed": "归还检查已完成",
+        "inspection_damage_detected": "检查中发现损坏",
+        "inspection_signed": "客户已签署检查报告",
         "contractUnsigned": "合同未签署",
         "signedBy": "签署人：{name}",
         "showAll": "显示全部（{count} 事件）",
@@ -3092,7 +3186,14 @@
             "generic": "存款授权失败。请客户重试或使用另一张卡。",
             "closedByStore": "店铺已关闭请求：在 Stripe 中未找到授权。"
           }
-        }
+        },
+        "refundDone": "退款已完成",
+        "refundFailed": "退款失败",
+        "refundToCheck": "请在 Stripe 中核对退款",
+        "approvedBy": "批准人",
+        "refundIssued": "已在 Stripe 发起退款",
+        "stripeRefundCount": "Stripe 在此付款上计入 {amount} 退款",
+        "stripeRefundCountFull": "Stripe 将此付款计为全额退款"
       },
       "unitAssignment": {
         "title": "单元分配",
@@ -3118,6 +3219,7 @@
         "bufferConflictConfirm": "无论如何分配",
         "suggestUnits": "建议单位"
       },
+      "openChoice": "待定",
       "smartActions": {
         "paymentIncomplete": "租金未付（剩余{remaining}）",
         "depositNotCollected": "押金尚未收取（{amount}）",
@@ -3259,7 +3361,102 @@
         "statusFailed": "失败",
         "statusReleasePending": "正在释放",
         "requestPayment": "请求付款",
-        "invoiceGenerated": "生成发票 {number}"
+        "invoiceGenerated": "生成发票 {number}",
+        "refundProcessing": "退款处理中",
+        "refundIssued": "已在 Stripe 发起退款",
+        "stripeRefund": {
+          "action": "退款",
+          "actions": "付款操作",
+          "viewInStripe": "在 Stripe 中查看",
+          "openStripeSpace": "打开我的 Stripe 控制台",
+          "openInStripe": "在 Stripe 中打开",
+          "blocked": {
+            "disputed": "争议处理中",
+            "notSettled": "尚未结算",
+            "noPermission": "您的角色无权操作"
+          },
+          "blockedHint": {
+            "disputed": "这笔付款有未结束的争议：争议结束后才能退款。",
+            "notSettled": "Stripe 尚未结算这笔付款：结算后才能退款。",
+            "noPermission": "您的角色不允许退款。",
+            "stripePermission": "只有管理店铺设置的成员才能打开 Stripe。"
+          },
+          "title": "退还在线付款",
+          "description": "款项将退回到付款时使用的银行卡或方式。",
+          "loading": "正在从 Stripe 读取付款…",
+          "amount": "退款金额",
+          "amountHint": "最多 {amount}",
+          "amountInvalid": "请输入大于零的金额。",
+          "amountExceeds": "最多可退款 {amount}。",
+          "reason": "原因",
+          "reasons": {
+            "requested_by_customer": "客户要求",
+            "duplicate": "重复付款"
+          },
+          "note": "备注（可选）",
+          "notePlaceholder": "与退款一起保存，供您的团队查看",
+          "noteTooLong": "最多 {max} 个字符。",
+          "summary": {
+            "title": "摘要",
+            "amount": "退款",
+            "to": "退回至",
+            "card": "尾号 {last4} 的 {brand} 卡",
+            "payer": "付款时使用的方式",
+            "payment": "付款",
+            "paymentValue": "{type}，{amount}，{date}",
+            "reservation": "预订",
+            "reservationValue": "#{number} · {customer}",
+            "alreadyRefunded": "已退款",
+            "inFlight": "退款处理中",
+            "remainingAfter": "本次退款后仍可退款",
+            "balance": "该金额将从您的 Stripe 余额中扣除。若这部分曾收取平台费用，将退还给您。",
+            "noMessage": "不会向客户发送任何消息。",
+            "final": "退款无法撤销。",
+            "creditNote": "将开具贷记单。"
+          },
+          "confirm": "退款 {amount}",
+          "confirmNoAmount": "退款",
+          "toast": {
+            "succeeded": "退款成功",
+            "pending": "退款处理中",
+            "pendingDescription": "Stripe 正在处理。本页面会自动更新。",
+            "failed": "Stripe 无法完成退款",
+            "alreadyInProgress": "这笔付款的一笔退款正在处理中",
+            "alreadyInProgressDescription": "结果将显示在付款记录中。"
+          },
+          "failedRow": "退款失败。{reason}",
+          "failures": {
+            "disputed": "该付款存在争议。",
+            "balance": "您的 Stripe 余额不足。",
+            "card": "付款所用的银行卡已无法接收退款。",
+            "alreadyRefunded": "Stripe 已经退还过这笔付款。",
+            "notMade": "Stripe 未进行任何退款。",
+            "canceled": "退款已在 Stripe 中取消。",
+            "generic": "请在 Stripe 中检查这笔付款。"
+          },
+          "errors": {
+            "exceedsRefundable": "这笔付款最多还能退款 {amount}。",
+            "currencyNotSupported": "{currency} 付款无法通过 Louez 退款。",
+            "disputed": "这笔付款有未结束的争议：争议结束后才能退款。",
+            "notSettled": "Stripe 尚未结算这笔付款：结算前没有可退款的金额。",
+            "notRefundable": "这笔付款无法在线退款。",
+            "chargeShared": "这笔 Stripe 付款与另一个预订共用：请在 Stripe 控制台中退款。",
+            "noStripeAccount": "店铺没有可用于退款的 Stripe 账户。",
+            "amountInvalid": "请输入大于零的金额，小数位数不能超过该货币允许的位数。",
+            "takenByHand": "这笔付款是手动收取的：请改为记录您已完成的退款。",
+            "notFound": "这笔付款已不存在。请刷新页面。",
+            "stripeUnavailable": "Stripe 没有响应：未退款。请稍后再试。",
+            "notInStripe": "Stripe 中还没有这一行的付款。",
+            "inProgress": "这笔退款仍在发送中。请稍候再发送一次：不会重复退款。",
+            "outcomeUnknown": "Louez 无法确认这笔退款是否已完成。再次退款前，请先查看付款记录。",
+            "alreadyInProgress": "这笔付款的一笔退款正在处理中：结果将显示在付款记录中。"
+          },
+          "repeat": {
+            "question": "{name} 于 {time} 退款了 {amount}。要再次退款相同金额吗？",
+            "questionNoName": "已于 {time} 退款 {amount}。要再次退款相同金额吗？",
+            "confirm": "再次退款 {amount}"
+          }
+        }
       },
       "requestPaymentModal": {
         "title": "请求付款",
@@ -3945,6 +4142,39 @@
         "productViews": "产品浏览",
         "cartAdditions": "购物车添加",
         "orders": "订单"
+      },
+      "ai": {
+        "stats": {
+          "visits": "来自 AI 助手的访问",
+          "vsPrevious": "与上一周期相比",
+          "share": "占你访问量的比例",
+          "shareOf": "共 {count, plural, other {# 次访问}}",
+          "bookings": "预订",
+          "bookingsSubtitle": "在这些访问中",
+          "crawls": "AI 爬虫读取次数",
+          "llmsTxt": "{count, plural, =0 {你的 llms.txt 尚未被读取} other {其中你的 llms.txt 被读取 # 次}}"
+        },
+        "trend": {
+          "title": "来自 AI 助手的访问",
+          "description": "以及其中的预订",
+          "visits": "访问",
+          "bookings": "预订"
+        },
+        "byAssistant": {
+          "title": "按助手"
+        },
+        "improve": "完善 AI 对你的了解",
+        "notIncluded": {
+          "title": "你的套餐未包含",
+          "description": "来自 AI 助手的访问不在你当前的套餐中。"
+        },
+        "note": {
+          "title": "我们如何统计",
+          "visits": "当访问来自某个助手的页面（ChatGPT、Perplexity、Claude、Gemini、Copilot、Le Chat 等）或其标记的链接时，计入该助手。",
+          "bookings": "在该次访问中、同一浏览器标签页内在线完成的预订才计入。这说明客户经由助手而来，而不是助手做出了预订决定。",
+          "minimum": "部分助手应用不会告知访客来源：这些访问计为直接访问。因此这些数字是最低值。",
+          "crawls": "读取是助手的机器人访问你的店铺及其 llms.txt 的次数：只是计数，不涉及任何个人信息。"
+        }
       }
     },
     "settings": {
@@ -4442,6 +4672,10 @@
         },
         "pricesExcludingTax": "价格不含税。增值税",
         "excludingTax": "不包括。增值税",
+        "currencyNote": {
+          "subscription": "您的订阅以 {currency} 计费。",
+          "fallback": "价格以 {currency} 显示：套餐暂不支持以 {storeCurrency} 计费。"
+        },
         "payAsYouGo": {
           "title": "随用随付",
           "description": "您按租金计费。没有月度计划，没有上限。",
@@ -6053,14 +6287,6 @@
           "captureDeposit": "从存款中捕获",
           "createPayment": "创建付款"
         },
-        "activity": {
-          "departureStarted": "出境检查开始",
-          "departureCompleted": "出境检查完成",
-          "returnStarted": "退货检验开始",
-          "returnCompleted": "退货检验完成",
-          "damageDetected": "检测到损坏：{description}",
-          "signed": "客户签字检验"
-        },
         "prompt": {
           "departureTitle": "进行检查？",
           "departureDescription": "在将设备交给客户之前记录设备状况。",
@@ -7489,7 +7715,11 @@
       "productsEdit": "编辑",
       "reservationsEdit": "编辑",
       "settingsCustomerFields": "客户档案",
-      "needsALook": "待检查"
+      "needsALook": "待检查",
+      "visibility": "让客户找到你",
+      "visibilityAi": "让 AI 找到你",
+      "analyticsAi": "AI 助手",
+      "visibilityPartners": "合作伙伴"
     },
     "notificationsCenter": {
       "title": "通知",
@@ -7733,12 +7963,12 @@
         "upgrade": "升级至 {plan}"
       }
     },
-    "starPrompt": {
+    "reviewPrompt": {
       "title": "Louez 永久免费",
       "description": "无需订阅，预订无需佣金。您永远不会从我们这里收到发票。",
-      "pitch": "我们要求的唯一付款是 GitHub 上的星星。只需两秒钟，这就是项目继续进行的动力。",
-      "sourceHint": "浏览源代码",
-      "star": "留下一颗星",
+      "pitch": "如果您有五分钟，我们只有一个请求：在 G2 上写一篇真实的评价，优点和缺点都可以。它能帮助其他租赁商家做出选择。在 GitHub 上点个星也很有帮助。",
+      "review": "在 G2 上写评价",
+      "star": "在 GitHub 上点星",
       "later": "也许稍后"
     },
     "headerMenu": {
@@ -7785,7 +8015,8 @@
         "viewProduct": "查看产品",
         "invoicingSettings": "开票设置",
         "notificationSettings": "通知设置",
-        "openTeam": "打开团队"
+        "openTeam": "打开团队",
+        "openPartner": "打开合作伙伴"
       },
       "facts": {
         "stripeCharge": "Stripe 扣款",
@@ -7862,10 +8093,356 @@
       },
       "unknownTitle": "待检查事项",
       "neutral": "Louez 无法自行处理此事项。打开查看发生了什么。",
-      "viewAll": "查看全部"
+      "viewAll": "查看全部",
+      "partnerPayoutDue": {
+        "title": "待付佣金",
+        "summary": "您需为 {month} 结束的租赁向 {partner} 支付 {amount}。付款后，请将该月标记为已付。"
+      }
+    },
+    "visibility": {
+      "title": "让客户找到你",
+      "description": "三个简单步骤，让客户找到你并在线预订。",
+      "steps": {
+        "share_contacts": {
+          "title": "告诉你的客户和朋友",
+          "description": "你的第一批客户，就是已经认识你的人。"
+        },
+        "qr_poster": {
+          "title": "在店里贴上二维码",
+          "description": "路过的顾客可以用手机预订下次租赁。"
+        },
+        "google_business": {
+          "title": "把链接添加到 Google Maps",
+          "description": "在 Google 上搜索你的人会直接进入预订页面。"
+        }
+      },
+      "status": {
+        "done": "已完成",
+        "skipped": "不适合我"
+      },
+      "actions": {
+        "start": "开始",
+        "open": "打开",
+        "done": "已完成",
+        "skip": "不适合我",
+        "reopen": "标记为待办"
+      },
+      "share": {
+        "title": "分享你的店铺",
+        "description": "通过你自己的应用，把链接发给你选择的人。",
+        "targetLabel": "你想分享什么？",
+        "targetStore": "整个店铺",
+        "messageStore": "你好！现在可以在 {storeName} 在线预订了：{url}",
+        "messageProduct": "你好！{storeName} 有 {productName} 可租，可在线预订：{url}",
+        "emailSubject": "在 {storeName} 在线预订",
+        "email": "电子邮件",
+        "copyLink": "复制链接",
+        "copyMessage": "复制消息",
+        "copied": "已复制！",
+        "moreIdeas": "二维码海报、Google Maps：更多让客户找到你的方式"
+      },
+      "poster": {
+        "headline": "在线预订",
+        "scanHint": "用手机相机扫码",
+        "save": "保存海报",
+        "previewAlt": "海报预览",
+        "fileName": "poster"
+      },
+      "google": {
+        "step1": "打开你在 Google Business Profile 上的资料，或免费创建一个。",
+        "step2": "点击“编辑个人资料”，然后点击“网站”字段。",
+        "step3": "粘贴你的链接并保存。如果 Google 提供“预订”，也请在那里添加链接。",
+        "open": "打开 Google Business Profile",
+        "copyLink": "复制我的链接",
+        "copied": "已复制！"
+      },
+      "visits": {
+        "title": "来自你分享链接的访问",
+        "period": "最近 28 天",
+        "empty": "暂无访问。此页面上的链接和二维码带来的访问会在这里统计。",
+        "sources": {
+          "whatsapp": "WhatsApp",
+          "sms": "SMS",
+          "email": "电子邮件",
+          "facebook": "Facebook",
+          "copy": "复制的链接",
+          "qr": "二维码",
+          "google": "Google"
+        }
+      },
+      "other": {
+        "title": "其他渠道",
+        "reeent": {
+          "title": "发布到 reeent",
+          "description": "租赁市场"
+        },
+        "website": {
+          "title": "在你的网站上预订",
+          "description": "把预订小组件添加到你已有的网站"
+        }
+      },
+      "notReady": {
+        "title": "你的店铺还没准备好",
+        "description": "请先添加产品并让店铺上线，再进行分享。",
+        "action": "返回首页"
+      },
+      "homeCard": {
+        "title": "获得你的第一批客户",
+        "next": "下一步：{step}",
+        "action": "继续",
+        "dismiss": "隐藏"
+      },
+      "ai": {
+        "title": "让 AI 找到你",
+        "description": "ChatGPT、Claude、Perplexity 和 Gemini 会读取你的店铺，来回答你未来的客户。",
+        "readyCount": "{ready}/{total} 项已就绪",
+        "indexingOff": "此实例对搜索引擎和 AI 助手隐藏其店铺（LOUEZ_SEARCH_INDEXING=off）。",
+        "items": {
+          "description": {
+            "title": "店铺简介",
+            "missing": "用几句话说明你出租什么、在哪里：AI 助手会引用这些内容。"
+          },
+          "address": {
+            "title": "你的地址",
+            "missing": "没有地址，AI 助手无法向附近的人推荐你。"
+          },
+          "businessHours": {
+            "title": "营业时间",
+            "missing": "AI 助手会用你的营业时间回答“现在营业吗?”。"
+          },
+          "products": {
+            "title": "带照片和价格的商品",
+            "count": "{total} 件商品中有 {ready} 件带照片和价格",
+            "none": "暂无上线商品"
+          }
+        },
+        "status": {
+          "ready": "已就绪",
+          "missing": "待完善"
+        },
+        "fix": "去完善",
+        "stats": {
+          "visits": "来自 AI 助手的访问",
+          "crawls": "AI 爬虫读取次数",
+          "period": "最近 28 天",
+          "bookings": "这些访问中产生的预订"
+        },
+        "details": "详情",
+        "table": {
+          "assistant": "助手",
+          "visits": "访问",
+          "reads": "读取",
+          "bookings": "预订"
+        },
+        "assistants": {
+          "other": "其他 AI"
+        },
+        "empty": "暂无访问或读取：AI 助手通常需要几周时间才能发现新店铺。",
+        "llmsTxt": {
+          "reads": "你为 AI 准备的页面（llms.txt）：{count, plural, =0 {尚未被读取} other {已被读取 # 次}}",
+          "open": "查看页面"
+        },
+        "note": "AI 助手并不总会注明访客来源：这些数字是最低值。",
+        "readiness": {
+          "title": "AI 需要知道的信息"
+        },
+        "results": {
+          "title": "AI 为你带来的成果",
+          "openAnalytics": "在分析中查看趋势"
+        },
+        "summary": {
+          "fold": "收起",
+          "unfold": "展开",
+          "openPage": "查看详情",
+          "complete": "完善我的信息"
+        },
+        "notIncluded": {
+          "title": "你的套餐未包含",
+          "description": "被 AI 助手找到不在你当前的套餐中。"
+        }
+      }
+    },
+    "partners": {
+      "title": "合作伙伴",
+      "description": "露营地、酒店、游客中心：给他们一个链接。客户通过这个链接预订后，你需要按设定的佣金付给对方，由你自己支付。",
+      "add": "添加合作伙伴",
+      "toPay": "待支付：",
+      "archived": "已存档",
+      "bookings": "{count, plural, =0 {暂无预订} other {# 个预订}}",
+      "dueAmount": "待支付 {amount}",
+      "archivedNotice": "该合作伙伴已存档：通过其链接的新预订不再计入。其对账单仍可查看。",
+      "empty": {
+        "title": "回馈为你推荐客户的人",
+        "description": "附近的露营地、酒店或游客中心已经在给你介绍客户？给他们一个链接：Louez 会统计预订并计算佣金。",
+        "steps": {
+          "add": "添加合作伙伴并设定佣金，例如 10%。",
+          "share": "把链接和二维码海报交给对方。",
+          "pay": "Louez 每月计算你应付的金额，由你自己支付。"
+        }
+      },
+      "rule": {
+        "percent": "租金的 {value}%",
+        "fixed": "每个预订 {value}"
+      },
+      "form": {
+        "titleCreate": "新建合作伙伴",
+        "titleEdit": "编辑合作伙伴",
+        "description": "填写名称和佣金即可。保存后链接立即可用。",
+        "name": "名称",
+        "namePlaceholder": "松林露营地",
+        "nameRequired": "请填写合作伙伴名称。",
+        "commission": "佣金",
+        "types": {
+          "percent": "租金百分比",
+          "fixed": "每个预订固定金额"
+        },
+        "rate": "比例",
+        "amount": "金额",
+        "percentInvalid": "请填写 0 到 100 之间的数。",
+        "amountInvalid": "请填写正数金额。",
+        "baseHint": "按折扣后的租金计算，不含押金、配送费和保险费。",
+        "rateChangeHint": "修改仅对之后的预订生效。",
+        "contact": "联系方式（选填）",
+        "contactName": "联系人",
+        "contactEmail": "邮箱",
+        "contactPhone": "电话",
+        "emailInvalid": "邮箱地址无效。",
+        "cancel": "取消",
+        "create": "添加",
+        "save": "保存",
+        "perk": "其客户可享优惠",
+        "perkHint": "从您的促销代码中选择一个，客户通过其链接进入或输入其代码时自动使用。",
+        "perkNone": "无"
+      },
+      "link": {
+        "title": "专属链接",
+        "description": "点击此链接后产生的每笔预订都计入 {partner}。客户支付的价格不变。",
+        "copy": "复制",
+        "copied": "链接已复制",
+        "poster": "二维码海报",
+        "posterTitle": "{partner} 的海报",
+        "posterDescription": "扫描二维码会通过其专属链接打开你的店铺。",
+        "posterFileName": "partner-poster",
+        "sendEmail": "邮件",
+        "emailSubject": "您在 {store} 的合作伙伴链接",
+        "message": "您好：\n\n这是您在 {store} 的合作伙伴链接：{link}\n通过此链接预订的每笔租赁，在租赁结束后，您都可获得 {rule}。\n\n您的合作伙伴专区，可查看收益并选择通知：{space}\n\n感谢您的推荐！",
+        "posterRecommended": "由 {partner} 推荐",
+        "messageWithoutSpace": "您好：\n\n这是您在 {store} 的合作伙伴链接：{link}\n通过此链接预订的每笔租赁，在租赁结束后，您都可获得 {rule}。\n\n感谢您的推荐！"
+      },
+      "statement": {
+        "title": "对账单",
+        "due": "应付",
+        "paid": "已付",
+        "remaining": "待支付",
+        "upcoming": "待生效：{amount}",
+        "visits": "{count, plural, =0 {暂无通过其链接的访问} other {通过其链接访问 # 次}}",
+        "export": "导出（CSV）",
+        "markPaid": "标记为已付",
+        "markPaidTitle": "将 {month} 的 {amount} 标记为已付？",
+        "markPaidDescription": "你自己向 {partner} 付款（转账、现金等）。Louez 会记录下来，避免重复付款。",
+        "cancel": "取消",
+        "payout": "已于 {date} 支付 {amount}",
+        "cancelPayout": "撤销",
+        "empty": "本月没有通过该合作伙伴的预订。",
+        "rules": "佣金按折扣后的租金计算，不含押金、配送费和保险费。租赁结束后才需支付，预订取消则佣金一并取消。按租赁结束的月份计入。此对账单不是发票。",
+        "manual": "手动添加",
+        "adjusted": "已调整（计算值：{amount}）",
+        "actions": "操作",
+        "adjust": "调整佣金",
+        "remove": "从该合作伙伴移除",
+        "removed": "已将预订从该合作伙伴移除",
+        "states": {
+          "upcoming": "待生效",
+          "due": "应付",
+          "cancelled": "已取消"
+        },
+        "csv": {
+          "number": "预订",
+          "startDate": "开始",
+          "endDate": "结束",
+          "base": "租金",
+          "rule": "规则",
+          "commission": "佣金",
+          "state": "状态",
+          "note": "备注"
+        },
+        "byCode": "通过其代码"
+      },
+      "adjust": {
+        "title": "预订 {number} 的佣金",
+        "description": "按规则计算为 {amount}。请填写你实际应付的金额，例如部分退款之后。",
+        "amount": "应付金额",
+        "amountInvalid": "请填写大于或等于零的金额。",
+        "note": "原因",
+        "notePlaceholder": "部分退款",
+        "reset": "恢复按规则计算",
+        "save": "保存"
+      },
+      "reservation": {
+        "title": "合作伙伴",
+        "attribute": "计入合作伙伴",
+        "change": "更换合作伙伴",
+        "remove": "移除合作伙伴",
+        "commission": "{amount}，{state}",
+        "origin": {
+          "link": "通过其链接",
+          "manual": "手动添加",
+          "code": "通过其代码"
+        }
+      },
+      "menu": {
+        "label": "合作伙伴操作",
+        "edit": "编辑",
+        "copySpace": "复制其专区链接",
+        "spaceCopied": "专区链接已复制",
+        "rotateSpace": "更换其专区链接",
+        "rotated": "已生成新的专区链接，旧链接已失效。",
+        "archive": "存档",
+        "restore": "恢复"
+      },
+      "window": "{count, plural, other {合作伙伴链接从点击到预订的有效期为 # 天。}}",
+      "changeWindow": "修改",
+      "perkLine": "客户优惠：{code}",
+      "notified": {
+        "yes": "每次预订和付款时，对方都会收到邮件。",
+        "no": "对方不会收到邮件：请添加其邮箱地址，或由对方在专区中自行开启。"
+      },
+      "settings": {
+        "title": "合作伙伴链接有效期",
+        "description": "客户在此期限内点击过合作伙伴的链接，预订即计入该合作伙伴。结账时输入的代码始终有效。",
+        "window": "有效期",
+        "days": "{count, plural, other {# 天}}",
+        "cancel": "取消",
+        "save": "保存"
+      },
+      "newReservation": {
+        "title": "合作伙伴",
+        "description": "这位客户是合作伙伴介绍来的吗？预订将计入该合作伙伴。",
+        "none": "无合作伙伴"
+      },
+      "readOnly": "只读：只有所有者和管理员才能管理合作伙伴及其付款。"
     }
   },
   "storefront": {
+    "testMode": {
+      "banner": "测试模式：不会收取任何费用。",
+      "leave": "退出测试模式",
+      "emailLocked": "测试邮件将发送到 {email}。",
+      "badge": "测试",
+      "contractWatermark": "测试 — 无效",
+      "payment": {
+        "title": "模拟付款",
+        "description": "无需银行卡，不会扣款。",
+        "reservation": "预订 {number}",
+        "amountDue": "应付金额",
+        "deposit": "押金",
+        "depositNote": "测试期间不收取押金。",
+        "submit": "模拟付款",
+        "notPending": "此预订已不再等待付款。",
+        "viewReservation": "查看预订",
+        "depositNoteDemo": "The deposit is settled when the equipment is picked up."
+      }
+    },
     "notFound": {
       "title": "该页面不可用",
       "description": "您正在寻找的产品或页面已不存在或尚未上线。",
@@ -8107,7 +8684,7 @@
       },
       "availableForSelection": "可用于此选择：{count}",
       "quantityPerCombinationHint": "数量仅适用于所选选项。添加另一个选项作为单独的行。",
-      "quantityCanSplitHint": "未指定选项时，商品将从可用选项中分配（每个选项在购物车中单独一行）。",
+      "openOptionsHint": "未选择的选项将由租赁店选定。",
       "inCartCount": "已在购物车中：{count}",
       "selectionUnavailable": "此选择没有可用的组合。",
       "gallery": {
@@ -8582,7 +9159,9 @@
         "placeholder": "输入您的代码",
         "apply": "申请",
         "discount": "折扣 ({code})",
-        "remove": "删除促销代码"
+        "remove": "删除促销代码",
+        "partnerPerk": "合作伙伴优惠",
+        "removePartnerPerk": "删除合作伙伴优惠"
       },
       "lineNeedsUpdate": "有些线路不再可用。提交前更新您的购物车。",
       "advisor": {
@@ -8656,6 +9235,8 @@
         "redirecting": "正在重定向...",
         "alreadyPaidTitle": "预订已付款",
         "alreadyPaidDescription": "您的预订 {number} 已确认。无需进一步付款。",
+        "balanceDueTitle": "预订已确认",
+        "balanceDueDescription": "您的预订 {number} 已确认，还需支付 {amount}，您可以在预订页面完成支付。",
         "viewReservation": "查看我的预订",
         "errors": {
           "notFound": "无法找到此预订。",
@@ -8664,9 +9245,25 @@
           "sessionFailed": "无法重新开始付款。稍后再试一次。"
         }
       },
+      "paid": {
+        "metaTitle": "付款",
+        "received": "您在{store}的预订{number}的付款已收到。",
+        "receivedEmailed": "您在{store}的预订{number}的付款已收到。确认信息已通过电子邮件发送给您。",
+        "unverifiedTitle": "付款尚未核实",
+        "unverified": "我们尚未能核实您在{store}的预订{number}的付款。如果付款已完成，您的预订将会更新。"
+      },
       "customFields": {
         "savedSummary": "已填写的信息",
         "detailsIntro": "这些信息有助于 {store} 为您准备设备。"
+      },
+      "partnerCode": {
+        "question": "是合作伙伴推荐您来的吗？",
+        "placeholder": "合作伙伴代码",
+        "apply": "使用",
+        "notFound": "此代码不对应任何合作伙伴。",
+        "credited": "由 {partner} 推荐",
+        "remove": "移除合作伙伴",
+        "rateLimited": "尝试次数过多：请几分钟后再试。您可以立即预订。"
       }
     },
     "confirmation": {
@@ -8856,6 +9453,8 @@
         "confirmedDescription": "您的预订已确认",
         "allSet": "一切就绪",
         "allSetDescription": "您的预订已确认并付款。我们期待在预定的日期和时间见到您。",
+        "balanceDue": "已确认，尚有余款待付",
+        "balanceDueDescription": "您的预订已确认，还需支付 {amount}。",
         "ongoing": "进行中",
         "ongoingDescription": "出租中",
         "completed": "已完成",
@@ -8891,6 +9490,7 @@
       "amountPaid": "支付金额",
       "securityNote": "安全电子邮件登录。无需密码。",
       "payNow": "立即付款",
+      "payBalance": "支付余款",
       "paymentInProgress": "付款处理",
       "paymentRequired": "需要付款",
       "confirmedAwaitingPayment": "等待付款",
@@ -8980,8 +9580,6 @@
         "payment_received": "已收到网上付款",
         "payment_received_amount": "已收到在线付款（{amount}）",
         "payment_failed": "在线支付被拒绝",
-        "refunded": "退款已发出",
-        "refunded_amount": "退款{amount}",
         "payment_added_rental": "已记录租金付款（{amount}）",
         "payment_added_deposit": "收到押金 ({amount})",
         "payment_added_deposit_return": "押金退还（{amount}）",
@@ -8999,7 +9597,8 @@
         "inspection_departure_completed": "已完成拾取状况报告",
         "inspection_return_completed": "退货状况报告已完成",
         "inspection_damage_detected": "状况报告中注明的损坏",
-        "inspection_signed": "已签署状况报告"
+        "inspection_signed": "已签署状况报告",
+        "stripe_refund_count": "Stripe 在此付款上计入的退款：{amount}"
       },
       "inspections": {
         "title": "状况报告",
@@ -9049,6 +9648,15 @@
           "refunded": "已退款",
           "cancelled": "取消",
           "authorized": "已授权"
+        },
+        "refundStatus": {
+          "done": "已退款",
+          "issued": "已发起",
+          "processing": "处理中",
+          "failed": "失败"
+        },
+        "refundedStatus": {
+          "issued": "已发起退款"
         }
       },
       "reviewPrompt": {
@@ -9245,6 +9853,14 @@
       "signIn": "登录",
       "allRightsReserved": "保留所有权利。",
       "poweredBy": "技术支持：",
+      "louezCredit": {
+        "home": "Louez",
+        "bike": "Louez，自行车租赁软件",
+        "ski": "Louez，滑雪装备租赁软件",
+        "tools": "Louez，工具租赁软件",
+        "watersport": "Louez，水上运动装备租赁软件",
+        "sound": "Louez，音响灯光租赁软件"
+      },
       "navigation": "导航",
       "catalog": "目录",
       "reviews": "评论",
@@ -9446,6 +10062,48 @@
         "acquisitionSourceDetail": "请具体说明",
         "socialLinks": "社交媒体与链接"
       }
+    },
+    "llms": {
+      "summary": "{store} 设备租赁。",
+      "intro": "{store} 提供在线租赁：请在 {url} 预订。",
+      "practicalTitle": "实用信息",
+      "address": "地址：{address}",
+      "map": "地图：{url}",
+      "phone": "电话：{phone}",
+      "email": "邮箱：{email}",
+      "hours": "营业时间：{hours}",
+      "closed": "休息",
+      "bookingPayment": "在线预订并付款，即时确认",
+      "bookingPartialPayment": "在线预订需支付 {percent}% 定金，余款在店内支付",
+      "bookingRequest": "在线申请预订：每笔预订由店铺确认",
+      "minDuration": "最短租期：{duration}",
+      "maxDuration": "最长租期：{duration}",
+      "advanceNotice": "至少提前 {duration} 预订",
+      "pickup": "在店内取还",
+      "pickupLocations": "在店内或其取货点取还",
+      "delivery": {
+        "optional": "可配送",
+        "required": "仅配送，不可自取",
+        "included": "含配送"
+      },
+      "currency": "价格单位：{currency}",
+      "catalogTitle": "商品目录",
+      "pricesNote": "按租期计价;具体日期的准确价格和可租情况请见各商品页面。",
+      "noProducts": "暂无上线商品。",
+      "otherProducts": "其他商品",
+      "deposit": "押金：{amount}",
+      "truncated": "完整目录在线查看：{url}",
+      "pagesTitle": "页面",
+      "pages": {
+        "home": "首页",
+        "catalog": "商品目录",
+        "about": "关于我们",
+        "contact": "联系我们",
+        "terms": "条款与条件",
+        "legal": "法律声明"
+      },
+      "fullFile": "所有商品及其描述",
+      "footer": "数据来自在线店铺，更新于 {date}。"
     }
   },
   "onboarding": {
@@ -9928,6 +10586,10 @@
     }
   },
   "errors": {
+    "testReservationExists": "您已有一个测试预订。请在控制台中删除后再创建新的。",
+    "testReservationRefused": "测试预订无法执行此操作：不会收取任何费用。",
+    "testModeRequired": "测试模式已失效。请从控制台重新开启。",
+    "testPaymentBusy": "模拟付款正在处理中，请稍后重试。",
     "storeNotAcceptingReservations": "该商店目前不接受在线预订。{hasContact, select, yes {商店联系方式：{contact}} other {请直接联系商店。}}",
     "generic": "发生错误",
     "contractNotSignable": "此合同已无法签署。",
@@ -10055,6 +10717,8 @@
     "deliveryNotEnabled": "该商店未启用送货服务",
     "deliveryMinimumOrderAmountNotMet": "租赁{amount}可送货",
     "deliveryAddressRequired": "请输入有效的送货地址",
+    "deliveryAddressNotChosen": "配送地址必须从列表中选择或在地图上标出。",
+    "returnAddressNotChosen": "取回地址必须从列表中选择或在地图上标出。",
     "storeCoordinatesNotConfigured": "商店坐标未配置",
     "deliveryTooFar": "送货地址太远（最大{maxDistance}公里）",
     "deliveryRequired": "本店需要送货上门",
@@ -10154,7 +10818,15 @@
     "depositAttempt": {
       "needsStripe": "Louez 在 Stripe 中找到了此请求的授权，但它与所请求的内容不符（金额、卡片或参考信息已更改）：Louez 未记录它，请求仍保持打开。请在 Stripe 控制台中取消，然后点击“关闭请求”。如果您改为在 Stripe 中扣款，Louez 不会记录这笔金额，请求仍保持打开：请联系 Louez 客服。",
       "none": "此预订已没有未确认的授权。"
-    }
+    },
+    "planOfferUnavailable": "此优惠已不再适用于您的店铺。请在订阅页面查看套餐。",
+    "aiVisibilityNotIncluded": "你的套餐不包含 AI 助手可见性。",
+    "partnerNotFound": "该合作伙伴不存在或已存档。",
+    "partnerNothingToPay": "本月已无需再向该合作伙伴付款。",
+    "partnerReservationNotAttributed": "该预订未计入任何合作伙伴。",
+    "partnerPerkNotFound": "您的店铺中不存在此促销代码。",
+    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "partnerPerkUnavailable": "合作伙伴优惠已不可用，我们已将其移除。请核对总额后重新预订。"
   },
   "welcome": {
     "hello": "欢迎来到 Louez，{name}",
@@ -10275,7 +10947,7 @@
     },
     "confirm": {
       "label": "敏感操作前请求确认",
-      "description": "在删除或给客户发消息之前，智能体会先收到预览，并且必须确认；它会被要求先把预览给您看。记录付款或已完成的押金退还、删除付款、确认超出可用库存或两次租赁之间的间隔短于周转缓冲时间的预订、移除成员和取消邀请，即使关闭此项也仍需您的批准：智能体会给您一个链接，您登录自己的账户后在 Louez 页面上批准或拒绝。消耗 AI 积分即使关闭此项也始终需要确认。"
+      "description": "在删除或给客户发消息之前，智能体会先收到预览，并且必须确认；它会被要求先把预览给您看。记录付款或已完成的押金退还、删除付款、退还付款或记录已完成的退款、在超出可用库存或两次租赁之间的间隔短于周转缓冲时间的情况下创建、确认预订或更改其日期、移除成员和取消邀请，即使关闭此项也仍需您的批准：智能体会给您一个链接，您登录自己的账户后在 Louez 页面上批准或拒绝。消耗 AI 积分即使关闭此项也始终需要确认。"
     },
     "bundlesTitle": "显示的工具",
     "bundlesHint": "智能体会看到这些工具组。您以后可以添加更多。",
@@ -10425,7 +11097,7 @@
       },
       "stripe_dashboard": {
         "title": "打开您的 Stripe 控制台",
-        "description": "您的 AI 代理请您打开“{store}”的 Stripe 控制台。",
+        "description": "前往“{store}”的 Stripe 控制台，并在那里登录 Stripe。",
         "continue": "打开 Stripe"
       },
       "billing_card_setup": {
@@ -10728,6 +11400,141 @@
           }
         }
       }
+    }
+  },
+  "partnerSpace": {
+    "metaTitle": "合作伙伴专区",
+    "title": "{partner}，您好",
+    "howItWorks": "通过您的链接或代码预订的每笔租赁，您都可获得 {rule}。链接在点击后 {days} 天内有效。佣金在租赁结束后才需支付。",
+    "perk": "您的客户可使用代码 {code}。",
+    "archived": "店铺已暂停此合作：新预订不再计入您名下。",
+    "rule": {
+      "percent": "租金的 {value}%",
+      "fixed": "每个预订 {value}"
+    },
+    "overview": {
+      "toReceive": {
+        "label": "待收",
+        "hint": "已结束、尚未付款的租赁。"
+      },
+      "upcoming": {
+        "label": "待生效",
+        "hint": "已预订、尚未结束的租赁。"
+      },
+      "received": {
+        "label": "已收",
+        "hint": "店铺已向您支付的金额。"
+      }
+    },
+    "activity": {
+      "title": "近期动态",
+      "empty": "还没有通过您产生的预订。分享您的链接或海报吧。",
+      "booking": "新预订",
+      "bookingWhen": "{date} · 租至 {end}",
+      "payout": "{month} 的付款",
+      "payoutWhen": "{date}"
+    },
+    "link": {
+      "title": "您的链接",
+      "description": "分享给您的客人：欢迎邮件、前台海报、消息。",
+      "copy": "复制",
+      "copied": "链接已复制",
+      "poster": "二维码海报",
+      "posterTitle": "您的海报",
+      "posterDescription": "扫描二维码即可通过您的链接打开店铺。",
+      "posterFileName": "haibao",
+      "code": "您的代码，可口头告知：{code}",
+      "posterRecommended": "由 {partner} 推荐"
+    },
+    "months": {
+      "title": "按月明细",
+      "due": "应付",
+      "paid": "已付",
+      "remaining": "待支付",
+      "upcoming": "待生效：尚未结束的租赁共 {amount}。",
+      "empty": "本月没有通过您产生的预订。",
+      "rentalEnds": "租至 {date}"
+    },
+    "states": {
+      "upcoming": "待生效",
+      "due": "应付",
+      "cancelled": "已取消",
+      "paid": "已付"
+    },
+    "notifications": {
+      "title": "我的通知",
+      "description": "有收益时通过邮件通知您。",
+      "email": "邮箱地址",
+      "emailPlaceholder": "zhangsan@example.cn",
+      "bookings": {
+        "title": "新预订",
+        "description": "有客户通过您预订时。"
+      },
+      "payouts": {
+        "title": "收到付款",
+        "description": "店铺记录已向您付款时。"
+      },
+      "statements": {
+        "title": "月度对账单",
+        "description": "每月初发送上月汇总。"
+      },
+      "save": "保存",
+      "saved": "通知设置已保存",
+      "failed": "保存失败，请重试。"
+    },
+    "rules": "佣金针对通过您产生的预订。租赁结束后才需支付，预订取消则佣金一并取消。此页面不显示任何客户信息，也不是发票。",
+    "paidBy": "{store} 直接向您付款。这些金额由 Louez 计算，款项不经过 Louez。",
+    "eyebrow": "合作伙伴专区 · {store}",
+    "visitStore": "访问店铺",
+    "poweredBy": "技术支持",
+    "quick": {
+      "copy": "复制我的链接",
+      "poster": "我的二维码海报"
+    }
+  },
+  "demo": {
+    "launcher": {
+      "preparing": "Opening your sample store…",
+      "start": "Open the demo",
+      "retry": "Try again",
+      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "errors": {
+        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
+        "capacity": "All our demo stores are busy. Try again in a few minutes.",
+        "failed": "The demo could not open. Try again in a moment."
+      },
+      "ready": "Ready"
+    },
+    "banner": {
+      "short": "Demo store",
+      "line": "Demo store · made-up data, nothing is sent or charged",
+      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
+      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
+      "openStorefront": "View the storefront",
+      "signup": "Create my free store",
+      "signupShort": "Create my store"
+    },
+    "storefrontBanner": {
+      "short": "Demo store",
+      "line": "Demo store · book as a customer would, the payment is simulated",
+      "dashboard": "See the rental side",
+      "signup": "Create my free store",
+      "signupShort": "Create my store"
+    },
+    "guide": {
+      "title": "Things to try",
+      "progress": "{done} of {total}"
+    },
+    "storefrontGuide": {
+      "title": "Choose your case",
+      "simulated": "The payment is simulated, nothing is charged.",
+      "otherScenario": "The other scenario",
+      "ownerSide": "See the rental side"
+    },
+    "ownerSide": {
+      "title": "This booking has reached the rental shop",
+      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
+      "cta": "See the rental side"
     }
   }
 }

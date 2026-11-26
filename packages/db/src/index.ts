@@ -64,6 +64,15 @@ export * from "./schema";
 export * from "./billing-queue";
 export * from "./billing-policy";
 export {
+  TEST_RESERVATION_LIFETIME_DAYS,
+  TestReservationRefusedError,
+  excludeTestCustomers,
+  excludeTestReservations,
+  findStoreTestReservation,
+  isTestReservation,
+  refuseOnTestReservation,
+} from "./test-reservations";
+export {
   activeProductUnitCountSql,
   effectiveProductQuantitySql,
   getEffectiveProductQuantities,
@@ -114,6 +123,16 @@ export {
   reservationStatusStockAction,
   toWholeSeconds,
 } from "./reservation-status";
+export {
+  claimPooledDemoStore,
+  countPooledDemoStores,
+  excludeDemoStores,
+  isDemoStore,
+  isDemoStoreRow,
+  notDemoStoreId,
+  resetDemoStoreCache,
+  type ClaimedDemoStore,
+} from "./demo-stores";
 export { lockCustomerRow } from "./customer-lock";
 export { lockProductRows, lockStoreProductRows } from "./product-lock";
 export {

@@ -7,35 +7,51 @@ import {
   type ApiEffectSenders,
 } from "@louez/api/platform/effects";
 
+import { createPlanOfferEffectSenders } from "@/lib/billing/plan-offer-effects";
 import { reportServerError } from "@/lib/error-tracking";
 import { log } from "@/lib/evlog";
 import { createRefundCreditNoteEffectSenders } from "@/lib/invoicing/refund-credit-note-effects";
 import { createDepositHoldEffectSenders } from "@/lib/reservations/deposit-hold-effects";
+import { withDemoStorePolicy } from "@/lib/demo/outbox-policy";
 import { createReservationMessageEffectSenders } from "@/lib/reservations/reservation-message-effects";
+import { createRentalSessionEffectSenders } from "@/lib/reservations/rental-session-effects";
 import { createReservationEffectSenders } from "@/lib/reservations/status-change-effects";
+import { createPartnerNotificationEffectSenders } from "@/lib/partners/partner-notification-effects";
 import { createStripeRefundEffectSenders } from "@/lib/reservations/stripe-refund";
 import { createSmsEffectSenders } from "@/lib/sms/sms-effects";
 import { createStoreCreationEffectSenders } from "@/lib/stores/store-creation-effects";
 import { createStoreLaunchEffectSenders } from "@/lib/stores/store-launch-effects";
+import { createStoreLifecycleEffectSenders } from "@/lib/stores/store-lifecycle-effects";
 import { createStoreSetupEffectSenders } from "@/lib/stores/store-setup-effects";
 import { createTeamInvitationEffectSenders } from "@/lib/team/team-invitation-effects";
+import { createTestReservationEffectSenders } from "@/lib/test-reservations/lifecycle-effects";
+import { withTestReservationMessagePolicy } from "@/lib/test-reservations/message-policy";
 
 /**
  * The app's senders of the outbox rows (packages/api platform/effects.ts), by
- * effect type. A domain that adds an effect type adds its sender here.
+ * effect type. A domain that adds an effect type adds its sender here. A test
+ * reservation's rows follow its message policy (lib/test-reservations); a demo
+ * store's rows are never sent (lib/demo).
  */
-export const apiEffectSenders: ApiEffectSenders = {
+export const apiEffectSenders: ApiEffectSenders = withDemoStorePolicy(
+  withTestReservationMessagePolicy({
+  ...createPlanOfferEffectSenders(),
   ...createDepositHoldEffectSenders(),
   ...createRefundCreditNoteEffectSenders(),
   ...createReservationEffectSenders(),
+  ...createRentalSessionEffectSenders(),
   ...createStripeRefundEffectSenders(),
   ...createReservationMessageEffectSenders(),
+  ...createPartnerNotificationEffectSenders(),
   ...createSmsEffectSenders(),
   ...createStoreCreationEffectSenders(),
   ...createStoreLaunchEffectSenders(),
+  ...createStoreLifecycleEffectSenders(),
   ...createStoreSetupEffectSenders(),
   ...createTeamInvitationEffectSenders(),
-};
+  ...createTestReservationEffectSenders(),
+  }),
+);
 
 /**
  * `ApiPorts.dispatchEffects`: sends a committed write's rows once the answer
@@ -45,10 +61,12 @@ export const apiEffectSenders: ApiEffectSenders = {
 export function dispatchApiEffects(ids: readonly string[]): void {
   if (ids.length === 0) return;
   const run = () =>
-    dispatchEffects(ids, apiEffectSenders, { report: reportServerError }).catch((error: unknown) => {
-      log.error({ apiEffects: { event: "dispatch_failed", ids, error: String(error) } });
-      reportServerError(error, { source: "effects" });
-    });
+    dispatchEffects(ids, apiEffectSenders, { report: reportServerError }).catch(
+      (error: unknown) => {
+        log.error({ apiEffects: { event: "dispatch_failed", ids, error: String(error) } });
+        reportServerError(error, { source: "effects" });
+      },
+    );
   try {
     after(run);
   } catch {

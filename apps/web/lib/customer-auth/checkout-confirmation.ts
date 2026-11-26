@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 
 import { env } from "@/env";
 
-import { isSecureOrigin } from "./cookie";
+import { isSecureCookieOrigin } from "./cookie";
 import {
   decodeCheckoutConfirmationPass,
   encodeCheckoutConfirmationPass,
@@ -33,7 +33,7 @@ export const grantCheckoutConfirmation = async (
   );
   (await cookies()).set(CHECKOUT_CONFIRMATION_COOKIE, value, {
     httpOnly: true,
-    secure: isSecureOrigin(),
+    secure: isSecureCookieOrigin(),
     sameSite: "lax",
     path: "/",
     maxAge: CHECKOUT_CONFIRMATION_TTL_SECONDS,

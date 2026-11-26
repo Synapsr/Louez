@@ -1,4 +1,8 @@
 {
+  "testReservation": {
+    "subjectPrefix": "[Test] ",
+    "banner": "To jest rezerwacja testowa: nic nie zostało pobrane."
+  },
   "common": {
     "greeting": "Cześć {name},",
     "regards": "Z poważaniem,",
@@ -376,5 +380,42 @@
   },
   "customMessage": {
     "subject": "W sprawie Twojej rezerwacji #{number}"
+  },
+  "planOffer": {
+    "subjectCurrent": "{storeName}: abonament {plan} byłby w tym miesiącu tańszy",
+    "subjectPrevious": "{storeName}: abonament {plan} byłby w zeszłym miesiącu tańszy",
+    "title": "Z planem {plan} zaoszczędzono by {savings}",
+    "bodyCurrentCommission": "W tym miesiącu {storeName} zapłacił już Louez {paid} prowizji. W abonamencie {plan} nie płacisz prowizji od wynajmów.",
+    "bodyPreviousCommission": "W zeszłym miesiącu {storeName} zapłacił Louez {paid} prowizji. W abonamencie {plan} nie płacisz prowizji od wynajmów.",
+    "bodyCurrentFees": "W tym miesiącu {storeName} zapłacił już Louez {paid} opłat za rezerwacje. W abonamencie {plan} nie płacisz opłat za rezerwację.",
+    "bodyPreviousFees": "W zeszłym miesiącu {storeName} zapłacił Louez {paid} opłat za rezerwacje. W abonamencie {plan} nie płacisz opłat za rezerwację.",
+    "monthLabel": "Miesiąc:",
+    "paidLabel": "Zapłacono Louez:",
+    "planLabel": "Abonament {plan}:",
+    "planPrice": "{price} netto miesięcznie",
+    "planPriceWithVat": "{price} netto miesięcznie ({priceWithVat} brutto)",
+    "savingsLabel": "Oszczędność:",
+    "cta": "Zobacz ofertę",
+    "footer": "Abonament miesięczny, bez zobowiązań, rezygnacja w każdej chwili. Opłaty Stripe i marketplace'u reeent nadal obowiązują."
+  },
+  "partnerNotification": {
+    "greeting": "Dzień dobry {partner},",
+    "cta": "Otwórz moją strefę partnera",
+    "footer": "Otrzymują Państwo tę wiadomość, ponieważ sklep {store} dodał Państwa jako partnera. W strefie partnera można wybrać, które e-maile otrzymywać.",
+    "booking": {
+      "subject": "Nowa rezerwacja dzięki Państwu w {store}",
+      "title": "Nowa rezerwacja dzięki Państwu",
+      "body": "Klient zarezerwował w {store} dzięki Państwu. Przewidywana prowizja: {amount}, należna po zakończeniu wynajmu, {endDate}."
+    },
+    "payout": {
+      "subject": "{store}: otrzymali Państwo {amount}",
+      "title": "Otrzymana płatność",
+      "body": "Sklep {store} odnotował, że zapłacił Państwu {amount} za {month}. Dziękujemy za polecenia!"
+    },
+    "statement": {
+      "subject": "Państwa zestawienie za {month} w {store}",
+      "title": "Państwa zestawienie za {month}",
+      "body": "{bookings, plural, one {# rezerwacja} few {# rezerwacje} many {# rezerwacji} other {# rezerwacji}} dzięki Państwu. Należne: {due}. Już zapłacone: {paid}. Do zapłaty: {remaining}."
+    }
   }
 }

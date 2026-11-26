@@ -185,6 +185,7 @@ const ORPC = {
   notifications: `${ROUTERS}/notifications.ts`,
   onboarding: `${ROUTERS}/onboarding.ts`,
   onlineStore: `${ROUTERS}/online-store.ts`,
+  partners: `${ROUTERS}/partners.ts`,
   payments: `${ROUTERS}/payments.ts`,
   products: `${ROUTERS}/products.ts`,
   referral: `${ROUTERS}/referral.ts`,
@@ -194,6 +195,8 @@ const ORPC = {
   settings: `${ROUTERS}/settings.ts`,
   stores: `${ROUTERS}/stores.ts`,
   team: `${ROUTERS}/team.ts`,
+  testReservations: `${ROUTERS}/test-reservations.ts`,
+  visibility: `${ROUTERS}/visibility.ts`,
 } as const;
 
 const MCP = {
@@ -217,6 +220,10 @@ const tool = (path: string, name: string): CapabilitySource => ({ kind: "mcp-too
 
 const UI_ONLY = "Interface preference, no business effect";
 const PASSWORD = "Password and passkeys stay with Better Auth, in the browser";
+const TEST_RESERVATION = "Dashboard onboarding, human session only";
+const VISIBILITY_GUIDE = "Dashboard guide, human session only";
+const PARTNER_LINKS =
+  "Partner links: dashboard session only; writes need manage_settings, like promo codes";
 
 // ---------------------------------------------------------------------------
 // Inventory
@@ -513,9 +520,13 @@ export const capabilities = [
     plan: { lot: "2c" },
   },
   {
-    // An agent, with a person's approval; no dashboard screen yet (a session is refused).
+    // The dashboard's payment history, and an agent with a person's approval.
     id: "reservations.refundStripePayment",
-    sources: [procedure("payments", "refund"), procedure("payments", "getRefund")],
+    sources: [
+      procedure("payments", "refund"),
+      procedure("payments", "getRefund"),
+      procedure("payments", "previewRefund"),
+    ],
     kind: "write",
     sensitive: "money",
     plan: { lot: "2c" },
@@ -1620,6 +1631,129 @@ export const capabilities = [
     kind: "write",
     plan: { lot: "6" },
   },
+  // The "Se faire connaître" guide (docs/product/visibilite-boutiques.md).
+  {
+    id: "online_store.getVisibility",
+    sources: [procedure("visibility", "get")],
+    kind: "read",
+    plan: { exclude: VISIBILITY_GUIDE },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.getAiVisibility",
+    sources: [procedure("visibility", "getAi")],
+    kind: "read",
+    plan: { exclude: VISIBILITY_GUIDE },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.getAiTraffic",
+    sources: [procedure("visibility", "getAiTraffic")],
+    kind: "read",
+    plan: { exclude: VISIBILITY_GUIDE },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.setVisibilityStep",
+    sources: [procedure("visibility", "setStep")],
+    kind: "write",
+    plan: { exclude: VISIBILITY_GUIDE },
+    actors: ["session"],
+  },
+  {
+    // Read by assistants too: "how much do I owe the campsite?".
+    id: "online_store.listPartners",
+    sources: [procedure("partners", "list")],
+    kind: "read",
+    plan: { lot: "5" },
+    migrated: true,
+  },
+  {
+    // Read by assistants too: "how much do I owe the campsite?".
+    id: "online_store.getPartnerStatement",
+    sources: [procedure("partners", "getStatement")],
+    kind: "read",
+    plan: { lot: "5" },
+    migrated: true,
+  },
+  {
+    id: "online_store.getReservationPartner",
+    sources: [procedure("partners", "getForReservation")],
+    kind: "read",
+    plan: { exclude: PARTNER_LINKS },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.createPartner",
+    sources: [procedure("partners", "create")],
+    kind: "write",
+    plan: { exclude: PARTNER_LINKS },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.updatePartner",
+    sources: [procedure("partners", "update")],
+    kind: "write",
+    plan: { exclude: PARTNER_LINKS },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.setPartnerArchived",
+    sources: [procedure("partners", "setArchived")],
+    kind: "write",
+    plan: { exclude: PARTNER_LINKS },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.updatePartnerSettings",
+    sources: [procedure("partners", "updateSettings")],
+    kind: "write",
+    plan: { exclude: PARTNER_LINKS },
+    actors: ["session"],
+  },
+  {
+    // The partner space's link, for a person who manages partners: no statement read holds it.
+    id: "online_store.getPartnerSpaceLink",
+    sources: [procedure("partners", "getSpaceLink")],
+    kind: "read",
+    plan: { exclude: PARTNER_LINKS },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.rotatePartnerStatementToken",
+    sources: [procedure("partners", "rotateStatementToken")],
+    kind: "write",
+    plan: { exclude: PARTNER_LINKS },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.markPartnerMonthPaid",
+    sources: [procedure("partners", "markMonthPaid")],
+    kind: "write",
+    plan: { exclude: PARTNER_LINKS },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.cancelPartnerPayout",
+    sources: [procedure("partners", "cancelPayout")],
+    kind: "write",
+    plan: { exclude: PARTNER_LINKS },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.adjustPartnerCommission",
+    sources: [procedure("partners", "adjustCommission")],
+    kind: "write",
+    plan: { exclude: PARTNER_LINKS },
+    actors: ["session"],
+  },
+  {
+    id: "online_store.setReservationPartner",
+    sources: [procedure("partners", "setForReservation")],
+    kind: "write",
+    plan: { exclude: PARTNER_LINKS },
+    actors: ["session"],
+  },
   {
     // The dashboard keeps its direct flow (the action redirects to Stripe);
     // an agent gets a handoff link to the same service.
@@ -2112,6 +2246,40 @@ export const capabilities = [
     plan: { handoff: "stripe", lot: "6" },
   },
   {
+    // The home's card that offers a plan cheaper than what the store paid: the
+    // dashboard only, as the plans page is.
+    id: "billing.getPlanOffer",
+    sources: [procedure("billing", "getPlanOffer")],
+    kind: "read",
+    plan: {
+      exclude:
+        "A card of the dashboard's home; billing_get_status gives an agent what the store pays",
+    },
+    actors: ["session"],
+  },
+  {
+    id: "billing.recordPlanOfferShown",
+    sources: [procedure("billing", "recordPlanOfferShown")],
+    kind: "read",
+    plan: { exclude: UI_ONLY },
+    actors: ["session"],
+  },
+  {
+    id: "billing.dismissPlanOffer",
+    sources: [procedure("billing", "dismissPlanOffer")],
+    kind: "write",
+    plan: { exclude: UI_ONLY },
+    actors: ["session"],
+  },
+  {
+    id: "billing.startPlanOffer",
+    sources: [procedure("billing", "startPlanOffer")],
+    kind: "write",
+    sensitive: "money",
+    plan: { exclude: "The plan is bought by the user on Stripe's page, as from the plans page" },
+    actors: ["session"],
+  },
+  {
     id: "billing.createCheckout",
     sources: [action(SA.subscription, "createCheckoutSession")],
     kind: "write",
@@ -2340,6 +2508,32 @@ export const capabilities = [
     actors: ["session"],
   },
 
+  // --- Test reservation (dashboard onboarding) ----------------------------
+  // A person rehearses the customer journey on their own store; an agent
+  // never sees a test reservation (packages/db test-reservations.ts).
+  {
+    id: "reservations.getTestReservation",
+    sources: [procedure("testReservations", "get")],
+    kind: "read",
+    plan: { exclude: TEST_RESERVATION },
+    actors: ["session"],
+  },
+  {
+    id: "reservations.startTestReservation",
+    sources: [procedure("testReservations", "start")],
+    kind: "write",
+    plan: { exclude: TEST_RESERVATION },
+    actors: ["session"],
+  },
+  {
+    id: "reservations.deleteTestReservation",
+    sources: [procedure("testReservations", "delete")],
+    kind: "write",
+    sensitive: "destructive",
+    plan: { exclude: TEST_RESERVATION },
+    actors: ["session"],
+  },
+
   // --- Excluded: interface preferences, password and passkeys -------------
   {
     id: "ui.updateKeyboardShortcuts",
@@ -2425,6 +2619,7 @@ export const outOfScopeServerModules = [
   },
   { path: "apps/web/app/(storefront)/[slug]/catalog/actions.ts", reason: STOREFRONT },
   { path: "apps/web/app/(storefront)/[slug]/checkout/actions.ts", reason: STOREFRONT },
+  { path: "apps/web/app/(storefront)/[slug]/checkout/test-payment/actions.ts", reason: STOREFRONT },
   { path: "apps/web/app/(storefront)/[slug]/checkout/cancelled/actions.ts", reason: STOREFRONT },
   { path: "apps/web/app/(storefront)/[slug]/contact/actions.ts", reason: STOREFRONT },
   { path: "apps/web/app/(storefront)/[slug]/pay/[reservationId]/actions.ts", reason: STOREFRONT },

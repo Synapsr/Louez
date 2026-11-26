@@ -26,11 +26,16 @@ import {
   ProductGlassIcon,
   ReservationsGlassIcon,
   SettingsGlassIcon,
+  VisibilityGlassIcon,
 } from "@louez/ui/icons/glass";
 import { ChevronDownIcon } from "@louez/ui/icons";
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
 import { AiAssistantNavIcon } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { useHoverIntent } from "@/hooks/use-hover-intent";
+import {
+  isNavigationItemActive,
+  isSubItemActive,
+} from "@/components/dashboard/util.navigation-active";
 import { cn } from "@/lib/utils";
 
 type LocalNavigation = {
@@ -108,6 +113,21 @@ const catalogNavigation = [
   { key: "products", href: "/dashboard/products", icon: ProductGlassIcon },
 ];
 
+/**
+ * « Se faire connaître »: always in the sidebar, so the guide and its AI part
+ * stay reachable once the home card is closed (docs/product/visibilite-boutiques.md).
+ */
+const visibilityNavigation = {
+  key: "visibility",
+  href: "/dashboard/visibility",
+  icon: VisibilityGlassIcon,
+  items: [
+    { key: "visibilityFirstCustomers", href: "/dashboard/visibility" },
+    { key: "visibilityAi", href: "/dashboard/visibility/ai" },
+    { key: "visibilityPartners", href: "/dashboard/visibility/partners" },
+  ],
+};
+
 // Money the store pays out, as opposed to the reservations it cashes in. The
 const analyticsNavigation = [
   {
@@ -120,6 +140,7 @@ const analyticsNavigation = [
     items: [
       { key: "analyticsSales", href: "/dashboard/analytics/sales" },
       { key: "analyticsTraffic", href: "/dashboard/analytics/traffic" },
+      { key: "analyticsAi", href: "/dashboard/analytics/ai" },
     ],
   },
 ];
@@ -211,6 +232,8 @@ const buildNavigationItems = (
   // Purchase invoices (reception) are reachable from Settings → Facturation
   // électronique while e-invoicing adoption is low; add them back to the nav
   // once merchants actually live in that inbox.
+  // « Se faire connaître », then its results.
+  visibilityNavigation,
   ...analyticsNavigation,
   ...managementNavigation,
 ];
@@ -239,14 +262,6 @@ const MARKER = "bg-notification text-notification-foreground";
  */
 const RAIL_DOT =
   "absolute top-1 left-[calc(50%+10px)] hidden size-2 rounded-full group-data-[collapsible=icon]:block";
-
-const isNavigationItemActive = (pathname: string, href: string) => {
-  if (href === "/dashboard") {
-    return pathname === "/dashboard";
-  }
-
-  return pathname === href || pathname.startsWith(`${href}/`);
-};
 
 /**
  * The parent's badge, shrunk to fit a sub-row: the AI wallet keeps showing its
@@ -364,7 +379,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
                 <NavigationLink
                   key={subItem.href}
                   href={subItem.href}
-                  data-active={isNavigationItemActive(pathname, subItem.href) || undefined}
+                  data-active={isSubItemActive(pathname, subItem, item.items ?? []) || undefined}
                   className={cn(FLYOUT_ROW, "text-foreground/75 data-active:font-semibold")}
                 >
                   {t(subItem.key)}
@@ -472,7 +487,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
                 it, and their labels land on the parent label's baseline column. */}
             <SidebarMenuSub className="mx-0 mt-0.5 ml-4.5 gap-1 py-1 pr-0 pl-2">
               {item.items.map((subItem) => {
-                const subActive = isNavigationItemActive(pathname, subItem.href);
+                const subActive = isSubItemActive(pathname, subItem, item.items ?? []);
 
                 return (
                   <SidebarMenuSubItem

@@ -30,13 +30,14 @@ import type { CheckoutTotals } from "../util.checkout-totals";
 import { getStepForErrorKey, sanitizeTranslationParams } from "../util.checkout-steps";
 import { buildReservationPayload } from "../util.reservation-payload";
 import type { CartItem } from "@/contexts/cart-context";
+import { testPaymentPath } from "@/lib/test-reservations/checkout";
 import {
-  clearPendingCheckout,
   readPendingCheckout,
   writePendingCheckout,
 } from "@/lib/storefront/util.pending-checkout-storage";
 
 const ADVANCE_NOTICE_ERROR = "errors.advanceNoticeViolation";
+const PARTNER_PERK_UNAVAILABLE_ERROR = "errors.partnerPerkUnavailable";
 
 interface CheckoutDeliverySelection {
   outboundMethod: LegMethod;
@@ -51,6 +52,11 @@ interface UseCheckoutSubmitParams {
   storeId: string;
   storeSlug: string;
   reservationMode: ReservationMode;
+  /**
+   * A test checkout (lib/test-reservations): no completion event, its failures say
+   * so, the store's stats skip it.
+   */
+  isTestMode: boolean;
   locale: Locale;
   items: CartItem[];
   subtotal: number;
@@ -60,6 +66,10 @@ interface UseCheckoutSubmitParams {
   isDeliveryEnabled: boolean;
   tulipInsuranceMode: TulipInsuranceMode;
   promoCode?: string;
+  /** A partner's code the customer typed and the store recognised. */
+  partnerCode?: string;
+  /** The customer kept the partner's perk the checkout showed; the server applies it. */
+  partnerPerk: boolean;
   advisorConversationId?: string;
   blockedReason: CheckoutBlockedReason | null;
   /** Custom fields asked for the buyer's type; lines in the order of `items`. */
@@ -72,6 +82,11 @@ interface UseCheckoutSubmitParams {
   }) => void;
   /** The server refused custom field values: every issue, to mark the exact fields. */
   onCheckoutFieldIssues: (issues: CheckoutFieldIssue[]) => void;
+  /**
+   * The server refused the partner's perk, which can no longer be used: the
+   * checkout drops it, so the customer sees the total without it and books again.
+   */
+  onPartnerPerkUnavailable: () => void;
 }
 
 class SubmitError extends Error {
@@ -100,6 +115,7 @@ export const useCheckoutSubmit = ({
   storeId,
   storeSlug,
   reservationMode,
+  isTestMode,
   locale,
   items,
   subtotal,
@@ -109,12 +125,15 @@ export const useCheckoutSubmit = ({
   isDeliveryEnabled,
   tulipInsuranceMode,
   promoCode,
+  partnerCode,
+  partnerPerk,
   advisorConversationId,
   blockedReason,
   checkoutFields,
   hasDetailsStep,
   onAdvanceNoticeRejected,
   onCheckoutFieldIssues,
+  onPartnerPerkUnavailable,
 }: UseCheckoutSubmitParams) => {
   const posthog = usePostHog();
   const { trackEvent } = useAnalytics();
@@ -151,6 +170,8 @@ export const useCheckoutSubmit = ({
         returnLocationId: delivery.returnLocationId,
         tulipInsuranceMode,
         promoCode,
+        partnerCode,
+        partnerPerk,
         advisorConversationId,
         resumeReservationId: readPendingCheckout(storeId),
         checkoutFields,
@@ -170,30 +191,42 @@ export const useCheckoutSubmit = ({
       setServerError(null);
       setIsRedirecting(true);
 
-      trackEvent({
-        eventType: "checkout_completed",
-        metadata: {
-          reservationId: result.reservationId,
-          itemCount: items.length,
-          subtotal,
-          total: totals.total,
-          reservationMode,
-        },
-      });
-      // Captured client-side so the PostHog funnel keeps the browser's
-      // distinct_id; the server-side event is attributed to the customer.
-      posthog.capture(productAnalyticsEvents.checkoutCompleted, {
-        ...checkoutAnalyticsBaseProperties,
-        store_id: storeId,
-        reservation_id: result.reservationId,
-        reservation_mode: reservationMode,
-        item_count: items.length,
-        subtotal_amount_cents: Math.round(subtotal * 100),
-        total_amount_cents: Math.round(totals.total * 100),
-      });
+      // A test checkout counts in no funnel and no store statistic: the server
+      // records `test_reservation_completed` for it (lib/test-reservations).
+      if (!isTestMode) {
+        trackEvent({
+          eventType: "checkout_completed",
+          metadata: {
+            reservationId: result.reservationId,
+            itemCount: items.length,
+            subtotal,
+            total: totals.total,
+            reservationMode,
+          },
+        });
+        // Captured client-side so the PostHog funnel keeps the browser's
+        // distinct_id; the server-side event is attributed to the customer.
+        posthog.capture(productAnalyticsEvents.checkoutCompleted, {
+          ...checkoutAnalyticsBaseProperties,
+          store_id: storeId,
+          reservation_id: result.reservationId,
+          reservation_mode: reservationMode,
+          item_count: items.length,
+          subtotal_amount_cents: Math.round(subtotal * 100),
+          total_amount_cents: Math.round(totals.total * 100),
+        });
+      }
 
       if (reservationMode === "payment" && result.paymentUrl) {
-        writePendingCheckout({ storeId, reservationId: result.reservationId });
+        // A test reservation is never resumed: its payment page is simulated, on
+        // this host, where the test-mode cookie lives. Its record replaces any
+        // resume hint this browser held and never resumes.
+        if (isTestMode) {
+          writePendingCheckout({ storeId, reservationId: result.reservationId, resumable: false });
+          window.location.assign(getUrl(testPaymentPath(result.reservationId)));
+          return;
+        }
+        writePendingCheckout({ storeId, reservationId: result.reservationId, resumable: true });
         trackEvent({
           eventType: "payment_initiated",
           metadata: { reservationId: result.reservationId, amount: totals.amountDueNow },
@@ -202,8 +235,10 @@ export const useCheckoutSubmit = ({
         return;
       }
 
-      clearPendingCheckout();
-      // "Demande envoyée !": the action left this browser a pass to that one screen.
+      // A request is never resumed; the record only lets the confirmation page
+      // empty this browser's cart, once. "Demande envoyée !": the action left
+      // this browser a pass to that one screen.
+      writePendingCheckout({ storeId, reservationId: result.reservationId, resumable: false });
       window.location.assign(
         result.instantAccessUrl ?? getUrl(`/confirmation/${result.reservationId}`),
       );
@@ -215,6 +250,8 @@ export const useCheckoutSubmit = ({
       if (error instanceof SubmitError && error.fieldIssues.length > 0) {
         onCheckoutFieldIssues(error.fieldIssues);
       }
+
+      if (message === PARTNER_PERK_UNAVAILABLE_ERROR) onPartnerPerkUnavailable();
 
       if (message === ADVANCE_NOTICE_ERROR) {
         onAdvanceNoticeRejected({
@@ -229,6 +266,7 @@ export const useCheckoutSubmit = ({
 
       posthog.capture(productAnalyticsEvents.checkoutSubmitFailed, {
         ...checkoutAnalyticsBaseProperties,
+        ...(isTestMode ? { is_test: true } : {}),
         store_id: storeId,
         error_code: message,
         failure_source: message.startsWith("errors.") ? "server" : "client_validation",

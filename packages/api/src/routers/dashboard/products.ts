@@ -49,6 +49,7 @@ import { readAfterCommit } from "../../platform/errors";
 import { productLinks } from "../../platform/links";
 import type { ProductImageOperation } from "../../platform/ports";
 import { storeProcedure } from "../../platform/procedures";
+import { canSeeTestReservations } from "../../platform/test-reservation-visibility";
 import { withSetupMark } from "../../platform/setup-analytics";
 import { getProductUnitActivityPage } from "../../services/product-activity";
 import { getProductReservationTimeline } from "../../services/product-reservation-timeline";
@@ -535,7 +536,7 @@ const completeImageUploadProcedure = storeProcedure
       name: "products_complete_image_upload",
       title: "Complete Product Image Upload",
       description:
-        "Finish a product image upload: checks the file just sent to the key, makes it publicly readable and returns its `url`, which a product's `images` take in products_create and products_update. It changes no record and deletes nothing. A file that is not a valid image of the declared type is refused and stays private; the upload starts over with a new key.",
+        "Finish a product image upload: reads the file sent to the key once, checks it and publishes exactly those bytes under the image's own `key`, returned with its public `url`, which a product's `images` take in products_create and products_update. It changes no record and replaces no image. A file that is not a valid image of the declared type is refused and never published; the upload starts over with a new key. Completing the key again returns the same image, even if another file was sent since; simultaneous completions keep one of the files they checked.",
       bundle: "catalog",
       effect: "additive",
       reach: "public",
@@ -546,17 +547,21 @@ const completeImageUploadProcedure = storeProcedure
     method: "POST",
     path: "/products/image-uploads/complete",
     description:
-      "Finishes an upload started with `POST /products/image-uploads`: checks the file sent to the `key`, makes it publicly readable and returns its `url`, type and size. A product takes that url in its `images` (`POST /products`, `PATCH /products/{id}`); this call changes no product and deletes nothing. A key with nothing uploaded answers `UPLOAD_NOT_FOUND`, and a key that is not a product upload of the store `UPLOAD_NOT_OWNED`. A file that is not a valid image of the declared type answers `UPLOAD_CONTENT_INVALID` and stays private: start a new upload. Completing a good upload again returns the same answer.",
+      "Finishes an upload started with `POST /products/image-uploads`: reads the file sent to the `key` once, checks those bytes and publishes exactly them under the image's own key. Returns its public `url`, that `key` (not the upload's: in the store's folder, named after the upload's id and the kind, as `<id>-product.png`), its type and its size. A product takes that url in its `images` (`POST /products`, `PATCH /products/{id}`); this call changes no product. A key with nothing uploaded answers `UPLOAD_NOT_FOUND`, and a key that is not a product upload of the store `UPLOAD_NOT_OWNED`. A file over 15 MB (`UPLOAD_TOO_LARGE`) or that is not a valid image of the declared type (`UPLOAD_CONTENT_INVALID`) is refused and never published: start a new upload. Completing a good upload again returns the same answer, even if another file was sent since; simultaneous completions keep one of the files they checked, and the type and size returned are the image's as stored.",
   })
   .input(completeImageUploadInput)
   .output(completeImageUploadOutput)
   .handler(({ context, input }) =>
     withSetupMark(context.actor.storeId, () =>
-      completeImageUpload(context.ports.storage, {
-        storeId: context.actor.storeId,
-        kind: "product",
-        key: input.key,
-      }),
+      completeImageUpload(
+        context.ports.storage,
+        {
+          storeId: context.actor.storeId,
+          kind: "product",
+          key: input.key,
+        },
+        context.ports.log,
+      ),
     ),
   );
 
@@ -585,11 +590,15 @@ const uploadImageProcedure = storeProcedure
   .output(completeImageUploadOutput)
   .handler(({ context, input }) =>
     withSetupMark(context.actor.storeId, () =>
-      uploadImage(context.ports.storage, {
-        storeId: context.actor.storeId,
-        kind: "product",
-        source: input,
-      }),
+      uploadImage(
+        context.ports.storage,
+        {
+          storeId: context.actor.storeId,
+          kind: "product",
+          source: input,
+        },
+        context.ports.log,
+      ),
     ),
   );
 
@@ -757,7 +766,11 @@ const getReservationTimeline = storeProcedure
     // the connection must read those too, not only products.
     requireReservationsAndCustomers(context);
     const { id, from, to } = input;
-    const timeline = await getProductReservationTimeline(context.actor.storeId, { id, from, to });
+    const timeline = await getProductReservationTimeline(
+      context.actor.storeId,
+      { id, from, to },
+      { testReservations: canSeeTestReservations(context.actor) },
+    );
     // By start date, then id: a total order, whatever order the grouping left.
     const order = {
       key: (reservation: (typeof timeline.reservations)[number]) =>

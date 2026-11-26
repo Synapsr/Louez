@@ -94,19 +94,24 @@ import {
   getDepositTotals,
   getRentalPaid,
   isClosedWithoutRental,
-  isFailedRefundRow,
   isMoneyCollectedInStatus,
-  isRefundRow,
-  isStripeRefundRow,
+  readPaymentRow,
+  refundedPaymentState,
+  refundStatusByRow,
 } from "@/lib/reservations/util.payment-status";
 import { reservationAnalyticsActions } from "@/lib/product-analytics/analytics-events";
 import {
   captureReservationActionFailed,
   captureReservationActionStarted,
 } from "@/lib/product-analytics/reservation-analytics-client";
+import type { StripeDashboardKind } from "@louez/api/adapters/stripe-connect";
+
 import { DepositAttemptDialog } from "./deposit-attempt-dialog";
 import { ManualPaymentRefundDialog } from "./manual-payment-refund-dialog";
 import { PaymentStatusBadge } from "./payment-status-badge";
+import { PendingStripeRefundsWatcher } from "./pending-stripe-refunds-watcher";
+import { StripePaymentRowActions } from "./stripe-payment-row-actions";
+import { StripeRefundDialog } from "./stripe-refund-dialog";
 import { RequestPaymentModal } from "./request-payment-modal";
 import { useReservationMoney } from "./use-reservation-money";
 import type {
@@ -120,37 +125,21 @@ import {
   isManualPaymentMethod,
   isManualPaymentRefundEligible,
 } from "./util.payment-refunds";
-import { paymentHistoryRows } from "./util.payment-history";
+import { onlineRentalTile, paymentHistoryRows } from "./util.payment-history";
+import {
+  type ReservationPayment,
+  type StripePaymentDispute,
+  type StripeRefundOperation,
+  cardBrandLabel,
+  opensInStripe,
+  paymentTypeKey,
+  stripeRefundAvailability,
+  stripeRefundFailureOf,
+} from "./util.stripe-refund";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
-interface Payment {
-  id: string;
-  amount: string;
-  /** Its own currency; null on an older row, which is in its reservation's. */
-  currency?: string | null;
-  type:
-    | "rental"
-    | "deposit"
-    | "deposit_return"
-    | "damage"
-    | "deposit_hold"
-    | "deposit_capture"
-    | "adjustment";
-  method: "stripe" | "cash" | "card" | "transfer" | "check" | "other";
-  status: "pending" | "completed" | "failed" | "refunded" | "authorized" | "cancelled";
-  createdAt: Date;
-  paidAt: Date | null;
-  notes: string | null;
-  stripeChargeId?: string | null;
-  stripePaymentIntentId?: string | null;
-  stripeCheckoutSessionId?: string | null;
-  stripeRefundId?: string | null;
-  refundOfPaymentId: string | null;
-  /** On a deposit hold the reservation does not keep, until Stripe released it. */
-  releaseOwedAt?: Date | string | null;
-  /** On a rental row's Checkout Session: when Stripe said it can no longer be paid. */
-  sessionSettledAt?: Date | string | null;
-}
+/** A payment row, as `reservations.get` gives it. */
+type Payment = ReservationPayment;
 
 /** The errors of a deposit hold request that tell the store what to do next. */
 const HOLD_REQUEST_ERRORS = new Set([
@@ -190,6 +179,18 @@ interface UnifiedPaymentSectionProps {
   depositAmount: string;
   totalAmount: string;
   payments: Payment[];
+  /** The refunds asked through Louez (`reservation.refunds`): whether Stripe settled each. */
+  refunds: readonly StripeRefundOperation[];
+  /** The disputes on its online payments (`reservation.disputes`): an open one stops a refund. */
+  disputes: readonly StripePaymentDispute[];
+  /** What the member may do with a payment taken online, and the store's Stripe dashboard. */
+  stripeAccess: {
+    /** Refund it: the right a refund given by hand needs (`write`). */
+    canRefund: boolean;
+    /** Open the store's Stripe dashboard (`manage_settings`). */
+    canOpenStripe: boolean;
+    dashboardKind: StripeDashboardKind | null;
+  };
   status: string;
   currency?: string;
   // Deposit authorization props
@@ -199,7 +200,7 @@ interface UnifiedPaymentSectionProps {
   // Request payment props
   customer: {
     firstName: string;
-    lastName?: string;
+    lastName: string;
     email: string;
     phone?: string | null;
   };
@@ -223,16 +224,51 @@ const METHOD_ICONS: Record<string, React.ReactNode> = {
   other: <Wallet className="h-3.5 w-3.5" />,
 };
 
-const CARD_BRANDS: Record<string, string> = {
-  visa: "Visa",
-  mastercard: "Mastercard",
-  amex: "American Express",
-  discover: "Discover",
-  diners: "Diners Club",
-  jcb: "JCB",
-  unionpay: "UnionPay",
-};
 
+/** A payment Stripe counts as refunded in full, by what Louez knows of its refunds. */
+const REFUNDED_PAYMENT_LABEL = {
+  done: "payment.statusRefunded",
+  issued: "payment.refundIssued",
+} as const;
+
+/**
+ * The online tile by what it tells: money received (+), a refund made (-, the sign the
+ * history gives a refund), one issued at Stripe whose settlement Louez does not know, one
+ * Stripe is still processing, or one it failed (struck). Tinted, without a border, as
+ * every block inside the card.
+ */
+const ONLINE_TILE = {
+  received: {
+    label: "onlinePayment.received",
+    sign: "+",
+    box: "bg-emerald-50 dark:bg-emerald-950/30",
+    amount: "text-emerald-700 dark:text-emerald-400",
+  },
+  done: {
+    label: "payment.refundBadge",
+    sign: "-",
+    box: "bg-emerald-50 dark:bg-emerald-950/30",
+    amount: "text-emerald-700 dark:text-emerald-400",
+  },
+  issued: {
+    label: "payment.refundIssued",
+    sign: "-",
+    box: "bg-blue-50 dark:bg-blue-950/30",
+    amount: "text-blue-700 dark:text-blue-400",
+  },
+  processing: {
+    label: "payment.refundProcessing",
+    sign: "-",
+    box: "bg-blue-50 dark:bg-blue-950/30",
+    amount: "text-blue-700 dark:text-blue-400",
+  },
+  failed: {
+    label: "payment.refundBadge",
+    sign: "",
+    box: "bg-muted/50",
+    amount: "text-muted-foreground line-through",
+  },
+} as const;
 
 export function UnifiedPaymentSection({
   reservationId,
@@ -240,6 +276,9 @@ export function UnifiedPaymentSection({
   depositAmount,
   totalAmount,
   payments,
+  refunds,
+  disputes,
+  stripeAccess,
   status,
   currency = "EUR",
   depositStatus: depositStatusProp,
@@ -309,6 +348,7 @@ export function UnifiedPaymentSection({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [paymentToDelete, setPaymentToDelete] = useState<Payment | null>(null);
   const [paymentToRefund, setPaymentToRefund] = useState<Payment | null>(null);
+  const [onlinePaymentToRefund, setOnlinePaymentToRefund] = useState<string | null>(null);
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [captureModalOpen, setCaptureModalOpen] = useState(false);
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
@@ -355,7 +395,7 @@ export function UnifiedPaymentSection({
   // What "Restituer la caution" suggests: the deposit held, less the damages declared.
   const depositToReturn = getDepositStillToReturn(payments);
 
-  const rentalRemaining = getRentalRemaining({ totalAmount }, rentalPaid);
+  const rentalRemaining = getRentalRemaining({ totalAmount }, rentalPaid, currency);
   const depositRemaining = Math.max(0, deposit - depositCollected);
   const rentalProgress = rental > 0 ? Math.min(100, (rentalPaid / rental) * 100) : 100;
   const depositProgress = deposit > 0 ? Math.min(100, (depositCollected / deposit) * 100) : 100;
@@ -377,10 +417,14 @@ export function UnifiedPaymentSection({
     isManualPaymentRefundEligible(payment, payments),
   );
 
-  // Stripe payment info
-  const stripeRentalPayment = payments.find(
-    (p) => p.method === "stripe" && p.type === "rental" && p.status === "completed",
-  );
+  // What each row is (a refund in progress or failed says so), by the one reader.
+  const refundStatuses = refundStatusByRow(refunds);
+  const readRow = (payment: Payment) => readPaymentRow(payment, refundStatuses);
+
+  // The latest of the rental's online money: the payment received, or a refund of it.
+  const onlineTile = onlineRentalTile(payments, refundStatuses);
+  const onlineTileState =
+    onlineTile?.reading.kind === "refund" ? onlineTile.reading.state : "received";
   const CHECKOUT_SESSION_TTL_MS = 30 * 60 * 1000; // 30 minutes (matches Stripe expires_at)
   const stripePendingPayment = payments.find(
     (p) =>
@@ -891,18 +935,7 @@ export function UnifiedPaymentSection({
     if (paymentAction) openRequestedAction(paymentAction);
   }, [paymentActionKey]);
 
-  const getTypeLabel = (type: string) => {
-    const labels: Record<string, string> = {
-      rental: t("payment.types.rental"),
-      deposit: t("payment.types.deposit"),
-      deposit_return: t("payment.types.depositReturn"),
-      damage: t("payment.types.damage"),
-      deposit_hold: t("payment.types.depositHold"),
-      deposit_capture: t("payment.types.depositCapture"),
-      adjustment: t("payment.types.adjustment"),
-    };
-    return labels[type] || type;
-  };
+  const getTypeLabel = (type: string) => t(`payment.types.${paymentTypeKey(type)}`);
 
   // Global payment status
   const isFullyPaid = isRentalFullyPaid && (deposit === 0 || isDepositFullyCollected);
@@ -934,7 +967,7 @@ export function UnifiedPaymentSection({
 
         <CardContent className="space-y-4">
           {/* Stripe Payment Pending */}
-          {stripePendingPayment && !stripeRentalPayment && (
+          {stripePendingPayment && !onlineTile && (
             <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -955,20 +988,27 @@ export function UnifiedPaymentSection({
             </div>
           )}
 
-          {/* Stripe Payment Completed */}
-          {stripeRentalPayment && (
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30">
+          {/* The rental's latest online money: received, or given back (in progress, failed). */}
+          {onlineTile && (
+            <div className={cn("p-3 rounded-xl", ONLINE_TILE[onlineTileState].box)}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50">
                     <Wifi className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium">{t("onlinePayment.received")}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-sm font-medium">{t(ONLINE_TILE[onlineTileState].label)}</p>
+                      {onlineTileState === "failed" && (
+                        <Badge variant="expired" className="h-4 px-1 text-[9px] border-0">
+                          {t("payment.statusFailed")}
+                        </Badge>
+                      )}
+                    </div>
                     <p className="text-xs text-muted-foreground">
-                      {stripeRentalPayment.paidAt
+                      {onlineTile.payment.paidAt
                         ? formatStoreDate(
-                            new Date(stripeRentalPayment.paidAt),
+                            new Date(onlineTile.payment.paidAt),
                             timezone,
                             "SHORT_DATE_AT_TIME",
                             formatLocale,
@@ -977,8 +1017,9 @@ export function UnifiedPaymentSection({
                     </p>
                   </div>
                 </div>
-                <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-                  +{money(stripeRentalPayment.amount)}
+                <span className={cn("text-sm font-semibold", ONLINE_TILE[onlineTileState].amount)}>
+                  {ONLINE_TILE[onlineTileState].sign}
+                  {money(onlineTile.payment.amount)}
                 </span>
               </div>
             </div>
@@ -1243,7 +1284,7 @@ export function UnifiedPaymentSection({
                     </div>
                     {paymentMethod && (
                       <span className="text-xs text-muted-foreground">
-                        {CARD_BRANDS[paymentMethod.brand || ""] || paymentMethod.brand} ****
+                        {paymentMethod.brand ? cardBrandLabel(paymentMethod.brand) : null} ****
                         {paymentMethod.last4}
                       </span>
                     )}
@@ -1419,141 +1460,197 @@ export function UnifiedPaymentSection({
                 className="scroll-mt-24"
               >
                 <div className="divide-y">
-                  {historyPayments.map((payment) => (
-                    <div key={payment.id} className="flex items-center gap-3 py-2.5 text-xs">
-                      <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <div
-                          className={cn(
-                            "flex shrink-0 items-center justify-center w-6 h-6 rounded-full",
-                            payment.method === "stripe" ? "bg-[#635BFF]/10" : "bg-muted",
-                          )}
-                        >
-                          {METHOD_ICONS[payment.method]}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-medium">{getTypeLabel(payment.type)}</span>
-                            {payment.method === "stripe" && (
-                              <Badge variant="submitted" className="h-4 px-1 text-[9px] border-0">
-                                Stripe
-                              </Badge>
+                  {historyPayments.map((payment) => {
+                    const reading = readRow(payment);
+                    const refundState = reading.kind === "refund" ? reading.state : null;
+                    const refundFailure = stripeRefundFailureOf(payment, refunds);
+                    const stripeRefund =
+                      payment.method === "stripe"
+                        ? stripeRefundAvailability(payment, {
+                            payments,
+                            refunds,
+                            disputes,
+                            canRefund: stripeAccess.canRefund,
+                          })
+                        : null;
+                    const opensRowInStripe = payment.method === "stripe" && opensInStripe(payment);
+                    const hasStripeActions =
+                      stripeRefund !== null && (stripeRefund.state !== "hidden" || opensRowInStripe);
+                    return (
+                      <div key={payment.id} className="flex items-center gap-3 py-2.5 text-xs">
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <div
+                            className={cn(
+                              "flex shrink-0 items-center justify-center w-6 h-6 rounded-full",
+                              payment.method === "stripe" ? "bg-[#635BFF]/10" : "bg-muted",
                             )}
-                            {payment.status === "authorized" &&
-                              depositHoldRowKind(payment) !== "release_pending" && (
-                                <Badge variant="pending" className="h-4 px-1 text-[9px] border-0">
-                                  {t("payment.statusAuthorized")}
+                          >
+                            {METHOD_ICONS[payment.method]}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-medium">{getTypeLabel(payment.type)}</span>
+                              {payment.method === "stripe" && (
+                                <Badge variant="submitted" className="h-4 px-1 text-[9px] border-0">
+                                  Stripe
                                 </Badge>
                               )}
-                            {depositHoldRowKind(payment) === "release_pending" && (
-                              <Badge variant="expired" className="h-4 px-1 text-[9px] border-0">
-                                {t("payment.statusReleasePending")}
-                              </Badge>
-                            )}
-                            {(depositHoldRowKind(payment) === "failed" ||
-                              isFailedRefundRow(payment)) && (
-                              <Badge variant="expired" className="h-4 px-1 text-[9px] border-0">
-                                {t("payment.statusFailed")}
-                              </Badge>
-                            )}
-                            {payment.status === "refunded" && (
-                              <Badge variant="expired" className="h-4 px-1 text-[9px] border-0">
-                                {t("payment.statusRefunded")}
-                              </Badge>
-                            )}
-                            {(payment.refundOfPaymentId || isStripeRefundRow(payment)) && (
-                              <Badge variant="expired" className="h-4 px-1 text-[9px] border-0">
-                                {t("payment.refundBadge")}
-                              </Badge>
-                            )}
-                            {payment.status === "cancelled" && (
-                              <Badge variant="expired" className="h-4 px-1 text-[9px] border-0">
-                                {t("payment.statusCancelled")}
-                              </Badge>
+                              {payment.status === "authorized" &&
+                                depositHoldRowKind(payment) !== "release_pending" && (
+                                  <Badge variant="pending" className="h-4 px-1 text-[9px] border-0">
+                                    {t("payment.statusAuthorized")}
+                                  </Badge>
+                                )}
+                              {depositHoldRowKind(payment) === "release_pending" && (
+                                <Badge variant="expired" className="h-4 px-1 text-[9px] border-0">
+                                  {t("payment.statusReleasePending")}
+                                </Badge>
+                              )}
+                              {(depositHoldRowKind(payment) === "failed" ||
+                                refundState === "failed") && (
+                                <Badge variant="expired" className="h-4 px-1 text-[9px] border-0">
+                                  {t("payment.statusFailed")}
+                                </Badge>
+                              )}
+                              {/* Refunded in full as Stripe counts it: said refunded once known made */}
+                              {payment.status === "refunded" && (
+                                <Badge variant="expired" className="h-4 px-1 text-[9px] border-0">
+                                  {t(
+                                    REFUNDED_PAYMENT_LABEL[
+                                      refundedPaymentState(payment, payments, refunds)
+                                    ],
+                                  )}
+                                </Badge>
+                              )}
+                              {refundState === "processing" || refundState === "issued" ? (
+                                <Badge variant="progress" className="h-4 px-1 text-[9px] border-0">
+                                  {t(
+                                    refundState === "processing"
+                                      ? "payment.refundProcessing"
+                                      : "payment.refundIssued",
+                                  )}
+                                </Badge>
+                              ) : (
+                                refundState &&
+                                payment.type !== "deposit_return" && (
+                                  <Badge variant="expired" className="h-4 px-1 text-[9px] border-0">
+                                    {t("payment.refundBadge")}
+                                  </Badge>
+                                )
+                              )}
+                              {payment.status === "cancelled" && (
+                                <Badge variant="expired" className="h-4 px-1 text-[9px] border-0">
+                                  {t("payment.statusCancelled")}
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="truncate text-[10px] text-muted-foreground">
+                              {payment.paidAt
+                                ? formatStoreDate(
+                                    new Date(payment.paidAt),
+                                    timezone,
+                                    "TIMESTAMP",
+                                    formatLocale,
+                                  )
+                                : "-"}
+                            </p>
+                            {refundFailure && (
+                              <p className="text-[10px] text-destructive">
+                                {t("payment.stripeRefund.failedRow", {
+                                  reason: t(`payment.stripeRefund.failures.${refundFailure}`),
+                                })}
+                              </p>
                             )}
                           </div>
-                          <p className="truncate text-[10px] text-muted-foreground">
-                            {payment.paidAt
-                              ? formatStoreDate(
-                                  new Date(payment.paidAt),
-                                  timezone,
-                                  "TIMESTAMP",
-                                  formatLocale,
-                                )
-                              : "-"}
-                          </p>
                         </div>
-                      </div>
-                      {/* The amount in its own column, right-aligned */}
-                      <span
-                        className={cn(
-                          "shrink-0 text-right font-medium tabular-nums whitespace-nowrap",
-                          // Green is money collected; money given back stays neutral.
-                          payment.status === "completed" &&
-                            payment.type !== "deposit_hold" &&
-                            !isRefundRow(payment) &&
-                            parseFloat(payment.amount) > 0 &&
-                            "text-emerald-600 dark:text-emerald-400",
-                          (payment.status === "cancelled" ||
-                            depositHoldRowKind(payment) === "failed" ||
-                            isFailedRefundRow(payment)) &&
-                            "text-muted-foreground line-through",
-                          depositHoldRowKind(payment) === "release_pending" &&
-                            "text-muted-foreground",
+                        {/* The amount in its own column, right-aligned */}
+                        <span
+                          className={cn(
+                            "shrink-0 text-right font-medium tabular-nums whitespace-nowrap",
+                            // Green is money collected; money given back stays neutral.
+                            payment.status === "completed" &&
+                              payment.type !== "deposit_hold" &&
+                              !refundState &&
+                              parseFloat(payment.amount) > 0 &&
+                              "text-emerald-600 dark:text-emerald-400",
+                            // A refund Stripe has not settled yet reads as pending.
+                            (refundState === "processing" || refundState === "issued") &&
+                              "text-muted-foreground",
+                            (payment.status === "cancelled" ||
+                              depositHoldRowKind(payment) === "failed" ||
+                              refundState === "failed") &&
+                              "text-muted-foreground line-through",
+                            depositHoldRowKind(payment) === "release_pending" &&
+                              "text-muted-foreground",
+                          )}
+                        >
+                          {refundState === "failed"
+                            ? ""
+                            : refundState
+                              ? "-"
+                              : payment.type === "adjustment"
+                                ? parseFloat(payment.amount) < 0
+                                  ? ""
+                                  : "+"
+                                : "+"}
+                          {money(payment.amount)}
+                        </span>
+                        {/* Refund and delete, grouped in the row's own menu; an online
+                            payment's menu refunds it through Stripe or opens it there. */}
+                        {hasStripeActions && stripeRefund ? (
+                          <StripePaymentRowActions
+                            paymentId={payment.id}
+                            refund={stripeRefund}
+                            opensInStripe={opensRowInStripe}
+                            canOpenStripe={stripeAccess.canOpenStripe}
+                            dashboardKind={stripeAccess.dashboardKind}
+                            readOnly={readOnly}
+                            onRefund={() => setOnlinePaymentToRefund(payment.id)}
+                          />
+                        ) : isManualPaymentRefundEligible(payment, payments) ||
+                          payment.method !== "stripe" ? (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              disabled={readOnly}
+                              render={
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7 shrink-0 text-muted-foreground max-sm:size-11"
+                                  aria-label={`${tCommon("actions")} · ${getTypeLabel(payment.type)} ${money(payment.amount)}`}
+                                />
+                              }
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-44">
+                              {isManualPaymentRefundEligible(payment, payments) && (
+                                <DropdownMenuItem onClick={() => setPaymentToRefund(payment)}>
+                                  <ArrowDownLeft className="h-4 w-4 mr-2" />
+                                  {t("payment.refundAction")}
+                                </DropdownMenuItem>
+                              )}
+                              {payment.method !== "stripe" && (
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onClick={() => {
+                                    setPaymentToDelete(payment);
+                                    setDeleteDialogOpen(true);
+                                  }}
+                                >
+                                  <Trash2 className="h-4 w-4 mr-2" />
+                                  {tCommon("delete")}
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        ) : (
+                          // Keeps the amounts aligned on a row without actions.
+                          <span aria-hidden className="h-7 w-7 shrink-0 max-sm:w-11" />
                         )}
-                      >
-                        {isRefundRow(payment)
-                          ? "-"
-                          : payment.type === "adjustment"
-                            ? parseFloat(payment.amount) < 0
-                              ? ""
-                              : "+"
-                            : "+"}
-                        {money(payment.amount)}
-                      </span>
-                      {/* Refund and delete, grouped in the row's own menu */}
-                      {isManualPaymentRefundEligible(payment, payments) ||
-                      payment.method !== "stripe" ? (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            disabled={readOnly}
-                            render={
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                className="h-7 w-7 shrink-0 text-muted-foreground max-sm:size-11"
-                                aria-label={`${tCommon("actions")} · ${getTypeLabel(payment.type)} ${money(payment.amount)}`}
-                              />
-                            }
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-44">
-                            {isManualPaymentRefundEligible(payment, payments) && (
-                              <DropdownMenuItem onClick={() => setPaymentToRefund(payment)}>
-                                <ArrowDownLeft className="h-4 w-4 mr-2" />
-                                {t("payment.refundAction")}
-                              </DropdownMenuItem>
-                            )}
-                            {payment.method !== "stripe" && (
-                              <DropdownMenuItem
-                                variant="destructive"
-                                onClick={() => {
-                                  setPaymentToDelete(payment);
-                                  setDeleteDialogOpen(true);
-                                }}
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                {tCommon("delete")}
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      ) : (
-                        // Keeps the amounts aligned on a row without actions.
-                        <span aria-hidden className="h-7 w-7 shrink-0 max-sm:w-11" />
-                      )}
-                    </div>
-                  ))}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -1968,6 +2065,22 @@ export function UnifiedPaymentSection({
           }}
         />
       )}
+
+      {onlinePaymentToRefund && (
+        <StripeRefundDialog
+          paymentId={onlinePaymentToRefund}
+          reservationId={reservationId}
+          reservationStatus={status}
+          customerName={`${customer.firstName} ${customer.lastName}`.trim()}
+          onClose={() => setOnlinePaymentToRefund(null)}
+        />
+      )}
+
+      <PendingStripeRefundsWatcher
+        reservationId={reservationId}
+        refunds={refunds}
+        enabled={!readOnly}
+      />
 
       {/* Delete Payment Confirmation */}
       {/* Stays open while the payment is deleted: closing first would hide

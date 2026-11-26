@@ -767,6 +767,18 @@ const purgeOwnedData = async (
       .set({ referredUserId: null })
       .where(eq(schema.referralRewards.referredUserId, context.user.id));
     await transaction
+      .update(schema.storeVisibilitySteps)
+      .set({ userId: null })
+      .where(eq(schema.storeVisibilitySteps.userId, context.user.id));
+    await transaction
+      .update(schema.partnerBookings)
+      .set({ attributedBy: null })
+      .where(eq(schema.partnerBookings.attributedBy, context.user.id));
+    await transaction
+      .update(schema.partnerPayouts)
+      .set({ userId: null })
+      .where(eq(schema.partnerPayouts.userId, context.user.id));
+    await transaction
       .delete(schema.storeInvitations)
       .where(eq(schema.storeInvitations.invitedBy, context.user.id));
 
@@ -978,6 +990,25 @@ const purgeOwnedData = async (
         .delete(schema.inspectionTemplates)
         .where(inArray(schema.inspectionTemplates.storeId, storeIds));
       await transaction.delete(schema.pageViews).where(inArray(schema.pageViews.storeId, storeIds));
+      await transaction
+        .delete(schema.storeVisibilitySteps)
+        .where(inArray(schema.storeVisibilitySteps.storeId, storeIds));
+      await transaction
+        .delete(schema.storeAiCrawls)
+        .where(inArray(schema.storeAiCrawls.storeId, storeIds));
+      // Liens partenaires: the partners' contacts are the store's data, gone with it.
+      await transaction
+        .delete(schema.partnerPayouts)
+        .where(inArray(schema.partnerPayouts.storeId, storeIds));
+      await transaction
+        .delete(schema.partnerBookings)
+        .where(inArray(schema.partnerBookings.storeId, storeIds));
+      await transaction
+        .delete(schema.storePartners)
+        .where(inArray(schema.storePartners.storeId, storeIds));
+      await transaction
+        .delete(schema.storePartnerSettings)
+        .where(inArray(schema.storePartnerSettings.storeId, storeIds));
       await transaction.delete(schema.products).where(inArray(schema.products.storeId, storeIds));
       await transaction
         .delete(schema.variantDefinitions)
@@ -1085,6 +1116,9 @@ const purgeOwnedData = async (
     await transaction.delete(schema.aiChats).where(eq(schema.aiChats.userId, context.user.id));
     await transaction.delete(schema.accounts).where(eq(schema.accounts.userId, context.user.id));
     await transaction.delete(schema.sessions).where(eq(schema.sessions.userId, context.user.id));
+    await transaction
+      .delete(schema.googleAdsConversions)
+      .where(eq(schema.googleAdsConversions.userId, context.user.id));
     await transaction
       .delete(schema.verification)
       .where(

@@ -1,5 +1,5 @@
 import { reconcileRentalExtensions } from "@/lib/reservations/extension-service";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
 import { runMarketplaceDefaultPublication } from "@louez/api/services";
 
@@ -8,6 +8,10 @@ import { purgeExpiredLegalRetentionRecords } from "@/lib/account-deletion/retent
 import { reportServerError } from "@/lib/error-tracking";
 import { createError, log, useLogger, withEvlog } from "@/lib/evlog";
 import { cleanExpiredCache, refreshAllStoresCache } from "@/lib/google-places/cache";
+import {
+  googleAdsConversionsConfig,
+  uploadDueGoogleAdsConversions,
+} from "@/lib/acquisition/google-ads-conversion-record";
 import { reconcileVoiceSessions } from "@/lib/ai/phone/live-reconciliation";
 import { processVoiceNumberRenewals } from "@/lib/ai/phone/number-renewals";
 import { processCalendarSyncQueue } from "@/lib/integrations/calendar/sync";
@@ -18,9 +22,14 @@ import { reportLegacyFees } from "@/lib/pay-as-you-go/legacy-fee-repair";
 import { isLegacyFeeReportTick } from "@/lib/pay-as-you-go/legacy-fee-repair-core";
 import { checkBillableAt } from "@/lib/billing/billable-at-check";
 import { isBillingEnabled } from "@/lib/billing/mode";
+import { isPlanOfferEmailTick, queuePlanOfferEmails } from "@/lib/billing/plan-offer-email";
 import { isBillingSyncEnabled } from "@/lib/billing-sync/config";
 import { processReminders } from "@/lib/reminders/automation";
 import { processReviewRequests } from "@/lib/review-booster/automation";
+import { runTestReservationsPurge } from "@/lib/test-reservations/lifecycle";
+import { purgeExpiredDemoStores } from "@/lib/demo/cleanup";
+import { fillDemoPools } from "@/lib/demo/demo-pool";
+import { isStandaloneMode } from "@/lib/deployment";
 
 import { env } from "@/env";
 
@@ -52,14 +61,23 @@ import { runIsolatedTasks } from "./isolated-tasks";
  *   jobs the first dispatch left, such as AI photos, run in the background, never in
  *   this request. Retention, each bounded per run: inbox acknowledgements, handoffs and
  *   jobs after 90 days, write records after 12 months, OAuth tokens 7 days after they
- *   expire or are revoked
+ *   expire or are revoked; hourly at :40, the API's image uploads left in staging a
+ *   day after they were sent
  * - Marketplace default publication: daily at 1:00 AM UTC when explicitly enabled
+ * - Google Ads "account created" conversions: hourly at :20, only when
+ *   GOOGLE_ADS_CONVERSIONS_ENABLED is "true". Uploads those whose ad click is 6 hours old
+ *   through Google's Data Manager API; expires clicks past 90 days, retries failures,
+ *   deletes finished rows after 30 days (lib/acquisition/google-ads-conversion-record.ts)
  * - Invoice transmission: every minute (converts, validates, and sends due invoices)
  * - Super PDP lifecycle polling: every minute (outgoing statuses and received invoices)
  * - Analytics aggregation: daily at 2:00 AM UTC (aggregates yesterday's data)
  * - Google Places cache refresh: daily at 3:00 AM
  * - Analytics cleanup: daily at 3:30 AM UTC (removes raw data older than 90 days)
  * - Cache cleanup: daily at 4:00 AM UTC
+ * - Demo stores (lib/demo) past their 24 hours, with their owner accounts: every ten
+ *   minutes, through the account deletion; the demo pools topped up every minute
+ * - Test reservations past their 7 days: daily at 4:15 AM UTC, through the same
+ *   deletion as the dashboard's (packages/api services/test-reservations.ts)
  * - Expired legal archive cleanup: daily at 4:30 AM UTC
  * - Legacy fee report and billable_at check: daily at 4:45 AM UTC, billing only
  *   (lists fee effects that may have been lost; writes nothing)
@@ -137,7 +155,7 @@ async function handleCron(request: Request) {
   // customer messages, notifications and analytics events it retries. The
   // background jobs and the purges past their retention go with it, each on
   // its own (api-tasks.ts).
-  const apiEffects = runIsolatedTasks(apiTasks(), taskLogs);
+  const apiEffects = runIsolatedTasks(apiTasks(now), taskLogs);
 
   try {
     // Legacy fee report and billable_at check: daily at 4:45 AM UTC, only on an
@@ -153,6 +171,42 @@ async function handleCron(request: Request) {
       );
       tasks.push(...nightly.tasks);
       Object.assign(results, nightly.results);
+    }
+
+    // The plan offer's e-mail: daily at 08:15 UTC, only on an instance that bills its
+    // stores. Each store's owner gets it once, ever (lib/billing/plan-offer-email.ts).
+    if (isBillingEnabled() && isPlanOfferEmailTick(now)) {
+      const daily = await runIsolatedTasks(
+        [
+          {
+            task: "plan-offer-emails",
+            key: "planOfferEmails",
+            run: () => queuePlanOfferEmails(now),
+          },
+        ],
+        taskLogs,
+      );
+      tasks.push(...daily.tasks);
+      Object.assign(results, daily.results);
+    }
+
+    // Google Ads "account created" conversions: hourly, only once the flag is on, so
+    // an instance that never set it shows nothing. With the flag on and a value missing
+    // or wrong, the result says which (`off`).
+    const googleAds = minute === 20 ? googleAdsConversionsConfig() : null;
+    if (googleAds && (googleAds.enabled || googleAds.reason !== "not_enabled")) {
+      const hourly = await runIsolatedTasks(
+        [
+          {
+            task: "google-ads-conversions",
+            key: "googleAdsConversions",
+            run: () => uploadDueGoogleAdsConversions({ config: googleAds }),
+          },
+        ],
+        taskLogs,
+      );
+      tasks.push(...hourly.tasks);
+      Object.assign(results, hourly.results);
     }
 
     tasks.push("voice-sessions");
@@ -232,6 +286,24 @@ async function handleCron(request: Request) {
       tasks.push("cache-cleanup");
       const cleaned = await cleanExpiredCache();
       results.cacheCleanup = { cleaned };
+    }
+
+    // Demo stores past their lifetime, with their owners: every ten minutes (lib/demo).
+    if (minute % 10 === 5) {
+      tasks.push("demo-stores-purge");
+      results.demoStoresPurge = await purgeExpiredDemoStores(now);
+    }
+
+    // The demo pools topped up, every minute, once this answer has left (lib/demo).
+    if (!isStandaloneMode()) {
+      tasks.push("demo-pools-fill");
+      after(() => fillDemoPools());
+    }
+
+    // Test reservations past their lifetime: daily at 4:15 AM UTC (lib/test-reservations).
+    if (now.getUTCHours() === 4 && now.getUTCMinutes() === 15) {
+      tasks.push("test-reservations-purge");
+      results.testReservationsPurge = await runTestReservationsPurge();
     }
 
     if (now.getUTCHours() === 4 && now.getUTCMinutes() === 30) {

@@ -6,6 +6,7 @@ import type Stripe from "stripe";
 import {
   db,
   markReservation,
+  TestReservationRefusedError,
   payments,
   reservationActivity,
   reservationItems,
@@ -18,7 +19,7 @@ import { normalizeCurrency } from "@louez/utils";
 import { readFeeMetadata } from "@/lib/billing-sync/fee-metadata";
 import { reservationTotalsMinor } from "@/lib/billing-sync/money";
 import { stripe } from "@/lib/stripe/client";
-import { toStripeCents } from "@/lib/stripe";
+import { fromStripeCents, toStripeChargeCents } from "@/lib/stripe";
 import { appFeeColumns, paymentInsuranceShareMinor } from "@/lib/stripe/payment-completion";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { buildFeeMetadata, planApplicationFee } from "@/lib/pay-as-you-go";
@@ -109,6 +110,8 @@ export const startExtension = async (input: {
   expectedSupplement: number;
 }) => {
   const result = await runExtensionQuote(input, async (tx, reservation) => {
+    // Its payment would go through Stripe (lib/test-reservations).
+    if (reservation.isTest) throw new TestReservationRefusedError("rental_extension");
     const end = parseExtensionEnd(input.endDate, reservation.store.settings?.timezone ?? "UTC");
     if (reservation.endDate.getTime() === end.getTime()) {
       const completed = reservation.activity.flatMap((row) => {
@@ -196,7 +199,8 @@ export const startExtension = async (input: {
       return { status: "checkout" as const, url: session.url };
     throw new ExtensionError("expired");
   }
-  const chargeCents = toStripeCents(attempt.supplement, attempt.currency);
+  // Rounded down to the currency's minor unit, as every rental charge.
+  const chargeCents = toStripeChargeCents(attempt.supplement, attempt.currency);
   const insuranceShareMinor = extensionInsuranceShare(reservation, chargeCents) ?? 0;
   const fee = await planApplicationFee({
     storeId: reservation.storeId,
@@ -251,7 +255,11 @@ export const startExtension = async (input: {
     const current = await loadExtensionReservation(tx, reservation.storeId, reservation.id);
     const value = getExtensionAttempt(current.activity.find((row) => row.id === id)?.metadata);
     if (value?.status === "checkout")
-      await writeAttempt(tx, id, reservation.id, { ...value, sessionId: session.id });
+      await writeAttempt(tx, id, reservation.id, {
+        ...value,
+        sessionId: session.id,
+        sessionChargeMinor: chargeCents,
+      });
     return value?.status;
   });
   if (sessionState === "cancelled") {
@@ -295,9 +303,14 @@ export const completeExtensionPayment = async (
     );
     if (!attempt || (attempt.sessionId && attempt.sessionId !== session.id))
       throw new ExtensionError("notFound");
+    // Stripe's amount is compared with what the session was created to charge, as the
+    // attempt recorded it, never with a charge computed again: a session created under
+    // another rounding still settles, as Stripe took it.
     if (
       attempt.currency.toLowerCase() !== session.currency ||
-      toStripeCents(attempt.supplement, attempt.currency) !== session.amount_total
+      session.amount_total === null ||
+      (attempt.sessionChargeMinor !== undefined &&
+        attempt.sessionChargeMinor !== session.amount_total)
     )
       throw new ExtensionError("paymentMismatch");
     if (["confirmed", "refunded", "refund_pending"].includes(attempt.status)) return attempt;
@@ -318,11 +331,12 @@ export const completeExtensionPayment = async (
         valid = false;
       }
     }
-    const grossMinor = session.amount_total ?? toStripeCents(attempt.supplement, attempt.currency);
+    const grossMinor = session.amount_total;
     await tx.insert(payments).values({
       id: paymentId,
       reservationId,
-      amount: attempt.supplement.toFixed(2),
+      // What Stripe took.
+      amount: fromStripeCents(grossMinor, attempt.currency).toFixed(2),
       currency: normalizeCurrency(attempt.currency),
       type: "rental",
       method: "stripe",

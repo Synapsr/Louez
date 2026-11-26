@@ -21,6 +21,7 @@ import { useAnalytics } from "@/contexts/analytics-context";
 import { useCart } from "@/contexts/cart-context";
 import { useAppForm } from "@/hooks/form/form";
 import { defaultLocale } from "@/i18n/config";
+import { createDemoAddressSource, straightLineDistanceKm } from "@/lib/demo/demo-addresses";
 import { isLocale } from "@/lib/i18n/format-locale";
 import {
   checkoutAnalyticsBaseProperties,
@@ -35,7 +36,7 @@ import type {
   CheckoutFormProps,
   CheckoutFormValues,
   CheckoutInitialCustomer,
-  DeliveryAddress,
+  CheckoutTestMode,
   StepId,
 } from "./checkout.types";
 import { CheckoutConfirmStep } from "./components/checkout-confirm-step";
@@ -49,6 +50,7 @@ import { useCheckoutAdvisorGate } from "./hooks/use-checkout-advisor-gate";
 import { useCheckoutCustomFields } from "./hooks/use-checkout-custom-fields";
 import { useCheckoutDelivery } from "./hooks/use-checkout-delivery";
 import { useCheckoutLineResolutions } from "./hooks/use-checkout-line-resolutions";
+import { useCheckoutPartner } from "./hooks/use-checkout-partner";
 import { useCheckoutPromo } from "./hooks/use-checkout-promo";
 import { useCheckoutStepFlow } from "./hooks/use-checkout-step-flow";
 import { useCheckoutSubmit } from "./hooks/use-checkout-submit";
@@ -59,18 +61,36 @@ import {
   hasCheckoutDetailsStep,
 } from "./util.checkout-custom-fields";
 import { calculateCheckoutTotals, getCheckoutSubmitLabel } from "./util.checkout-totals";
+import { type CustomerAddressPick, getDeliveryPrefill } from "./util.customer-address";
 import {
   checkoutFormOptions,
   createCheckoutValidator,
   getCheckoutDefaultValues,
 } from "./validator.checkout";
 
-type Coordinates = Pick<DeliveryAddress, "latitude" | "longitude">;
-
-const NO_COORDINATES: Coordinates = { latitude: null, longitude: null };
 const NO_SAVED_VALUES: Record<string, string> = {};
 
 type CheckoutFieldName = DeepKeys<CheckoutFormValues>;
+
+/** A test checkout's events say so (lib/test-reservations). */
+const TEST_CHECKOUT_ANALYTICS_PROPERTIES = {
+  ...checkoutAnalyticsBaseProperties,
+  is_test: true,
+} as const;
+
+const toTestModeCustomer = (testMode: CheckoutTestMode): CheckoutInitialCustomer => ({
+  email: testMode.email,
+  firstName: testMode.firstName,
+  lastName: testMode.lastName,
+  phone: "",
+  isBusinessCustomer: false,
+  companyName: "",
+  companyNumber: "",
+  vatNumber: "",
+  address: "",
+  city: "",
+  postalCode: "",
+});
 
 const CONTACT_FIELDS: CheckoutFieldName[] = ["email", "firstName", "lastName", "phone"];
 const ADDRESS_FIELDS: CheckoutFieldName[] = ["address", "city", "postalCode"];
@@ -95,6 +115,8 @@ export const CheckoutForm = ({
   locations,
   tulipInsurance,
   hasActivePromoCodes = false,
+  linkPartner = null,
+  acceptsPartnerCode = false,
   advisorMode,
   businessHours,
   advanceNoticeMinutes,
@@ -103,9 +125,14 @@ export const CheckoutForm = ({
   initialCustomer,
   initialCustomerFieldValues,
   initialCustomerProfileValues,
+  testMode = null,
+  demoAddresses = null,
 }: CheckoutFormProps) => {
   const t = useTranslations("storefront.checkout");
   const tErrors = useTranslations("errors");
+  const analyticsBaseProperties = testMode
+    ? TEST_CHECKOUT_ANALYTICS_PROPERTIES
+    : checkoutAnalyticsBaseProperties;
   const activeLocale = useLocale();
   const locale = isLocale(activeLocale) ? activeLocale : defaultLocale;
   const posthog = usePostHog();
@@ -136,14 +163,25 @@ export const CheckoutForm = ({
   const savedCustomerProfileValues = sessionCustomer
     ? initialCustomerProfileValues
     : EMPTY_CUSTOMER_PROFILE_FORM_VALUES;
-  const [coordinates, setCoordinates] = useState<Coordinates>(NO_COORDINATES);
+  const [customerAddressPick, setCustomerAddressPick] = useState<CustomerAddressPick | null>(null);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const stepRef = useRef<HTMLDivElement>(null);
   const submitRef = useRef<(values: CheckoutFormValues) => Promise<void>>(async () => undefined);
 
   const advisorGate = useCheckoutAdvisorGate(advisorMode ?? null);
   const promo = useCheckoutPromo({ items, subtotal });
+  const demoAddressSource = useMemo(
+    () => (demoAddresses ? createDemoAddressSource(demoAddresses) : undefined),
+    [demoAddresses],
+  );
+  const partner = useCheckoutPartner({
+    storeId,
+    linkPartner,
+    promo,
+    cartReady: isHydrated && items.length > 0,
+  });
   const delivery = useCheckoutDelivery({
+    resolveDistance: demoAddresses ? straightLineDistanceKm : undefined,
     deliverySettings,
     storeLatitude,
     storeLongitude,
@@ -172,7 +210,7 @@ export const CheckoutForm = ({
   const form = useAppForm({
     ...checkoutFormOptions,
     defaultValues: getCheckoutDefaultValues(
-      sessionCustomer,
+      sessionCustomer ?? (testMode ? toTestModeCustomer(testMode) : null),
       savedCustomerFieldValues,
       savedCustomerProfileValues,
     ),
@@ -206,7 +244,7 @@ export const CheckoutForm = ({
 
       if (failedFields.length > 0) {
         posthog.capture(productAnalyticsEvents.checkoutStepValidationFailed, {
-          ...checkoutAnalyticsBaseProperties,
+          ...analyticsBaseProperties,
           store_id: storeId,
           step,
           failed_fields: failedFields,
@@ -221,13 +259,14 @@ export const CheckoutForm = ({
       }
       return true;
     },
-    [checkoutFields, form, posthog, showAddressInContact, storeId],
+    [analyticsBaseProperties, checkoutFields, form, posthog, showAddressInContact, storeId],
   );
 
   const stepFlow = useCheckoutStepFlow({
     isDeliveryEnabled: delivery.isDeliveryEnabled,
     hasDetailsStep,
     validateCurrentStep,
+    isDeliveryReady: delivery.canContinue,
     scrollTargetRef: stepRef,
   });
 
@@ -287,6 +326,7 @@ export const CheckoutForm = ({
     storeId,
     storeSlug,
     reservationMode,
+    isTestMode: testMode !== null,
     locale,
     items: itemsWithResolved,
     subtotal,
@@ -295,12 +335,15 @@ export const CheckoutForm = ({
     delivery,
     isDeliveryEnabled: delivery.isDeliveryEnabled,
     tulipInsuranceMode: tulipQuote.mode,
-    promoCode: promo.promo?.code,
+    promoCode: promo.promo?.source === "code" ? promo.promo.code : undefined,
+    partnerCode: partner.typed?.code,
+    partnerPerk: promo.promo?.source === "partner",
     advisorConversationId: advisorGate.conversationId ?? undefined,
     blockedReason,
     checkoutFields,
     hasDetailsStep,
     onAdvanceNoticeRejected: advanceNotice.reportServerIssue,
+    onPartnerPerkUnavailable: promo.removePartnerPerk,
     onCheckoutFieldIssues: (issues: CheckoutFieldIssue[]) => {
       // The store may have changed what it asks since the page loaded.
       customFields.refresh();
@@ -323,15 +366,16 @@ export const CheckoutForm = ({
 
   const checkoutStartedRef = useRef(false);
   useEffect(() => {
-    if (items.length === 0 || checkoutStartedRef.current) return;
+    // A test checkout (lib/test-reservations) counts in no store statistic.
+    if (items.length === 0 || checkoutStartedRef.current || testMode !== null) return;
     checkoutStartedRef.current = true;
     trackEvent({ eventType: "checkout_started", metadata: { itemCount: items.length, subtotal } });
-  }, [items.length, subtotal, trackEvent]);
+  }, [items.length, subtotal, trackEvent, testMode]);
 
   useEffect(() => {
     if (items.length === 0) return;
     posthog.capture(productAnalyticsEvents.checkoutStepViewed, {
-      ...checkoutAnalyticsBaseProperties,
+      ...analyticsBaseProperties,
       store_id: storeId,
       step: stepFlow.currentStep,
       step_index: stepFlow.currentStepIndex,
@@ -344,7 +388,7 @@ export const CheckoutForm = ({
 
   const handleSessionCustomer = (customer: CheckoutInitialCustomer | null) => {
     setSessionCustomer(customer);
-    setCoordinates(NO_COORDINATES);
+    setCustomerAddressPick(null);
     form.reset(
       customer
         ? getCheckoutDefaultValues(
@@ -358,27 +402,13 @@ export const CheckoutForm = ({
 
   const handleUseCustomerAddress = (leg: "outbound" | "return") => {
     const legAddress = leg === "outbound" ? delivery.outboundAddress : delivery.returnAddress;
-    if (
-      legAddress.address ||
-      !values.address ||
-      coordinates.latitude === null ||
-      coordinates.longitude === null
-    ) {
-      return;
-    }
+    const prefill = getDeliveryPrefill(customerAddressPick, values);
+    if (legAddress.address || !prefill) return;
     const change =
       leg === "outbound"
         ? delivery.handleOutboundAddressChange
         : delivery.handleReturnAddressChange;
-    change(values.address, coordinates.latitude, coordinates.longitude);
-  };
-
-  const handleFormKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
-    if (event.key !== "Enter" || stepFlow.isLastStep) return;
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement) || target.getAttribute("role") === "combobox") return;
-    event.preventDefault();
-    void stepFlow.goToNextStep();
+    change(prefill.address, prefill.latitude, prefill.longitude);
   };
 
   if (!isHydrated || resolutionStatus === "loading") {
@@ -500,7 +530,7 @@ export const CheckoutForm = ({
       }
     >
       <form.AppForm>
-        <form.Form formName="checkout" onKeyDown={handleFormKeyDown}>
+        <form.Form formName="checkout" onKeyDown={stepFlow.handleFormKeyDown}>
           {stepFlow.currentStep === "contact" && (
             <CheckoutContactStep
               form={form}
@@ -509,8 +539,10 @@ export const CheckoutForm = ({
               showAddressFields={showAddressInContact}
               sessionCustomer={sessionCustomer}
               onSessionCustomer={handleSessionCustomer}
-              coordinates={coordinates}
-              onCoordinatesChange={setCoordinates}
+              testModeEmail={testMode?.email ?? null}
+              addressPick={customerAddressPick}
+              onAddressPickChange={setCustomerAddressPick}
+              addressSource={demoAddressSource}
               profileFields={checkoutFields.profileFields}
               customerFields={checkoutFields.customerFields}
               customerLayout={checkoutFields.customerLayout}
@@ -543,6 +575,7 @@ export const CheckoutForm = ({
               storeName={storeName}
               storeLatitude={storeLatitude}
               storeLongitude={storeLongitude}
+              addressSource={demoAddressSource}
               onUseCustomerAddress={handleUseCustomerAddress}
               onBack={stepFlow.goToPreviousStep}
               onContinue={stepFlow.goToNextStep}
@@ -560,6 +593,8 @@ export const CheckoutForm = ({
               advisorGate={advisorGate}
               promo={promo}
               hasActivePromoCodes={hasActivePromoCodes}
+              // A visitor a partner's link brought is already credited to it.
+              partner={acceptsPartnerCode && !linkPartner ? partner : null}
               totalDeposit={totalDeposit}
               submitLabel={submitLabel}
               blockedReason={blockedReason}

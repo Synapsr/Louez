@@ -17,13 +17,14 @@ export const productAnalyticsEvents = {
   reservationActionFailed: 'reservation_action_failed',
   reservationQuickActionsViewed: 'reservation_quick_actions_viewed',
   reservationQuickActionClicked: 'reservation_quick_action_clicked',
+  // A refund of an online payment sent from the reservation's payment history.
+  stripeRefundRequested: 'stripe_refund_requested',
   keyboardShortcutTriggered: 'keyboard_shortcut_triggered',
   keyboardShortcutSettingsUpdated: 'keyboard_shortcut_settings_updated',
   checkoutReservationCreated: 'checkout_reservation_created',
   checkoutStepViewed: 'checkout_step_viewed',
   checkoutStepValidationFailed: 'checkout_step_validation_failed',
   checkoutSubmitFailed: 'checkout_submit_failed',
-  checkoutValidationRecovered: 'checkout_validation_recovered',
   checkoutCompleted: 'checkout_completed',
   checkoutPaymentStarted: 'checkout_payment_started',
   checkoutPaymentCompleted: 'checkout_payment_completed',
@@ -42,6 +43,38 @@ export const productAnalyticsEvents = {
   whatsNewListViewed: 'whats_new_list_viewed',
   whatsNewAnnouncementViewed: 'whats_new_announcement_viewed',
   whatsNewAnnouncementCompleted: 'whats_new_announcement_completed',
+  // A store's lifecycle on its owner (docs/analytics/lifecycle.md), sent by the
+  // outbox's `store.lifecycleAnalytics` rows.
+  storePublished: 'store_published',
+  stripeConnectCompleted: 'stripe_connect_completed',
+  subscriptionStarted: 'subscription_started',
+  subscriptionChanged: 'subscription_changed',
+  subscriptionCanceled: 'subscription_canceled',
+  paygFeeCharged: 'payg_fee_charged',
+  // The dashboard's plan offer (docs/domain/plan-offer.md), on the store's owner.
+  planOfferShown: 'plan_offer_shown',
+  planOfferDismissed: 'plan_offer_dismissed',
+  planOfferClicked: 'plan_offer_clicked',
+  // Test reservations (docs/analytics/test-reservation.md)
+  testReservationStarted: 'test_reservation_started',
+  testReservationCompleted: 'test_reservation_completed',
+  testReservationManaged: 'test_reservation_managed',
+  testReservationDeleted: 'test_reservation_deleted',
+  // The "Se faire connaître" guide (docs/analytics/visibility.md)
+  visibilityViewed: 'visibility_viewed',
+  visibilityShareUsed: 'visibility_share_used',
+  visibilityStepCompleted: 'visibility_step_completed',
+  visibilityAiViewed: 'visibility_ai_viewed',
+  visibilityAiFixOpened: 'visibility_ai_fix_opened',
+  // Liens partenaires (docs/analytics/partners.md)
+  partnersViewed: 'partners_viewed',
+  partnerCreated: 'partner_created',
+  partnerLinkShared: 'partner_link_shared',
+  partnerMonthPaid: 'partner_month_paid',
+  partnerStatementExported: 'partner_statement_exported',
+  partnerReservationChanged: 'partner_reservation_changed',
+  // The home's one next step card (docs/analytics/home.md)
+  homeNextStepViewed: 'home_next_step_viewed',
 } as const;
 
 export type ProductAnalyticsEvent =
@@ -56,6 +89,12 @@ export const authenticationAnalyticsBaseProperties = {
   ...productAnalyticsBaseProperties,
   feature: 'authentication',
   surface: 'dashboard',
+} as const;
+
+/** Shared by a store's lifecycle events (docs/analytics/lifecycle.md). */
+export const lifecycleAnalyticsBaseProperties = {
+  feature: 'account_lifecycle',
+  surface: 'server',
 } as const;
 
 // Shared by every onboarding event so funnels can be filtered on one pair of
@@ -113,6 +152,25 @@ export type ReservationAnalyticsAction =
 export const keyboardShortcutAnalyticsBaseProperties = {
   ...productAnalyticsBaseProperties,
   feature: 'keyboard_shortcuts',
+  surface: 'dashboard',
+} as const;
+
+/** Shared by the "Se faire connaître" guide's events (docs/analytics/visibility.md). */
+export const visibilityAnalyticsBaseProperties = {
+  ...productAnalyticsBaseProperties,
+  feature: 'visibility',
+  surface: 'dashboard',
+} as const;
+
+export const partnersAnalyticsBaseProperties = {
+  ...productAnalyticsBaseProperties,
+  feature: 'partners',
+  surface: 'dashboard',
+} as const;
+
+export const homeNextStepAnalyticsBaseProperties = {
+  ...productAnalyticsBaseProperties,
+  feature: 'home_next_step',
   surface: 'dashboard',
 } as const;
 

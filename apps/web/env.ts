@@ -81,13 +81,14 @@ export const env = createEnv({
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
     STRIPE_CONNECT_WEBHOOK_SECRET: z.string().optional(),
 
-    // Stripe Price IDs (EUR)
+    // Stripe Price IDs: in EUR, with an amount per other currency (currency_options)
     STRIPE_PRICE_PRO_MONTHLY: z.string().optional(),
     STRIPE_PRICE_PRO_YEARLY: z.string().optional(),
     STRIPE_PRICE_ULTRA_MONTHLY: z.string().optional(),
     STRIPE_PRICE_ULTRA_YEARLY: z.string().optional(),
 
-    // Stripe Price IDs (USD)
+    // The USD prices sold before: they still bill USD subscriptions, and sell in USD
+    // while the prices above have no USD amount
     STRIPE_PRICE_PRO_MONTHLY_USD: z.string().optional(),
     STRIPE_PRICE_PRO_YEARLY_USD: z.string().optional(),
     STRIPE_PRICE_ULTRA_MONTHLY_USD: z.string().optional(),
@@ -175,6 +176,21 @@ export const env = createEnv({
     SUPERPDP_CLIENT_SECRET: z.string().optional(),
     SUPERPDP_ENVIRONMENT: z.enum(["sandbox", "production"]).default("sandbox"),
     SUPERPDP_REDIRECT_URL: z.url("SUPERPDP_REDIRECT_URL must be a valid URL").optional(),
+
+    // ===== Google Ads "account created" conversion (Optional, Louez Cloud only) =====
+    // Off unless GOOGLE_ADS_CONVERSIONS_ENABLED is "true" and the three values after it
+    // are set: a self-hosted instance sends nothing. Plain strings here, so a wrong value
+    // never stops the server: lib/acquisition/google-ads-config.ts checks them and the
+    // cron reports why the upload is off. See docs/analytics/lifecycle.md.
+    GOOGLE_ADS_CONVERSIONS_ENABLED: z.string().optional(),
+    // The Google Ads account that receives the conversion, 10 digits (dashes allowed).
+    GOOGLE_ADS_CUSTOMER_ID: z.string().optional(),
+    // The id of the "Compte créé" conversion action (type: import from clicks).
+    GOOGLE_ADS_ACCOUNT_CREATED_CONVERSION_ACTION_ID: z.string().optional(),
+    // The service account's JSON key, raw or base64, for the Data Manager API.
+    GOOGLE_DATA_MANAGER_SERVICE_ACCOUNT_KEY: z.string().optional(),
+    // Optional: a manager account through which the service account reaches the customer.
+    GOOGLE_ADS_LOGIN_CUSTOMER_ID: z.string().optional(),
 
     // ===== Cron Jobs (Required) =====
     // Optional: cron routes reject requests until it is set.
@@ -382,8 +398,8 @@ export const env = createEnv({
     // reads process.env at call time like LOUEZ_MODE; validated here at runtime.
     LOUEZ_BILLING: louezBillingSchema,
     // Who hosts this instance, for the storefront legal notice and the dashboard's
-    // GitHub star prompt. Unset (the default): the operator hosts it, so the notice names
-    // no host and the dashboard may ask for a star. `lumycloud`: Louez Cloud, hosted by
+    // review prompt. Unset (the default): the operator hosts it, so the notice names
+    // no host and the dashboard may ask for a G2 review and a GitHub star. `lumycloud`: Louez Cloud, hosted by
     // LumyCloud; with LOUEZ_BILLING=cloud the server refuses to start without it
     // (lib/billing/startup-check.ts). Consumed through lib/hosting.ts at call time, like
     // LOUEZ_MODE.
@@ -412,6 +428,11 @@ export const env = createEnv({
       .default("false")
       .transform((val) => val === "true"),
     PREVIEW_STORE_SLUG: z.string().default(""),
+    // Where storefronts open in server-built URLs (redirects, e-mails, links),
+    // `{slug}` standing for the store's slug (lib/storefront-url.ts). Empty: the
+    // usual `{slug}.{NEXT_PUBLIC_APP_DOMAIN}`. For a preview whose storefronts sit
+    // behind another host scheme, such as a tunnel.
+    STOREFRONT_URL_TEMPLATE: z.string().default(""),
   },
 
   client: publicEnvSchema.shape,
@@ -466,6 +487,12 @@ export const env = createEnv({
     SUPERPDP_CLIENT_SECRET: process.env.SUPERPDP_CLIENT_SECRET,
     SUPERPDP_ENVIRONMENT: process.env.SUPERPDP_ENVIRONMENT,
     SUPERPDP_REDIRECT_URL: process.env.SUPERPDP_REDIRECT_URL,
+    GOOGLE_ADS_CONVERSIONS_ENABLED: process.env.GOOGLE_ADS_CONVERSIONS_ENABLED,
+    GOOGLE_ADS_CUSTOMER_ID: process.env.GOOGLE_ADS_CUSTOMER_ID,
+    GOOGLE_ADS_ACCOUNT_CREATED_CONVERSION_ACTION_ID:
+      process.env.GOOGLE_ADS_ACCOUNT_CREATED_CONVERSION_ACTION_ID,
+    GOOGLE_DATA_MANAGER_SERVICE_ACCOUNT_KEY: process.env.GOOGLE_DATA_MANAGER_SERVICE_ACCOUNT_KEY,
+    GOOGLE_ADS_LOGIN_CUSTOMER_ID: process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID,
     CRON_SECRET: process.env.CRON_SECRET,
     MARKETPLACE_CATALOG_SECRET: process.env.MARKETPLACE_CATALOG_SECRET,
     MARKETPLACE_URL: process.env.MARKETPLACE_URL,
@@ -530,6 +557,7 @@ export const env = createEnv({
     BILLING_NEW_STORES_FROM: process.env.BILLING_NEW_STORES_FROM,
     AUTO_DB_SETUP: process.env.AUTO_DB_SETUP,
     PREVIEW_STORE_SLUG: process.env.PREVIEW_STORE_SLUG,
+    STOREFRONT_URL_TEMPLATE: process.env.STOREFRONT_URL_TEMPLATE,
     PAYG_FREE_RESERVATIONS: process.env.PAYG_FREE_RESERVATIONS,
     REEENT_LAUNCH_COHORT_SIZE: process.env.REEENT_LAUNCH_COHORT_SIZE,
     MARKETPLACE_DEFAULT_PUBLICATION_ENABLED: process.env.MARKETPLACE_DEFAULT_PUBLICATION_ENABLED,

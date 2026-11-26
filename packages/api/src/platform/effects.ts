@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import {
   apiEffects,
@@ -13,6 +13,7 @@ import {
 import { and, asc, eq, inArray, like, lt, lte, or, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
+import type { PlanOfferView } from "../contracts/billing";
 import type { ReportServerError } from "./error-reporting";
 import type { AgentClient, SetupActor, SetupFacts, StoreSetupSummary } from "./setup-analytics";
 
@@ -80,6 +81,9 @@ type Status =
   | "quote"
   | "declined";
 
+/** The figures of a plan offer, as the card shows them. */
+export type PlanOfferFacts = PlanOfferView;
+
 /** Every effect, by type, with its payload. Dates are ISO 8601 strings: payloads are JSON. */
 /**
  * Who an analytics event is, fixed when its row is added: every retry sends
@@ -98,6 +102,40 @@ export const analyticsEventIdentity = (occurredAt: Date): AnalyticsEventIdentity
   eventUuid: randomUUID(),
   occurredAt: occurredAt.toISOString(),
 });
+
+/**
+ * The identity of an event that something outside Louez may report more than
+ * once (a Stripe event redelivered, a webhook and a page that both see the
+ * same payment): a UUID derived from `key`, so every report of it carries the
+ * same id, and the provider's own time of it. PostHog keeps one event.
+ */
+export const stableAnalyticsEventIdentity = (
+  key: string,
+  occurredAt: Date,
+): AnalyticsEventIdentity => {
+  const hex = createHash("sha256").update(`louez-analytics:${key}`).digest("hex");
+  // A version 5 layout (name-based), with the variant bits RFC 9562 sets.
+  const variant = ((Number.parseInt(hex.charAt(16), 16) & 0x3) | 0x8).toString(16);
+  return {
+    eventUuid: `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`,
+    occurredAt: occurredAt.toISOString(),
+  };
+};
+
+/**
+ * The account's lifecycle steps a store goes through, counted on its owner
+ * (docs/analytics/lifecycle.md says what each means).
+ */
+export const STORE_LIFECYCLE_EVENTS = [
+  "store_published",
+  "stripe_connect_completed",
+  "subscription_started",
+  "subscription_changed",
+  "subscription_canceled",
+  "payg_fee_charged",
+] as const;
+
+export type StoreLifecycleEvent = (typeof STORE_LIFECYCLE_EVENTS)[number];
 
 export interface ApiEffectPayloads {
   /**
@@ -256,6 +294,34 @@ export interface ApiEffectPayloads {
     /** The event's own facts; the sender adds the referral program's settings. */
     properties: Record<string, string | number | boolean | null>;
   };
+  /**
+   * One lifecycle event of a store, on its owner's person: codes, amounts and
+   * yes/no only, never a value a person typed. The sender adds the store_id
+   * and the store group.
+   */
+  "store.lifecycleAnalytics": AnalyticsEventIdentity & {
+    event: StoreLifecycleEvent;
+    ownerUserId: string;
+    properties: Record<string, string | number | boolean | null>;
+  };
+  /**
+   * The analytics event of the dashboard's plan offer, closed or clicked by the store's
+   * owner (services/plan-offer.ts), with the figures the card showed. Its shown event is
+   * sent at once, best effort (apps/web lib/billing/plan-offer.ts).
+   */
+  "billing.planOfferAnalytics": AnalyticsEventIdentity & {
+    event: "plan_offer_dismissed" | "plan_offer_clicked";
+    /** The owner who acted: the event's person. */
+    userId: string;
+    storeId: string;
+    offer: PlanOfferFacts;
+  };
+  /**
+   * The owner's one e-mail about the plan offer, the first time the store paid Louez
+   * more in a month than a plan with VAT (apps/web lib/billing/plan-offer-email.ts),
+   * with the figures of that day. Nothing is sent once a plan is in force.
+   */
+  "billing.planOfferEmail": { storeId: string; offer: PlanOfferFacts };
   /** The platform's notice that a store went live, on one channel. */
   "store.launchNotification": {
     channel: "discord" | "fromhello";
@@ -333,6 +399,20 @@ export interface ApiEffectPayloads {
     paymentIntentId: string;
   };
   /**
+   * The expiry, at the payment provider, of the rental's Checkout Sessions still
+   * open when a write lowered what the customer owes: a payment recorded, the
+   * total lowered, the reservation cancelled or rejected (services/rental-sessions.ts).
+   * Their charge was set on the balance before it: none is paid above what remains.
+   * The sender (apps/web lib/reservations/rental-session-gate.ts) cancels those rows
+   * still `pending`, expires each session, and records one Stripe already took, as it
+   * is. It sends nothing.
+   */
+  "payment.rentalSessionsExpiry": {
+    reservationId: string;
+    /** The sessions' payment rows (`payments.id`), unsettled when the write ran. */
+    paymentIds: string[];
+  };
+  /**
    * A refund of an online payment, asked of the payment provider (apps/web
    * lib/reservations/stripe-refund.ts). Added in the write that records the
    * operation (`payment_refund_operations`); the operation's row says what to send,
@@ -363,6 +443,30 @@ export interface ApiEffectPayloads {
     /** Who recorded it, for the invoicing log. */
     source: string;
   };
+  /**
+   * A test reservation's analytics event (services/test-reservations.ts,
+   * docs/analytics/test-reservation.md), counted on the dashboard user who
+   * acted; on the store's owner for the daily cleanup. Codes and enums only.
+   */
+  "testReservation.analytics": AnalyticsEventIdentity & {
+    event: "test_reservation_started" | "test_reservation_managed" | "test_reservation_deleted";
+    distinctId: string;
+    storeId: string;
+    properties: Record<string, string>;
+  };
+  /** Stored files of a deleted test reservation (its inspection photos), removed from storage. */
+  "testReservation.deleteFiles": { keys: string[] };
+  /**
+   * Liens partenaires (services/partners.ts): the partner's e-mail when a
+   * reservation is credited to it. The sender reads the partner and the
+   * reservation when it goes out: nothing if the partner turned these
+   * e-mails off, has no address, or the reservation is no longer its own.
+   */
+  "partner.bookingEmail": { partnerId: string; reservationId: string };
+  /** The partner's e-mail when the store marks a month paid. Read when it goes out. */
+  "partner.payoutEmail": { partnerId: string; payoutId: string };
+  /** The partner's statement of a month that ended, once, at the start of the next. */
+  "partner.statementEmail": { partnerId: string; month: string };
 }
 
 export type ApiEffectType = keyof ApiEffectPayloads;

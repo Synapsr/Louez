@@ -1,6 +1,7 @@
 import {
   categories,
   db,
+  excludeTestReservations,
   lockStoreRow,
   markStore,
   products,
@@ -173,7 +174,8 @@ export async function readLaunchState(
           executor
             .select({ id: reservations.id })
             .from(reservations)
-            .where(eq(reservations.storeId, storeId))
+            // A test reservation is no milestone.
+            .where(and(eq(reservations.storeId, storeId), excludeTestReservations()))
             .limit(1),
         )
       : Promise.resolve(false),
@@ -182,7 +184,14 @@ export async function readLaunchState(
           executor
             .select({ id: reservations.id })
             .from(reservations)
-            .where(and(eq(reservations.storeId, storeId), eq(reservations.status, "completed")))
+            .where(
+              and(
+                eq(reservations.storeId, storeId),
+                eq(reservations.status, "completed"),
+                // A test reservation is no milestone.
+                excludeTestReservations(),
+              ),
+            )
             .limit(1),
         )
       : Promise.resolve(false),
@@ -732,6 +741,7 @@ export async function goLive(
     await markStore(tx, storeId);
 
     const launchedStore = { id: storeId, name: store.name, slug: store.slug };
+    const launched = written(true);
     // Who set the store up, under the lock: this launch marked the store as it took it.
     const setup = await readStoreSetupSummary(tx, storeId);
     const effectIds = await enqueueEffects(tx, storeId, [
@@ -749,9 +759,22 @@ export async function goLive(
           setup,
         },
       },
+      {
+        type: "store.lifecycleAnalytics",
+        payload: {
+          ...analyticsEventIdentity(new Date()),
+          event: "store_published",
+          ownerUserId: actor.store.ownerUserId,
+          properties: {
+            reservation_mode: intended,
+            booking_mode_effective: launched.bookingMode.effective,
+            transport: actor.transport,
+            setup_by: setup.setupBy,
+          },
+        },
+      },
     ]);
 
-    const launched = written(true);
     return {
       launched: true,
       checklist: launched,

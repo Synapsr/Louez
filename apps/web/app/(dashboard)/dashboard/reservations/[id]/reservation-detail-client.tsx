@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { Building2, ExternalLink, MapPin, Pencil, Store, Truck, Shield, User } from "lucide-react";
 
 import type { ReservationItemDetailsView } from "@louez/api/services/customer-fields-online";
@@ -34,6 +34,7 @@ import { ReservationItemDetailsCard } from "./reservation-item-details-card";
 import { ReservationHeader } from "./reservation-header";
 import { ReservationBillingDialog } from "./reservation-billing-dialog";
 import { ReservationCustomerNotes, ReservationNotes } from "./reservation-notes";
+import { ReservationPartnerCard } from "@/components/dashboard/partners/reservation-partner-card";
 import { RESERVATION_ACTION_CARD_ID, SmartReservationActions } from "./smart-reservation-actions";
 import { UnifiedPaymentSection, type PaymentMethod } from "./unified-payment-section";
 import { hasMobileReservationQuickActions } from "./util.mobile-reservation-quick-actions";
@@ -44,6 +45,7 @@ import {
   getRentalPaid,
 } from "@/lib/reservations/util.payment-status";
 import { UnitAssignmentSelector } from "@/components/dashboard/unit-assignment-selector";
+import { describeLineAttributes } from "@/lib/reservations/util.line-attributes";
 import { InspectionStatusCard } from "@/components/dashboard/inspection-status-card";
 import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
 import { storeLegLocationFromSnapshot } from "@/components/dashboard/util.reservation-store-legs";
@@ -117,10 +119,16 @@ interface ReservationDetailClientProps {
   initialItemDetails?: ReservationItemDetailsView[];
   /** The customer's own note (their page's "Notes"), read with the page. */
   customerNote?: string | null;
+  /** What the member may do with a payment taken online; nothing when not given. */
+  stripeAccess?: ComponentProps<typeof UnifiedPaymentSection>["stripeAccess"];
   readOnly?: boolean;
+  /** The dashboard's store: shows the reservation's partner card (Liens partenaires). */
+  storeId?: string;
   onBack?: () => void;
   onPreviewEmail?: () => void;
 }
+
+const NO_STRIPE_ACCESS = { canRefund: false, canOpenStripe: false, dashboardKind: null } as const;
 
 function toDate(value: Date | string | null | undefined) {
   if (!value) return null;
@@ -145,7 +153,9 @@ export function ReservationDetailClient({
   canGenerateInvoice,
   initialItemDetails,
   customerNote,
+  stripeAccess = NO_STRIPE_ACCESS,
   readOnly = false,
+  storeId,
   onBack,
   onPreviewEmail,
 }: ReservationDetailClientProps) {
@@ -285,7 +295,7 @@ export function ReservationDetailClient({
   const hasActiveDepositAuthorization =
     reservation.depositStatus === "authorized" &&
     (!depositAuthorizationExpiresAt || depositAuthorizationExpiresAt > new Date());
-  const rentalRemaining = getRentalRemaining(reservation, rentalPaid);
+  const rentalRemaining = getRentalRemaining(reservation, rentalPaid, currency);
   const showMobileQuickActions = hasMobileReservationQuickActions({
     status,
     rentalRemaining,
@@ -520,15 +530,13 @@ export function ReservationDetailClient({
                   initialAssignedUnitIds={
                     item.assignedUnits?.map((unit) => unit.productUnitId) || []
                   }
-                  selectedAttributes={
-                    item.selectedAttributes || item.productSnapshot?.selectedAttributes || null
-                  }
-                  attributeLabelsByKey={
-                    item.product.bookingAttributeAxes?.reduce<Record<string, string>>(
-                      (labels, axis) => ({ ...labels, [axis.key]: axis.label }),
-                      {},
-                    ) || null
-                  }
+                  lineAttributes={describeLineAttributes({
+                    selectedAttributes:
+                      item.selectedAttributes || item.productSnapshot?.selectedAttributes,
+                    combinationKey: item.combinationKey,
+                    axes: item.product.bookingAttributeAxes,
+                    trackUnits: item.product.trackUnits,
+                  })}
                 />
               ) : null
             }
@@ -550,6 +558,7 @@ export function ReservationDetailClient({
             <ActivityTimelineV2
               activities={reservation.activity}
               payments={reservation.payments}
+              refunds={reservation.refunds}
               reservationCreatedAt={reservation.createdAt}
               reservationSource={reservation.source}
               currency={currency}
@@ -566,6 +575,9 @@ export function ReservationDetailClient({
             depositAmount={reservation.depositAmount}
             totalAmount={reservation.totalAmount}
             payments={reservation.payments}
+            refunds={reservation.refunds}
+            disputes={reservation.disputes}
+            stripeAccess={stripeAccess}
             status={status}
             currency={currency}
             depositStatus={reservation.depositStatus as DepositStatus | null}
@@ -761,6 +773,10 @@ export function ReservationDetailClient({
 
           {!readOnly && !showAdvisorCardFirst && (
             <AdvisorConversationCard reservationId={reservation.id} />
+          )}
+
+          {!readOnly && storeId && (
+            <ReservationPartnerCard storeId={storeId} reservationId={reservation.id} />
           )}
 
           <ReservationNotes

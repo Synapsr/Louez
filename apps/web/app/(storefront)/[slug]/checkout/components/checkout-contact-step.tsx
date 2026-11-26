@@ -13,12 +13,15 @@ import type {
 
 import type { CustomerProfileFormValues } from "@/components/storefront/customer-fields/customer-fields.types";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
+import type { AddressInputSource } from "@/components/ui/address-input";
 import { buildLoginPath } from "@/lib/customer-auth/util.account-redirect";
 
 import { withForm } from "@/hooks/form/form";
 
-import type { CheckoutInitialCustomer, DeliveryAddress } from "../checkout.types";
+import type { CheckoutInitialCustomer } from "../checkout.types";
+import type { CustomerAddressPick } from "../util.customer-address";
 import { checkoutFormOptions, checkoutStepProps } from "../validator.checkout";
+
 import { CheckoutAddressFields } from "./checkout-address-fields";
 import { CheckoutBusinessFields } from "./checkout-business-fields";
 import { CheckoutCustomerFields } from "./checkout-customer-fields";
@@ -33,8 +36,12 @@ interface CheckoutContactStepProps {
   showAddressFields: boolean;
   sessionCustomer: CheckoutInitialCustomer | null;
   onSessionCustomer: (customer: CheckoutInitialCustomer | null) => void;
-  coordinates: Pick<DeliveryAddress, "latitude" | "longitude">;
-  onCoordinatesChange: (coordinates: Pick<DeliveryAddress, "latitude" | "longitude">) => void;
+  /** Test mode (lib/test-reservations): the owner's e-mail, which cannot be changed. */
+  testModeEmail: string | null;
+  addressPick: CustomerAddressPick | null;
+  onAddressPickChange: (pick: CustomerAddressPick | null) => void;
+  /** Where the address field looks addresses up; the platform's lookup by default. */
+  addressSource?: AddressInputSource;
   /** Native profile fields this cart asks (birth date, source, links). */
   profileFields: CheckoutProfileField[];
   /** Customer-scope custom fields this cart asks the buyer's type. */
@@ -62,8 +69,10 @@ export const CheckoutContactStep = withForm({
     showAddressFields,
     sessionCustomer,
     onSessionCustomer,
-    coordinates,
-    onCoordinatesChange,
+    testModeEmail,
+    addressPick,
+    onAddressPickChange,
+    addressSource,
     profileFields,
     customerFields,
     customerLayout,
@@ -74,11 +83,12 @@ export const CheckoutContactStep = withForm({
     stepDirection,
   }) => {
     const t = useTranslations("storefront.checkout");
+    const tTestMode = useTranslations("storefront.testMode");
     const isBusinessCustomer = useStore(form.store, (state) => state.values.isBusinessCustomer);
     const hasNotes = useStore(form.store, (state) => state.values.notes.length > 0);
 
     const handleDevAutofill = () => {
-      onCoordinatesChange({ latitude: null, longitude: null });
+      onAddressPickChange(null);
       form.setFieldValue("firstName", "Teo");
       form.setFieldValue("lastName", "Lumy");
       form.setFieldValue("email", "teo+@lumy.bzh");
@@ -98,7 +108,7 @@ export const CheckoutContactStep = withForm({
               <h2 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
                 {t("steps.contact")}
               </h2>
-              {!sessionCustomer && (
+              {!sessionCustomer && !testModeEmail && (
                 <p className="text-sm text-muted-foreground">
                   {t.rich("returningCustomer.loginLink", {
                     signin: (chunks) => (
@@ -151,6 +161,12 @@ export const CheckoutContactStep = withForm({
                 inputMode="email"
                 autoComplete="email"
                 placeholder={t("emailPlaceholder")}
+                {...(testModeEmail
+                  ? {
+                      readOnly: true,
+                      description: tTestMode("emailLocked", { email: testModeEmail }),
+                    }
+                  : {})}
               />
             )}
           </form.AppField>
@@ -189,8 +205,9 @@ export const CheckoutContactStep = withForm({
           {showAddressFields && (
             <CheckoutAddressFields
               form={form}
-              coordinates={coordinates}
-              onCoordinatesChange={onCoordinatesChange}
+              pick={addressPick}
+              onPickChange={onAddressPickChange}
+              source={addressSource}
             />
           )}
 

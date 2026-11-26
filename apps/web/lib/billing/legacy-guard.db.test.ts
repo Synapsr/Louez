@@ -59,6 +59,7 @@ type FakeInvoice = { id: string; customer: string; status: string; collection_me
 type FakeSubscription = {
   id: string;
   customer: string;
+  currency: string;
   status: string;
   cancel_at_period_end: boolean;
   metadata: Record<string, string>;
@@ -159,6 +160,7 @@ function createFakeStripe() {
       subscriptions.set(id, {
         id,
         customer: `cus_${id.replace(/^sub_/, "")}`,
+        currency: "eur",
         status: "active",
         cancel_at_period_end: false,
         metadata: { planSlug: "pro" },
@@ -210,6 +212,29 @@ function createFakeStripe() {
         ],
       });
       return id;
+    },
+    // The plans' prices, in EUR (lib/billing/plan-pricing.ts reads them, once per process).
+    prices: {
+      async retrieve(id: string) {
+        const known = Object.values(PRICE).find((price) => price === id);
+        if (!known) {
+          throw new Stripe.errors.StripeInvalidRequestError({
+            type: "invalid_request_error",
+            code: "resource_missing",
+            statusCode: 404,
+            message: `No such price: '${id}'`,
+          });
+        }
+        const currency = id.endsWith("_usd") ? "usd" : "eur";
+        return {
+          id,
+          active: true,
+          currency,
+          unit_amount: 1000,
+          recurring: { interval: id.includes("_year") ? "year" : "month" },
+          currency_options: { [currency]: { unit_amount: 1000 } },
+        };
+      },
     },
     subscriptions: {
       async retrieve(id: string) {
@@ -1402,7 +1427,6 @@ describe(
         subscriptionActions.createCheckoutSession({
           planSlug: "pro",
           interval: "monthly",
-          currency: "eur",
         });
       // No customer in the policy or on a row: Louez creates one, kept on a row with no
       // pricing, which nothing bills.
@@ -1447,7 +1471,6 @@ describe(
         await subscriptionActions.createCheckoutSession({
           planSlug: "no-such-plan",
           interval: "monthly",
-          currency: "eur",
         }),
         { error: "Plan not found", url: null },
       );
@@ -1465,6 +1488,26 @@ describe(
       };
       fakeStripe.addSubscription("sub_lg_plan_buy", PRICE.proMonthly);
       await clearMarks("lg_plan_buy");
+      // The store's lifecycle events, as their outbox rows hold them.
+      const lifecycleEvents = async () =>
+        (
+          await louezDb.db
+            .select({ payload: louezDb.apiEffects.payload })
+            .from(louezDb.apiEffects)
+            .where(
+              and(
+                eq(louezDb.apiEffects.storeId, "lg_plan_buy"),
+                eq(louezDb.apiEffects.type, "store.lifecycleAnalytics"),
+              ),
+            )
+            .orderBy(louezDb.apiEffects.seq)
+        ).map(({ payload }) => {
+          const { event, properties } = Object(payload) as {
+            event: string;
+            properties: Record<string, unknown>;
+          };
+          return [event, properties.plan, properties.interval];
+        });
 
       await webhooks.handleSubscriptionCheckoutCompleted({
         metadata: { storeId: "lg_plan_buy", planSlug: "pro" },
@@ -1473,6 +1516,7 @@ describe(
       });
       assert.deepEqual(planSyncs, ["lg_plan_buy"]);
       assert.deepEqual(await Promise.all(plansAtSync), [["subscription", "pro"]]);
+      assert.deepEqual(await lifecycleEvents(), [["subscription_started", "pro", "monthly"]]);
       // Stripe delivers it again: the row is written again, and the plan stays as it was.
       await webhooks.handleSubscriptionCheckoutCompleted({
         metadata: { storeId: "lg_plan_buy", planSlug: "pro" },
@@ -1480,6 +1524,8 @@ describe(
         customer: "cus_lg_plan_buy",
       });
       assert.deepEqual(planSyncs, ["lg_plan_buy"]);
+      // The row held the subscription already: the start is not counted again.
+      assert.equal((await lifecycleEvents()).length, 1);
       assert.deepEqual(await planColumns("lg_plan_buy"), {
         billingMode: "subscription",
         planSlug: "pro",
@@ -1521,6 +1567,12 @@ describe(
       );
       assert.deepEqual(await marksOf("lg_plan_buy"), ["legacy_store", "store"]);
       assert.equal(await planInSnapshot(), null);
+      // The end is counted with it, once: a redelivery finds the row ended.
+      await webhooks.handleSubscriptionDeleted({ id: "sub_lg_plan_buy", metadata: {} });
+      assert.deepEqual(await lifecycleEvents(), [
+        ["subscription_started", "pro", "monthly"],
+        ["subscription_canceled", null, null],
+      ]);
     });
 
     test("a new store's port writes the legacy row only for a store Louez bills, and says so", async () => {
@@ -1650,7 +1702,6 @@ describe(
           subscriptionActions.createCheckoutSession({
             planSlug: "ultra",
             interval: "monthly",
-            currency: "eur",
           });
         // Stripe has not ended the subscription, whether it collects it or not.
         for (const [status, stripeStatus] of [
@@ -2512,7 +2563,6 @@ describe(
         const opened = await subscriptionActions.createCheckoutSession({
           planSlug: "pro",
           interval: "monthly",
-          currency: "eur",
         });
         assert.ok("sessionId" in opened, "a Checkout is opened");
         return opened.sessionId;

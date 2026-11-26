@@ -14,19 +14,23 @@ interface NewReservationCustomItemRowProps {
   duration: number;
   total: number;
   onQuantityChange: (delta: number) => void;
+  /** Opens the item's dialog with what it holds, to change it in place. */
+  onEdit: () => void;
   onRemove: () => void;
 }
 
 /**
  * A made-to-measure item, the full width of the list like a product: its
  * whole name, its rate and how many periods it is billed, then the same
- * quantity, price and remove controls as a product line.
+ * quantity, price and remove controls as a product line. Under its price,
+ * the link that opens it again, where a product line has its discount's.
  */
 export const NewReservationCustomItemRow = ({
   item,
   duration,
   total,
   onQuantityChange,
+  onEdit,
   onRemove,
 }: NewReservationCustomItemRowProps) => {
   const t = useTranslations("dashboard.reservations.manualForm");
@@ -36,7 +40,7 @@ export const NewReservationCustomItemRow = ({
   const unitLabel = (count: number) => tCommon(`${item.pricingMode}Unit`, { count });
 
   return (
-    <li className="bg-muted min-w-0 rounded-xl p-3">
+    <li data-custom-item={item.id} className="bg-muted min-w-0 rounded-xl p-3">
       {/* One row, as a product with one line: name, quantity, price. */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
         <span className="bg-background text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
@@ -95,6 +99,19 @@ export const NewReservationCustomItemRow = ({
             <Trash2 className="size-3.5" />
           </Button>
         </div>
+      </div>
+      <div className="flex justify-end pr-11 sm:pr-8">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-primary hover:text-primary -mr-2.5 max-sm:h-11"
+          aria-label={t("customItem.editLabel", { name: item.name })}
+          onClick={onEdit}
+        >
+          <PenLine data-slot="icon" className="size-4" />
+          {tCommon("edit")}
+        </Button>
       </div>
     </li>
   );

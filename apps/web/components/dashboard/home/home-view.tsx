@@ -1,16 +1,14 @@
+import type { ReactNode } from "react";
+
 import type { FirstDayPath } from "@/lib/dashboard/util.first-day-path";
 import type { PaymentsSetupState } from "@/lib/dashboard/util.payments-setup";
 import type { TimeOfDay } from "@/lib/dashboard/util.store-day";
 import { cn } from "@louez/utils";
 
-import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
-
-import { AgentAssistantNotice } from "./agent-assistant-notice";
 import { HomeHeader } from "./home-header";
 import { HomeShopLine } from "./home-shop-line";
 import type {
   HomeCalendarDay,
-  HomeCohortNotice,
   HomeNextActivity,
   HomeReservation,
   OverdueHomeReservation,
@@ -20,8 +18,6 @@ import type {
 } from "./home-types";
 import { MonthSummary } from "./month-summary";
 import { PendingRequestsCard } from "./pending-requests-card";
-import { ReeentOfferBanner } from "./reeent-offer-banner";
-import { ReeentPaymentsBanner } from "./reeent-payments-banner";
 import { TodayCard } from "./today-card";
 
 export interface HomeViewProps {
@@ -50,13 +46,13 @@ export interface HomeViewProps {
   firstDay: FirstDayPath | null;
   /** Online payment chosen at onboarding, Stripe not charging yet. */
   paymentsSetup: PaymentsSetupState | null;
-  /** The reeent launch offer, when the reeent banner does not carry it. */
-  cohortNotice: HomeCohortNotice | null;
   isFromReeent: boolean;
-  /** The offer to connect an AI assistant, as main shows it; null once closed or connected. */
-  agentAssistant: McpEndpoint | null;
-  /** reeent's home, linked from its name in the banners; null without a marketplace. */
-  reeentUrl: string | null;
+  /**
+   * The home's one next step (`HomeNextStep`, chosen by `pickHomeNextStep`):
+   * reeent's payments, the AI assistant, the test reservation, a plan offer,
+   * "Se faire connaître" or the reeent launch seats.
+   */
+  nextStep: ReactNode;
   /** Start of the store's today and "now", both server-side. */
   today: Date;
   now: Date;
@@ -84,10 +80,8 @@ export const HomeView = ({
   nextActivity,
   firstDay,
   paymentsSetup,
-  cohortNotice,
   isFromReeent,
-  agentAssistant,
-  reeentUrl,
+  nextStep,
   today,
   now,
 }: HomeViewProps) => {
@@ -111,18 +105,11 @@ export const HomeView = ({
           {firstDay === null && <HomeShopLine />}
         </div>
 
-        {/* The offers — an AI assistant to set the store up, then reeent —
-            as tiles aligned on the card columns below: side by side when the
-            cards are, one alone keeps a column's width. reeent shows one
-            banner at most: a store waiting on Stripe is not listed there yet,
-            and that banner carries the offer; otherwise the offer. */}
+        {/* The one next step (docs/product/accueil-prochaine-etape.md), in
+            the offers' row above the cards: an offer tile (reeent, an AI
+            assistant) or the step's own card, the row's full width. */}
         <div className="grid gap-4 empty:hidden lg:gap-5 *:only:col-span-full @min-[55rem]/home:grid-cols-2">
-          {agentAssistant && <AgentAssistantNotice {...agentAssistant} />}
-          {isFromReeent && paymentsSetup ? (
-            <ReeentPaymentsBanner state={paymentsSetup} reeentUrl={reeentUrl} />
-          ) : (
-            cohortNotice && <ReeentOfferBanner notice={cohortNotice} reeentUrl={reeentUrl} />
-          )}
+          {nextStep}
         </div>
 
         <div

@@ -1,4 +1,11 @@
-import type { AiAdvisorMode, BusinessHours, DeliverySettings, TaxSettings } from "@louez/types";
+import type {
+  AddressDetails,
+  AiAdvisorMode,
+  BusinessHours,
+  DeliverySettings,
+  TaxSettings,
+} from "@louez/types";
+import type { PartnerPerkView } from "@louez/api/contracts/partners";
 import type {
   CheckoutProfileField,
   CustomerExtraLayoutItem,
@@ -72,6 +79,13 @@ export interface CheckoutFormProps {
   locations?: CheckoutLocationOption[];
   tulipInsurance?: CheckoutTulipInsurance;
   hasActivePromoCodes?: boolean;
+  /**
+   * Liens partenaires: the partner whose link brought the visitor (within the
+   * store's window), for the perk its link gives; null without one.
+   */
+  linkPartner?: CheckoutLinkPartner | null;
+  /** The store has partners: the customer may type a partner's code. */
+  acceptsPartnerCode?: boolean;
   /** AI advisor checkout participation; null when the advisor is inactive. */
   advisorMode?: AiAdvisorMode | null;
   businessHours?: BusinessHours;
@@ -91,6 +105,24 @@ export interface CheckoutFormProps {
    * the ones a checkout may ask. Blank for a guest, same rule as above.
    */
   initialCustomerProfileValues: CustomerProfileFormValues;
+  /**
+   * The storefront is in test mode (lib/test-reservations): the form starts with the
+   * owner's name and e-mail, and the e-mail cannot be changed. Null otherwise.
+   */
+  testMode?: CheckoutTestMode | null;
+  /**
+   * A demo store (lib/demo): the addresses its address fields suggest, and
+   * distances in a straight line, so the checkout calls no paid address or
+   * routing service. Null for any other store.
+   */
+  demoAddresses?: AddressDetails[] | null;
+}
+
+/** The owner a test checkout books for. */
+export interface CheckoutTestMode {
+  email: string;
+  firstName: string;
+  lastName: string;
 }
 
 export interface CheckoutFormValues {
@@ -202,3 +234,21 @@ export interface CheckoutSubmitError {
   /** Step that holds the field to fix, when known. */
   step: StepId;
 }
+
+/**
+ * The partner whose link brought the visitor (Liens partenaires), as the page
+ * may know it: what the customer sees of its perk, never its promo code.
+ */
+export interface CheckoutLinkPartner {
+  /** The discount the store gives the partner's customers, applied for them; null for none. */
+  perk: PartnerPerkView | null;
+}
+
+/**
+ * The promo the checkout applies: a code the customer typed and the server
+ * validated, or the perk of the partner it credits, whose promo code only
+ * the server knows and applies at booking.
+ */
+export type CheckoutPromo =
+  | ({ source: "code" } & Pick<ValidatedPromo, "code" | "type" | "value" | "minimumAmount">)
+  | ({ source: "partner" } & PartnerPerkView);

@@ -1,8 +1,15 @@
 export { HomeHeader } from "./home-header";
+export { HomeNextStep } from "./home-next-step";
 export { HomeView, type HomeViewProps } from "./home-view";
 export { MonthSummary } from "./month-summary";
 export { PendingRequestsCard } from "./pending-requests-card";
 export { ReservationsCalendarPrefetch } from "./reservations-calendar-prefetch";
+export {
+  TEST_RESERVATION_NOTICE_ID,
+  canClaimLaunchSeat,
+  isEstablishedStore,
+  pickHomeNextStep,
+} from "./util.next-step";
 export { ShareModal } from "./share-modal";
 export { TodayCard } from "./today-card";
 export type {
