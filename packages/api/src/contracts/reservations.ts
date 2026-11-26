@@ -520,6 +520,8 @@ export const reservationPollSchema = z.object({
       startDate: z.string().datetime(),
       /** Null when the caller may not read customers. */
       customerName: z.string().nullable(),
+      /** The first product photo of the request, as the home's row shows it. */
+      photo: z.string().nullable(),
     }),
   ),
   /** The newest pending request made online, for the dashboard's new-request sound. */

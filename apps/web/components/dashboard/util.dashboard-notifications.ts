@@ -24,6 +24,8 @@ export interface NeedsALookBellRow {
   line: string[];
   /** Where the item is fixed, as the page's row opens it; the page when nowhere else. */
   href: string;
+  /** How much it presses, as the page's row tints it (and marks "Urgent"). */
+  severity: NeedsALook["items"][number]["severity"];
 }
 
 /**
@@ -49,6 +51,7 @@ export function needsALookInBell(
         title: display.title,
         line: display.line,
         href: display.action?.href ?? NEEDS_A_LOOK_PAGE,
+        severity: item.severity,
       };
     });
   return { count: read.data.items.length, rows };

@@ -80,6 +80,7 @@ describe("the bell's section of what needs a look", () => {
       title: { key: "refundUndone.title" },
       line: ["#R-6", "Camille Martin", "60.00 EUR"],
       href: "/dashboard/reservations/res_6#payment",
+      severity: "warning",
     });
     // "See all" leads to the page, for the rest, the details and "Mark as handled".
     assert.equal(NEEDS_A_LOOK_PAGE, "/dashboard/inbox");

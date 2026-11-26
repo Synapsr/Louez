@@ -813,6 +813,27 @@ export async function pollReservations(reader: ReservationReader): Promise<Reser
       countReservationsByTab(storeId),
     ]);
 
+  // The photo that says what each request takes: its first product with one,
+  // as the home's pending row picks it.
+  const photoRows =
+    pendingRows.length > 0
+      ? await db
+          .select({ reservationId: reservationItems.reservationId, images: products.images })
+          .from(reservationItems)
+          .innerJoin(products, eq(products.id, reservationItems.productId))
+          .where(
+            inArray(
+              reservationItems.reservationId,
+              pendingRows.map((row) => row.id),
+            ),
+          )
+      : [];
+  const photoOf = new Map<string, string>();
+  for (const { reservationId, images } of photoRows) {
+    const first = images?.[0];
+    if (first && !photoOf.has(reservationId)) photoOf.set(reservationId, first);
+  }
+
   return {
     pendingCount: pendingCount?.count ?? 0,
     pendingSupplierInvoices: supplierInvoices?.count ?? 0,
@@ -825,6 +846,7 @@ export async function pollReservations(reader: ReservationReader): Promise<Reser
       createdAt: row.createdAt.toISOString(),
       startDate: row.startDate.toISOString(),
       customerName: reader.customers ? customerName(row) || "Client" : null,
+      photo: photoOf.get(row.id) ?? null,
     })),
     latestReservation: latest
       ? {
