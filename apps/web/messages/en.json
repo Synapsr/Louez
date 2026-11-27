@@ -342,8 +342,7 @@
         "description": "Your store is ready. Make a test booking to see what your customers go through."
       },
       "homeCard": {
-        "title": "First step",
-        "description": "Book on your store as a customer would, then manage the booking here. Nothing is paid or billed.",
+        "title": "Test your store as a customer would, nothing is charged.",
         "dismiss": "Hide"
       },
       "guide": {
@@ -1263,14 +1262,12 @@
         "shareTitle": "My rental store"
       },
       "planOffer": {
-        "titleCurrentCommission": "This month, you paid {paid} in commission.",
-        "titlePreviousCommission": "Last month, you paid {paid} in commission.",
-        "titleCurrentFees": "This month, you paid {paid} in booking fees.",
-        "titlePreviousFees": "Last month, you paid {paid} in booking fees.",
-        "comparisonWithVat": "With {plan}, you would have paid {price} excl. VAT ({priceWithVat} incl. VAT).",
-        "comparison": "With {plan}, you would have paid {price} excl. VAT.",
+        "title": "With {plan}, you would have saved {savings}",
+        "lineCurrentCommission": "This month: {paid} in commission, versus {price} excl. VAT with {plan}. No commitment.",
+        "linePreviousCommission": "Last month: {paid} in commission, versus {price} excl. VAT with {plan}. No commitment.",
+        "lineCurrentFees": "This month: {paid} in booking fees, versus {price} excl. VAT with {plan}. No commitment.",
+        "linePreviousFees": "Last month: {paid} in booking fees, versus {price} excl. VAT with {plan}. No commitment.",
         "cta": "Switch to {plan}",
-        "noCommitment": "No commitment, cancel anytime.",
         "dismiss": "Hide for 30 days",
         "detailsToggle": "How this is calculated",
         "detailsMonth": "Month",
@@ -1284,8 +1281,7 @@
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Add your first product",
-          "description": "What you rent and at what price: your customers can then book it online."
+          "title": "Put your first product up for rent"
         }
       },
       "share": {
@@ -1420,7 +1416,6 @@
       "reeentBanner": {
         "start": {
           "title": "Turn on online payment to appear on <reeent>reeent</reeent>",
-          "text": "Only stores that take payment online are listed there.",
           "action": "Turn on"
         },
         "resume": {
@@ -1435,8 +1430,8 @@
           "idle": "Nothing to do"
         },
         "seats": {
-          "title": "Find new customers on <reeent>reeent</reeent>",
-          "text": "<em>0 € commission for life</em> for the first {total, number} stores",
+          "title": "Be seen on <reeent>reeent</reeent>, the rental marketplace",
+          "text": "Launch offer: 0 € commission for life, {remaining} spots left.",
           "action": "Discover reeent"
         },
         "member": {
@@ -7078,10 +7073,10 @@
           "termsAccepted": "Marketplace terms accepted."
         },
         "cohort": {
-          "memberTitle": "reeent lifetime offer — 0 € reeent commission",
+          "memberTitle": "reeent lifetime offer — 0 € reeent commission",
           "memberRank": "Member no. {rank} of the launch cohort",
           "incentiveBadge": "Launch offer",
-          "incentiveLine": "{remaining} spots left with 0 € reeent commission for life",
+          "incentiveLine": "{remaining} spots left with 0 € reeent commission for life",
           "dismiss": "Hide"
         }
       },
@@ -8190,7 +8185,11 @@
       },
       "homeCard": {
         "title": "Get your first customers",
-        "next": "Next step: {step}",
+        "lines": {
+          "share_contacts": "Get your first customers: start by telling the people close to you.",
+          "qr_poster": "Get your first customers: put a QR code up in your shop.",
+          "google_business": "Get your first customers: add your link to Google Maps."
+        },
         "action": "Continue",
         "dismiss": "Hide"
       },
@@ -10339,7 +10338,7 @@
         },
         "offer": {
           "title": "Launch offer",
-          "body": "The first {total} owners published on reeent keep 0 € reeent commission, forever.",
+          "body": "The first {total} owners published on reeent keep 0 € reeent commission, forever.",
           "remaining": "{remaining} spots left out of {total}.",
           "closedBody": "The launch offer is full. Publishing on reeent is still the simplest way to get seen."
         },
@@ -11073,8 +11072,7 @@
       "infoLabel": "Learn more",
       "action": "Connect",
       "dismiss": "Hide",
-      "tileTitle": "Set up your store with AI",
-      "tileText": "Claude, ChatGPT, Grok or Mistral Vibe adds your products and prices."
+      "tileTitle": "Set up your store with AI"
     },
     "declaredBy": "Name declared by {origin}",
     "declaredByItself": "Name declared by the app (registered dynamically)",

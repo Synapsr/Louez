@@ -51,7 +51,8 @@ export const ReeentPaymentsBanner = ({ state, reeentUrl }: ReeentPaymentsBannerP
       tone="reeent"
       mark={<ReeentTileMark />}
       title={t.rich(`${state}.title`, tags)}
-      text={t.rich(`${state}.text`, tags)}
+      // "start" reads in one line; "resume" says what is left to do.
+      text={state === "resume" ? t.rich("resume.text", tags) : undefined}
       action={
         canManage && (
           <ReeentBannerAction onClick={start} isPending={isPending}>

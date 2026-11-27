@@ -342,8 +342,7 @@
         "description": "Twój sklep jest gotowy. Zrób rezerwację testową, aby zobaczyć, co przeżywają Twoi klienci."
       },
       "homeCard": {
-        "title": "Pierwszy krok",
-        "description": "Zarezerwuj w swoim sklepie jak klient, a potem zarządzaj rezerwacją tutaj. Nic nie jest płacone ani fakturowane.",
+        "title": "Przetestuj swój sklep jak klient, nic nie płacisz.",
         "dismiss": "Ukryj"
       },
       "guide": {
@@ -1224,14 +1223,12 @@
         "shareTitle": "Mój sklep z wynajmem"
       },
       "planOffer": {
-        "titleCurrentCommission": "W tym miesiącu zapłacono {paid} prowizji.",
-        "titlePreviousCommission": "W zeszłym miesiącu zapłacono {paid} prowizji.",
-        "titleCurrentFees": "W tym miesiącu zapłacono {paid} opłat za rezerwacje.",
-        "titlePreviousFees": "W zeszłym miesiącu zapłacono {paid} opłat za rezerwacje.",
-        "comparisonWithVat": "Z planem {plan} zapłacono by {price} netto ({priceWithVat} brutto).",
-        "comparison": "Z planem {plan} zapłacono by {price} netto.",
+        "title": "Z planem {plan} oszczędność wyniosłaby {savings}",
+        "lineCurrentCommission": "Ten miesiąc: {paid} prowizji, wobec {price} netto z planem {plan}. Bez zobowiązań.",
+        "linePreviousCommission": "Zeszły miesiąc: {paid} prowizji, wobec {price} netto z planem {plan}. Bez zobowiązań.",
+        "lineCurrentFees": "Ten miesiąc: {paid} opłat za rezerwacje, wobec {price} netto z planem {plan}. Bez zobowiązań.",
+        "linePreviousFees": "Zeszły miesiąc: {paid} opłat za rezerwacje, wobec {price} netto z planem {plan}. Bez zobowiązań.",
         "cta": "Przejdź na {plan}",
-        "noCommitment": "Bez zobowiązań, rezygnacja w każdej chwili.",
         "dismiss": "Ukryj na 30 dni",
         "detailsToggle": "Jak to obliczono",
         "detailsMonth": "Miesiąc",
@@ -1245,8 +1242,7 @@
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Dodaj swój pierwszy produkt",
-          "description": "Co wynajmujesz i za jaką cenę: Twoi klienci będą mogli zarezerwować go online."
+          "title": "Wystaw swój pierwszy produkt do wynajęcia"
         }
       },
       "share": {
@@ -1381,7 +1377,6 @@
       "reeentBanner": {
         "start": {
           "title": "Włącz płatność online, aby pojawić się w <reeent>reeent</reeent>",
-          "text": "Publikowane są tylko sklepy przyjmujące płatności online.",
           "action": "Włącz"
         },
         "resume": {
@@ -1396,8 +1391,8 @@
           "idle": "Nic do zrobienia"
         },
         "seats": {
-          "title": "Nowi klienci w <reeent>reeent</reeent>",
-          "text": "<em>0 € prowizji dożywotnio</em> dla pierwszych {total, number} sklepów",
+          "title": "Pokaż się w <reeent>reeent</reeent>, marketplace wynajmu",
+          "text": "Oferta startowa: 0 € prowizji na zawsze, jeszcze {remaining} miejsc.",
           "action": "Poznaj reeent"
         },
         "member": {
@@ -7078,10 +7073,10 @@
           "termsAccepted": "Warunki marketplace zaakceptowane."
         },
         "cohort": {
-          "memberTitle": "Oferta reeent na zawsze — 0 € prowizji reeent",
+          "memberTitle": "Oferta reeent na zawsze — 0 € prowizji reeent",
           "memberRank": "Członek nr {rank} kohorty startowej",
           "incentiveBadge": "Oferta startowa",
-          "incentiveLine": "jeszcze {remaining} miejsc z 0 € prowizji reeent na zawsze",
+          "incentiveLine": "jeszcze {remaining} miejsc z 0 € prowizji reeent na zawsze",
           "dismiss": "Ukryj"
         }
       },
@@ -8190,7 +8185,11 @@
       },
       "homeCard": {
         "title": "Zdobądź pierwszych klientów",
-        "next": "Następny krok: {step}",
+        "lines": {
+          "share_contacts": "Zdobądź pierwszych klientów: zacznij od bliskich i znajomych.",
+          "qr_poster": "Zdobądź pierwszych klientów: powieś kod QR w swoim sklepie.",
+          "google_business": "Zdobądź pierwszych klientów: dodaj swój link do Map Google."
+        },
         "action": "Dalej",
         "dismiss": "Ukryj"
       },
@@ -10339,7 +10338,7 @@
         },
         "offer": {
           "title": "Oferta na start",
-          "body": "Pierwszych {total} wynajmujących opublikowanych na reeent zachowuje 0 € prowizji reeent, na zawsze.",
+          "body": "Pierwszych {total} wynajmujących opublikowanych na reeent zachowuje 0 € prowizji reeent, na zawsze.",
           "remaining": "Zostało {remaining} miejsc z {total}.",
           "closedBody": "Oferta na start jest wyczerpana. Publikacja na reeent nadal jest najprostszym sposobem, by być widocznym."
         },
@@ -11073,8 +11072,7 @@
       "infoLabel": "Dowiedz się więcej",
       "action": "Połącz",
       "dismiss": "Ukryj",
-      "tileTitle": "Skonfiguruj sklep z AI",
-      "tileText": "Claude, ChatGPT, Grok lub Mistral Vibe doda produkty i ceny."
+      "tileTitle": "Skonfiguruj sklep z AI"
     },
     "declaredBy": "Nazwa podana przez {origin}",
     "declaredByItself": "Nazwa podana przez aplikację (rejestracja dynamiczna)",

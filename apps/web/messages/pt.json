@@ -342,8 +342,7 @@
         "description": "A sua loja está pronta. Faça uma reserva de teste para ver o que os seus clientes vivem."
       },
       "homeCard": {
-        "title": "Primeiro passo",
-        "description": "Reserve na sua loja como um cliente e depois gira a reserva aqui. Nada é pago nem faturado.",
+        "title": "Teste a sua loja como um cliente, nada é pago.",
         "dismiss": "Ocultar"
       },
       "guide": {
@@ -1224,14 +1223,12 @@
         "shareTitle": "Minha loja de aluguel"
       },
       "planOffer": {
-        "titleCurrentCommission": "Este mês pagou {paid} de comissão.",
-        "titlePreviousCommission": "No mês passado pagou {paid} de comissão.",
-        "titleCurrentFees": "Este mês pagou {paid} em taxas por reserva.",
-        "titlePreviousFees": "No mês passado pagou {paid} em taxas por reserva.",
-        "comparisonWithVat": "Com o {plan} teria pago {price} s/ IVA ({priceWithVat} c/ IVA).",
-        "comparison": "Com o {plan} teria pago {price} s/ IVA.",
+        "title": "Com o {plan}, teria poupado {savings}",
+        "lineCurrentCommission": "Este mês: {paid} de comissão, contra {price} s/ IVA com o {plan}. Sem fidelização.",
+        "linePreviousCommission": "No mês passado: {paid} de comissão, contra {price} s/ IVA com o {plan}. Sem fidelização.",
+        "lineCurrentFees": "Este mês: {paid} em taxas por reserva, contra {price} s/ IVA com o {plan}. Sem fidelização.",
+        "linePreviousFees": "No mês passado: {paid} em taxas por reserva, contra {price} s/ IVA com o {plan}. Sem fidelização.",
         "cta": "Mudar para {plan}",
-        "noCommitment": "Sem fidelização, cancele quando quiser.",
         "dismiss": "Ocultar durante 30 dias",
         "detailsToggle": "Como é calculado",
         "detailsMonth": "Mês",
@@ -1245,8 +1242,7 @@
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Adicione o seu primeiro produto",
-          "description": "O que aluga e a que preço: os seus clientes poderão depois reservá-lo online."
+          "title": "Coloque o seu primeiro produto para alugar"
         }
       },
       "share": {
@@ -1381,7 +1377,6 @@
       "reeentBanner": {
         "start": {
           "title": "Ative o pagamento online para aparecer no <reeent>reeent</reeent>",
-          "text": "Só são publicadas as lojas que recebem online.",
           "action": "Ativar"
         },
         "resume": {
@@ -1396,8 +1391,8 @@
           "idle": "Nada a fazer"
         },
         "seats": {
-          "title": "Encontre novos clientes no <reeent>reeent</reeent>",
-          "text": "<em>0 € de comissão para sempre</em> para as {total, number} primeiras lojas",
+          "title": "Fique visível no <reeent>reeent</reeent>, o marketplace do aluguer",
+          "text": "Oferta de lançamento: 0 € de comissão vitalícia, ainda {remaining} lugares.",
           "action": "Descobrir o reeent"
         },
         "member": {
@@ -7078,10 +7073,10 @@
           "termsAccepted": "Condições do marketplace aceites."
         },
         "cohort": {
-          "memberTitle": "Oferta reeent vitalícia — 0 € de comissão reeent",
+          "memberTitle": "Oferta reeent vitalícia — 0 € de comissão reeent",
           "memberRank": "Membro n.º {rank} da coorte de lançamento",
           "incentiveBadge": "Oferta de lançamento",
-          "incentiveLine": "ainda {remaining} lugares com 0 € de comissão reeent vitalícia",
+          "incentiveLine": "ainda {remaining} lugares com 0 € de comissão reeent vitalícia",
           "dismiss": "Ocultar"
         }
       },
@@ -8190,7 +8185,11 @@
       },
       "homeCard": {
         "title": "Conquiste os primeiros clientes",
-        "next": "Próximo passo: {step}",
+        "lines": {
+          "share_contacts": "Conquiste os primeiros clientes: comece por avisar as pessoas próximas.",
+          "qr_poster": "Conquiste os primeiros clientes: coloque um código QR na sua loja.",
+          "google_business": "Conquiste os primeiros clientes: adicione o seu link ao Google Maps."
+        },
         "action": "Continuar",
         "dismiss": "Ocultar"
       },
@@ -10339,7 +10338,7 @@
         },
         "offer": {
           "title": "Oferta de lançamento",
-          "body": "Os primeiros {total} proprietários publicados no reeent ficam com 0 € de comissão reeent, para sempre.",
+          "body": "Os primeiros {total} proprietários publicados no reeent ficam com 0 € de comissão reeent, para sempre.",
           "remaining": "Restam {remaining} lugares de {total}.",
           "closedBody": "A oferta de lançamento está esgotada. Publicar no reeent continua a ser a forma mais simples de ser encontrado."
         },
@@ -11073,8 +11072,7 @@
       "infoLabel": "Saiba mais",
       "action": "Conectar",
       "dismiss": "Ocultar",
-      "tileTitle": "Configure a sua loja com IA",
-      "tileText": "Claude, ChatGPT, Grok ou Mistral Vibe adiciona produtos e preços."
+      "tileTitle": "Configure a sua loja com IA"
     },
     "declaredBy": "Nome declarado por {origin}",
     "declaredByItself": "Nome declarado pelo aplicativo (registrado dinamicamente)",

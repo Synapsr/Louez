@@ -342,8 +342,7 @@
         "description": "Je winkel is klaar. Maak een testreservering om te zien wat je klanten meemaken."
       },
       "homeCard": {
-        "title": "Eerste stap",
-        "description": "Reserveer in je winkel zoals een klant, en beheer de reservering daarna hier. Er wordt niets betaald of gefactureerd.",
+        "title": "Test je winkel zoals een klant, er wordt niets betaald.",
         "dismiss": "Verbergen"
       },
       "guide": {
@@ -1224,14 +1223,12 @@
         "shareTitle": "Mijn verhuurwinkel"
       },
       "planOffer": {
-        "titleCurrentCommission": "Deze maand betaalde je {paid} aan commissie.",
-        "titlePreviousCommission": "Vorige maand betaalde je {paid} aan commissie.",
-        "titleCurrentFees": "Deze maand betaalde je {paid} aan reserveringskosten.",
-        "titlePreviousFees": "Vorige maand betaalde je {paid} aan reserveringskosten.",
-        "comparisonWithVat": "Met {plan} had je {price} excl. btw betaald ({priceWithVat} incl. btw).",
-        "comparison": "Met {plan} had je {price} excl. btw betaald.",
+        "title": "Met {plan} had je {savings} bespaard",
+        "lineCurrentCommission": "Deze maand: {paid} aan commissie, tegenover {price} excl. btw met {plan}. Geen verplichting.",
+        "linePreviousCommission": "Vorige maand: {paid} aan commissie, tegenover {price} excl. btw met {plan}. Geen verplichting.",
+        "lineCurrentFees": "Deze maand: {paid} aan reserveringskosten, tegenover {price} excl. btw met {plan}. Geen verplichting.",
+        "linePreviousFees": "Vorige maand: {paid} aan reserveringskosten, tegenover {price} excl. btw met {plan}. Geen verplichting.",
         "cta": "Overstappen naar {plan}",
-        "noCommitment": "Geen verplichting, altijd opzegbaar.",
         "dismiss": "30 dagen verbergen",
         "detailsToggle": "Zo wordt het berekend",
         "detailsMonth": "Maand",
@@ -1245,8 +1242,7 @@
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Voeg je eerste product toe",
-          "description": "Wat je verhuurt en voor welke prijs: je klanten kunnen het daarna online boeken."
+          "title": "Zet je eerste product te huur"
         }
       },
       "share": {
@@ -1381,7 +1377,6 @@
       "reeentBanner": {
         "start": {
           "title": "Schakel online betalen in om op <reeent>reeent</reeent> te verschijnen",
-          "text": "Alleen winkels die online ontvangen, worden er gepubliceerd.",
           "action": "Inschakelen"
         },
         "resume": {
@@ -1396,8 +1391,8 @@
           "idle": "Niets te doen"
         },
         "seats": {
-          "title": "Vind nieuwe klanten op <reeent>reeent</reeent>",
-          "text": "<em>0 € commissie voor altijd</em> voor de eerste {total, number} winkels",
+          "title": "Word zichtbaar op <reeent>reeent</reeent>, de marktplaats voor verhuur",
+          "text": "Lanceeraanbieding: 0 € commissie voor het leven, nog {remaining} plaatsen.",
           "action": "Ontdek reeent"
         },
         "member": {
@@ -7078,10 +7073,10 @@
           "termsAccepted": "Marketplace-voorwaarden geaccepteerd."
         },
         "cohort": {
-          "memberTitle": "reeent-aanbieding voor het leven — 0 € reeent-commissie",
+          "memberTitle": "reeent-aanbieding voor het leven — 0 € reeent-commissie",
           "memberRank": "Lid nr. {rank} van de lanceercohort",
           "incentiveBadge": "Lanceeraanbieding",
-          "incentiveLine": "nog {remaining} plaatsen met 0 € reeent-commissie voor het leven",
+          "incentiveLine": "nog {remaining} plaatsen met 0 € reeent-commissie voor het leven",
           "dismiss": "Verbergen"
         }
       },
@@ -8190,7 +8185,11 @@
       },
       "homeCard": {
         "title": "Vind je eerste klanten",
-        "next": "Volgende stap: {step}",
+        "lines": {
+          "share_contacts": "Vind je eerste klanten: vertel het eerst aan je naasten.",
+          "qr_poster": "Vind je eerste klanten: hang een QR-code op in je winkel.",
+          "google_business": "Vind je eerste klanten: voeg je link toe aan Google Maps."
+        },
         "action": "Doorgaan",
         "dismiss": "Verbergen"
       },
@@ -10339,7 +10338,7 @@
         },
         "offer": {
           "title": "Lanceeraanbod",
-          "body": "De eerste {total} verhuurders die op reeent publiceren, houden 0 € reeent-commissie, voor altijd.",
+          "body": "De eerste {total} verhuurders die op reeent publiceren, houden 0 € reeent-commissie, voor altijd.",
           "remaining": "Nog {remaining} van {total} plaatsen vrij.",
           "closedBody": "Het lanceeraanbod is vol. Publiceren op reeent blijft de eenvoudigste manier om zichtbaar te worden."
         },
@@ -11073,8 +11072,7 @@
       "infoLabel": "Meer informatie",
       "action": "Koppelen",
       "dismiss": "Verbergen",
-      "tileTitle": "Richt uw winkel in met AI",
-      "tileText": "Claude, ChatGPT, Grok of Mistral Vibe voegt producten en prijzen toe."
+      "tileTitle": "Richt uw winkel in met AI"
     },
     "declaredBy": "Naam opgegeven door {origin}",
     "declaredByItself": "Naam opgegeven door de app (dynamisch geregistreerd)",

@@ -342,8 +342,7 @@
         "description": "Il tuo negozio è pronto. Fai una prenotazione di prova per vedere cosa vivono i tuoi clienti."
       },
       "homeCard": {
-        "title": "Primo passo",
-        "description": "Prenota sul tuo negozio come un cliente, poi gestisci la prenotazione qui. Niente viene pagato né fatturato.",
+        "title": "Prova il tuo negozio come un cliente, non si paga nulla.",
         "dismiss": "Nascondi"
       },
       "guide": {
@@ -1224,14 +1223,12 @@
         "shareTitle": "Il mio negozio di noleggio"
       },
       "planOffer": {
-        "titleCurrentCommission": "Questo mese hai pagato {paid} di commissione.",
-        "titlePreviousCommission": "Il mese scorso hai pagato {paid} di commissione.",
-        "titleCurrentFees": "Questo mese hai pagato {paid} di costi per prenotazione.",
-        "titlePreviousFees": "Il mese scorso hai pagato {paid} di costi per prenotazione.",
-        "comparisonWithVat": "Con {plan} avresti pagato {price} IVA esclusa ({priceWithVat} IVA inclusa).",
-        "comparison": "Con {plan} avresti pagato {price} IVA esclusa.",
+        "title": "Con {plan} avresti risparmiato {savings}",
+        "lineCurrentCommission": "Questo mese: {paid} di commissione, contro {price} IVA esclusa con {plan}. Senza vincoli.",
+        "linePreviousCommission": "Il mese scorso: {paid} di commissione, contro {price} IVA esclusa con {plan}. Senza vincoli.",
+        "lineCurrentFees": "Questo mese: {paid} di costi per prenotazione, contro {price} IVA esclusa con {plan}. Senza vincoli.",
+        "linePreviousFees": "Il mese scorso: {paid} di costi per prenotazione, contro {price} IVA esclusa con {plan}. Senza vincoli.",
         "cta": "Passa a {plan}",
-        "noCommitment": "Senza vincoli, disdici quando vuoi.",
         "dismiss": "Nascondi per 30 giorni",
         "detailsToggle": "Come viene calcolato",
         "detailsMonth": "Mese",
@@ -1245,8 +1242,7 @@
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Aggiungi il tuo primo prodotto",
-          "description": "Cosa noleggi e a quale prezzo: i tuoi clienti potranno poi prenotarlo online."
+          "title": "Metti a noleggio il tuo primo prodotto"
         }
       },
       "share": {
@@ -1381,7 +1377,6 @@
       "reeentBanner": {
         "start": {
           "title": "Attiva il pagamento online per comparire su <reeent>reeent</reeent>",
-          "text": "Vengono pubblicati solo i negozi che incassano online.",
           "action": "Attiva"
         },
         "resume": {
@@ -1396,8 +1391,8 @@
           "idle": "Niente da fare"
         },
         "seats": {
-          "title": "Trova nuovi clienti su <reeent>reeent</reeent>",
-          "text": "<em>0 € di commissione a vita</em> per i primi {total, number} negozi",
+          "title": "Fatti trovare su <reeent>reeent</reeent>, il marketplace del noleggio",
+          "text": "Offerta di lancio: 0 € di commissione a vita, ancora {remaining} posti.",
           "action": "Scopri reeent"
         },
         "member": {
@@ -7078,10 +7073,10 @@
           "termsAccepted": "Condizioni del marketplace accettate."
         },
         "cohort": {
-          "memberTitle": "Offerta reeent a vita — 0 € di commissione reeent",
+          "memberTitle": "Offerta reeent a vita — 0 € di commissione reeent",
           "memberRank": "Membro n° {rank} della coorte di lancio",
           "incentiveBadge": "Offerta di lancio",
-          "incentiveLine": "ancora {remaining} posti con 0 € di commissione reeent a vita",
+          "incentiveLine": "ancora {remaining} posti con 0 € di commissione reeent a vita",
           "dismiss": "Nascondi"
         }
       },
@@ -8190,7 +8185,11 @@
       },
       "homeCard": {
         "title": "Trova i tuoi primi clienti",
-        "next": "Prossimo passo: {step}",
+        "lines": {
+          "share_contacts": "Trova i tuoi primi clienti: inizia avvisando le persone a te vicine.",
+          "qr_poster": "Trova i tuoi primi clienti: metti un QR code nel tuo negozio.",
+          "google_business": "Trova i tuoi primi clienti: aggiungi il tuo link a Google Maps."
+        },
         "action": "Continua",
         "dismiss": "Nascondi"
       },
@@ -10339,7 +10338,7 @@
         },
         "offer": {
           "title": "Offerta di lancio",
-          "body": "I primi {total} noleggiatori pubblicati su reeent mantengono 0 € di commissione reeent, per sempre.",
+          "body": "I primi {total} noleggiatori pubblicati su reeent mantengono 0 € di commissione reeent, per sempre.",
           "remaining": "Restano {remaining} posti su {total}.",
           "closedBody": "L'offerta di lancio è esaurita. Pubblicare su reeent resta il modo più semplice per farsi trovare."
         },
@@ -11073,8 +11072,7 @@
       "infoLabel": "Scopri di più",
       "action": "Collega",
       "dismiss": "Nascondi",
-      "tileTitle": "Configura il negozio con l'IA",
-      "tileText": "Claude, ChatGPT, Grok o Mistral Vibe aggiunge prodotti e prezzi."
+      "tileTitle": "Configura il negozio con l'IA"
     },
     "declaredBy": "Nome dichiarato da {origin}",
     "declaredByItself": "Nome dichiarato dall’app (registrata dinamicamente)",

@@ -2,17 +2,13 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { FlaskConical } from "lucide-react";
 
 import type { GetTestReservationOutput } from "@louez/api/contracts/test-reservations";
 import { toastManager } from "@louez/ui";
+import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
 
 import { HomeOfferDismiss } from "@/components/dashboard/home/home-offer-dismiss";
-import {
-  HOME_TILE_ACTION_CLASS,
-  HomeOfferTile,
-  HomeTileIconMark,
-} from "@/components/dashboard/home/home-offer-tile";
+import { HOME_TILE_ACTION_CLASS, HomeOfferTile } from "@/components/dashboard/home/home-offer-tile";
 import { TEST_RESERVATION_NOTICE_ID } from "@/components/dashboard/home/util.next-step";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { accountMutations } from "@/lib/queries/account.queries";
@@ -56,10 +52,8 @@ export const TestReservationHomeCard = ({
   return (
     <HomeOfferTile
       tone="louez"
-      mark={<HomeTileIconMark icon={FlaskConical} />}
+      glass={ReservationsGlassIcon}
       title={t("title")}
-      text={t("description")}
-      fullText
       action={
         <StartTestReservationButton size="sm" variant="link" className={HOME_TILE_ACTION_CLASS} />
       }

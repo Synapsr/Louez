@@ -342,8 +342,7 @@
         "description": "您的店铺已准备就绪。进行一次测试预订，看看您的客户会经历什么。"
       },
       "homeCard": {
-        "title": "第一步",
-        "description": "像客户一样在您的店铺下单，然后在这里管理这笔预订。不会产生任何付款或账单。",
+        "title": "像客户一样测试您的店铺，不会产生任何付款。",
         "dismiss": "隐藏"
       },
       "guide": {
@@ -1263,14 +1262,12 @@
         "shareTitle": "我的出租店"
       },
       "planOffer": {
-        "titleCurrentCommission": "本月您已支付 {paid} 的佣金。",
-        "titlePreviousCommission": "上月您支付了 {paid} 的佣金。",
-        "titleCurrentFees": "本月您已支付 {paid} 的预订费用。",
-        "titlePreviousFees": "上月您支付了 {paid} 的预订费用。",
-        "comparisonWithVat": "使用 {plan}，您只需支付 {price}（不含增值税），含税 {priceWithVat}。",
-        "comparison": "使用 {plan}，您只需支付 {price}（不含税）。",
+        "title": "使用 {plan}，您本可节省 {savings}",
+        "lineCurrentCommission": "本月：佣金 {paid}，使用 {plan} 仅需 {price}（不含税）。无需长期合约。",
+        "linePreviousCommission": "上月：佣金 {paid}，使用 {plan} 仅需 {price}（不含税）。无需长期合约。",
+        "lineCurrentFees": "本月：预订费用 {paid}，使用 {plan} 仅需 {price}（不含税）。无需长期合约。",
+        "linePreviousFees": "上月：预订费用 {paid}，使用 {plan} 仅需 {price}（不含税）。无需长期合约。",
         "cta": "切换到 {plan}",
-        "noCommitment": "无需长期合约，可随时取消。",
         "dismiss": "30 天内不再显示",
         "detailsToggle": "计算方式",
         "detailsMonth": "月份",
@@ -1284,8 +1281,7 @@
       },
       "nextStep": {
         "firstProduct": {
-          "title": "添加您的第一个商品",
-          "description": "您出租的物品及其价格：之后客户即可在线预订。"
+          "title": "把您的第一个商品上架出租"
         }
       },
       "share": {
@@ -1420,7 +1416,6 @@
       "reeentBanner": {
         "start": {
           "title": "启用在线支付即可出现在 <reeent>reeent</reeent> 上",
-          "text": "那里只发布支持在线收款的店铺。",
           "action": "启用"
         },
         "resume": {
@@ -1435,8 +1430,8 @@
           "idle": "无需操作"
         },
         "seats": {
-          "title": "在 <reeent>reeent</reeent> 上获得新客户",
-          "text": "前 {total, number} 家店铺<em>终身 0 佣金</em>",
+          "title": "在租赁市场 <reeent>reeent</reeent> 上被更多人看到",
+          "text": "首发优惠：终身 0 € 佣金，仅剩 {remaining} 个名额。",
           "action": "了解 reeent"
         },
         "member": {
@@ -7077,7 +7072,7 @@
           "termsAccepted": "接受市场条款。"
         },
         "cohort": {
-          "memberTitle": "重新终身优惠 — 0 € 重新佣金",
+          "memberTitle": "重新终身优惠 — 0 € 重新佣金",
           "memberRank": "会员号发布队列中的 {rank}",
           "incentiveBadge": "推出优惠",
           "incentiveLine": "{remaining} 终身可享受 0 欧元佣金",
@@ -8190,7 +8185,11 @@
       },
       "homeCard": {
         "title": "获得你的第一批客户",
-        "next": "下一步：{step}",
+        "lines": {
+          "share_contacts": "获得你的第一批客户：先告诉身边的人。",
+          "qr_poster": "获得你的第一批客户：在店里贴上二维码。",
+          "google_business": "获得你的第一批客户：把链接添加到 Google Maps。"
+        },
         "action": "继续",
         "dismiss": "隐藏"
       },
@@ -10339,7 +10338,7 @@
         },
         "offer": {
           "title": "推出优惠",
-          "body": "在 reent 上发布的第一批 {total} 所有者永远保持 0 € reent 佣金。",
+          "body": "在 reent 上发布的第一批 {total} 所有者永远保持 0 € reent 佣金。",
           "remaining": "{remaining} 点被排除在 {total} 之外。",
           "closedBody": "首发优惠已满。在 reeent 上发布仍然是最简单的获得曝光的方式。"
         },
@@ -11073,8 +11072,7 @@
       "infoLabel": "了解更多",
       "action": "连接",
       "dismiss": "隐藏",
-      "tileTitle": "用 AI 配置店铺",
-      "tileText": "Claude、ChatGPT、Grok 或 Mistral Vibe 为您添加商品和价格。"
+      "tileTitle": "用 AI 配置店铺"
     },
     "declaredBy": "名称由 {origin} 声明",
     "declaredByItself": "名称由应用自行声明（动态注册）",

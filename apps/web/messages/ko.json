@@ -342,8 +342,7 @@
         "description": "스토어가 준비되었습니다. 테스트 예약을 해서 고객이 겪는 과정을 확인해 보세요."
       },
       "homeCard": {
-        "title": "첫 단계",
-        "description": "고객처럼 스토어에서 예약한 뒤, 여기에서 그 예약을 관리하세요. 결제나 청구는 발생하지 않습니다.",
+        "title": "고객처럼 스토어를 테스트해 보세요. 결제는 발생하지 않습니다.",
         "dismiss": "숨기기"
       },
       "guide": {
@@ -1263,14 +1262,12 @@
         "shareTitle": "내 임대 매장"
       },
       "planOffer": {
-        "titleCurrentCommission": "이번 달 수수료로 {paid}를 지불하셨습니다.",
-        "titlePreviousCommission": "지난달 수수료로 {paid}를 지불하셨습니다.",
-        "titleCurrentFees": "이번 달 예약 수수료로 {paid}를 지불하셨습니다.",
-        "titlePreviousFees": "지난달 예약 수수료로 {paid}를 지불하셨습니다.",
-        "comparisonWithVat": "{plan} 요금제였다면 {price}(부가세 별도), 부가세 포함 {priceWithVat}만 지불했을 것입니다.",
-        "comparison": "{plan} 요금제였다면 {price}(세금 별도)만 지불했을 것입니다.",
+        "title": "{plan} 요금제였다면 {savings} 절약할 수 있었습니다",
+        "lineCurrentCommission": "이번 달: 수수료 {paid}, {plan} 요금제라면 {price}(세금 별도). 약정 없음.",
+        "linePreviousCommission": "지난달: 수수료 {paid}, {plan} 요금제라면 {price}(세금 별도). 약정 없음.",
+        "lineCurrentFees": "이번 달: 예약 수수료 {paid}, {plan} 요금제라면 {price}(세금 별도). 약정 없음.",
+        "linePreviousFees": "지난달: 예약 수수료 {paid}, {plan} 요금제라면 {price}(세금 별도). 약정 없음.",
         "cta": "{plan}(으)로 전환",
-        "noCommitment": "약정 없음, 언제든 해지할 수 있습니다.",
         "dismiss": "30일 동안 숨기기",
         "detailsToggle": "계산 방법",
         "detailsMonth": "기준 월",
@@ -1284,8 +1281,7 @@
       },
       "nextStep": {
         "firstProduct": {
-          "title": "첫 번째 상품을 추가하세요",
-          "description": "대여할 물품과 가격을 등록하면 고객이 온라인으로 예약할 수 있습니다."
+          "title": "첫 상품을 대여 상품으로 등록하세요"
         }
       },
       "share": {
@@ -1420,7 +1416,6 @@
       "reeentBanner": {
         "start": {
           "title": "온라인 결제를 켜고 <reeent>reeent</reeent>에 노출되세요",
-          "text": "온라인 결제를 받는 스토어만 게시됩니다.",
           "action": "켜기"
         },
         "resume": {
@@ -1435,8 +1430,8 @@
           "idle": "할 일 없음"
         },
         "seats": {
-          "title": "<reeent>reeent</reeent>에서 새 고객을 만나세요",
-          "text": "선착순 {total, number}개 스토어 <em>수수료 평생 0원</em>",
+          "title": "렌탈 마켓플레이스 <reeent>reeent</reeent>에서 더 많은 고객을 만나세요",
+          "text": "출시 혜택: 평생 수수료 0 €, 남은 자리 {remaining}개.",
           "action": "reeent 알아보기"
         },
         "member": {
@@ -7077,7 +7072,7 @@
           "termsAccepted": "마켓플레이스 약관에 동의합니다."
         },
         "cohort": {
-          "memberTitle": "재회 평생 제안 - 재회 커미션 0 €",
+          "memberTitle": "재회 평생 제안 - 재회 커미션 0 €",
           "memberRank": "회원번호 출시 코호트의 {rank}",
           "incentiveBadge": "출시 제안",
           "incentiveLine": "{remaining} 자리는 평생 동안 0€ 재수수료로 남습니다.",
@@ -8190,7 +8185,11 @@
       },
       "homeCard": {
         "title": "첫 고객을 만나 보세요",
-        "next": "다음 단계: {step}",
+        "lines": {
+          "share_contacts": "첫 고객을 만나 보세요: 먼저 가까운 지인에게 알리세요.",
+          "qr_poster": "첫 고객을 만나 보세요: 매장에 QR 코드를 붙이세요.",
+          "google_business": "첫 고객을 만나 보세요: Google Maps에 링크를 추가하세요."
+        },
         "action": "계속",
         "dismiss": "숨기기"
       },
@@ -11073,8 +11072,7 @@
       "infoLabel": "자세히 보기",
       "action": "연결",
       "dismiss": "숨기기",
-      "tileTitle": "AI로 스토어 설정하기",
-      "tileText": "Claude, ChatGPT, Grok, Mistral Vibe가 상품과 요금을 추가합니다."
+      "tileTitle": "AI로 스토어 설정하기"
     },
     "declaredBy": "{origin}에서 선언한 이름",
     "declaredByItself": "앱이 직접 선언한 이름(동적 등록)",

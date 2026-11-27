@@ -7,7 +7,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, toastManager } from "@louez/ui";
-import { AccentSparklesIcon, CrownIcon } from "@louez/ui/icons";
+import { WhatsNewGlassIcon } from "@louez/ui/icons/glass";
 
 import type { PlanOfferView } from "@louez/api/contracts/billing";
 
@@ -16,7 +16,7 @@ import { apiErrorKey } from "@/lib/orpc/errors";
 import { billingMutations } from "@/lib/queries/billing.queries";
 
 import { HomeOfferDismiss } from "./home-offer-dismiss";
-import { HOME_TILE_ACTION_CLASS, HomeOfferTile, HomeTileIconMark } from "./home-offer-tile";
+import { HOME_TILE_ACTION_CLASS, HomeOfferTile } from "./home-offer-tile";
 
 export interface PlanOfferCardProps {
   /** The offer as the API gave it: counted as seen with these figures. */
@@ -38,8 +38,9 @@ export interface PlanOfferCardProps {
 }
 
 /**
- * The plan offer on the home: what the store paid, what the plan would have cost, a
- * button to Stripe's Checkout, and the calculation behind a disclosure. Closing it
+ * The plan offer on the home: what the plan would have saved, what the store paid
+ * against the plan's price, a button to Stripe's Checkout, and the calculation
+ * behind a disclosure. Closing it
  * hides it 30 days for the whole store; it stays until the close is saved.
  */
 export const PlanOfferCard = ({
@@ -93,42 +94,34 @@ export const PlanOfferCard = ({
 
   if (dismissal.isSuccess) return null;
 
-  const titleKey =
+  const lineKey =
     source === "service"
       ? period === "current"
-        ? "titleCurrentCommission"
-        : "titlePreviousCommission"
+        ? "lineCurrentCommission"
+        : "linePreviousCommission"
       : period === "current"
-        ? "titleCurrentFees"
-        : "titlePreviousFees";
+        ? "lineCurrentFees"
+        : "linePreviousFees";
 
   return (
     <HomeOfferTile
       ref={cardRef}
       tone="louez"
-      // The plan's own mark, as the sidebar's plan badge shows it.
-      mark={<HomeTileIconMark icon={planName === "Ultra" ? CrownIcon : AccentSparklesIcon} />}
-      title={t(titleKey, { paid })}
-      text={
-        priceWithVat
-          ? t("comparisonWithVat", { plan: planName, price, priceWithVat })
-          : t("comparison", { plan: planName, price })
-      }
-      fullText
+      glass={WhatsNewGlassIcon}
+      // The saving is the details' own "Économie", the same figure.
+      title={t("title", { plan: planName, savings })}
+      text={t(lineKey, { paid, plan: planName, price })}
       action={
-        <>
-          <Button
-            variant="link"
-            size="sm"
-            className={HOME_TILE_ACTION_CLASS}
-            onClick={() => checkout.mutate({ affiliateReferral: readAffiliateReferral() })}
-            isPending={checkout.isPending || checkout.isSuccess}
-          >
-            {t("cta", { plan: planName })}
-            <ArrowRight />
-          </Button>
-          <span className="text-muted-foreground text-xs">{t("noCommitment")}</span>
-        </>
+        <Button
+          variant="link"
+          size="sm"
+          className={HOME_TILE_ACTION_CLASS}
+          onClick={() => checkout.mutate({ affiliateReferral: readAffiliateReferral() })}
+          isPending={checkout.isPending || checkout.isSuccess}
+        >
+          {t("cta", { plan: planName })}
+          <ArrowRight />
+        </Button>
       }
       dismiss={
         <HomeOfferDismiss

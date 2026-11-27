@@ -342,8 +342,7 @@
         "description": "Dein Shop ist bereit. Mach eine Testbuchung, um zu sehen, was deine Kunden erleben."
       },
       "homeCard": {
-        "title": "Erster Schritt",
-        "description": "Buche in deinem Shop wie ein Kunde und verwalte die Buchung danach hier. Nichts wird bezahlt oder abgerechnet.",
+        "title": "Testen Sie Ihren Shop wie ein Kunde, es wird nichts bezahlt.",
         "dismiss": "Ausblenden"
       },
       "guide": {
@@ -1263,14 +1262,12 @@
         "shareTitle": "Mein Vermietungsshop"
       },
       "planOffer": {
-        "titleCurrentCommission": "Diesen Monat haben Sie {paid} Provision gezahlt.",
-        "titlePreviousCommission": "Letzten Monat haben Sie {paid} Provision gezahlt.",
-        "titleCurrentFees": "Diesen Monat haben Sie {paid} Buchungsgebühren gezahlt.",
-        "titlePreviousFees": "Letzten Monat haben Sie {paid} Buchungsgebühren gezahlt.",
-        "comparisonWithVat": "Mit {plan} hätten Sie {price} zzgl. MwSt. gezahlt ({priceWithVat} inkl. MwSt.).",
-        "comparison": "Mit {plan} hätten Sie {price} zzgl. MwSt. gezahlt.",
+        "title": "Mit {plan} hätten Sie {savings} gespart",
+        "lineCurrentCommission": "Dieser Monat: {paid} Provision, gegenüber {price} zzgl. MwSt. mit {plan}. Ohne Vertragsbindung.",
+        "linePreviousCommission": "Letzter Monat: {paid} Provision, gegenüber {price} zzgl. MwSt. mit {plan}. Ohne Vertragsbindung.",
+        "lineCurrentFees": "Dieser Monat: {paid} Buchungsgebühren, gegenüber {price} zzgl. MwSt. mit {plan}. Ohne Vertragsbindung.",
+        "linePreviousFees": "Letzter Monat: {paid} Buchungsgebühren, gegenüber {price} zzgl. MwSt. mit {plan}. Ohne Vertragsbindung.",
         "cta": "Zu {plan} wechseln",
-        "noCommitment": "Ohne Vertragsbindung, jederzeit kündbar.",
         "dismiss": "30 Tage ausblenden",
         "detailsToggle": "So wird gerechnet",
         "detailsMonth": "Monat",
@@ -1284,8 +1281,7 @@
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Fügen Sie Ihr erstes Produkt hinzu",
-          "description": "Was Sie vermieten und zu welchem Preis: Ihre Kunden können es dann online buchen."
+          "title": "Bieten Sie Ihr erstes Produkt zur Miete an"
         }
       },
       "share": {
@@ -1420,7 +1416,6 @@
       "reeentBanner": {
         "start": {
           "title": "Aktivieren Sie die Online-Zahlung, um auf <reeent>reeent</reeent> zu erscheinen",
-          "text": "Dort werden nur Shops mit Online-Zahlung veröffentlicht.",
           "action": "Aktivieren"
         },
         "resume": {
@@ -1435,8 +1430,8 @@
           "idle": "Nichts zu tun"
         },
         "seats": {
-          "title": "Neue Kunden auf <reeent>reeent</reeent>",
-          "text": "<em>0 € Provision auf Lebenszeit</em> für die ersten {total, number} Shops",
+          "title": "Seien Sie sichtbar auf <reeent>reeent</reeent>, dem Marktplatz für Vermietungen",
+          "text": "Startangebot: 0 € Provision auf Lebenszeit, noch {remaining} Plätze.",
           "action": "reeent entdecken"
         },
         "member": {
@@ -7078,10 +7073,10 @@
           "termsAccepted": "Marketplace-Bedingungen akzeptiert."
         },
         "cohort": {
-          "memberTitle": "reeent-Angebot auf Lebenszeit — 0 € reeent-Provision",
+          "memberTitle": "reeent-Angebot auf Lebenszeit — 0 € reeent-Provision",
           "memberRank": "Mitglied Nr. {rank} der Startkohorte",
           "incentiveBadge": "Startangebot",
-          "incentiveLine": "noch {remaining} Plätze mit 0 € reeent-Provision auf Lebenszeit",
+          "incentiveLine": "noch {remaining} Plätze mit 0 € reeent-Provision auf Lebenszeit",
           "dismiss": "Ausblenden"
         }
       },
@@ -8190,7 +8185,11 @@
       },
       "homeCard": {
         "title": "Gewinnen Sie Ihre ersten Kunden",
-        "next": "Nächster Schritt: {step}",
+        "lines": {
+          "share_contacts": "Gewinnen Sie Ihre ersten Kunden: Sagen Sie es zuerst Ihrem Umfeld.",
+          "qr_poster": "Gewinnen Sie Ihre ersten Kunden: Hängen Sie einen QR-Code in Ihrem Laden auf.",
+          "google_business": "Gewinnen Sie Ihre ersten Kunden: Tragen Sie Ihren Link in Google Maps ein."
+        },
         "action": "Weiter",
         "dismiss": "Ausblenden"
       },
@@ -10339,7 +10338,7 @@
         },
         "offer": {
           "title": "Startangebot",
-          "body": "Die ersten {total} Vermieter, die auf reeent veröffentlichen, zahlen dauerhaft 0 € reeent-Provision.",
+          "body": "Die ersten {total} Vermieter, die auf reeent veröffentlichen, zahlen dauerhaft 0 € reeent-Provision.",
           "remaining": "Noch {remaining} von {total} Plätzen frei.",
           "closedBody": "Das Startangebot ist ausgebucht. Auf reeent zu veröffentlichen bleibt der einfachste Weg, sichtbar zu werden."
         },
@@ -11073,8 +11072,7 @@
       "infoLabel": "Mehr erfahren",
       "action": "Verbinden",
       "dismiss": "Ausblenden",
-      "tileTitle": "Richten Sie Ihren Shop mit KI ein",
-      "tileText": "Claude, ChatGPT, Grok oder Mistral Vibe legt Produkte und Preise an."
+      "tileTitle": "Richten Sie Ihren Shop mit KI ein"
     },
     "declaredBy": "Name angegeben von {origin}",
     "declaredByItself": "Name von der App angegeben (dynamisch registriert)",

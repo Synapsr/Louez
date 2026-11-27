@@ -6,12 +6,12 @@ import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
-import { ProductSolidIcon } from "@louez/ui/icons";
+import { ProductGlassIcon } from "@louez/ui/icons/glass";
 
 import { AgentAssistantOption } from "@/components/agent-connections/agent-assistant-option";
 import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 
-import { HOME_TILE_ACTION_CLASS, HomeOfferTile, HomeTileIconMark } from "./home-offer-tile";
+import { HOME_TILE_ACTION_CLASS, HomeOfferTile } from "./home-offer-tile";
 
 interface FirstProductCardProps {
   /** Where an assistant connects, when the home still offers one; null otherwise. */
@@ -29,10 +29,8 @@ export const FirstProductCard = ({ assistant, className }: FirstProductCardProps
   return (
     <HomeOfferTile
       tone="louez"
-      mark={<HomeTileIconMark icon={ProductSolidIcon} />}
+      glass={ProductGlassIcon}
       title={t("nextStep.firstProduct.title")}
-      text={t("nextStep.firstProduct.description")}
-      fullText
       action={
         <Button
           variant="link"

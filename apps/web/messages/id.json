@@ -342,8 +342,7 @@
         "description": "Toko Anda sudah siap. Buat reservasi uji untuk melihat apa yang dialami pelanggan Anda."
       },
       "homeCard": {
-        "title": "Langkah pertama",
-        "description": "Pesan di toko Anda seperti pelanggan, lalu kelola reservasinya di sini. Tidak ada yang dibayar atau ditagih.",
+        "title": "Uji toko Anda seperti pelanggan, tidak ada yang dibayar.",
         "dismiss": "Sembunyikan"
       },
       "guide": {
@@ -1263,14 +1262,12 @@
         "shareTitle": "Toko persewaan saya"
       },
       "planOffer": {
-        "titleCurrentCommission": "Bulan ini, Anda membayar komisi {paid}.",
-        "titlePreviousCommission": "Bulan lalu, Anda membayar komisi {paid}.",
-        "titleCurrentFees": "Bulan ini, Anda membayar biaya pemesanan {paid}.",
-        "titlePreviousFees": "Bulan lalu, Anda membayar biaya pemesanan {paid}.",
-        "comparisonWithVat": "Dengan {plan}, Anda akan membayar {price} belum termasuk PPN ({priceWithVat} termasuk PPN).",
-        "comparison": "Dengan {plan}, Anda akan membayar {price} belum termasuk pajak.",
+        "title": "Dengan {plan}, Anda bisa hemat {savings}",
+        "lineCurrentCommission": "Bulan ini: komisi {paid}, dibanding {price} belum termasuk pajak dengan {plan}. Tanpa ikatan.",
+        "linePreviousCommission": "Bulan lalu: komisi {paid}, dibanding {price} belum termasuk pajak dengan {plan}. Tanpa ikatan.",
+        "lineCurrentFees": "Bulan ini: biaya pemesanan {paid}, dibanding {price} belum termasuk pajak dengan {plan}. Tanpa ikatan.",
+        "linePreviousFees": "Bulan lalu: biaya pemesanan {paid}, dibanding {price} belum termasuk pajak dengan {plan}. Tanpa ikatan.",
         "cta": "Beralih ke {plan}",
-        "noCommitment": "Tanpa ikatan, bisa dibatalkan kapan saja.",
         "dismiss": "Sembunyikan selama 30 hari",
         "detailsToggle": "Cara menghitungnya",
         "detailsMonth": "Bulan",
@@ -1284,8 +1281,7 @@
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Tambahkan produk pertama Anda",
-          "description": "Apa yang Anda sewakan dan berapa harganya: pelanggan Anda lalu dapat memesannya secara online."
+          "title": "Sewakan produk pertama Anda"
         }
       },
       "share": {
@@ -1420,7 +1416,6 @@
       "reeentBanner": {
         "start": {
           "title": "Aktifkan pembayaran online agar tampil di <reeent>reeent</reeent>",
-          "text": "Hanya toko yang menerima pembayaran online yang diterbitkan.",
           "action": "Aktifkan"
         },
         "resume": {
@@ -1435,8 +1430,8 @@
           "idle": "Tidak perlu apa-apa"
         },
         "seats": {
-          "title": "Dapatkan pelanggan baru di <reeent>reeent</reeent>",
-          "text": "<em>Komisi 0 € seumur hidup</em> untuk {total, number} toko pertama",
+          "title": "Tampil di <reeent>reeent</reeent>, marketplace penyewaan",
+          "text": "Penawaran peluncuran: komisi 0 € seumur hidup, tersisa {remaining} tempat.",
           "action": "Kenali reeent"
         },
         "member": {
@@ -7077,10 +7072,10 @@
           "termsAccepted": "Persyaratan pasar diterima."
         },
         "cohort": {
-          "memberTitle": "penawaran seumur hidup yang nyata — 0 € komisi yang nyata",
+          "memberTitle": "penawaran seumur hidup yang nyata — 0 € komisi yang nyata",
           "memberRank": "Nomor anggota. {rank} dari kelompok peluncuran",
           "incentiveBadge": "Peluncuran penawaran",
-          "incentiveLine": "Tempat {remaining} tersisa dengan komisi 0 € seumur hidup",
+          "incentiveLine": "Tempat {remaining} tersisa dengan komisi 0 € seumur hidup",
           "dismiss": "Sembunyikan"
         }
       },
@@ -8190,7 +8185,11 @@
       },
       "homeCard": {
         "title": "Dapatkan pelanggan pertama Anda",
-        "next": "Langkah berikutnya: {step}",
+        "lines": {
+          "share_contacts": "Dapatkan pelanggan pertama Anda: mulailah dengan mengabari orang terdekat.",
+          "qr_poster": "Dapatkan pelanggan pertama Anda: pasang kode QR di toko Anda.",
+          "google_business": "Dapatkan pelanggan pertama Anda: tambahkan tautan Anda ke Google Maps."
+        },
         "action": "Lanjutkan",
         "dismiss": "Sembunyikan"
       },
@@ -10339,7 +10338,7 @@
         },
         "offer": {
           "title": "Peluncuran penawaran",
-          "body": "Pemilik {total} pertama yang dipublikasikan di komisi tetap 0 €, selamanya.",
+          "body": "Pemilik {total} pertama yang dipublikasikan di komisi tetap 0 €, selamanya.",
           "remaining": "{remaining} menempati tempat yang tertinggal dari {total}.",
           "closedBody": "Tawaran peluncuran sudah penuh. Menerbitkan di reeent masih merupakan cara termudah untuk dilihat."
         },
@@ -11073,8 +11072,7 @@
       "infoLabel": "Pelajari lebih lanjut",
       "action": "Hubungkan",
       "dismiss": "Sembunyikan",
-      "tileTitle": "Siapkan toko Anda dengan AI",
-      "tileText": "Claude, ChatGPT, Grok, atau Mistral Vibe menambahkan produk dan harga."
+      "tileTitle": "Siapkan toko Anda dengan AI"
     },
     "declaredBy": "Nama dinyatakan oleh {origin}",
     "declaredByItself": "Nama dinyatakan oleh aplikasi itu sendiri (pendaftaran dinamis)",

@@ -8,8 +8,6 @@ import Link from "next/link";
 
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Badge } from "@louez/ui";
-
 import { useInstanceConfig } from "@/components/instance-provider";
 import { useStoreHasPermission } from "@/contexts/store-context";
 import { accountMutations } from "@/lib/queries/account.queries";
@@ -18,6 +16,7 @@ import { ReeentBannerAction } from "./reeent-banner-action";
 import { HomeOfferDismiss } from "./home-offer-dismiss";
 import { HomeOfferTile } from "./home-offer-tile";
 import { ReeentTileMark } from "./reeent-tile-mark";
+import { reeentBannerTags } from "./util.reeent-banner-tags";
 
 interface ReeentOfferBannerProps {
   /** Seats still open in the reeent launch cohort. */
@@ -26,14 +25,15 @@ interface ReeentOfferBannerProps {
 
 /**
  * The home's invitation to claim a reeent launch seat, as an offer tile in
- * reeent's colours, with the words of the sales channels page's offer read as
- * main reads them: one line, the "Offre de lancement" badge leading the seats
- * still open. The home shows it only to a store that can still claim one
+ * reeent's colours: what reeent is, then the launch offer and the seats still
+ * open. The home shows it only to a store that can still claim one
  * (`canClaimLaunchSeat`): the member badge stays in Settings → Sales channels.
  * Closed for good by the user.
  */
 export const ReeentOfferBanner = ({ remaining }: ReeentOfferBannerProps) => {
   const t = useTranslations("dashboard.settings.salesChannels.cohort");
+  // reeent's name styled as in its other tiles, not a link: this tile's link is its action.
+  const tags = reeentBannerTags(null);
   const tBanner = useTranslations("dashboard.home.reeentBanner");
   const format = useFormatter();
   const canManage = useStoreHasPermission("manage_settings");
@@ -47,16 +47,8 @@ export const ReeentOfferBanner = ({ remaining }: ReeentOfferBannerProps) => {
     <HomeOfferTile
       tone="reeent"
       mark={<ReeentTileMark />}
-      // One sentence, read whole: on a phone it takes three lines.
-      fullText
-      text={
-        <>
-          <Badge variant="success" className="me-2 align-middle">
-            {t("incentiveBadge")}
-          </Badge>
-          {t("incentiveLine", { remaining: format.number(remaining) })}
-        </>
-      }
+      title={tBanner.rich("seats.title", tags)}
+      text={tBanner("seats.text", { remaining: format.number(remaining) })}
       action={
         canManage && (
           <ReeentBannerAction render={<Link href="/dashboard/settings/marketplace" />}>

@@ -5,18 +5,15 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 
 import { useMutation } from "@tanstack/react-query";
-import { ArrowRight, Megaphone } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { VisibilityView } from "@louez/api/contracts/visibility";
 import { Badge, Button, toastManager } from "@louez/ui";
+import { VisibilityGlassIcon } from "@louez/ui/icons/glass";
 
 import { HomeOfferDismiss } from "@/components/dashboard/home/home-offer-dismiss";
-import {
-  HOME_TILE_ACTION_CLASS,
-  HomeOfferTile,
-  HomeTileIconMark,
-} from "@/components/dashboard/home/home-offer-tile";
+import { HOME_TILE_ACTION_CLASS, HomeOfferTile } from "@/components/dashboard/home/home-offer-tile";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { accountMutations } from "@/lib/queries/account.queries";
 
@@ -79,10 +76,8 @@ export const VisibilityHomeCard = ({
   return (
     <HomeOfferTile
       tone="louez"
-      mark={<HomeTileIconMark icon={Megaphone} />}
-      title={t("homeCard.title")}
-      text={t("homeCard.next", { step: t(`steps.${next.key}.title`) })}
-      fullText
+      glass={VisibilityGlassIcon}
+      title={t(`homeCard.lines.${next.key}`)}
       action={
         <Button
           variant="link"

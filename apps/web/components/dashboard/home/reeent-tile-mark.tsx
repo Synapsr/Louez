@@ -7,7 +7,7 @@ import { cn } from "@louez/utils";
 import { ReeentMark } from "@/components/shared/reeent-mark";
 
 /**
- * reeent's logo, large on the tile's orange panel, lifted by a white edge;
+ * reeent's logo, on its white plate in the tile's window, lifted by a white edge;
  * a dot says where the store stands: listed (green check) or waiting on
  * Stripe (amber clock).
  */

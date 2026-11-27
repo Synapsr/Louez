@@ -9,7 +9,7 @@ import { cn } from "@louez/utils";
 
 /**
  * An offer tile's single action, written as a link in the brand's readable
- * colour: the panel already draws the eye, and "Nouvelle réservation" stays
+ * colour: the window already draws the eye, and "Nouvelle réservation" stays
  * the screen's one filled button.
  */
 export const ReeentBannerAction = ({
