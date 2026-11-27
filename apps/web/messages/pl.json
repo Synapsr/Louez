@@ -1260,7 +1260,9 @@
         "messageHint": "Ten tekst trafia do WhatsApp, e-maila, SMS-a i kopii.",
         "sendVia": "Wyślij przez",
         "nativeShareShort": "Więcej",
-        "customizeMessage": "Dostosuj wiadomość"
+        "customizeMessage": "Dostosuj wiadomość",
+        "posterShort": "Plakat QR",
+        "googleMapsShort": "Mapy Google"
       },
       "month": {
         "title": "W tym miesiącu",

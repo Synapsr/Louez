@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 
+import { parseDismissedNotices } from "@louez/api/contracts/dismissed-notices";
 import { getMarketplaceChannelState } from "@louez/api/services";
+import { storeHasAgentConnection } from "@louez/api/services/agent-grants";
 import { db, users } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 import { SidebarProvider } from "@louez/ui";
@@ -28,6 +30,8 @@ import { SettingsSearchFocus } from "@/components/dashboard/settings-search-focu
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { ReviewPrompt } from "@/components/dashboard/review-prompt";
 import { WelcomeOverlay } from "@/components/dashboard/welcome-overlay";
+import { shouldOfferAgentAssistant } from "@/components/dashboard/home/util.agent-assistant";
+import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import { DashboardSaveShortcut } from "@/components/shared/dashboard-save-shortcut";
@@ -142,6 +146,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
     electronicInvoicingEnabled,
     legacyBillingEnabled,
     setupCounts,
+    hasAgentConnection,
   ] = await Promise.all([
     getCurrentPlanSlug(store.id),
     getStoreLimits(store.id),
@@ -150,6 +155,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
       columns: {
         keyboardShortcuts: true,
         whatsNewProgress: true,
+        dismissedNotices: true,
       },
       where: eq(users.id, session.user.id),
     }),
@@ -158,6 +164,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
     isElectronicInvoicingEnabled(store.id),
     legacyBillingApplies(store.id, new Date()),
     getSetupProgressCounts(store.id),
+    storeHasAgentConnection(store.id),
   ]);
 
   // Stores that want online payments get a setup step tracking the Stripe KYC
@@ -170,6 +177,15 @@ export default async function DashboardMainLayout({ children }: { children: Reac
       : "hidden";
   const isFromReeent = store.signupOrigin === REEENT_SIGNUP_ORIGIN;
   const billingAccess = await getBillingAccess(store, isPlatformAdmin);
+  // The setup list offers an AI assistant on the same terms as the home (dashboard page).
+  const assistant =
+    !store.demoVertical &&
+    shouldOfferAgentAssistant({
+      dismissedNoticeIds: parseDismissedNotices(userPreferences?.dismissedNotices),
+      hasAgentConnection,
+    })
+      ? getMcpEndpoint()
+      : null;
 
   return (
     <KeyboardShortcutsProvider
@@ -234,6 +250,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                       counts: setupCounts,
                       onlinePaymentsStep,
                       onlinePaymentsContext: isFromReeent ? "reeent" : "default",
+                      assistant,
                     }}
                     reservationsPaused={
                       billingAccess !== null && !billingAccess.policy.acceptsReservations

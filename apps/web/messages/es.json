@@ -1299,7 +1299,9 @@
         "messageHint": "Este texto se envía por WhatsApp, e-mail, SMS y al copiar.",
         "sendVia": "Enviar por",
         "nativeShareShort": "Más",
-        "customizeMessage": "Personalizar el mensaje"
+        "customizeMessage": "Personalizar el mensaje",
+        "posterShort": "Cartel QR",
+        "googleMapsShort": "Google Maps"
       },
       "month": {
         "title": "Este mes",

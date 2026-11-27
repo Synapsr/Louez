@@ -9,6 +9,8 @@ import { useTranslations } from "next-intl";
 import { Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { StartTestReservationButton } from "@/components/dashboard/test-reservation/start-test-reservation-button";
+
 import type { SetupChecklistItem } from "./use-setup-checklist-items";
 import { SetupStepIndicator } from "./setup-step-indicator";
 
@@ -20,6 +22,10 @@ interface SetupChecklistStepProps {
   isCurrent: boolean;
   isExpanded: boolean;
   storeUrl: string;
+  /** The store has a product to book: the first reservation is rehearsed first (test-reservation). */
+  hasActiveProduct: boolean;
+  /** The store is online: the guide to the first customers has a live store to share. */
+  isOnline: boolean;
   reducedMotion: boolean;
   onToggle: () => void;
 }
@@ -31,10 +37,14 @@ export const SetupChecklistStep = ({
   isCurrent,
   isExpanded,
   storeUrl,
+  hasActiveProduct,
+  isOnline,
   reducedMotion,
   onToggle,
 }: SetupChecklistStepProps) => {
   const t = useTranslations("dashboard.home");
+  const tVisibility = useTranslations("dashboard.visibility");
+  const isFirstReservation = item.key === "firstReservation";
   const isExpandable = !item.completed && Boolean(item.description);
 
   return (
@@ -58,7 +68,8 @@ export const SetupChecklistStep = ({
         <span
           className={cn(
             "flex-1 text-[13px]",
-            item.completed && "text-muted-foreground/70 decoration-muted-foreground/40 line-through",
+            item.completed &&
+              "text-muted-foreground/70 decoration-muted-foreground/40 line-through",
             isCurrent && "font-medium",
           )}
         >
@@ -89,9 +100,23 @@ export const SetupChecklistStep = ({
               </p>
               {(item.href || item.showStoreLink) && (
                 <div className="mt-2.5 flex flex-col items-start gap-1">
-                  {item.href && (
-                    <Button className="h-7.5 text-xs" render={<Link href={item.href} />}>
-                      {t(item.action || "setup.start")}
+                  {isFirstReservation && hasActiveProduct ? (
+                    <StartTestReservationButton size="sm" className="h-7.5 text-xs" />
+                  ) : (
+                    item.href && (
+                      <Button className="h-7.5 text-xs" render={<Link href={item.href} />}>
+                        {t(item.action || "setup.start")}
+                        <ArrowRight />
+                      </Button>
+                    )
+                  )}
+                  {isFirstReservation && isOnline && hasActiveProduct && (
+                    <Button
+                      variant="outline"
+                      className="h-7.5 text-xs"
+                      render={<Link href="/dashboard/visibility" />}
+                    >
+                      {tVisibility("homeCard.title")}
                       <ArrowRight />
                     </Button>
                   )}

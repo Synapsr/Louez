@@ -5,14 +5,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import {
-  ArrowRight,
   Check,
   ChevronRight,
   Copy,
   Download,
   Facebook,
   Mail,
+  MapPin,
   MessageCircle,
+  QrCode,
   Share2,
   Smartphone,
 } from "lucide-react";
@@ -74,6 +75,12 @@ const useCopied = () => {
   };
   return { copied, copy };
 };
+
+/** The guide's other two ideas ("Se faire connaître"), opened at their step. */
+const GUIDE_STEPS = [
+  { key: "qr_poster", label: "posterShort", icon: QrCode },
+  { key: "google_business", label: "googleMapsShort", icon: MapPin },
+] as const;
 
 /**
  * Everything to send the store out, in one view: the address with its copy
@@ -296,6 +303,23 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
                       </span>
                     </button>
                   ))}
+                  {/* The guide's two other ideas, side by side with the channels:
+                      each opens its step in "Se faire connaître". */}
+                  {GUIDE_STEPS.map((step) => (
+                    <Link
+                      key={step.key}
+                      href={`/dashboard/visibility?step=${step.key}`}
+                      onClick={() => onOpenChange(false)}
+                      className="group focus-visible:ring-ring flex w-18 flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:ring-2 focus-visible:outline-none"
+                    >
+                      <span className="bg-muted text-foreground group-hover:bg-accent group-hover:text-primary-ink flex size-11 items-center justify-center rounded-full transition-colors duration-150">
+                        <step.icon className="size-5" />
+                      </span>
+                      <span className="text-muted-foreground group-hover:text-foreground text-xs leading-tight font-medium">
+                        {t(step.label)}
+                      </span>
+                    </Link>
+                  ))}
                 </div>
               </div>
 
@@ -345,15 +369,6 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
             </div>
           </div>
 
-          {/* The poster and the Google profile live in the "Se faire connaître" guide. */}
-          <Link
-            href="/dashboard/visibility"
-            onClick={() => onOpenChange(false)}
-            className="text-primary-ink mt-5 inline-flex items-center gap-1 text-sm font-medium hover:underline"
-          >
-            {tShare("moreIdeas")}
-            <ArrowRight className="size-4" />
-          </Link>
         </DialogPanel>
       </DialogPopup>
     </Dialog>

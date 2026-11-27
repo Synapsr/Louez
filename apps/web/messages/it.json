@@ -1260,7 +1260,9 @@
         "messageHint": "Questo testo parte con WhatsApp, e-mail, SMS e la copia.",
         "sendVia": "Invia con",
         "nativeShareShort": "Altro",
-        "customizeMessage": "Personalizza il messaggio"
+        "customizeMessage": "Personalizza il messaggio",
+        "posterShort": "Poster QR",
+        "googleMapsShort": "Google Maps"
       },
       "month": {
         "title": "Questo mese",

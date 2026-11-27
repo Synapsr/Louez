@@ -1299,7 +1299,9 @@
         "messageHint": "此文本用于 WhatsApp、电子邮件、短信和复制。",
         "sendVia": "发送方式",
         "nativeShareShort": "更多",
-        "customizeMessage": "自定义消息"
+        "customizeMessage": "自定义消息",
+        "posterShort": "二维码海报",
+        "googleMapsShort": "谷歌地图"
       },
       "month": {
         "title": "本月",

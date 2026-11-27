@@ -74,7 +74,7 @@ import type {
   ProductFormValues,
   SeasonalPricingData,
 } from "./types";
-import { useFirstProductToast } from "@/components/dashboard/test-reservation/use-first-product-toast";
+import { FirstProductDialog } from "@/components/dashboard/test-reservation/first-product-dialog";
 
 type ProductFormSubmitIntent = "save" | "save-and-duplicate";
 const PRODUCT_COPY_DRAFT_STORAGE_KEY = "louez:product-copy-draft";
@@ -211,7 +211,9 @@ export function ProductForm({
     };
   }, []);
   const getProductStorefrontUrl = useProductStorefrontUrl();
-  const showFirstProductToast = useFirstProductToast();
+  // The store's first live product, just created: its dialog offers the test
+  // reservation, then the product list opens.
+  const [firstProductId, setFirstProductId] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const {
     isSaving,
@@ -530,25 +532,15 @@ export function ProductForm({
           return;
         }
 
-        // The store's first live product: its toast offers the test
-        // reservation. Otherwise the new product's page shows what was just
-        // created; its storefront page is one click away, when it is live there.
+        // As on main: the store's first live product gets its dialog, which
+        // offers the test reservation; any other product a plain toast. Both
+        // then return to the product list.
         if (isFirstProduct && value.status === "active") {
-          showFirstProductToast(t("productCreated"));
-        } else {
-          const storefrontUrl = saved.links.storefront;
-          toastManager.add({
-            title: t("productCreated"),
-            type: "success",
-            actionProps: storefrontUrl
-              ? {
-                  children: tDetail("viewOnStorefront"),
-                  onClick: () => window.open(storefrontUrl, "_blank", "noopener,noreferrer"),
-                }
-              : undefined,
-          });
+          setFirstProductId(saved.id);
+          return;
         }
-        router.push(`/dashboard/products/${saved.id}`);
+        toastManager.add({ title: t("productCreated"), type: "success" });
+        router.push("/dashboard/products");
       } catch (error) {
         if (copyDraft) {
           clearProductCopyDraft();
@@ -1201,6 +1193,12 @@ export function ProductForm({
         onClose={media.closeEnhancePromo}
         reason={media.enhancePromoReason ?? "feature-unavailable"}
         creditsPerImage={media.imageEnhance.credits.enhanceCredits}
+      />
+
+      <FirstProductDialog
+        open={firstProductId !== null}
+        onClose={() => router.push("/dashboard/products")}
+        onExistingTest={(reservationId) => router.push(`/dashboard/reservations/${reservationId}`)}
       />
     </>
   );

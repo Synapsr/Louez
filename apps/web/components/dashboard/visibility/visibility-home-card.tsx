@@ -5,13 +5,18 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 
 import { useMutation } from "@tanstack/react-query";
-import { ArrowRight, Megaphone, X } from "lucide-react";
+import { ArrowRight, Megaphone } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { VisibilityView } from "@louez/api/contracts/visibility";
 import { Badge, Button, toastManager } from "@louez/ui";
-import { cn } from "@louez/utils";
 
+import { HomeOfferDismiss } from "@/components/dashboard/home/home-offer-dismiss";
+import {
+  HOME_TILE_ACTION_CLASS,
+  HomeOfferTile,
+  HomeTileIconMark,
+} from "@/components/dashboard/home/home-offer-tile";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { accountMutations } from "@/lib/queries/account.queries";
 
@@ -72,39 +77,36 @@ export const VisibilityHomeCard = ({
   if (!next || dismissal.isSuccess) return null;
 
   return (
-    <div
-      className={cn("bg-card ring-border relative rounded-2xl p-4 ring-1 ring-inset", className)}
+    <HomeOfferTile
+      tone="louez"
+      mark={<HomeTileIconMark icon={Megaphone} />}
+      title={t("homeCard.title")}
+      text={t("homeCard.next", { step: t(`steps.${next.key}.title`) })}
+      fullText
+      action={
+        <Button
+          variant="link"
+          size="sm"
+          className={HOME_TILE_ACTION_CLASS}
+          render={<Link href="/dashboard/visibility" />}
+        >
+          {t("homeCard.action")}
+          <ArrowRight />
+        </Button>
+      }
+      dismiss={
+        <HomeOfferDismiss
+          label={t("homeCard.dismiss")}
+          disabled={dismissal.isPending}
+          onDismiss={() => dismissal.mutate({ noticeId: VISIBILITY_GUIDE_NOTICE_ID })}
+        />
+      }
+      className={className}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3 pr-8 sm:pr-0">
-          <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
-            <Megaphone className="size-4" />
-          </span>
-          <div className="min-w-0 space-y-1">
-            <p className="font-medium">{t("homeCard.title")}</p>
-            <p className="text-muted-foreground text-sm">
-              {t("homeCard.next", { step: t(`steps.${next.key}.title`) })}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1 max-sm:self-end">
-          <Button render={<Link href="/dashboard/visibility" />}>{t("homeCard.action")}</Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t("homeCard.dismiss")}
-            disabled={dismissal.isPending}
-            onClick={() => dismissal.mutate({ noticeId: VISIBILITY_GUIDE_NOTICE_ID })}
-            className="max-sm:absolute max-sm:top-3 max-sm:right-3"
-          >
-            <X />
-          </Button>
-        </div>
-      </div>
       {launchOfferSeats !== null && (
         <Link
           href="/dashboard/settings/marketplace"
-          className="group text-muted-foreground hover:text-foreground mt-3 block border-t pt-3 text-sm sm:ps-12"
+          className="group text-muted-foreground hover:text-foreground mt-2 block text-[0.8125rem] leading-snug"
         >
           <Badge variant="success" className="me-2 align-middle">
             {tCohort("incentiveBadge")}
@@ -113,6 +115,6 @@ export const VisibilityHomeCard = ({
           <ArrowRight className="ms-1 inline size-3.5 align-[-2px] transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
-    </div>
+    </HomeOfferTile>
   );
 };

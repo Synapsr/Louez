@@ -1260,7 +1260,9 @@
         "messageHint": "Deze tekst gaat mee met WhatsApp, e-mail, sms en kopiëren.",
         "sendVia": "Versturen via",
         "nativeShareShort": "Meer",
-        "customizeMessage": "Bericht aanpassen"
+        "customizeMessage": "Bericht aanpassen",
+        "posterShort": "QR-poster",
+        "googleMapsShort": "Google Maps"
       },
       "month": {
         "title": "Deze maand",

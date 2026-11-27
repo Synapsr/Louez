@@ -1299,7 +1299,9 @@
         "messageHint": "이 텍스트는 WhatsApp, 이메일, SMS, 복사에 사용됩니다.",
         "sendVia": "보내기",
         "nativeShareShort": "더 보기",
-        "customizeMessage": "메시지 맞춤 설정"
+        "customizeMessage": "메시지 맞춤 설정",
+        "posterShort": "QR 포스터",
+        "googleMapsShort": "Google 지도"
       },
       "month": {
         "title": "이번 달",

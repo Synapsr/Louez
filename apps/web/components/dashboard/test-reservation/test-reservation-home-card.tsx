@@ -2,12 +2,17 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { FlaskConical, X } from "lucide-react";
+import { FlaskConical } from "lucide-react";
 
 import type { GetTestReservationOutput } from "@louez/api/contracts/test-reservations";
-import { Button, toastManager } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { toastManager } from "@louez/ui";
 
+import { HomeOfferDismiss } from "@/components/dashboard/home/home-offer-dismiss";
+import {
+  HOME_TILE_ACTION_CLASS,
+  HomeOfferTile,
+  HomeTileIconMark,
+} from "@/components/dashboard/home/home-offer-tile";
 import { TEST_RESERVATION_NOTICE_ID } from "@/components/dashboard/home/util.next-step";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { accountMutations } from "@/lib/queries/account.queries";
@@ -49,35 +54,23 @@ export const TestReservationHomeCard = ({
   if (dismissal.isSuccess) return null;
 
   return (
-    <div
-      className={cn(
-        "bg-card ring-border relative flex flex-col gap-3 rounded-2xl p-4 ring-1 ring-inset sm:flex-row sm:items-center sm:justify-between",
-        className,
-      )}
-    >
-      <div className="flex min-w-0 items-start gap-3 pr-8 sm:pr-0">
-        <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-          <FlaskConical className="size-4" />
-        </span>
-        <div className="min-w-0 space-y-1">
-          <p className="font-medium">{t("title")}</p>
-          <p className="text-muted-foreground text-sm">{t("description")}</p>
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-1 max-sm:self-end">
-        <StartTestReservationButton />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t("dismiss")}
-          title={t("dismiss")}
+    <HomeOfferTile
+      tone="louez"
+      mark={<HomeTileIconMark icon={FlaskConical} />}
+      title={t("title")}
+      text={t("description")}
+      fullText
+      action={
+        <StartTestReservationButton size="sm" variant="link" className={HOME_TILE_ACTION_CLASS} />
+      }
+      dismiss={
+        <HomeOfferDismiss
+          label={t("dismiss")}
           disabled={dismissal.isPending}
-          onClick={() => dismissal.mutate({ noticeId: TEST_RESERVATION_NOTICE_ID })}
-          className="text-muted-foreground max-sm:absolute max-sm:top-3 max-sm:right-3"
-        >
-          <X />
-        </Button>
-      </div>
-    </div>
+          onDismiss={() => dismissal.mutate({ noticeId: TEST_RESERVATION_NOTICE_ID })}
+        />
+      }
+      className={className}
+    />
   );
 };

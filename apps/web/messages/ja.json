@@ -1299,7 +1299,9 @@
         "messageHint": "このテキストは WhatsApp、メール、SMS、コピーで使われます。",
         "sendVia": "送信方法",
         "nativeShareShort": "その他",
-        "customizeMessage": "メッセージをカスタマイズ"
+        "customizeMessage": "メッセージをカスタマイズ",
+        "posterShort": "QRポスター",
+        "googleMapsShort": "Googleマップ"
       },
       "month": {
         "title": "今月",

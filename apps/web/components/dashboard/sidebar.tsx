@@ -44,6 +44,7 @@ import { useInstanceConfig } from "@/components/instance-provider";
 import { InstallPrompt } from "@/components/dashboard/install-prompt";
 import { SidebarSetupChecklist } from "@/components/dashboard/setup/sidebar-setup-checklist";
 import type { OnlinePaymentsContext } from "@/components/dashboard/setup/use-setup-checklist-items";
+import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import type { OnlinePaymentsStep, SetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { PushPrimer } from "@/components/dashboard/push-primer";
 import { ReservationsPausedSidebarItem } from "@/components/dashboard/reservations-paused-sidebar-item";
@@ -94,6 +95,8 @@ interface DashboardSidebarProps {
     counts: SetupProgressCounts;
     onlinePaymentsStep: OnlinePaymentsStep;
     onlinePaymentsContext: OnlinePaymentsContext;
+    /** Where an assistant connects, while the home still offers one; null otherwise. */
+    assistant: McpEndpoint | null;
   };
 }
 
@@ -385,6 +388,7 @@ export const DashboardSidebar = ({
               storeSlug={storeSlug ?? ""}
               onlinePaymentsStep={setup.onlinePaymentsStep}
               onlinePaymentsContext={setup.onlinePaymentsContext}
+              assistant={setup.assistant}
             />
             <WhatsNewSidebarItem />
             <HelpButton />

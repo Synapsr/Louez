@@ -8,6 +8,8 @@ import Link from "next/link";
 
 import { useFormatter, useTranslations } from "next-intl";
 
+import { Badge } from "@louez/ui";
+
 import { useInstanceConfig } from "@/components/instance-provider";
 import { useStoreHasPermission } from "@/contexts/store-context";
 import { accountMutations } from "@/lib/queries/account.queries";
@@ -24,10 +26,11 @@ interface ReeentOfferBannerProps {
 
 /**
  * The home's invitation to claim a reeent launch seat, as an offer tile in
- * reeent's colours, with the words of the sales channels page's offer. The
- * home shows it only to a store that can still claim one (`canClaimLaunchSeat`):
- * the member badge stays in Settings → Sales channels. Closed for good by the
- * user.
+ * reeent's colours, with the words of the sales channels page's offer read as
+ * main reads them: one line, the "Offre de lancement" badge leading the seats
+ * still open. The home shows it only to a store that can still claim one
+ * (`canClaimLaunchSeat`): the member badge stays in Settings → Sales channels.
+ * Closed for good by the user.
  */
 export const ReeentOfferBanner = ({ remaining }: ReeentOfferBannerProps) => {
   const t = useTranslations("dashboard.settings.salesChannels.cohort");
@@ -44,8 +47,16 @@ export const ReeentOfferBanner = ({ remaining }: ReeentOfferBannerProps) => {
     <HomeOfferTile
       tone="reeent"
       mark={<ReeentTileMark />}
-      title={t("incentiveBadge")}
-      text={t("incentiveLine", { remaining: format.number(remaining) })}
+      // One sentence, read whole: on a phone it takes three lines.
+      fullText
+      text={
+        <>
+          <Badge variant="success" className="me-2 align-middle">
+            {t("incentiveBadge")}
+          </Badge>
+          {t("incentiveLine", { remaining: format.number(remaining) })}
+        </>
+      }
       action={
         canManage && (
           <ReeentBannerAction render={<Link href="/dashboard/settings/marketplace" />}>

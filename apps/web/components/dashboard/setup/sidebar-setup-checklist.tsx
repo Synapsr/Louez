@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { useQuery } from "@tanstack/react-query";
 import { useReducedMotion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -15,8 +16,12 @@ import {
   useSidebar,
 } from "@louez/ui";
 
+import { AgentAssistantOption } from "@/components/agent-connections/agent-assistant-option";
+import { AgentLogos } from "@/components/agent-connections/agent-logos";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
+import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import type { OnlinePaymentsStep, SetupProgressCounts } from "@/lib/dashboard/setup-progress";
+import { storesQueries } from "@/lib/queries/stores.queries";
 
 import { WELCOME_OVERLAY_COMPLETED_EVENT } from "../welcome-overlay";
 import { type OnlinePaymentsContext, useSetupChecklistItems } from "./use-setup-checklist-items";
@@ -33,8 +38,8 @@ interface SidebarSetupChecklistProps {
   storeSlug: string;
   onlinePaymentsStep: OnlinePaymentsStep;
   onlinePaymentsContext: OnlinePaymentsContext;
-  /** Shown under the steps, e.g. the launch offer while seats remain. */
-  footer?: React.ReactNode;
+  /** Where an assistant connects, while the home still offers one; null otherwise. */
+  assistant: McpEndpoint | null;
 }
 
 /**
@@ -47,7 +52,7 @@ export const SidebarSetupChecklist = ({
   storeSlug,
   onlinePaymentsStep,
   onlinePaymentsContext,
-  footer,
+  assistant,
 }: SidebarSetupChecklistProps) => {
   const t = useTranslations("dashboard.home");
   const reducedMotion = useReducedMotion() ?? false;
@@ -57,6 +62,13 @@ export const SidebarSetupChecklist = ({
     onlinePaymentsStep,
     onlinePaymentsContext,
   });
+  // The same checklist agents read (stores.getLaunchChecklist), while there is a step to do.
+  const { data: checklist } = useQuery({
+    ...storesQueries.launchChecklist(),
+    enabled: nextStep !== null,
+  });
+  // Until it answers, the sidebar's own count says whether there is a product to book.
+  const hasActiveProduct = checklist?.catalog.hasActiveProduct ?? counts.activeProductCount > 0;
   const { state, isMobile } = useSidebar();
   // Folded sidebar: only the ring shows, the title comes as a tooltip.
   const isFolded = state === "collapsed" && !isMobile;
@@ -123,13 +135,23 @@ export const SidebarSetupChecklist = ({
                     isCurrent={item.key === nextStep.key}
                     isExpanded={isExpanded}
                     storeUrl={getAbsoluteUrl()}
+                    hasActiveProduct={hasActiveProduct}
+                    isOnline={checklist?.online ?? false}
                     reducedMotion={reducedMotion}
                     onToggle={() => setExpandedKey(isExpanded ? null : item.key)}
                   />
                 );
               })}
             </ul>
-            {footer && <div className="border-t px-1 pt-2 pb-1">{footer}</div>}
+            {assistant && (
+              <div className="flex flex-col gap-2 border-t px-3 pt-3 pb-2">
+                {/* The assistants' marks on their own line, then the sentence across
+                    the panel's width and its button under it: the panel is too
+                    narrow to hold them side by side. */}
+                <AgentLogos />
+                <AgentAssistantOption {...assistant} showLogos={false} stacked />
+              </div>
+            )}
           </div>
         </PopoverPopup>
       </Popover>

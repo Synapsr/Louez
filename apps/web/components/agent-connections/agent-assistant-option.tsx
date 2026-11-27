@@ -16,6 +16,8 @@ interface AgentAssistantOptionProps {
   oauthAvailable: boolean;
   /** The assistants' marks; left out where the space is narrow (the checklist). */
   showLogos?: boolean;
+  /** The sentence across the whole width, its button on the line under it (a narrow panel). */
+  stacked?: boolean;
   className?: string;
 }
 
@@ -28,6 +30,7 @@ export const AgentAssistantOption = ({
   mcpUrl,
   oauthAvailable,
   showLogos = true,
+  stacked = false,
   className,
 }: AgentAssistantOptionProps) => {
   const t = useTranslations("agentConnections.assistantCard");
@@ -35,7 +38,12 @@ export const AgentAssistantOption = ({
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", className)}>
       {showLogos && <AgentLogos />}
-      <p className="text-muted-foreground min-w-0 flex-1 basis-40 text-sm">
+      <p
+        className={cn(
+          "text-muted-foreground min-w-0 flex-1 basis-40 text-sm",
+          stacked && "basis-full",
+        )}
+      >
         {t("title")} <AgentAssistantInfo />
       </p>
       <Button variant="outline" size="sm" className="ms-auto" onClick={() => setGuideOpen(true)}>

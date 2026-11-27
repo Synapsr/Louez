@@ -3,16 +3,20 @@
 import { useEffect, useRef } from "react";
 
 import { useMutation } from "@tanstack/react-query";
-import { ChevronDown, X } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, toastManager } from "@louez/ui";
+import { AccentSparklesIcon, CrownIcon } from "@louez/ui/icons";
 
 import type { PlanOfferView } from "@louez/api/contracts/billing";
 
 import { readAffiliateReferral } from "@/lib/acquisition/klibon-browser";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { billingMutations } from "@/lib/queries/billing.queries";
+
+import { HomeOfferDismiss } from "./home-offer-dismiss";
+import { HOME_TILE_ACTION_CLASS, HomeOfferTile, HomeTileIconMark } from "./home-offer-tile";
 
 export interface PlanOfferCardProps {
   /** The offer as the API gave it: counted as seen with these figures. */
@@ -99,41 +103,42 @@ export const PlanOfferCard = ({
         : "titlePreviousFees";
 
   return (
-    <div ref={cardRef} className="bg-muted/40 ring-border rounded-xl p-4 ring-1 ring-inset">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-sm font-medium">{t(titleKey, { paid })}</p>
-          <p className="text-muted-foreground text-sm">
-            {priceWithVat
-              ? t("comparisonWithVat", { plan: planName, price, priceWithVat })
-              : t("comparison", { plan: planName, price })}
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => dismissal.mutate({})}
+    <HomeOfferTile
+      ref={cardRef}
+      tone="louez"
+      // The plan's own mark, as the sidebar's plan badge shows it.
+      mark={<HomeTileIconMark icon={planName === "Ultra" ? CrownIcon : AccentSparklesIcon} />}
+      title={t(titleKey, { paid })}
+      text={
+        priceWithVat
+          ? t("comparisonWithVat", { plan: planName, price, priceWithVat })
+          : t("comparison", { plan: planName, price })
+      }
+      fullText
+      action={
+        <>
+          <Button
+            variant="link"
+            size="sm"
+            className={HOME_TILE_ACTION_CLASS}
+            onClick={() => checkout.mutate({ affiliateReferral: readAffiliateReferral() })}
+            isPending={checkout.isPending || checkout.isSuccess}
+          >
+            {t("cta", { plan: planName })}
+            <ArrowRight />
+          </Button>
+          <span className="text-muted-foreground text-xs">{t("noCommitment")}</span>
+        </>
+      }
+      dismiss={
+        <HomeOfferDismiss
+          label={t("dismiss")}
           disabled={dismissal.isPending}
-          aria-label={t("dismiss")}
-          title={t("dismiss")}
-          className="text-muted-foreground -my-1 shrink-0"
-        >
-          <X />
-        </Button>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button
-          size="sm"
-          onClick={() => checkout.mutate({ affiliateReferral: readAffiliateReferral() })}
-          isPending={checkout.isPending || checkout.isSuccess}
-        >
-          {t("cta", { plan: planName })}
-        </Button>
-        <span className="text-muted-foreground text-xs">{t("noCommitment")}</span>
-      </div>
-
-      <Collapsible className="mt-3">
+          onDismiss={() => dismissal.mutate({})}
+        />
+      }
+    >
+      <Collapsible className="mt-2">
         <CollapsibleTrigger className="text-muted-foreground hover:text-foreground group flex items-center gap-1 text-xs">
           {t("detailsToggle")}
           <ChevronDown className="size-3.5 transition-transform group-data-[panel-open]:rotate-180" />
@@ -163,6 +168,6 @@ export const PlanOfferCard = ({
           <p className="text-muted-foreground mt-3 text-xs">{t("detailsNote")}</p>
         </CollapsiblePanel>
       </Collapsible>
-    </div>
+    </HomeOfferTile>
   );
 };

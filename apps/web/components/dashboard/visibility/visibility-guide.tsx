@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Code2, Store } from "lucide-react";
@@ -76,7 +77,12 @@ export const VisibilityGuide = ({
   const queryClient = useQueryClient();
   const analytics = useVisibilityAnalytics(storeId);
   const { data: view } = useQuery({ ...visibilityQueries.get(), initialData: initialView });
-  const [openStep, setOpenStep] = useState<VisibilityStepKey | null>(null);
+  // A link can open a step directly (?step=qr_poster, from the share window).
+  const searchParams = useSearchParams();
+  const [openStep, setOpenStep] = useState<VisibilityStepKey | null>(() => {
+    const requested = searchParams.get("step");
+    return initialView.steps.find((step) => step.key === requested)?.key ?? null;
+  });
 
   const tracked = useRef(false);
   useEffect(() => {

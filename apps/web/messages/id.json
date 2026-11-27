@@ -1299,7 +1299,9 @@
         "messageHint": "Teks ini dipakai untuk WhatsApp, e-mail, SMS, dan salin.",
         "sendVia": "Kirim lewat",
         "nativeShareShort": "Lainnya",
-        "customizeMessage": "Sesuaikan pesan"
+        "customizeMessage": "Sesuaikan pesan",
+        "posterShort": "Poster QR",
+        "googleMapsShort": "Google Maps"
       },
       "month": {
         "title": "Bulan ini",

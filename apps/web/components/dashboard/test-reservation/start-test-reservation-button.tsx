@@ -16,12 +16,15 @@ import { openTestStorefront } from "./util.open-test-storefront";
 
 interface StartTestReservationButtonProps {
   size?: "sm" | "default";
+  /** Written as a link in the home's tiles; a filled (or, to resume, outline) button otherwise. */
+  variant?: "link";
   className?: string;
 }
 
 /** "Faire une réservation test", or "Reprendre la réservation test" while one runs. */
 export const StartTestReservationButton = ({
   size = "default",
+  variant,
   className,
 }: StartTestReservationButtonProps) => {
   const t = useTranslations("dashboard.testReservation");
@@ -36,7 +39,7 @@ export const StartTestReservationButton = ({
     return (
       <Button
         size={size}
-        variant="outline"
+        variant={variant ?? "outline"}
         className={className}
         render={<Link href={`/dashboard/reservations/${existingReservationId}`} />}
       >
@@ -61,7 +64,13 @@ export const StartTestReservationButton = ({
   };
 
   return (
-    <Button size={size} className={className} isPending={isPending} onClick={handleStart}>
+    <Button
+      size={size}
+      variant={variant}
+      className={className}
+      isPending={isPending}
+      onClick={handleStart}
+    >
       {t("start")}
       <ExternalLink />
     </Button>

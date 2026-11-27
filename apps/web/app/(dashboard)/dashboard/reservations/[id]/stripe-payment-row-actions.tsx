@@ -99,7 +99,7 @@ export const StripePaymentRowActions = ({
           />
         }
       >
-        <MoreHorizontal className="h-3.5 w-3.5" />
+        <MoreHorizontal className="h-4 w-4" />
       </MenuTrigger>
       <MenuPopup align="end">
         {refund.state === "available" && (

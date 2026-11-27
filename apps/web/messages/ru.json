@@ -1299,7 +1299,9 @@
         "messageHint": "Этот текст уходит в WhatsApp, e-mail, SMS и при копировании.",
         "sendVia": "Отправить через",
         "nativeShareShort": "Ещё",
-        "customizeMessage": "Изменить сообщение"
+        "customizeMessage": "Изменить сообщение",
+        "posterShort": "QR-плакат",
+        "googleMapsShort": "Google Карты"
       },
       "month": {
         "title": "В этом месяце",

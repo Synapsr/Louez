@@ -1260,7 +1260,9 @@
         "messageHint": "Este texto segue por WhatsApp, e-mail, SMS e ao copiar.",
         "sendVia": "Enviar por",
         "nativeShareShort": "Mais",
-        "customizeMessage": "Personalizar a mensagem"
+        "customizeMessage": "Personalizar a mensagem",
+        "posterShort": "Cartaz QR",
+        "googleMapsShort": "Google Maps"
       },
       "month": {
         "title": "Este mês",

@@ -1299,7 +1299,9 @@
         "messageHint": "Dieser Text wird per WhatsApp, E-Mail, SMS und beim Kopieren verwendet.",
         "sendVia": "Senden per",
         "nativeShareShort": "Mehr",
-        "customizeMessage": "Nachricht anpassen"
+        "customizeMessage": "Nachricht anpassen",
+        "posterShort": "QR-Plakat",
+        "googleMapsShort": "Google Maps"
       },
       "month": {
         "title": "Diesen Monat",

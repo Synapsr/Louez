@@ -1299,7 +1299,9 @@
         "messageHint": "This text goes with WhatsApp, e-mail, SMS and copy.",
         "sendVia": "Send by",
         "nativeShareShort": "More",
-        "customizeMessage": "Customize the message"
+        "customizeMessage": "Customize the message",
+        "posterShort": "QR poster",
+        "googleMapsShort": "Google Maps"
       },
       "month": {
         "title": "This month",
