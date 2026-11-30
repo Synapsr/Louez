@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import Gleap from "gleap";
 import { NextIntlClientProvider } from "next-intl";
 
 import { toastManager } from "@louez/ui";
@@ -42,13 +43,6 @@ mock.module("next/navigation", {
 
 // The in-app support chat, loaded when the person asks for it.
 let gleapOpens = 0;
-mock.module("gleap", {
-  defaultExport: {
-    open: () => {
-      gleapOpens += 1;
-    },
-  },
-});
 
 const captured: Array<Record<string, unknown>> = [];
 /** Each `stripe_refund_balance_blocked` sent: one per opening that blocked past the balance. */
@@ -146,6 +140,9 @@ beforeEach(() => {
   blockedEvents.length = 0;
   refreshes = 0;
   gleapOpens = 0;
+  mock.method(Gleap, "open", () => {
+    gleapOpens += 1;
+  });
   previewAnswer = () => answer(preview());
   setFetchHandler(async (request) => {
     const endpoint = new URL(request.url).pathname.split("/").at(-1);
