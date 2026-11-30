@@ -7742,6 +7742,7 @@
       "newLabel": "Novo",
       "newFeatureLabel": "Nova funcionalidade",
       "unread": "Não lida",
+      "read": "Lida",
       "markAsRead": "Marcar como lida",
       "markAllAsRead": "Marcar tudo como lido",
       "watchDemo": "Ver a demonstração de {title}",

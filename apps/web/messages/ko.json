@@ -7742,6 +7742,7 @@
       "newLabel": "새로운",
       "newFeatureLabel": "새로운 기능",
       "unread": "읽지 않음",
+      "read": "읽음",
       "markAsRead": "읽음으로 표시",
       "markAllAsRead": "모두 읽음으로 표시",
       "watchDemo": "{title} 데모 보기",

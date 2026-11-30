@@ -7742,6 +7742,7 @@
       "newLabel": "新しい",
       "newFeatureLabel": "新機能",
       "unread": "未読",
+      "read": "既読",
       "markAsRead": "既読としてマークする",
       "markAllAsRead": "すべて既読としてマークする",
       "watchDemo": "{title} のデモを見る",

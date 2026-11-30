@@ -45,10 +45,13 @@ function TabsList({
       {children}
       <TabsPrimitive.Indicator
         className={cn(
-          "-translate-y-(--active-tab-bottom) absolute bottom-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) transition-[width,translate] duration-200 ease-in-out",
+          "absolute left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) transition-[width,translate] duration-200 ease-in-out",
           variant === "underline"
-            ? "data-[orientation=vertical]:-translate-x-px z-10 rounded-full bg-primary data-[orientation=horizontal]:h-0.5 data-[orientation=vertical]:w-0.5 data-[orientation=horizontal]:translate-y-px"
-            : "-z-1 rounded-md bg-background shadow-sm/5 dark:bg-input",
+            ? "-translate-y-(--active-tab-bottom) bottom-0 data-[orientation=vertical]:-translate-x-px z-10 rounded-full bg-primary data-[orientation=horizontal]:h-0.5 data-[orientation=vertical]:w-0.5 data-[orientation=horizontal]:translate-y-px"
+            : // The pill is placed from the top: measured from the bottom, it
+              // counted the underline hover line every tab carries (5px below
+              // it) and sat 2px too high in its well.
+              "top-0 translate-y-(--active-tab-top) -z-1 rounded-md bg-background shadow-sm/5 dark:bg-input",
         )}
         data-slot="tab-indicator"
       />

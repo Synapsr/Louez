@@ -91,17 +91,6 @@ export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadPro
           <time className="text-muted-foreground text-xs" dateTime={announcement.date}>
             {format.dateTime(parseWhatsNewDate(announcement.date), { dateStyle: "medium" })}
           </time>
-          {isUnread && (
-            <Button
-              className="text-muted-foreground hover:text-foreground relative z-10 -my-1 ml-auto -mr-2 font-medium max-sm:size-7 max-sm:px-0"
-              onClick={() => markSeen(announcement.id)}
-              size="xs"
-              variant="ghost"
-            >
-              <Check />
-              <span className="max-sm:sr-only">{t("markAsRead")}</span>
-            </Button>
-          )}
         </div>
         <h2 className="text-foreground text-xl leading-tight font-semibold tracking-[-0.015em] text-balance sm:text-2xl">
           <Link
@@ -114,6 +103,23 @@ export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadPro
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty sm:text-[15px]">
           {t(announcement.descriptionKey)}
         </p>
+        {/* After the words, as on the feed's cards. */}
+        {isUnread ? (
+          <Button
+            className="text-muted-foreground hover:text-foreground relative z-10 -ml-2 self-start font-medium"
+            onClick={() => markSeen(announcement.id)}
+            size="xs"
+            variant="ghost"
+          >
+            <Check />
+            {t("markAsRead")}
+          </Button>
+        ) : (
+          <span className="text-muted-foreground/70 inline-flex h-7 items-center gap-1.5 self-start text-xs font-medium">
+            <Check aria-hidden className="size-3.5" />
+            {t("read")}
+          </span>
+        )}
       </div>
     </article>
   );

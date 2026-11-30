@@ -7742,6 +7742,7 @@
       "newLabel": "新",
       "newFeatureLabel": "新功能",
       "unread": "未读",
+      "read": "已读",
       "markAsRead": "标记为已读",
       "markAllAsRead": "全部标记为已读",
       "watchDemo": "观看 {title} 的演示",

@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { CheckCheck, Sparkles } from "lucide-react";
+import { CheckCheck } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
-import { Button, Card } from "@louez/ui";
+import { Button } from "@louez/ui";
+import { WhatsNewGlassIcon } from "@louez/ui/icons/glass";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { DashboardPageEmptyState } from "@/components/dashboard/shared/dashboard-page-empty-state";
 import { useWhatsNew } from "@/hooks/use-whats-new";
 import {
   productAnalyticsEvents,
@@ -46,12 +47,25 @@ export const WhatsNewPageContent = () => {
   // The lead is the newest entry of the filter that has a demo — the window
   // is made for one — or simply the newest when none has. The feed below
   // leaves it out, so no entry shows twice.
-  const lead = useMemo(() => filtered.find((announcement) => announcement.media) ?? filtered[0], [filtered]);
+  const lead = useMemo(
+    () => filtered.find((announcement) => announcement.media) ?? filtered[0],
+    [filtered],
+  );
 
   const groups = useMemo(
     () => groupWhatsNewByMonth(filtered.filter((announcement) => announcement !== lead)),
     [filtered, lead],
   );
+
+  /** Where each month starts in the feed, so the sides alternate across months. */
+  const feedOffsets = useMemo(() => {
+    let count = 0;
+    return groups.map((group) => {
+      const start = count;
+      count += group.announcements.length;
+      return start;
+    });
+  }, [groups]);
 
   useEffect(() => {
     if (hasTrackedView.current) return;
@@ -88,35 +102,39 @@ export const WhatsNewPageContent = () => {
       </div>
 
       {!lead ? (
-        <Card>
-          <DashboardEmptyState
-            description={t(filter === "all" ? "empty" : "filterEmpty")}
-            icon={Sparkles}
-            title={t("emptyTitle")}
-          />
-          {filter !== "all" && (
-            <div className="-mt-2 flex justify-center px-4 pb-8">
-              <Button onClick={() => setFilter("all")} size="sm" variant="outline">
+        // The app's empty page, straight on the page (no frame): the
+        // Nouveautés glass icon drawn large, the words, and the way back to
+        // every entry when a filter emptied it.
+        <DashboardPageEmptyState
+          actions={
+            filter !== "all" ? (
+              <Button onClick={() => setFilter("all")} size="lg" variant="outline">
                 {t("viewAll")}
               </Button>
-            </div>
-          )}
-        </Card>
+            ) : undefined
+          }
+          description={t(filter === "all" ? "empty" : "filterEmpty")}
+          illustration={{ main: WhatsNewGlassIcon }}
+          title={t("emptyTitle")}
+        />
       ) : (
         <div className="space-y-8 sm:space-y-10">
           <WhatsNewLead announcement={lead} isUnread={unread.has(lead.id)} />
-          {groups.map((group) => (
+          {groups.map((group, groupIndex) => (
             <section key={group.key}>
               <h2 className="text-muted-foreground px-1 text-[13px] font-semibold first-letter:uppercase">
                 {format.dateTime(group.date, { month: "long", year: "numeric" })}
               </h2>
-              {/* The month's entries as compact leads, one per line. */}
+              {/* The month's entries as compact leads, one per line, the demo
+                  on alternate sides. */}
               <div className="mt-3 space-y-2.5">
-                {group.announcements.map((announcement) => (
+                {group.announcements.map((announcement, index) => (
                   <WhatsNewEntryCard
                     announcement={announcement}
                     isUnread={unread.has(announcement.id)}
                     key={announcement.id}
+                    // Staggered across the whole feed, months included.
+                    mediaSide={(feedOffsets[groupIndex] + index) % 2 === 0 ? "end" : "start"}
                   />
                 ))}
               </div>

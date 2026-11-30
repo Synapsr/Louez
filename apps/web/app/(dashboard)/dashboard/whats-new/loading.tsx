@@ -6,9 +6,9 @@ import { Skeleton } from "@louez/ui";
 
 /** One card of a month: the demo window, then badge and date, title, two lines. */
 const EntryCardSkeleton = () => (
-  <div className="bg-card border-border/70 grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 rounded-[20px] border p-2 sm:grid-cols-[15rem_minmax(0,1fr)] sm:items-center sm:gap-5">
-    <Skeleton className="aspect-1734/1080 w-full rounded-[12px] sm:rounded-[14px]" />
-    <div className="space-y-2 py-0.5 sm:py-2">
+  <div className="bg-card border-border/70 grid grid-cols-1 gap-3 rounded-[20px] border p-2 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:items-center sm:gap-6">
+    <Skeleton className="aspect-1734/1080 w-full rounded-[14px]" />
+    <div className="space-y-2 px-2 pb-2 sm:px-0 sm:py-2">
       <Skeleton className="h-5 w-40 max-w-full rounded-full" />
       <Skeleton className="h-4 w-56 max-w-full" />
       <Skeleton className="h-3.5 w-full max-w-md" />

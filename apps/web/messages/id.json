@@ -7742,6 +7742,7 @@
       "newLabel": "Baru",
       "newFeatureLabel": "Fitur baru",
       "unread": "Belum dibaca",
+      "read": "Sudah dibaca",
       "markAsRead": "Tandai sebagai telah dibaca",
       "markAllAsRead": "Tandai semua sebagai telah dibaca",
       "watchDemo": "Tonton demo untuk {title}",

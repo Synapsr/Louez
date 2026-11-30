@@ -13,13 +13,11 @@ interface WhatsNewEntryWindowProps {
   announcement: WhatsNewAnnouncement;
   /** Describes the demo for assistive tech — the announcement title. */
   label: string;
-  /** Read entries step back: the demo dims, the sky takes a heavier veil. */
-  isRead?: boolean;
   /** Sizing of the window (its width in a row, its corners on a phone). */
   className?: string;
 }
 
-/** The sky under its own veil, set per state below. */
+/** The sky under its own veil, light by day, the night blue in dark mode. */
 const SKY_STYLE = { "--sky-veil": "var(--window-veil)" } as CSSProperties;
 
 /**
@@ -32,17 +30,13 @@ const SKY_STYLE = { "--sky-veil": "var(--window-veil)" } as CSSProperties;
 export const WhatsNewEntryWindow = ({
   announcement,
   label,
-  isRead = false,
   className,
 }: WhatsNewEntryWindowProps) => {
   if (announcement.media) {
     return (
       <div
         className={cn(
-          "relative isolate aspect-1734/1080 shrink-0 rounded-[14px] transition-[opacity,filter] duration-200",
-          // Read: the demo steps back, and comes forward again under the pointer.
-          isRead &&
-            "opacity-85 saturate-[.75] group-hover:opacity-100 group-hover:saturate-100 dark:opacity-75",
+          "relative isolate aspect-1734/1080 shrink-0 rounded-[14px]",
           className,
         )}
       >
@@ -62,10 +56,7 @@ export const WhatsNewEntryWindow = ({
   return (
     <div
       className={cn(
-        "sky sky-blue relative isolate flex aspect-1734/1080 shrink-0 items-center justify-center overflow-hidden rounded-[14px] p-2 transition-[--window-veil] sm:p-3",
-        isRead
-          ? "[--window-veil:oklch(1_0_0/38%)] dark:[--window-veil:oklch(0.19_0.08_268/82%)]"
-          : "[--window-veil:oklch(1_0_0/14%)] dark:[--window-veil:oklch(0.19_0.08_268/70%)]",
+        "sky sky-blue relative isolate flex aspect-1734/1080 shrink-0 items-center justify-center overflow-hidden rounded-[14px] p-2 sm:p-3 [--window-veil:oklch(1_0_0/14%)] dark:[--window-veil:oklch(0.19_0.08_268/70%)]",
         className,
       )}
       data-sky="blue"
