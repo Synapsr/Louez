@@ -156,8 +156,8 @@ const dependencies = {
   ...schema,
   env: { NEXT_PUBLIC_APP_URL: "https://example.invalid" },
   db: { transaction },
-  connectedAccountOwner: async (accountId: string) =>
-    storeAccounts.has(accountId) ? { storeId: reservation.storeId } : null,
+  reservationStoreOnAccount: async (reservationId: string, accountId: string) =>
+    reservationId === reservation.id && storeAccounts.has(accountId) ? reservation.storeId : null,
   ExtensionError,
   cents: (amount: number) => Math.round(amount * 100),
   extensionFingerprint: fingerprint,

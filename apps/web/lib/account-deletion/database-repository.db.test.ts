@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
 import { after, before, describe, test } from "node:test";
 
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { StoreSettings } from "@louez/types";
@@ -282,27 +282,52 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
       },
     );
 
-  test("every connected account the platform still reaches is cleaned up: active, onboarding and left", async () => {
+  test("every connected account the platform still reaches is cleaned up, and only those", async () => {
     const userId = "user_purge_accounts";
     const storeId = "store_purge_accounts";
+    // Another store of the user, whose active account left the platform.
+    const revokedStoreId = "store_purge_revoked";
+    // A store of someone else, on an account the user's store shares.
+    const keptStoreId = "store_purge_kept";
     await louezDb.db.insert(louezDb.users).values({ id: userId, email: "accounts@example.test" });
-    await louezDb.db.insert(louezDb.stores).values({
-      id: storeId,
-      userId,
-      name: storeId,
-      slug: "store-purge-accounts",
-      stripeAccountId: "acct_purge_active",
-    });
-    await louezDb.db.insert(louezDb.storeMembers).values({ storeId, userId, role: "owner" });
+    await louezDb.db.insert(louezDb.stores).values([
+      {
+        id: storeId,
+        userId,
+        name: storeId,
+        slug: "store-purge-accounts",
+        stripeAccountId: "acct_purge_active",
+      },
+      {
+        id: revokedStoreId,
+        userId,
+        name: revokedStoreId,
+        slug: "store-purge-revoked",
+        stripeAccountId: "acct_purge_revoked",
+      },
+      {
+        id: keptStoreId,
+        userId: OTHER_USER,
+        name: keptStoreId,
+        slug: "store-purge-kept",
+        stripeAccountId: "acct_purge_shared",
+      },
+    ]);
+    await louezDb.db.insert(louezDb.storeMembers).values([
+      { storeId, userId, role: "owner" },
+      { storeId: revokedStoreId, userId, role: "owner" },
+    ]);
     const row = (
       id: string,
       status: "active" | "onboarding" | "legacy_refund_only" | "canceled",
+      store = storeId,
     ) => ({
-      id: `ssa_${id}`,
-      storeId,
+      id: `ssa_${id}_${store.slice(-4)}`,
+      storeId: store,
       stripeAccountId: `acct_purge_${id}`,
       status,
     });
+    const leftThePlatform = { deauthorizedAt: new Date("2026-10-01T00:00:00Z") };
     await louezDb.db.insert(louezDb.storeStripeAccounts).values([
       row("active", "active"),
       row("onboarding", "onboarding"),
@@ -310,7 +335,12 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
       // Given up: it never took a payment.
       row("given_up", "canceled"),
       // Left the platform: Stripe refuses every call about it.
-      { ...row("gone", "legacy_refund_only"), deauthorizedAt: new Date("2026-10-01T00:00:00Z") },
+      { ...row("gone", "legacy_refund_only"), ...leftThePlatform },
+      // The active account left the platform: the store still names it.
+      { ...row("revoked", "active", revokedStoreId), ...leftThePlatform },
+      // Shared with a store that stays, which still takes payments on it.
+      row("shared", "legacy_refund_only"),
+      row("shared", "active", keptStoreId),
     ]);
 
     const context = await repository.accountDeletionRepository.getContext(userId);
@@ -325,11 +355,15 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
       beforePurge: async () => undefined,
     });
     assert.deepEqual(
-      await louezDb.db
-        .select({ id: louezDb.storeStripeAccounts.id })
-        .from(louezDb.storeStripeAccounts)
-        .where(eq(louezDb.storeStripeAccounts.storeId, storeId)),
-      [],
+      (
+        await louezDb.db
+          .select({ storeId: louezDb.storeStripeAccounts.storeId })
+          .from(louezDb.storeStripeAccounts)
+          .where(
+            inArray(louezDb.storeStripeAccounts.storeId, [storeId, revokedStoreId, keptStoreId]),
+          )
+      ).map((kept) => kept.storeId),
+      [keptStoreId],
     );
   });
 

@@ -1014,8 +1014,8 @@ export const stores = mysqlTable(
  * `stores.stripe_account_id` holds; `onboarding` is the account a store moves to,
  * not chargeable yet, while the active one keeps taking payments;
  * `legacy_refund_only` is an account the store left, read and refunded, never
- * charged again; `canceled` is an onboarding the store gave up. One account
- * belongs to one store.
+ * charged again; `canceled` is an onboarding the store gave up. Stores of one
+ * merchant may share an account: each has its own row for it.
  */
 export const storeStripeAccounts = mysqlTable(
   "store_stripe_accounts",
@@ -1040,10 +1040,13 @@ export const storeStripeAccounts = mysqlTable(
     updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().onUpdateNow().notNull(),
   },
   (table) => ({
-    stripeAccountUnique: unique("store_stripe_accounts_stripe_account_unique").on(
+    storeAccountUnique: unique("store_stripe_accounts_store_account_unique").on(
+      table.storeId,
       table.stripeAccountId,
     ),
     storeStatusIdx: index("store_stripe_accounts_store_status_idx").on(table.storeId, table.status),
+    // The stores of an account, as Stripe's events name it.
+    stripeAccountIdx: index("store_stripe_accounts_stripe_account_idx").on(table.stripeAccountId),
   }),
 );
 

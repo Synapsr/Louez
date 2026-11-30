@@ -138,6 +138,7 @@ export {
   type ClaimedDemoStore,
 } from "./demo-stores";
 export { lockCustomerRow } from "./customer-lock";
+export { runUnderNamedLock } from "./named-lock";
 export { lockProductRows, lockStoreProductRows } from "./product-lock";
 export {
   checkoutSessionRowIn,

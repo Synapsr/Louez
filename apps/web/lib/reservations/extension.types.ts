@@ -98,3 +98,12 @@ export const getExtensionAttempt = (metadata: unknown): ExtensionAttempt | null 
   const result = extensionAttemptSchema.safeParse(metadata);
   return result.success ? result.data : null;
 };
+
+/**
+ * The connected account an attempt's session lives on: the one it was created on, or,
+ * for a session created before attempts kept it, the store's.
+ */
+export const extensionAttemptAccount = (
+  attempt: ExtensionAttempt,
+  storeAccountId: string | null,
+): string | null => attempt.stripeAccountId ?? storeAccountId;

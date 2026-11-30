@@ -8,7 +8,9 @@ import {
   paymentDisputes,
   paymentRefundOperations,
   payments,
+  reservationActivity,
   reservations,
+  runUnderNamedLock,
   storeStripeAccounts,
   stores,
   users,
@@ -119,6 +121,12 @@ export type ConnectColumns = Partial<
 // --- The store's accounts --------------------------------------------------------
 
 /**
+ * A transaction that moves a store's accounts reads what it names (payments,
+ * extension attempts) after the store's lock, as committed then.
+ */
+const CONNECT_TRANSACTION = { isolationLevel: "read committed" } as const;
+
+/**
  * Locks the store's row and reads its active account: the first lock of every write
  * of its Connect accounts, before any plain read.
  */
@@ -170,10 +178,64 @@ async function nameStripePaymentsAccount(
   }
 }
 
+/** The store's row of the account: stores of one merchant may share an account. */
+const storeAccountRow = (storeId: string, accountId: string) =>
+  and(eq(storeStripeAccounts.storeId, storeId), eq(storeStripeAccounts.stripeAccountId, accountId));
+
+/** An extension attempt whose Checkout Session names no account. */
+const unnamedExtensionSessionSql = sql`(
+  JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'rental_extension'
+  AND JSON_EXTRACT(${reservationActivity.metadata}, '$.sessionId') IS NOT NULL
+  AND JSON_EXTRACT(${reservationActivity.metadata}, '$.stripeAccountId') IS NULL
+)`;
+
 /**
- * Gives the store's account `accountId` the status `status`, adding its row when the
- * store has none. An account another store holds is refused: an account belongs to
- * one store.
+ * Names `accountId` on the store's extension attempts whose Checkout Session names no
+ * account (apps/web lib/reservations/extension.types.ts): sessions created before
+ * attempts kept theirs, on the store's account of then, which is `accountId` until the
+ * store's account changes. Their resumption, return, cancellation, refund and
+ * reconciliation then reach the session on that account. Run under the store's row
+ * lock, before it changes; each attempt's reservation is locked before its row, as an
+ * extension writes its attempt under that lock.
+ */
+async function nameExtensionSessionsAccount(
+  tx: Transaction,
+  storeId: string,
+  accountId: string,
+): Promise<void> {
+  const unnamed = await tx
+    .select({ id: reservationActivity.id, reservationId: reservationActivity.reservationId })
+    .from(reservationActivity)
+    .innerJoin(reservations, eq(reservations.id, reservationActivity.reservationId))
+    .where(
+      and(
+        eq(reservations.storeId, storeId),
+        eq(reservationActivity.activityType, "modified"),
+        unnamedExtensionSessionSql,
+      ),
+    );
+  if (unnamed.length === 0) return;
+  const reservationIds = [...new Set(unnamed.map((row) => row.reservationId))].sort();
+  await tx
+    .select({ id: reservations.id })
+    .from(reservations)
+    .where(inArray(reservations.id, reservationIds))
+    .orderBy(asc(reservations.id))
+    .for("update");
+  for (let index = 0; index < unnamed.length; index += NAMING_CHUNK) {
+    const ids = unnamed.slice(index, index + NAMING_CHUNK).map((row) => row.id);
+    await tx
+      .update(reservationActivity)
+      .set({
+        metadata: sql`JSON_SET(${reservationActivity.metadata}, '$.stripeAccountId', ${accountId})`,
+      })
+      .where(and(inArray(reservationActivity.id, ids), unnamedExtensionSessionSql));
+  }
+}
+
+/**
+ * Gives the store's account `accountId` the status `status`, adding the store's row
+ * for it when it has none.
  */
 async function setAccountStatus(
   tx: Transaction,
@@ -186,9 +248,9 @@ async function setAccountStatus(
 ): Promise<void> {
   const { storeId, accountId, status, now } = input;
   const [row] = await tx
-    .select({ storeId: storeStripeAccounts.storeId, status: storeStripeAccounts.status })
+    .select({ status: storeStripeAccounts.status })
     .from(storeStripeAccounts)
-    .where(eq(storeStripeAccounts.stripeAccountId, accountId))
+    .where(storeAccountRow(storeId, accountId))
     .for("update");
   const activated = status === "active" ? { activatedAt: now } : {};
   if (!row) {
@@ -201,21 +263,19 @@ async function setAccountStatus(
     });
     return;
   }
-  if (row.storeId !== storeId) {
-    throw new Error(`The Stripe account ${accountId} belongs to another store.`);
-  }
   if (row.status === status) return;
   await tx
     .update(storeStripeAccounts)
     .set({ status, ...activated })
-    .where(eq(storeStripeAccounts.stripeAccountId, accountId));
+    .where(storeAccountRow(storeId, accountId));
 }
 
 /**
  * Makes `to` the store's active account, under the store's row lock and before
  * `stores.stripe_account_id` is written: the account it leaves (`from`) keeps its
- * Stripe payments (`nameStripePaymentsAccount`) and is `legacy_refund_only` from
- * then. `to` null leaves the store with no active account.
+ * Stripe payments (`nameStripePaymentsAccount`) and its extensions' open sessions
+ * (`nameExtensionSessionsAccount`), and is `legacy_refund_only` from then. `to` null
+ * leaves the store with no active account.
  */
 async function moveActiveAccount(
   tx: Transaction,
@@ -228,7 +288,10 @@ async function moveActiveAccount(
 ): Promise<void> {
   const { storeId, from, to, now } = input;
   const leaving = from !== null && from !== to ? from : null;
-  if (leaving) await nameStripePaymentsAccount(tx, storeId, leaving);
+  if (leaving) {
+    await nameStripePaymentsAccount(tx, storeId, leaving);
+    await nameExtensionSessionsAccount(tx, storeId, leaving);
+  }
   // Every other account the store had active is one it leaves.
   await tx
     .update(storeStripeAccounts)
@@ -273,7 +336,7 @@ export async function writeConnectColumns(
       return [];
     }
     return writeLockedConnectColumns(tx, storeId, store, values);
-  });
+  }, CONNECT_TRANSACTION);
 }
 
 /** `writeConnectColumns`, in a transaction that holds the store's row lock. */
@@ -469,40 +532,65 @@ const onboardingAccountOf = async (storeId: string) => {
   return row ?? null;
 };
 
+/** How long a start waits for another start of the same store's move to end. */
+const MIGRATION_LOCK_SECONDS = 30;
+
 /**
  * The Standard account the store moves to: the one it is onboarding, unless it was
  * opened for another country than the store's, or a new one. A store onboards one
- * account at a time: a new one ends any other onboarding.
+ * account at a time: a new one ends any other onboarding. Starts of one store run one
+ * after the other, under a lock of their own across the database, the call that
+ * opens the account at Stripe included: two at once open one account, and both answer
+ * it. Each reads the store's account again under that lock: a store whose account
+ * changed meanwhile (the move completed, or it disconnected) starts nothing.
  */
 async function migrationAccount(
   client: StripeConnectClient,
   store: ConnectStore,
   urls: UrlsPort,
 ): Promise<{ accountId: string; resumed: boolean }> {
-  const pending = await onboardingAccountOf(store.id);
-  if (pending && (await fitsStoreCountry(client, store, pending.accountId))) {
-    return { accountId: pending.accountId, resumed: true };
-  }
-  const accountId = await openStandardAccount(client, store, urls);
-  await db.transaction(async (tx) => {
-    await lockConnectStore(tx, store.id);
-    await tx
-      .update(storeStripeAccounts)
-      .set({ status: "canceled" })
-      .where(
-        and(
-          eq(storeStripeAccounts.storeId, store.id),
-          eq(storeStripeAccounts.status, "onboarding"),
-        ),
-      );
-    await tx.insert(storeStripeAccounts).values({
-      id: nanoid(),
-      storeId: store.id,
-      stripeAccountId: accountId,
-      status: "onboarding",
-    });
-  });
-  return { accountId, resumed: false };
+  const locked = await runUnderNamedLock(
+    db.$client,
+    `louez:connect-migration:${store.id}`,
+    MIGRATION_LOCK_SECONDS,
+    async () => {
+      const [current] = await db
+        .select({ stripeAccountId: stores.stripeAccountId })
+        .from(stores)
+        .where(eq(stores.id, store.id));
+      if (!current?.stripeAccountId) throw stripeConnectErrors.noAccount();
+      if (current.stripeAccountId !== store.stripeAccountId) {
+        throw stripeConnectErrors.migrationNotEligible();
+      }
+      const pending = await onboardingAccountOf(store.id);
+      if (pending && (await fitsStoreCountry(client, store, pending.accountId))) {
+        return { accountId: pending.accountId, resumed: true };
+      }
+      const accountId = await openStandardAccount(client, store, urls);
+      await db.transaction(async (tx) => {
+        await lockConnectStore(tx, store.id);
+        await tx
+          .update(storeStripeAccounts)
+          .set({ status: "canceled" })
+          .where(
+            and(
+              eq(storeStripeAccounts.storeId, store.id),
+              eq(storeStripeAccounts.status, "onboarding"),
+            ),
+          );
+        await tx.insert(storeStripeAccounts).values({
+          id: nanoid(),
+          storeId: store.id,
+          stripeAccountId: accountId,
+          status: "onboarding",
+        });
+      });
+      return { accountId, resumed: false };
+    },
+  );
+  // Another start of the store's move held it all along: try again in a moment.
+  if (!locked.acquired) throw stripeConnectErrors.unavailable("errors.stripe.onboardingFailed");
+  return locked.value;
 }
 
 /**
@@ -586,12 +674,7 @@ export async function completeConnectAccountMigration(input: {
     const [row] = await tx
       .select({ status: storeStripeAccounts.status, createdAt: storeStripeAccounts.createdAt })
       .from(storeStripeAccounts)
-      .where(
-        and(
-          eq(storeStripeAccounts.storeId, storeId),
-          eq(storeStripeAccounts.stripeAccountId, accountId),
-        ),
-      );
+      .where(storeAccountRow(storeId, accountId));
     if (row?.status !== "onboarding") return { switched: false, reason: "not_onboarding" };
     if (!status.chargesEnabled) return { switched: false, reason: "charges_not_enabled" };
 
@@ -608,7 +691,7 @@ export async function completeConnectAccountMigration(input: {
       payoutsEnabled: status.payoutsEnabled,
       effectIds,
     };
-  });
+  }, CONNECT_TRANSACTION);
 }
 
 /**
@@ -765,52 +848,68 @@ export async function getLegacyAccountDbExposure(input: {
 
 // --- Stripe's word on an account ----------------------------------------------------
 
-/** A Connect account Louez knows, and what it is to its store. */
+/** A Connect account Louez knows, and what it is to a store. */
 export interface KnownConnectAccount {
   readonly storeId: string;
   readonly status: StoreStripeAccountStatus;
 }
 
+/** What an account is to a store whose row names it but that does not hold it. */
+const rowStatus = (status: StoreStripeAccountStatus): StoreStripeAccountStatus =>
+  // An account the store no longer holds is one it left.
+  status === "active" ? "legacy_refund_only" : status;
+
 /**
- * The store a Connect account belongs to, and what it is to it: `active` for the
- * account a store holds, else its row's status. An account no store holds and no
- * row names is not known.
+ * The stores a Connect account belongs to, and what it is to each: `active` for a store
+ * that holds it, else its row's status. Stores of one merchant may share an account.
+ * Empty for an account no store holds and no row names.
  */
-export async function findConnectAccount(accountId: string): Promise<KnownConnectAccount | null> {
-  const [store] = await db
+export async function findConnectAccounts(accountId: string): Promise<KnownConnectAccount[]> {
+  const holding = await db
     .select({ storeId: stores.id })
     .from(stores)
     .where(eq(stores.stripeAccountId, accountId))
-    .limit(1);
-  if (store) return { storeId: store.storeId, status: "active" };
-  const [row] = await db
+    .orderBy(asc(stores.id));
+  const rows = await db
     .select({ storeId: storeStripeAccounts.storeId, status: storeStripeAccounts.status })
     .from(storeStripeAccounts)
     .where(eq(storeStripeAccounts.stripeAccountId, accountId))
-    .limit(1);
-  if (!row) return null;
-  // An account the store no longer holds is one it left.
-  return {
-    storeId: row.storeId,
-    status: row.status === "active" ? "legacy_refund_only" : row.status,
-  };
+    .orderBy(asc(storeStripeAccounts.storeId));
+  const holders = new Set(holding.map((store) => store.storeId));
+  return [
+    ...holding.map(({ storeId }) => ({ storeId, status: "active" as const })),
+    ...rows
+      .filter((row) => !holders.has(row.storeId))
+      .map((row) => ({ storeId: row.storeId, status: rowStatus(row.status) })),
+  ];
 }
 
 /**
- * Stripe said the platform lost access to the account. The store's active account
- * stops taking charges; an account it was onboarding is given up; an account it left
- * keeps its status. Each records when. The active account of the store is left
- * named, and nothing else of the store changes. Answers what the account was to its
- * store, or null for an account Louez does not know.
+ * Stripe said the platform lost access to the account, for each store it belongs to
+ * (`findConnectAccounts`). A store's active account stops taking charges; an account
+ * it was onboarding is given up; an account it left keeps its status. Each records
+ * when. A store's active account is left named, and nothing else of it changes.
+ * Answers what the account was to each store; empty for an account Louez does not know.
  */
 export async function recordConnectAccountDeauthorized(
   accountId: string,
+): Promise<KnownConnectAccount[]> {
+  const deauthorized: KnownConnectAccount[] = [];
+  for (const known of await findConnectAccounts(accountId)) {
+    const recorded = await deauthorizeStoreAccount(known.storeId, accountId);
+    if (recorded) deauthorized.push(recorded);
+  }
+  return deauthorized;
+}
+
+/** `recordConnectAccountDeauthorized` for one store, under its row lock. */
+function deauthorizeStoreAccount(
+  storeId: string,
+  accountId: string,
 ): Promise<KnownConnectAccount | null> {
-  const known = await findConnectAccount(accountId);
-  if (!known) return null;
   return db.transaction(async (tx): Promise<KnownConnectAccount | null> => {
     const now = new Date();
-    const store = await lockConnectStore(tx, known.storeId);
+    const store = await lockConnectStore(tx, storeId);
     if (!store) return null;
     const [row] = await tx
       .select({
@@ -818,15 +917,10 @@ export async function recordConnectAccountDeauthorized(
         deauthorizedAt: storeStripeAccounts.deauthorizedAt,
       })
       .from(storeStripeAccounts)
-      .where(
-        and(
-          eq(storeStripeAccounts.storeId, known.storeId),
-          eq(storeStripeAccounts.stripeAccountId, accountId),
-        ),
-      )
+      .where(storeAccountRow(storeId, accountId))
       .for("update");
     if (store.stripeAccountId === accountId) {
-      await writeLockedConnectColumns(tx, known.storeId, store, {
+      await writeLockedConnectColumns(tx, storeId, store, {
         stripeChargesEnabled: false,
         stripeOnboardingComplete: false,
       });
@@ -834,21 +928,20 @@ export async function recordConnectAccountDeauthorized(
         await tx
           .update(storeStripeAccounts)
           .set({ deauthorizedAt: now })
-          .where(eq(storeStripeAccounts.stripeAccountId, accountId));
+          .where(storeAccountRow(storeId, accountId));
       }
-      return { storeId: known.storeId, status: "active" };
+      return { storeId, status: "active" };
     }
     if (!row) return null;
-    // An account the store no longer holds is one it left.
-    const status = row.status === "active" ? "legacy_refund_only" : row.status;
+    const status = rowStatus(row.status);
     await tx
       .update(storeStripeAccounts)
       .set({
         status: status === "onboarding" ? "canceled" : status,
         deauthorizedAt: row.deauthorizedAt ?? now,
       })
-      .where(eq(storeStripeAccounts.stripeAccountId, accountId));
-    return { storeId: known.storeId, status };
+      .where(storeAccountRow(storeId, accountId));
+    return { storeId, status };
   });
 }
 

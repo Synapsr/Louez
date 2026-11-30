@@ -15,8 +15,10 @@ import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "
 // Standard one, its POST run whole. The Standard account being onboarded becomes the
 // store's active account once Stripe enables its charges, in one transaction; before
 // that, and for the account the store left or gave up, nothing of the store changes.
-// Each of the store's accounts is known to the webhook: its events are acted on. The
-// signature check, the deployment's keys, the log, the senders and Stripe are replaced.
+// Each of the store's accounts is known to the webhook: its events are acted on, for
+// every store sharing an account. An extension paid on the account the store left is
+// completed there. The signature check, the deployment's keys, the log, the senders,
+// the platform's fees, the extension's completion and Stripe are replaced.
 
 const directory = mkdtempSync(join(tmpdir(), "louez-account-migration-"));
 const stubsPath = join(directory, "stubs.cjs");
@@ -34,6 +36,8 @@ const STUBBED: Record<string, ReadonlySet<string>> = {
     "@/lib/billing/reservation-effects",
     "@/lib/discord/platform-notifications",
     "@/lib/reservations/deposit-hold-live",
+    "@/lib/reservations/extension-service",
+    "@/lib/pay-as-you-go",
   ]),
   "/api/webhooks/stripe/connect/connected-account.ts": new Set([
     "@/lib/evlog",
@@ -59,7 +63,35 @@ const stubs = {
   stripe: {
     // The signature is not checked: the body is the event.
     webhooks: { constructEvent: (body: string) => JSON.parse(body) },
+    paymentIntents: {
+      // The account it is read on, and the PaymentIntent of a paid card.
+      retrieve: async (
+        id: string,
+        _params: unknown,
+        options: { stripeAccount?: string } | undefined,
+      ) => {
+        calls.push(["stripe.paymentIntents.retrieve", id, options?.stripeAccount]);
+        return {
+          id,
+          customer: null,
+          payment_method: null,
+          application_fee_amount: 0,
+          metadata: {},
+          latest_charge: { id: `ch_${id}`, created: 1_800_000_000, application_fee: null },
+        };
+      },
+    },
   },
+  // The extension's completion, on the account the webhook hands it.
+  completeExtensionPayment: async (session: { id: string }, accountId: string | undefined) => {
+    calls.push(["completeExtensionPayment", session.id, accountId]);
+    return "confirmed";
+  },
+  // A store on a subscription, whose payment carries no platform fee.
+  getStoreBilling: async () => ({ billingMode: "subscription" }),
+  parseFeeMetadata: () => ({ reservationFeeCents: 0, marketplaceFeeCents: 0, hasBreakdown: false }),
+  recordReservationFee: record("recordReservationFee"),
+  recordMarketplaceFee: record("recordMarketplaceFee"),
   log: {
     error: record("log.error"),
     warn: record("log.warn"),
@@ -136,6 +168,7 @@ describe(
       const { db } = louezDb;
       await raw.query("DROP TRIGGER IF EXISTS test_refuse_switch");
       await db.delete(louezDb.payments);
+      await db.delete(louezDb.reservationActivity);
       await db.delete(louezDb.reservations);
       await db.delete(louezDb.stores);
       await db.insert(louezDb.stores).values([
@@ -370,6 +403,145 @@ describe(
         stripeOnboardingComplete: false,
       });
       assert.equal((await accountRows())[EXPRESS], "active deauthorized");
+    });
+
+    test("an extension paid on the Express account after the store moved is completed there, and nowhere else", async () => {
+      const reservationId = `res_acct_migrate_${String(++counter).padStart(4, "0")}`;
+      await louezDb.db.insert(louezDb.reservations).values({
+        id: reservationId,
+        storeId: STORE,
+        customerId: "customer",
+        number: reservationId,
+        status: "confirmed",
+        startDate: new Date("2027-02-01T09:00:00Z"),
+        endDate: new Date("2027-02-03T09:00:00Z"),
+        subtotalAmount: "80.00",
+        depositAmount: "0.00",
+        totalAmount: "80.00",
+        currency: "EUR",
+      });
+      // Its checkout opened on the Express account, before attempts kept their account.
+      const extensionId = nextId("ext");
+      const sessionId = "cs_migration_extension";
+      await louezDb.db.insert(louezDb.reservationActivity).values({
+        id: extensionId,
+        reservationId,
+        activityType: "modified",
+        metadata: {
+          kind: "rental_extension",
+          status: "checkout",
+          requestedEndMs: Date.UTC(2027, 1, 4, 9),
+          expiresMs: Date.UTC(2030, 0, 1),
+          fingerprint: "fingerprint",
+          originalEndDate: "2027-02-03T09:00:00.000Z",
+          supplement: 20,
+          currency: "EUR",
+          sessionId,
+          sessionChargeMinor: 2000,
+          plan: {
+            subtotalAmount: "100.00",
+            totalAmount: "100.00",
+            subtotalExclTax: null,
+            taxAmount: null,
+            taxRate: null,
+            items: [],
+          },
+        },
+      });
+
+      // The store moves to its Standard account: the open session keeps the Express one.
+      assert.equal(await accountUpdated(STANDARD, true), 200);
+      assert.equal((await storeRow())?.stripeAccountId, STANDARD);
+      const [attempt] = await louezDb.db
+        .select({ metadata: louezDb.reservationActivity.metadata })
+        .from(louezDb.reservationActivity)
+        .where(eq(louezDb.reservationActivity.id, extensionId));
+      assert.equal(Reflect.get(Object(attempt?.metadata), "stripeAccountId"), EXPRESS);
+
+      const completed = (account: string) =>
+        post({
+          type: "checkout.session.completed",
+          account,
+          data: {
+            object: {
+              id: sessionId,
+              object: "checkout.session",
+              mode: "payment",
+              status: "complete",
+              payment_status: "paid",
+              payment_intent: "pi_migration_extension",
+              amount_total: 2000,
+              currency: "eur",
+              created: 1_800_000_000,
+              metadata: { reservationId, extensionId },
+            },
+          },
+        });
+
+      calls.length = 0;
+      assert.equal(await completed(EXPRESS), 200);
+      assert.deepEqual(
+        calls.filter(([name]) => name !== "log.info"),
+        [
+          ["stripe.paymentIntents.retrieve", "pi_migration_extension", EXPRESS],
+          ["completeExtensionPayment", sessionId, EXPRESS],
+        ],
+      );
+
+      // The store's Standard account did not create the session: refused before anything.
+      calls.length = 0;
+      assert.equal(await completed(STANDARD), 200);
+      assert.equal(
+        calls.some(([name]) => name === "completeExtensionPayment"),
+        false,
+      );
+      assert.ok(
+        calls.some(
+          ([name, entry]) =>
+            name === "log.error" && JSON.stringify(entry).includes("connected_account_mismatch"),
+        ),
+      );
+    });
+
+    test("stores of one merchant sharing an account each hear its events", async () => {
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ stripeAccountId: EXPRESS })
+        .where(eq(louezDb.stores.id, OTHER_STORE));
+      await louezDb.db
+        .update(louezDb.storeStripeAccounts)
+        .set({ stripeAccountId: EXPRESS })
+        .where(eq(louezDb.storeStripeAccounts.storeId, OTHER_STORE));
+      const flags = async () =>
+        Object.fromEntries(
+          (
+            await louezDb.db
+              .select({ id: louezDb.stores.id, charges: louezDb.stores.stripeChargesEnabled })
+              .from(louezDb.stores)
+          ).map((row) => [row.id, row.charges]),
+        );
+
+      // Stripe disables the shared account: both stores stop charging.
+      assert.equal(await accountUpdated(EXPRESS, false), 200);
+      assert.deepEqual(await flags(), { [STORE]: false, [OTHER_STORE]: false });
+      assert.equal(await accountUpdated(EXPRESS, true), 200);
+      assert.deepEqual(await flags(), { [STORE]: true, [OTHER_STORE]: true });
+
+      // The first store moves to its Standard account; the other keeps the shared one.
+      assert.equal(await accountUpdated(STANDARD, true), 200);
+      assert.equal((await storeRow())?.stripeAccountId, STANDARD);
+      assert.equal(await accountUpdated(EXPRESS, false), 200);
+      assert.deepEqual(await flags(), { [STORE]: true, [OTHER_STORE]: false });
+
+      // The shared account leaves the platform: the store still on it stops charging.
+      assert.equal(await deauthorized(EXPRESS), 200);
+      assert.equal((await accountRows())[EXPRESS], "legacy_refund_only deauthorized");
+      assert.deepEqual(await flags(), { [STORE]: true, [OTHER_STORE]: false });
+      const [otherRow] = await louezDb.db
+        .select({ deauthorizedAt: louezDb.storeStripeAccounts.deauthorizedAt })
+        .from(louezDb.storeStripeAccounts)
+        .where(eq(louezDb.storeStripeAccounts.storeId, OTHER_STORE));
+      assert.ok(otherRow?.deauthorizedAt instanceof Date);
     });
 
     test("every account of a store is known to the webhook, onboarding, left and given up alike", async () => {

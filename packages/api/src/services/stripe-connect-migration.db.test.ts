@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { after, before, beforeEach, describe, mock, test } from "node:test";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 
@@ -93,6 +93,7 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     await db.delete(louezDb.paymentDisputes);
     await db.delete(louezDb.paymentRefundOperations);
     await db.delete(louezDb.payments);
+    await db.delete(louezDb.reservationActivity);
     await db.delete(louezDb.reservations);
     await db.delete(louezDb.apiEffects);
     await db.delete(louezDb.stores);
@@ -147,11 +148,16 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
       ).map((row) => [row.accountId, row.status]),
     );
 
-  const accountRow = async (accountId: string) => {
+  const accountRow = async (accountId: string, storeId = STORE) => {
     const [row] = await louezDb.db
       .select()
       .from(louezDb.storeStripeAccounts)
-      .where(eq(louezDb.storeStripeAccounts.stripeAccountId, accountId));
+      .where(
+        and(
+          eq(louezDb.storeStripeAccounts.storeId, storeId),
+          eq(louezDb.storeStripeAccounts.stripeAccountId, accountId),
+        ),
+      );
     return row;
   };
 
@@ -261,6 +267,46 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     assert.equal(second.resumed, true);
     assert.equal(second.accountId, first.accountId);
     assert.equal(created.length, 1);
+  });
+
+  test("two starts at once open one Standard account, and both answer its link", async () => {
+    const { client, created } = fakeConnect();
+    const create = client.accounts.create;
+    let openAccount = () => {};
+    const stripeAnswers = new Promise<void>((resolve) => {
+      openAccount = resolve;
+    });
+    // Stripe takes its time to open the account: the second start comes meanwhile.
+    client.accounts.create = async (params) => {
+      await stripeAnswers;
+      return create(params);
+    };
+    const both = Promise.all([start(client), start(client)]);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    openAccount();
+    const [first, second] = await both;
+
+    assert.equal(created.length, 1);
+    assert.equal(first.accountId, second.accountId);
+    assert.equal(first.url, second.url);
+    assert.deepEqual([first.resumed, second.resumed].sort(), [false, true]);
+    assert.deepEqual(await accountRows(), { [EXPRESS]: "active", [first.accountId]: "onboarding" });
+  });
+
+  test("a start that finds the store's account changed meanwhile opens nothing", async () => {
+    const { client, created } = fakeConnect();
+    await louezDb.db
+      .update(louezDb.stores)
+      .set({ stripeAccountId: "acct_scm_moved" })
+      .where(eq(louezDb.stores.id, STORE));
+    // The store as the caller read it, on its Express account before the move.
+    await assert.rejects(start(client), refusedWith("STRIPE_MIGRATION_NOT_ELIGIBLE"));
+    await louezDb.db
+      .update(louezDb.stores)
+      .set({ stripeAccountId: null })
+      .where(eq(louezDb.stores.id, STORE));
+    await assert.rejects(start(client), refusedWith("NO_STRIPE_ACCOUNT"));
+    assert.equal(created.length, 0);
   });
 
   test("an onboarding opened for another country is given up, a new one opens", async () => {
@@ -384,6 +430,64 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     );
   });
 
+  test("an extension's open session created before attempts kept their account is named with the account left", async () => {
+    const booking = await reservation();
+    const otherBooking = await reservation(OTHER_STORE);
+    const extension = (values: Record<string, unknown>) => ({
+      kind: "rental_extension",
+      status: "checkout",
+      supplement: 20,
+      currency: "EUR",
+      ...values,
+    });
+    const rows = {
+      unnamed: { reservationId: booking, metadata: extension({ sessionId: "cs_scm_open" }) },
+      refunding: {
+        reservationId: booking,
+        metadata: extension({ status: "refund_pending", sessionId: "cs_scm_refund" }),
+      },
+      named: {
+        reservationId: booking,
+        metadata: extension({ sessionId: "cs_scm_named", stripeAccountId: "acct_scm_else" }),
+      },
+      noSession: { reservationId: booking, metadata: extension({}) },
+      notExtension: { reservationId: booking, metadata: { kind: "other", sessionId: "cs_x" } },
+      otherStore: {
+        reservationId: otherBooking,
+        metadata: extension({ sessionId: "cs_scm_other" }),
+      },
+    };
+    const ids = Object.fromEntries(Object.keys(rows).map((name) => [name, nextId("act")]));
+    for (const [name, row] of Object.entries(rows)) {
+      await louezDb.db
+        .insert(louezDb.reservationActivity)
+        .values({ id: ids[name] ?? "", activityType: "modified", ...row });
+    }
+
+    const { client } = fakeConnect();
+    const { accountId } = await start(client);
+    await connect.completeConnectAccountMigration({
+      storeId: STORE,
+      accountId,
+      status: status(true),
+    });
+
+    const accountOf = async (name: string) => {
+      const [row] = await louezDb.db
+        .select({ metadata: louezDb.reservationActivity.metadata })
+        .from(louezDb.reservationActivity)
+        .where(eq(louezDb.reservationActivity.id, ids[name] ?? ""));
+      return Reflect.get(Object(row?.metadata), "stripeAccountId") ?? null;
+    };
+    assert.equal(await accountOf("unnamed"), EXPRESS);
+    assert.equal(await accountOf("refunding"), EXPRESS);
+    assert.equal(await accountOf("named"), "acct_scm_else");
+    // A session not created yet is created on the store's account of then.
+    assert.equal(await accountOf("noSession"), null);
+    assert.equal(await accountOf("notExtension"), null);
+    assert.equal(await accountOf("otherStore"), null);
+  });
+
   test("two completions at once switch once", async () => {
     const { client } = fakeConnect();
     const { accountId } = await start(client);
@@ -494,10 +598,66 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     });
   });
 
-  test("an account another store holds is refused", async () => {
-    await assert.rejects(connect.writeConnectColumns(STORE, { stripeAccountId: OTHER_ACCOUNT }));
-    assert.equal((await storeRow())?.stripeAccountId, EXPRESS);
-    assert.deepEqual(await accountRows(), { [EXPRESS]: "active" });
+  test("stores of one merchant sharing an account each move, or disconnect, on their own", async () => {
+    // The other store runs on the same Express account.
+    await louezDb.db
+      .update(louezDb.stores)
+      .set({ stripeAccountId: EXPRESS })
+      .where(eq(louezDb.stores.id, OTHER_STORE));
+    await louezDb.db
+      .update(louezDb.storeStripeAccounts)
+      .set({ stripeAccountId: EXPRESS })
+      .where(eq(louezDb.storeStripeAccounts.storeId, OTHER_STORE));
+    const otherUnnamed = await payment(await reservation(OTHER_STORE), {
+      stripePaymentIntentId: "pi_scm_shared",
+    });
+    assert.deepEqual(await connect.findConnectAccounts(EXPRESS), [
+      { storeId: STORE, status: "active" },
+      { storeId: OTHER_STORE, status: "active" },
+    ]);
+
+    // The first store moves to a Standard account; the other keeps the Express one.
+    const { client } = fakeConnect();
+    const { accountId } = await start(client);
+    const switched = await connect.completeConnectAccountMigration({
+      storeId: STORE,
+      accountId,
+      status: status(true),
+    });
+    assert.equal(switched.switched, true);
+    assert.deepEqual(await accountRows(), {
+      [EXPRESS]: "legacy_refund_only",
+      [accountId]: "active",
+    });
+    assert.deepEqual(await accountRows(OTHER_STORE), { [EXPRESS]: "active" });
+    assert.equal((await storeRow(OTHER_STORE))?.stripeAccountId, EXPRESS);
+    assert.equal(await paymentAccount(otherUnnamed), null);
+    assert.deepEqual(await connect.findConnectAccounts(EXPRESS), [
+      { storeId: OTHER_STORE, status: "active" },
+      { storeId: STORE, status: "legacy_refund_only" },
+    ]);
+
+    // The other store disconnects it: its own payments keep it, its own row leaves it.
+    await connect.writeConnectColumns(OTHER_STORE, {
+      stripeAccountId: null,
+      stripeChargesEnabled: false,
+      stripeOnboardingComplete: false,
+    });
+    assert.deepEqual(await accountRows(OTHER_STORE), { [EXPRESS]: "legacy_refund_only" });
+    assert.equal(await paymentAccount(otherUnnamed), EXPRESS);
+
+    // Stripe says the platform lost it: each store dates it, neither one's account changes.
+    assert.deepEqual(await connect.recordConnectAccountDeauthorized(EXPRESS), [
+      { storeId: STORE, status: "legacy_refund_only" },
+      { storeId: OTHER_STORE, status: "legacy_refund_only" },
+    ]);
+    assert.ok((await accountRow(EXPRESS, STORE))?.deauthorizedAt instanceof Date);
+    assert.ok((await accountRow(EXPRESS, OTHER_STORE))?.deauthorizedAt instanceof Date);
+    assert.deepEqual(await storeRow(), {
+      stripeAccountId: accountId,
+      stripeChargesEnabled: true,
+      stripeOnboardingComplete: true,
+    });
   });
 
   test("what Stripe says of an account the store left is not written on the store", async () => {
@@ -602,34 +762,30 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
   test("an account Louez knows, by what it is to its store", async () => {
     const { client } = fakeConnect();
     const { accountId } = await start(client);
-    assert.deepEqual(await connect.findConnectAccount(EXPRESS), {
-      storeId: STORE,
-      status: "active",
-    });
-    assert.deepEqual(await connect.findConnectAccount(accountId), {
-      storeId: STORE,
-      status: "onboarding",
-    });
+    assert.deepEqual(await connect.findConnectAccounts(EXPRESS), [
+      { storeId: STORE, status: "active" },
+    ]);
+    assert.deepEqual(await connect.findConnectAccounts(accountId), [
+      { storeId: STORE, status: "onboarding" },
+    ]);
     await connect.completeConnectAccountMigration({
       storeId: STORE,
       accountId,
       status: status(true),
     });
-    assert.deepEqual(await connect.findConnectAccount(EXPRESS), {
-      storeId: STORE,
-      status: "legacy_refund_only",
-    });
-    assert.equal(await connect.findConnectAccount("acct_scm_unknown"), null);
+    assert.deepEqual(await connect.findConnectAccounts(EXPRESS), [
+      { storeId: STORE, status: "legacy_refund_only" },
+    ]);
+    assert.deepEqual(await connect.findConnectAccounts("acct_scm_unknown"), []);
   });
 
   test("deauthorized: an onboarding is given up and an account left is dated, the active one untouched", async () => {
     const { client } = fakeConnect();
     const { accountId } = await start(client);
 
-    assert.deepEqual(await connect.recordConnectAccountDeauthorized(accountId), {
-      storeId: STORE,
-      status: "onboarding",
-    });
+    assert.deepEqual(await connect.recordConnectAccountDeauthorized(accountId), [
+      { storeId: STORE, status: "onboarding" },
+    ]);
     assert.equal((await accountRow(accountId))?.status, "canceled");
     assert.ok((await accountRow(accountId))?.deauthorizedAt instanceof Date);
     assert.deepEqual(await storeRow(), {
@@ -645,10 +801,9 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
       accountId: next.accountId,
       status: status(true),
     });
-    assert.deepEqual(await connect.recordConnectAccountDeauthorized(EXPRESS), {
-      storeId: STORE,
-      status: "legacy_refund_only",
-    });
+    assert.deepEqual(await connect.recordConnectAccountDeauthorized(EXPRESS), [
+      { storeId: STORE, status: "legacy_refund_only" },
+    ]);
     assert.equal((await accountRow(EXPRESS))?.status, "legacy_refund_only");
     assert.ok((await accountRow(EXPRESS))?.deauthorizedAt instanceof Date);
     assert.deepEqual(await storeRow(), {
@@ -658,16 +813,15 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     });
 
     // The active account: the store stops taking charges, and keeps the account named.
-    assert.deepEqual(await connect.recordConnectAccountDeauthorized(next.accountId), {
-      storeId: STORE,
-      status: "active",
-    });
+    assert.deepEqual(await connect.recordConnectAccountDeauthorized(next.accountId), [
+      { storeId: STORE, status: "active" },
+    ]);
     assert.deepEqual(await storeRow(), {
       stripeAccountId: next.accountId,
       stripeChargesEnabled: false,
       stripeOnboardingComplete: false,
     });
     assert.ok((await accountRow(next.accountId))?.deauthorizedAt instanceof Date);
-    assert.equal(await connect.recordConnectAccountDeauthorized("acct_scm_unknown"), null);
+    assert.deepEqual(await connect.recordConnectAccountDeauthorized("acct_scm_unknown"), []);
   });
 });

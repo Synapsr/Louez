@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "e63620e1-7c48-4d17-8b82-185fee41fc17",
+  "id": "0451ec33-1c18-44de-8b6d-edb2a52dd3bf",
   "prevId": "67f2fc61-a40a-4cf6-a95e-21f41094fd91",
   "tables": {
     "account_departure_reason_counters": {
@@ -14207,6 +14207,13 @@
             "status"
           ],
           "isUnique": false
+        },
+        "store_stripe_accounts_stripe_account_idx": {
+          "name": "store_stripe_accounts_stripe_account_idx",
+          "columns": [
+            "stripe_account_id"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -14233,9 +14240,10 @@
         }
       },
       "uniqueConstraints": {
-        "store_stripe_accounts_stripe_account_unique": {
-          "name": "store_stripe_accounts_stripe_account_unique",
+        "store_stripe_accounts_store_account_unique": {
+          "name": "store_stripe_accounts_store_account_unique",
           "columns": [
+            "store_id",
             "stripe_account_id"
           ]
         }

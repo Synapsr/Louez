@@ -15,8 +15,8 @@ import {
 // Migration 0122 keeps every store's Stripe payments on the account they were taken
 // on, and makes each store's connected account its active one. A Stripe payment that
 // named no account is given its store's; one recorded by hand (cash, check,
-// transfer), or of a store with no account, is left without one. An account two
-// stores hold stays with the oldest. A second run changes nothing.
+// transfer), or of a store with no account, is left without one. Stores sharing an
+// account each get their row for it. A second run changes nothing.
 
 const MIGRATION = fileURLToPath(
   new URL("./migrations/0122_store_stripe_accounts.sql", import.meta.url),
@@ -116,7 +116,7 @@ describe(
     const idOf = (store: string, account: string) =>
       createHash("sha256").update(`${store}:${account}`).digest("hex").slice(0, 21);
 
-    test("Stripe payments keep their store's account, every store's account is its active one, once", async () => {
+    test("Stripe payments keep their store's account, every store's account is its active one, shared or not, once", async () => {
       await runBackfills();
       const accounts = await paymentAccounts();
       const rows = await storeAccounts();
@@ -143,10 +143,17 @@ describe(
           status: "active",
           activatedAt: "2026-03-01 10:00:00",
         },
-        // Never completed: since its last update.
+        // Never completed: since its last update. Two stores of one merchant share it.
         {
           id: idOf("store_c", "acct_shared"),
           storeId: "store_c",
+          account: "acct_shared",
+          status: "active",
+          activatedAt: "2026-02-02 00:00:00",
+        },
+        {
+          id: idOf("store_d", "acct_shared"),
+          storeId: "store_d",
           account: "acct_shared",
           status: "active",
           activatedAt: "2026-02-02 00:00:00",

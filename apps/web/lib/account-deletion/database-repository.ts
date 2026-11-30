@@ -5,19 +5,7 @@ import { createHmac } from "node:crypto";
 import { db, isBillingSyncEnabled, lockStoreProductRows, markBillingDirty } from "@louez/db";
 import * as schema from "@louez/db";
 import type { BillingMark, Transaction } from "@louez/db";
-import {
-  type Column,
-  and,
-  count,
-  eq,
-  gt,
-  inArray,
-  isNull,
-  ne,
-  notInArray,
-  or,
-  sql,
-} from "drizzle-orm";
+import { type Column, and, count, eq, gt, inArray, ne, notInArray, or, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import { env } from "@/env";
@@ -94,6 +82,66 @@ const countBusinessDocuments = async (storeId: string): Promise<number> => {
   return (issued[0]?.value ?? 0) + (received[0]?.value ?? 0);
 };
 
+/**
+ * The connected accounts the deleted stores leave at Stripe, for its cleanup: every
+ * account of theirs the platform still reaches, the active one, one being onboarded
+ * and those they left. Not one a store gave up while onboarding, which never took a
+ * payment, nor one that left the platform, which Stripe refuses to read, even while
+ * the store still names it; nor one a store that stays holds or uses, as stores of one
+ * merchant may share an account.
+ */
+const connectedAccountsToRemove = async (
+  ownedStores: ReadonlyArray<{ readonly id: string; readonly stripeAccountId: string | null }>,
+): Promise<string[]> => {
+  const storeIds = ownedStores.map((store) => store.id);
+  if (storeIds.length === 0) return [];
+  const accounts = schema.storeStripeAccounts;
+  const rows = await db
+    .select({
+      storeId: accounts.storeId,
+      stripeAccountId: accounts.stripeAccountId,
+      status: accounts.status,
+      deauthorizedAt: accounts.deauthorizedAt,
+    })
+    .from(accounts)
+    .where(inArray(accounts.storeId, storeIds));
+  const reachable = (row: (typeof rows)[number]) =>
+    row.status !== "canceled" && row.deauthorizedAt === null;
+  const unreachable = new Set(
+    rows.filter((row) => !reachable(row)).map((row) => `${row.storeId}:${row.stripeAccountId}`),
+  );
+  const candidates = unique([
+    ...ownedStores
+      .filter((store) => !unreachable.has(`${store.id}:${store.stripeAccountId}`))
+      .map((store) => store.stripeAccountId),
+    ...rows.filter(reachable).map((row) => row.stripeAccountId),
+  ]);
+  if (candidates.length === 0) return [];
+  const [held, used] = await Promise.all([
+    db
+      .select({ accountId: schema.stores.stripeAccountId })
+      .from(schema.stores)
+      .where(
+        and(
+          inArray(schema.stores.stripeAccountId, candidates),
+          notInArray(schema.stores.id, storeIds),
+        ),
+      ),
+    db
+      .select({ accountId: accounts.stripeAccountId })
+      .from(accounts)
+      .where(
+        and(
+          inArray(accounts.stripeAccountId, candidates),
+          notInArray(accounts.storeId, storeIds),
+          ne(accounts.status, "canceled"),
+        ),
+      ),
+  ]);
+  const kept = new Set([...held, ...used].map((row) => row.accountId));
+  return candidates.filter((accountId) => !kept.has(accountId));
+};
+
 const getContext = async (userId: string): Promise<AccountDeletionContext | null> => {
   const userRows = await db
     .select({ id: schema.users.id, email: schema.users.email })
@@ -161,26 +209,6 @@ const getContext = async (userId: string): Promise<AccountDeletionContext | null
           .from(schema.payAsYouGoInvoices)
           .where(inArray(schema.payAsYouGoInvoices.storeId, ownedStoreIds))
       : [];
-  // Every connected account of the stores the platform still reaches: the active one,
-  // one being onboarded, and those they left. An onboarding given up never took a
-  // payment, and one that left the platform cannot be reached.
-  const stripeAccountRows =
-    ownedStoreIds.length > 0
-      ? await db
-          .select({ stripeAccountId: schema.storeStripeAccounts.stripeAccountId })
-          .from(schema.storeStripeAccounts)
-          .where(
-            and(
-              inArray(schema.storeStripeAccounts.storeId, ownedStoreIds),
-              inArray(schema.storeStripeAccounts.status, [
-                "active",
-                "onboarding",
-                "legacy_refund_only",
-              ]),
-              isNull(schema.storeStripeAccounts.deauthorizedAt),
-            ),
-          )
-      : [];
   const phoneNumberBindings =
     ownedStoreIds.length > 0
       ? await db
@@ -234,10 +262,7 @@ const getContext = async (userId: string): Promise<AccountDeletionContext | null
     stores,
     externalResources: {
       storagePrefixes: [...ownedStoreIds.map((storeId) => `${storeId}/`), `users/${userId}/`],
-      stripeAccountIds: unique([
-        ...ownedStores.map((store) => store.stripeAccountId),
-        ...stripeAccountRows.map((row) => row.stripeAccountId),
-      ]),
+      stripeAccountIds: await connectedAccountsToRemove(ownedStores),
       stripeCustomerIds: unique([
         ...subscriptionRows.map((row) => row.stripeCustomerId),
         ...platformInvoiceRows.map((row) => row.stripeCustomerId),

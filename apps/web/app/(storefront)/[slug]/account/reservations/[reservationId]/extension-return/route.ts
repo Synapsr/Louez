@@ -6,7 +6,7 @@ import { getCustomerSession } from "@/lib/customer-auth/session";
 import { stripe } from "@/lib/stripe/client";
 import { completeExtensionPayment } from "@/lib/reservations/extension-service";
 import { loadExtensionReservation } from "@/lib/reservations/extension-quote";
-import { getExtensionAttempt } from "@/lib/reservations/extension.types";
+import { extensionAttemptAccount, getExtensionAttempt } from "@/lib/reservations/extension.types";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { log } from "@/lib/evlog";
 
@@ -38,7 +38,9 @@ export const GET = async (
     const attempt = reservation.activity
       .map((row) => getExtensionAttempt(row.metadata))
       .find((candidate) => candidate?.sessionId === sessionId.data);
-    const stripeAccount = attempt?.stripeAccountId ?? store.stripeAccountId;
+    const stripeAccount = attempt
+      ? extensionAttemptAccount(attempt, store.stripeAccountId)
+      : store.stripeAccountId;
     if (!stripeAccount) return new NextResponse(null, { status: 404 });
     const session = await stripe.checkout.sessions.retrieve(sessionId.data, { stripeAccount });
     if (session.metadata?.reservationId !== reservationId || !session.metadata.extensionId)
