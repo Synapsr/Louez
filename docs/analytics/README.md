@@ -108,14 +108,15 @@ Détails : [lifecycle.md](lifecycle.md) (attribution) et [store-setup.md](store-
 Détails : [lifecycle.md](lifecycle.md). Tous serveur, par l'outbox, envoyés par
 `apps/web/lib/stores/store-lifecycle-effects.ts`.
 
-| Événement                  | Quand                                                  | Où (le fait)                                        | Sur `main` | Limites connues                                                                                                                |
-| -------------------------- | ------------------------------------------------------ | --------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `store_published`          | La boutique passe en ligne                             | `packages/api/src/services/launch.ts`               | 2026-11-17 | Existe depuis le 2026-11-17 : une boutique mise en ligne avant ne l'a pas (`onboarding_completed` la couvre)                   |
-| `stripe_connect_completed` | Le compte Stripe Connect de la boutique peut encaisser | `packages/api/src/services/stripe-connect.ts`       | 2026-11-17 | Une boutique déjà connectée, ou qui avait déjà encaissé par Stripe, ne le compte pas                                           |
-| `subscription_started`     | Un plan Pro ou Ultra est acheté                        | `apps/web/lib/stripe/subscription-analytics.ts`     | 2026-11-17 |                                                                                                                                |
-| `subscription_changed`     | L'abonnement change de plan, de période, d'annulation… | `apps/web/lib/stripe/subscription-analytics.ts`     | 2026-11-17 | Pas sur un renouvellement ni une relance de paiement                                                                           |
-| `subscription_canceled`    | L'abonnement est terminé                               | `apps/web/lib/stripe/subscription-analytics.ts`     | 2026-11-17 |                                                                                                                                |
-| `payg_fee_charged`         | La commission d'un paiement en ligne est prélevée      | `apps/web/app/api/webhooks/stripe/connect/route.ts` | 2026-11-17 | Les commissions des réservations payées hors ligne ne sont pas comptées : le service de facturation les facture en fin de mois |
+| Événement                            | Quand                                                  | Où (le fait)                                        | Sur `main` | Limites connues                                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------ | --------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `store_published`                    | La boutique passe en ligne                             | `packages/api/src/services/launch.ts`               | 2026-11-17 | Existe depuis le 2026-11-17 : une boutique mise en ligne avant ne l'a pas (`onboarding_completed` la couvre)                               |
+| `stripe_connect_completed`           | Le compte Stripe Connect de la boutique peut encaisser | `packages/api/src/services/stripe-connect.ts`       | 2026-11-17 | Une boutique déjà connectée, ou qui avait déjà encaissé par Stripe, ne le compte pas                                                       |
+| `stripe_account_migration_completed` | La boutique passe sur son propre compte Stripe         | `packages/api/src/services/stripe-connect.ts`       | —          | Une seule fois par changement, que le retour de Stripe ou le webhook le fasse ([stripe-account-migration.md](stripe-account-migration.md)) |
+| `subscription_started`               | Un plan Pro ou Ultra est acheté                        | `apps/web/lib/stripe/subscription-analytics.ts`     | 2026-11-17 |                                                                                                                                            |
+| `subscription_changed`               | L'abonnement change de plan, de période, d'annulation… | `apps/web/lib/stripe/subscription-analytics.ts`     | 2026-11-17 | Pas sur un renouvellement ni une relance de paiement                                                                                       |
+| `subscription_canceled`              | L'abonnement est terminé                               | `apps/web/lib/stripe/subscription-analytics.ts`     | 2026-11-17 |                                                                                                                                            |
+| `payg_fee_charged`                   | La commission d'un paiement en ligne est prélevée      | `apps/web/app/api/webhooks/stripe/connect/route.ts` | 2026-11-17 | Les commissions des réservations payées hors ligne ne sont pas comptées : le service de facturation les facture en fin de mois             |
 
 ### Catalogue
 
@@ -182,6 +183,21 @@ Détails : [test-reservation.md](test-reservation.md), [docs/domain/plan-offer.m
 Limites : une réservation test n'envoie aucun des événements ordinaires d'une réservation. Les
 cartes de l'accueil ne s'affichent plus que quand elles sont la prochaine étape depuis le
 2026-11-18 : leurs événements sont plus rares depuis ([home.md](home.md)).
+
+### Passage sur son propre compte Stripe
+
+Détails : [stripe-account-migration.md](stripe-account-migration.md). `store_id` et `surface`
+(`dashboard_banner`, `settings`, `refund_block`) sur chaque événement de l'offre.
+
+| Événement                                   | Côté             | Quand                                                     | Où                                                                                  |
+| ------------------------------------------- | ---------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `stripe_account_migration_prompt_viewed`    | navigateur       | L'offre d'un compte Stripe à soi s'affiche                | `apps/web/lib/product-analytics/stripe-account-migration-client.ts`                 |
+| `stripe_account_migration_prompt_dismissed` | serveur          | Le bandeau de l'accueil est fermé (30 jours)              | `apps/web/app/(dashboard)/dashboard/settings/payments/actions.ts`                   |
+| `stripe_account_migration_started`          | serveur          | Le membre part vers l'inscription Stripe                  | `apps/web/app/(dashboard)/dashboard/settings/payments/actions.ts`                   |
+| `stripe_account_migration_resumed`          | serveur          | Il reprend une inscription commencée                      | `apps/web/app/(dashboard)/dashboard/settings/payments/actions.ts`                   |
+| `stripe_account_migration_canceled`         | serveur          | Il annule le changement                                   | `apps/web/app/(dashboard)/dashboard/settings/payments/actions.ts`                   |
+| `stripe_account_migration_completed`        | serveur (outbox) | Le nouveau compte devient le compte actif, une seule fois | `packages/api/src/services/stripe-connect.ts`, envoyé par `store-lifecycle-effects` |
+| `stripe_account_migration_switch_failed`    | serveur          | Le changement échoue de façon inattendue                  | `apps/web/lib/product-analytics/stripe-account-migration.ts`                        |
 
 ### Se faire connaître, liens partenaires
 
@@ -268,4 +284,5 @@ rechargement complet de la page en fait un nouvel anonyme.
 - [store-setup.md](store-setup.md) — mise en place d'une boutique par un agent ou un humain.
 - [reservations.md](reservations.md) — création de réservation, checkout, canal reeent.
 - [test-reservation.md](test-reservation.md), [home.md](home.md), [visibility.md](visibility.md), [partners.md](partners.md).
+- [stripe-account-migration.md](stripe-account-migration.md) — le passage sur son propre compte Stripe.
 - [docs/demo-par-metier.md](../demo-par-metier.md) — la démo et ses événements.
