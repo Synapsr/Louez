@@ -38,6 +38,18 @@ interface StripeRefundRequestedProperties extends ReservationAnalyticsProperties
   reason: "requested_by_customer" | "duplicate";
 }
 
+/** What a person did about a refund blocked past the Stripe balance, once per dialog opening. */
+export type StripeRefundBalanceBlockedOutcome = "partial_refund" | "support_contacted" | "closed";
+
+interface StripeRefundBalanceBlockedProperties extends ReservationAnalyticsProperties {
+  /** The payment's currency, upper case. */
+  currency: string;
+  /** The amount blocked and the balance it was past, the first time it was blocked (minor units). */
+  requestedMinor: number;
+  availableMinor: number;
+  outcome: StripeRefundBalanceBlockedOutcome;
+}
+
 interface ReservationQuickActionClickedProperties extends ReservationActionAnalyticsProperties {
   slot: "primary" | "secondary";
 }
@@ -143,5 +155,27 @@ export const captureStripeRefundRequested = ({
     outcome,
     refund_scope: scope,
     refund_reason: reason,
+  });
+};
+
+/**
+ * A refund dialog that blocked an amount past the Stripe balance of an account whose
+ * negative balance the platform would advance: one per opening, once it is gone, with the
+ * balance available instead (`partial_refund`), the support (`support_contacted`) or
+ * neither (`closed`). Amounts, never a person.
+ */
+export const captureStripeRefundBalanceBlocked = ({
+  currency,
+  requestedMinor,
+  availableMinor,
+  outcome,
+  ...properties
+}: StripeRefundBalanceBlockedProperties) => {
+  posthog.capture(productAnalyticsEvents.stripeRefundBalanceBlocked, {
+    ...getCommonProperties(properties),
+    currency,
+    requested_minor: requestedMinor,
+    available_minor: availableMinor,
+    outcome,
   });
 };

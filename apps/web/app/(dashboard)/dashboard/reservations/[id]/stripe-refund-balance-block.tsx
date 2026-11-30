@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import Gleap from "gleap";
 import { AlertCircleIcon } from "lucide-react";
@@ -17,6 +18,10 @@ interface StripeRefundBalanceBlockProps {
   disabled: boolean;
   /** Puts the balance available in the amount, to refund that instead, as any amount. */
   onRefundAvailable: (amount: string) => void;
+  /** The block shown past the balance, for `amount` past `available`: on each new amount. */
+  onShown: (amount: string, available: string) => void;
+  /** The person asked the support for their own Stripe account. */
+  onContactSupport: () => void;
 }
 
 /**
@@ -33,10 +38,18 @@ export const StripeRefundBalanceBlock = ({
   currency,
   disabled,
   onRefundAvailable,
+  onShown,
+  onContactSupport,
 }: StripeRefundBalanceBlockProps) => {
   const t = useTranslations("dashboard.reservations.payment.stripeRefund");
   const money = useReservationMoney(currency);
   const { NEXT_PUBLIC_GLEAP_API_KEY: gleapApiKey } = usePublicEnv();
+  const pastAmount = verdict.reason === "exceeds" ? verdict.amount : null;
+  const pastAvailable = verdict.reason === "exceeds" ? verdict.available : null;
+
+  useEffect(() => {
+    if (pastAmount !== null && pastAvailable !== null) onShown(pastAmount, pastAvailable);
+  }, [pastAmount, pastAvailable, onShown]);
 
   if (verdict.reason === "unavailable") {
     return (
@@ -77,7 +90,10 @@ export const StripeRefundBalanceBlock = ({
               size="sm"
               variant="link"
               className="h-auto px-0 whitespace-normal text-start"
-              onClick={() => Gleap.open()}
+              onClick={() => {
+                onContactSupport();
+                Gleap.open();
+              }}
             >
               {t("balanceBlock.contactSupport")}
             </Button>

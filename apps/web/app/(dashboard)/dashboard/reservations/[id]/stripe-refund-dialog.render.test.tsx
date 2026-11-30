@@ -51,10 +51,15 @@ mock.module("gleap", {
 });
 
 const captured: Array<Record<string, unknown>> = [];
+/** Each `stripe_refund_balance_blocked` sent: one per opening that blocked past the balance. */
+const blockedEvents: Array<Record<string, unknown>> = [];
 mock.module("@/lib/product-analytics/reservation-analytics-client", {
   namedExports: {
     captureStripeRefundRequested: (properties: Record<string, unknown>) => {
       captured.push(properties);
+    },
+    captureStripeRefundBalanceBlocked: (properties: Record<string, unknown>) => {
+      blockedEvents.push(properties);
     },
   },
 });
@@ -138,6 +143,7 @@ let previewAnswer: () => Response;
 beforeEach(() => {
   sends = [];
   captured.length = 0;
+  blockedEvents.length = 0;
   refreshes = 0;
   gleapOpens = 0;
   previewAnswer = () => answer(preview());
@@ -158,9 +164,14 @@ beforeEach(() => {
 });
 
 let unmount: (() => void) | null = null;
-afterEach(() => {
+/** The page drops the dialog, as it does once closed; what it sends then has gone out. */
+const dropDialog = async () => {
   unmount?.();
   unmount = null;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+};
+afterEach(async () => {
+  await dropDialog();
   mock.restoreAll();
 });
 
@@ -882,4 +893,82 @@ test("past the balance, the same amount as a refund a moment ago: both confirmat
   assert.equal(sends.length, 2);
   assert.match(sends[1]?.body ?? "", /"confirmRepeat":true/);
   assert.match(sends[1]?.body ?? "", /"amount":"20\.00"/);
+});
+
+test("blocked past the balance: one event once the dialog is gone, however many amounts are typed", async () => {
+  previewAnswer = () => answer(withBalance("30.00", true));
+  await open();
+  for (const amount of ["100", "45", "31", "20", "50"]) {
+    typeInto(amountInput(), amount);
+    await settle();
+  }
+  // Nothing while the dialog is open.
+  assert.deepEqual(blockedEvents, []);
+  await dropDialog();
+  assert.deepEqual(blockedEvents, [
+    {
+      reservationId: "res_dialog_000000001",
+      reservationStatus: "confirmed",
+      currency: "EUR",
+      // The first amount blocked: the refundable one the dialog opens with.
+      requestedMinor: 12_000,
+      availableMinor: 3_000,
+      outcome: "closed",
+    },
+  ]);
+});
+
+test("blocked, then the balance refunded instead: partial_refund, whatever else was clicked", async () => {
+  previewAnswer = () => answer(withBalance("30.00", true));
+  await open({ gleap: true });
+  const refundNow = buttonNamed(refundNowLabel("€30.00"));
+  assert.ok(refundNow);
+  act(() => refundNow.click());
+  await settle();
+  submit();
+  await settle();
+  sends[0]?.answer.resolve(answer(refundAnswer("succeeded")));
+  await settle();
+  // Back past the balance, then the support: the balance refunded still stands.
+  typeInto(amountInput(), "60");
+  await settle();
+  const support = buttonNamed(blockWords.contactSupport);
+  assert.ok(support);
+  act(() => support.click());
+  await dropDialog();
+  assert.equal(blockedEvents.length, 1);
+  assert.equal(blockedEvents[0]?.outcome, "partial_refund");
+  assert.equal(blockedEvents[0]?.requestedMinor, 12_000);
+});
+
+test("blocked, then the support: support_contacted", async () => {
+  previewAnswer = () => answer(withBalance("-20.00", true));
+  await open({ gleap: true });
+  const support = buttonNamed(blockWords.contactSupport);
+  assert.ok(support);
+  act(() => support.click());
+  act(() => support.click());
+  await dropDialog();
+  assert.deepEqual(
+    blockedEvents.map(({ outcome, requestedMinor, availableMinor }) => ({
+      outcome,
+      requestedMinor,
+      availableMinor,
+    })),
+    [{ outcome: "support_contacted", requestedMinor: 12_000, availableMinor: -2_000 }],
+  );
+});
+
+test("no event when nothing was blocked past the balance: Standard, within it, or a balance not told", async () => {
+  for (const shown of [
+    withBalance("30.00", false),
+    withBalance("500.00", true),
+    withBalance(null, true),
+    preview({ stripeBalance: null }),
+  ]) {
+    previewAnswer = () => answer(shown);
+    await open({ gleap: true });
+    await dropDialog();
+  }
+  assert.deepEqual(blockedEvents, []);
 });

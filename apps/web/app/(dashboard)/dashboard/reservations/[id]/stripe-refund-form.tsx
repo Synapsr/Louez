@@ -40,6 +40,7 @@ import { StripeRefundBalanceWarning } from "./stripe-refund-balance-warning";
 import { StripeRefundRepeatPrompt } from "./stripe-refund-repeat-prompt";
 import { StripeRefundSummary } from "./stripe-refund-summary";
 import { useReservationMoney } from "./use-reservation-money";
+import { useStripeRefundBalanceBlocked } from "./use-stripe-refund-balance-blocked";
 import { useStripeRefundRefusalText } from "./use-stripe-refund-refusal-text";
 import {
   type StripeRefundRefusal,
@@ -106,6 +107,11 @@ export const StripeRefundForm = ({
   /** The person confirmed the amount shown past the store's Stripe balance; a new amount clears it. */
   const [balanceConfirmed, setBalanceConfirmed] = useState(false);
   const { paymentId, currency, stripeBalance } = preview;
+  const balanceBlocked = useStripeRefundBalanceBlocked({
+    reservationId,
+    reservationStatus,
+    currency,
+  });
 
   const refundableHundredths = hundredthsOf(preview.refundable);
   const decimals = currencyMinorDigits(currency) ?? 2;
@@ -245,6 +251,7 @@ export const StripeRefundForm = ({
 
   /** The balance available as the amount: a new request, judged and confirmed as any. */
   const refundAvailable = (amount: string) => {
+    balanceBlocked.refundedAvailable();
     form.setFieldValue("amount", amount);
     setBalanceConfirmed(false);
     dropRefusedRepeat();
@@ -314,6 +321,8 @@ export const StripeRefundForm = ({
                         currency={currency}
                         disabled={refundMutation.isPending}
                         onRefundAvailable={refundAvailable}
+                        onShown={balanceBlocked.shown}
+                        onContactSupport={balanceBlocked.contactedSupport}
                       />
                     );
                   case "clear":

@@ -1,6 +1,13 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 
-import { type Transaction, apiHandoffs, db, paymentRefundOperations, users } from "@louez/db";
+import {
+  type Database,
+  type Transaction,
+  apiHandoffs,
+  db,
+  paymentRefundOperations,
+  users,
+} from "@louez/db";
 
 import {
   type GetRefundInput,
@@ -12,6 +19,7 @@ import {
   stripeRefundErrors,
 } from "../contracts/stripe-refunds";
 import type {
+  StripeRefundAccount,
   StripeRefundBalance,
   StripeRefundRefusal,
   StripeRefundRequest,
@@ -52,9 +60,12 @@ import {
  * the answer is always the operation's state: `pending` when Stripe has not given the
  * outcome, never an error.
  *
- * The store's Stripe balance, read before any lock with the charge, refuses too, before
- * anything is asked or an approval consumed (`balanceRefusal`): a refund the platform
- * would have to advance past the balance, on an account whose negative balance it covers.
+ * The store's Stripe balance refuses too, before anything is asked or an approval consumed
+ * (`balanceRefusal`): on an account whose negative balance the platform covers, a refund
+ * past what the balance still covers once the account's refunds in flight are counted
+ * (`coverableBalance`). Such an account's refunds in one currency are admitted one at a
+ * time (`StripeRefundsPort.aloneOnAccount`), from a fresh read of its balance to the commit
+ * of the operation, so the next one counts this one in flight.
  */
 
 /** Who refunds: the store, the app's service, the confirmation, and who asks. */
@@ -164,16 +175,34 @@ async function dashboardRefundRefusal(
 }
 
 /**
- * What refuses a refund for the store's Stripe balance in the charge's currency
- * (docs/domain/reservation-invariants.md, M9). An account whose negative balance Stripe
- * recovers from the store (Standard) is never refused for it, whatever its balance and
- * whether Stripe told it. An account whose negative balance the platform would advance
- * (Express, Custom, or losses the platform carries) is refused a refund past what it holds
- * available (`REFUND_EXCEEDS_AVAILABLE_BALANCE`), and any refund while Stripe does not tell
- * that balance (`REFUND_BALANCE_UNAVAILABLE`). Stripe not telling which account it is
- * (`balance` null) refuses as well: an account the platform covers must not pass unchecked
- * while Stripe is down. Refunds still being sent are not taken off the balance: one Stripe
- * already made is in its figure, and Louez cannot tell which.
+ * What the store's Stripe balance still covers of a new refund. On an account whose
+ * negative balance the platform would advance: what Stripe states available, less what
+ * the refunds Louez recorded on the account in that currency, and Stripe has not made yet,
+ * will take (`accountInFlight`, whichever payment and reservation they refund). One Stripe
+ * made is in its figure already, and is not taken off again. As Stripe states it on any
+ * other account, or when it states no figure.
+ */
+export async function coverableBalance(
+  port: Pick<StripeRefundsPort, "accountInFlight">,
+  executor: Database | Transaction,
+  balance: StripeRefundBalance | null,
+  account: StripeRefundAccount,
+): Promise<StripeRefundBalance | null> {
+  if (!balance?.platformAdvancesNegativeBalance || balance.availableMinor === null) return balance;
+  const inFlightMinor = await port.accountInFlight(executor, account);
+  return { ...balance, availableMinor: balance.availableMinor - inFlightMinor };
+}
+
+/**
+ * What refuses a refund for the store's Stripe balance in the charge's currency, as it
+ * still covers refunds (`coverableBalance`; docs/domain/reservation-invariants.md, M9). An
+ * account whose negative balance Stripe recovers from the store (Standard) is never refused
+ * for it, whatever its balance and whether Stripe told it. An account whose negative
+ * balance the platform would advance (Express, Custom, or losses the platform carries) is
+ * refused a refund past what the balance covers (`REFUND_EXCEEDS_AVAILABLE_BALANCE`), and
+ * any refund while Stripe does not tell that balance (`REFUND_BALANCE_UNAVAILABLE`).
+ * Stripe not telling which account it is (`balance` null) refuses as well: an account the
+ * platform covers must not pass unchecked while Stripe is down.
  */
 export function balanceRefusal(
   balance: StripeRefundBalance | null,
@@ -306,108 +335,125 @@ export async function refundOnlinePayment(
     notes: input.notes?.trim() || null,
     charge,
   };
-  // The store's Stripe account and balance, before any lock too; null when Stripe did
-  // not tell which account it is.
-  let balance: StripeRefundBalance | null;
-  try {
-    balance = await port.readBalance(charge);
-  } catch {
-    balance = null;
-  }
+  const account = { accountId: charge.accountId, currency };
 
-  const recorded = await underReservationLock(storeId, found.reservationId, async (tx) => {
-    if (caller.dashboard) {
-      const blocked = await dashboardRefundRefusal(tx, {
-        storeId,
-        paymentId: found.id,
-        amountMinor,
-        currency,
-        confirmRepeat: input.confirmRepeat === true,
-      });
-      if (blocked) return refused(blocked);
-    }
-    const checking = await port.check(tx, request);
-    if (!checking.ok) return refused(refusalError(checking.refusal, input.paymentId));
-    // Before anything is asked: no approval is created for it, and one being carried out
-    // is not consumed, so it stays approved and nothing leaves the store.
-    const short = balanceRefusal(balance, amountMinor, currency);
-    if (short) return refused(short);
-    const { checked } = checking;
-    const left = checked.ceiling.refundableMinor - amountMinor;
-    // What the payment took, before any refund: its row's amount is what it keeps now.
-    const paid = decimalOfMinor(checked.ceiling.paidMinor, currency);
-    const details = {
-      paymentId: found.id,
-      reservationId: found.reservationId,
-      number: found.number,
-      amount,
-    };
-    const refusal = await caller.confirm(tx, {
-      preview: {
-        summary: `Refund ${moneyIn(amount, currency)} of the online ${found.type} payment of ${moneyIn(paid, currency)} on reservation #${found.number} to ${charge.card ? `the ${charge.card.brand} card ending ${charge.card.last4}` : "the means that paid"}.`,
-        details: {
-          ...details,
-          currency,
-          reason: request.reason,
-          payment: { type: found.type, amount: paid, method: found.method },
-          alreadyRefunded: decimalOfMinor(checked.ceiling.refundedMinor, currency),
-          refundableAfter: decimalOfMinor(left, currency),
-          ...(request.notes ? { notes: request.notes } : {}),
-        },
-      },
-      // What the refund is about, and the charge's state it was judged on.
-      state: {
-        refund: {
+  // Every check, the approval, and the operation recorded, in one transaction under the
+  // reservation's lock, held to the store's balance as Stripe stated it (`stated`).
+  const admit = (stated: StripeRefundBalance | null) =>
+    underReservationLock(storeId, found.reservationId, async (tx) => {
+      if (caller.dashboard) {
+        const blocked = await dashboardRefundRefusal(tx, {
+          storeId,
+          paymentId: found.id,
           amountMinor,
           currency,
-          accountId: checked.accountId,
-          chargeId: checked.chargeId,
-          reason: request.reason,
+          confirmRepeat: input.confirmRepeat === true,
+        });
+        if (blocked) return refused(blocked);
+      }
+      const checking = await port.check(tx, request);
+      if (!checking.ok) return refused(refusalError(checking.refusal, input.paymentId));
+      // Before anything is asked: no approval is created for it, and one being carried out
+      // is not consumed, so it stays approved and nothing leaves the store.
+      const short = balanceRefusal(
+        await coverableBalance(port, tx, stated, account),
+        amountMinor,
+        currency,
+      );
+      if (short) return refused(short);
+      const { checked } = checking;
+      const left = checked.ceiling.refundableMinor - amountMinor;
+      // What the payment took, before any refund: its row's amount is what it keeps now.
+      const paid = decimalOfMinor(checked.ceiling.paidMinor, currency);
+      const details = {
+        paymentId: found.id,
+        reservationId: found.reservationId,
+        number: found.number,
+        amount,
+      };
+      const refusal = await caller.confirm(tx, {
+        preview: {
+          summary: `Refund ${moneyIn(amount, currency)} of the online ${found.type} payment of ${moneyIn(paid, currency)} on reservation #${found.number} to ${charge.card ? `the ${charge.card.brand} card ending ${charge.card.last4}` : "the means that paid"}.`,
+          details: {
+            ...details,
+            currency,
+            reason: request.reason,
+            payment: { type: found.type, amount: paid, method: found.method },
+            alreadyRefunded: decimalOfMinor(checked.ceiling.refundedMinor, currency),
+            refundableAfter: decimalOfMinor(left, currency),
+            ...(request.notes ? { notes: request.notes } : {}),
+          },
         },
-        payment: {
-          id: found.id,
-          reservationId: checked.reservationId,
-          status: checked.paymentStatus,
-          grossMinor: checked.grossMinor,
+        // What the refund is about, and the charge's state it was judged on.
+        state: {
+          refund: {
+            amountMinor,
+            currency,
+            accountId: checked.accountId,
+            chargeId: checked.chargeId,
+            reason: request.reason,
+          },
+          payment: {
+            id: found.id,
+            reservationId: checked.reservationId,
+            status: checked.paymentStatus,
+            grossMinor: checked.grossMinor,
+          },
+          refunds: checked.refunds,
+          openOperations: checked.openOperations,
+          disputes: checked.disputes,
         },
-        refunds: checked.refunds,
-        openOperations: checked.openOperations,
-        disputes: checked.disputes,
-      },
-      presentation: refundOnlinePresentation(
-        { ...details, reason: request.reason },
-        {
-          type: found.type,
-          amount: paid,
-          method: found.method,
-          currency,
-          paidAt: found.paidAt ?? found.createdAt,
-          refunded: decimalOfMinor(checked.ceiling.refundedMinor, currency),
-          refundableAfter: decimalOfMinor(left, currency),
-          card: charge.card ?? null,
-        },
-      ),
-    });
-    if (refusal) return unconfirmed(refusal);
+        presentation: refundOnlinePresentation(
+          { ...details, reason: request.reason },
+          {
+            type: found.type,
+            amount: paid,
+            method: found.method,
+            currency,
+            paidAt: found.paidAt ?? found.createdAt,
+            refunded: decimalOfMinor(checked.ceiling.refundedMinor, currency),
+            refundableAfter: decimalOfMinor(left, currency),
+            card: charge.card ?? null,
+          },
+        ),
+      });
+      if (refusal) return unconfirmed(refusal);
 
-    const requested = await port.request(tx, {
-      ...request,
-      approvalId: caller.approvalId,
-      requestedBy: caller.requestedBy,
+      const requested = await port.request(tx, {
+        ...request,
+        approvalId: caller.approvalId,
+        requestedBy: caller.requestedBy,
+      });
+      // The approval was consumed above: a refusal now is thrown, so the transaction rolls
+      // the consumption back with it and the approval stays approved. Only what is read
+      // unlocked can refuse here (a dispute the webhook committed since the check); the
+      // approval binds it, so a later call ends the approval `state_changed` once it is
+      // no longer refused for it.
+      if (!requested.ok) throw refusalError(requested.refusal, input.paymentId);
+      // A key whose answer is lost after the commit is answered with this refund.
+      await recordOperationTarget(tx, requested.operationId);
+      return {
+        ok: true,
+        value: { operationId: requested.operationId, effectIds: requested.effectIds },
+      };
     });
-    // The approval was consumed above: a refusal now is thrown, so the transaction rolls
-    // the consumption back with it and the approval stays approved. Only what is read
-    // unlocked can refuse here (a dispute the webhook committed since the check); the
-    // approval binds it, so a later call ends the approval `state_changed` once it is
-    // no longer refused for it.
-    if (!requested.ok) throw refusalError(requested.refusal, input.paymentId);
-    // A key whose answer is lost after the commit is answered with this refund.
-    await recordOperationTarget(tx, requested.operationId);
-    return {
-      ok: true,
-      value: { operationId: requested.operationId, effectIds: requested.effectIds },
-    };
-  });
+
+  // The store's Stripe account and balance, before any lock too; null when Stripe did not
+  // tell which account it is.
+  const balance = await readBalanceOrNull(port, charge);
+  let recorded: Awaited<ReturnType<typeof admit>>;
+  if (balance?.platformAdvancesNegativeBalance) {
+    // Alone among the account's refunds in that currency, from a fresh read of its balance
+    // to the commit: the next one, let in once this one committed, counts it in flight
+    // until Stripe made it, and Stripe's own figure counts it from then.
+    const alone = await port.aloneOnAccount(account, async () =>
+      admit(await readBalanceOrNull(port, charge)),
+    );
+    if (!alone.ran) throw stripeRefundErrors.balanceUnavailable();
+    recorded = alone.value;
+  } else {
+    recorded = await admit(balance);
+  }
 
   // Committed: from here the answer is the operation's state, never an error.
   await port.attempt(recorded.effectIds);
@@ -442,14 +488,27 @@ export async function refundOnlinePayment(
   );
 }
 
+/** The store's Stripe account and balance; null when Stripe did not tell which account it is. */
+async function readBalanceOrNull(
+  port: Pick<StripeRefundsPort, "readBalance">,
+  charge: { accountId: string; currency: string },
+): Promise<StripeRefundBalance | null> {
+  try {
+    return await port.readBalance(charge);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * What a payment taken online could give back now, for a person about to refund it from
  * the dashboard: the payment, the card that paid, what was paid, refunded and is still
- * refundable, whether a credit note follows, and the store's Stripe account and balance in
- * the payment's currency (null when Stripe did not tell which account it is), which the
- * dialog holds the refund to as `balanceRefusal` does. Read without a lock, writing
- * nothing; refused, as the refund would be whatever its amount, with the refund's own
- * errors. The refund reads and checks everything again, under the reservation's lock.
+ * refundable, whether a credit note follows, and the store's Stripe account and what its
+ * balance still covers in the payment's currency (`coverableBalance`; null when Stripe did
+ * not tell which account it is), which the dialog holds the refund to as `balanceRefusal`
+ * does. Read without a lock, writing nothing; refused, as the refund would be whatever its
+ * amount, with the refund's own errors. The refund reads and checks everything again,
+ * under the reservation's lock.
  */
 export async function previewOnlineRefund(
   caller: { storeId: string; port: StripeRefundsPort },
@@ -466,7 +525,11 @@ export async function previewOnlineRefund(
     throw stripeRefundErrors.stripeUnavailable();
   }
   if (!read.ok) throw refusalError(read.refusal, input.paymentId);
-  const { currency, card, ceiling, creditNote, stripeBalance } = read.preview;
+  const { currency, card, ceiling, creditNote, accountId } = read.preview;
+  const stripeBalance = await coverableBalance(port, db, read.preview.stripeBalance, {
+    accountId,
+    currency,
+  });
   return {
     paymentId: found.id,
     reservationId: found.reservationId,

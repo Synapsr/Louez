@@ -1,4 +1,9 @@
-import type { ReservationEffectRunner, ReservationGateReason, Transaction } from "@louez/db";
+import type {
+  Database,
+  ReservationEffectRunner,
+  ReservationGateReason,
+  Transaction,
+} from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 
 import type { StripeConnectClient } from "../adapters/stripe-connect";
@@ -360,6 +365,12 @@ export interface StripeRefundBalance {
   platformAdvancesNegativeBalance: boolean;
 }
 
+/** A Stripe account's money in one currency (upper case): what a refund's balance is about. */
+export interface StripeRefundAccount {
+  accountId: string;
+  currency: string;
+}
+
 /** What a payment taken online could give back now, read without a lock (minor units). */
 export interface StripeRefundPreview {
   /** Upper case. */
@@ -374,8 +385,10 @@ export interface StripeRefundPreview {
   };
   /** Whether a refund of it gets a credit note: the store issues invoices and the payment has one. */
   creditNote: boolean;
+  /** The Stripe account the refund comes off: the one the payment was taken on. */
+  accountId: string;
   /**
-   * The store's Stripe account and balance in the payment's currency, as the refund checks
+   * The store's Stripe account and balance in the payment's currency, as Stripe states
    * them; null when Stripe did not tell which account it is. The refund reads them again.
    */
   stripeBalance: StripeRefundBalance | null;
@@ -423,6 +436,24 @@ export interface StripeRefundsPort {
   readBalance: (
     charge: Pick<StripeRefundCharge, "accountId" | "currency">,
   ) => Promise<StripeRefundBalance>;
+  /**
+   * Runs `run` alone among the refunds of that account in that currency, across every
+   * instance (a named lock, held until `run` ends), after waiting a few seconds at most for
+   * the one before; `{ ran: false }`, without running it, when it stays taken.
+   */
+  aloneOnAccount: <T>(
+    account: StripeRefundAccount,
+    run: () => Promise<T>,
+  ) => Promise<{ ran: true; value: T } | { ran: false }>;
+  /**
+   * What the refunds recorded on that account in that currency hold back that Stripe has
+   * not made yet, whichever payment they refund, in its minor units: the operations still
+   * open with no Stripe refund recorded. Read in the caller's transaction when it has one.
+   */
+  accountInFlight: (
+    executor: Database | Transaction,
+    account: StripeRefundAccount,
+  ) => Promise<number>;
   /**
    * The charge read at Stripe, then what it could give back now and the refusals any
    * amount would get, read without a lock: nothing written. Throws when the charge cannot

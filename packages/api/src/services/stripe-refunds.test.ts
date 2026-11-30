@@ -5,9 +5,10 @@ import { describe, mock, test } from "node:test";
 // What refuses a refund for the store's Stripe balance, whoever asks (dashboard, API key,
 // agent): never a Standard account, whose negative balance Stripe recovers from the
 // store; on an account whose negative balance the platform would advance, an amount past
-// the balance available, and any amount while Stripe does not tell it; and any account
-// while Stripe does not tell which it is. Where it runs (under the lock, before anything is
-// asked or an approval consumed): apps/web/lib/api/stripe-refunds-procedure.db.test.ts.
+// what the balance covers once the account's refunds in flight are taken off, and any
+// amount while Stripe does not tell it; and any account while Stripe does not tell which
+// it is. Where it runs (alone on the account, under the reservation's lock, before
+// anything is asked or an approval consumed): apps/web/lib/api/stripe-refunds-procedure.db.test.ts.
 
 // @louez/utils is a CommonJS workspace package: its named exports are not
 // statically visible to the ESM loader, so hand them over through require.
@@ -15,7 +16,7 @@ const require = createRequire(import.meta.url);
 const utils: Record<string, unknown> = require("@louez/utils");
 mock.module("@louez/utils", { namedExports: utils });
 
-const { balanceRefusal } = await import("./stripe-refunds");
+const { balanceRefusal, coverableBalance } = await import("./stripe-refunds");
 
 /** The refusal's code, retryable flag and facts, as the API answers them; null for none. */
 const refusalOf = (error: Error | null) => {
@@ -93,5 +94,60 @@ describe("balanceRefusal", () => {
       assert.equal(refusal?.retryable, true);
       assert.match(refusal?.message ?? "", /nothing was refunded/);
     }
+  });
+});
+
+describe("coverableBalance", () => {
+  const ACCOUNT = { accountId: "acct_store", currency: "EUR" };
+  /** A port whose account holds `inFlightMinor` in flight, with each account it was asked about. */
+  const portHolding = (inFlightMinor: number) => {
+    const asked: unknown[] = [];
+    return {
+      asked,
+      port: {
+        accountInFlight: async (_executor: unknown, account: unknown) => {
+          asked.push(account);
+          return inFlightMinor;
+        },
+      },
+    };
+  };
+  // No query runs in these tests: the executor is never touched.
+  const executor = {} as Parameters<typeof coverableBalance>[1];
+
+  test("an account the platform covers: what Stripe states, less the account's refunds in flight", async () => {
+    const { port, asked } = portHolding(8_000);
+    assert.deepEqual(await coverableBalance(port, executor, covered(10_000), ACCOUNT), {
+      availableMinor: 2_000,
+      platformAdvancesNegativeBalance: true,
+    });
+    assert.deepEqual(asked, [ACCOUNT]);
+  });
+
+  test("80.00 then 80.00 on 100.00: the second, counted after the first, is refused for the 20.00 left", async () => {
+    const { port } = portHolding(8_000);
+    const left = await coverableBalance(port, executor, covered(10_000), ACCOUNT);
+    assert.deepEqual(refusalOf(balanceRefusal(left, 8_000, "EUR"))?.details, {
+      available: "20.00",
+      requested: "80.00",
+      currency: "EUR",
+    });
+    assert.equal(balanceRefusal(left, 2_000, "EUR"), null);
+  });
+
+  test("nothing in flight: as Stripe states it", async () => {
+    const { port } = portHolding(0);
+    assert.deepEqual(
+      await coverableBalance(port, executor, covered(2_000), ACCOUNT),
+      covered(2_000),
+    );
+  });
+
+  test("a Standard account, a balance not told, or no account told: as Stripe states it, nothing read", async () => {
+    const { port, asked } = portHolding(8_000);
+    for (const balance of [standard(10_000), covered(null), null]) {
+      assert.deepEqual(await coverableBalance(port, executor, balance, ACCOUNT), balance);
+    }
+    assert.deepEqual(asked, []);
   });
 });

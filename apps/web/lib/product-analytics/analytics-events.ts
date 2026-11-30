@@ -19,6 +19,9 @@ export const productAnalyticsEvents = {
   reservationQuickActionClicked: 'reservation_quick_action_clicked',
   // A refund of an online payment sent from the reservation's payment history.
   stripeRefundRequested: 'stripe_refund_requested',
+  // A refund dialog that blocked an amount past the Stripe balance of an account the
+  // platform covers: once per opening, with what the person did about it.
+  stripeRefundBalanceBlocked: 'stripe_refund_balance_blocked',
   keyboardShortcutTriggered: 'keyboard_shortcut_triggered',
   keyboardShortcutSettingsUpdated: 'keyboard_shortcut_settings_updated',
   checkoutReservationCreated: 'checkout_reservation_created',

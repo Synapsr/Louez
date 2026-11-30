@@ -2458,6 +2458,59 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
     assert.deepEqual(await service.requeueStaleRefundOperations(louezDb.db), []);
   });
 
+  test("the refunds in flight on an account and currency: open operations Stripe has not made, whichever payment, never one it made", async () => {
+    const stripe = fakeStripe();
+    // An account of this test alone: the suite's other operations stay out of its sums.
+    const account = `acct_in_flight_${RUN}`;
+    const elsewhere = `acct_in_flight_other_${RUN}`;
+    const o = louezDb.paymentRefundOperations;
+    /** An operation asked on a payment of its own, recorded and never sent. */
+    const asked = async (amountMinor: number, options: PaymentOptions = {}) => {
+      const currency = options.currency ?? "EUR";
+      const { paymentId } = await createPayment(stripe, {
+        accountId: account,
+        amountMinor: 10_000,
+        ...options,
+      });
+      return (
+        await expectOk(await requestOnly(stripe, request(paymentId, amountMinor, { currency })))
+      ).id;
+    };
+    const set = (operationId: string, values: Partial<typeof o.$inferInsert>) =>
+      louezDb.db.update(o).set(values).where(eq(o.id, operationId));
+
+    await asked(1_000);
+    await set(await asked(2_000), { status: "unresolved" });
+    await set(await asked(3_000), { status: "pending", stripeRefundId: `re_in_flight_a_${RUN}` });
+    await set(await asked(4_000), { status: "succeeded", stripeRefundId: `re_in_flight_b_${RUN}` });
+    await set(await asked(5_000), { status: "failed" });
+    // Still open, but its refund recorded: Stripe made it, its figure counts it.
+    await set(await asked(6_000), { stripeRefundId: `re_in_flight_c_${RUN}` });
+    await asked(7_000, { currency: "USD" });
+    await asked(8_000, { accountId: elsewhere });
+
+    const inFlight = (currency: string, accountId = account) =>
+      service.accountRefundsInFlightMinor(louezDb.db, { accountId, currency });
+    assert.equal(await inFlight("EUR"), 3_000);
+    assert.equal(await inFlight("eur"), 3_000);
+    assert.equal(await inFlight("USD"), 7_000);
+    assert.equal(await inFlight("EUR", elsewhere), 8_000);
+    assert.equal(await inFlight("GBP"), 0);
+  });
+
+  test("the balance lock's name: readable, or a digest within MySQL's 64 characters", () => {
+    assert.equal(
+      service.refundBalanceLockName({ accountId: "acct_1Nx2yZ", currency: "eur" }),
+      "louez:refund-balance:acct_1Nx2yZ:EUR",
+    );
+    const long = (currency: string) =>
+      service.refundBalanceLockName({ accountId: `acct_${"x".repeat(80)}`, currency });
+    assert.equal(long("EUR").length, 64);
+    assert.match(long("EUR"), /^louez:refund-balance:[0-9a-f]{43}$/);
+    assert.equal(long("EUR"), long("eur"));
+    assert.notEqual(long("EUR"), long("USD"));
+  });
+
   test("getRefundOperation answers the store's own operations only", async () => {
     const stripe = fakeStripe();
     const { paymentId } = await createPayment(stripe);
