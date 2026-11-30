@@ -4,9 +4,9 @@ import { stripe } from "@/lib/stripe/client";
 import { classifyStripeFailure } from "@/lib/stripe/request-failure";
 
 // Stripe, as far as a refund of an online payment goes: the charge it comes off, the
-// request that makes it, what a failed one tells, and the search for the refund of an
-// operation whose answer never came. stripe-refund.ts asks and writes; nothing here
-// touches the database.
+// store's balance a person sees before refunding, the request that makes it, what a
+// failed one tells, and the search for the refund of an operation whose answer never
+// came. stripe-refund.ts asks and writes; nothing here touches the database.
 
 /** The refund metadata key that carries the id of the operation it answers. */
 export const REFUND_OPERATION_METADATA = "louezRefundOperationId";
@@ -26,6 +26,14 @@ export const REFUND_LOOKUP_MAX_PAGES = 5;
 
 const REQUEST_OPTIONS = { timeout: REFUND_REQUEST_TIMEOUT_MS, maxNetworkRetries: 0 } as const;
 
+/**
+ * The longest the store's balance may take to read: the refund dialog waits for it as it
+ * opens, and does without it past that. A refund itself never reads it.
+ */
+export const REFUND_BALANCE_TIMEOUT_MS = 5_000;
+
+const BALANCE_REQUEST_OPTIONS = { ...REQUEST_OPTIONS, timeout: REFUND_BALANCE_TIMEOUT_MS } as const;
+
 /** A charge as a refund reads it: the money it took, what was given back, its currency. */
 export type RefundCharge = {
   readonly chargeId: string;
@@ -37,6 +45,22 @@ export type RefundCharge = {
   readonly currency: string;
   /** The card that paid, when Stripe states it: what a person approving the refund is shown. */
   readonly card?: { readonly brand: string; readonly last4: string } | null;
+};
+
+/** The store's Stripe balance in one currency, as a person about to refund is shown it. */
+export type ConnectedBalance = {
+  /**
+   * What Stripe counts available in that currency, in its minor units: 0 when the
+   * balance holds none of it, negative when the account already owes Stripe.
+   */
+  readonly availableMinor: number;
+  /**
+   * Whether the platform covers the account's negative balance until Stripe debits the
+   * store's bank account: Express and Custom accounts, and any account whose losses the
+   * platform carries (`controller.losses.payments`). Otherwise Stripe recovers it from the
+   * store directly.
+   */
+  readonly platformAdvancesNegativeBalance: boolean;
 };
 
 /** A refund as Stripe has it. */
@@ -91,7 +115,31 @@ export type StripeRefundPort = {
     /** The last refund of the page before; null for the first page. */
     readonly startingAfter: string | null;
   }): Promise<{ readonly refunds: readonly ProviderRefund[]; readonly hasMore: boolean }>;
+  /**
+   * The account's balance available in `currency`, and who covers it once negative, read
+   * with a short timeout. Throws when either cannot be read.
+   */
+  readBalance(accountId: string, currency: string): Promise<ConnectedBalance>;
 };
+
+/** What a balance holds available in `currency` (any case), in its minor units: 0 when none. */
+export const availableMinorIn = (
+  available: readonly { readonly amount: number; readonly currency: string }[],
+  currency: string,
+): number =>
+  available
+    .filter((entry) => entry.currency.toUpperCase() === currency.toUpperCase())
+    .reduce((sum, entry) => sum + entry.amount, 0);
+
+/** Whether the platform, not the store, covers the account's negative balance at first. */
+export const platformAdvancesNegativeBalance = (account: {
+  /** `Stripe.Account["type"]`: `standard`, `express`, `custom` or `none`. */
+  readonly type: string;
+  readonly controller?: { readonly losses?: { readonly payments: string } };
+}): boolean =>
+  account.type === "express" ||
+  account.type === "custom" ||
+  account.controller?.losses?.payments === "application";
 
 /** What Louez reads of a Stripe refund; `Stripe.Refund` is one. */
 export type StripeRefundObject = Pick<
@@ -196,6 +244,17 @@ export const stripeRefunds: StripeRefundPort = {
       { stripeAccount: accountId, ...REQUEST_OPTIONS },
     );
     return { refunds: page.data.map(providerRefundFromStripe), hasMore: page.has_more };
+  },
+
+  async readBalance(accountId, currency) {
+    const [balance, account] = await Promise.all([
+      stripe.balance.retrieve({}, { stripeAccount: accountId, ...BALANCE_REQUEST_OPTIONS }),
+      stripe.accounts.retrieve(accountId, {}, BALANCE_REQUEST_OPTIONS),
+    ]);
+    return {
+      availableMinor: availableMinorIn(balance.available, currency),
+      platformAdvancesNegativeBalance: platformAdvancesNegativeBalance(account),
+    };
   },
 };
 

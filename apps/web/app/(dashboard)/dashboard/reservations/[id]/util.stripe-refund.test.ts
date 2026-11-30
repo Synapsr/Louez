@@ -11,6 +11,7 @@ import {
   type StripeRefundOperation,
   opensInStripe,
   pendingStripeRefunds,
+  stripeBalanceCheck,
   stripeRefundAttemptOf,
   stripeRefundAvailability,
   stripeRefundFailureKey,
@@ -23,8 +24,8 @@ import {
 } from "./util.stripe-refund";
 
 // Which Stripe rows of the payment history offer "Refund", and whether it can be sent;
-// how each refusal of the refund, its preview and the Stripe link reads; and what a failed
-// send says of its refund.
+// how each refusal of the refund, its preview and the Stripe link reads; what a failed
+// send says of its refund; and how a refund stands against the store's Stripe balance.
 
 /**
  * A payment row exactly as `reservations.get` gives it, here a completed online payment
@@ -409,4 +410,73 @@ test("the analytics outcome: the refund's state, or the refusal's code", () => {
     "PAYMENT_DISPUTED",
   );
   assert.equal(stripeRefundOutcomeOf({ error: new Error("offline") }), "error");
+});
+
+describe("stripeBalanceCheck", () => {
+  test("within the balance, or exactly it, nothing to say", () => {
+    assert.deepEqual(stripeBalanceCheck("45.00", "120.00", "EUR"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("120.00", "120.00", "EUR"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("0.01", "0.01", "EUR"), { exceeds: false });
+  });
+
+  test("past the balance, the part Stripe debits from the bank account, to the cent", () => {
+    assert.deepEqual(stripeBalanceCheck("150.00", "30.00", "EUR"), {
+      exceeds: true,
+      alreadyNegative: false,
+      shortfallMinor: 12_000,
+    });
+    assert.deepEqual(stripeBalanceCheck("120.01", "120.00", "EUR"), {
+      exceeds: true,
+      alreadyNegative: false,
+      shortfallMinor: 1,
+    });
+    // Exact where floating point is not: 0.30 - 0.10.
+    assert.deepEqual(stripeBalanceCheck("0.30", "0.10", "EUR"), {
+      exceeds: true,
+      alreadyNegative: false,
+      shortfallMinor: 20,
+    });
+  });
+
+  test("an empty balance: the whole refund is debited", () => {
+    assert.deepEqual(stripeBalanceCheck("45.00", "0.00", "EUR"), {
+      exceeds: true,
+      alreadyNegative: false,
+      shortfallMinor: 4_500,
+    });
+  });
+
+  test("a balance already negative: the negative balance the refund brings it to", () => {
+    assert.deepEqual(stripeBalanceCheck("150.00", "-20.00", "EUR"), {
+      exceeds: true,
+      alreadyNegative: true,
+      deficitMinor: 17_000,
+    });
+    assert.deepEqual(stripeBalanceCheck("0.01", "-0.01", "EUR"), {
+      exceeds: true,
+      alreadyNegative: true,
+      deficitMinor: 2,
+    });
+  });
+
+  test("a currency without decimals counts whole units", () => {
+    assert.deepEqual(stripeBalanceCheck("4500.00", "5000", "JPY"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("5000.00", "5000", "JPY"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("6000.00", "4500", "JPY"), {
+      exceeds: true,
+      alreadyNegative: false,
+      shortfallMinor: 1_500,
+    });
+    assert.deepEqual(stripeBalanceCheck("1500", "-2000", "KRW"), {
+      exceeds: true,
+      alreadyNegative: true,
+      deficitMinor: 3_500,
+    });
+  });
+
+  test("without a valid amount or a balance, nothing to say", () => {
+    assert.deepEqual(stripeBalanceCheck(null, "10.00", "EUR"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("45.00", null, "EUR"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("abc", "10.00", "EUR"), { exceeds: false });
+  });
 });

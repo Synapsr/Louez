@@ -31,6 +31,7 @@ import { toStripeCents } from "@/lib/stripe";
 import {
   type ProviderRefund,
   type ChargeSnapshot,
+  type ConnectedBalance,
   REFUND_LOOKUP_MAX_PAGES,
   REFUND_REQUEST_TIMEOUT_MS,
   type RefundAnswer,
@@ -586,6 +587,23 @@ const paymentDisputesOf = (executor: Database | Transaction, paymentId: string) 
     .from(paymentDisputes)
     .where(eq(paymentDisputes.paymentId, paymentId))
     .orderBy(asc(paymentDisputes.id));
+
+/**
+ * The store's Stripe balance available in the charge's currency, on the account the
+ * refund comes off, for a person about to refund: shown, never checked. Null when Stripe
+ * could not tell (a timeout, a permission, any error): the dialog opens and the refund
+ * goes as it would without it.
+ */
+export async function readRefundBalance(
+  stripe: Pick<StripeRefundPort, "readBalance">,
+  charge: Pick<RefundableCharge, "accountId" | "currency">,
+): Promise<ConnectedBalance | null> {
+  try {
+    return await stripe.readBalance(charge.accountId, charge.currency);
+  } catch {
+    return null;
+  }
+}
 
 /** What a payment could give back now, read without a lock (minor units). */
 export type StripeRefundPreview = {

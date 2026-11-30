@@ -13,6 +13,7 @@ import {
 } from "@louez/db/testing";
 
 import type {
+  ConnectedBalance,
   ProviderRefund,
   RefundAnswer,
   StripeRefundPort,
@@ -131,7 +132,15 @@ function fakeStripe() {
   /** The status Stripe gives the refunds it makes: `pending` for a card that refunds later. */
   const makes = { status: "succeeded" };
   /** Every call that reads Stripe, besides `creates`. */
-  const reads = { charge: 0, list: 0 };
+  const reads = { charge: 0, list: 0, balance: 0 };
+  /** The store's balance as Stripe tells it, with who asked for it; an error when it cannot be read. */
+  const balances: {
+    answer: ConnectedBalance | Error;
+    asked: Array<{ accountId: string; currency: string }>;
+  } = {
+    answer: { availableMinor: 50_000, platformAdvancesNegativeBalance: false },
+    asked: [],
+  };
   let sequence = 0;
   const moved = (refunds: ProviderRefund[]) =>
     refunds.filter((r) => r.status !== "failed").reduce((sum, r) => sum + r.amount, 0);
@@ -188,9 +197,15 @@ function fakeStripe() {
       }
       return { refunds: charges.get(chargeId)?.refunds ?? [], hasMore: false };
     },
+    async readBalance(accountId, currency) {
+      reads.balance++;
+      balances.asked.push({ accountId, currency });
+      if (balances.answer instanceof Error) throw balances.answer;
+      return balances.answer;
+    },
   };
   /** Every call this Stripe was made, so far. */
-  const calls = () => creates.length + reads.charge + reads.list;
+  const calls = () => creates.length + reads.charge + reads.list + reads.balance;
   /** Stripe settles a refund it held: it now states `status`. */
   const settle = (chargeId: string, refundId: string, status: string) => {
     const charge = charges.get(chargeId);
@@ -199,7 +214,7 @@ function fakeStripe() {
     if (!charge || !refund) throw new Error(`No such refund: ${refundId}`);
     charge.refunds[at] = { ...refund, status };
   };
-  return { port, charges, creates, behaviours, failures, makes, settle, calls };
+  return { port, charges, creates, behaviours, failures, makes, settle, calls, reads, balances };
 }
 
 describe(
@@ -874,6 +889,7 @@ describe(
         type: string;
         card: { brand: string; last4: string } | null;
         creditNote: boolean;
+        stripeBalance: { available: string; platformAdvancesNegativeBalance: boolean } | null;
       };
       const preview = (headers: Record<string, string> = {}) =>
         rpc(
@@ -900,6 +916,7 @@ describe(
           card: { brand: "visa", last4: "4242" },
           // The store issues no invoices here.
           creditNote: false,
+          stripeBalance: { available: "500.00", platformAdvancesNegativeBalance: false },
         },
       );
       await rpc(OWNER, "dashboard.payments.refund", { paymentId: paid.paymentId, amount: "45.00" });
@@ -941,6 +958,57 @@ describe(
         rpc(OWNER, "dashboard.payments.previewRefund", { paymentId: byHand.paymentId }),
         rpcRefusal("REFUND_PAYMENT_TAKEN_BY_HAND"),
       );
+    });
+
+    test("the dialog's preview gives the store's Stripe balance in the payment's currency, and never waits on it", async () => {
+      const paid = await onlinePayment();
+      const balanceOf = async () =>
+        (
+          (await rpc(OWNER, "dashboard.payments.previewRefund", {
+            paymentId: paid.paymentId,
+          })) as { stripeBalance: unknown; refundable: string }
+        ).stripeBalance;
+      try {
+        // Read on the account the payment was taken on, in the payment's currency.
+        stripe.balances.asked.length = 0;
+        stripe.balances.answer = { availableMinor: 3_000, platformAdvancesNegativeBalance: false };
+        assert.deepEqual(await balanceOf(), {
+          available: "30.00",
+          platformAdvancesNegativeBalance: false,
+        });
+        assert.deepEqual(stripe.balances.asked, [{ accountId: ACCOUNT, currency: "EUR" }]);
+
+        // Nothing in that currency, and a balance the account already owes Stripe.
+        stripe.balances.answer = { availableMinor: 0, platformAdvancesNegativeBalance: false };
+        assert.deepEqual(await balanceOf(), {
+          available: "0.00",
+          platformAdvancesNegativeBalance: false,
+        });
+        stripe.balances.answer = { availableMinor: -2_050, platformAdvancesNegativeBalance: true };
+        assert.deepEqual(await balanceOf(), {
+          available: "-20.50",
+          platformAdvancesNegativeBalance: true,
+        });
+
+        // Stripe cannot tell (a timeout, a permission): the dialog opens without it.
+        stripe.balances.answer = new Error("Request aborted due to timeout");
+        const without = (await rpc(OWNER, "dashboard.payments.previewRefund", {
+          paymentId: paid.paymentId,
+        })) as { stripeBalance: unknown; refundable: string };
+        assert.equal(without.stripeBalance, null);
+        assert.equal(without.refundable, "120.00");
+
+        // A refund never reads it, and goes whatever it holds.
+        const read = stripe.reads.balance;
+        const refunded = (await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: paid.paymentId,
+          amount: "100.00",
+        })) as { refund: { status: string } };
+        assert.equal(refunded.refund.status, "succeeded");
+        assert.equal(stripe.reads.balance, read);
+      } finally {
+        stripe.balances.answer = { availableMinor: 50_000, platformAdvancesNegativeBalance: false };
+      }
     });
 
     test("the reservation names who refunded from the dashboard, the amount, and the disputes", async () => {

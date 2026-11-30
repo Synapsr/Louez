@@ -11,6 +11,7 @@ import {
   getRefundOperation,
   previewStripeRefund,
   readChargeForRefund,
+  readRefundBalance,
   reconcileRefundOperation,
   requestStripeRefund,
 } from "@/lib/reservations/stripe-refund";
@@ -20,7 +21,8 @@ import { stripeRefunds } from "@/lib/reservations/stripe-refund-stripe";
 /**
  * The app's refund of a payment taken online, lent to the API's procedure
  * (packages/api services/stripe-refunds.ts): the charge read at Stripe, what it could
- * give back read without a lock for the dashboard's dialog, the checks and the operation
+ * give back read without a lock for the dashboard's dialog, with the store's balance, the
+ * checks and the operation
  * recorded in the procedure's transaction, the one attempt after its
  * commit through the outbox's sender, and the operation as its caller reads it.
  */
@@ -43,10 +45,11 @@ export function createStripeRefundsPort(
     preview: async (input) => {
       const read = await readChargeForRefund(deps, input);
       if (!read.ok) return { ok: false, refusal: { ...read, ok: undefined } };
-      const previewed = await previewStripeRefund(deps.database, {
-        storeId: input.storeId,
-        charge: read.charge,
-      });
+      // The balance alongside, never in the way: null when Stripe cannot tell.
+      const [previewed, stripeBalance] = await Promise.all([
+        previewStripeRefund(deps.database, { storeId: input.storeId, charge: read.charge }),
+        readRefundBalance(deps.stripe, read.charge),
+      ]);
       if (!previewed.ok) return { ok: false, refusal: { ...previewed, ok: undefined } };
       return {
         ok: true,
@@ -55,6 +58,7 @@ export function createStripeRefundsPort(
           card: read.charge.card ?? null,
           ceiling: previewed.ceiling,
           creditNote: await paymentRefundGetsCreditNote(input.paymentId),
+          stripeBalance,
         },
       };
     },

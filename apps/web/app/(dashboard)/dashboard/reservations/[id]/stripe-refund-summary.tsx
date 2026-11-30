@@ -23,7 +23,8 @@ interface StripeRefundSummaryProps {
 /**
  * What a person reads before refunding a payment taken online: the facts an agent's
  * approval page shows for the same refund (the amount and where it goes, the payment,
- * what was refunded and stays refundable, Stripe's balance), and what follows from it.
+ * what was refunded and stays refundable, Stripe's balance), and what follows from it,
+ * with the store's Stripe balance available in the payment's currency when Stripe told it.
  */
 export const StripeRefundSummary = ({
   preview,
@@ -89,6 +90,12 @@ export const StripeRefundSummary = ({
           <dt className="text-muted-foreground">{t("stripeRefund.summary.remainingAfter")}</dt>
           <dd className="font-mono">{remainingAfter === null ? "—" : money(remainingAfter)}</dd>
         </div>
+        {preview.stripeBalance && (
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted-foreground">{t("stripeRefund.summary.stripeBalance")}</dt>
+            <dd className="font-mono">{money(preview.stripeBalance.available)}</dd>
+          </div>
+        )}
       </dl>
       <ul className="list-disc space-y-1 ps-4 text-muted-foreground">
         <li>{t("stripeRefund.summary.balance")}</li>

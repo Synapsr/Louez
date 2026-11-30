@@ -3110,10 +3110,18 @@
             "alreadyRefunded": "Bereits erstattet",
             "inFlight": "Wird erstattet",
             "remainingAfter": "Nach dieser Erstattung noch erstattbar",
+            "stripeBalance": "Verfügbares Stripe-Guthaben",
             "balance": "Der Betrag verlässt Ihr Stripe-Guthaben. Eine auf diesen Teil erhobene Plattformgebühr erhalten Sie zurück.",
             "noMessage": "Der Kunde erhält keine Nachricht.",
             "final": "Eine Erstattung kann nicht rückgängig gemacht werden.",
             "creditNote": "Eine Gutschrift wird ausgestellt."
+          },
+          "balanceWarning": {
+            "standard": "Diese Erstattung übersteigt Ihr verfügbares Stripe-Guthaben ({available}). Stripe bucht {shortfall} von Ihrem Bankkonto ab.",
+            "standardNegative": "Ihr verfügbares Stripe-Guthaben ist bereits negativ ({available}). Diese Erstattung erhöht den negativen Saldo auf {deficit}, den Stripe von Ihrem Bankkonto abbucht.",
+            "platform": "Diese Erstattung übersteigt Ihr verfügbares Stripe-Guthaben ({available}). Die Plattform streckt diesen negativen Saldo ({shortfall}) vor, bis Stripe ihn von Ihrem Bankkonto abbucht.",
+            "platformNegative": "Ihr verfügbares Stripe-Guthaben ist bereits negativ ({available}). Die Plattform streckt den auf {deficit} erhöhten negativen Saldo vor, bis Stripe ihn von Ihrem Bankkonto abbucht.",
+            "confirm": "Ich bestätige diese Erstattung trotz der Abbuchung durch Stripe von meinem Bankkonto."
           },
           "confirm": "{amount} erstatten",
           "confirmNoAmount": "Erstatten",

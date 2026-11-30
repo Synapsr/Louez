@@ -3071,10 +3071,18 @@
             "alreadyRefunded": "Já reembolsado",
             "inFlight": "Em reembolso",
             "remainingAfter": "Ainda reembolsável após este reembolso",
+            "stripeBalance": "Saldo Stripe disponível",
             "balance": "O montante sai do seu saldo Stripe. Qualquer taxa de plataforma cobrada sobre esta parte é-lhe devolvida.",
             "noMessage": "Não é enviada nenhuma mensagem ao cliente.",
             "final": "Um reembolso não pode ser anulado.",
             "creditNote": "Será emitida uma nota de crédito."
+          },
+          "balanceWarning": {
+            "standard": "Este reembolso excede o seu saldo Stripe disponível ({available}). A Stripe vai debitar {shortfall} na sua conta bancária.",
+            "standardNegative": "O seu saldo Stripe disponível já é negativo ({available}). Este reembolso vai levar o saldo negativo a {deficit}, que a Stripe vai debitar na sua conta bancária.",
+            "platform": "Este reembolso excede o seu saldo Stripe disponível ({available}). A plataforma vai adiantar este saldo negativo ({shortfall}) até a Stripe o debitar na sua conta bancária.",
+            "platformNegative": "O seu saldo Stripe disponível já é negativo ({available}). A plataforma vai adiantar o saldo negativo, que passa a {deficit}, até a Stripe o debitar na sua conta bancária.",
+            "confirm": "Confirmo este reembolso apesar do débito da Stripe na minha conta bancária."
           },
           "confirm": "Reembolsar {amount}",
           "confirmNoAmount": "Reembolsar",

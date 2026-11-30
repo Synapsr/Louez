@@ -3110,10 +3110,18 @@
             "alreadyRefunded": "이미 환불됨",
             "inFlight": "환불 진행 중",
             "remainingAfter": "이번 환불 후 환불 가능 금액",
+            "stripeBalance": "사용 가능한 Stripe 잔액",
             "balance": "금액은 Stripe 잔액에서 빠져나갑니다. 이 부분에 플랫폼 수수료가 부과되었다면 돌려받습니다.",
             "noMessage": "고객에게는 메시지가 발송되지 않습니다.",
             "final": "환불은 취소할 수 없습니다.",
             "creditNote": "대변 전표가 발행됩니다."
+          },
+          "balanceWarning": {
+            "standard": "이 환불은 사용 가능한 Stripe 잔액({available})을 초과합니다. Stripe가 은행 계좌에서 {shortfall}을(를) 인출합니다.",
+            "standardNegative": "사용 가능한 Stripe 잔액이 이미 마이너스입니다({available}). 이 환불로 마이너스 잔액이 {deficit}(으)로 늘어나며, Stripe가 이 금액을 은행 계좌에서 인출합니다.",
+            "platform": "이 환불은 사용 가능한 Stripe 잔액({available})을 초과합니다. Stripe가 은행 계좌에서 인출할 때까지 플랫폼이 이 마이너스 잔액({shortfall})을 대신 부담합니다.",
+            "platformNegative": "사용 가능한 Stripe 잔액이 이미 마이너스입니다({available}). Stripe가 은행 계좌에서 인출할 때까지 {deficit}(으)로 늘어난 마이너스 잔액을 플랫폼이 대신 부담합니다.",
+            "confirm": "Stripe가 은행 계좌에서 인출하더라도 이 환불을 확인합니다."
           },
           "confirm": "{amount} 환불",
           "confirmNoAmount": "환불",

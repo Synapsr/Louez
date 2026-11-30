@@ -3110,10 +3110,18 @@
             "alreadyRefunded": "Sudah dikembalikan",
             "inFlight": "Sedang dikembalikan",
             "remainingAfter": "Masih dapat dikembalikan setelah ini",
+            "stripeBalance": "Saldo Stripe yang tersedia",
             "balance": "Jumlah ini keluar dari saldo Stripe Anda. Biaya platform yang dipungut atas bagian ini, jika ada, dikembalikan kepada Anda.",
             "noMessage": "Tidak ada pesan yang dikirim ke pelanggan.",
             "final": "Pengembalian dana tidak dapat dibatalkan.",
             "creditNote": "Nota kredit akan diterbitkan."
+          },
+          "balanceWarning": {
+            "standard": "Pengembalian dana ini melebihi saldo Stripe Anda yang tersedia ({available}). Stripe akan mendebit {shortfall} dari rekening bank Anda.",
+            "standardNegative": "Saldo Stripe Anda yang tersedia sudah negatif ({available}). Pengembalian dana ini akan membuat saldo negatif menjadi {deficit}, yang akan didebit Stripe dari rekening bank Anda.",
+            "platform": "Pengembalian dana ini melebihi saldo Stripe Anda yang tersedia ({available}). Platform akan menalangi saldo negatif ini ({shortfall}) sampai Stripe mendebitnya dari rekening bank Anda.",
+            "platformNegative": "Saldo Stripe Anda yang tersedia sudah negatif ({available}). Platform akan menalangi saldo negatif yang menjadi {deficit} sampai Stripe mendebitnya dari rekening bank Anda.",
+            "confirm": "Saya mengonfirmasi pengembalian dana ini meskipun Stripe akan mendebit rekening bank saya."
           },
           "confirm": "Kembalikan {amount}",
           "confirmNoAmount": "Kembalikan dana",

@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/client";
 
 import type { Reservation } from "@louez/api/contracts/reservations";
-import { hundredthsOf } from "@louez/api/services/payment-amount";
+import { currencyMinorOf, hundredthsOf } from "@louez/api/services/payment-amount";
 
 import { isRefundRow, isStripeRefundRow } from "@/lib/reservations/util.payment-status";
 
@@ -123,6 +123,40 @@ export function stripeRefundAvailability(
   }
   if (!context.canRefund) return { state: "disabled", reason: "no_permission" };
   return { state: "available" };
+}
+
+/**
+ * How a refund stands against the store's Stripe balance available in its currency, in
+ * the currency's minor units (cents, or yen). Within it, nothing to say. Past a balance of
+ * zero or more, `shortfallMinor` is the part Stripe debits from the store's bank account.
+ * Past a balance already negative, `deficitMinor` is the negative balance the refund
+ * brings it to (−20.00 then a refund of 150.00: 170.00).
+ */
+export type StripeBalanceCheck =
+  | { exceeds: false }
+  | { exceeds: true; alreadyNegative: false; shortfallMinor: number }
+  | { exceeds: true; alreadyNegative: true; deficitMinor: number };
+
+/**
+ * A refund of `amount` against the balance `available` (decimals of `currency`, as the
+ * preview gives them; `available` may be negative), counted in whole minor units: exact
+ * in any currency, with or without decimals. Nothing to say without both figures.
+ */
+export function stripeBalanceCheck(
+  amount: string | null,
+  available: string | null,
+  currency: string,
+): StripeBalanceCheck {
+  if (amount === null || available === null) return { exceeds: false };
+  const amountMinor = currencyMinorOf(amount, currency);
+  const availableMinor = currencyMinorOf(available, currency);
+  if (!Number.isInteger(amountMinor) || !Number.isInteger(availableMinor)) {
+    return { exceeds: false };
+  }
+  if (amountMinor <= availableMinor) return { exceeds: false };
+  return availableMinor < 0
+    ? { exceeds: true, alreadyNegative: true, deficitMinor: amountMinor - availableMinor }
+    : { exceeds: true, alreadyNegative: false, shortfallMinor: amountMinor - availableMinor };
 }
 
 /** A payment type's key among `payment.types`. */

@@ -3110,10 +3110,18 @@
             "alreadyRefunded": "Already refunded",
             "inFlight": "Being refunded",
             "remainingAfter": "Still refundable after this refund",
+            "stripeBalance": "Available Stripe balance",
             "balance": "The amount leaves your Stripe balance. Any platform fee taken on this part is given back to you.",
             "noMessage": "No message is sent to the customer.",
             "final": "A refund cannot be undone.",
             "creditNote": "A credit note will be issued."
+          },
+          "balanceWarning": {
+            "standard": "This refund is more than your available Stripe balance ({available}). Stripe will debit {shortfall} from your bank account.",
+            "standardNegative": "Your available Stripe balance is already negative ({available}). This refund will bring the negative balance to {deficit}, which Stripe will debit from your bank account.",
+            "platform": "This refund is more than your available Stripe balance ({available}). The platform will cover this negative balance ({shortfall}) until Stripe debits it from your bank account.",
+            "platformNegative": "Your available Stripe balance is already negative ({available}). The platform will cover the negative balance, brought to {deficit}, until Stripe debits it from your bank account.",
+            "confirm": "I confirm this refund despite the Stripe debit from my bank account."
           },
           "confirm": "Refund {amount}",
           "confirmNoAmount": "Refund",

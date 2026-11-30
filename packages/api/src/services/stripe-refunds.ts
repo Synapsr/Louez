@@ -397,9 +397,11 @@ export async function refundOnlinePayment(
 /**
  * What a payment taken online could give back now, for a person about to refund it from
  * the dashboard: the payment, the card that paid, what was paid, refunded and is still
- * refundable, and whether a credit note follows. Read without a lock, writing nothing;
- * refused, as the refund would be whatever its amount, with the refund's own errors. The
- * refund checks everything again under the reservation's lock.
+ * refundable, whether a credit note follows, and the store's Stripe balance in the
+ * payment's currency (null when Stripe could not tell it). Read without a lock, writing
+ * nothing; refused, as the refund would be whatever its amount, with the refund's own
+ * errors. The refund checks everything again under the reservation's lock, never the
+ * balance.
  */
 export async function previewOnlineRefund(
   caller: { storeId: string; port: StripeRefundsPort },
@@ -416,7 +418,7 @@ export async function previewOnlineRefund(
     throw stripeRefundErrors.stripeUnavailable();
   }
   if (!read.ok) throw refusalError(read.refusal, input.paymentId);
-  const { currency, card, ceiling, creditNote } = read.preview;
+  const { currency, card, ceiling, creditNote, stripeBalance } = read.preview;
   return {
     paymentId: found.id,
     reservationId: found.reservationId,
@@ -430,6 +432,10 @@ export async function previewOnlineRefund(
     refundable: decimalOfMinor(ceiling.refundableMinor, currency),
     card,
     creditNote,
+    stripeBalance: stripeBalance && {
+      available: decimalOfMinor(stripeBalance.availableMinor, currency),
+      platformAdvancesNegativeBalance: stripeBalance.platformAdvancesNegativeBalance,
+    },
   };
 }
 

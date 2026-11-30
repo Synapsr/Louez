@@ -22,7 +22,9 @@ import messages from "@/messages/en.json";
 // The server's guards read as specified: a refund in progress closes the dialog with
 // where to look, the same amount again is asked, and only its button confirms it. A
 // refusal stays in the dialog; once a refund is returned, the dialog closes and the
-// page's server parts are read again.
+// page's server parts are read again. The store's Stripe balance, when Stripe told it,
+// shows in the summary; an amount past it says what Stripe will debit and who covers it
+// meanwhile, and goes only once its box is ticked, for the amount shown.
 
 let refreshes = 0;
 mock.module("next/navigation", {
@@ -63,8 +65,13 @@ const preview = (patch: Record<string, unknown> = {}) => ({
   refundable: "120.00",
   card: { brand: "visa", last4: "4242" },
   creditNote: false,
+  stripeBalance: null,
   ...patch,
 });
+
+/** A preview whose store holds `available` on Stripe; the platform covers it once negative or not. */
+const withBalance = (available: string, platformAdvancesNegativeBalance = false) =>
+  preview({ stripeBalance: { available, platformAdvancesNegativeBalance } });
 
 const refundAnswer = (status: "pending" | "succeeded" | "failed") => ({
   refund: {
@@ -197,6 +204,19 @@ const submitButton = () => {
   return button;
 };
 const submit = () => act(() => submitButton().click());
+const balanceBox = () => document.querySelector<HTMLElement>('[role="checkbox"]');
+const tickBalanceBox = () => {
+  const box = balanceBox();
+  assert.ok(box, "the balance confirmation");
+  act(() => box.click());
+};
+const ticked = () => balanceBox()?.getAttribute("aria-checked") === "true";
+/** A balance warning as the dialog words it, with its amounts. */
+const warning = (key: keyof typeof words.balanceWarning, values: Record<string, string>) =>
+  Object.entries(values).reduce(
+    (sentence, [name, value]) => sentence.replace(`{${name}}`, value),
+    words.balanceWarning[key],
+  );
 /** Until the page shows what `shown` waits for, a few renders at most. */
 const until = async (shown: () => boolean) => {
   for (let pass = 0; pass < 20 && !shown(); pass += 1) await settle();
@@ -497,4 +517,190 @@ test("a refund Stripe refused once asked reads failed, with why", async () => {
   assert.equal(toasts[0]?.title, words.toast.failed);
   assert.equal(toasts[0]?.description, words.failures.balance);
   assert.equal(captured[0]?.outcome, "failed");
+});
+
+test("the store's available Stripe balance shows in the summary; within it, nothing is asked", async () => {
+  previewAnswer = () => answer(withBalance("500.00"));
+  await open();
+  assert.ok(text().includes(`${words.summary.stripeBalance}€500.00`));
+  assert.equal(balanceBox(), null);
+  assert.ok(!text().includes(words.balanceWarning.confirm));
+  assert.equal(submitButton().disabled, false);
+  submit();
+  await settle();
+  assert.equal(sends.length, 1);
+  assert.match(sends[0]?.body ?? "", /"amount":"120\.00"/);
+});
+
+test("a refund of exactly the balance asks nothing", async () => {
+  previewAnswer = () => answer(withBalance("120.00"));
+  await open();
+  assert.equal(balanceBox(), null);
+  assert.equal(submitButton().disabled, false);
+});
+
+test("Stripe could not tell the balance: no line, no warning, the refund goes as before", async () => {
+  previewAnswer = () => answer(preview({ stripeBalance: null }));
+  await open();
+  assert.ok(!text().includes(words.summary.stripeBalance));
+  assert.equal(balanceBox(), null);
+  submit();
+  await settle();
+  assert.equal(sends.length, 1);
+});
+
+test("past the balance: what Stripe will debit, and the refund goes only once the box is ticked", async () => {
+  previewAnswer = () => answer(withBalance("30.00"));
+  await open();
+  assert.ok(text().includes(`${words.summary.stripeBalance}€30.00`));
+  assert.ok(
+    text().includes(warning("standard", { available: "€30.00", shortfall: "€90.00" })),
+    text(),
+  );
+  assert.ok(text().includes(words.balanceWarning.confirm));
+  assert.equal(ticked(), false);
+  assert.equal(submitButton().disabled, true);
+  // Not sent, whatever submits the form.
+  act(() => {
+    submitButton().disabled = false;
+    submitButton().click();
+  });
+  await settle();
+  assert.equal(sends.length, 0);
+
+  tickBalanceBox();
+  await settle();
+  assert.equal(ticked(), true);
+  assert.equal(submitButton().disabled, false);
+  submit();
+  await settle();
+  assert.equal(sends.length, 1);
+  assert.match(sends[0]?.body ?? "", /"amount":"120\.00"/);
+  // The box is the dialog's: the request is the same refund.
+  assert.doesNotMatch(sends[0]?.body ?? "", /balance|confirm/i);
+});
+
+test("past an empty balance, the whole refund is debited", async () => {
+  previewAnswer = () => answer(withBalance("0.00"));
+  await open();
+  typeInto(amountInput(), "45");
+  await settle();
+  assert.ok(text().includes(warning("standard", { available: "€0.00", shortfall: "€45.00" })));
+  assert.equal(submitButton().disabled, true);
+});
+
+test("a balance already negative: the negative balance the refund brings it to", async () => {
+  previewAnswer = () => answer(withBalance("-20.00"));
+  await open();
+  typeInto(amountInput(), "100");
+  await settle();
+  const [before = "", after = ""] = words.balanceWarning.standardNegative.split("{available}");
+  assert.ok(text().includes(before), text());
+  assert.ok(text().includes(after.replace("{deficit}", "€120.00")), text());
+  assert.equal(submitButton().disabled, true);
+  tickBalanceBox();
+  await settle();
+  assert.equal(submitButton().disabled, false);
+});
+
+test("an account the platform covers: the platform advances the negative balance until Stripe debits it", async () => {
+  previewAnswer = () => answer(withBalance("30.00", true));
+  await open();
+  assert.ok(
+    text().includes(warning("platform", { available: "€30.00", shortfall: "€90.00" })),
+    text(),
+  );
+  assert.ok(!text().includes(warning("standard", { available: "€30.00", shortfall: "€90.00" })));
+  assert.equal(submitButton().disabled, true);
+  tickBalanceBox();
+  await settle();
+  submit();
+  await settle();
+  assert.equal(sends.length, 1);
+});
+
+test("an account the platform covers, already negative: the negative balance it advances", async () => {
+  previewAnswer = () => answer(withBalance("-20.00", true));
+  await open();
+  typeInto(amountInput(), "100");
+  await settle();
+  const [before = "", after = ""] = words.balanceWarning.platformNegative.split("{available}");
+  assert.ok(text().includes(before), text());
+  assert.ok(text().includes(after.replace("{deficit}", "€120.00")), text());
+  assert.equal(submitButton().disabled, true);
+});
+
+test("a new amount is confirmed again; within the balance the warning goes and the refund goes directly", async () => {
+  previewAnswer = () => answer(withBalance("30.00"));
+  await open();
+  tickBalanceBox();
+  await settle();
+  assert.equal(submitButton().disabled, false);
+
+  typeInto(amountInput(), "100");
+  await settle();
+  assert.ok(text().includes(warning("standard", { available: "€30.00", shortfall: "€70.00" })));
+  assert.equal(ticked(), false, "ticked for another amount");
+  assert.equal(submitButton().disabled, true);
+
+  // Back to the amount ticked: still to confirm again.
+  typeInto(amountInput(), "120");
+  await settle();
+  assert.equal(ticked(), false);
+  assert.equal(submitButton().disabled, true);
+
+  typeInto(amountInput(), "30");
+  await settle();
+  assert.equal(balanceBox(), null);
+  assert.ok(!text().includes(words.balanceWarning.confirm));
+  assert.equal(submitButton().disabled, false);
+  submit();
+  await settle();
+  assert.equal(sends.length, 1);
+  assert.match(sends[0]?.body ?? "", /"amount":"30\.00"/);
+});
+
+test("past the balance, the same amount as a refund a moment ago: both confirmations, each its own", async () => {
+  previewAnswer = () => answer(withBalance("10.00"));
+  await open();
+  typeInto(amountInput(), "20");
+  await settle();
+  tickBalanceBox();
+  await settle();
+  submit();
+  await settle();
+  sends[0]?.answer.resolve(
+    refusal("REFUND_REPEAT_UNCONFIRMED", {
+      refundedAt: "2031-06-01T10:05:00.000Z",
+      by: "Grace Hopper",
+      amount: "20.00",
+      currency: "EUR",
+    }),
+  );
+  await settle();
+  const again = () =>
+    [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+      (button) => button.textContent === "Refund €20.00 again",
+    );
+  assert.ok(again());
+  // The balance warning stays, ticked, for the same amount.
+  assert.equal(ticked(), true);
+  assert.equal(again()?.disabled, false);
+
+  // Unticked, neither sends.
+  tickBalanceBox();
+  await settle();
+  assert.equal(ticked(), false);
+  assert.equal(again()?.disabled, true);
+  assert.equal(submitButton().disabled, true);
+
+  tickBalanceBox();
+  await settle();
+  const button = again();
+  assert.ok(button);
+  act(() => button.click());
+  await settle();
+  assert.equal(sends.length, 2);
+  assert.match(sends[1]?.body ?? "", /"confirmRepeat":true/);
+  assert.match(sends[1]?.body ?? "", /"amount":"20\.00"/);
 });

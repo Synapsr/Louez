@@ -362,6 +362,12 @@ export interface StripeRefundPreview {
   };
   /** Whether a refund of it gets a credit note: the store issues invoices and the payment has one. */
   creditNote: boolean;
+  /**
+   * The store's Stripe balance available in the payment's currency, in its minor units
+   * (negative when the account already owes Stripe), and whether the platform advances a
+   * negative balance; null when Stripe could not tell. Shown only: never checked by a refund.
+   */
+  stripeBalance: { availableMinor: number; platformAdvancesNegativeBalance: boolean } | null;
 }
 
 /** A refund operation as its caller reads it. */
@@ -400,8 +406,8 @@ export interface StripeRefundsPort {
   >;
   /**
    * The charge read at Stripe, then what it could give back now and the refusals any
-   * amount would get, read without a lock: nothing written. Throws when Stripe cannot
-   * be read.
+   * amount would get, read without a lock: nothing written. Throws when the charge cannot
+   * be read; the store's balance, read alongside, is null instead when it cannot.
    */
   preview: (input: {
     storeId: string;
