@@ -47,6 +47,8 @@ export interface StripeObjectLike {
 /** What Louez reads of a connected account. */
 export interface StripeAccountLike {
   type?: string | null;
+  /** Who bears what for the account; `losses.payments` is who covers its negative balance. */
+  controller?: { losses?: { payments?: string | null } | null } | null;
   country?: string | null;
   charges_enabled?: boolean | null;
   payouts_enabled?: boolean | null;
@@ -167,9 +169,22 @@ export function connectAccountParams(input: {
   };
 }
 
+/**
+ * Whether the platform manages the account rather than its merchant: an Express or
+ * Custom account, or any account whose negative balance the platform covers. Such an
+ * account can move to a Standard account of the merchant's own
+ * (`startConnectAccountMigration`, services/stripe-connect.ts).
+ */
+export const isPlatformManagedConnectAccount = (account: StripeAccountLike): boolean =>
+  account.type === "express" ||
+  account.type === "custom" ||
+  account.controller?.losses?.payments === "application";
+
 /** The account's state, as the dashboard and the agent read it. */
 export interface ConnectAccountStatus {
   country: string | null;
+  /** The platform manages it (`isPlatformManagedConnectAccount`). */
+  platformManaged: boolean;
   chargesEnabled: boolean;
   payoutsEnabled: boolean;
   detailsSubmitted: boolean;
@@ -179,6 +194,7 @@ export interface ConnectAccountStatus {
 export function readAccountStatus(account: StripeAccountLike): ConnectAccountStatus {
   return {
     country: account.country ?? null,
+    platformManaged: isPlatformManagedConnectAccount(account),
     chargesEnabled: account.charges_enabled ?? false,
     payoutsEnabled: account.payouts_enabled ?? false,
     detailsSubmitted: account.details_submitted ?? false,

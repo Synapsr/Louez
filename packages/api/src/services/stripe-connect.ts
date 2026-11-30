@@ -1,10 +1,26 @@
-import { db, markStore, stores, users } from "@louez/db";
-import { and, eq, isNull } from "drizzle-orm";
+import {
+  type StoreStripeAccountStatus,
+  type Transaction,
+  db,
+  isPaymentReceiptSql,
+  isStripePaymentSql,
+  markStore,
+  paymentDisputes,
+  paymentRefundOperations,
+  payments,
+  reservations,
+  storeStripeAccounts,
+  stores,
+  users,
+} from "@louez/db";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { nanoid } from "nanoid";
 
 import {
   connectAccountParams,
   createOnboardingLink,
   getAccountStatus,
+  isPlatformManagedConnectAccount,
   type ConnectAccountStatus,
   type StripeConnectClient,
 } from "../adapters/stripe-connect";
@@ -18,6 +34,15 @@ import type { ApiPorts, UrlsPort } from "../platform/ports";
  * Stripe's hosted onboarding, read the account back. The dashboard's payment
  * settings, the agent's handoffs and their return pages share it; the
  * `account.updated` webhook writes the same columns from Stripe's event.
+ *
+ * A store has one active account, the one `stores.stripe_account_id` holds, and
+ * keeps every account it had in `store_stripe_accounts`. A store on an account the
+ * platform manages (Express, Custom) moves to a Standard account of its own without
+ * a pause: the new account is onboarded while the active one keeps taking payments
+ * (`startConnectAccountMigration`), and becomes the active one in one transaction
+ * once Stripe enables its charges (`completeConnectAccountMigration`). The account it
+ * leaves is `legacy_refund_only`: its payments, refunds, holds and disputes stay the
+ * store's, on the account their rows name, and nothing new is charged on it.
  */
 
 /** What these flows read of the store row. */
@@ -58,6 +83,11 @@ export const stripeConnectErrors = {
         "The store has no Stripe account yet. Start one with payments_start_stripe_onboarding.",
       i18nKey: "errors.noStripeAccount",
     }),
+  migrationNotEligible: () =>
+    apiError("CONFLICT", "STRIPE_MIGRATION_NOT_ELIGIBLE", {
+      message:
+        "The store's Stripe account is already its own Standard account: there is no account to move to.",
+    }),
   paymentNotInStripe: () =>
     apiError("CONFLICT", "PAYMENT_NOT_IN_STRIPE", {
       message:
@@ -86,55 +116,216 @@ export type ConnectColumns = Partial<
   >
 >;
 
+// --- The store's accounts --------------------------------------------------------
+
+/**
+ * Locks the store's row and reads its active account: the first lock of every write
+ * of its Connect accounts, before any plain read.
+ */
+async function lockConnectStore(
+  tx: Transaction,
+  storeId: string,
+): Promise<{ readonly stripeAccountId: string | null } | null> {
+  const [store] = await tx
+    .select({ stripeAccountId: stores.stripeAccountId })
+    .from(stores)
+    .where(eq(stores.id, storeId))
+    .for("update");
+  return store ?? null;
+}
+
+/** Payment rows named in one statement. */
+const NAMING_CHUNK = 500;
+
+/**
+ * Names `accountId` on the store's Stripe payments that name no account: rows
+ * written before payments kept theirs, taken on the store's account of then, which
+ * is `accountId` until the store's account changes. Run under the store's row lock,
+ * before it changes. The billing snapshot reads the store's account for a row that
+ * names none (apps/web lib/billing-sync/snapshots/reservation-payments.ts): it reads
+ * the same account after, and no reservation is marked.
+ */
+async function nameStripePaymentsAccount(
+  tx: Transaction,
+  storeId: string,
+  accountId: string,
+): Promise<void> {
+  const unnamed = await tx
+    .select({ id: payments.id })
+    .from(payments)
+    .innerJoin(reservations, eq(reservations.id, payments.reservationId))
+    .where(
+      and(
+        eq(reservations.storeId, storeId),
+        isNull(payments.stripeAccountId),
+        isStripePaymentSql(),
+      ),
+    );
+  for (let index = 0; index < unnamed.length; index += NAMING_CHUNK) {
+    const ids = unnamed.slice(index, index + NAMING_CHUNK).map((row) => row.id);
+    await tx
+      .update(payments)
+      .set({ stripeAccountId: accountId })
+      .where(and(inArray(payments.id, ids), isNull(payments.stripeAccountId)));
+  }
+}
+
+/**
+ * Gives the store's account `accountId` the status `status`, adding its row when the
+ * store has none. An account another store holds is refused: an account belongs to
+ * one store.
+ */
+async function setAccountStatus(
+  tx: Transaction,
+  input: {
+    readonly storeId: string;
+    readonly accountId: string;
+    readonly status: StoreStripeAccountStatus;
+    readonly now: Date;
+  },
+): Promise<void> {
+  const { storeId, accountId, status, now } = input;
+  const [row] = await tx
+    .select({ storeId: storeStripeAccounts.storeId, status: storeStripeAccounts.status })
+    .from(storeStripeAccounts)
+    .where(eq(storeStripeAccounts.stripeAccountId, accountId))
+    .for("update");
+  const activated = status === "active" ? { activatedAt: now } : {};
+  if (!row) {
+    await tx.insert(storeStripeAccounts).values({
+      id: nanoid(),
+      storeId,
+      stripeAccountId: accountId,
+      status,
+      ...activated,
+    });
+    return;
+  }
+  if (row.storeId !== storeId) {
+    throw new Error(`The Stripe account ${accountId} belongs to another store.`);
+  }
+  if (row.status === status) return;
+  await tx
+    .update(storeStripeAccounts)
+    .set({ status, ...activated })
+    .where(eq(storeStripeAccounts.stripeAccountId, accountId));
+}
+
+/**
+ * Makes `to` the store's active account, under the store's row lock and before
+ * `stores.stripe_account_id` is written: the account it leaves (`from`) keeps its
+ * Stripe payments (`nameStripePaymentsAccount`) and is `legacy_refund_only` from
+ * then. `to` null leaves the store with no active account.
+ */
+async function moveActiveAccount(
+  tx: Transaction,
+  input: {
+    readonly storeId: string;
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly now: Date;
+  },
+): Promise<void> {
+  const { storeId, from, to, now } = input;
+  const leaving = from !== null && from !== to ? from : null;
+  if (leaving) await nameStripePaymentsAccount(tx, storeId, leaving);
+  // Every other account the store had active is one it leaves.
+  await tx
+    .update(storeStripeAccounts)
+    .set({ status: "legacy_refund_only" })
+    .where(
+      and(
+        eq(storeStripeAccounts.storeId, storeId),
+        eq(storeStripeAccounts.status, "active"),
+        to ? ne(storeStripeAccounts.stripeAccountId, to) : undefined,
+      ),
+    );
+  if (leaving) {
+    await setAccountStatus(tx, { storeId, accountId: leaving, status: "legacy_refund_only", now });
+  }
+  if (to) await setAccountStatus(tx, { storeId, accountId: to, status: "active", now });
+}
+
 /**
  * Writes the store's Connect columns and marks its billing snapshot. The
  * first write that finds charges enabled, from the webhook or a status sync,
  * marks the store's Connect as completed and queues `stripe_connect_completed`
  * in the same transaction: once per store, whatever writes after it (a
  * redelivered event, an account disabled then enabled again, a new account).
- * Answers the ids of the rows it queued, for `ports.dispatchEffects`.
+ * A write of `stripeAccountId` moves the store's active account
+ * (`moveActiveAccount`); null disconnects it. With `ifActiveAccount`, nothing is
+ * written once the store's active account is another: what Stripe said of an
+ * account the store has left since is not the store's. Answers the ids of the rows
+ * it queued, for `ports.dispatchEffects`.
  */
 export async function writeConnectColumns(
   storeId: string,
   values: ConnectColumns,
+  options: { readonly ifActiveAccount?: string } = {},
 ): Promise<string[]> {
   return db.transaction(async (tx) => {
-    const now = new Date();
-    await tx
-      .update(stores)
-      .set({ ...values, updatedAt: now })
-      .where(eq(stores.id, storeId));
-    await markStore(tx, storeId);
-    if (values.stripeChargesEnabled !== true) return [];
-
-    const [marked] = await tx
-      .update(stores)
-      .set({ stripeConnectCompletedAt: now })
-      .where(and(eq(stores.id, storeId), isNull(stores.stripeConnectCompletedAt)));
-    if (marked.affectedRows !== 1) return [];
-    const store = await tx.query.stores.findFirst({
-      where: eq(stores.id, storeId),
-      columns: { userId: true, createdAt: true },
-    });
+    const store = await lockConnectStore(tx, storeId);
     if (!store) return [];
-    return enqueueEffects(tx, storeId, [
-      {
-        type: "store.lifecycleAnalytics",
-        payload: {
-          ...analyticsEventIdentity(now),
-          event: "stripe_connect_completed",
-          ownerUserId: store.userId,
-          properties: {
-            details_submitted: values.stripeOnboardingComplete === true,
-            seconds_since_store_created: Math.max(
-              0,
-              Math.round((now.getTime() - store.createdAt.getTime()) / 1000),
-            ),
-          },
+    if (
+      options.ifActiveAccount !== undefined &&
+      store.stripeAccountId !== options.ifActiveAccount
+    ) {
+      return [];
+    }
+    return writeLockedConnectColumns(tx, storeId, store, values);
+  });
+}
+
+/** `writeConnectColumns`, in a transaction that holds the store's row lock. */
+async function writeLockedConnectColumns(
+  tx: Transaction,
+  storeId: string,
+  locked: { readonly stripeAccountId: string | null },
+  values: ConnectColumns,
+): Promise<string[]> {
+  const now = new Date();
+  if (values.stripeAccountId !== undefined) {
+    await moveActiveAccount(tx, {
+      storeId,
+      from: locked.stripeAccountId,
+      to: values.stripeAccountId,
+      now,
+    });
+  }
+  await tx
+    .update(stores)
+    .set({ ...values, updatedAt: now })
+    .where(eq(stores.id, storeId));
+  await markStore(tx, storeId);
+  if (values.stripeChargesEnabled !== true) return [];
+
+  const [marked] = await tx
+    .update(stores)
+    .set({ stripeConnectCompletedAt: now })
+    .where(and(eq(stores.id, storeId), isNull(stores.stripeConnectCompletedAt)));
+  if (marked.affectedRows !== 1) return [];
+  const store = await tx.query.stores.findFirst({
+    where: eq(stores.id, storeId),
+    columns: { userId: true, createdAt: true },
+  });
+  if (!store) return [];
+  return enqueueEffects(tx, storeId, [
+    {
+      type: "store.lifecycleAnalytics",
+      payload: {
+        ...analyticsEventIdentity(now),
+        event: "stripe_connect_completed",
+        ownerUserId: store.userId,
+        properties: {
+          details_submitted: values.stripeOnboardingComplete === true,
+          seconds_since_store_created: Math.max(
+            0,
+            Math.round((now.getTime() - store.createdAt.getTime()) / 1000),
+          ),
         },
       },
-    ]);
-  });
+    },
+  ]);
 }
 
 const columnsOf = (status: ConnectAccountStatus): ConnectColumns => ({
@@ -142,26 +333,19 @@ const columnsOf = (status: ConnectAccountStatus): ConnectColumns => ({
   stripeOnboardingComplete: status.chargesEnabled && status.detailsSubmitted,
 });
 
+/** The country a store's account is opened in: its settings', France by default. */
+const storeCountry = (store: ConnectStore): string =>
+  (store.settings?.country || "FR").toUpperCase();
+
 /**
- * The account to onboard: the store's own while it is not chargeable yet,
- * or a new one. A Stripe account's country cannot change: a pending account
- * opened for another country is left behind, as its identity checks target
- * the wrong country anyway.
+ * Opens a Standard account for the store at Stripe, prefilled with what Louez knows
+ * of it. Stripe needs an email: the store's, else its owner's.
  */
-async function accountToOnboard(
+async function openStandardAccount(
   client: StripeConnectClient,
   store: ConnectStore,
   urls: UrlsPort,
 ): Promise<string> {
-  if (store.stripeAccountId && store.stripeChargesEnabled) {
-    throw stripeConnectErrors.alreadyConnected();
-  }
-  const country = (store.settings?.country || "FR").toUpperCase();
-  if (store.stripeAccountId) {
-    const status = await getAccountStatus(client, store.stripeAccountId);
-    if (!status.country || status.country.toUpperCase() === country) return store.stripeAccountId;
-  }
-
   const owner = await db.query.users.findFirst({
     where: eq(users.id, store.userId),
     columns: { email: true },
@@ -179,11 +363,42 @@ async function accountToOnboard(
         storefrontUrl: urls.storefront(store.slug, "/"),
       },
       email,
-      country,
+      country: storeCountry(store),
     }),
   );
-  await writeConnectColumns(store.id, { stripeAccountId: account.id });
   return account.id;
+}
+
+/** Whether a pending account can still be onboarded for the store: its country is the store's. */
+async function fitsStoreCountry(
+  client: StripeConnectClient,
+  store: ConnectStore,
+  accountId: string,
+): Promise<boolean> {
+  const status = await getAccountStatus(client, accountId);
+  return !status.country || status.country.toUpperCase() === storeCountry(store);
+}
+
+/**
+ * The account to onboard: the store's own while it is not chargeable yet,
+ * or a new one. A Stripe account's country cannot change: a pending account
+ * opened for another country is left behind, as its identity checks target
+ * the wrong country anyway.
+ */
+async function accountToOnboard(
+  client: StripeConnectClient,
+  store: ConnectStore,
+  urls: UrlsPort,
+): Promise<string> {
+  if (store.stripeAccountId && store.stripeChargesEnabled) {
+    throw stripeConnectErrors.alreadyConnected();
+  }
+  if (store.stripeAccountId && (await fitsStoreCountry(client, store, store.stripeAccountId))) {
+    return store.stripeAccountId;
+  }
+  const accountId = await openStandardAccount(client, store, urls);
+  await writeConnectColumns(store.id, { stripeAccountId: accountId });
+  return accountId;
 }
 
 /**
@@ -230,13 +445,417 @@ export async function syncConnectStatus(input: {
     logProviderError("Stripe status sync failed", error);
     throw stripeConnectErrors.unavailable("errors.stripe.syncFailed");
   }
-  await writeConnectColumns(input.storeId, columnsOf(status));
+  await writeConnectColumns(input.storeId, columnsOf(status), {
+    ifActiveAccount: input.accountId,
+  });
   return status;
+}
+
+// --- Moving to a Standard account --------------------------------------------------
+
+/** The store's account being onboarded to replace its active one, if any. */
+const onboardingAccountOf = async (storeId: string) => {
+  const [row] = await db
+    .select({
+      accountId: storeStripeAccounts.stripeAccountId,
+      createdAt: storeStripeAccounts.createdAt,
+    })
+    .from(storeStripeAccounts)
+    .where(
+      and(eq(storeStripeAccounts.storeId, storeId), eq(storeStripeAccounts.status, "onboarding")),
+    )
+    .orderBy(desc(storeStripeAccounts.createdAt))
+    .limit(1);
+  return row ?? null;
+};
+
+/**
+ * The Standard account the store moves to: the one it is onboarding, unless it was
+ * opened for another country than the store's, or a new one. A store onboards one
+ * account at a time: a new one ends any other onboarding.
+ */
+async function migrationAccount(
+  client: StripeConnectClient,
+  store: ConnectStore,
+  urls: UrlsPort,
+): Promise<{ accountId: string; resumed: boolean }> {
+  const pending = await onboardingAccountOf(store.id);
+  if (pending && (await fitsStoreCountry(client, store, pending.accountId))) {
+    return { accountId: pending.accountId, resumed: true };
+  }
+  const accountId = await openStandardAccount(client, store, urls);
+  await db.transaction(async (tx) => {
+    await lockConnectStore(tx, store.id);
+    await tx
+      .update(storeStripeAccounts)
+      .set({ status: "canceled" })
+      .where(
+        and(
+          eq(storeStripeAccounts.storeId, store.id),
+          eq(storeStripeAccounts.status, "onboarding"),
+        ),
+      );
+    await tx.insert(storeStripeAccounts).values({
+      id: nanoid(),
+      storeId: store.id,
+      stripeAccountId: accountId,
+      status: "onboarding",
+    });
+  });
+  return { accountId, resumed: false };
+}
+
+/**
+ * Starts, or resumes, the store's move from an account the platform manages to a
+ * Standard account of its own, and returns a hosted onboarding link for the new
+ * account that comes back to `returnUrl` (or `refreshUrl` once the link expired).
+ * The store's active account, its charges and its onboarding are left as they are:
+ * the store keeps taking payments on it until the new account can take them. Refused
+ * with NO_STRIPE_ACCOUNT without an active account, STRIPE_MIGRATION_NOT_ELIGIBLE when
+ * it is already a Standard account of the store's own; Stripe's failures answer
+ * STRIPE_UNAVAILABLE.
+ */
+export async function startConnectAccountMigration(input: {
+  client: StripeConnectClient;
+  store: ConnectStore;
+  urls: UrlsPort;
+  returnUrl: string;
+  refreshUrl: string;
+}): Promise<{ url: string; accountId: string; resumed: boolean }> {
+  const { client, store } = input;
+  if (!store.stripeAccountId) throw stripeConnectErrors.noAccount();
+  try {
+    const active = await client.accounts.retrieve(store.stripeAccountId);
+    if (!isPlatformManagedConnectAccount(active)) throw stripeConnectErrors.migrationNotEligible();
+    const { accountId, resumed } = await migrationAccount(client, store, input.urls);
+    const url = await createOnboardingLink(client, accountId, {
+      returnUrl: input.returnUrl,
+      refreshUrl: input.refreshUrl,
+    });
+    return { url, accountId, resumed };
+  } catch (error) {
+    if (isConnectError(error)) throw error;
+    logProviderError("Stripe account migration failed", error);
+    throw stripeConnectErrors.unavailable("errors.stripe.onboardingFailed");
+  }
+}
+
+export type ConnectMigrationCompletion =
+  | {
+      readonly switched: true;
+      /** The account the store left; null when it had none active. */
+      readonly previousAccountId: string | null;
+      readonly newAccountId: string;
+      /** When the store started onboarding the new account. */
+      readonly startedAt: Date;
+      readonly payoutsEnabled: boolean;
+      /** Rows queued by the switch, for `ports.dispatchEffects`. */
+      readonly effectIds: string[];
+    }
+  /** The account is the store's active one already: an earlier call switched. */
+  | { readonly switched: false; readonly alreadyActive: true }
+  | {
+      readonly switched: false;
+      /**
+       * `not_onboarding`: the store is not onboarding that account (none, given up,
+       * or another store's). `charges_not_enabled`: Stripe does not let it take
+       * payments yet.
+       */
+      readonly reason: "not_onboarding" | "charges_not_enabled";
+    };
+
+/**
+ * Makes the account the store is onboarding its active one, once Stripe enables its
+ * charges (`status`, as Stripe states the account). One transaction, under the
+ * store's row lock: the store's Stripe payments that name no account are given the
+ * account they were taken on, the store's active account becomes
+ * `legacy_refund_only`, the new one `active`, and the store's Connect columns name
+ * it. Until charges are enabled, nothing is written and the active account keeps
+ * taking payments. Idempotent: a second call answers `alreadyActive`.
+ */
+export async function completeConnectAccountMigration(input: {
+  storeId: string;
+  accountId: string;
+  status: ConnectAccountStatus;
+}): Promise<ConnectMigrationCompletion> {
+  const { storeId, accountId, status } = input;
+  return db.transaction(async (tx): Promise<ConnectMigrationCompletion> => {
+    const store = await lockConnectStore(tx, storeId);
+    if (!store) return { switched: false, reason: "not_onboarding" };
+    if (store.stripeAccountId === accountId) return { switched: false, alreadyActive: true };
+    const [row] = await tx
+      .select({ status: storeStripeAccounts.status, createdAt: storeStripeAccounts.createdAt })
+      .from(storeStripeAccounts)
+      .where(
+        and(
+          eq(storeStripeAccounts.storeId, storeId),
+          eq(storeStripeAccounts.stripeAccountId, accountId),
+        ),
+      );
+    if (row?.status !== "onboarding") return { switched: false, reason: "not_onboarding" };
+    if (!status.chargesEnabled) return { switched: false, reason: "charges_not_enabled" };
+
+    const effectIds = await writeLockedConnectColumns(tx, storeId, store, {
+      stripeAccountId: accountId,
+      stripeChargesEnabled: true,
+      stripeOnboardingComplete: status.detailsSubmitted,
+    });
+    return {
+      switched: true,
+      previousAccountId: store.stripeAccountId,
+      newAccountId: accountId,
+      startedAt: row.createdAt,
+      payoutsEnabled: status.payoutsEnabled,
+      effectIds,
+    };
+  });
+}
+
+/**
+ * Gives up the store's move to a new account: the account it was onboarding is
+ * `canceled`. Its active account, its charges and its onboarding are left as they are.
+ */
+export async function cancelConnectAccountMigration(input: {
+  storeId: string;
+}): Promise<{ canceledAccountIds: string[] }> {
+  return db.transaction(async (tx) => {
+    await lockConnectStore(tx, input.storeId);
+    const onboarding = and(
+      eq(storeStripeAccounts.storeId, input.storeId),
+      eq(storeStripeAccounts.status, "onboarding"),
+    );
+    const rows = await tx
+      .select({ accountId: storeStripeAccounts.stripeAccountId })
+      .from(storeStripeAccounts)
+      .where(onboarding);
+    if (rows.length > 0) {
+      await tx.update(storeStripeAccounts).set({ status: "canceled" }).where(onboarding);
+    }
+    return { canceledAccountIds: rows.map((row) => row.accountId) };
+  });
+}
+
+export interface StoreStripeMigrationState {
+  /** The account the store is onboarding to replace its active one, if any. */
+  onboarding: { accountId: string; createdAt: Date } | null;
+  /** The accounts the store left, newest first. */
+  legacyAccounts: Array<{
+    accountId: string;
+    activatedAt: Date | null;
+    deauthorizedAt: Date | null;
+  }>;
+}
+
+/** The store's move between accounts, as Louez holds it. */
+export async function getStoreStripeMigrationState(input: {
+  storeId: string;
+}): Promise<StoreStripeMigrationState> {
+  const legacy = await db
+    .select({
+      accountId: storeStripeAccounts.stripeAccountId,
+      activatedAt: storeStripeAccounts.activatedAt,
+      deauthorizedAt: storeStripeAccounts.deauthorizedAt,
+    })
+    .from(storeStripeAccounts)
+    .where(
+      and(
+        eq(storeStripeAccounts.storeId, input.storeId),
+        eq(storeStripeAccounts.status, "legacy_refund_only"),
+      ),
+    )
+    .orderBy(desc(storeStripeAccounts.updatedAt), asc(storeStripeAccounts.id));
+  return { onboarding: await onboardingAccountOf(input.storeId), legacyAccounts: legacy };
+}
+
+/**
+ * What still ties the store to an account it left, as Louez's rows say it: money
+ * Stripe could still refund, refunds Stripe has not settled, deposit holds that may
+ * still be captured or released, disputes still open. Stripe's own balance of the
+ * account is not read here.
+ */
+export interface LegacyAccountExposure {
+  /** A Stripe payment of the store on the account, completed, with an amount left. */
+  refundablePayments: boolean;
+  /** A refund asked on the account that Stripe has not settled. */
+  openRefunds: boolean;
+  /** A deposit hold on the account, pending or authorized. */
+  activeDepositHolds: boolean;
+  /** A dispute of a payment on the account, still open. */
+  openDisputes: boolean;
+  /** Any of the above. */
+  exposed: boolean;
+}
+
+/** Whether a query finds a row. */
+const found = async (query: Promise<readonly unknown[]>) => (await query).length > 0;
+
+export async function getLegacyAccountDbExposure(input: {
+  storeId: string;
+  accountId: string;
+}): Promise<LegacyAccountExposure> {
+  const { storeId, accountId } = input;
+  const storePaymentOnAccount = (...conditions: Parameters<typeof and>) =>
+    db
+      .select({ id: payments.id })
+      .from(payments)
+      .innerJoin(reservations, eq(reservations.id, payments.reservationId))
+      .where(
+        and(
+          eq(reservations.storeId, storeId),
+          eq(payments.stripeAccountId, accountId),
+          ...conditions,
+        ),
+      )
+      .limit(1);
+
+  const [refundablePayments, openRefunds, activeDepositHolds, openDisputes] = await Promise.all([
+    // A Stripe payment's row is netted by its refunds (apps/web
+    // lib/reservations/stripe-refund-writes.ts), and none is refunded by hand.
+    found(
+      storePaymentOnAccount(
+        eq(payments.status, "completed"),
+        ne(payments.type, "deposit_hold"),
+        isPaymentReceiptSql(),
+        sql`${payments.amount} > 0`,
+      ),
+    ),
+    found(
+      db
+        .select({ id: paymentRefundOperations.id })
+        .from(paymentRefundOperations)
+        .where(
+          and(
+            eq(paymentRefundOperations.storeId, storeId),
+            eq(paymentRefundOperations.stripeAccountId, accountId),
+            inArray(paymentRefundOperations.status, ["requested", "unresolved", "pending"]),
+          ),
+        )
+        .limit(1),
+    ),
+    found(
+      storePaymentOnAccount(
+        eq(payments.type, "deposit_hold"),
+        inArray(payments.status, ["pending", "authorized"]),
+      ),
+    ),
+    found(
+      db
+        .select({ id: paymentDisputes.id })
+        .from(paymentDisputes)
+        .innerJoin(payments, eq(payments.id, paymentDisputes.paymentId))
+        .innerJoin(reservations, eq(reservations.id, payments.reservationId))
+        .where(
+          and(
+            eq(reservations.storeId, storeId),
+            eq(payments.stripeAccountId, accountId),
+            eq(paymentDisputes.status, "open"),
+          ),
+        )
+        .limit(1),
+    ),
+  ]);
+  return {
+    refundablePayments,
+    openRefunds,
+    activeDepositHolds,
+    openDisputes,
+    exposed: refundablePayments || openRefunds || activeDepositHolds || openDisputes,
+  };
+}
+
+// --- Stripe's word on an account ----------------------------------------------------
+
+/** A Connect account Louez knows, and what it is to its store. */
+export interface KnownConnectAccount {
+  readonly storeId: string;
+  readonly status: StoreStripeAccountStatus;
+}
+
+/**
+ * The store a Connect account belongs to, and what it is to it: `active` for the
+ * account a store holds, else its row's status. An account no store holds and no
+ * row names is not known.
+ */
+export async function findConnectAccount(accountId: string): Promise<KnownConnectAccount | null> {
+  const [store] = await db
+    .select({ storeId: stores.id })
+    .from(stores)
+    .where(eq(stores.stripeAccountId, accountId))
+    .limit(1);
+  if (store) return { storeId: store.storeId, status: "active" };
+  const [row] = await db
+    .select({ storeId: storeStripeAccounts.storeId, status: storeStripeAccounts.status })
+    .from(storeStripeAccounts)
+    .where(eq(storeStripeAccounts.stripeAccountId, accountId))
+    .limit(1);
+  if (!row) return null;
+  // An account the store no longer holds is one it left.
+  return {
+    storeId: row.storeId,
+    status: row.status === "active" ? "legacy_refund_only" : row.status,
+  };
+}
+
+/**
+ * Stripe said the platform lost access to the account. The store's active account
+ * stops taking charges; an account it was onboarding is given up; an account it left
+ * keeps its status. Each records when. The active account of the store is left
+ * named, and nothing else of the store changes. Answers what the account was to its
+ * store, or null for an account Louez does not know.
+ */
+export async function recordConnectAccountDeauthorized(
+  accountId: string,
+): Promise<KnownConnectAccount | null> {
+  const known = await findConnectAccount(accountId);
+  if (!known) return null;
+  return db.transaction(async (tx): Promise<KnownConnectAccount | null> => {
+    const now = new Date();
+    const store = await lockConnectStore(tx, known.storeId);
+    if (!store) return null;
+    const [row] = await tx
+      .select({
+        status: storeStripeAccounts.status,
+        deauthorizedAt: storeStripeAccounts.deauthorizedAt,
+      })
+      .from(storeStripeAccounts)
+      .where(
+        and(
+          eq(storeStripeAccounts.storeId, known.storeId),
+          eq(storeStripeAccounts.stripeAccountId, accountId),
+        ),
+      )
+      .for("update");
+    if (store.stripeAccountId === accountId) {
+      await writeLockedConnectColumns(tx, known.storeId, store, {
+        stripeChargesEnabled: false,
+        stripeOnboardingComplete: false,
+      });
+      if (row && !row.deauthorizedAt) {
+        await tx
+          .update(storeStripeAccounts)
+          .set({ deauthorizedAt: now })
+          .where(eq(storeStripeAccounts.stripeAccountId, accountId));
+      }
+      return { storeId: known.storeId, status: "active" };
+    }
+    if (!row) return null;
+    // An account the store no longer holds is one it left.
+    const status = row.status === "active" ? "legacy_refund_only" : row.status;
+    await tx
+      .update(storeStripeAccounts)
+      .set({
+        status: status === "onboarding" ? "canceled" : status,
+        deauthorizedAt: row.deauthorizedAt ?? now,
+      })
+      .where(eq(storeStripeAccounts.stripeAccountId, accountId));
+    return { storeId: known.storeId, status };
+  });
 }
 
 const CONNECT_CODES = new Set([
   "STRIPE_NOT_CONFIGURED",
   "STRIPE_ALREADY_CONNECTED",
+  "STRIPE_MIGRATION_NOT_ELIGIBLE",
   "STORE_EMAIL_REQUIRED",
   "NO_STRIPE_ACCOUNT",
   "STRIPE_UNAVAILABLE",
