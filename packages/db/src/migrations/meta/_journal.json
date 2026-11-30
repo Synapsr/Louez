@@ -890,6 +890,13 @@
       "when": 1796590413130,
       "tag": "0121_product_delivery_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "5",
+      "when": 1796745360376,
+      "tag": "0122_store_stripe_accounts",
+      "breakpoints": true
     }
   ]
 }

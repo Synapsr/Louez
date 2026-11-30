@@ -1007,6 +1007,48 @@ export const stores = mysqlTable(
   }),
 );
 
+/**
+ * Every Stripe Connect account a store has had, kept so the payments, refunds,
+ * holds and disputes of an account the store left are still the store's
+ * (packages/api services/stripe-connect.ts). `active` is the account
+ * `stores.stripe_account_id` holds; `onboarding` is the account a store moves to,
+ * not chargeable yet, while the active one keeps taking payments;
+ * `legacy_refund_only` is an account the store left, read and refunded, never
+ * charged again; `canceled` is an onboarding the store gave up. One account
+ * belongs to one store.
+ */
+export const storeStripeAccounts = mysqlTable(
+  "store_stripe_accounts",
+  {
+    id: varchar("id", { length: 21 }).primaryKey(),
+    storeId: varchar("store_id", { length: 21 })
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    stripeAccountId: varchar("stripe_account_id", { length: 255 }).notNull(),
+    status: mysqlEnum("status", [
+      "active",
+      "onboarding",
+      "legacy_refund_only",
+      "canceled",
+    ]).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    // When it became the store's active account; null while it never was, or when
+    // Louez learnt of it only once the store had left it.
+    activatedAt: timestamp("activated_at", { mode: "date" }),
+    // When Stripe said the platform lost access to it: null while it did not.
+    deauthorizedAt: timestamp("deauthorized_at", { mode: "date" }),
+    updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    stripeAccountUnique: unique("store_stripe_accounts_stripe_account_unique").on(
+      table.stripeAccountId,
+    ),
+    storeStatusIdx: index("store_stripe_accounts_store_status_idx").on(table.storeId, table.status),
+  }),
+);
+
+export type StoreStripeAccountStatus = (typeof storeStripeAccounts.$inferSelect)["status"];
+
 export const storeLegalProfiles = mysqlTable(
   "store_legal_profiles",
   {

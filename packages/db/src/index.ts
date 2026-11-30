@@ -77,7 +77,11 @@ export {
   effectiveProductQuantitySql,
   getEffectiveProductQuantities,
 } from "./product-quantity";
-export { isPaymentReceiptSql, isStripeRefundPaymentSql } from "./payment-receipts";
+export {
+  isPaymentReceiptSql,
+  isStripePaymentSql,
+  isStripeRefundPaymentSql,
+} from "./payment-receipts";
 export {
   BLOCKING_RESERVATION_STATUSES,
   buildReservationAvailabilityPredicate,

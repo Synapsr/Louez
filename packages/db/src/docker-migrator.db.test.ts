@@ -58,6 +58,7 @@ const RELEASE = [
   "0119_store_search_indexing",
   "0120_user_must_change_password",
   "0121_product_delivery_mode",
+  "0122_store_stripe_accounts",
 ];
 
 interface Journal {
@@ -164,6 +165,7 @@ describe("Docker migrator after the app's runner (database)", { skip: skipWithou
       ["partner_payouts", "amount"],
       ["store_partner_settings", "attribution_days"],
       ["store_partners", "notify_bookings"],
+      ["store_stripe_accounts", "deauthorized_at"],
     ] as const) {
       assert.ok(await columnExists(table, column), `${table}.${column} exists`);
     }

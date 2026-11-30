@@ -37,3 +37,17 @@ export function isPaymentReceiptSql(): SQL<boolean> {
     AND NOT ${isStripeRefundPaymentSql()}
   )`;
 }
+
+/**
+ * A payment taken, held or given back through Stripe: its method says so, or it names
+ * a Stripe object. A payment recorded by hand (cash, check, transfer) is not one.
+ */
+export function isStripePaymentSql(): SQL<boolean> {
+  return sql<boolean>`(
+    ${payments.method} = 'stripe'
+    OR ${payments.stripePaymentIntentId} IS NOT NULL
+    OR ${payments.stripeCheckoutSessionId} IS NOT NULL
+    OR ${payments.stripeChargeId} IS NOT NULL
+    OR ${payments.stripeRefundId} IS NOT NULL
+  )`;
+}
