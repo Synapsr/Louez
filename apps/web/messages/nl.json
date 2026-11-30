@@ -8157,7 +8157,8 @@
       "visits": {
         "title": "Bezoeken via je gedeelde links",
         "period": "Laatste 28 dagen",
-        "empty": "Nog geen bezoeken. De links en de QR-code op deze pagina worden hier geteld.",
+        "emptyTitle": "Nog geen bezoeken",
+        "emptyHint": "De links en de QR-code op deze pagina worden hier geteld.",
         "sources": {
           "whatsapp": "WhatsApp",
           "sms": "SMS",

@@ -66,15 +66,14 @@ export const GoogleBusinessPanel = ({ storeId, storeUrl, placement }: GoogleBusi
           </li>
         ))}
       </ol>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button variant="outline" className="sm:flex-1" onClick={() => void copy()}>
+      {/* Stacked: the dialog is narrow and « Ouvrir Google Business Profile »
+          ran past its edge side by side. */}
+      <div className="flex flex-col gap-2">
+        <Button variant="outline" onClick={() => void copy()}>
           {copied ? <Check /> : <Copy />}
           {copied ? t("copied") : t("copyLink")}
         </Button>
-        <Button
-          className="sm:flex-1"
-          render={<a href={GOOGLE_BUSINESS_URL} target="_blank" rel="noopener noreferrer" />}
-        >
+        <Button render={<a href={GOOGLE_BUSINESS_URL} target="_blank" rel="noopener noreferrer" />}>
           <ExternalLink />
           {t("open")}
         </Button>

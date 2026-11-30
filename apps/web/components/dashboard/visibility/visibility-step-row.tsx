@@ -18,23 +18,45 @@ const STEP_ICONS: Record<VisibilityStepKey, ComponentType<{ className?: string }
 interface VisibilityStepRowProps {
   step: VisibilityStep;
   index: number;
+  /** The steps read as one path: a rule links each tile to the next. */
+  isFirst: boolean;
+  isLast: boolean;
   onOpen: () => void;
 }
 
 /** One step of the guide: what it is, why, and its status or the button that opens its tool. */
-export const VisibilityStepRow = ({ step, index, onOpen }: VisibilityStepRowProps) => {
+export const VisibilityStepRow = ({
+  step,
+  index,
+  isFirst,
+  isLast,
+  onOpen,
+}: VisibilityStepRowProps) => {
   const t = useTranslations("dashboard.visibility");
   const Icon = STEP_ICONS[step.key];
   const decided = step.status !== "todo";
 
   return (
-    <div className="flex items-start gap-3 p-4 sm:items-center sm:gap-4 sm:p-5">
+    <div className="relative flex items-start gap-3 px-4 py-3.5 sm:items-center sm:gap-4 sm:px-5">
+      {/* The path between the tiles: from this tile's centre to the next. */}
+      <span
+        aria-hidden
+        className={cn(
+          "bg-border absolute left-[calc(1rem+1.25rem-0.5px)] w-px sm:left-[calc(1.25rem+1.25rem-0.5px)]",
+          isFirst ? "top-[2.125rem] sm:top-1/2" : "top-0",
+          isLast ? "bottom-[calc(100%-2.125rem)] sm:bottom-1/2" : "bottom-0",
+          isFirst && isLast && "hidden",
+        )}
+      />
       <span
         className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-xl",
+          // Opaque tints, so the path stops at the tile.
+          "relative flex size-10 shrink-0 items-center justify-center rounded-xl ring-4 ring-card",
           step.status === "done"
             ? "bg-badge-success-background text-badge-success-foreground"
-            : "bg-muted text-muted-foreground",
+            : step.status === "skipped"
+              ? "bg-muted text-muted-foreground/60"
+              : "bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))] text-primary",
         )}
         aria-hidden
       >

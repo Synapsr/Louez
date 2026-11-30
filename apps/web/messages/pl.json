@@ -8157,7 +8157,8 @@
       "visits": {
         "title": "Wizyty z Twoich udostępnionych linków",
         "period": "Ostatnie 28 dni",
-        "empty": "Brak wizyt. Tutaj liczą się linki i kod QR z tej strony.",
+        "emptyTitle": "Brak wizyt",
+        "emptyHint": "Tutaj liczą się linki i kod QR z tej strony.",
         "sources": {
           "whatsapp": "WhatsApp",
           "sms": "SMS",

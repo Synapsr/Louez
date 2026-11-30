@@ -8157,7 +8157,8 @@
       "visits": {
         "title": "공유한 링크로 들어온 방문",
         "period": "최근 28일",
-        "empty": "아직 방문이 없어요. 이 페이지의 링크와 QR 코드로 들어온 방문이 여기에 집계됩니다.",
+        "emptyTitle": "아직 방문이 없어요",
+        "emptyHint": "이 페이지의 링크와 QR 코드로 들어온 방문이 여기에 집계됩니다.",
         "sources": {
           "whatsapp": "WhatsApp",
           "sms": "SMS",

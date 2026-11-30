@@ -8157,7 +8157,8 @@
       "visits": {
         "title": "来自你分享链接的访问",
         "period": "最近 28 天",
-        "empty": "暂无访问。此页面上的链接和二维码带来的访问会在这里统计。",
+        "emptyTitle": "暂无访问",
+        "emptyHint": "此页面上的链接和二维码带来的访问会在这里统计。",
         "sources": {
           "whatsapp": "WhatsApp",
           "sms": "SMS",

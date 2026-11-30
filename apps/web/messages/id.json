@@ -8157,7 +8157,8 @@
       "visits": {
         "title": "Kunjungan dari tautan yang Anda bagikan",
         "period": "28 hari terakhir",
-        "empty": "Belum ada kunjungan. Tautan dan kode QR di halaman ini dihitung di sini.",
+        "emptyTitle": "Belum ada kunjungan",
+        "emptyHint": "Tautan dan kode QR di halaman ini dihitung di sini.",
         "sources": {
           "whatsapp": "WhatsApp",
           "sms": "SMS",

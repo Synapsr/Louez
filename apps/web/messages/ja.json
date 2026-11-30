@@ -8157,7 +8157,8 @@
       "visits": {
         "title": "共有したリンクからの訪問",
         "period": "過去28日間",
-        "empty": "まだ訪問はありません。このページのリンクとQRコードからの訪問がここに集計されます。",
+        "emptyTitle": "まだ訪問はありません",
+        "emptyHint": "このページのリンクとQRコードからの訪問がここに集計されます。",
         "sources": {
           "whatsapp": "WhatsApp",
           "sms": "SMS",

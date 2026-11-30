@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Code2, Store } from "lucide-react";
+import { Check, Code2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { AiVisibilityView } from "@louez/api/contracts/ai-visibility";
@@ -23,11 +23,13 @@ import {
   toastManager,
 } from "@louez/ui";
 
+import { SetupProgressRing } from "@/components/dashboard/setup/setup-progress-ring";
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { ReeentMark } from "@/components/shared/reeent-mark";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { visibilityMutations, visibilityQueries } from "@/lib/queries/visibility.queries";
 
-import { AiVisibilitySummaryCard } from "./ai-visibility-summary-card";
+import { AiVisibilityCard } from "./ai-visibility-summary-card";
 import { GoogleBusinessPanel } from "./google-business-panel";
 import { PosterPanel } from "./poster-panel";
 import { SharePanel, type ShareableProduct } from "./share-panel";
@@ -57,8 +59,10 @@ interface VisibilityGuideProps {
 }
 
 /**
- * The "Se faire connaître" page: three steps, the visits they brought, being
- * found by AI assistants, other channels.
+ * The "Se faire connaître" page, an overview in two columns: what to do (the
+ * three steps as one path with their progress, then reeent and the website)
+ * beside what it brought (the shares' visits, the AI assistants with their
+ * readiness).
  */
 export const VisibilityGuide = ({
   storeId,
@@ -118,6 +122,8 @@ export const VisibilityGuide = ({
   });
 
   const current = view.steps.find((step) => step.key === openStep) ?? null;
+  const counts = visibilityCounts(view.steps);
+  const decidedCount = counts.done + counts.skipped;
 
   const panelFor = (key: VisibilityStepKey) => {
     switch (key) {
@@ -148,46 +154,73 @@ export const VisibilityGuide = ({
     }
   };
 
-  return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-        <p className="text-muted-foreground mt-1">{t("description")}</p>
-      </div>
-
-      <Card>
-        <CardPanel className="divide-y p-0">
+  /** What to do: the three steps as one path, then the other ways in. */
+  const actions = (
+    <>
+      <Card className="overflow-hidden">
+        <div className="flex items-center gap-3 border-b px-4 py-3.5 sm:px-5">
+          <SetupProgressRing
+            className="size-6"
+            progress={(decidedCount / view.steps.length) * 100}
+          />
+          <p className="min-w-0 flex-1 text-sm font-medium text-pretty">{t("description")}</p>
+          <span className="text-muted-foreground text-sm font-medium tabular-nums">
+            {decidedCount}/{view.steps.length}
+          </span>
+        </div>
+        <CardPanel className="p-0 py-1.5">
           {view.steps.map((step, index) => (
             <VisibilityStepRow
-              key={step.key}
-              step={step}
               index={index}
+              isFirst={index === 0}
+              isLast={index === view.steps.length - 1}
+              key={step.key}
               onOpen={() => setOpenStep(step.key)}
+              step={step}
             />
           ))}
         </CardPanel>
       </Card>
 
-      <VisibilityVisitsCard visits={view.visits} />
-
-      {aiView && <AiVisibilitySummaryCard storeId={storeId} view={aiView} />}
-
-      <DashboardSectionCard title={t("other.title")} contentClassName="-mx-2 space-y-1 sm:-mx-3">
+      <DashboardSectionCard contentClassName="-mx-2 space-y-1 sm:-mx-3" title={t("other.title")}>
         {marketplaceAvailable && (
           <VisibilityChannelRow
-            href="/dashboard/settings/marketplace"
-            icon={Store}
-            title={t("other.reeent.title")}
             description={t("other.reeent.description")}
+            href="/dashboard/settings/marketplace"
+            leading={
+              <ReeentMark className="size-10 shrink-0 rounded-[0.7rem] shadow-[0_0_0_1px_rgb(15_23_60/0.06)]" />
+            }
+            title={t("other.reeent.title")}
           />
         )}
         <VisibilityChannelRow
+          description={t("other.website.description")}
           href="/dashboard/settings/integrations/widget"
           icon={Code2}
           title={t("other.website.title")}
-          description={t("other.website.description")}
         />
       </DashboardSectionCard>
+    </>
+  );
+
+  /** What it brought: the shares' visits, then the AI assistants with their readiness. */
+  const results = (
+    <>
+      <VisibilityVisitsCard visits={view.visits} />
+      {aiView && <AiVisibilityCard storeId={storeId} view={aiView} />}
+    </>
+  );
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+
+      {/* Two columns, always in the same places: what to do on the left,
+          what it brought on the right. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
+        <div className="space-y-6">{actions}</div>
+        <div className="space-y-6">{results}</div>
+      </div>
 
       <Dialog open={current !== null} onOpenChange={(open) => !open && setOpenStep(null)}>
         <DialogPopup className="sm:max-w-md">

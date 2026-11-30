@@ -4,38 +4,34 @@ import { useEffect, useRef } from "react";
 
 import Link from "next/link";
 
-import { ChevronDown, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { AiVisibilityView } from "@louez/api/contracts/ai-visibility";
-import { Badge, Button, Card, Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@louez/ui";
+import { Badge, Button } from "@louez/ui";
 
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
-import { usePersistedToggle } from "@/hooks/use-persisted-toggle";
+import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 
-import { AiVisibilityStat } from "./ai-visibility-stat";
 import { useVisibilityAnalytics } from "./use-visibility-analytics";
 
-/** Folded or not, per browser: closing the summary folds it, it never hides it. */
-const OPEN_STORAGE_KEY = "louez:visibility:ai-summary-open";
-
-interface AiVisibilitySummaryCardProps {
+interface AiVisibilityCardProps {
   storeId: string;
   /** Read by the page on the server. */
   view: AiVisibilityView;
 }
 
 /**
- * « Être trouvé par les IA » on « Se faire connaître »: how ready the store
- * is, and what assistants brought over 28 days, with the way to its page and
- * to the AI sources of Analyses. It folds to its header, never further.
+ * « Être trouvé par les IA » on « Se faire connaître », in one card: how
+ * ready the store is, what the assistants brought over 28 days, the way to
+ * its page and to its Analyses page. Readiness and results stay together:
+ * apart, the figures ended far from the line that leads to them.
  */
-export const AiVisibilitySummaryCard = ({ storeId, view }: AiVisibilitySummaryCardProps) => {
+export const AiVisibilityCard = ({ storeId, view }: AiVisibilityCardProps) => {
   const t = useTranslations("dashboard.visibility.ai");
   const analytics = useVisibilityAnalytics(storeId);
-  const [open, setOpen] = usePersistedToggle(OPEN_STORAGE_KEY, true);
   const readyCount = view.readiness.filter((item) => item.ready).length;
   const itemCount = view.readiness.length;
+  const allReady = readyCount === itemCount;
 
   const tracked = useRef(false);
   useEffect(() => {
@@ -49,52 +45,52 @@ export const AiVisibilitySummaryCard = ({ storeId, view }: AiVisibilitySummaryCa
     });
   }, [analytics, readyCount, itemCount, view]);
 
+  const stats = [
+    { value: view.visits.total, label: t("stats.visits") },
+    { value: view.bookings.total, label: t("stats.bookings") },
+    { value: view.crawls.total, label: t("stats.crawls") },
+  ];
+
   return (
-    <Card>
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger
-          render={<button type="button" />}
-          className="group flex w-full items-center gap-3 p-4 text-left sm:p-5"
-        >
-          <DashboardIconTile icon={Sparkles} accent="progress" />
-          <span className="min-w-0 flex-1 font-semibold">{t("title")}</span>
-          <Badge variant={readyCount === itemCount ? "success" : "tertiary"}>
-            {t("readyCount", { ready: readyCount, total: itemCount })}
-          </Badge>
-          <ChevronDown
-            aria-hidden
-            className="text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-180"
-          />
-          <span className="sr-only">{open ? t("summary.fold") : t("summary.unfold")}</span>
-        </CollapsibleTrigger>
-        <CollapsiblePanel>
-          <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
-            <p className="text-muted-foreground text-sm">{t("description")}</p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <AiVisibilityStat value={view.visits.total} label={t("stats.visits")} />
-              <AiVisibilityStat value={view.bookings.total} label={t("stats.bookings")} />
-              <AiVisibilityStat value={view.crawls.total} label={t("stats.crawls")} />
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                size="sm"
-                render={<Link href="/dashboard/visibility/ai" />}
-                onClick={() => analytics.aiFixOpened("summary", "ai_page")}
-              >
-                {readyCount === itemCount ? t("summary.openPage") : t("summary.complete")}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link href="/dashboard/analytics/ai" />}
-                onClick={() => analytics.aiFixOpened("summary", "analytics")}
-              >
-                {t("results.openAnalytics")}
-              </Button>
-            </div>
+    <DashboardSectionCard
+      accent="progress"
+      action={
+        <Badge variant={allReady ? "success" : "tertiary"}>
+          {t("readyCount", { ready: readyCount, total: itemCount })}
+        </Badge>
+      }
+      contentClassName="space-y-4"
+      description={t("stats.period")}
+      icon={Sparkles}
+      title={t("title")}
+    >
+      <p className="text-muted-foreground text-sm text-pretty">{t("description")}</p>
+      <dl className="divide-y rounded-xl border">
+        {stats.map((stat) => (
+          <div className="flex items-baseline justify-between gap-4 px-3.5 py-2.5" key={stat.label}>
+            <dt className="text-muted-foreground text-sm">{stat.label}</dt>
+            <dd className="text-lg font-semibold tabular-nums">{stat.value}</dd>
           </div>
-        </CollapsiblePanel>
-      </Collapsible>
-    </Card>
+        ))}
+      </dl>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          onClick={() => analytics.aiFixOpened("summary", "ai_page")}
+          render={<Link href="/dashboard/visibility/ai" />}
+          size="sm"
+          variant={allReady ? "outline" : "default"}
+        >
+          {allReady ? t("summary.openPage") : t("summary.complete")}
+        </Button>
+        <Button
+          onClick={() => analytics.aiFixOpened("summary", "analytics")}
+          render={<Link href="/dashboard/analytics/ai" />}
+          size="sm"
+          variant="outline"
+        >
+          {t("results.openAnalytics")}
+        </Button>
+      </div>
+    </DashboardSectionCard>
   );
 };

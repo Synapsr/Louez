@@ -8157,7 +8157,8 @@
       "visits": {
         "title": "Visitas de tus enlaces compartidos",
         "period": "Últimos 28 días",
-        "empty": "Aún no hay visitas. Aquí se cuentan los enlaces y el código QR de esta página.",
+        "emptyTitle": "Aún no hay visitas",
+        "emptyHint": "Aquí se cuentan los enlaces y el código QR de esta página.",
         "sources": {
           "whatsapp": "WhatsApp",
           "sms": "SMS",
