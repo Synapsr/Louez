@@ -13,7 +13,8 @@ export interface CustomersActiveFilter {
 interface CustomersActiveFiltersProps {
   filters: CustomersActiveFilter[];
   onRemove: (key: string) => void;
-  onReset: () => void;
+  /** Left out when the bar above carries « Réinitialiser les filtres ». */
+  onReset?: () => void;
 }
 
 /** What currently narrows the list, each removable: a filter hidden in a popover must stay visible. */
@@ -41,9 +42,11 @@ export const CustomersActiveFilters = ({
           </button>
         </Badge>
       ))}
-      <Button type="button" variant="ghost" size="sm" onClick={onReset}>
-        {t("reset")}
-      </Button>
+      {onReset && (
+        <Button type="button" variant="ghost" size="sm" onClick={onReset}>
+          {t("reset")}
+        </Button>
+      )}
     </div>
   );
 };

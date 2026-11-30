@@ -35,7 +35,7 @@ export const SyncPurchaseInvoicesButton = () => {
   };
 
   return (
-    <Button type="button" variant="outline" size="sm" disabled={isPending} onClick={handleSync}>
+    <Button type="button" variant="outline" disabled={isPending} onClick={handleSync}>
       <RefreshCw data-slot="icon" className={cn(isPending && "animate-spin")} />
       {t("sync")}
     </Button>

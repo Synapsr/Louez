@@ -104,10 +104,22 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
   const titleClassName = "truncate text-sm leading-none font-semibold";
   const historyId = `ai-chat-${container}-history`;
 
+  const empty = messages.length === 0;
+
   return (
     <>
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+      {/* The pink sky starts at the very top, behind the header, and fades
+          into the surface before the suggestions: one frame, no white band
+          over it. It goes away with the first message. */}
+      {empty && <ChatSky className="h-[min(62%,520px)]" />}
+      {/* Header: on the sky while the chat is empty, its hairline back with
+          the conversation. */}
+      <div
+        className={cn(
+          "relative flex items-center justify-between gap-3 border-b px-4 py-3 transition-colors sm:px-5",
+          empty && "border-transparent",
+        )}
+      >
         <div className="min-w-0">
           {container === "dialog" ? (
             <DialogTitle className={titleClassName}>{t("title")}</DialogTitle>
@@ -227,7 +239,6 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
             onClick={handleContentClick}
             className="relative min-h-0 flex-1 overflow-y-auto motion-safe:scroll-smooth"
           >
-            {messages.length === 0 && <ChatSky />}
             <ChatOrbGroup id={`ai-chat-${container}`}>
               <div className="relative flex min-h-full flex-col px-4 py-4 sm:px-5">
                 {messages.length > 0 ? (

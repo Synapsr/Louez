@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import { cn, formatCurrency } from '@louez/utils'
 
+import { LIST_TABLE_FRAME } from '@/components/dashboard/shared/list-toolbar'
 import { FilteredEmptyState } from '@/components/dashboard/shared/filtered-empty-state'
 import { DashboardPageEmptyState } from '@/components/dashboard/shared/dashboard-page-empty-state'
 import { ProductImage } from '@/components/product/product-image'
@@ -125,7 +126,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
 
   return (
     <>
-      <div className="hidden overflow-hidden rounded-md border md:block">
+      <div className={cn(LIST_TABLE_FRAME, 'hidden md:block')}>
         <Table ref={tableRef}>
           <TableHeader>
             <TableRow>
@@ -142,7 +143,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
               <TableHead>{tCommon('status')}</TableHead>
               <TableHead
                 className={cn(
-                  'sticky right-0 z-20 w-[70px] bg-background',
+                  'sticky right-0 z-20 w-[70px] bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))]',
                   hasHorizontalOverflow && 'border-l',
                   actionsFadeClassName,
                 )}
@@ -166,7 +167,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
                         src={product.images?.[0]}
                         alt={product.name}
                         sizes="64px"
-                        containerClassName="h-12 shrink-0"
+                        containerClassName="h-11 shrink-0"
                       />
                     </TableCell>
                     <TableCell>
@@ -196,7 +197,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
                     </TableCell>
                     <TableCell
                       className={cn(
-                        'sticky right-0 z-10 bg-background',
+                        'sticky right-0 z-10 bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_40%,var(--color-background))]',
                         hasHorizontalOverflow && 'border-l',
                         actionsFadeClassName,
                       )}

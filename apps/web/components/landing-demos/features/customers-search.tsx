@@ -57,7 +57,7 @@ export const CustomersSearchScene = ({ period, booking, onOpenReservation }: Fea
           />
         ) : (
           <div className="space-y-6">
-            <CustomersPageHeading />
+            <CustomersPageHeading readOnly />
             <KeyboardShortcutsProvider initialShortcuts={{}}>
               <CustomersFilters
                 totalCount={customers.length}

@@ -76,18 +76,20 @@ export const PurchaseInvoiceActions = ({
 
   return (
     <div className="flex items-center justify-end gap-1">
+      {/* A quiet icon like the ⋯ beside it: one outlined button per row made
+          the column the loudest thing on the page. */}
       <Button
-        size="sm"
-        variant="outline"
+        size="icon-sm"
+        variant="ghost"
         render={
           <a
             href={`/api/purchase-invoices/${receivedInvoiceId}`}
             aria-label={t("downloadNamed", { number: invoiceNumber })}
+            title={t("download")}
           />
         }
       >
         <Download data-slot="icon" />
-        <span className="max-sm:sr-only">{t("download")}</span>
       </Button>
 
       <DropdownMenu>

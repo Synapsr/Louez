@@ -127,7 +127,8 @@ export const AdvisorConversationsSection = ({
         {/* Filters wait for the first answer: with no conversation at all they never show. */}
         {!(filter === "all" && (conversationsQuery.isPending || isError)) && (
         <Tabs value={filter} onValueChange={handleFilterChange} className="sm:items-start">
-          <TabsList className="w-full sm:w-auto">
+          {/* Underlined, like every status filter of the dashboard (Réservations, Produits). */}
+          <TabsList variant="underline" className="w-full sm:w-auto">
             <TabsTab value="all" className="flex-1 sm:flex-none">
               {t("filterAll")}
             </TabsTab>

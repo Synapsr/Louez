@@ -4,6 +4,9 @@ import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge, Button, Popover, PopoverContent, PopoverTrigger } from "@louez/ui";
+import { cn } from "@louez/utils";
+
+import { ACTIVE_FILTER_CONTROL } from "@/components/dashboard/shared/filter-states";
 
 import {
   CustomersMoreFiltersFields,
@@ -22,7 +25,14 @@ export const CustomersMoreFilters = ({ value, onChange }: CustomersMoreFiltersPr
 
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="outline" className="w-full sm:w-auto" />}>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="outline"
+            className={cn("h-9 w-full sm:w-auto in-[.theme-lagon]:h-9", activeCount > 0 && ACTIVE_FILTER_CONTROL)}
+          />
+        }
+      >
         <SlidersHorizontal className="size-4" />
         {t("filter.more")}
         {activeCount > 0 && (

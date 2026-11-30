@@ -173,7 +173,8 @@ export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInvit
               <form.SubscribeButton
                 data-demo-target="team-invite-submit"
                 disabled={readOnly && !onInvite}
-                className="w-full @md/team:w-auto"
+                // The field's height beside it, not the page buttons' 40 px.
+                className="w-full @md/team:w-auto in-[.theme-lagon]:h-9"
               >
                 {t("invite")}
               </form.SubscribeButton>

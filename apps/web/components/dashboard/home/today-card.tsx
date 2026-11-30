@@ -252,9 +252,20 @@ export const TodayCard = ({
         })}
         action={
           <span className="flex items-center gap-1.5">
-            <Button size="sm" variant="ghost" onClick={backToToday}>
-              <Undo2 />
-              {t("today.otherDay.backToToday")}
+            {/* Where today's header shows its counts, a tinted pill of the same
+                family: the header keeps its shape from one day to the next and
+                the way back reads at a glance. On a phone the pill keeps its
+                icon, its name for touch and screen readers. */}
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={backToToday}
+              aria-label={t("today.otherDay.backToToday")}
+              title={t("today.otherDay.backToToday")}
+              className="bg-accent text-primary-ink hover:bg-lagon-100 hover:text-primary-ink dark:hover:bg-accent/80 h-7 rounded-full px-2.5 font-bold max-sm:w-7 max-sm:px-0"
+            >
+              <Undo2 className="size-3.5" strokeWidth={2.5} />
+              <span className="max-sm:sr-only">{t("today.otherDay.backToToday")}</span>
             </Button>
             {calendarLink}
           </span>

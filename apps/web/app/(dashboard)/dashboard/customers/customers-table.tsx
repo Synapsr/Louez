@@ -22,6 +22,7 @@ import {
   TableRow,
 } from '@louez/ui'
 import { Badge } from '@louez/ui'
+import { LIST_TABLE_FRAME } from '@/components/dashboard/shared/list-toolbar'
 import { DashboardPageEmptyState } from '@/components/dashboard/shared/dashboard-page-empty-state'
 import { EmailContactPopover } from '@/components/dashboard/email-contact-popover'
 import { PhoneContactPopover } from '@/components/dashboard/phone-contact-popover'
@@ -139,7 +140,7 @@ export const CustomersTable = ({
           not the window: a table when its columns fit, the cards otherwise,
           so the list never scrolls sideways. */}
       <div className="@container/customers">
-        <div className="hidden rounded-lg border @[50rem]/customers:block">
+        <div className={cn(LIST_TABLE_FRAME, 'hidden @[50rem]/customers:block')}>
           <Table className="table-fixed">
             <TableHeader>
               <TableRow>

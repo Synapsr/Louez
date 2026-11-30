@@ -21,6 +21,8 @@ import {
 import { cn } from "@louez/utils";
 
 import { ACTIVE_FILTER_CONTROL } from "@/components/dashboard/shared/filter-states";
+import { ListFiltersDrawer, ListFiltersSection } from "@/components/dashboard/shared/list-filters-drawer";
+import { LIST_CONTROL, ListToolbar } from "@/components/dashboard/shared/list-toolbar";
 import { SearchInput } from "@/components/ui/search-input";
 
 import { TimelineResetFiltersButton } from "./calendar/timeline-controls";
@@ -71,6 +73,7 @@ export const ReservationsFilters = ({
   endSlot,
 }: ReservationsFiltersProps) => {
   const t = useTranslations("dashboard.reservations");
+  const tTimeline = useTranslations("dashboard.calendar.timeline");
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -240,6 +243,56 @@ export const ReservationsFilters = ({
     overdue: "overdue",
   };
 
+  // The same two selects inline on a computer and in the phone sheet.
+  const periodSelect = (width: string) => (
+    <Select value={currentPeriod} onValueChange={handlePeriodChange}>
+      <SelectTrigger
+        aria-label={t("period")}
+        className={cn("h-11 sm:h-9", width, currentPeriod !== "all" && ACTIVE_FILTER_CONTROL)}
+      >
+        <SelectValue placeholder={t("period")}>
+          {getPeriodLabel(urlToPeriodMap[currentPeriod] || "all")}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {PERIOD_KEYS.map((key) => (
+          <SelectItem key={key} value={periodUrlMap[key]} label={getPeriodLabel(key)}>
+            {getPeriodLabel(key)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
+  const paymentSelect = (width: string) => (
+    <Select value={currentPaymentMethod} onValueChange={handlePaymentMethodChange}>
+      <SelectTrigger
+        aria-label={t("paymentMethod")}
+        className={cn("h-11 sm:h-9", width, currentPaymentMethod !== "all" && ACTIVE_FILTER_CONTROL)}
+      >
+        <SelectValue placeholder={t("paymentMethod")}>
+          {currentPaymentMethod === "all"
+            ? t("allPaymentMethods")
+            : t(`payment.methods.${currentPaymentMethod}`)}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all" label={t("allPaymentMethods")}>
+          {t("allPaymentMethods")}
+        </SelectItem>
+        {PAYMENT_METHOD_KEYS.map((method) => (
+          <SelectItem key={method} value={method} label={t(`payment.methods.${method}`)}>
+            {t(`payment.methods.${method}`)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
+  // The phone sheet's badge: the filters it holds that are not the default.
+  const sheetActiveCount =
+    (currentPeriod !== "all" ? 1 : 0) + (currentPaymentMethod !== "all" ? 1 : 0);
+
   return (
     <div className="space-y-4">
       {/* Row 1: Status filter — underlined tabs, so it reads as "narrow the
@@ -273,63 +326,46 @@ export const ReservationsFilters = ({
         </Tabs>
       </div>
 
-      {/* Row 2: Search + Period */}
-      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        {/* Search */}
-        <div className="relative min-w-0 max-w-sm flex-1">
-          <SearchInput
-            value={searchQuery}
-            onChange={(event) => updateSearchQuery(event.target.value)}
-            onClear={clearSearchQuery}
-            placeholder={t("searchReservations")}
-            clearLabel={t("clearSearch")}
-          />
+      {/* Row 2: the list bar — what narrows the list, then how it shows. On a
+          phone the period and the payment method sit in the « Filtres » sheet,
+          next to the search, so the first reservation shows right under it. */}
+      <ListToolbar end={endSlot}>
+        <SearchInput
+          groupClassName={cn("min-w-0 flex-1 sm:w-64 sm:flex-none", LIST_CONTROL)}
+          value={searchQuery}
+          onChange={(event) => updateSearchQuery(event.target.value)}
+          onClear={clearSearchQuery}
+          placeholder={t("searchReservations")}
+          clearLabel={t("clearSearch")}
+        />
+
+        <div className="sm:hidden">
+          <ListFiltersDrawer
+            label={tTimeline("filters")}
+            activeCount={sheetActiveCount}
+            canReset={isNarrowed}
+            onReset={resetFilters}
+            resetLabel={tTimeline("resetFilters")}
+            applyLabel={tTimeline("applyFilters")}
+          >
+            <ListFiltersSection title={t("period")}>{periodSelect("w-full")}</ListFiltersSection>
+            <ListFiltersSection title={t("payments")}>{paymentSelect("w-full")}</ListFiltersSection>
+          </ListFiltersDrawer>
         </div>
 
-        {/* Period Filter */}
-        <Select value={currentPeriod} onValueChange={handlePeriodChange}>
-          <SelectTrigger
-            className={cn("w-full sm:w-45", currentPeriod !== "all" && ACTIVE_FILTER_CONTROL)}
-          >
-            <SelectValue placeholder={t("period")}>
-              {getPeriodLabel(urlToPeriodMap[currentPeriod] || "all")}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {PERIOD_KEYS.map((key) => (
-              <SelectItem key={key} value={periodUrlMap[key]} label={getPeriodLabel(key)}>
-                {getPeriodLabel(key)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="hidden sm:contents">
+          {periodSelect("w-45")}
+          {/* Wide enough for « Tous les moyens de paiement », never cut. */}
+          {paymentSelect("w-60")}
+        </div>
 
-        <Select value={currentPaymentMethod} onValueChange={handlePaymentMethodChange}>
-          <SelectTrigger
-            className={cn("w-full sm:w-48", currentPaymentMethod !== "all" && ACTIVE_FILTER_CONTROL)}
-          >
-            <SelectValue placeholder={t("paymentMethod")}>
-              {currentPaymentMethod === "all"
-                ? t("allPaymentMethods")
-                : t(`payment.methods.${currentPaymentMethod}`)}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all" label={t("allPaymentMethods")}>
-              {t("allPaymentMethods")}
-            </SelectItem>
-            {PAYMENT_METHOD_KEYS.map((method) => (
-              <SelectItem key={method} value={method} label={t(`payment.methods.${method}`)}>
-                {t(`payment.methods.${method}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {isNarrowed ? <TimelineResetFiltersButton onReset={resetFilters} /> : null}
-
-        {endSlot}
-      </div>
+        {/* On a phone the sheet's footer carries it, next to the search. */}
+        {isNarrowed ? (
+          <div className="max-sm:hidden">
+            <TimelineResetFiltersButton onReset={resetFilters} />
+          </div>
+        ) : null}
+      </ListToolbar>
     </div>
   );
 };

@@ -71,6 +71,7 @@ import {
   getReservationDetailHref,
   isReservationAnalyticsSource,
 } from "@/lib/product-analytics/reservation-analytics";
+import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
 import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
 
 const STATUS_ICON_MAP: Record<ReservationStatus, typeof PendingSolidIcon> = {
@@ -165,7 +166,7 @@ export function ReservationsTableView({
 
   return (
     <TooltipProvider>
-      <div className="rounded-md border">
+      <div className={LIST_TABLE_FRAME}>
         <Table>
           <TableHeader>
             <TableRow>

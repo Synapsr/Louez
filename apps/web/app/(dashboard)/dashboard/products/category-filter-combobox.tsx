@@ -94,7 +94,7 @@ export const CategoryFilterCombobox = ({
             aria-label={t("filterByCategory")}
             disabled={isLoading && categories.length === 0}
             className={cn(
-              "group w-full justify-between sm:w-50 [&>span]:min-w-0 [&>span]:first:w-full",
+              "group h-11 w-full justify-between sm:h-9 sm:w-50 [&>span]:min-w-0 [&>span]:first:w-full",
               // Tinted while categories narrow the list, so it shows closed.
               selectedIds.size > 0 && ACTIVE_FILTER_CONTROL,
             )}

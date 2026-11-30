@@ -8,7 +8,6 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Badge, Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 
-import { WhatsNewEntryThumbnail } from "@/components/dashboard/whats-new-entry-thumbnail";
 import { useWhatsNew } from "@/hooks/use-whats-new";
 
 import {
@@ -19,29 +18,26 @@ import {
 } from "@/lib/whats-new.constants";
 
 import { useWhatsNewAnchorId } from "./use-whats-new-anchor";
+import { WhatsNewEntryWindow } from "./whats-new-entry-window";
 
 interface WhatsNewEntryCardProps {
   announcement: WhatsNewAnnouncement;
-  /** Never opened by this user — flagged so the feed can be scanned at a glance. */
+  /** Never opened by this user. */
   isUnread?: boolean;
-  /** Puts the demo on the left. Alternated down the feed to break the rhythm. */
-  isMediaLeading?: boolean;
 }
 
 /**
- * One changelog entry: text first, demo second. No card frame and no
- * illustration box — entries are set apart by spacing alone, so what the
- * reader scans is the copy. Unread entries sit on a faint wash, light enough
- * not to read as a card. `id` keeps the entry the target of the older `#<id>` deep links
- * — the router handles the scroll, and the ring highlights the entry the hash
- * points at. CSS `target:` cannot be used here: the App Router navigates with
- * `history.pushState`, which never sets the document's `:target` element.
+ * One entry of a month, as a compact lead: a window of the same size on every
+ * card (the demo as it is, or the entry's icon on the sky) on the left, the
+ * words on the right — category and date, the title, two lines of the
+ * description. The whole card opens the entry; the demo keeps its own click.
+ *
+ * Two states, told apart at a glance. Unread: a raised card, a blue dot
+ * ("Non lue" for screen readers), the title in full ink and "Marquer comme
+ * lue" at the top right. Read: the card lies flat, the picture steps back, the
+ * title softens and a quiet check takes the control's place.
  */
-export const WhatsNewEntryCard = ({
-  announcement,
-  isMediaLeading = false,
-  isUnread = false,
-}: WhatsNewEntryCardProps) => {
+export const WhatsNewEntryCard = ({ announcement, isUnread = false }: WhatsNewEntryCardProps) => {
   const t = useTranslations("dashboard.whatsNew");
   const format = useFormatter();
   const anchorId = useWhatsNewAnchorId();
@@ -53,73 +49,69 @@ export const WhatsNewEntryCard = ({
   return (
     <article
       className={cn(
-        "group relative isolate scroll-mt-24 rounded-2xl py-4",
-        // Negative z keeps the stretch background behind copy; absolute ::after
-        // would otherwise paint above in-flow children even without z-index.
-        isUnread &&
-          "after:pointer-events-none after:absolute after:inset-0 after:-z-10 after:w-[calc(100%+2rem)] after:-mx-4 after:rounded-2xl after:bg-muted after:content-['']",
+        "group relative isolate grid min-w-0 scroll-mt-24 grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 overflow-hidden rounded-[20px] border p-2 transition-[background-color,box-shadow] duration-200 sm:grid-cols-[15rem_minmax(0,1fr)] sm:items-center sm:gap-5",
+        isUnread
+          ? "bg-card border-border/70 shadow-card hover:shadow-raised"
+          : "bg-card/60 border-border/60 hover:bg-card hover:shadow-card",
         anchorId === announcement.id && "ring-primary/60 ring-2 ring-offset-4",
       )}
       id={announcement.id}
     >
-      {/* Copy and demo side by side, the side alternating down the feed.
-          Category and date sit in the copy column, right above the title they
-          qualify — never above the demo when it leads. "Mark as read" closes
-          that same line, so it stays clear of the video. Reversing with flex
-          keeps the copy first in the DOM: the reading order stays
-          title-then-demo whatever the visual order. */}
-      <div
-        className={cn(
-          "flex flex-col gap-4 sm:items-start sm:gap-6",
-          isMediaLeading ? "sm:flex-row-reverse" : "sm:flex-row",
-        )}
-      >
-        <div className="min-w-0 flex-1">
-          <div className="flex min-h-8 flex-wrap items-center gap-2">
-            <Badge variant={category.badgeVariant}>{t(category.labelKey)}</Badge>
-            <time className="text-muted-foreground text-xs" dateTime={announcement.date}>
-              {format.dateTime(parseWhatsNewDate(announcement.date), { dateStyle: "medium" })}
-            </time>
-            {isUnread && (
-              /* `z-10`, not just `relative`: the title's stretch overlay comes
-                 later in the DOM and would otherwise paint over this button. */
-              <Button
-                className="relative z-10 ml-auto"
-                onClick={() => markSeen(announcement.id)}
-                size="sm"
-                variant="ghost"
-              >
-                <Check className="size-4" />
-                {t("markAsRead")}
-              </Button>
-            )}
-          </div>
+      <WhatsNewEntryWindow
+        announcement={announcement}
+        className="w-full max-sm:rounded-[12px] max-sm:[&_[data-slot=dialog-icon]]:size-10 max-sm:[&_[data-slot=dialog-icon]]:rounded-xl max-sm:[&_[data-slot=dialog-icon]_svg]:size-5"
+        isRead={!isUnread}
+        label={title}
+      />
 
-          <h3 className="mt-2 text-lg font-semibold tracking-tight text-balance sm:text-xl">
-            {/* The `after` overlay stretches this link over the whole entry:
-                anywhere on the card opens the announcement. The feed carries no
-                action of its own — "Try it" lives on the announcement's page,
-                once the reader knows what they would be trying. */}
-            <Link
-              className="focus-visible:ring-ring rounded-sm outline-none after:absolute after:inset-0 after:content-[''] group-hover:underline focus-visible:ring-2"
-              href={getWhatsNewDetailHref(announcement.id)}
+      <div className="flex min-w-0 flex-col gap-1 py-0.5 pe-1 sm:gap-1.5 sm:py-2 sm:pe-3">
+        <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1">
+          {isUnread && (
+            <span className="bg-primary size-2 shrink-0 rounded-full">
+              <span className="sr-only">{t("unread")}</span>
+            </span>
+          )}
+          <Badge size="sm" variant={category.badgeVariant}>
+            {t(category.labelKey)}
+          </Badge>
+          <time className="text-muted-foreground text-xs" dateTime={announcement.date}>
+            {format.dateTime(parseWhatsNewDate(announcement.date), { dateStyle: "medium" })}
+          </time>
+          {isUnread ? (
+            <Button
+              aria-label={t("markAsRead")}
+              className="text-muted-foreground hover:text-foreground relative z-10 -my-1 ml-auto -mr-1.5 font-medium max-sm:bg-well max-sm:text-foreground max-sm:size-7 max-sm:rounded-full max-sm:px-0"
+              onClick={() => markSeen(announcement.id)}
+              size="xs"
+              title={t("markAsRead")}
+              variant="ghost"
             >
-              {title}
-            </Link>
-          </h3>
-
-          <p className="text-muted-foreground mt-2 text-sm text-pretty sm:text-base">
-            {t(announcement.descriptionKey)}
-          </p>
+              <Check />
+              {/* A phone keeps the check alone: the line would wrap. */}
+              <span className="max-sm:sr-only">{t("markAsRead")}</span>
+            </Button>
+          ) : (
+            <Check aria-hidden className="text-muted-foreground/40 ml-auto size-4" />
+          )}
         </div>
 
-        {announcement.media && (
-          <WhatsNewEntryThumbnail
-            className="w-full sm:w-64 lg:w-80"
-            label={title}
-            media={announcement.media}
-          />
-        )}
+        <h3
+          className={cn(
+            "text-[15px] leading-snug tracking-[-0.01em] text-balance sm:text-lg",
+            isUnread ? "text-foreground font-semibold" : "text-foreground/80 font-medium",
+          )}
+        >
+          <Link
+            className="focus-visible:ring-ring decoration-foreground/30 rounded-sm underline-offset-4 outline-none after:absolute after:inset-0 after:content-[''] group-hover:underline focus-visible:ring-2"
+            href={getWhatsNewDetailHref(announcement.id)}
+          >
+            {title}
+          </Link>
+        </h3>
+
+        <p className="text-muted-foreground line-clamp-2 text-[13px] leading-relaxed text-pretty sm:text-sm">
+          {t(announcement.descriptionKey)}
+        </p>
       </div>
     </article>
   );

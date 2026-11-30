@@ -3,7 +3,10 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { useTranslations } from "next-intl";
-import { Badge, Button, Tabs, TabsList, TabsTab } from "@louez/ui";
+import { Badge, Tabs, TabsList, TabsTab } from "@louez/ui";
+import { cn } from "@louez/utils";
+import { LIST_CONTROL, ListToolbar } from "@/components/dashboard/shared/list-toolbar";
+import { TimelineResetFiltersButton } from "../reservations/calendar/timeline-controls";
 import { SearchInput } from "@/components/ui/search-input";
 import { CategoryFilterCombobox, type CategoryFilterOption } from "./category-filter-combobox";
 import { PRODUCT_STATUS_FILTERS, type ProductCounts, type ProductStatusFilter } from "./types";
@@ -45,7 +48,6 @@ export const ProductsFiltersView = ({
   mobileTabsAction,
 }: ProductsFiltersViewProps) => {
   const t = useTranslations("dashboard.products");
-  const tCustomers = useTranslations("dashboard.customers");
   const tabsScrollRef = useRef<HTMLDivElement>(null);
 
   // On a phone the tabs scroll: keep the selected one in view.
@@ -75,8 +77,9 @@ export const ProductsFiltersView = ({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-      <div className="flex w-full min-w-0 items-center gap-2 sm:contents">
+    // Two rows, as on the reservations page: the status tabs, then the bar.
+    <div className="space-y-3 sm:space-y-4">
+      <div className="flex w-full min-w-0 items-center gap-2">
         {/* Status filter — same underlined tabs as the reservations page,
             horizontally scrollable when overflowing */}
         <div
@@ -109,13 +112,12 @@ export const ProductsFiltersView = ({
         {mobileTabsAction && <div className="ms-auto shrink-0 sm:hidden">{mobileTabsAction}</div>}
       </div>
 
-      {/* Search and category share a line on a phone; from sm up they are
-          items of the row above, as they always were. */}
-      <div className="flex w-full min-w-0 items-center gap-2 sm:contents">
+      {/* What narrows the list, from the search to the way back. */}
+      <ListToolbar>
         <SearchInput
           disabled={searchDisabled}
           enableShortcut={!searchDisabled}
-          groupClassName="min-w-0 flex-1 sm:w-64 sm:flex-none"
+          groupClassName={cn("min-w-0 flex-1 sm:w-64 sm:flex-none", LIST_CONTROL)}
           value={search}
           maxLength={100}
           onChange={(event) => setSearch(event.target.value)}
@@ -138,13 +140,11 @@ export const ProductsFiltersView = ({
             />
           </div>
         )}
-      </div>
 
-      {isNarrowed && (
-        <Button type="button" variant="ghost" size="sm" className="max-sm:h-11" onClick={resetFilters}>
-          {tCustomers("filter.reset")}
-        </Button>
-      )}
+        {isNarrowed && (
+          <TimelineResetFiltersButton onReset={resetFilters} />
+        )}
+      </ListToolbar>
     </div>
   );
 };

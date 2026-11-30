@@ -91,7 +91,8 @@ export function TopupHistory({ transactions }: TopupHistoryProps) {
         </div>
       </CardHeader>
       <CardContent>
-        <div className="rounded-md border">
+        {/* The card is the frame: no second border inside it. */}
+        <div>
           <Table>
             <TableHeader>
               <TableRow>

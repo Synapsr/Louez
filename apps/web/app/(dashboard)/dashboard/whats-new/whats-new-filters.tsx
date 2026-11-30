@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { Badge, Tabs, TabsList, TabsTab } from "@louez/ui";
+import { Tabs, TabsList, TabsTab } from "@louez/ui";
 
 import { WHATS_NEW_CATEGORIES } from "@/lib/whats-new.constants";
 
@@ -14,7 +14,11 @@ interface WhatsNewFiltersProps {
   value: WhatsNewFilter;
 }
 
-/** Underlined tabs: the filter narrows the feed rather than relaying it out. */
+/**
+ * A segmented control: the filter narrows the feed. The counts read as quiet
+ * figures beside their label rather than coloured chips — four chips in a row
+ * were the loudest thing above the feed.
+ */
 export const WhatsNewFilters = ({ counts, onValueChange, value }: WhatsNewFiltersProps) => {
   const t = useTranslations("dashboard.whatsNew");
 
@@ -26,13 +30,13 @@ export const WhatsNewFilters = ({ counts, onValueChange, value }: WhatsNewFilter
         }}
         value={value}
       >
-        <TabsList variant="underline">
+        <TabsList className="bg-well max-sm:w-max max-sm:min-w-full max-sm:justify-start">
           {WHATS_NEW_FILTERS.map((filter) => (
-            <TabsTab key={filter} value={filter}>
+            <TabsTab className="px-2 text-[13px] sm:h-8 sm:px-3 sm:text-sm" key={filter} value={filter}>
               {filter === "all" ? t("filters.all") : t(WHATS_NEW_CATEGORIES[filter].labelKey)}
-              <Badge size="sm" variant={value === filter ? "progress" : "expired"}>
+              <span className="text-muted-foreground text-xs font-medium tabular-nums">
                 {counts[filter]}
-              </Badge>
+              </span>
             </TabsTab>
           ))}
         </TabsList>

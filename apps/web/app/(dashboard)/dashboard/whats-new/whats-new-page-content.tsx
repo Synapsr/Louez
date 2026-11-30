@@ -21,6 +21,7 @@ import {
   type WhatsNewFilter,
 } from "./util.whats-new-page";
 import { WhatsNewEntryCard } from "./whats-new-entry-card";
+import { WhatsNewLead } from "./whats-new-lead";
 import { WhatsNewFilters } from "./whats-new-filters";
 
 export const WhatsNewPageContent = () => {
@@ -29,22 +30,27 @@ export const WhatsNewPageContent = () => {
   const posthog = usePostHog();
   const { announcements, markAllSeen, unseenCount, unseenIds } = useWhatsNew();
   const hasTrackedView = useRef(false);
-  // Starts on `all` so a `#<id>` deep link always resolves.
   const [filter, setFilter] = useState<WhatsNewFilter>("all");
-  // Landing on the changelog does not mark anything read: an entry is read
-  // when it is opened, or when it is dismissed from here.
   const unread = useMemo(() => new Set(unseenIds), [unseenIds]);
 
   const counts = useMemo(() => countWhatsNewByFilter(announcements), [announcements]);
 
-  const groups = useMemo(
+  const filtered = useMemo(
     () =>
-      groupWhatsNewByMonth(
-        filter === "all"
-          ? announcements
-          : announcements.filter((announcement) => announcement.category === filter),
-      ),
+      filter === "all"
+        ? announcements
+        : announcements.filter((announcement) => announcement.category === filter),
     [announcements, filter],
+  );
+
+  // The lead is the newest entry of the filter that has a demo — the window
+  // is made for one — or simply the newest when none has. The feed below
+  // leaves it out, so no entry shows twice.
+  const lead = useMemo(() => filtered.find((announcement) => announcement.media) ?? filtered[0], [filtered]);
+
+  const groups = useMemo(
+    () => groupWhatsNewByMonth(filtered.filter((announcement) => announcement !== lead)),
+    [filtered, lead],
   );
 
   useEffect(() => {
@@ -58,47 +64,36 @@ export const WhatsNewPageContent = () => {
     });
   }, [announcements.length, posthog, unseenCount]);
 
-  // Which entries put their demo on the left. Only entries that actually carry
-  // media are counted, and the tally runs across month sections: a text-only
-  // entry between two demos must not flip the rhythm, and neither must the
-  // boundary between two months.
-  const mediaLeadingIds = useMemo(() => {
-    const ids = new Set<string>();
-    let seen = 0;
-
-    for (const group of groups) {
-      for (const announcement of group.announcements) {
-        if (!announcement.media) continue;
-        if (seen % 2 === 1) ids.add(announcement.id);
-        seen += 1;
-      }
-    }
-
-    return ids;
-  }, [groups]);
-
   return (
     <div className="space-y-6 sm:space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1">
+      <header className="min-w-0 space-y-1.5">
+        <h1 className="text-foreground text-2xl leading-tight font-bold tracking-[-0.02em] sm:text-[1.75rem]">
+          {t("title")}
+        </h1>
+        <p className="text-muted-foreground max-w-xl text-sm leading-relaxed text-pretty sm:text-[15px]">
+          {t("pageDescription")}
+        </p>
+      </header>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0 max-sm:w-full">
           <WhatsNewFilters counts={counts} onValueChange={setFilter} value={filter} />
         </div>
         {unread.size > 0 && (
-          <Button onClick={markAllSeen} size="sm" variant="outline">
+          <Button className="max-sm:-ml-3" onClick={markAllSeen} size="sm" variant="ghost">
             <CheckCheck className="size-4" />
             {t("markAllAsRead")}
           </Button>
         )}
       </div>
 
-      {groups.length === 0 ? (
+      {!lead ? (
         <Card>
           <DashboardEmptyState
             description={t(filter === "all" ? "empty" : "filterEmpty")}
             icon={Sparkles}
             title={t("emptyTitle")}
           />
-          {/* An empty category is a dead end otherwise: the way back to every entry. */}
           {filter !== "all" && (
             <div className="-mt-2 flex justify-center px-4 pb-8">
               <Button onClick={() => setFilter("all")} size="sm" variant="outline">
@@ -109,17 +104,17 @@ export const WhatsNewPageContent = () => {
         </Card>
       ) : (
         <div className="space-y-8 sm:space-y-10">
+          <WhatsNewLead announcement={lead} isUnread={unread.has(lead.id)} />
           {groups.map((group) => (
             <section key={group.key}>
-              <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+              <h2 className="text-muted-foreground px-1 text-[13px] font-semibold first-letter:uppercase">
                 {format.dateTime(group.date, { month: "long", year: "numeric" })}
               </h2>
-              {/* Spacing alone sets the entries apart: no rule between them. */}
-              <div className="mt-3 space-y-3">
+              {/* The month's entries as compact leads, one per line. */}
+              <div className="mt-3 space-y-2.5">
                 {group.announcements.map((announcement) => (
                   <WhatsNewEntryCard
                     announcement={announcement}
-                    isMediaLeading={mediaLeadingIds.has(announcement.id)}
                     isUnread={unread.has(announcement.id)}
                     key={announcement.id}
                   />

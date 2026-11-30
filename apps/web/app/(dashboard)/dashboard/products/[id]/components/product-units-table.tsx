@@ -37,6 +37,8 @@ import { DowntimeDialog } from './inventory/downtime-dialog';
 import { EditUnitDetailsDialog } from './inventory/edit-unit-details-dialog';
 import { IndicatorsCell } from './inventory/indicators-cell';
 import { RetireDialog } from './inventory/retire-dialog';
+import { LIST_TABLE_FRAME } from '@/components/dashboard/shared/list-toolbar';
+
 import { UnitHistorySheet } from './inventory/unit-history-sheet';
 import { UnitRowActions } from './inventory/unit-row-actions';
 import {
@@ -338,7 +340,7 @@ export const ProductUnitsTable = ({
 
       {/* Columns sized to what they hold — identifier, variants, status
           (with why and until when), notes when any — the menu at the end. */}
-      <div className="overflow-hidden rounded-xl border max-sm:hidden">
+      <div className={cn(LIST_TABLE_FRAME, 'max-sm:hidden')}>
         <Table>
           <TableHeader className="bg-muted/40">
             <TableRow className="hover:bg-transparent">
