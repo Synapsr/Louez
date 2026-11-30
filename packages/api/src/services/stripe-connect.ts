@@ -1,4 +1,6 @@
 import {
+  type Database,
+  type DatabaseOnConnection,
   type StoreStripeAccountStatus,
   type Transaction,
   db,
@@ -121,8 +123,9 @@ export type ConnectColumns = Partial<
 // --- The store's accounts --------------------------------------------------------
 
 /**
- * A transaction that moves a store's accounts reads what it names (payments,
- * extension attempts) after the store's lock, as committed then.
+ * Every transaction of a store's accounts runs READ COMMITTED: what it reads after the
+ * store's lock (payments, extension attempts, account rows) as committed then, and no
+ * gap lock of its writes on a store's account rows blocks another store's.
  */
 const CONNECT_TRANSACTION = { isolationLevel: "read committed" } as const;
 
@@ -142,24 +145,52 @@ async function lockConnectStore(
   return store ?? null;
 }
 
-/** Payment rows named in one statement. */
+/** Rows locked or named in one statement. */
 const NAMING_CHUNK = 500;
 
+const chunksOf = <T>(items: readonly T[]): T[][] =>
+  Array.from({ length: Math.ceil(items.length / NAMING_CHUNK) }, (_, index) =>
+    items.slice(index * NAMING_CHUNK, (index + 1) * NAMING_CHUNK),
+  );
+
+/** The store's row of the account: stores of one merchant may share an account. */
+const storeAccountRow = (storeId: string, accountId: string) =>
+  and(eq(storeStripeAccounts.storeId, storeId), eq(storeStripeAccounts.stripeAccountId, accountId));
+
 /**
- * Names `accountId` on the store's Stripe payments that name no account: rows
- * written before payments kept theirs, taken on the store's account of then, which
- * is `accountId` until the store's account changes. Run under the store's row lock,
- * before it changes. The billing snapshot reads the store's account for a row that
- * names none (apps/web lib/billing-sync/snapshots/reservation-payments.ts): it reads
- * the same account after, and no reservation is marked.
+ * An extension attempt (apps/web lib/reservations/extension.types.ts) that names no
+ * account and still may reach one: open, its session created or not, or with a session
+ * whose refund may still be asked.
  */
-async function nameStripePaymentsAccount(
+const unnamedExtensionAttemptSql = sql`(
+  JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'rental_extension'
+  AND JSON_EXTRACT(${reservationActivity.metadata}, '$.stripeAccountId') IS NULL
+  AND (
+    JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.status')) = 'checkout'
+    OR JSON_EXTRACT(${reservationActivity.metadata}, '$.sessionId') IS NOT NULL
+  )
+)`;
+
+/**
+ * Names `accountId`, the store's account until it changes, on what the store took or
+ * started on it without naming it: its Stripe payments written before payments kept
+ * their account, and its extension attempts written before attempts kept theirs, whose
+ * session was created, or is being created, on it. An attempt's resumption, return,
+ * cancellation, refund and reconciliation then reach that account only, and no second
+ * session is opened on another. Run under the store's row lock, before the store's
+ * account changes. The reservations of those rows are locked first, in id order, then
+ * the rows, as every writer of a reservation's payments and history does. The billing
+ * snapshot reads the store's account for a payment that names none (apps/web
+ * lib/billing-sync/snapshots/reservation-payments.ts): it reads the same account after,
+ * and no reservation is marked.
+ */
+async function nameLeavingAccount(
   tx: Transaction,
   storeId: string,
   accountId: string,
 ): Promise<void> {
-  const unnamed = await tx
-    .select({ id: payments.id })
+  const unnamedPayments = await tx
+    .select({ id: payments.id, reservationId: payments.reservationId })
     .from(payments)
     .innerJoin(reservations, eq(reservations.id, payments.reservationId))
     .where(
@@ -169,41 +200,7 @@ async function nameStripePaymentsAccount(
         isStripePaymentSql(),
       ),
     );
-  for (let index = 0; index < unnamed.length; index += NAMING_CHUNK) {
-    const ids = unnamed.slice(index, index + NAMING_CHUNK).map((row) => row.id);
-    await tx
-      .update(payments)
-      .set({ stripeAccountId: accountId })
-      .where(and(inArray(payments.id, ids), isNull(payments.stripeAccountId)));
-  }
-}
-
-/** The store's row of the account: stores of one merchant may share an account. */
-const storeAccountRow = (storeId: string, accountId: string) =>
-  and(eq(storeStripeAccounts.storeId, storeId), eq(storeStripeAccounts.stripeAccountId, accountId));
-
-/** An extension attempt whose Checkout Session names no account. */
-const unnamedExtensionSessionSql = sql`(
-  JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'rental_extension'
-  AND JSON_EXTRACT(${reservationActivity.metadata}, '$.sessionId') IS NOT NULL
-  AND JSON_EXTRACT(${reservationActivity.metadata}, '$.stripeAccountId') IS NULL
-)`;
-
-/**
- * Names `accountId` on the store's extension attempts whose Checkout Session names no
- * account (apps/web lib/reservations/extension.types.ts): sessions created before
- * attempts kept theirs, on the store's account of then, which is `accountId` until the
- * store's account changes. Their resumption, return, cancellation, refund and
- * reconciliation then reach the session on that account. Run under the store's row
- * lock, before it changes; each attempt's reservation is locked before its row, as an
- * extension writes its attempt under that lock.
- */
-async function nameExtensionSessionsAccount(
-  tx: Transaction,
-  storeId: string,
-  accountId: string,
-): Promise<void> {
-  const unnamed = await tx
+  const unnamedAttempts = await tx
     .select({ id: reservationActivity.id, reservationId: reservationActivity.reservationId })
     .from(reservationActivity)
     .innerJoin(reservations, eq(reservations.id, reservationActivity.reservationId))
@@ -211,25 +208,49 @@ async function nameExtensionSessionsAccount(
       and(
         eq(reservations.storeId, storeId),
         eq(reservationActivity.activityType, "modified"),
-        unnamedExtensionSessionSql,
+        unnamedExtensionAttemptSql,
       ),
     );
-  if (unnamed.length === 0) return;
-  const reservationIds = [...new Set(unnamed.map((row) => row.reservationId))].sort();
-  await tx
-    .select({ id: reservations.id })
-    .from(reservations)
-    .where(inArray(reservations.id, reservationIds))
-    .orderBy(asc(reservations.id))
-    .for("update");
-  for (let index = 0; index < unnamed.length; index += NAMING_CHUNK) {
-    const ids = unnamed.slice(index, index + NAMING_CHUNK).map((row) => row.id);
+  const reservationIds = [
+    ...new Set([...unnamedPayments, ...unnamedAttempts].map((row) => row.reservationId)),
+  ].sort();
+  for (const ids of chunksOf(reservationIds)) {
+    await tx
+      .select({ id: reservations.id })
+      .from(reservations)
+      .where(inArray(reservations.id, ids))
+      .orderBy(asc(reservations.id))
+      .for("update");
+  }
+  for (const rows of chunksOf(unnamedPayments)) {
+    await tx
+      .update(payments)
+      .set({ stripeAccountId: accountId })
+      .where(
+        and(
+          inArray(
+            payments.id,
+            rows.map((row) => row.id),
+          ),
+          isNull(payments.stripeAccountId),
+        ),
+      );
+  }
+  for (const rows of chunksOf(unnamedAttempts)) {
     await tx
       .update(reservationActivity)
       .set({
         metadata: sql`JSON_SET(${reservationActivity.metadata}, '$.stripeAccountId', ${accountId})`,
       })
-      .where(and(inArray(reservationActivity.id, ids), unnamedExtensionSessionSql));
+      .where(
+        and(
+          inArray(
+            reservationActivity.id,
+            rows.map((row) => row.id),
+          ),
+          unnamedExtensionAttemptSql,
+        ),
+      );
   }
 }
 
@@ -273,9 +294,8 @@ async function setAccountStatus(
 /**
  * Makes `to` the store's active account, under the store's row lock and before
  * `stores.stripe_account_id` is written: the account it leaves (`from`) keeps its
- * Stripe payments (`nameStripePaymentsAccount`) and its extensions' open sessions
- * (`nameExtensionSessionsAccount`), and is `legacy_refund_only` from then. `to` null
- * leaves the store with no active account.
+ * Stripe payments and its extensions' open attempts (`nameLeavingAccount`), and is
+ * `legacy_refund_only` from then. `to` null leaves the store with no active account.
  */
 async function moveActiveAccount(
   tx: Transaction,
@@ -288,10 +308,7 @@ async function moveActiveAccount(
 ): Promise<void> {
   const { storeId, from, to, now } = input;
   const leaving = from !== null && from !== to ? from : null;
-  if (leaving) {
-    await nameStripePaymentsAccount(tx, storeId, leaving);
-    await nameExtensionSessionsAccount(tx, storeId, leaving);
-  }
+  if (leaving) await nameLeavingAccount(tx, storeId, leaving);
   // Every other account the store had active is one it leaves.
   await tx
     .update(storeStripeAccounts)
@@ -400,16 +417,20 @@ const columnsOf = (status: ConnectAccountStatus): ConnectColumns => ({
 const storeCountry = (store: ConnectStore): string =>
   (store.settings?.country || "FR").toUpperCase();
 
+/** Drizzle on the pool, or on the one connection a named lock holds. */
+type Executor = Database | DatabaseOnConnection;
+
 /**
  * Opens a Standard account for the store at Stripe, prefilled with what Louez knows
- * of it. Stripe needs an email: the store's, else its owner's.
+ * of it. Stripe needs an email: the store's, else its owner's, read on `database`.
  */
 async function openStandardAccount(
+  database: Executor,
   client: StripeConnectClient,
   store: ConnectStore,
   urls: UrlsPort,
 ): Promise<string> {
-  const owner = await db.query.users.findFirst({
+  const owner = await database.query.users.findFirst({
     where: eq(users.id, store.userId),
     columns: { email: true },
   });
@@ -459,7 +480,7 @@ async function accountToOnboard(
   if (store.stripeAccountId && (await fitsStoreCountry(client, store, store.stripeAccountId))) {
     return store.stripeAccountId;
   }
-  const accountId = await openStandardAccount(client, store, urls);
+  const accountId = await openStandardAccount(db, client, store, urls);
   await writeConnectColumns(store.id, { stripeAccountId: accountId });
   return accountId;
 }
@@ -517,8 +538,8 @@ export async function syncConnectStatus(input: {
 // --- Moving to a Standard account --------------------------------------------------
 
 /** The store's account being onboarded to replace its active one, if any. */
-const onboardingAccountOf = async (storeId: string) => {
-  const [row] = await db
+const onboardingAccountOf = async (database: Executor, storeId: string) => {
+  const [row] = await database
     .select({
       accountId: storeStripeAccounts.stripeAccountId,
       createdAt: storeStripeAccounts.createdAt,
@@ -536,39 +557,50 @@ const onboardingAccountOf = async (storeId: string) => {
 const MIGRATION_LOCK_SECONDS = 30;
 
 /**
+ * Refuses a start whose store's active account is no longer the one it was asked
+ * from: the store disconnected (NO_STRIPE_ACCOUNT), or moved to another account
+ * meanwhile (STRIPE_MIGRATION_NOT_ELIGIBLE).
+ */
+const refuseChangedAccount = (current: string | null | undefined, expected: string) => {
+  if (!current) throw stripeConnectErrors.noAccount();
+  if (current !== expected) throw stripeConnectErrors.migrationNotEligible();
+};
+
+/**
  * The Standard account the store moves to: the one it is onboarding, unless it was
  * opened for another country than the store's, or a new one. A store onboards one
  * account at a time: a new one ends any other onboarding. Starts of one store run one
  * after the other, under a lock of their own across the database, the call that
  * opens the account at Stripe included: two at once open one account, and both answer
- * it. Each reads the store's account again under that lock: a store whose account
- * changed meanwhile (the move completed, or it disconnected) starts nothing.
+ * it. Every read and write of a start runs on the connection that holds that lock.
+ * The store's account is read again under the lock, and under the store's row lock
+ * before the new account is recorded: a store whose account changed meanwhile (it
+ * disconnected, or moved) records nothing. An account Stripe opened for such a start
+ * is never recorded, so the webhook knows nothing of it and ignores its events.
  */
 async function migrationAccount(
   client: StripeConnectClient,
-  store: ConnectStore,
+  store: ConnectStore & { readonly stripeAccountId: string },
   urls: UrlsPort,
 ): Promise<{ accountId: string; resumed: boolean }> {
+  const activeAccountId = store.stripeAccountId;
   const locked = await runUnderNamedLock(
-    db.$client,
     `louez:connect-migration:${store.id}`,
     MIGRATION_LOCK_SECONDS,
-    async () => {
-      const [current] = await db
+    async (lockedDb) => {
+      const [current] = await lockedDb
         .select({ stripeAccountId: stores.stripeAccountId })
         .from(stores)
         .where(eq(stores.id, store.id));
-      if (!current?.stripeAccountId) throw stripeConnectErrors.noAccount();
-      if (current.stripeAccountId !== store.stripeAccountId) {
-        throw stripeConnectErrors.migrationNotEligible();
-      }
-      const pending = await onboardingAccountOf(store.id);
+      refuseChangedAccount(current?.stripeAccountId, activeAccountId);
+      const pending = await onboardingAccountOf(lockedDb, store.id);
       if (pending && (await fitsStoreCountry(client, store, pending.accountId))) {
         return { accountId: pending.accountId, resumed: true };
       }
-      const accountId = await openStandardAccount(client, store, urls);
-      await db.transaction(async (tx) => {
-        await lockConnectStore(tx, store.id);
+      const accountId = await openStandardAccount(lockedDb, client, store, urls);
+      await lockedDb.transaction(async (tx) => {
+        const lockedStore = await lockConnectStore(tx, store.id);
+        refuseChangedAccount(lockedStore?.stripeAccountId, activeAccountId);
         await tx
           .update(storeStripeAccounts)
           .set({ status: "canceled" })
@@ -584,7 +616,7 @@ async function migrationAccount(
           stripeAccountId: accountId,
           status: "onboarding",
         });
-      });
+      }, CONNECT_TRANSACTION);
       return { accountId, resumed: false };
     },
   );
@@ -611,11 +643,16 @@ export async function startConnectAccountMigration(input: {
   refreshUrl: string;
 }): Promise<{ url: string; accountId: string; resumed: boolean }> {
   const { client, store } = input;
-  if (!store.stripeAccountId) throw stripeConnectErrors.noAccount();
+  const activeAccountId = store.stripeAccountId;
+  if (!activeAccountId) throw stripeConnectErrors.noAccount();
   try {
-    const active = await client.accounts.retrieve(store.stripeAccountId);
+    const active = await client.accounts.retrieve(activeAccountId);
     if (!isPlatformManagedConnectAccount(active)) throw stripeConnectErrors.migrationNotEligible();
-    const { accountId, resumed } = await migrationAccount(client, store, input.urls);
+    const { accountId, resumed } = await migrationAccount(
+      client,
+      { ...store, stripeAccountId: activeAccountId },
+      input.urls,
+    );
     const url = await createOnboardingLink(client, accountId, {
       returnUrl: input.returnUrl,
       refreshUrl: input.refreshUrl,
@@ -715,7 +752,7 @@ export async function cancelConnectAccountMigration(input: {
       await tx.update(storeStripeAccounts).set({ status: "canceled" }).where(onboarding);
     }
     return { canceledAccountIds: rows.map((row) => row.accountId) };
-  });
+  }, CONNECT_TRANSACTION);
 }
 
 export interface StoreStripeMigrationState {
@@ -747,7 +784,7 @@ export async function getStoreStripeMigrationState(input: {
       ),
     )
     .orderBy(desc(storeStripeAccounts.updatedAt), asc(storeStripeAccounts.id));
-  return { onboarding: await onboardingAccountOf(input.storeId), legacyAccounts: legacy };
+  return { onboarding: await onboardingAccountOf(db, input.storeId), legacyAccounts: legacy };
 }
 
 /**
@@ -942,7 +979,7 @@ function deauthorizeStoreAccount(
       })
       .where(storeAccountRow(storeId, accountId));
     return { storeId, status };
-  });
+  }, CONNECT_TRANSACTION);
 }
 
 const CONNECT_CODES = new Set([

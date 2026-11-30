@@ -167,6 +167,11 @@ export const startExtension = async (input: {
     if (preview.mode !== "automatic" || !plan) throw new ExtensionError("manualRequired");
     if (cents(preview.supplement) !== cents(input.expectedSupplement))
       throw new ExtensionError("priceChanged");
+    // A paid extension is bound, from its first write and before Stripe is asked, to the
+    // store's account of now: its session is created there, whoever creates it, even
+    // once the store moved to another account.
+    const stripeAccountId = reservation.store.stripeAccountId;
+    if (preview.supplement > 0 && !stripeAccountId) throw new ExtensionError("paymentUnavailable");
     const id = nanoid();
     const attempt: ExtensionAttempt = {
       kind: "rental_extension",
@@ -178,6 +183,7 @@ export const startExtension = async (input: {
       supplement: preview.supplement,
       currency: preview.currency,
       plan,
+      ...(preview.supplement > 0 && stripeAccountId ? { stripeAccountId } : {}),
     };
     await tx
       .insert(reservationActivity)
@@ -192,25 +198,22 @@ export const startExtension = async (input: {
     );
     return { status: "confirmed" as const };
   }
+  // The attempt's account, even one the store has left since: its session lives there,
+  // or is created there. An attempt written before attempts kept it takes the store's.
+  const stripeAccount = extensionAttemptAccount(attempt, reservation.store.stripeAccountId);
+  if (!stripeAccount) throw new ExtensionError("paymentUnavailable");
   if (attempt.sessionId) {
-    // The open session stays on the account it was created on, even one the store
-    // has left since: the customer pays it there.
-    const sessionAccount = extensionAttemptAccount(attempt, reservation.store.stripeAccountId);
-    if (!sessionAccount) throw new ExtensionError("paymentUnavailable");
     const session = await stripe.checkout.sessions.retrieve(attempt.sessionId, {
-      stripeAccount: sessionAccount,
+      stripeAccount,
     });
     if (session.status === "complete") {
-      const status = await completeExtensionPayment(session, sessionAccount);
+      const status = await completeExtensionPayment(session, stripeAccount);
       return { status };
     }
     if (session.url && session.status === "open")
       return { status: "checkout" as const, url: session.url };
     throw new ExtensionError("expired");
   }
-  // A new session is created on the store's account of today.
-  const stripeAccount = reservation.store.stripeAccountId;
-  if (!stripeAccount) throw new ExtensionError("paymentUnavailable");
   // Rounded down to the currency's minor unit, as every rental charge.
   const chargeCents = toStripeChargeCents(attempt.supplement, attempt.currency);
   const insuranceShareMinor = extensionInsuranceShare(reservation, chargeCents) ?? 0;

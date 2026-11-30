@@ -4,7 +4,13 @@ import { after, before, beforeEach, describe, mock, test } from "node:test";
 
 import { and, eq } from "drizzle-orm";
 
-import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
+import {
+  createTestDatabase,
+  readLockWaiters,
+  skipWithoutTestDatabase,
+  type TestDatabase,
+  waitForLockWaits,
+} from "@louez/db/testing";
 
 import type {
   StripeAccountCreateParams,
@@ -309,6 +315,85 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     assert.equal(created.length, 0);
   });
 
+  test("a store that disconnects, or moves, while Stripe opens the account records no onboarding", async () => {
+    const cases: ReadonlyArray<readonly [meanwhile: string | null, code: string]> = [
+      [null, "NO_STRIPE_ACCOUNT"],
+      ["acct_scm_elsewhere", "STRIPE_MIGRATION_NOT_ELIGIBLE"],
+    ];
+    for (const [meanwhile, code] of cases) {
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ stripeAccountId: EXPRESS })
+        .where(eq(louezDb.stores.id, STORE));
+      const { client, created } = fakeConnect();
+      const create = client.accounts.create;
+      client.accounts.create = async (params) => {
+        await louezDb.db
+          .update(louezDb.stores)
+          .set({ stripeAccountId: meanwhile })
+          .where(eq(louezDb.stores.id, STORE));
+        return create(params);
+      };
+      await assert.rejects(start(client), refusedWith(code), code);
+      assert.equal(created.length, 1);
+      assert.deepEqual(await accountRows(), { [EXPRESS]: "active" });
+      // Never recorded: the webhook knows nothing of the account Stripe opened.
+      assert.deepEqual(await connect.findConnectAccounts("acct_scm_standard_1"), []);
+    }
+  });
+
+  test(
+    "starts of more stores at once than the pool has connections all end",
+    { timeout: 30_000 },
+    async () => {
+      // More than the pool's ten connections: each start holds one for its lock.
+      const count = 12;
+      const { client, accounts, created } = fakeConnect();
+      const moving = Array.from({ length: count }, (_, index) => {
+        const serial = String(index).padStart(2, "0");
+        return { id: `scm_pool_store_${serial}`, accountId: `acct_scm_pool_${serial}` };
+      });
+      for (const { id, accountId } of moving) {
+        accounts.set(accountId, { type: "express", country: "FR", charges_enabled: true });
+        await louezDb.db.insert(louezDb.stores).values({
+          id,
+          userId: OWNER,
+          name: id,
+          slug: id.replace(/_/g, "-"),
+          stripeAccountId: accountId,
+          stripeChargesEnabled: true,
+        });
+      }
+      const create = client.accounts.create;
+      let openAccounts = () => {};
+      const stripeAnswers = new Promise<void>((resolve) => {
+        openAccounts = resolve;
+      });
+      client.accounts.create = async (params) => {
+        await stripeAnswers;
+        return create(params);
+      };
+      const starts = Promise.all(
+        moving.map(({ id, accountId }) =>
+          connect.startConnectAccountMigration({
+            client,
+            store: store({ id, slug: id, stripeAccountId: accountId }),
+            urls: createTestUrls(),
+            returnUrl: "https://app.louez.test/return",
+            refreshUrl: "https://app.louez.test/refresh",
+          }),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      openAccounts();
+      const results = await starts;
+
+      assert.equal(created.length, count);
+      assert.equal(new Set(results.map((result) => result.accountId)).size, count);
+      assert.ok(results.every((result) => !result.resumed));
+    },
+  );
+
   test("an onboarding opened for another country is given up, a new one opens", async () => {
     const { client, created } = fakeConnect();
     const first = await start(client);
@@ -430,7 +515,7 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     );
   });
 
-  test("an extension's open session created before attempts kept their account is named with the account left", async () => {
+  test("an extension's open attempt or session written before attempts kept their account is named with the account left", async () => {
     const booking = await reservation();
     const otherBooking = await reservation(OTHER_STORE);
     const extension = (values: Record<string, unknown>) => ({
@@ -450,7 +535,9 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
         reservationId: booking,
         metadata: extension({ sessionId: "cs_scm_named", stripeAccountId: "acct_scm_else" }),
       },
+      // Its session is being created, on the account the store leaves.
       noSession: { reservationId: booking, metadata: extension({}) },
+      confirmedNoSession: { reservationId: booking, metadata: extension({ status: "confirmed" }) },
       notExtension: { reservationId: booking, metadata: { kind: "other", sessionId: "cs_x" } },
       otherStore: {
         reservationId: otherBooking,
@@ -482,10 +569,43 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     assert.equal(await accountOf("unnamed"), EXPRESS);
     assert.equal(await accountOf("refunding"), EXPRESS);
     assert.equal(await accountOf("named"), "acct_scm_else");
-    // A session not created yet is created on the store's account of then.
-    assert.equal(await accountOf("noSession"), null);
+    // Open with no session yet: whoever creates it creates it there, never on the new one.
+    assert.equal(await accountOf("noSession"), EXPRESS);
+    // Free, or settled: no session to reach.
+    assert.equal(await accountOf("confirmedNoSession"), null);
     assert.equal(await accountOf("notExtension"), null);
     assert.equal(await accountOf("otherStore"), null);
+  });
+
+  test("the switch locks the reservations it names before their rows: a writer holding one is not deadlocked", async () => {
+    const booking = await reservation();
+    const unnamed = await payment(booking, { stripePaymentIntentId: "pi_scm_order" });
+    const { client } = fakeConnect();
+    const { accountId } = await start(client);
+    const holder = await database.connect();
+    try {
+      await holder.beginTransaction();
+      await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [booking]);
+      const switching = connect.completeConnectAccountMigration({
+        storeId: STORE,
+        accountId,
+        status: status(true),
+      });
+      await waitForLockWaits(holder, database.name, 1);
+      const [waiter] = await readLockWaiters(holder, database.name);
+      assert.deepEqual(waiter?.waitsFor, [{ table: "reservations", id: booking }]);
+      assert.equal(
+        waiter?.holds.some((lock) => lock.table === "payments"),
+        false,
+      );
+      // The writer goes on to the reservation's payment, as a checkout's settlement does.
+      await holder.query("UPDATE payments SET session_settled_at = NOW() WHERE id = ?", [unnamed]);
+      await holder.commit();
+      assert.equal((await switching).switched, true);
+    } finally {
+      await holder.end();
+    }
+    assert.equal(await paymentAccount(unnamed), EXPRESS);
   });
 
   test("two completions at once switch once", async () => {

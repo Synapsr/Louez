@@ -39,6 +39,20 @@ const plan: ExtensionAttempt["plan"] = {
     },
   ],
 };
+/** The reservation's store; its connected account is null for a store without one. */
+const freshStore = (): {
+  id: string;
+  slug: string;
+  stripeAccountId: string | null;
+  email: string;
+  settings: { currency: string };
+} => ({
+  id: "store",
+  slug: "shop",
+  stripeAccountId: "acct_test",
+  email: "merchant@example.invalid",
+  settings: { currency: "EUR" },
+});
 const fresh = () => ({
   id: "reservation",
   storeId: "store",
@@ -47,13 +61,7 @@ const fresh = () => ({
   number: "TEST",
   startDate: new Date("2030-06-10T10:00:00Z"),
   endDate: originalEnd,
-  store: {
-    id: "store",
-    slug: "shop",
-    stripeAccountId: "acct_test",
-    email: "merchant@example.invalid",
-    settings: { currency: "EUR" },
-  },
+  store: freshStore(),
   customer: { email: "customer@example.invalid" },
   activity: [] as Array<{ id: string; metadata: ExtensionAttempt }>,
   // The totals the insurance share reads.
@@ -80,6 +88,10 @@ let paidSession: Stripe.Checkout.Session;
 let storeAccounts = new Set(["acct_test"]);
 /** The account each session call was sent to, in order. */
 let sessionAccounts: string[] = [];
+/** The account the attempt names when Stripe is asked to create its session. */
+let accountAtCreate: string | undefined;
+/** Stripe's next session creation fails before it answers. */
+let failCreate = false;
 const NO_FEE_PLAN: ApplicationFeePlan = {
   applicationFeeCents: 0,
   reservationFeeCents: 0,
@@ -212,6 +224,11 @@ const dependencies = {
           sessionCreates++;
           sessionParams.push(params);
           sessionAccounts.push(`create@${options.stripeAccount}`);
+          accountAtCreate = reservation.activity[0]?.metadata.stripeAccountId;
+          if (failCreate) {
+            failCreate = false;
+            throw new Error("connect ETIMEDOUT");
+          }
           return { id: "cs_test", url: "https://checkout.stripe.com/test", status: "open" };
         },
         retrieve: async (_id: string, options: { stripeAccount: string }) => {
@@ -297,6 +314,8 @@ const reset = () => {
   marks = [];
   storeAccounts = new Set(["acct_test"]);
   sessionAccounts = [];
+  accountAtCreate = undefined;
+  failCreate = false;
 };
 const makePaid = (
   metadata: Record<string, string> = {
@@ -373,6 +392,40 @@ test("an extension in flight while the store moves accounts stays on its session
   assert.equal(await service.completeExtensionPayment(session, "acct_test"), "confirmed");
   assert.equal(paymentRows[0]?.stripeAccountId, "acct_test");
   assert.equal(reservation.endDate.getTime(), requestedEnd.getTime());
+});
+
+test("a paid extension is bound to the store's account before Stripe is asked", async () => {
+  reset();
+  const service = await load();
+  await service.startExtension(input);
+  assert.equal(accountAtCreate, "acct_test");
+});
+
+test("an attempt whose session was never created, resumed after the store moved, opens it on its own account only", async () => {
+  reset();
+  const service = await load();
+  // Stripe's answer is lost: the attempt is left with no session.
+  failCreate = true;
+  await assert.rejects(service.startExtension(input), /ETIMEDOUT/);
+  assert.equal(reservation.activity[0].metadata.sessionId, undefined);
+  assert.equal(reservation.activity[0].metadata.stripeAccountId, "acct_test");
+
+  // The store moves to its Standard account; the customer tries again.
+  reservation.store.stripeAccountId = "acct_standard";
+  storeAccounts = new Set(["acct_test", "acct_standard"]);
+  assert.equal((await service.startExtension(input)).status, "checkout");
+  assert.deepEqual(sessionAccounts, ["create@acct_test", "create@acct_test"]);
+  assert.equal(reservation.activity[0].metadata.stripeAccountId, "acct_test");
+  assert.equal(reservation.activity.length, 1);
+});
+
+test("a store with no account opens no paid extension, and records no attempt", async () => {
+  reset();
+  reservation.store.stripeAccountId = null;
+  const service = await load();
+  await assert.rejects(service.startExtension(input), ExtensionError);
+  assert.deepEqual(reservation.activity, []);
+  assert.equal(sessionCreates, 0);
 });
 
 test("a session created before attempts kept their account is read on the store's", async () => {
