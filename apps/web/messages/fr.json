@@ -3187,8 +3187,7 @@
           "balanceBlock": {
             "title": "Solde Stripe insuffisant",
             "description": "Votre solde Stripe disponible ({available}) ne couvre pas ce remboursement ({amount}). Avec votre type de compte Stripe, la plateforme ne peut pas avancer la différence.",
-            "refundAvailable": "Rembourser {available} maintenant",
-            "contactSupport": "Contacter le support pour passer sur votre propre compte Stripe"
+            "refundAvailable": "Rembourser {available} maintenant"
           },
           "confirm": "Rembourser {amount}",
           "confirmNoAmount": "Rembourser",
@@ -8003,6 +8002,28 @@
         "none": "Aucun partenaire"
       },
       "readOnly": "Lecture seule : seuls le propriétaire et les administrateurs gèrent les partenaires et leurs paiements."
+    },
+    "stripeAccountMigration": {
+      "title": "Passez sur votre propre compte Stripe",
+      "description": "Vous aurez votre propre tableau de bord Stripe complet, et vos remboursements ne seront plus bloqués quand ils dépassent votre solde disponible. Vos paiements continuent pendant l'inscription : rien ne change pour vos clients. Stripe vous demandera de vérifier votre identité et votre compte bancaire.",
+      "start": "Passer sur mon propre compte Stripe",
+      "onboardingStatus": "Inscription en cours",
+      "resume": "Reprendre l'inscription Stripe",
+      "cancel": "Annuler le changement",
+      "canceled": "Changement annulé : votre compte Stripe actuel continue de recevoir vos paiements.",
+      "dismiss": "Masquer pendant 30 jours",
+      "inProgress": "Votre compte Stripe actuel continue de recevoir vos paiements : rien ne change pour vos clients. Reprenez l'inscription quand vous le souhaitez.",
+      "switched": {
+        "title": "Vos nouveaux paiements arrivent maintenant sur votre propre compte Stripe.",
+        "firstPayout": "Stripe applique un délai au premier versement d'un nouveau compte, souvent de 7 à 14 jours selon votre pays et votre activité ; la date figure dans votre tableau de bord Stripe.",
+        "payoutsPending": "Stripe doit encore valider votre compte bancaire pour vos versements."
+      },
+      "legacy": {
+        "title": "Ancien compte Stripe (remboursements uniquement)",
+        "description": "Les paiements reçus sur ce compte y restent : leurs remboursements partent de son solde. Vos nouveaux paiements arrivent sur votre propre compte Stripe.",
+        "open": "Ouvrir mon ancien espace Stripe",
+        "badge": "Ancien compte Stripe"
+      }
     }
   },
   "storefront": {

@@ -33,6 +33,7 @@ const STUBBED: Record<string, ReadonlySet<string>> = {
     "@/lib/stripe/client",
     "@/lib/evlog",
     "@/lib/api/effects",
+    "@/lib/product-analytics/stripe-account-migration",
     "@/lib/billing/reservation-effects",
     "@/lib/discord/platform-notifications",
     "@/lib/reservations/deposit-hold-live",
@@ -111,6 +112,9 @@ const stubs = {
     debug: record("log.debug"),
   },
   dispatchApiEffects: record("dispatchApiEffects"),
+  captureStripeAccountMigrationSwitchFailed: async (input: { storeId: string; error: unknown }) => {
+    calls.push(["captureStripeAccountMigrationSwitchFailed", input.storeId]);
+  },
   runReservationEffects: record("runReservationEffects"),
   notifyStripeConnected: async (...args: unknown[]) => record("notifyStripeConnected")(...args),
   // The handoff an agent gave the user for Stripe's form.
@@ -185,6 +189,7 @@ describe(
       await db.delete(louezDb.payments);
       await db.delete(louezDb.reservationActivity);
       await db.delete(louezDb.reservations);
+      await db.delete(louezDb.apiEffects);
       await db.delete(louezDb.stores);
       await db.insert(louezDb.stores).values([
         {
@@ -351,9 +356,36 @@ describe(
         .where(eq(louezDb.payments.id, payment.id));
       assert.equal(named?.accountId, EXPRESS);
 
-      // Redelivered: the account is the active one, and is updated as such.
+      // The switch's rows are sent: the completed event on the owner, and the owner's e-mail.
+      const queued = await louezDb.db
+        .select({ id: louezDb.apiEffects.id, type: louezDb.apiEffects.type })
+        .from(louezDb.apiEffects)
+        .where(eq(louezDb.apiEffects.storeId, STORE));
+      const switchRows = queued.filter(
+        (row) =>
+          row.type === "store.stripeAccountMigratedEmail" ||
+          row.type === "store.lifecycleAnalytics",
+      );
+      assert.deepEqual(switchRows.map((row) => row.type).sort(), [
+        "store.lifecycleAnalytics",
+        "store.stripeAccountMigratedEmail",
+      ]);
+      const dispatched = calls
+        .filter(([name]) => name === "dispatchApiEffects")
+        .flatMap(([, ids]) => ids as string[]);
+      for (const row of switchRows) assert.ok(dispatched.includes(row.id), row.type);
+
+      // Redelivered: the account is the active one, and is updated as such; nothing more is queued.
       assert.equal(await accountUpdated(STANDARD, true), 200);
       assert.equal((await storeRow())?.stripeAccountId, STANDARD);
+      const after = await louezDb.db
+        .select({ type: louezDb.apiEffects.type })
+        .from(louezDb.apiEffects)
+        .where(eq(louezDb.apiEffects.storeId, STORE));
+      assert.equal(
+        after.filter((row) => row.type === "store.stripeAccountMigratedEmail").length,
+        1,
+      );
     });
 
     test("an event that says charges are enabled, of an account Stripe now holds disabled, switches nothing", async () => {
@@ -430,6 +462,11 @@ describe(
             name === "log.error" &&
             JSON.stringify(entry).includes('"reason_code":"account_switch_failed"'),
         ),
+      );
+      // Counted for analytics, on the store, with nothing else of the failure.
+      assert.deepEqual(
+        calls.filter(([name]) => name === "captureStripeAccountMigrationSwitchFailed"),
+        [["captureStripeAccountMigrationSwitchFailed", STORE]],
       );
     });
 

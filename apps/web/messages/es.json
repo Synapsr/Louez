@@ -3178,8 +3178,7 @@
           "balanceBlock": {
             "title": "Saldo de Stripe insuficiente",
             "description": "Tu saldo de Stripe disponible ({available}) no cubre este reembolso ({amount}). Con tu tipo de cuenta de Stripe, la plataforma no puede adelantar la diferencia.",
-            "refundAvailable": "Reembolsar {available} ahora",
-            "contactSupport": "Contactar con el soporte para pasar a tu propia cuenta de Stripe"
+            "refundAvailable": "Reembolsar {available} ahora"
           },
           "confirm": "Reembolsar {amount}",
           "confirmNoAmount": "Reembolsar",
@@ -8003,6 +8002,28 @@
         "none": "Ningún socio"
       },
       "readOnly": "Solo lectura: solo el propietario y los administradores gestionan los socios y sus pagos."
+    },
+    "stripeAccountMigration": {
+      "title": "Pásate a tu propia cuenta de Stripe",
+      "description": "Tendrás tu propio panel de Stripe completo y tus reembolsos ya no se bloquearán cuando superen tu saldo disponible. Tus pagos continúan durante el registro: nada cambia para tus clientes. Stripe te pedirá que verifiques tu identidad y tu cuenta bancaria.",
+      "start": "Pasar a mi propia cuenta de Stripe",
+      "onboardingStatus": "Registro en curso",
+      "resume": "Reanudar el registro en Stripe",
+      "cancel": "Cancelar el cambio",
+      "canceled": "Cambio cancelado: tu cuenta de Stripe actual sigue recibiendo tus pagos.",
+      "dismiss": "Ocultar durante 30 días",
+      "inProgress": "Tu cuenta de Stripe actual sigue recibiendo tus pagos: nada cambia para tus clientes. Reanuda el registro cuando quieras.",
+      "switched": {
+        "title": "Tus nuevos pagos llegan ahora a tu propia cuenta de Stripe.",
+        "firstPayout": "Stripe aplica un plazo al primer pago de una cuenta nueva, a menudo de 7 a 14 días según tu país y tu actividad; la fecha aparece en tu panel de Stripe.",
+        "payoutsPending": "Stripe aún debe validar tu cuenta bancaria para tus transferencias."
+      },
+      "legacy": {
+        "title": "Antigua cuenta de Stripe (solo reembolsos)",
+        "description": "Los pagos recibidos en esta cuenta se quedan en ella: sus reembolsos salen de su saldo. Tus nuevos pagos llegan a tu propia cuenta de Stripe.",
+        "open": "Abrir mi antiguo espacio de Stripe",
+        "badge": "Antigua cuenta de Stripe"
+      }
     }
   },
   "storefront": {

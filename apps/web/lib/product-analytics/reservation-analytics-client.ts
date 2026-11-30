@@ -39,7 +39,10 @@ interface StripeRefundRequestedProperties extends ReservationAnalyticsProperties
 }
 
 /** What a person did about a refund blocked past the Stripe balance, once per dialog opening. */
-export type StripeRefundBalanceBlockedOutcome = "partial_refund" | "support_contacted" | "closed";
+export type StripeRefundBalanceBlockedOutcome =
+  | "partial_refund"
+  | "account_migration_opened"
+  | "closed";
 
 interface StripeRefundBalanceBlockedProperties extends ReservationAnalyticsProperties {
   /** The payment's currency, upper case. */
@@ -161,8 +164,8 @@ export const captureStripeRefundRequested = ({
 /**
  * A refund dialog that blocked an amount past the Stripe balance of an account whose
  * negative balance the platform would advance: one per opening, once it is gone, with the
- * balance available instead (`partial_refund`), the support (`support_contacted`) or
- * neither (`closed`). Amounts, never a person.
+ * balance available instead (`partial_refund`), the move to the store's own Stripe account
+ * (`account_migration_opened`) or neither (`closed`). Amounts, never a person.
  */
 export const captureStripeRefundBalanceBlocked = ({
   currency,

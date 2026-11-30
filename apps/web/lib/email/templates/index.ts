@@ -32,6 +32,7 @@ export { ContactMessageEmail } from "./contact-message";
 export { VoiceNumberBillingEmail } from "./voice-number-billing";
 export { BalanceLimitEmail } from "./balance-limit";
 export { PlanOfferEmail } from "./plan-offer";
+export { StripeAccountMigratedEmail } from "./stripe-account-migrated";
 export { TeamInvitationEmail } from "./team-invitation";
 export { RewardUnlockedEmail } from "./reward-unlocked";
 export { MagicLinkEmail } from "@louez/email/templates";

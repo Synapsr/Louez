@@ -3178,8 +3178,7 @@
           "balanceBlock": {
             "title": "Stripe-Guthaben nicht ausreichend",
             "description": "Ihr verfügbares Stripe-Guthaben ({available}) deckt diese Erstattung ({amount}) nicht. Bei Ihrem Stripe-Kontotyp kann die Plattform die Differenz nicht vorstrecken.",
-            "refundAvailable": "Jetzt {available} erstatten",
-            "contactSupport": "Support kontaktieren, um zu Ihrem eigenen Stripe-Konto zu wechseln"
+            "refundAvailable": "Jetzt {available} erstatten"
           },
           "confirm": "{amount} erstatten",
           "confirmNoAmount": "Erstatten",
@@ -8003,6 +8002,28 @@
         "none": "Kein Partner"
       },
       "readOnly": "Nur Lesezugriff: Nur der Inhaber und Administratoren verwalten Partner und ihre Zahlungen."
+    },
+    "stripeAccountMigration": {
+      "title": "Wechseln Sie zu Ihrem eigenen Stripe-Konto",
+      "description": "Sie erhalten Ihr eigenes vollständiges Stripe-Dashboard, und Ihre Rückerstattungen werden nicht mehr blockiert, wenn sie Ihr verfügbares Guthaben übersteigen. Ihre Zahlungen laufen während der Anmeldung weiter: Für Ihre Kunden ändert sich nichts. Stripe wird Sie bitten, Ihre Identität und Ihr Bankkonto zu bestätigen.",
+      "start": "Zu meinem eigenen Stripe-Konto wechseln",
+      "onboardingStatus": "Anmeldung läuft",
+      "resume": "Stripe-Anmeldung fortsetzen",
+      "cancel": "Wechsel abbrechen",
+      "canceled": "Wechsel abgebrochen: Ihr aktuelles Stripe-Konto empfängt weiterhin Ihre Zahlungen.",
+      "dismiss": "30 Tage ausblenden",
+      "inProgress": "Ihr aktuelles Stripe-Konto empfängt weiterhin Ihre Zahlungen: Für Ihre Kunden ändert sich nichts. Setzen Sie die Anmeldung fort, wann immer Sie möchten.",
+      "switched": {
+        "title": "Ihre neuen Zahlungen gehen jetzt auf Ihr eigenes Stripe-Konto.",
+        "firstPayout": "Stripe hält die erste Auszahlung eines neuen Kontos eine Zeit lang zurück, oft 7 bis 14 Tage je nach Land und Tätigkeit; das Datum finden Sie in Ihrem Stripe-Dashboard.",
+        "payoutsPending": "Stripe muss Ihr Bankkonto für Ihre Auszahlungen noch bestätigen."
+      },
+      "legacy": {
+        "title": "Früheres Stripe-Konto (nur Rückerstattungen)",
+        "description": "Auf diesem Konto erhaltene Zahlungen bleiben dort: deren Rückerstattungen werden vom Guthaben dieses Kontos abgezogen. Ihre neuen Zahlungen gehen auf Ihr eigenes Stripe-Konto.",
+        "open": "Meinen früheren Stripe-Bereich öffnen",
+        "badge": "Früheres Stripe-Konto"
+      }
     }
   },
   "storefront": {

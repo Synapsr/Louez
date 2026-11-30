@@ -1,5 +1,6 @@
 import { ORPCError } from "@orpc/client";
 
+import type { StripeDashboardKind } from "@louez/api/adapters/stripe-connect";
 import type { Reservation } from "@louez/api/contracts/reservations";
 import type { PreviewRefundOutput } from "@louez/api/contracts/stripe-refunds";
 import { currencyMinorOf, hundredthsOf } from "@louez/api/services/payment-amount";
@@ -242,6 +243,39 @@ export const cardBrandLabel = (brand: string) => CARD_BRANDS[brand] ?? brand;
 /** A row Stripe holds a payment for, by its PaymentIntent, which its dashboard can open. */
 export const opensInStripe = (payment: StripeRefundRow) =>
   payment.method === "stripe" && Boolean(payment.stripePaymentIntentId);
+
+/** The store's Stripe accounts, as the payment history reads them. */
+export interface StripeAccountsAccess {
+  /** The store's active account, which takes its new payments; null without one. */
+  activeStripeAccountId: string | null;
+  /** The dashboard Stripe gives each account a row opens on; null when it could not be read. */
+  dashboardKindByAccount: Readonly<Record<string, StripeDashboardKind | null>>;
+}
+
+/**
+ * Whether a payment was taken on an account the store has left since: it names an
+ * account, the store has an active one, and they differ.
+ */
+export const isLegacyStripePayment = (
+  paymentAccountId: string | null,
+  activeAccountId: string | null,
+): boolean => Boolean(paymentAccountId && activeAccountId && paymentAccountId !== activeAccountId);
+
+/**
+ * The account a row was taken on, as its history shows it: whether the store has left
+ * it (`legacy`), and the dashboard Stripe gives it. A row that names no account was
+ * taken on the store's active one.
+ */
+export const stripePaymentAccountOf = (
+  payment: Pick<ReservationPayment, "stripeAccountId">,
+  access: StripeAccountsAccess,
+): { legacy: boolean; dashboardKind: StripeDashboardKind | null } => {
+  const accountId = payment.stripeAccountId ?? access.activeStripeAccountId;
+  return {
+    legacy: isLegacyStripePayment(payment.stripeAccountId, access.activeStripeAccountId),
+    dashboardKind: accountId ? (access.dashboardKindByAccount[accountId] ?? null) : null,
+  };
+};
 
 /** The refunds still waiting for Stripe's final word: the page reads each again. */
 export const pendingStripeRefunds = (refunds: readonly StripeRefundOperation[]) =>

@@ -4,7 +4,10 @@ import { getTranslations } from "next-intl/server";
 import { getCurrentStore, hasPermission } from "@/lib/store-context";
 import { apiPorts } from "@/lib/api/ports";
 import { createOnboardingLink } from "@louez/api/adapters/stripe-connect";
-import { requireConnectClient } from "@louez/api/services/stripe-connect";
+import {
+  getStoreStripeMigrationState,
+  requireConnectClient,
+} from "@louez/api/services/stripe-connect";
 import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import { Button } from "@louez/ui";
 import { WarningIcon } from "@louez/ui/icons";
@@ -12,7 +15,12 @@ import Link from "next/link";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
 
-import { sanitizeStripeNextPath, stripeReturnUrls } from "../stripe-return";
+import {
+  STRIPE_MIGRATION_MODE,
+  sanitizeStripeNextPath,
+  stripeMigrationReturnUrls,
+  stripeReturnUrls,
+} from "../stripe-return";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -21,7 +29,7 @@ export const instant = false;
 export default async function StripeRefreshPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; mode?: string }>;
 }) {
   const store = await getCurrentStore();
 
@@ -33,21 +41,33 @@ export default async function StripeRefreshPage({
     redirect("/dashboard/settings/payments");
   }
 
+  const params = await searchParams;
   // Preserve the launching flow's return path across link regeneration
-  const next = sanitizeStripeNextPath((await searchParams).next);
+  const next = sanitizeStripeNextPath(params.next);
 
   const t = await getTranslations("dashboard.settings.payments");
 
+  // The store's own account being onboarded to replace its active one gets the new link,
+  // never the active account, which keeps taking payments meanwhile.
+  const { onboarding } = await getStoreStripeMigrationState({ storeId: store.id });
+  if (!onboarding && params.mode === STRIPE_MIGRATION_MODE) {
+    // Nothing is onboarding any more: switched, or given up.
+    redirect("/dashboard/settings/payments");
+  }
+  const accountId = onboarding?.accountId ?? store.stripeAccountId;
+
   // If no Stripe account, redirect back
-  if (!store.stripeAccountId) {
+  if (!accountId) {
     redirect(next ?? "/dashboard/settings/payments");
   }
 
   // Create new onboarding link
   let newUrl: string | null = null;
   try {
-    const { returnUrl, refreshUrl } = stripeReturnUrls(next);
-    newUrl = await createOnboardingLink(requireConnectClient(apiPorts), store.stripeAccountId, {
+    const { returnUrl, refreshUrl } = onboarding
+      ? stripeMigrationReturnUrls()
+      : stripeReturnUrls(next);
+    newUrl = await createOnboardingLink(requireConnectClient(apiPorts), accountId, {
       returnUrl,
       refreshUrl,
     });

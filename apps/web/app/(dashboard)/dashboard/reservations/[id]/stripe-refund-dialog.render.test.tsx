@@ -6,12 +6,12 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import Gleap from "gleap";
 import { NextIntlClientProvider } from "next-intl";
 
 import { toastManager } from "@louez/ui";
 
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
+import { StoreProvider } from "@/contexts/store-context";
 import { deferred, mount, pressKey, settle, typeInto } from "@/lib/testing/dom";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
@@ -27,8 +27,9 @@ import messages from "@/messages/en.json";
 // shows in the summary. On a Standard account, an amount past it says what Stripe will
 // debit, and goes only once its box is ticked, for the amount shown. On an account the
 // platform covers (Express), an amount past it is not sent at all: the dialog offers to
-// refund the balance available instead, and the support (the in-app chat when the
-// instance has one); a balance Stripe did not tell blocks it too.
+// refund the balance available instead, and, to a member who may, the move to the
+// store's own Stripe account in the payment settings; a balance Stripe did not tell
+// blocks it too.
 
 let refreshes = 0;
 mock.module("next/navigation", {
@@ -41,8 +42,40 @@ mock.module("next/navigation", {
   },
 });
 
-// The in-app support chat, loaded when the person asks for it.
-let gleapOpens = 0;
+// A link as the page renders it, without the app's router: a click goes nowhere.
+mock.module("next/link", {
+  defaultExport: ({
+    href,
+    onClick,
+    children,
+    ...props
+  }: {
+    href: string;
+    onClick?: (event: { preventDefault: () => void }) => void;
+    children?: unknown;
+  }) => (
+    <a
+      {...props}
+      href={href}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+      }}
+    >
+      {children as never}
+    </a>
+  ),
+});
+
+/** Each offer of the store's own Stripe account counted as viewed. */
+const migrationViews: Array<Record<string, unknown>> = [];
+mock.module("@/lib/product-analytics/stripe-account-migration-client", {
+  namedExports: {
+    captureStripeAccountMigrationPromptViewed: (properties: Record<string, unknown>) => {
+      migrationViews.push(properties);
+    },
+  },
+});
 
 const captured: Array<Record<string, unknown>> = [];
 /** Each `stripe_refund_balance_blocked` sent: one per opening that blocked past the balance. */
@@ -138,11 +171,8 @@ beforeEach(() => {
   sends = [];
   captured.length = 0;
   blockedEvents.length = 0;
+  migrationViews.length = 0;
   refreshes = 0;
-  gleapOpens = 0;
-  mock.method(Gleap, "open", () => {
-    gleapOpens += 1;
-  });
   previewAnswer = () => answer(preview());
   setFetchHandler(async (request) => {
     const endpoint = new URL(request.url).pathname.split("/").at(-1);
@@ -172,8 +202,11 @@ afterEach(async () => {
   mock.restoreAll();
 });
 
-/** Opens the dialog, on an instance with the in-app support chat (`gleap`) or without. */
-const open = async ({ gleap = false }: { gleap?: boolean } = {}) => {
+/**
+ * Opens the dialog, for a member who may move the store to its own Stripe account, on a
+ * payment of its active account, or not.
+ */
+const open = async ({ canMoveStripeAccount = true }: { canMoveStripeAccount?: boolean } = {}) => {
   unmount?.();
   const { StripeRefundDialog } = await loadDialog();
   const closed = { count: 0 };
@@ -189,21 +222,28 @@ const open = async ({ gleap = false }: { gleap?: boolean } = {}) => {
       config={publicEnvSchema.parse({
         NEXT_PUBLIC_APP_URL: "https://app.louez.test",
         NEXT_PUBLIC_APP_DOMAIN: "louez.test",
-        ...(gleap ? { NEXT_PUBLIC_GLEAP_API_KEY: "gleap_test_key" } : {}),
       })}
     >
       <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
-        <QueryClientProvider client={queryClient}>
-          <StripeRefundDialog
-            paymentId={PAYMENT}
-            reservationId="res_dialog_000000001"
-            reservationStatus="confirmed"
-            customerName="Ada Lovelace"
-            onClose={() => {
-              closed.count += 1;
-            }}
-          />
-        </QueryClientProvider>
+        <StoreProvider
+          storeId="store_dialog"
+          currency="EUR"
+          storeSlug="dialog-store"
+          storeName="Dialog store"
+        >
+          <QueryClientProvider client={queryClient}>
+            <StripeRefundDialog
+              paymentId={PAYMENT}
+              reservationId="res_dialog_000000001"
+              reservationStatus="confirmed"
+              customerName="Ada Lovelace"
+              canMoveStripeAccount={canMoveStripeAccount}
+              onClose={() => {
+                closed.count += 1;
+              }}
+            />
+          </QueryClientProvider>
+        </StoreProvider>
       </NextIntlClientProvider>
     </PublicEnvProvider>,
   );
@@ -259,6 +299,12 @@ const buttonNamed = (name: string) =>
     (button) => button.textContent === name,
   );
 const blockWords = words.balanceBlock;
+const migrationWords = messages.dashboard.stripeAccountMigration;
+/** The link to the payment settings, where the store moves to its own Stripe account. */
+const migrationLink = () =>
+  [...document.querySelectorAll<HTMLAnchorElement>("a")].find(
+    (link) => link.textContent === migrationWords.start,
+  );
 /** The block's sentence, with its amounts. */
 const blockSentence = (available: string, amount: string) =>
   blockWords.description.replace("{available}", available).replace("{amount}", amount);
@@ -731,23 +777,44 @@ test("past an empty or negative balance: blocked, and nothing to refund now", as
   assert.equal(sends.length, 0);
 });
 
-test("the support, to move to an own Stripe account: the in-app chat where the instance has one", async () => {
+test("past its balance, a member who may is offered the store's own Stripe account, in the payment settings", async () => {
   previewAnswer = () => answer(withBalance("30.00", true));
-  await open({ gleap: true });
-  const support = buttonNamed(blockWords.contactSupport);
-  assert.ok(support, "the support button");
-  act(() => support.click());
-  await until(() => gleapOpens > 0);
-  assert.equal(gleapOpens, 1);
+  await open();
+  const link = migrationLink();
+  assert.ok(link, "the link to the store's own Stripe account");
+  assert.equal(link.getAttribute("href"), "/dashboard/settings/payments");
+  // No support to contact any more: the move is the store's own.
+  assert.ok(!text().toLowerCase().includes("support"), text());
+  act(() => link.click());
+  await settle();
   assert.equal(sends.length, 0);
 });
 
-test("an instance without the in-app chat says it, with no button that does nothing", async () => {
+test("the offer counts as viewed once per opening, however many amounts are blocked", async () => {
   previewAnswer = () => answer(withBalance("30.00", true));
   await open();
-  assert.ok(text().includes(blockWords.contactSupport));
-  assert.equal(buttonNamed(blockWords.contactSupport), undefined);
-  assert.equal(gleapOpens, 0);
+  await until(() => migrationViews.length > 0);
+  for (const amount of ["20", "100", "45", "10", "60"]) {
+    typeInto(amountInput(), amount);
+    await settle();
+  }
+  assert.deepEqual(migrationViews, [{ storeId: "store_dialog", surface: "refund_block" }]);
+});
+
+test("no offer to a member without manage_settings, or for a payment on an account the store left", async () => {
+  previewAnswer = () => answer(withBalance("30.00", true));
+  await open({ canMoveStripeAccount: false });
+  assert.ok(text().includes(blockWords.title));
+  assert.equal(migrationLink(), undefined);
+  assert.deepEqual(migrationViews, []);
+});
+
+test("no offer while the balance is not told: only try again in a moment", async () => {
+  previewAnswer = () => answer(withBalance(null, true));
+  await open();
+  assert.ok(text().includes(words.errors.balanceUnavailable), text());
+  assert.equal(migrationLink(), undefined);
+  assert.deepEqual(migrationViews, []);
 });
 
 test("an account the platform covers whose balance Stripe did not tell: nothing is sent, try again in a moment", async () => {
@@ -917,7 +984,7 @@ test("blocked past the balance: one event once the dialog is gone, however many 
 
 test("blocked, then the balance refunded instead: partial_refund, whatever else was clicked", async () => {
   previewAnswer = () => answer(withBalance("30.00", true));
-  await open({ gleap: true });
+  await open();
   const refundNow = buttonNamed(refundNowLabel("€30.00"));
   assert.ok(refundNow);
   act(() => refundNow.click());
@@ -926,25 +993,25 @@ test("blocked, then the balance refunded instead: partial_refund, whatever else 
   await settle();
   sends[0]?.answer.resolve(answer(refundAnswer("succeeded")));
   await settle();
-  // Back past the balance, then the support: the balance refunded still stands.
+  // Back past the balance, then the move: the balance refunded still stands.
   typeInto(amountInput(), "60");
   await settle();
-  const support = buttonNamed(blockWords.contactSupport);
-  assert.ok(support);
-  act(() => support.click());
+  const link = migrationLink();
+  assert.ok(link);
+  act(() => link.click());
   await dropDialog();
   assert.equal(blockedEvents.length, 1);
   assert.equal(blockedEvents[0]?.outcome, "partial_refund");
   assert.equal(blockedEvents[0]?.requestedMinor, 12_000);
 });
 
-test("blocked, then the support: support_contacted", async () => {
+test("blocked, then the move to the store's own Stripe account: account_migration_opened", async () => {
   previewAnswer = () => answer(withBalance("-20.00", true));
-  await open({ gleap: true });
-  const support = buttonNamed(blockWords.contactSupport);
-  assert.ok(support);
-  act(() => support.click());
-  act(() => support.click());
+  await open();
+  const link = migrationLink();
+  assert.ok(link);
+  act(() => link.click());
+  act(() => link.click());
   await dropDialog();
   assert.deepEqual(
     blockedEvents.map(({ outcome, requestedMinor, availableMinor }) => ({
@@ -952,7 +1019,7 @@ test("blocked, then the support: support_contacted", async () => {
       requestedMinor,
       availableMinor,
     })),
-    [{ outcome: "support_contacted", requestedMinor: 12_000, availableMinor: -2_000 }],
+    [{ outcome: "account_migration_opened", requestedMinor: 12_000, availableMinor: -2_000 }],
   );
 });
 
@@ -964,7 +1031,7 @@ test("no event when nothing was blocked past the balance: Standard, within it, o
     preview({ stripeBalance: null }),
   ]) {
     previewAnswer = () => answer(shown);
-    await open({ gleap: true });
+    await open();
     await dropDialog();
   }
   assert.deepEqual(blockedEvents, []);

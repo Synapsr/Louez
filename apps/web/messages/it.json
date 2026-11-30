@@ -3139,8 +3139,7 @@
           "balanceBlock": {
             "title": "Saldo Stripe insufficiente",
             "description": "Il tuo saldo Stripe disponibile ({available}) non copre questo rimborso ({amount}). Con il tuo tipo di account Stripe, la piattaforma non può anticipare la differenza.",
-            "refundAvailable": "Rimborsa {available} ora",
-            "contactSupport": "Contatta l’assistenza per passare al tuo account Stripe"
+            "refundAvailable": "Rimborsa {available} ora"
           },
           "confirm": "Rimborsa {amount}",
           "confirmNoAmount": "Rimborsa",
@@ -8003,6 +8002,28 @@
         "none": "Nessun partner"
       },
       "readOnly": "Sola lettura: solo il proprietario e gli amministratori gestiscono i partner e i loro pagamenti."
+    },
+    "stripeAccountMigration": {
+      "title": "Passa al tuo account Stripe",
+      "description": "Avrai la tua dashboard Stripe completa e i tuoi rimborsi non saranno più bloccati quando superano il saldo disponibile. I tuoi pagamenti continuano durante la registrazione: per i tuoi clienti non cambia nulla. Stripe ti chiederà di verificare la tua identità e il tuo conto bancario.",
+      "start": "Passa al mio account Stripe",
+      "onboardingStatus": "Registrazione in corso",
+      "resume": "Riprendi la registrazione Stripe",
+      "cancel": "Annulla il passaggio",
+      "canceled": "Passaggio annullato: il tuo attuale account Stripe continua a ricevere i tuoi pagamenti.",
+      "dismiss": "Nascondi per 30 giorni",
+      "inProgress": "Il tuo attuale account Stripe continua a ricevere i tuoi pagamenti: per i tuoi clienti non cambia nulla. Riprendi la registrazione quando vuoi.",
+      "switched": {
+        "title": "I tuoi nuovi pagamenti arrivano ora sul tuo account Stripe.",
+        "firstPayout": "Stripe applica un ritardo al primo versamento di un nuovo account, spesso da 7 a 14 giorni a seconda del paese e dell'attività; la data è indicata nella tua dashboard Stripe.",
+        "payoutsPending": "Stripe deve ancora verificare il tuo conto bancario per i tuoi versamenti."
+      },
+      "legacy": {
+        "title": "Vecchio account Stripe (solo rimborsi)",
+        "description": "I pagamenti ricevuti su questo account restano lì: i loro rimborsi vengono prelevati dal suo saldo. I tuoi nuovi pagamenti arrivano sul tuo account Stripe.",
+        "open": "Apri il mio vecchio spazio Stripe",
+        "badge": "Vecchio account Stripe"
+      }
     }
   },
   "storefront": {

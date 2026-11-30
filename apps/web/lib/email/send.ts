@@ -44,6 +44,7 @@ import {
   VoiceNumberBillingEmail,
   BalanceLimitEmail,
   PlanOfferEmail,
+  StripeAccountMigratedEmail,
   TeamInvitationEmail,
   RewardUnlockedEmail,
   ThankYouReviewEmail,
@@ -1616,6 +1617,67 @@ export async function sendPlanOfferEmail({
       to,
       subject,
       templateType: "plan_offer",
+      status: "failed",
+      error: String(error),
+    });
+    throw error;
+  }
+}
+
+// The owner's e-mail once the store moved to a Stripe account of its own
+// (lib/stores/stripe-account-migration-effects.ts). Sent once per switch, from an outbox
+// row whose id keys the log row, so a retry after a lost outcome sends nothing again.
+export async function sendStripeAccountMigratedEmail({
+  id,
+  to,
+  storeId,
+  storeName,
+  primaryColor,
+  payoutsEnabled,
+  ctaUrl,
+  locale = "fr",
+}: {
+  id: string;
+  to: string;
+  storeId: string;
+  storeName: string;
+  primaryColor?: string;
+  payoutsEnabled: boolean;
+  ctaUrl: string;
+  locale?: EmailLocale;
+}) {
+  const subject = getEmailTranslations(locale).stripeAccountMigrated.subject.replace(
+    "{storeName}",
+    storeName,
+  );
+  const html = await render(
+    StripeAccountMigratedEmail({
+      storeName,
+      primaryColor: primaryColor || "#0066FF",
+      payoutsEnabled,
+      ctaUrl,
+      locale,
+    }),
+  );
+
+  try {
+    const result = await sendEmail({ to, subject, html });
+    await logEmail({
+      id,
+      storeId,
+      to,
+      subject,
+      templateType: "stripe_account_migrated",
+      status: "sent",
+      messageId: result.messageId,
+    });
+    return { success: true };
+  } catch (error) {
+    await logEmail({
+      storeId,
+      to,
+      subject,
+      templateType: "stripe_account_migrated",
       status: "failed",
       error: String(error),
     });

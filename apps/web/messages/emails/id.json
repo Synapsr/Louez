@@ -437,5 +437,12 @@
       "title": "Rekap {month} Anda",
       "body": "{bookings, plural, other {# pemesanan}} berkat Anda. Terutang: {due}. Sudah dibayar: {paid}. Sisa yang harus dibayar: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: pembayaran Anda kini masuk ke akun Stripe Anda sendiri",
+    "title": "Pembayaran baru Anda kini masuk ke akun Stripe Anda sendiri.",
+    "firstPayout": "Stripe menerapkan jeda pada pencairan pertama akun baru, sering kali 7 hingga 14 hari tergantung negara dan aktivitas Anda; tanggalnya tercantum di dasbor Stripe Anda.",
+    "payoutsPending": "Stripe masih perlu memvalidasi rekening bank Anda untuk pencairan dana.",
+    "cta": "Lihat pengaturan pembayaran saya"
   }
 }

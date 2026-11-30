@@ -47,6 +47,7 @@ export const productAnalyticsEvents = {
   // outbox's `store.lifecycleAnalytics` rows.
   storePublished: "store_published",
   stripeConnectCompleted: "stripe_connect_completed",
+  stripeAccountMigrationCompleted: "stripe_account_migration_completed",
   subscriptionStarted: "subscription_started",
   subscriptionChanged: "subscription_changed",
   subscriptionCanceled: "subscription_canceled",
@@ -75,6 +76,14 @@ export const productAnalyticsEvents = {
   partnerReservationChanged: "partner_reservation_changed",
   // The home's one next step card (docs/analytics/home.md)
   homeNextStepViewed: "home_next_step_viewed",
+  // A store's move from an account the platform manages to its own Stripe account
+  // (docs/analytics/stripe-account-migration.md). Its completion is a lifecycle event.
+  stripeAccountMigrationPromptViewed: "stripe_account_migration_prompt_viewed",
+  stripeAccountMigrationPromptDismissed: "stripe_account_migration_prompt_dismissed",
+  stripeAccountMigrationStarted: "stripe_account_migration_started",
+  stripeAccountMigrationResumed: "stripe_account_migration_resumed",
+  stripeAccountMigrationCanceled: "stripe_account_migration_canceled",
+  stripeAccountMigrationSwitchFailed: "stripe_account_migration_switch_failed",
 } as const;
 
 export type ProductAnalyticsEvent =
@@ -173,6 +182,25 @@ export const homeNextStepAnalyticsBaseProperties = {
   feature: "home_next_step",
   surface: "dashboard",
 } as const;
+
+/**
+ * Shared by the events of a store's move to its own Stripe account
+ * (docs/analytics/stripe-account-migration.md). Each carries its own `surface`: where the
+ * offer was (`STRIPE_ACCOUNT_MIGRATION_SURFACES`), or `server`.
+ */
+export const stripeAccountMigrationAnalyticsBaseProperties = {
+  ...productAnalyticsBaseProperties,
+  feature: "stripe_account_migration",
+} as const;
+
+/** Where the dashboard offers a store its own Stripe account. */
+export const STRIPE_ACCOUNT_MIGRATION_SURFACES = [
+  "dashboard_banner",
+  "settings",
+  "refund_block",
+] as const;
+
+export type StripeAccountMigrationSurface = (typeof STRIPE_ACCOUNT_MIGRATION_SURFACES)[number];
 
 export const whatsNewAnalyticsBaseProperties = {
   ...productAnalyticsBaseProperties,

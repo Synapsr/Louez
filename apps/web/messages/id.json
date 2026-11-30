@@ -3178,8 +3178,7 @@
           "balanceBlock": {
             "title": "Saldo Stripe tidak cukup",
             "description": "Saldo Stripe Anda yang tersedia ({available}) tidak mencukupi pengembalian dana ini ({amount}). Dengan jenis akun Stripe Anda, platform tidak dapat menalangi selisihnya.",
-            "refundAvailable": "Kembalikan {available} sekarang",
-            "contactSupport": "Hubungi dukungan untuk beralih ke akun Stripe Anda sendiri"
+            "refundAvailable": "Kembalikan {available} sekarang"
           },
           "confirm": "Kembalikan {amount}",
           "confirmNoAmount": "Kembalikan dana",
@@ -8003,6 +8002,28 @@
         "none": "Tanpa mitra"
       },
       "readOnly": "Hanya baca: hanya pemilik dan administrator yang mengelola mitra dan pembayarannya."
+    },
+    "stripeAccountMigration": {
+      "title": "Beralih ke akun Stripe Anda sendiri",
+      "description": "Anda akan memiliki dasbor Stripe lengkap sendiri, dan pengembalian dana Anda tidak akan diblokir lagi saat melebihi saldo yang tersedia. Pembayaran Anda tetap berjalan selama pendaftaran: tidak ada yang berubah bagi pelanggan Anda. Stripe akan meminta Anda memverifikasi identitas dan rekening bank Anda.",
+      "start": "Beralih ke akun Stripe saya sendiri",
+      "onboardingStatus": "Pendaftaran sedang berlangsung",
+      "resume": "Lanjutkan pendaftaran Stripe",
+      "cancel": "Batalkan peralihan",
+      "canceled": "Peralihan dibatalkan: akun Stripe Anda saat ini tetap menerima pembayaran Anda.",
+      "dismiss": "Sembunyikan selama 30 hari",
+      "inProgress": "Akun Stripe Anda saat ini tetap menerima pembayaran Anda: tidak ada yang berubah bagi pelanggan Anda. Lanjutkan pendaftaran kapan saja Anda mau.",
+      "switched": {
+        "title": "Pembayaran baru Anda kini masuk ke akun Stripe Anda sendiri.",
+        "firstPayout": "Stripe menerapkan jeda pada pencairan pertama akun baru, sering kali 7 hingga 14 hari tergantung negara dan aktivitas Anda; tanggalnya tercantum di dasbor Stripe Anda.",
+        "payoutsPending": "Stripe masih perlu memvalidasi rekening bank Anda untuk pencairan dana."
+      },
+      "legacy": {
+        "title": "Akun Stripe lama (hanya pengembalian dana)",
+        "description": "Pembayaran yang diterima di akun ini tetap di sana: pengembalian dananya diambil dari saldo akun tersebut. Pembayaran baru Anda masuk ke akun Stripe Anda sendiri.",
+        "open": "Buka ruang Stripe lama saya",
+        "badge": "Akun Stripe lama"
+      }
     }
   },
   "storefront": {

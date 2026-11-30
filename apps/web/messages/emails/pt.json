@@ -427,5 +427,12 @@
       "title": "O seu extrato de {month}",
       "body": "{bookings, plural, one {# reserva} other {# reservas}} graças a si. Devido: {due}. Já pago: {paid}. Por pagar: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: os seus pagamentos chegam agora à sua própria conta Stripe",
+    "title": "Os seus novos pagamentos chegam agora à sua própria conta Stripe.",
+    "firstPayout": "A Stripe aplica um prazo ao primeiro pagamento de uma conta nova, muitas vezes de 7 a 14 dias consoante o seu país e a sua atividade; a data consta do seu painel Stripe.",
+    "payoutsPending": "A Stripe ainda tem de validar a sua conta bancária para as suas transferências.",
+    "cta": "Ver as minhas definições de pagamento"
   }
 }

@@ -3178,8 +3178,7 @@
           "balanceBlock": {
             "title": "Stripe balance too low",
             "description": "Your available Stripe balance ({available}) does not cover this refund ({amount}). With your type of Stripe account, the platform cannot advance the difference.",
-            "refundAvailable": "Refund {available} now",
-            "contactSupport": "Contact support to move to your own Stripe account"
+            "refundAvailable": "Refund {available} now"
           },
           "confirm": "Refund {amount}",
           "confirmNoAmount": "Refund",
@@ -8003,6 +8002,28 @@
         "none": "No partner"
       },
       "readOnly": "Read-only: only the owner and administrators manage partners and their payments."
+    },
+    "stripeAccountMigration": {
+      "title": "Switch to your own Stripe account",
+      "description": "You'll get your own full Stripe dashboard, and your refunds will no longer be blocked when they exceed your available balance. Your payments keep working during sign-up: nothing changes for your customers. Stripe will ask you to verify your identity and your bank account.",
+      "start": "Switch to my own Stripe account",
+      "onboardingStatus": "Sign-up in progress",
+      "resume": "Resume Stripe sign-up",
+      "cancel": "Cancel the switch",
+      "canceled": "Switch canceled: your current Stripe account keeps receiving your payments.",
+      "dismiss": "Hide for 30 days",
+      "inProgress": "Your current Stripe account keeps receiving your payments: nothing changes for your customers. Resume the sign-up whenever you like.",
+      "switched": {
+        "title": "Your new payments now go to your own Stripe account.",
+        "firstPayout": "Stripe holds the first payout of a new account for a while, often 7 to 14 days depending on your country and business; the date is shown in your Stripe dashboard.",
+        "payoutsPending": "Stripe still needs to verify your bank account for your payouts."
+      },
+      "legacy": {
+        "title": "Former Stripe account (refunds only)",
+        "description": "Payments received on this account stay there: their refunds come out of its balance. Your new payments go to your own Stripe account.",
+        "open": "Open my former Stripe space",
+        "badge": "Former Stripe account"
+      }
     }
   },
   "storefront": {

@@ -23,6 +23,7 @@ import { createStoreCreationEffectSenders } from "@/lib/stores/store-creation-ef
 import { createStoreLaunchEffectSenders } from "@/lib/stores/store-launch-effects";
 import { createStoreLifecycleEffectSenders } from "@/lib/stores/store-lifecycle-effects";
 import { createStoreSetupEffectSenders } from "@/lib/stores/store-setup-effects";
+import { createStripeAccountMigrationEffectSenders } from "@/lib/stores/stripe-account-migration-effects";
 import { createTeamInvitationEffectSenders } from "@/lib/team/team-invitation-effects";
 import { createTestReservationEffectSenders } from "@/lib/test-reservations/lifecycle-effects";
 import { withTestReservationMessagePolicy } from "@/lib/test-reservations/message-policy";
@@ -48,6 +49,7 @@ export const apiEffectSenders: ApiEffectSenders = withDemoStorePolicy(
     ...createStoreLaunchEffectSenders(),
     ...createStoreLifecycleEffectSenders(),
     ...createStoreSetupEffectSenders(),
+    ...createStripeAccountMigrationEffectSenders(),
     ...createTeamInvitationEffectSenders(),
     ...createTestReservationEffectSenders(),
   }),

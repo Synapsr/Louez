@@ -437,5 +437,12 @@
       "title": "您的 {month} 对账单",
       "body": "经您推荐的预订：{bookings, plural, other {# 笔}}。应付：{due}。已付：{paid}。待支付：{remaining}。"
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}：您的付款现在将进入您自己的 Stripe 账户",
+    "title": "您的新付款现在将进入您自己的 Stripe 账户。",
+    "firstPayout": "Stripe 对新账户的首次打款设有等待期（视国家和业务情况，通常为 7 至 14 天）；具体日期可在您的 Stripe 控制台中查看。",
+    "payoutsPending": "Stripe 仍需验证您的银行账户才能向您打款。",
+    "cta": "查看我的付款设置"
   }
 }

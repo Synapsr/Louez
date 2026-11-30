@@ -57,6 +57,8 @@ interface StripeRefundFormProps {
   reservationId: string;
   reservationStatus: string;
   customerName: string;
+  /** A refund blocked past the balance offers the store's own Stripe account. */
+  canMoveStripeAccount: boolean;
   onClose: () => void;
 }
 
@@ -87,6 +89,7 @@ export const StripeRefundForm = ({
   reservationId,
   reservationStatus,
   customerName,
+  canMoveStripeAccount,
   onClose,
 }: StripeRefundFormProps) => {
   const t = useTranslations("dashboard.reservations.payment");
@@ -322,7 +325,14 @@ export const StripeRefundForm = ({
                         disabled={refundMutation.isPending}
                         onRefundAvailable={refundAvailable}
                         onShown={balanceBlocked.shown}
-                        onContactSupport={balanceBlocked.contactedSupport}
+                        accountMigration={
+                          canMoveStripeAccount
+                            ? {
+                                onShown: balanceBlocked.migrationOffered,
+                                onOpen: balanceBlocked.migrationOpened,
+                              }
+                            : null
+                        }
                       />
                     );
                   case "clear":

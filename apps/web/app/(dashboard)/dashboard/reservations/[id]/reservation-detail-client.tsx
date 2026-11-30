@@ -112,7 +112,12 @@ interface ReservationDetailClientProps {
   onPreviewEmail?: () => void;
 }
 
-const NO_STRIPE_ACCESS = { canRefund: false, canOpenStripe: false, dashboardKind: null } as const;
+const NO_STRIPE_ACCESS = {
+  canRefund: false,
+  canOpenStripe: false,
+  activeStripeAccountId: null,
+  dashboardKindByAccount: {},
+} as const;
 
 function toDate(value: Date | string | null | undefined) {
   if (!value) return null;

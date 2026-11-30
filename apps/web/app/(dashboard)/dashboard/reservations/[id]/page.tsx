@@ -26,7 +26,7 @@ import { DEFAULT_INSPECTION_SETTINGS } from "@louez/types";
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { TestReservationGuide } from "@/components/dashboard/test-reservation/test-reservation-guide";
 
-import { getDashboardKind } from "@louez/api/adapters/stripe-connect";
+import { getDashboardKind, type StripeDashboardKind } from "@louez/api/adapters/stripe-connect";
 import { logProviderError } from "@louez/api/platform/sanitize-error";
 
 import { apiPorts } from "@/lib/api/ports";
@@ -69,17 +69,32 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
   const storeTimezone = store.settings?.timezone;
   const smsConfigured = isSmsConfigured();
   const stripeConfigured = Boolean(store.stripeAccountId);
-  // The dashboard Stripe gives the store's account, read once for the page when a payment
-  // row can open in Stripe: its link says where it leads.
+  // The dashboard Stripe gives each account a payment row can open on (the one it was
+  // taken on, else the store's), read once per account for the page: its link says where
+  // it leads, and a payment on an account the store left says so.
   const stripeClient = apiPorts.stripeConnect?.() ?? null;
-  const stripeAccountId = store.stripeAccountId;
-  const dashboardKind =
-    stripeClient && stripeAccountId && reservation.payments.some(opensInStripe)
-      ? await getDashboardKind(stripeClient, stripeAccountId).catch((error: unknown) => {
-          logProviderError("Stripe account read failed", error);
-          return null;
-        })
-      : null;
+  const paymentAccountIds = [
+    ...new Set(
+      reservation.payments
+        .filter(opensInStripe)
+        .map((payment) => payment.stripeAccountId ?? store.stripeAccountId)
+        .filter((accountId) => accountId !== null),
+    ),
+  ];
+  const readDashboardKind = async (accountId: string): Promise<StripeDashboardKind | null> => {
+    if (!stripeClient) return null;
+    return getDashboardKind(stripeClient, accountId).catch((error: unknown) => {
+      logProviderError("Stripe account read failed", error);
+      return null;
+    });
+  };
+  const dashboardKindByAccount: Record<string, StripeDashboardKind | null> = Object.fromEntries(
+    await Promise.all(
+      paymentAccountIds.map(
+        async (accountId) => [accountId, await readDashboardKind(accountId)] as const,
+      ),
+    ),
+  );
   const inspectionSettings = store.settings?.inspection || DEFAULT_INSPECTION_SETTINGS;
 
   // Default the payment method select to the store's last manually recorded method
@@ -263,7 +278,8 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
         stripeAccess={{
           canRefund: hasPermission(store.role, "write"),
           canOpenStripe: hasPermission(store.role, "manage_settings"),
-          dashboardKind,
+          activeStripeAccountId: store.stripeAccountId,
+          dashboardKindByAccount,
         }}
         initialItemDetails={itemDetails}
       />

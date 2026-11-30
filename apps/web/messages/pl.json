@@ -3139,8 +3139,7 @@
           "balanceBlock": {
             "title": "Niewystarczające saldo Stripe",
             "description": "Twoje dostępne saldo Stripe ({available}) nie pokrywa tego zwrotu ({amount}). Przy Twoim typie konta Stripe platforma nie może pokryć różnicy.",
-            "refundAvailable": "Zwróć teraz {available}",
-            "contactSupport": "Skontaktuj się z pomocą techniczną, aby przejść na własne konto Stripe"
+            "refundAvailable": "Zwróć teraz {available}"
           },
           "confirm": "Zwróć {amount}",
           "confirmNoAmount": "Zwróć",
@@ -8003,6 +8002,28 @@
         "none": "Bez partnera"
       },
       "readOnly": "Tylko do odczytu: partnerami i ich wypłatami zarządzają tylko właściciel i administratorzy."
+    },
+    "stripeAccountMigration": {
+      "title": "Przejdź na własne konto Stripe",
+      "description": "Otrzymasz własny, pełny panel Stripe, a Twoje zwroty nie będą już blokowane, gdy przekroczą dostępne saldo. Płatności działają dalej w trakcie rejestracji: dla Twoich klientów nic się nie zmienia. Stripe poprosi Cię o weryfikację tożsamości i konta bankowego.",
+      "start": "Przejdź na moje własne konto Stripe",
+      "onboardingStatus": "Rejestracja w toku",
+      "resume": "Wznów rejestrację w Stripe",
+      "cancel": "Anuluj zmianę",
+      "canceled": "Zmiana anulowana: Twoje obecne konto Stripe nadal przyjmuje Twoje płatności.",
+      "dismiss": "Ukryj na 30 dni",
+      "inProgress": "Twoje obecne konto Stripe nadal przyjmuje Twoje płatności: dla Twoich klientów nic się nie zmienia. Wznów rejestrację, kiedy zechcesz.",
+      "switched": {
+        "title": "Twoje nowe płatności trafiają teraz na Twoje własne konto Stripe.",
+        "firstPayout": "Stripe opóźnia pierwszą wypłatę z nowego konta, często o 7 do 14 dni w zależności od kraju i działalności; datę znajdziesz w swoim panelu Stripe.",
+        "payoutsPending": "Stripe musi jeszcze zweryfikować Twoje konto bankowe na potrzeby wypłat."
+      },
+      "legacy": {
+        "title": "Poprzednie konto Stripe (tylko zwroty)",
+        "description": "Płatności otrzymane na to konto pozostają na nim: ich zwroty są pobierane z jego salda. Twoje nowe płatności trafiają na Twoje własne konto Stripe.",
+        "open": "Otwórz mój poprzedni panel Stripe",
+        "badge": "Poprzednie konto Stripe"
+      }
     }
   },
   "storefront": {

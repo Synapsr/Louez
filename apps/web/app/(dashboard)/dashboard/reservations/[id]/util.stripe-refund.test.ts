@@ -9,10 +9,12 @@ import {
   type ReservationPayment,
   type StripeRefundContext,
   type StripeRefundOperation,
+  isLegacyStripePayment,
   opensInStripe,
   pendingStripeRefunds,
   stripeBalanceCheck,
   stripeBalanceVerdict,
+  stripePaymentAccountOf,
   stripeRefundAttemptOf,
   stripeRefundAvailability,
   stripeRefundFailureKey,
@@ -583,5 +585,46 @@ describe("stripeBalanceVerdict", () => {
   test("without a valid amount, nothing to say of a balance told", () => {
     assert.deepEqual(stripeBalanceVerdict(null, covered("0.00"), "EUR"), { state: "clear" });
     assert.deepEqual(stripeBalanceVerdict(null, standard("0.00"), "EUR"), { state: "clear" });
+  });
+});
+
+describe("the account a payment was taken on, in its history", () => {
+  const access = {
+    activeStripeAccountId: "acct_standard",
+    dashboardKindByAccount: { acct_standard: "full", acct_express: "express" } as const,
+  };
+
+  test("an account the store left: the row says so, with that account's dashboard", () => {
+    assert.deepEqual(stripePaymentAccountOf({ stripeAccountId: "acct_express" }, access), {
+      legacy: true,
+      dashboardKind: "express",
+    });
+  });
+
+  test("the store's active account, named or not: not left, its dashboard", () => {
+    for (const stripeAccountId of ["acct_standard", null]) {
+      assert.deepEqual(
+        stripePaymentAccountOf({ stripeAccountId }, access),
+        { legacy: false, dashboardKind: "full" },
+        String(stripeAccountId),
+      );
+    }
+  });
+
+  test("an account whose dashboard could not be read: unknown, still left", () => {
+    assert.deepEqual(
+      stripePaymentAccountOf(
+        { stripeAccountId: "acct_old" },
+        { ...access, dashboardKindByAccount: { acct_old: null } },
+      ),
+      { legacy: true, dashboardKind: null },
+    );
+  });
+
+  test("left only when the payment names an account and the store has another active", () => {
+    assert.equal(isLegacyStripePayment("acct_express", "acct_standard"), true);
+    assert.equal(isLegacyStripePayment("acct_standard", "acct_standard"), false);
+    assert.equal(isLegacyStripePayment(null, "acct_standard"), false);
+    assert.equal(isLegacyStripePayment("acct_express", null), false);
   });
 });

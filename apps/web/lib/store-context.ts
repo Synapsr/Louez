@@ -52,6 +52,8 @@ export type StoreWithFullData = {
   stripeAccountId: string | null;
   stripeOnboardingComplete: boolean | null;
   stripeChargesEnabled: boolean | null;
+  /** When the home's offer of the store's own Stripe account was last closed. */
+  stripeMigrationBannerDismissedAt: Date | null;
   emailSettings: EmailSettings | null;
   reviewBoosterSettings: ReviewBoosterSettings | null;
   aiAdvisorSettings: AiAdvisorSettings | null;

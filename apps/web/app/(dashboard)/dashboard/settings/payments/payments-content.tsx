@@ -4,9 +4,15 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toastManager } from "@louez/ui";
 
+import type {
+  LegacyStripeAccountView,
+  StripeAccountMigrationOffer,
+} from "@/lib/stripe/account-migration-core";
 import type { ConnectedAccountFinances } from "@/lib/stripe/connected-account-finances";
 
+import { StripeAccountMigrationCard } from "./stripe-account-migration-card";
 import { StripeConnectCard } from "./stripe-connect-card";
+import { StripeLegacyAccountCard } from "./stripe-legacy-account-card";
 import { StripeFinancesCard } from "./stripe-finances-card";
 import { PaymentFlowExplanation } from "./payment-flow-explanation";
 import { startStripeOnboarding } from "./actions";
@@ -19,6 +25,10 @@ interface PaymentsContentProps {
   stripeConfigured: boolean;
   defaultCurrency: string;
   finances: ConnectedAccountFinances | null;
+  /** The offer of the store's own Stripe account; null when the member is offered none. */
+  migrationOffer: StripeAccountMigrationOffer | null;
+  /** The accounts the store left that still matter (money, refunds, holds, disputes). */
+  legacyAccounts: readonly LegacyStripeAccountView[];
 }
 
 export function PaymentsContent({
@@ -29,6 +39,8 @@ export function PaymentsContent({
   stripeConfigured,
   defaultCurrency,
   finances,
+  migrationOffer,
+  legacyAccounts,
 }: PaymentsContentProps) {
   const [isConnecting, setIsConnecting] = useState(false);
   const tErrors = useTranslations("errors");
@@ -61,6 +73,8 @@ export function PaymentsContent({
 
   return (
     <>
+      {migrationOffer && <StripeAccountMigrationCard onboarding={migrationOffer.onboarding} />}
+
       <StripeConnectCard
         stripeAccountId={stripeAccountId}
         stripeChargesEnabled={stripeChargesEnabled}
@@ -70,6 +84,14 @@ export function PaymentsContent({
       {stripeChargesEnabled && stripeOnboardingComplete ? (
         <StripeFinancesCard defaultCurrency={defaultCurrency} finances={finances} />
       ) : null}
+
+      {legacyAccounts.map((account) => (
+        <StripeLegacyAccountCard
+          key={account.accountId}
+          account={account}
+          defaultCurrency={defaultCurrency}
+        />
+      ))}
 
       <PaymentFlowExplanation
         reservationMode={reservationMode}

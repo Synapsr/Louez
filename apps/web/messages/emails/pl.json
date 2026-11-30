@@ -427,5 +427,12 @@
       "title": "Państwa zestawienie za {month}",
       "body": "{bookings, plural, one {# rezerwacja} few {# rezerwacje} many {# rezerwacji} other {# rezerwacji}} dzięki Państwu. Należne: {due}. Już zapłacone: {paid}. Do zapłaty: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: Twoje płatności trafiają teraz na Twoje własne konto Stripe",
+    "title": "Twoje nowe płatności trafiają teraz na Twoje własne konto Stripe.",
+    "firstPayout": "Stripe opóźnia pierwszą wypłatę z nowego konta, często o 7 do 14 dni w zależności od kraju i działalności; datę znajdziesz w swoim panelu Stripe.",
+    "payoutsPending": "Stripe musi jeszcze zweryfikować Twoje konto bankowe na potrzeby wypłat.",
+    "cta": "Zobacz moje ustawienia płatności"
   }
 }

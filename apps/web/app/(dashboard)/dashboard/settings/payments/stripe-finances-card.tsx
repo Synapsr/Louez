@@ -15,6 +15,7 @@ import { WalletIcon, WarningIcon } from "@louez/ui/icons";
 
 import type { ConnectedAccountFinances } from "@/lib/stripe/connected-account-finances";
 
+import { formatStripeAmount } from "./format-stripe-amount";
 import { StripePayoutList } from "./stripe-payout-list";
 import { StripePayoutsDrawer } from "./stripe-payouts-drawer";
 
@@ -22,16 +23,6 @@ interface StripeFinancesCardProps {
   defaultCurrency: string;
   finances: ConnectedAccountFinances | null;
 }
-
-const formatStripeAmount = (amount: number, currency: string, locale: string) => {
-  const formatter = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-  });
-  const fractionDigits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-
-  return formatter.format(amount / 10 ** fractionDigits);
-};
 
 export const StripeFinancesCard = ({ defaultCurrency, finances }: StripeFinancesCardProps) => {
   const locale = useLocale();

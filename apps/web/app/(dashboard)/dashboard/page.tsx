@@ -1,9 +1,11 @@
+import { Suspense } from "react";
+
 import { auth } from "@/lib/auth";
 import { env } from "@/env";
 import { getMarketplaceChannelState, getMarketplaceCohortStatus } from "@louez/api/services";
 import { storeHasAgentConnection } from "@louez/api/services/agent-grants";
 import { db, users } from "@louez/db";
-import { getCurrentStore } from "@/lib/store-context";
+import { getCurrentStore, type StoreWithFullData } from "@/lib/store-context";
 import { excludeTestReservations, reservations } from "@louez/db";
 import { eq, and, gte, lt, desc } from "drizzle-orm";
 import { salesStore } from "@louez/api/services/sales-analytics";
@@ -41,6 +43,7 @@ import {
   QuickActions,
   ReservationsCalendarPrefetch,
   StorefrontWidget,
+  StripeMigrationBannerSection,
   shouldOfferAgentAssistant,
 } from "@/components/dashboard/home";
 
@@ -152,6 +155,11 @@ interface DashboardContentProps {
   isStoreOwner: boolean;
   /** A demo store (lib/demo): no marketplace seat nor agent to offer. */
   isDemoStore: boolean;
+  /** What the offer of the store's own Stripe account reads of the store and the member. */
+  stripeMigration: Pick<
+    StoreWithFullData,
+    "id" | "stripeAccountId" | "role" | "stripeMigrationBannerDismissedAt"
+  >;
 }
 
 async function DashboardContent({
@@ -169,6 +177,7 @@ async function DashboardContent({
   visibility,
   isStoreOwner,
   isDemoStore,
+  stripeMigration,
 }: DashboardContentProps) {
   // Stores that want online payments track the Stripe KYC left pending during
   // onboarding (payment mode degrades to request mode until Stripe can charge).
@@ -232,6 +241,13 @@ async function DashboardContent({
 
       {/* Priority Alert for pending requests: today's work, not guidance. */}
       <DashboardAlert pendingCount={metrics.pendingReservations} />
+
+      {/* The offer of the store's own Stripe account streams in: Stripe never holds the home back. */}
+      {!isDemoStore && (
+        <Suspense fallback={null}>
+          <StripeMigrationBannerSection store={stripeMigration} />
+        </Suspense>
+      )}
 
       <HomeNextStep
         choice={nextStep}
@@ -325,6 +341,7 @@ export default async function DashboardHomePage() {
       testReservation={testReservation}
       visibility={visibility}
       isStoreOwner={store.role === "owner"}
+      stripeMigration={store}
     />
   );
 }

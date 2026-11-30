@@ -15,9 +15,12 @@ import messages from "@/messages/en.json";
 import { StripePaymentRowActions } from "./stripe-payment-row-actions";
 
 // A Stripe row's "⋯" menu: its button has a name, opens with the keyboard and closes with
-// Escape; "Refund" is there, or disabled with why; the Stripe link says where it leads.
+// Escape; "Refund" is there, or disabled with why; the Stripe link says where it leads,
+// on the account the payment was taken on, the store's former space for an Express
+// account it left.
 
 const words = messages.dashboard.reservations.payment.stripeRefund;
+const legacyWords = messages.dashboard.stripeAccountMigration.legacy;
 
 setFetchHandler(() => Promise.reject(new Error("no call expected")));
 
@@ -44,6 +47,7 @@ const render = (props: Partial<Props> = {}) => {
             opensInStripe
             canOpenStripe
             dashboardKind="full"
+            legacyAccount={false}
             readOnly={false}
             onRefund={() => {}}
             {...props}
@@ -97,6 +101,24 @@ test("an Express account's link says it opens the account's Stripe dashboard", a
   await openWithKeyboard(container);
   assert.ok(menuText()?.includes(words.openStripeSpace));
   assert.ok(!menuText()?.includes(words.viewInStripe));
+});
+
+test("a payment on an Express account the store left opens its former Stripe space", async () => {
+  const container = render({ dashboardKind: "express", legacyAccount: true });
+  await openWithKeyboard(container);
+  assert.ok(menuText()?.includes(legacyWords.open));
+  assert.ok(!menuText()?.includes(words.openStripeSpace));
+});
+
+test("a payment on a Standard account the store left, or of unknown kind, keeps its usual words", async () => {
+  const container = render({ dashboardKind: "full", legacyAccount: true });
+  await openWithKeyboard(container);
+  assert.ok(menuText()?.includes(words.viewInStripe));
+  assert.ok(!menuText()?.includes(legacyWords.open));
+  unmount?.();
+  const unknown = render({ dashboardKind: null, legacyAccount: true });
+  await openWithKeyboard(unknown);
+  assert.ok(menuText()?.includes(words.openInStripe));
 });
 
 test("a refund that cannot be sent yet stays, disabled, with why", async () => {

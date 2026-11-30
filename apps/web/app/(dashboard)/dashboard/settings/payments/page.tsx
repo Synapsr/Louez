@@ -3,12 +3,16 @@ import { redirect } from "next/navigation";
 
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { log } from "@/lib/evlog";
+import {
+  getStripeAccountMigrationOffer,
+  getVisibleLegacyStripeAccounts,
+} from "@/lib/stripe/account-migration";
 import { isConnectConfigured } from "@/lib/stripe/client";
 import {
   getConnectedAccountFinances,
   type ConnectedAccountFinances,
 } from "@/lib/stripe/connected-account-finances";
-import { getCurrentStore } from "@/lib/store-context";
+import { getCurrentStore, hasPermission } from "@/lib/store-context";
 import { PaymentsContent } from "./payments-content";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -25,11 +29,9 @@ export default async function PaymentsSettingsPage() {
   const t = await getTranslations("dashboard.settings");
   const reservationMode = store.settings?.reservationMode ?? "request";
   const stripeConfigured = isConnectConfigured();
-  let finances: ConnectedAccountFinances | null = null;
-
-  if (stripeConfigured && store.stripeAccountId && store.stripeChargesEnabled) {
+  const readFinances = async (accountId: string): Promise<ConnectedAccountFinances | null> => {
     try {
-      finances = await getConnectedAccountFinances(store.stripeAccountId);
+      return await getConnectedAccountFinances(accountId);
     } catch (error) {
       log.error(
         "payments",
@@ -37,8 +39,20 @@ export default async function PaymentsSettingsPage() {
           error instanceof Error ? error.message : String(error)
         }`,
       );
+      return null;
     }
-  }
+  };
+  // Read at once: the store's own finances, the offer of its own Stripe account, and the
+  // accounts it left that still matter, for a member who manages the settings.
+  const [finances, migrationOffer, legacyAccounts] = await Promise.all([
+    stripeConfigured && store.stripeAccountId && store.stripeChargesEnabled
+      ? readFinances(store.stripeAccountId)
+      : null,
+    getStripeAccountMigrationOffer(store),
+    stripeConfigured && hasPermission(store.role, "manage_settings")
+      ? getVisibleLegacyStripeAccounts(store.id)
+      : [],
+  ]);
 
   return (
     <SettingsPageShell title={t("payments.title")} description={t("payments.description")}>
@@ -50,6 +64,8 @@ export default async function PaymentsSettingsPage() {
         stripeConfigured={stripeConfigured}
         defaultCurrency={store.settings?.currency ?? "EUR"}
         finances={finances}
+        migrationOffer={migrationOffer}
+        legacyAccounts={legacyAccounts}
       />
     </SettingsPageShell>
   );

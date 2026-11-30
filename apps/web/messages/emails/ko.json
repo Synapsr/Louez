@@ -437,5 +437,12 @@
       "title": "{month} 정산 내역",
       "body": "귀하를 통한 예약 {bookings, plural, other {#건}}. 지급 대상: {due}. 지급 완료: {paid}. 남은 금액: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: 이제 결제가 내 Stripe 계정으로 들어옵니다",
+    "title": "이제 새 결제가 내 Stripe 계정으로 들어옵니다.",
+    "firstPayout": "Stripe는 새 계정의 첫 지급에 대기 기간을 둡니다(국가와 업종에 따라 보통 7~14일). 날짜는 Stripe 대시보드에서 확인할 수 있습니다.",
+    "payoutsPending": "지급을 받으려면 Stripe가 아직 은행 계좌를 확인해야 합니다.",
+    "cta": "결제 설정 보기"
   }
 }
