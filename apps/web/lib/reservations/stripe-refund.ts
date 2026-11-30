@@ -1,4 +1,6 @@
-import { type SQL, and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { createHash } from "node:crypto";
+
+import { type SQL, and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import {
@@ -9,6 +11,7 @@ import {
 } from "@louez/api/platform/effects";
 import {
   type Database,
+  type DatabaseOnConnection,
   type Transaction,
   apiEffects,
   db,
@@ -31,7 +34,6 @@ import { toStripeCents } from "@/lib/stripe";
 import {
   type ProviderRefund,
   type ChargeSnapshot,
-  type ConnectedBalance,
   REFUND_LOOKUP_MAX_PAGES,
   REFUND_REQUEST_TIMEOUT_MS,
   type RefundAnswer,
@@ -589,20 +591,56 @@ const paymentDisputesOf = (executor: Database | Transaction, paymentId: string) 
     .orderBy(asc(paymentDisputes.id));
 
 /**
- * The store's Stripe balance available in the charge's currency, on the account the
- * refund comes off, for a person about to refund: shown, never checked. Null when Stripe
- * could not tell (a timeout, a permission, any error): the dialog opens and the refund
- * goes as it would without it.
+ * What the refunds recorded on a Stripe account in one currency hold back that Stripe has
+ * not made yet, whichever payment and reservation they refund, in that currency's minor
+ * units: the operations still to be sent or awaiting Stripe's account of the charge
+ * (`requested`, `unresolved`) with no Stripe refund recorded. One Stripe made, pending or
+ * not, is in the balance Stripe states, and is not counted again; one Stripe made whose
+ * answer was lost is counted until it is found, which can refuse a refund, never let one
+ * past the balance. Few operations are open at once: read through their status's index.
  */
-export async function readRefundBalance(
-  stripe: Pick<StripeRefundPort, "readBalance">,
-  charge: Pick<RefundableCharge, "accountId" | "currency">,
-): Promise<ConnectedBalance | null> {
-  try {
-    return await stripe.readBalance(charge.accountId, charge.currency);
-  } catch {
-    return null;
-  }
+export async function accountRefundsInFlightMinor(
+  executor: Database | DatabaseOnConnection,
+  account: { readonly accountId: string; readonly currency: string },
+): Promise<number> {
+  const o = paymentRefundOperations;
+  const [row] = await executor
+    .select({ total: sql<string | number | null>`SUM(${o.amountMinor})` })
+    .from(o)
+    .where(
+      and(
+        inArray(o.status, [...OPEN_REFUND_STATUSES]),
+        isNull(o.stripeRefundId),
+        eq(o.stripeAccountId, account.accountId),
+        eq(o.currency, account.currency.toUpperCase()),
+      ),
+    );
+  return Number(row?.total ?? 0);
+}
+
+/**
+ * How long a refund on an account whose negative balance the platform covers waits for the
+ * one before it on that account and currency: its fresh read of the balance and its
+ * transaction, seconds at most. Past that, it is refused, retryable, nothing refunded.
+ */
+export const REFUND_BALANCE_LOCK_SECONDS = 10;
+
+/** MySQL refuses a named lock of more than 64 characters. */
+const LOCK_NAME_MAX = 64;
+
+/**
+ * The named lock under which the refunds of one Stripe account in one currency are
+ * admitted one at a time: readable, or a digest of it past MySQL's length.
+ */
+export function refundBalanceLockName(account: {
+  readonly accountId: string;
+  readonly currency: string;
+}): string {
+  const prefix = "louez:refund-balance:";
+  const name = `${prefix}${account.accountId}:${account.currency.toUpperCase()}`;
+  if (name.length <= LOCK_NAME_MAX) return name;
+  const digest = createHash("sha256").update(name).digest("hex");
+  return `${prefix}${digest.slice(0, LOCK_NAME_MAX - prefix.length)}`;
 }
 
 /** What a payment could give back now, read without a lock (minor units). */

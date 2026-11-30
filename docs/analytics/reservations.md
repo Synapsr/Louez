@@ -88,15 +88,29 @@ venues de reeent : `sales_channel = marketplace`.
 
 ## Remboursement d'un paiement en ligne depuis l'historique des paiements
 
-Émis côté client dans `apps/web/app/(dashboard)/dashboard/reservations/[id]/stripe-refund-form.tsx`
-(`feature: reservation_management`, `surface: dashboard`), à chaque envoi du dialogue de
-remboursement d'un paiement Stripe, une fois la réponse reçue.
+Émis côté client depuis le dialogue de remboursement d'un paiement Stripe
+(`apps/web/app/(dashboard)/dashboard/reservations/[id]/`, `feature: reservation_management`,
+`surface: dashboard`).
 
-| Événement                 | Quand                           | Propriétés clés                                                                                                                                                                              |
-| ------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stripe_refund_requested` | Réponse au remboursement envoyé | `outcome` (`succeeded`, `pending`, `failed`, ou le code du refus : `PAYMENT_DISPUTED`, `REFUND_EXCEEDS_REFUNDABLE`…), `refund_scope` (`full` / `partial`), `refund_reason`, `reservation_id` |
+| Événement                       | Quand                                                                                                            | Propriétés clés                                                                                                                                                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stripe_refund_requested`       | Réponse à chaque remboursement envoyé (`stripe-refund-form.tsx`)                                                 | `outcome` (`succeeded`, `pending`, `failed`, `refused_balance`, ou le code du refus : `PAYMENT_DISPUTED`, `REFUND_EXCEEDS_REFUNDABLE`…), `refund_scope` (`full` / `partial`), `refund_reason`, `reservation_id` |
+| `stripe_refund_balance_blocked` | Fermeture d'un dialogue qui a bloqué un montant au-delà du solde Stripe (`use-stripe-refund-balance-blocked.ts`) | `currency`, `requested_minor`, `available_minor`, `outcome` (`partial_refund`, `support_contacted`, `closed`), `reservation_id`                                                                                 |
 
-Aucun montant, aucune donnée du client ni de l'équipe.
+`refused_balance` : le serveur a refusé un remboursement plus grand que ce que couvre le solde
+Stripe d'un compte dont la plateforme avancerait le solde négatif (refus
+`REFUND_EXCEEDS_AVAILABLE_BALANCE`, comptes Express ou Custom) : appel API ou agent, ou envoi du
+dialogue quand le solde a baissé depuis son ouverture (un autre onglet, un autre remboursement).
+
+`stripe_refund_balance_blocked` : le dialogue a bloqué l'envoi parce que le montant dépassait le
+solde d'un tel compte. Un seul événement par ouverture du dialogue, émis quand il se ferme, quel que
+soit le nombre de montants saisis : `requested_minor` et `available_minor` (unités mineures de
+`currency`) sont ceux du premier blocage. `outcome` vaut `partial_refund` si la personne a cliqué
+« Rembourser {solde} maintenant », sinon `support_contacted` si elle a cliqué le bouton du support,
+sinon `closed`. Aucun événement pour un compte Standard, un montant couvert par le solde, ou un
+solde que Stripe n'a pas indiqué.
+
+Aucune donnée du client ni de l'équipe : `stripe_refund_balance_blocked` ne porte que les montants du blocage.
 
 ## Notes
 

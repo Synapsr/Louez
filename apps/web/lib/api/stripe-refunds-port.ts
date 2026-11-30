@@ -4,15 +4,18 @@ import { dispatchEffects as runEffects, type ApiEffectSenders } from "@louez/api
 import type { StripeRefundsPort } from "@louez/api";
 import { apiEffects, db, invoicePayments, invoices } from "@louez/db";
 
+import { withNamedLock } from "@/lib/billing-sync/locks";
 import {
   INLINE_REFUND_SEND_TIMEOUT_MS,
+  REFUND_BALANCE_LOCK_SECONDS,
   type StripeRefundDeps,
+  accountRefundsInFlightMinor,
   checkStripeRefund,
   getRefundOperation,
   previewStripeRefund,
   readChargeForRefund,
-  readRefundBalance,
   reconcileRefundOperation,
+  refundBalanceLockName,
   requestStripeRefund,
 } from "@/lib/reservations/stripe-refund";
 import { paymentRefundGetsCreditNote } from "@/lib/invoicing/eligibility";
@@ -20,16 +23,19 @@ import { stripeRefunds } from "@/lib/reservations/stripe-refund-stripe";
 
 /**
  * The app's refund of a payment taken online, lent to the API's procedure
- * (packages/api services/stripe-refunds.ts): the charge read at Stripe, what it could
- * give back read without a lock for the dashboard's dialog, with the store's balance, the
- * checks and the operation
- * recorded in the procedure's transaction, the one attempt after its
- * commit through the outbox's sender, and the operation as its caller reads it.
+ * (packages/api services/stripe-refunds.ts): the charge read at Stripe, the store's
+ * account and balance, the lock its refunds on an account the platform covers are admitted
+ * under (a MySQL named lock per account and currency) and what they hold in flight, what
+ * it could give back read without a lock for the dashboard's dialog, the checks and the
+ * operation recorded in the procedure's transaction, the one attempt after its commit
+ * through the outbox's sender, and the operation as its caller reads it.
  */
 export function createStripeRefundsPort(
   deps: StripeRefundDeps & {
     /** The outbox's senders the inline attempt runs the operation's row with. */
     readonly senders: () => Promise<ApiEffectSenders>;
+    /** How long a refund waits for the account's balance lock (`REFUND_BALANCE_LOCK_SECONDS`). */
+    readonly balanceLockSeconds?: number;
   } = {
     database: db,
     stripe: stripeRefunds,
@@ -42,14 +48,23 @@ export function createStripeRefundsPort(
       if (!read.ok) return { ok: false, refusal: { ...read, ok: undefined } };
       return { ok: true, charge: read.charge };
     },
+    readBalance: (charge) => deps.stripe.readBalance(charge.accountId, charge.currency),
+    // The lock holds its own pooled connection, which `run` gets: what it reads and its
+    // transaction take no second one from the pool.
+    aloneOnAccount: (account, run) =>
+      withNamedLock(
+        refundBalanceLockName(account),
+        deps.balanceLockSeconds ?? REFUND_BALANCE_LOCK_SECONDS,
+        run,
+      ),
+    accountInFlight: (executor, account) => accountRefundsInFlightMinor(executor, account),
     preview: async (input) => {
       const read = await readChargeForRefund(deps, input);
       if (!read.ok) return { ok: false, refusal: { ...read, ok: undefined } };
-      // The balance alongside, never in the way: null when Stripe cannot tell.
-      const [previewed, stripeBalance] = await Promise.all([
-        previewStripeRefund(deps.database, { storeId: input.storeId, charge: read.charge }),
-        readRefundBalance(deps.stripe, read.charge),
-      ]);
+      const previewed = await previewStripeRefund(deps.database, {
+        storeId: input.storeId,
+        charge: read.charge,
+      });
       if (!previewed.ok) return { ok: false, refusal: { ...previewed, ok: undefined } };
       return {
         ok: true,
@@ -58,7 +73,7 @@ export function createStripeRefundsPort(
           card: read.charge.card ?? null,
           ceiling: previewed.ceiling,
           creditNote: await paymentRefundGetsCreditNote(input.paymentId),
-          stripeBalance,
+          accountId: read.charge.accountId,
         },
       };
     },

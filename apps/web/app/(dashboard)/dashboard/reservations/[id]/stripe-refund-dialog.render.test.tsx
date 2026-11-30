@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import Gleap from "gleap";
 import { NextIntlClientProvider } from "next-intl";
 
 import { toastManager } from "@louez/ui";
@@ -23,8 +24,11 @@ import messages from "@/messages/en.json";
 // where to look, the same amount again is asked, and only its button confirms it. A
 // refusal stays in the dialog; once a refund is returned, the dialog closes and the
 // page's server parts are read again. The store's Stripe balance, when Stripe told it,
-// shows in the summary; an amount past it says what Stripe will debit and who covers it
-// meanwhile, and goes only once its box is ticked, for the amount shown.
+// shows in the summary. On a Standard account, an amount past it says what Stripe will
+// debit, and goes only once its box is ticked, for the amount shown. On an account the
+// platform covers (Express), an amount past it is not sent at all: the dialog offers to
+// refund the balance available instead, and the support (the in-app chat when the
+// instance has one); a balance Stripe did not tell blocks it too.
 
 let refreshes = 0;
 mock.module("next/navigation", {
@@ -37,11 +41,19 @@ mock.module("next/navigation", {
   },
 });
 
+// The in-app support chat, loaded when the person asks for it.
+let gleapOpens = 0;
+
 const captured: Array<Record<string, unknown>> = [];
+/** Each `stripe_refund_balance_blocked` sent: one per opening that blocked past the balance. */
+const blockedEvents: Array<Record<string, unknown>> = [];
 mock.module("@/lib/product-analytics/reservation-analytics-client", {
   namedExports: {
     captureStripeRefundRequested: (properties: Record<string, unknown>) => {
       captured.push(properties);
+    },
+    captureStripeRefundBalanceBlocked: (properties: Record<string, unknown>) => {
+      blockedEvents.push(properties);
     },
   },
 });
@@ -69,8 +81,11 @@ const preview = (patch: Record<string, unknown> = {}) => ({
   ...patch,
 });
 
-/** A preview whose store holds `available` on Stripe; the platform covers it once negative or not. */
-const withBalance = (available: string, platformAdvancesNegativeBalance = false) =>
+/**
+ * A preview whose store holds `available` on Stripe (null: Stripe did not tell it), on a
+ * Standard account, or one whose negative balance the platform would advance.
+ */
+const withBalance = (available: string | null, platformAdvancesNegativeBalance = false) =>
   preview({ stripeBalance: { available, platformAdvancesNegativeBalance } });
 
 const refundAnswer = (status: "pending" | "succeeded" | "failed") => ({
@@ -122,7 +137,12 @@ let previewAnswer: () => Response;
 beforeEach(() => {
   sends = [];
   captured.length = 0;
+  blockedEvents.length = 0;
   refreshes = 0;
+  gleapOpens = 0;
+  mock.method(Gleap, "open", () => {
+    gleapOpens += 1;
+  });
   previewAnswer = () => answer(preview());
   setFetchHandler(async (request) => {
     const endpoint = new URL(request.url).pathname.split("/").at(-1);
@@ -141,13 +161,19 @@ beforeEach(() => {
 });
 
 let unmount: (() => void) | null = null;
-afterEach(() => {
+/** The page drops the dialog, as it does once closed; what it sends then has gone out. */
+const dropDialog = async () => {
   unmount?.();
   unmount = null;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+};
+afterEach(async () => {
+  await dropDialog();
   mock.restoreAll();
 });
 
-const open = async () => {
+/** Opens the dialog, on an instance with the in-app support chat (`gleap`) or without. */
+const open = async ({ gleap = false }: { gleap?: boolean } = {}) => {
   unmount?.();
   const { StripeRefundDialog } = await loadDialog();
   const closed = { count: 0 };
@@ -163,6 +189,7 @@ const open = async () => {
       config={publicEnvSchema.parse({
         NEXT_PUBLIC_APP_URL: "https://app.louez.test",
         NEXT_PUBLIC_APP_DOMAIN: "louez.test",
+        ...(gleap ? { NEXT_PUBLIC_GLEAP_API_KEY: "gleap_test_key" } : {}),
       })}
     >
       <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
@@ -217,6 +244,26 @@ const warning = (key: keyof typeof words.balanceWarning, values: Record<string, 
     (sentence, [name, value]) => sentence.replace(`{${name}}`, value),
     words.balanceWarning[key],
   );
+/** What the Enter key in a field does: it submits the form, whatever its button says. */
+const submitByKey = () => {
+  const form = document.querySelector<HTMLFormElement>('[role="dialog"] form');
+  assert.ok(form, "the form");
+  act(() => {
+    form.dispatchEvent(
+      new window.Event("submit", { bubbles: true, cancelable: true }) as unknown as Event,
+    );
+  });
+};
+const buttonNamed = (name: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+    (button) => button.textContent === name,
+  );
+const blockWords = words.balanceBlock;
+/** The block's sentence, with its amounts. */
+const blockSentence = (available: string, amount: string) =>
+  blockWords.description.replace("{available}", available).replace("{amount}", amount);
+const refundNowLabel = (available: string) =>
+  blockWords.refundAvailable.replace("{available}", available);
 /** Until the page shows what `shown` waits for, a few renders at most. */
 const until = async (shown: () => boolean) => {
   for (let pass = 0; pass < 20 && !shown(); pass += 1) await settle();
@@ -603,31 +650,171 @@ test("a balance already negative: the negative balance the refund brings it to",
   assert.equal(submitButton().disabled, false);
 });
 
-test("an account the platform covers: the platform advances the negative balance until Stripe debits it", async () => {
+test("an account the platform covers, within its balance: no warning, no box, the refund goes as usual", async () => {
+  previewAnswer = () => answer(withBalance("500.00", true));
+  await open();
+  assert.ok(text().includes(`${words.summary.stripeBalance}€500.00`));
+  assert.ok(!text().includes(blockWords.title));
+  assert.equal(balanceBox(), null);
+  submit();
+  await settle();
+  assert.equal(sends.length, 1);
+  assert.match(sends[0]?.body ?? "", /"amount":"120\.00"/);
+});
+
+test("an account the platform covers, past its balance: blocked, by any button or key, with no box to tick", async () => {
   previewAnswer = () => answer(withBalance("30.00", true));
   await open();
-  assert.ok(
-    text().includes(warning("platform", { available: "€30.00", shortfall: "€90.00" })),
-    text(),
-  );
+  assert.ok(text().includes(blockWords.title), text());
+  assert.ok(text().includes(blockSentence("€30.00", "€120.00")), text());
+  // No confirmation lets it through, and the Standard warning is not shown.
+  assert.equal(balanceBox(), null);
+  assert.ok(!text().includes(words.balanceWarning.confirm));
   assert.ok(!text().includes(warning("standard", { available: "€30.00", shortfall: "€90.00" })));
   assert.equal(submitButton().disabled, true);
-  tickBalanceBox();
+  act(() => {
+    submitButton().disabled = false;
+    submitButton().click();
+  });
   await settle();
+  submitByKey();
+  await settle();
+  assert.equal(sends.length, 0);
+  assert.deepEqual(captured, []);
+});
+
+test("past its balance, the balance available is refunded instead: it fills the amount, which then goes as any", async () => {
+  previewAnswer = () => answer(withBalance("30.00", true));
+  await open();
+  const refundNow = buttonNamed(refundNowLabel("€30.00"));
+  assert.ok(refundNow, "the button that refunds the balance available");
+  act(() => refundNow.click());
+  await settle();
+  assert.equal(amountInput().value, "30.00");
+  assert.ok(!text().includes(blockWords.title));
+  assert.ok(text().includes(`${words.summary.remainingAfter}€90.00`));
+  assert.equal(submitButton().disabled, false);
+  assert.match(submitButton().textContent ?? "", /Refund €30\.00/);
+  // Filled, not sent: the person confirms it.
+  assert.equal(sends.length, 0);
+  submit();
+  await settle();
+  assert.equal(sends.length, 1);
+  assert.match(sends[0]?.body ?? "", /"amount":"30\.00"/);
+  sends[0]?.answer.resolve(answer(refundAnswer("succeeded")));
+  await settle();
+  assert.equal(captured.at(-1)?.scope, "partial");
+  assert.equal(captured.at(-1)?.outcome, "succeeded");
+});
+
+test("past an empty or negative balance: blocked, and nothing to refund now", async () => {
+  for (const [available, shown] of [
+    ["0.00", "€0.00"],
+    ["-20.00", "-€20.00"],
+  ] as const) {
+    previewAnswer = () => answer(withBalance(available, true));
+    await open();
+    typeInto(amountInput(), "45");
+    await settle();
+    assert.ok(text().includes(blockWords.title), available);
+    assert.ok(text().includes(blockSentence(shown, "€45.00")), text());
+    const [before = "", after = ""] = blockWords.refundAvailable.split("{available}");
+    assert.equal(
+      [...document.querySelectorAll("button")]
+        .map((button) => button.textContent ?? "")
+        .some((label) => label.startsWith(before) && label.endsWith(after)),
+      false,
+      "no button refunds the balance now",
+    );
+    assert.equal(submitButton().disabled, true);
+  }
+  assert.equal(sends.length, 0);
+});
+
+test("the support, to move to an own Stripe account: the in-app chat where the instance has one", async () => {
+  previewAnswer = () => answer(withBalance("30.00", true));
+  await open({ gleap: true });
+  const support = buttonNamed(blockWords.contactSupport);
+  assert.ok(support, "the support button");
+  act(() => support.click());
+  await until(() => gleapOpens > 0);
+  assert.equal(gleapOpens, 1);
+  assert.equal(sends.length, 0);
+});
+
+test("an instance without the in-app chat says it, with no button that does nothing", async () => {
+  previewAnswer = () => answer(withBalance("30.00", true));
+  await open();
+  assert.ok(text().includes(blockWords.contactSupport));
+  assert.equal(buttonNamed(blockWords.contactSupport), undefined);
+  assert.equal(gleapOpens, 0);
+});
+
+test("an account the platform covers whose balance Stripe did not tell: nothing is sent, try again in a moment", async () => {
+  previewAnswer = () => answer(withBalance(null, true));
+  await open();
+  assert.ok(text().includes(words.errors.balanceUnavailable), text());
+  assert.ok(!text().includes(words.summary.stripeBalance));
+  assert.equal(balanceBox(), null);
+  assert.equal(submitButton().disabled, true);
+  typeInto(amountInput(), "1");
+  await settle();
+  assert.ok(text().includes(words.errors.balanceUnavailable));
+  assert.equal(submitButton().disabled, true);
+  submitByKey();
+  await settle();
+  assert.equal(sends.length, 0);
+});
+
+test("a Standard account whose balance Stripe did not tell: no line, no warning, the refund goes", async () => {
+  previewAnswer = () => answer(withBalance(null, false));
+  await open();
+  assert.ok(!text().includes(words.summary.stripeBalance));
+  assert.ok(!text().includes(words.errors.balanceUnavailable));
+  assert.equal(balanceBox(), null);
   submit();
   await settle();
   assert.equal(sends.length, 1);
 });
 
-test("an account the platform covers, already negative: the negative balance it advances", async () => {
-  previewAnswer = () => answer(withBalance("-20.00", true));
-  await open();
-  typeInto(amountInput(), "100");
+test("refused for the balance by the server: what it holds, nothing refunded, and the next send is free", async () => {
+  const closed = await open();
+  typeInto(amountInput(), "45");
   await settle();
-  const [before = "", after = ""] = words.balanceWarning.platformNegative.split("{available}");
-  assert.ok(text().includes(before), text());
-  assert.ok(text().includes(after.replace("{deficit}", "€120.00")), text());
-  assert.equal(submitButton().disabled, true);
+  submit();
+  await settle();
+  sends[0]?.answer.resolve(
+    refusal("REFUND_EXCEEDS_AVAILABLE_BALANCE", {
+      available: "30.00",
+      requested: "45.00",
+      currency: "EUR",
+    }),
+  );
+  await settle();
+  assert.ok(text().includes(blockSentence("€30.00", "€45.00")), text());
+  assert.equal(closed.count, 0);
+  assert.equal(captured.at(-1)?.outcome, "refused_balance");
+  typeInto(amountInput(), "30");
+  await settle();
+  submit();
+  await settle();
+  assert.equal(sends.length, 2);
+  assert.notEqual(sends[1]?.key, sends[0]?.key);
+  assert.match(sends[1]?.body ?? "", /"amount":"30\.00"/);
+});
+
+test("the server could not read the balance: nothing refunded, try again in a moment, with a new request", async () => {
+  await open();
+  submit();
+  await settle();
+  sends[0]?.answer.resolve(refusal("REFUND_BALANCE_UNAVAILABLE"));
+  await settle();
+  assert.ok(text().includes(words.errors.balanceUnavailable), text());
+  assert.equal(captured.at(-1)?.outcome, "REFUND_BALANCE_UNAVAILABLE");
+  submit();
+  await settle();
+  assert.equal(sends.length, 2);
+  assert.notEqual(sends[1]?.key, sends[0]?.key);
 });
 
 test("a new amount is confirmed again; within the balance the warning goes and the refund goes directly", async () => {
@@ -703,4 +890,82 @@ test("past the balance, the same amount as a refund a moment ago: both confirmat
   assert.equal(sends.length, 2);
   assert.match(sends[1]?.body ?? "", /"confirmRepeat":true/);
   assert.match(sends[1]?.body ?? "", /"amount":"20\.00"/);
+});
+
+test("blocked past the balance: one event once the dialog is gone, however many amounts are typed", async () => {
+  previewAnswer = () => answer(withBalance("30.00", true));
+  await open();
+  for (const amount of ["100", "45", "31", "20", "50"]) {
+    typeInto(amountInput(), amount);
+    await settle();
+  }
+  // Nothing while the dialog is open.
+  assert.deepEqual(blockedEvents, []);
+  await dropDialog();
+  assert.deepEqual(blockedEvents, [
+    {
+      reservationId: "res_dialog_000000001",
+      reservationStatus: "confirmed",
+      currency: "EUR",
+      // The first amount blocked: the refundable one the dialog opens with.
+      requestedMinor: 12_000,
+      availableMinor: 3_000,
+      outcome: "closed",
+    },
+  ]);
+});
+
+test("blocked, then the balance refunded instead: partial_refund, whatever else was clicked", async () => {
+  previewAnswer = () => answer(withBalance("30.00", true));
+  await open({ gleap: true });
+  const refundNow = buttonNamed(refundNowLabel("€30.00"));
+  assert.ok(refundNow);
+  act(() => refundNow.click());
+  await settle();
+  submit();
+  await settle();
+  sends[0]?.answer.resolve(answer(refundAnswer("succeeded")));
+  await settle();
+  // Back past the balance, then the support: the balance refunded still stands.
+  typeInto(amountInput(), "60");
+  await settle();
+  const support = buttonNamed(blockWords.contactSupport);
+  assert.ok(support);
+  act(() => support.click());
+  await dropDialog();
+  assert.equal(blockedEvents.length, 1);
+  assert.equal(blockedEvents[0]?.outcome, "partial_refund");
+  assert.equal(blockedEvents[0]?.requestedMinor, 12_000);
+});
+
+test("blocked, then the support: support_contacted", async () => {
+  previewAnswer = () => answer(withBalance("-20.00", true));
+  await open({ gleap: true });
+  const support = buttonNamed(blockWords.contactSupport);
+  assert.ok(support);
+  act(() => support.click());
+  act(() => support.click());
+  await dropDialog();
+  assert.deepEqual(
+    blockedEvents.map(({ outcome, requestedMinor, availableMinor }) => ({
+      outcome,
+      requestedMinor,
+      availableMinor,
+    })),
+    [{ outcome: "support_contacted", requestedMinor: 12_000, availableMinor: -2_000 }],
+  );
+});
+
+test("no event when nothing was blocked past the balance: Standard, within it, or a balance not told", async () => {
+  for (const shown of [
+    withBalance("30.00", false),
+    withBalance("500.00", true),
+    withBalance(null, true),
+    preview({ stripeBalance: null }),
+  ]) {
+    previewAnswer = () => answer(shown);
+    await open({ gleap: true });
+    await dropDialog();
+  }
+  assert.deepEqual(blockedEvents, []);
 });

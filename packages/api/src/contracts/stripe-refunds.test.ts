@@ -3,8 +3,9 @@ import { test } from "node:test";
 
 import { previewRefundOutput } from "./stripe-refunds";
 
-// What the refund dialog reads before a person refunds: the store's Stripe balance is
-// always answered, as a figure or as null when Stripe could not tell it.
+// What the refund dialog reads before a person refunds: the store's Stripe account and
+// balance are always answered: the balance as a figure, or null when Stripe did not tell it;
+// the whole as null when Stripe did not tell which account it is.
 
 const preview = {
   paymentId: "pay_1",
@@ -35,11 +36,28 @@ test("the balance, positive, empty or already negative, and who covers it once n
   }
 });
 
-test("a balance Stripe could not tell is null, never left out", () => {
+test("a balance Stripe did not tell is null, beside the account it did tell", () => {
+  for (const platformAdvancesNegativeBalance of [true, false]) {
+    const stripeBalance = { available: null, platformAdvancesNegativeBalance };
+    assert.deepEqual(
+      previewRefundOutput.parse({ ...preview, stripeBalance }).stripeBalance,
+      stripeBalance,
+    );
+  }
+});
+
+test("an account Stripe did not tell is null, never left out", () => {
   assert.equal(previewRefundOutput.parse({ ...preview, stripeBalance: null }).stripeBalance, null);
   assert.equal(previewRefundOutput.safeParse(preview).success, false);
   assert.equal(
     previewRefundOutput.safeParse({ ...preview, stripeBalance: { available: "30.00" } }).success,
+    false,
+  );
+  assert.equal(
+    previewRefundOutput.safeParse({
+      ...preview,
+      stripeBalance: { platformAdvancesNegativeBalance: true },
+    }).success,
     false,
   );
 });

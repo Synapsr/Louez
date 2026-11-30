@@ -3080,9 +3080,13 @@
           "balanceWarning": {
             "standard": "Este reembolso excede o seu saldo Stripe disponível ({available}). A Stripe vai debitar {shortfall} na sua conta bancária.",
             "standardNegative": "O seu saldo Stripe disponível já é negativo ({available}). Este reembolso vai levar o saldo negativo a {deficit}, que a Stripe vai debitar na sua conta bancária.",
-            "platform": "Este reembolso excede o seu saldo Stripe disponível ({available}). A plataforma vai adiantar este saldo negativo ({shortfall}) até a Stripe o debitar na sua conta bancária.",
-            "platformNegative": "O seu saldo Stripe disponível já é negativo ({available}). A plataforma vai adiantar o saldo negativo, que passa a {deficit}, até a Stripe o debitar na sua conta bancária.",
             "confirm": "Confirmo este reembolso apesar do débito da Stripe na minha conta bancária."
+          },
+          "balanceBlock": {
+            "title": "Saldo Stripe insuficiente",
+            "description": "O seu saldo Stripe disponível ({available}) não cobre este reembolso ({amount}). Com o seu tipo de conta Stripe, a plataforma não pode adiantar a diferença.",
+            "refundAvailable": "Reembolsar {available} agora",
+            "contactSupport": "Contactar o suporte para passar para a sua própria conta Stripe"
           },
           "confirm": "Reembolsar {amount}",
           "confirmNoAmount": "Reembolsar",
@@ -3116,6 +3120,7 @@
             "takenByHand": "Este pagamento foi registado manualmente: registe antes o reembolso que fez.",
             "notFound": "Este pagamento já não existe. Recarregue a página.",
             "stripeUnavailable": "O Stripe não respondeu: nada foi reembolsado. Tente novamente dentro de momentos.",
+            "balanceUnavailable": "O Stripe não indicou o seu saldo: nada foi reembolsado. Tente novamente dentro de momentos.",
             "notInStripe": "O Stripe ainda não tem um pagamento para esta linha.",
             "inProgress": "Este reembolso ainda está a ser enviado. Aguarde um momento e envie-o de novo: não será feito duas vezes.",
             "outcomeUnknown": "O Louez não conseguiu confirmar se este reembolso foi feito. Verifique o histórico de pagamentos antes de reembolsar de novo.",

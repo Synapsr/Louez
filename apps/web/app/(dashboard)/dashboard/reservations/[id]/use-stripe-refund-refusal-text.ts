@@ -13,7 +13,8 @@ import type { StripeRefundRefusal } from "./util.stripe-refund";
 /**
  * A refusal of the refund, its preview or the Stripe link, in the person's words: each
  * code the procedures answer has its own sentence (the amount still refundable, the
- * currency, the refund made a moment ago and by whom), any other code the generic one,
+ * store's Stripe balance and the amount it does not cover, the currency, the refund made a
+ * moment ago and by whom), any other code the generic one,
  * without technical detail.
  */
 export const useStripeRefundRefusalText = () => {
@@ -29,6 +30,14 @@ export const useStripeRefundRefusalText = () => {
           return t("errors.exceedsRefundable", {
             amount: formatMoney(Number(refusal.refundable), { currency: refusal.currency }),
           });
+        case "exceedsAvailableBalance": {
+          const money = (amount: string) =>
+            formatMoney(Number(amount), { currency: refusal.currency });
+          return t("balanceBlock.description", {
+            available: money(refusal.available),
+            amount: money(refusal.requested),
+          });
+        }
         case "currencyNotSupported":
           return t("errors.currencyNotSupported", { currency: refusal.currency });
         case "repeatUnconfirmed": {

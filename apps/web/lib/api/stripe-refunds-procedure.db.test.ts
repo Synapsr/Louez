@@ -12,6 +12,9 @@ import {
   waitForLockWaits,
 } from "@louez/db/testing";
 
+import type { StripeRefundsPort } from "@louez/api";
+import type { DatabaseOnConnection, Transaction } from "@louez/db";
+
 import type {
   ConnectedBalance,
   ProviderRefund,
@@ -133,10 +136,14 @@ function fakeStripe() {
   const makes = { status: "succeeded" };
   /** Every call that reads Stripe, besides `creates`. */
   const reads = { charge: 0, list: 0, balance: 0 };
-  /** The store's balance as Stripe tells it, with who asked for it; an error when it cannot be read. */
+  /**
+   * The store's balance as Stripe tells it, with who asked for it; an error when it cannot
+   * be read. `during` runs while Stripe answers a read.
+   */
   const balances: {
     answer: ConnectedBalance | Error;
     asked: Array<{ accountId: string; currency: string }>;
+    during?: () => Promise<void>;
   } = {
     answer: { availableMinor: 50_000, platformAdvancesNegativeBalance: false },
     asked: [],
@@ -200,8 +207,10 @@ function fakeStripe() {
     async readBalance(accountId, currency) {
       reads.balance++;
       balances.asked.push({ accountId, currency });
-      if (balances.answer instanceof Error) throw balances.answer;
-      return balances.answer;
+      const answer = balances.answer;
+      await balances.during?.();
+      if (answer instanceof Error) throw answer;
+      return answer;
     },
   };
   /** Every call this Stripe was made, so far. */
@@ -238,9 +247,18 @@ describe(
       input: object,
       headers?: Record<string, string>,
     ) => Promise<unknown>;
+    let balanceLockName: (account: { accountId: string; currency: string }) => string;
     const stripe = fakeStripe();
     /** Runs between the checks a person approved and the operation's record. */
-    const hooks: { beforeRequest?: () => Promise<void> } = {};
+    const hooks: { beforeRequest?: (tx: Transaction) => Promise<void> } = {};
+    /**
+     * The account lock's run under way: the database on the lock's connection while it
+     * runs, and what each read of the account's refunds in flight ran on.
+     */
+    const lockRun: { lockedDb: DatabaseOnConnection | null; inFlightReadOn: string[] } = {
+      lockedDb: null,
+      inFlightReadOn: [],
+    };
     let counter = 0;
 
     before(async () => {
@@ -249,7 +267,9 @@ describe(
       orm = await import("drizzle-orm");
       apiKeys = await import("@louez/api/services");
       const { createStripeRefundsPort } = await import("./stripe-refunds-port");
-      const { createStripeRefundEffectSenders } = await import("@/lib/reservations/stripe-refund");
+      const { createStripeRefundEffectSenders, refundBalanceLockName } =
+        await import("@/lib/reservations/stripe-refund");
+      balanceLockName = refundBalanceLockName;
       const deps = { database: louezDb.db, stripe: stripe.port, dispatchEffects: () => {} };
       const { createMemoryStorage } = await import("@louez/api/platform/memory-storage");
       const { createTestNewStores } = await import("@louez/api/platform/test-new-stores");
@@ -263,15 +283,32 @@ describe(
         storage: createMemoryStorage(),
         urls: createTestUrls(),
         afterCommit: () => {},
-        stripeRefunds: ((port) => ({
+        stripeRefunds: ((port: StripeRefundsPort): StripeRefundsPort => ({
           ...port,
-          request: async (...args: Parameters<typeof port.request>) => {
-            await hooks.beforeRequest?.();
-            return port.request(...args);
+          request: async (tx, request) => {
+            await hooks.beforeRequest?.(tx);
+            return port.request(tx, request);
+          },
+          aloneOnAccount: (account, run) =>
+            port.aloneOnAccount(account, async (lockedDb) => {
+              lockRun.lockedDb = lockedDb;
+              try {
+                return await run(lockedDb);
+              } finally {
+                lockRun.lockedDb = null;
+              }
+            }),
+          accountInFlight: (executor, account) => {
+            lockRun.inFlightReadOn.push(
+              executor === lockRun.lockedDb ? "lock" : executor === louezDb.db ? "pool" : "other",
+            );
+            return port.accountInFlight(executor, account);
           },
         }))(
           createStripeRefundsPort({
             ...deps,
+            // A lock another refund holds is waited for two seconds here, not ten.
+            balanceLockSeconds: 2,
             senders: async () =>
               createStripeRefundEffectSenders(
                 deps,
@@ -407,13 +444,17 @@ describe(
       return `Bearer ${created.key}`;
     }
 
-    /** A reservation with a payment taken online of `minor`, and its charge at the fake. */
+    /**
+     * A reservation with a payment taken online of `minor`, and its charge at the fake, on
+     * the store's Stripe account or `accountId`.
+     */
     async function onlinePayment(
       options: {
         currency?: string;
         minor?: number;
         method?: "stripe" | "cash";
         storeId?: string;
+        accountId?: string;
       } = {},
     ) {
       counter += 1;
@@ -445,13 +486,13 @@ describe(
         status: "completed",
         stripePaymentIntentId: `pi_srf_${counter}`,
         stripeChargeId: chargeId,
-        stripeAccountId: ACCOUNT,
+        stripeAccountId: options.accountId ?? ACCOUNT,
         currency,
         grossMinor: minor,
         paidAt: new Date("2031-05-20T10:00:00Z"),
       });
       stripe.charges.set(chargeId, { currency, captured: minor, refunds: [] });
-      return { reservationId, paymentId, chargeId };
+      return { reservationId, paymentId, chargeId, accountId: options.accountId ?? ACCOUNT };
     }
 
     const textOf = (result: ToolResult) =>
@@ -889,7 +930,10 @@ describe(
         type: string;
         card: { brand: string; last4: string } | null;
         creditNote: boolean;
-        stripeBalance: { available: string; platformAdvancesNegativeBalance: boolean } | null;
+        stripeBalance: {
+          available: string | null;
+          platformAdvancesNegativeBalance: boolean;
+        } | null;
       };
       const preview = (headers: Record<string, string> = {}) =>
         rpc(
@@ -960,8 +1004,9 @@ describe(
       );
     });
 
-    test("the dialog's preview gives the store's Stripe balance in the payment's currency, and never waits on it", async () => {
-      const paid = await onlinePayment();
+    test("the dialog's preview gives the store's Stripe account and balance in the payment's currency, and never waits on them", async () => {
+      const accountId = `acct_srf_preview_${++counter}`;
+      const paid = await onlinePayment({ accountId });
       const balanceOf = async () =>
         (
           (await rpc(OWNER, "dashboard.payments.previewRefund", {
@@ -976,7 +1021,7 @@ describe(
           available: "30.00",
           platformAdvancesNegativeBalance: false,
         });
-        assert.deepEqual(stripe.balances.asked, [{ accountId: ACCOUNT, currency: "EUR" }]);
+        assert.deepEqual(stripe.balances.asked, [{ accountId, currency: "EUR" }]);
 
         // Nothing in that currency, and a balance the account already owes Stripe.
         stripe.balances.answer = { availableMinor: 0, platformAdvancesNegativeBalance: false };
@@ -990,7 +1035,15 @@ describe(
           platformAdvancesNegativeBalance: true,
         });
 
-        // Stripe cannot tell (a timeout, a permission): the dialog opens without it.
+        // The balance not told, beside the account told: the dialog holds an account the
+        // platform covers to it.
+        stripe.balances.answer = { availableMinor: null, platformAdvancesNegativeBalance: true };
+        assert.deepEqual(await balanceOf(), {
+          available: null,
+          platformAdvancesNegativeBalance: true,
+        });
+
+        // Stripe cannot tell the account (a timeout, a permission): the dialog opens without it.
         stripe.balances.answer = new Error("Request aborted due to timeout");
         const without = (await rpc(OWNER, "dashboard.payments.previewRefund", {
           paymentId: paid.paymentId,
@@ -998,16 +1051,450 @@ describe(
         assert.equal(without.stripeBalance, null);
         assert.equal(without.refundable, "120.00");
 
-        // A refund never reads it, and goes whatever it holds.
+        // A refund reads them once, before anything is asked; a Standard account's goes
+        // past its balance, or with it untold.
+        stripe.balances.answer = { availableMinor: null, platformAdvancesNegativeBalance: false };
         const read = stripe.reads.balance;
         const refunded = (await rpc(OWNER, "dashboard.payments.refund", {
           paymentId: paid.paymentId,
           amount: "100.00",
         })) as { refund: { status: string } };
         assert.equal(refunded.refund.status, "succeeded");
-        assert.equal(stripe.reads.balance, read);
+        assert.equal(stripe.reads.balance, read + 1);
+        stripe.balances.answer = { availableMinor: 0, platformAdvancesNegativeBalance: false };
+        const rest = (await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: paid.paymentId,
+          amount: "20.00",
+        })) as { refund: { status: string } };
+        assert.equal(rest.refund.status, "succeeded");
       } finally {
         stripe.balances.answer = { availableMinor: 50_000, platformAdvancesNegativeBalance: false };
+      }
+    });
+
+    /** An RPC refusal's code and facts, as the dashboard reads them. */
+    const rpcRefusalOf = async (call: Promise<unknown>) => {
+      try {
+        await call;
+      } catch (error) {
+        const data = (error as { data?: { code?: string; retryable?: boolean; details?: Json } })
+          .data;
+        return { code: data?.code, retryable: data?.retryable, details: data?.details };
+      }
+      assert.fail("the call was not refused");
+    };
+    /**
+     * A Stripe account of one test alone: the refunds other tests leave open on the store's
+     * account stay out of what its balance covers, and out of its lock.
+     */
+    const freshAccount = () => `acct_srf_cover_${++counter}`;
+    /** A store whose negative balance the platform would advance, holding `availableMinor`. */
+    const coveredHolding = (availableMinor: number | null): ConnectedBalance => ({
+      availableMinor,
+      platformAdvancesNegativeBalance: true,
+    });
+    const STANDARD_BALANCE: ConnectedBalance = {
+      availableMinor: 50_000,
+      platformAdvancesNegativeBalance: false,
+    };
+
+    test("an account the platform covers: a refund from the dashboard past its balance is refused, nothing recorded or sent; within it, it goes", async () => {
+      const paid = await onlinePayment({ accountId: freshAccount() });
+      try {
+        stripe.balances.answer = coveredHolding(3_000);
+        assert.deepEqual(
+          await rpcRefusalOf(
+            rpc(OWNER, "dashboard.payments.refund", { paymentId: paid.paymentId, amount: "45.00" }),
+          ),
+          {
+            code: "REFUND_EXCEEDS_AVAILABLE_BALANCE",
+            retryable: false,
+            details: { available: "30.00", requested: "45.00", currency: "EUR" },
+          },
+        );
+        // An empty or negative balance refuses any amount.
+        for (const availableMinor of [0, -2_000]) {
+          stripe.balances.answer = coveredHolding(availableMinor);
+          assert.equal(
+            (
+              await rpcRefusalOf(
+                rpc(OWNER, "dashboard.payments.refund", {
+                  paymentId: paid.paymentId,
+                  amount: "0.01",
+                }),
+              )
+            ).code,
+            "REFUND_EXCEEDS_AVAILABLE_BALANCE",
+          );
+        }
+        assert.deepEqual(await operationsOf(paid.paymentId), []);
+        assert.deepEqual(stripe.creates, []);
+
+        // The balance available, as the dialog offers it: refunded.
+        stripe.balances.answer = coveredHolding(3_000);
+        const done = (await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: paid.paymentId,
+          amount: "30.00",
+        })) as RefundAnswer;
+        assert.equal(done.refund.status, "succeeded");
+        assert.equal(stripe.creates.length, 1);
+      } finally {
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    test("Stripe does not tell the balance of an account the platform covers, or which account it is: refused, retryable, nothing recorded; a Standard account is refunded without its balance", async () => {
+      const paid = await onlinePayment({ accountId: freshAccount() });
+      const refund = () =>
+        rpc(OWNER, "dashboard.payments.refund", { paymentId: paid.paymentId, amount: "10.00" });
+      try {
+        for (const told of [coveredHolding(null), new Error("Request aborted due to timeout")]) {
+          stripe.balances.answer = told;
+          const refusal = await rpcRefusalOf(refund());
+          assert.equal(refusal.code, "REFUND_BALANCE_UNAVAILABLE");
+          assert.equal(refusal.retryable, true);
+        }
+        assert.deepEqual(await operationsOf(paid.paymentId), []);
+        assert.deepEqual(stripe.creates, []);
+
+        stripe.balances.answer = { availableMinor: null, platformAdvancesNegativeBalance: false };
+        assert.equal(((await refund()) as RefundAnswer).refund.status, "succeeded");
+      } finally {
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    test("an agent's refund past the balance is refused before any approval; one approved, past the balance once carried out, is refused without spending it, and is carried out once the balance covers it", async () => {
+      const authorization = await key();
+      const paid = await onlinePayment({ accountId: freshAccount() });
+      const args = { paymentId: paid.paymentId, amount: "45.00" };
+      try {
+        // Refused before anything is asked.
+        stripe.balances.answer = coveredHolding(3_000);
+        const before = await approvalsCount();
+        const early = await mcpCall(authorization, "refund_payment", args);
+        assert.equal(errorOf(early)?.code, "REFUND_EXCEEDS_AVAILABLE_BALANCE", textOf(early));
+        assert.deepEqual(errorOf(early)?.details, {
+          available: "30.00",
+          requested: "45.00",
+          currency: "EUR",
+        });
+        assert.equal(await approvalsCount(), before);
+
+        // Asked and approved while the balance covers it...
+        stripe.balances.answer = coveredHolding(50_000);
+        const id = approvalOf(await mcpCall(authorization, "refund_payment", args));
+        await approve(id);
+        // ...which it no longer does, or Stripe does not tell, when it is carried out.
+        for (const [told, code] of [
+          [coveredHolding(3_000), "REFUND_EXCEEDS_AVAILABLE_BALANCE"],
+          [coveredHolding(null), "REFUND_BALANCE_UNAVAILABLE"],
+          [new Error("Request aborted due to timeout"), "REFUND_BALANCE_UNAVAILABLE"],
+        ] as const) {
+          stripe.balances.answer = told;
+          const refused = await mcpCall(authorization, "refund_payment", {
+            ...args,
+            confirmationToken: id,
+          });
+          assert.equal(errorOf(refused)?.code, code, textOf(refused));
+          assert.equal((await approvalRow(id)).status, "approved", "the approval is not spent");
+        }
+        assert.deepEqual(await operationsOf(paid.paymentId), []);
+        assert.deepEqual(stripe.creates, []);
+
+        // The balance covers it again: the same approval carries it out, once.
+        stripe.balances.answer = coveredHolding(4_500);
+        const done = answer(
+          await mcpCall(authorization, "refund_payment", { ...args, confirmationToken: id }),
+        );
+        assert.equal(done.refund.status, "succeeded");
+        assert.deepEqual(
+          (await operationsOf(paid.paymentId)).map((o) => [o.status, o.approvalId]),
+          [["succeeded", id]],
+        );
+        assert.equal(stripe.creates.length, 1);
+      } finally {
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    /** Until a session waits for a named lock; best effort, the outcome holds either way. */
+    const untilWaitingForLock = async () => {
+      const deadline = Date.now() + 500;
+      while (Date.now() < deadline) {
+        const [rows] = await louezDb.db.$client.query(
+          "SELECT COUNT(*) AS waiting FROM information_schema.PROCESSLIST WHERE STATE = 'User lock'",
+        );
+        if (Number((rows as Array<{ waiting?: unknown }>)[0]?.waiting) > 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    };
+
+    test("two refunds of one Express account on two reservations, 80.00 and 80.00 on 100.00: the second is refused while the first is still being sent", async () => {
+      const accountId = freshAccount();
+      const first = await onlinePayment({ accountId });
+      const second = await onlinePayment({ accountId });
+      try {
+        stripe.balances.answer = coveredHolding(10_000);
+        // Stripe does not answer the first: it stays to be sent, its money not yet off the
+        // balance Stripe states.
+        stripe.behaviours.push("timeout_before");
+        const sent = (await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: first.paymentId,
+          amount: "80.00",
+        })) as RefundAnswer;
+        assert.equal(sent.refund.status, "pending");
+        assert.deepEqual(
+          (await operationsOf(first.paymentId)).map((o) => o.status),
+          ["requested"],
+        );
+
+        assert.deepEqual(
+          await rpcRefusalOf(
+            rpc(OWNER, "dashboard.payments.refund", {
+              paymentId: second.paymentId,
+              amount: "80.00",
+            }),
+          ),
+          {
+            code: "REFUND_EXCEEDS_AVAILABLE_BALANCE",
+            retryable: false,
+            details: { available: "20.00", requested: "80.00", currency: "EUR" },
+          },
+        );
+        // The dialog of the other payment counts it too.
+        const preview = (await rpc(OWNER, "dashboard.payments.previewRefund", {
+          paymentId: second.paymentId,
+        })) as { stripeBalance: unknown };
+        assert.deepEqual(preview.stripeBalance, {
+          available: "20.00",
+          platformAdvancesNegativeBalance: true,
+        });
+        // What is left goes.
+        const rest = (await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: second.paymentId,
+          amount: "20.00",
+        })) as RefundAnswer;
+        assert.equal(rest.refund.status, "succeeded");
+      } finally {
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    test("the same two sent at once: the second waits for the first's commit, then counts it", async () => {
+      const authorization = await key();
+      const accountId = freshAccount();
+      const first = await onlinePayment({ accountId });
+      const second = await onlinePayment({ accountId });
+      try {
+        stripe.balances.answer = coveredHolding(10_000);
+        stripe.behaviours.push("timeout_before");
+        const race: { second?: ReturnType<typeof rpcRefusalOf> } = {};
+        // Inside the first's admission, the account's lock held: the second starts.
+        hooks.beforeRequest = async () => {
+          hooks.beforeRequest = undefined;
+          race.second = rpcRefusalOf(
+            rpc(OWNER, "dashboard.payments.refund", {
+              paymentId: second.paymentId,
+              amount: "80.00",
+            }),
+          );
+          await untilWaitingForLock();
+        };
+        const sent = (await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: first.paymentId,
+          amount: "80.00",
+        })) as RefundAnswer;
+        assert.equal(sent.refund.status, "pending");
+        assert.ok(race.second, "the second refund was sent");
+        assert.deepEqual(await race.second, {
+          code: "REFUND_EXCEEDS_AVAILABLE_BALANCE",
+          retryable: false,
+          details: { available: "20.00", requested: "80.00", currency: "EUR" },
+        });
+        assert.deepEqual(await operationsOf(second.paymentId), []);
+
+        // An agent's refund is counted the same way, before anything is asked.
+        const agent = await mcpCall(authorization, "refund_payment", {
+          paymentId: second.paymentId,
+          amount: "20.01",
+        });
+        assert.equal(errorOf(agent)?.code, "REFUND_EXCEEDS_AVAILABLE_BALANCE", textOf(agent));
+      } finally {
+        hooks.beforeRequest = undefined;
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    test("a refund Stripe made, pending or succeeded, is in its balance and not counted again", async () => {
+      try {
+        for (const status of ["succeeded", "pending"]) {
+          const accountId = freshAccount();
+          const first = await onlinePayment({ accountId });
+          const second = await onlinePayment({ accountId });
+          stripe.makes.status = status;
+          stripe.balances.answer = coveredHolding(10_000);
+          const made = (await rpc(OWNER, "dashboard.payments.refund", {
+            paymentId: first.paymentId,
+            amount: "80.00",
+          })) as RefundAnswer;
+          assert.equal(made.refund.status, status);
+          // Stripe's figure once it made the refund.
+          stripe.balances.answer = coveredHolding(2_000);
+          assert.equal(
+            (
+              await rpcRefusalOf(
+                rpc(OWNER, "dashboard.payments.refund", {
+                  paymentId: second.paymentId,
+                  amount: "20.01",
+                }),
+              )
+            ).details?.available,
+            "20.00",
+          );
+          const rest = (await rpc(OWNER, "dashboard.payments.refund", {
+            paymentId: second.paymentId,
+            amount: "20.00",
+          })) as RefundAnswer;
+          assert.equal(rest.refund.status, status);
+        }
+      } finally {
+        stripe.makes.status = "succeeded";
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    test("a refund Stripe makes while the next one reads the balance stays counted: 80.00 and 80.00 on 100.00, the second refused", async () => {
+      const accountId = freshAccount();
+      const first = await onlinePayment({ accountId });
+      const second = await onlinePayment({ accountId });
+      try {
+        stripe.balances.answer = coveredHolding(10_000);
+        stripe.behaviours.push("timeout_before");
+        await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: first.paymentId,
+          amount: "80.00",
+        });
+        const [operation] = await operationsOf(first.paymentId);
+        assert.equal(operation?.status, "requested");
+        // The second reads the account before its lock, then, under it, the refunds in
+        // flight and the balance again. While Stripe answers that last read with the
+        // 100.00 of before, the first reaches Stripe and records its refund.
+        let balanceReads = 0;
+        stripe.balances.during = async () => {
+          balanceReads += 1;
+          if (balanceReads !== 2 || !operation) return;
+          await louezDb.db
+            .update(louezDb.paymentRefundOperations)
+            .set({ status: "succeeded", stripeRefundId: `re_srf_meanwhile_${counter}` })
+            .where(orm.eq(louezDb.paymentRefundOperations.id, operation.id));
+        };
+        assert.deepEqual(
+          await rpcRefusalOf(
+            rpc(OWNER, "dashboard.payments.refund", {
+              paymentId: second.paymentId,
+              amount: "80.00",
+            }),
+          ),
+          {
+            code: "REFUND_EXCEEDS_AVAILABLE_BALANCE",
+            retryable: false,
+            details: { available: "20.00", requested: "80.00", currency: "EUR" },
+          },
+        );
+        assert.equal(balanceReads, 2);
+        assert.deepEqual(
+          (await operationsOf(first.paymentId)).map((o) => o.status),
+          ["succeeded"],
+        );
+        assert.deepEqual(await operationsOf(second.paymentId), []);
+      } finally {
+        stripe.balances.during = undefined;
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    test("an Express refund is admitted on the lock's own connection, borrowing nothing more from the pool; an approval is asked once the lock is released", async () => {
+      const authorization = await key();
+      const accountId = freshAccount();
+      const paid = await onlinePayment({ accountId });
+      const name = balanceLockName({ accountId, currency: "EUR" });
+      // Each connection or query taken from the pool while the lock's run is under way.
+      const borrowed: string[] = [];
+      const pool = louezDb.db.$client as unknown as Record<string, (...args: unknown[]) => unknown>;
+      const watched = (["getConnection", "query", "execute"] as const).map((method) => {
+        const original = pool[method];
+        assert.ok(original, method);
+        return mock.method(pool, method, (...args: unknown[]) => {
+          if (lockRun.lockedDb) borrowed.push(method);
+          return Reflect.apply(original, louezDb.db.$client, args);
+        });
+      });
+      try {
+        stripe.balances.answer = coveredHolding(10_000);
+        lockRun.inFlightReadOn.length = 0;
+        const recordedOn: Array<{ holder: number; me: number }> = [];
+        hooks.beforeRequest = async (tx) => {
+          const [rows] = await tx.execute(
+            orm.sql`SELECT IS_USED_LOCK(${name}) AS holder, CONNECTION_ID() AS me`,
+          );
+          const [row] = rows as unknown as Array<{ holder: unknown; me: unknown }>;
+          recordedOn.push({ holder: Number(row?.holder), me: Number(row?.me) });
+        };
+        const done = (await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: paid.paymentId,
+          amount: "30.00",
+        })) as RefundAnswer;
+        assert.equal(done.refund.status, "succeeded");
+        // The operation recorded in a transaction on the connection that holds the lock.
+        assert.equal(recordedOn.length, 1);
+        assert.ok((recordedOn[0]?.me ?? 0) > 0);
+        assert.equal(recordedOn[0]?.holder, recordedOn[0]?.me);
+        assert.deepEqual(lockRun.inFlightReadOn, ["lock"]);
+        assert.deepEqual(borrowed, []);
+
+        // An agent's refund: its approval is recorded on the pool, after the lock.
+        approvalOf(
+          await mcpCall(authorization, "refund_payment", {
+            paymentId: paid.paymentId,
+            amount: "20.00",
+          }),
+        );
+        assert.deepEqual(lockRun.inFlightReadOn, ["lock", "lock"]);
+        assert.deepEqual(borrowed, []);
+      } finally {
+        for (const method of watched) method.mock.restore();
+        hooks.beforeRequest = undefined;
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    test("the account's lock still taken after the wait: refused, retryable, nothing recorded; a Standard account takes no lock", async () => {
+      const paid = await onlinePayment({ accountId: freshAccount() });
+      const refund = (amount: string) =>
+        rpc(OWNER, "dashboard.payments.refund", { paymentId: paid.paymentId, amount });
+      const holder = await louezDb.db.$client.getConnection();
+      const name = balanceLockName({ accountId: paid.accountId, currency: "EUR" });
+      try {
+        await holder.query("SELECT GET_LOCK(?, 0)", [name]);
+        stripe.balances.answer = coveredHolding(10_000);
+        const refusal = await rpcRefusalOf(refund("10.00"));
+        assert.equal(refusal.code, "REFUND_BALANCE_UNAVAILABLE");
+        assert.equal(refusal.retryable, true);
+        assert.deepEqual(await operationsOf(paid.paymentId), []);
+        assert.deepEqual(stripe.creates, []);
+
+        stripe.balances.answer = STANDARD_BALANCE;
+        assert.equal(((await refund("10.00")) as RefundAnswer).refund.status, "succeeded");
+
+        // Given back: the account's refund goes.
+        await holder.query("SELECT RELEASE_LOCK(?)", [name]);
+        stripe.balances.answer = coveredHolding(10_000);
+        assert.equal(((await refund("20.00")) as RefundAnswer).refund.status, "succeeded");
+      } finally {
+        await holder.query("SELECT RELEASE_LOCK(?)", [name]);
+        holder.release();
+        stripe.balances.answer = STANDARD_BALANCE;
       }
     });
 

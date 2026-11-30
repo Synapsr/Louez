@@ -2,6 +2,7 @@ import {
   db,
   isReservationChangeBusyError,
   type Database,
+  type DatabaseOnConnection,
   markReservation,
   payments,
   reservations,
@@ -138,13 +139,33 @@ export async function underReservationLock<T>(
   reservationId: string,
   work: (tx: Transaction) => Promise<Outcome<T>>,
 ): Promise<T> {
-  let outcome: Outcome<T>;
+  return outcomeValue(await reservationLockOutcome(storeId, reservationId, work));
+}
+
+/**
+ * `work` under the reservation's lock, as `underReservationLock` runs it, on the pool or
+ * on `database` (one connection's), its outcome answered as it ended: nothing asked or
+ * thrown yet but a busy reservation, for a caller that has something to end first (a
+ * named lock, before the approval is asked on the pool). `outcomeValue` then ends it.
+ */
+export async function reservationLockOutcome<T>(
+  storeId: string,
+  reservationId: string,
+  work: (tx: Transaction) => Promise<Outcome<T>>,
+  database?: DatabaseOnConnection,
+): Promise<Outcome<T>> {
   try {
-    outcome = await runReservationOnlyChange({ reservationId, storeId }, (tx) => work(tx));
+    return await runReservationOnlyChange({ reservationId, storeId }, (tx) => work(tx), {
+      database,
+    });
   } catch (error) {
     if (isReservationChangeBusyError(error)) throw reservationErrors.busy(reservationId);
     throw error;
   }
+}
+
+/** What a transaction's outcome answers: its value, else the approval asked or the refusal thrown. */
+export async function outcomeValue<T>(outcome: Outcome<T>): Promise<T> {
   if (outcome.ok) return outcome.value;
   if ("confirmation" in outcome) return raiseConfirmation(outcome.confirmation);
   throw outcome.error;

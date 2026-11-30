@@ -3119,9 +3119,13 @@
           "balanceWarning": {
             "standard": "Pengembalian dana ini melebihi saldo Stripe Anda yang tersedia ({available}). Stripe akan mendebit {shortfall} dari rekening bank Anda.",
             "standardNegative": "Saldo Stripe Anda yang tersedia sudah negatif ({available}). Pengembalian dana ini akan membuat saldo negatif menjadi {deficit}, yang akan didebit Stripe dari rekening bank Anda.",
-            "platform": "Pengembalian dana ini melebihi saldo Stripe Anda yang tersedia ({available}). Platform akan menalangi saldo negatif ini ({shortfall}) sampai Stripe mendebitnya dari rekening bank Anda.",
-            "platformNegative": "Saldo Stripe Anda yang tersedia sudah negatif ({available}). Platform akan menalangi saldo negatif yang menjadi {deficit} sampai Stripe mendebitnya dari rekening bank Anda.",
             "confirm": "Saya mengonfirmasi pengembalian dana ini meskipun Stripe akan mendebit rekening bank saya."
+          },
+          "balanceBlock": {
+            "title": "Saldo Stripe tidak cukup",
+            "description": "Saldo Stripe Anda yang tersedia ({available}) tidak mencukupi pengembalian dana ini ({amount}). Dengan jenis akun Stripe Anda, platform tidak dapat menalangi selisihnya.",
+            "refundAvailable": "Kembalikan {available} sekarang",
+            "contactSupport": "Hubungi dukungan untuk beralih ke akun Stripe Anda sendiri"
           },
           "confirm": "Kembalikan {amount}",
           "confirmNoAmount": "Kembalikan dana",
@@ -3155,6 +3159,7 @@
             "takenByHand": "Pembayaran ini diterima secara manual: catat saja pengembalian dana yang telah Anda berikan.",
             "notFound": "Pembayaran ini sudah tidak ada. Muat ulang halaman.",
             "stripeUnavailable": "Stripe tidak menjawab: tidak ada dana yang dikembalikan. Coba lagi sebentar lagi.",
+            "balanceUnavailable": "Stripe tidak memberi tahu saldo Anda: tidak ada dana yang dikembalikan. Coba lagi sebentar lagi.",
             "notInStripe": "Stripe belum memiliki pembayaran untuk baris ini.",
             "inProgress": "Pengembalian dana ini masih dikirim. Tunggu sebentar, lalu kirim lagi: tidak akan dilakukan dua kali.",
             "outcomeUnknown": "Louez tidak dapat memastikan apakah pengembalian dana ini berhasil. Periksa riwayat pembayaran sebelum mengembalikan dana lagi.",

@@ -3119,9 +3119,13 @@
           "balanceWarning": {
             "standard": "この返金は利用可能な Stripe 残高（{available}）を上回ります。Stripe はあなたの銀行口座から {shortfall} を引き落とします。",
             "standardNegative": "利用可能な Stripe 残高はすでにマイナスです（{available}）。この返金でマイナス残高は {deficit} になり、Stripe がその額をあなたの銀行口座から引き落とします。",
-            "platform": "この返金は利用可能な Stripe 残高（{available}）を上回ります。Stripe があなたの銀行口座から引き落とすまで、プラットフォームがこのマイナス残高（{shortfall}）を立て替えます。",
-            "platformNegative": "利用可能な Stripe 残高はすでにマイナスです（{available}）。Stripe があなたの銀行口座から引き落とすまで、{deficit} になるマイナス残高をプラットフォームが立て替えます。",
             "confirm": "Stripe による銀行口座からの引き落としを承知のうえで、この返金を確定します。"
+          },
+          "balanceBlock": {
+            "title": "Stripe 残高が不足しています",
+            "description": "利用可能な Stripe 残高（{available}）では、この返金（{amount}）をまかなえません。お使いの Stripe アカウントの種類では、プラットフォームが差額を立て替えることはできません。",
+            "refundAvailable": "今すぐ {available} を返金",
+            "contactSupport": "サポートに連絡して自分の Stripe アカウントに切り替える"
           },
           "confirm": "{amount} を返金",
           "confirmNoAmount": "返金",
@@ -3155,6 +3159,7 @@
             "takenByHand": "この支払いは手動で受け取ったものです。代わりに行った返金を記録してください。",
             "notFound": "この支払いはもう存在しません。ページを再読み込みしてください。",
             "stripeUnavailable": "Stripe から応答がありませんでした。何も返金されていません。しばらくしてからもう一度お試しください。",
+            "balanceUnavailable": "Stripe から残高が返されませんでした。何も返金されていません。しばらくしてからもう一度お試しください。",
             "notInStripe": "Stripe にはこの行の支払いがまだありません。",
             "inProgress": "この返金はまだ送信中です。少し待ってからもう一度送信してください。二重に行われることはありません。",
             "outcomeUnknown": "Louez はこの返金が完了したか確認できませんでした。もう一度返金する前に支払い履歴を確認してください。",
