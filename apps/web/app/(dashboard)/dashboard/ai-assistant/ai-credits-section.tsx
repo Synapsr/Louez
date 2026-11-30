@@ -154,7 +154,7 @@ export function AiCreditsSection({
                     })}
             </p>
             {!isUnlimited && (
-              <p className="mt-0.5 text-xs text-muted-foreground/70">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {t("conversationsHint", {
                   count: Math.floor(totalAvailable ?? 0),
                 })}
@@ -232,7 +232,7 @@ export function AiCreditsSection({
                     ))}
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground/70">{t("autoTopup.cardNote")}</p>
+                <p className="text-xs text-muted-foreground">{t("autoTopup.cardNote")}</p>
               </div>
             )}
 

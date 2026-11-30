@@ -232,6 +232,11 @@
   /* badges */
   --color-badge-pending-background: var(--badge-pending-background);
   --color-badge-pending-foreground: var(--badge-pending-foreground);
+  --color-badge-pending-ink: var(--badge-pending-ink);
+  --color-badge-review-ink: var(--badge-review-ink);
+  --color-success-ink: var(--success-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-control: var(--control);
   --color-badge-progress-background: var(--badge-progress-background);
   --color-badge-progress-foreground: var(--badge-progress-foreground);
   --color-badge-submitted-background: var(--badge-submitted-background);
@@ -329,10 +334,16 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  /* A step darker (audit AA 2026-11-30): #737373 read 4.34:1 on --muted, the
+     ground of the storefront's bands, boxes and footer; #6e6e6e reads 4.64:1
+     there and 5.06:1 on white. The back office (Lagon) has its own grey. */
+  --muted-foreground: oklch(0.54 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Same red, a step darker (audit AA 2026-11-30): red text on its own
+     10 % tint read 3.99:1 (error badges, the danger button's hover, alerts)
+     and 4.45:1 on --muted; now 4.55 and 5.09, 5.46 on white, white on it 5.2. */
+  --destructive: oklch(0.53 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
   /* Notification markers (dots and counts): a raspberry, warmer and softer
      than the error red, so "something new" never reads as "something broke".
@@ -453,7 +464,9 @@
   --badge-pending-background: oklch(0.974 0.014 50.6);
   --badge-pending-foreground: oklch(0.776 0.137 57.4);
   --badge-progress-background: oklch(0.957 0.021 241.4);
-  --badge-progress-foreground: oklch(0.641 0.197 253);
+  /* Same blue, darker (audit AA 2026-11-30): 3.0:1 on its badge before,
+     4.6:1 now; 5.2:1 on white. */
+  --badge-progress-foreground: oklch(0.531 0.197 253);
   --badge-submitted-background: oklch(0.947 0.029 296.7);
   --badge-submitted-foreground: oklch(0.533 0.269 283.7);
   --badge-review-background: oklch(0.98 0.026 90.1);
@@ -462,17 +475,31 @@
   /* Same green, darker: 2.1:1 on its badge before, 5.1:1 now (AA). */
   --badge-success-foreground: oklch(0.5 0.14 150);
   --badge-failed-background: oklch(0.963 0.015 22.1);
-  --badge-failed-foreground: oklch(0.665 0.165 31.6);
+  /* Same red, darker (audit AA 2026-11-30): 2.9:1 on its badge before
+     (« Non payé », « 3 retours en retard »), 4.7:1 now; 5.3:1 on white. */
+  --badge-failed-foreground: oklch(0.55 0.165 31.6);
   --badge-expired-background: oklch(0.958 0 0);
-  --badge-expired-foreground: oklch(0.573 0 0);
+  /* Same grey, a step darker (audit AA 2026-11-30): 3.9:1 → 4.6:1. */
+  --badge-expired-foreground: oklch(0.533 0 0);
   --badge-warning-background: oklch(0.974 0.021 76.5);
   /* Dark enough to read as text on its own background (5.1:1) and on white
      (5.5:1); the former oklch(0.74 0.152 65) only reached 2.2:1. */
   --badge-warning-foreground: oklch(0.53 0.14 60);
   --badge-gray-background: oklch(0.958 0 0);
-  --badge-gray-foreground: oklch(0.573 0 0);
+  --badge-gray-foreground: oklch(0.533 0 0);
   --badge-promo-background: oklch(0.205 0 0);
   --badge-promo-foreground: oklch(0.985 0 0);
+  /* Inks: the same hue, dark enough to be READ (AA 4.5:1), for text only.
+     The fills and edges keep the softer tokens above (audit AA 2026-11-30):
+     « En attente » 1.95 → 4.69:1 on its badge, « À vérifier » 1.68 → 4.68:1,
+     green text 3.67 → 5.61:1, amber text 1.91 → 5.5:1 on white. */
+  --badge-pending-ink: oklch(0.55 0.137 57.4);
+  --badge-review-ink: oklch(0.55 0.12 75);
+  --success-ink: oklch(0.5 0.14 150);
+  --warning-ink: oklch(0.53 0.14 60);
+  /* Edge of an unchecked switch, radio or checkbox: 3:1 against the page
+     (1.4.11); --input, at 1.4:1, stays for the fields' borders. */
+  --control: color-mix(in oklab, var(--muted-foreground) 80%, transparent);
 }
 
 .dark {
@@ -504,8 +531,10 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
-  /* Lifted to stay visible on the dark ground (4.4:1), white on it 4:1. */
-  --notification: oklch(0.62 0.19 5);
+  /* Visible on the dark grounds (3.7:1 on the page, 3.3:1 on a card, 3.9:1
+     on the nav; 1.4.11 asks 3:1) and white counts on it at 4.6:1 (AA). The
+     former 0.62 lifted the marker but left the white count at 3.9:1. */
+  --notification: oklch(0.58 0.19 5);
   --notification-foreground: oklch(0.985 0 0);
   --info: oklch(0.65 0.22 258);
   --info-foreground: oklch(0.985 0 0);
@@ -615,6 +644,12 @@
   --nav-icon-rest-2: #a1a1aa;
   --nav-icon-lit-1: #fafafa;
   --nav-icon-lit-2: #a1a1aa;
+  /* Inks (see the light block): on dark grounds the bright tokens already read. */
+  --badge-pending-ink: oklch(0.837 0.116 66.3);
+  --badge-review-ink: oklch(0.905 0.166 98.1);
+  --success-ink: oklch(0.696 0.17 162.48);
+  --warning-ink: oklch(0.828 0.189 84.429);
+  --control: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
 }
 
 /* ---------------------------------------------------------------------------
@@ -733,6 +768,8 @@
   --nav-icon-rest-2: var(--glass-rest-2);
   --nav-icon-lit-1: var(--glass-ink-1);
   --nav-icon-lit-2: var(--glass-ink-2);
+  /* Unchecked switch / radio / checkbox edge: 3.2:1 on the cards (was 1.4:1). */
+  --control: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
 }
 
 .dark.theme-lagon,
@@ -746,6 +783,10 @@
   --primary: var(--lagon-600);
   /* lagon-600 reads at 2.7:1 on the cards; lagon-400 at 5.4:1. */
   --primary-ink: var(--lagon-400);
+  /* Info ink (badges, alert and toast icons) had the same 2.7:1 as the
+     primary (2.4:1 inside its own badge); lagon-300 reads 8:1 on the cards
+     and 5.7:1 in the badge (audit AA 2026-11-30). */
+  --info: var(--lagon-300);
   /* Pure white glares on the dark cards: a touch softer. */
   --photo-ground: oklch(0.93 0.008 264);
   /* --muted sits 1.02:1 on the cards, invisible; the well 1.2:1. */
@@ -775,6 +816,43 @@
      fell to 1.8:1 here. */
   --glass-pane-1: #e6ecffd9;
   --glass-pane-2: #a3b4e6b3;
+  /* Unchecked switch / radio / checkbox edge: 3.9:1 on the cards (was 1.5:1). */
+  --control: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
+}
+
+/* Lagon dark: `--primary` (lagon-600) fills the buttons, but as an ink on the
+   night cards it reads 2.7:1 (AA asks 4.5:1 for text, 3:1 for icons). Text
+   and icons painted `text-primary` take the ink step instead, as
+   `text-primary-ink` already does: lagon-400, 5.4:1 on a card, 5:1 on a
+   primary/10 tile. Same specificity as the utility and later in the layer,
+   so `hover:` / `data-*:` variants of other colours still win; a chip that
+   keeps a white ground (`bg-primary-foreground`) keeps the true primary.
+   Light is untouched: there `--primary-ink` is `--primary`. (Audit AA
+   2026-11-30.) */
+@layer utilities {
+  :where(.dark .theme-lagon, .dark.theme-lagon) .text-primary:where(:not(.bg-primary-foreground)),
+  :where(.dark .theme-lagon, .dark.theme-lagon) .hover\:text-primary:hover,
+  :where(.dark .theme-lagon, .dark.theme-lagon) .data-active\:text-primary[data-active],
+  :where(.dark .theme-lagon, .dark.theme-lagon) .data-checked\:text-primary[data-checked],
+  :where(.dark .theme-lagon, .dark.theme-lagon) .data-pressed\:text-primary[data-pressed],
+  :where(.dark .theme-lagon, .dark.theme-lagon) .aria-expanded\:text-primary[aria-expanded="true"],
+  :where(.dark .theme-lagon, .dark.theme-lagon) .group:hover .group-hover\:text-primary {
+    color: var(--primary-ink);
+  }
+}
+
+/* Green and amber used as TEXT: the bright tokens read 3.7:1 and 1.9:1 on
+   white. The utility takes the ink of the same hue (5.6 and 5.5:1); fills,
+   borders and icons drawn with bg-/border-/fill- keep the bright colour.
+   Same specificity as the utility and later in the layer. (Audit AA
+   2026-11-30.) */
+@layer utilities {
+  .text-success {
+    color: var(--success-ink);
+  }
+  .text-warning {
+    color: var(--warning-ink);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -910,6 +988,12 @@
 .dark .sky-ground [data-slot="sidebar-inner"] {
   background-color: oklch(0.23 0.08 267 / 50%);
   box-shadow: inset 0 0 0 1px oklch(0.85 0.08 267 / 12%);
+  /* Secondary text inside the night veil (« En ligne », « 5/6 », « Activez
+     les paiements en ligne ») sat at 3.8:1 on the store and Mise en route
+     cards; a lighter step of the same muted ink reads 4.8:1 (audit AA
+     2026-11-30). Scoped to the veil: dialogs and the phone drawer keep the
+     theme's muted text. */
+  --muted-foreground: oklch(0.83 0.03 264);
 }
 
 /* With the veil the nav is a card of its own: it keeps the page's 10px

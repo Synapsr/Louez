@@ -45,7 +45,7 @@ export const OpeningHoursCard = async ({ businessHours, timezone }: OpeningHours
               <dd
                 className={cn(
                   "flex flex-col items-end tabular-nums",
-                  row.isOpen ? "text-foreground" : "text-muted-foreground",
+                  row.isOpen ? "text-foreground" : "text-foreground/60",
                 )}
               >
                 {row.isOpen

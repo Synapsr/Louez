@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   buildStoreThemeStyle,
   getContrastForeground,
+  getStoreInkColor,
   getStoreThemeClassName,
   getStoreThemeVariables,
   hexToOklch,
@@ -83,21 +84,27 @@ test("hexToOklch returns null for an invalid colour", () => {
   assert.equal(hexToOklch("teal"), null);
 });
 
-test("getContrastForeground picks dark text above the 0.55 luma threshold", () => {
+test("getContrastForeground picks the text colour with the higher WCAG contrast", () => {
   assert.equal(getContrastForeground("#ffffff"), "oklch(0.205 0 0)");
   assert.equal(getContrastForeground("#ffd500"), "oklch(0.205 0 0)");
   assert.equal(getContrastForeground("#000000"), "oklch(0.985 0 0)");
   assert.equal(getContrastForeground("#0066ff"), "oklch(0.985 0 0)");
-  // Medium pink: luma 0.55–0.6 territory where white still reads better.
-  assert.equal(getContrastForeground("#e0559b"), "oklch(0.985 0 0)");
+  assert.equal(getContrastForeground("#0f766e"), "oklch(0.985 0 0)");
+  // Medium pink: white reads 3.4:1 on it, near-black 5.1:1.
+  assert.equal(getContrastForeground("#e0559b"), "oklch(0.205 0 0)");
+  // Green and cyan store colours that kept white text under 4.5:1.
+  assert.equal(getContrastForeground("#16a34a"), "oklch(0.205 0 0)");
+  assert.equal(getContrastForeground("#06b6d4"), "oklch(0.205 0 0)");
   assert.equal(getContrastForeground("nope"), null);
 });
 
-test("getStoreThemeVariables mirrors the primary onto the ring", () => {
+test("getStoreThemeVariables puts the ink on the ring", () => {
   const variables = getStoreThemeVariables({ mode: "light", primaryColor: "#0066FF" });
 
   assert.ok(variables);
-  assert.equal(variables["--ring"], variables["--primary"]);
+  // The default blue already reads on white: its ink is the colour itself.
+  assert.equal(variables["--primary-ink"], variables["--primary"]);
+  assert.equal(variables["--ring"], variables["--primary-ink"]);
   assert.equal(variables["--primary-foreground"], "oklch(0.985 0 0)");
   // "bad" would be a legal 3-digit hex; use something that cannot parse.
   assert.equal(getStoreThemeVariables({ mode: "light", primaryColor: "nope" }), null);
@@ -110,8 +117,22 @@ test("buildStoreThemeStyle emits one rule that wins in every mode", () => {
   assert.ok(css.endsWith("}"));
   assert.match(css, /--primary:oklch\([^)]+\);/);
   assert.match(css, /--primary-foreground:oklch\(0\.985 0 0\);/);
+  assert.match(css, /--primary-ink:oklch\([^)]+\);/);
   assert.match(css, /--ring:oklch\([^)]+\)}/);
+  assert.ok(css.endsWith(".text-primary{color:var(--primary-ink)}"));
   assert.equal(css.includes("\n"), false);
+});
+
+test("getStoreInkColor darkens a light store colour just enough to read", () => {
+  // #16a34a reads 3.2:1 on white: its ink is a deeper green.
+  const ink = getStoreInkColor("#16a34a", "light");
+  assert.ok(ink && ink !== hexToOklch("#16a34a"));
+  // A colour that already reads keeps its value, on light and dark stores.
+  assert.equal(getStoreInkColor("#0066ff", "light"), hexToOklch("#0066ff"));
+  assert.equal(getStoreInkColor("#ffd500", "dark"), hexToOklch("#ffd500"));
+  // A dark teal on a dark store is lifted towards white.
+  assert.notEqual(getStoreInkColor("#0f766e", "dark"), hexToOklch("#0f766e"));
+  assert.equal(getStoreInkColor("nope", "light"), null);
 });
 
 test("buildStoreThemeStyle stays silent on an invalid colour", () => {

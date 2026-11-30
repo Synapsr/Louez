@@ -25,7 +25,7 @@ export const LoginNewPasswordStep = ({
   return (
     <div className="space-y-6">
       <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-semibold">{t("newPasswordTitle")}</h2>
+        <h1 className="text-2xl font-semibold">{t("newPasswordTitle")}</h1>
         <p className="text-muted-foreground mx-auto max-w-sm text-sm text-balance">
           {t("newPasswordDescription")}
         </p>

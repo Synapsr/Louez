@@ -32,11 +32,23 @@ export function FormSelect({
 }) {
   const field = useFieldContext<string>()
   const errors = field.state.meta.errors
+  // The trigger is a combobox: it takes its name from the visible label, not
+  // from <label for>, and reads the hint and the error with it (audit AA 2026-11-30).
+  const labelId = label ? `${field.name}-label` : undefined
+  const descriptionId = description ? `${field.name}-description` : undefined
+  const errorId = errors.length > 0 ? `${field.name}-error` : undefined
+  const describedBy =
+    [descriptionId, errorId].filter(Boolean).join(' ') || undefined
 
   return (
     <div className="grid content-start gap-2">
       {label && (
-        <Label htmlFor={field.name} helper={labelHelper} data-error={errors.length > 0}>
+        <Label
+          id={labelId}
+          htmlFor={field.name}
+          helper={labelHelper}
+          data-error={errors.length > 0}
+        >
           {label}
         </Label>
       )}
@@ -47,16 +59,24 @@ export function FormSelect({
         }}
         value={field.state.value || null}
       >
-        <SelectTrigger className={className}>
+        <SelectTrigger
+          id={field.name}
+          aria-labelledby={labelId}
+          aria-describedby={describedBy}
+          aria-invalid={errors.length > 0 || undefined}
+          className={className}
+        >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>{children}</SelectContent>
       </Select>
       {description && (
-        <p className="text-muted-foreground text-sm">{description}</p>
+        <p id={descriptionId} className="text-muted-foreground text-sm">
+          {description}
+        </p>
       )}
       {errors.length > 0 && (
-        <p className="text-destructive text-sm">
+        <p id={errorId} className="text-destructive text-sm">
           {getFieldError(errors[0])}
         </p>
       )}

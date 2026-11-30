@@ -28,7 +28,7 @@ export const LoginOtpStep = ({
     <div className="space-y-8">
       <div className="space-y-4 text-center">
         <div className="space-y-2">
-          <h2 className="text-2xl font-semibold">{t('verifyEmailTitle')}</h2>
+          <h1 className="text-2xl font-semibold">{t('verifyEmailTitle')}</h1>
           <p className="text-muted-foreground mx-auto max-w-sm text-sm leading-relaxed text-balance">
             {t.rich(
               flow.purpose === 'sign-in'
@@ -63,9 +63,12 @@ export const LoginOtpStep = ({
                   <>
                     <field.Otp
                       autoFocus
+                      ariaLabel={t('code')}
                       disabled={isPending}
                       separatorAt={3}
-                      containerClassName="justify-center gap-3"
+                      // Under 360 px the six 40 px boxes overflowed by 24 px (reflow at 320).
+                      slotClassName="w-9 min-[360px]:w-10"
+                      containerClassName="justify-center gap-2 min-[360px]:gap-3"
                       onComplete={() => {
                         void form.handleSubmit();
                       }}

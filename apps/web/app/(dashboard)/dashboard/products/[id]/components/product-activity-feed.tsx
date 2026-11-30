@@ -31,7 +31,7 @@ import {
 const UNIT_EVENT_TONES: Record<UnitActivityBadgeVariant, { bg: string; icon: string }> = {
   success: {
     bg: "bg-emerald-100 dark:bg-emerald-950/50",
-    icon: "text-emerald-600 dark:text-emerald-400",
+    icon: "text-success dark:text-emerald-400",
   },
   failed: { bg: "bg-red-100 dark:bg-red-950/50", icon: "text-red-600 dark:text-red-400" },
   pending: { bg: "bg-amber-100 dark:bg-amber-950/50", icon: "text-amber-600 dark:text-amber-400" },

@@ -128,7 +128,8 @@ export const CustomerCreateDialog = ({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="shrink-0 max-sm:h-11"
+                    // Dark: the theme red reads 4.3:1 on its own tint; lifted as on the request card.
+                    className="shrink-0 max-sm:h-11 dark:text-[oklch(0.78_0.14_22)]"
                     onClick={() => {
                       onUseExisting(existingCustomer.id);
                       onOpenChange(false);

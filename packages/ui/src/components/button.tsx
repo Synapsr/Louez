@@ -38,9 +38,14 @@ const buttonVariants = cva(
     // where it happened. `scale` rather than a 1px drop, which read as a glitch.
     "motion-safe:active:not-aria-[haspopup]:scale-[0.98]",
     // Lagon (back-office) — the buttons validated on the moodboard: 14px bold
-    // labels, 10px corners, a 3px focus halo. Scoped with `in-[.theme-lagon]`
-    // so storefront buttons keep the tenant's own look.
-    "in-[.theme-lagon]:rounded-[10px] in-[.theme-lagon]:font-bold in-[.theme-lagon]:focus-visible:ring-[3px] in-[.theme-lagon]:focus-visible:ring-ring/30",
+    // labels, 10px corners. Scoped with `in-[.theme-lagon]` so storefront
+    // buttons keep the tenant's own look.
+    "in-[.theme-lagon]:rounded-[10px] in-[.theme-lagon]:font-bold",
+    // Lagon focus (audit AA 2026-11-30, option a): the soft halo stays, with a
+    // crisp ring set 2px off the button so it shows on a blue button too
+    // (blue on blue was invisible). Ring 4:1 / 5.4:1 against the page, where
+    // the 30% halo alone read 1.4:1 (WCAG 1.4.11 asks 3:1).
+    "in-[.theme-lagon]:focus-visible:ring-[1.5px] in-[.theme-lagon]:focus-visible:ring-ring in-[.theme-lagon]:focus-visible:ring-offset-2 in-[.theme-lagon]:focus-visible:ring-offset-background in-[.theme-lagon]:focus-visible:shadow-[0_0_0_7px_color-mix(in_oklab,var(--ring)_25%,transparent)]",
     // No border box: with `bg-clip-padding`, a 1px transparent border left a
     // pale frame between a filled button's gradient and its shadow, and on
     // outlined buttons it doubled the ring. The ring is the only stroke.

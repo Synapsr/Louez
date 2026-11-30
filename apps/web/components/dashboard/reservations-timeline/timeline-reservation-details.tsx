@@ -83,7 +83,7 @@ export const TimelineReservationDetails = ({
         <div className="text-muted-foreground space-y-2.5 border-t pt-4 text-sm md:space-y-1.5 md:pt-1.5 md:text-[11px]">
           {reservation.outboundDeliveryAddress && (
             <div className="space-y-0.5">
-              <span className="text-muted-foreground/70 flex items-center gap-1">
+              <span className="text-muted-foreground flex items-center gap-1">
                 <DeliveryTruckIcon
                   aria-hidden="true"
                   className="size-3.5 shrink-0"
@@ -105,7 +105,7 @@ export const TimelineReservationDetails = ({
           )}
           {reservation.returnDeliveryAddress && (
             <div className="space-y-0.5">
-              <span className="text-muted-foreground/70 flex items-center gap-1">
+              <span className="text-muted-foreground flex items-center gap-1">
                 <ReturnTruckIcon
                   aria-hidden="true"
                   className="size-3.5 shrink-0"
@@ -130,21 +130,21 @@ export const TimelineReservationDetails = ({
 
       <div className="text-muted-foreground space-y-2 border-t pt-4 text-sm md:space-y-1 md:pt-1.5 md:text-[11px]">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground/70">{t("periodStart")}</span>
+          <span className="text-muted-foreground">{t("periodStart")}</span>
           <span>
             {formatDateShort(reservation.startDate, locale)}{" "}
             <span className="tabular-nums">{formatTime(reservation.startDate, locale)}</span>
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground/70">{t("periodEnd")}</span>
+          <span className="text-muted-foreground">{t("periodEnd")}</span>
           <span>
             {formatDateShort(reservation.endDate, locale)}{" "}
             <span className="tabular-nums">{formatTime(reservation.endDate, locale)}</span>
           </span>
         </div>
         <div className="flex items-center justify-between gap-3 pt-0.5 font-medium">
-          <span className="text-muted-foreground/70">{t("totalAmount")}</span>
+          <span className="text-muted-foreground">{t("totalAmount")}</span>
           <span className="text-foreground tabular-nums">
             {formatCurrency(getTimelineRentalAmount(reservation), currency, locale)}
           </span>

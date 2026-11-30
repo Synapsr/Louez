@@ -9,6 +9,7 @@ import { cn } from "@louez/utils";
 
 import { Button } from "./button";
 import { ScrollArea } from "./scroll-area";
+import { useUiLabels } from "./ui-labels-provider";
 
 type DrawerPosition = "right" | "left" | "top" | "bottom";
 
@@ -205,6 +206,7 @@ function DrawerPopup({
 }) {
   const { position: contextPosition } = useContext(DrawerContext);
   const position = positionProp ?? contextPosition;
+  const uiLabels = useUiLabels();
 
   return (
     <DrawerPortal>
@@ -270,7 +272,7 @@ function DrawerPopup({
           {children}
           {showCloseButton && (
             <DrawerPrimitive.Close
-              aria-label="Close"
+              aria-label={uiLabels.close}
               className="absolute end-2 top-2"
               render={
                 // Ghost reads as nothing on a busy sheet; on the phone the

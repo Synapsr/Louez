@@ -1140,6 +1140,7 @@ export function EditReservationForm({
                   variant="ghost"
                   size="icon"
                   className="shrink-0"
+                  aria-label={tCommon("back")}
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </Button>
@@ -1164,6 +1165,7 @@ export function EditReservationForm({
                   size="icon"
                   className="sm:hidden"
                   title={tCommon("cancel")}
+                  aria-label={tCommon("cancel")}
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </Button>

@@ -35,6 +35,7 @@ import { useHoverIntent } from "@/hooks/use-hover-intent";
 import {
   isNavigationItemActive,
   isSubItemActive,
+  RESERVATIONS_NAV_HREF,
 } from "@/components/dashboard/util.navigation-active";
 import { cn } from "@/lib/utils";
 
@@ -60,7 +61,15 @@ const analyticsHrefKeepingPeriod = (href: string): string | null => {
   return period ? `${href}?${new URLSearchParams({ period }).toString()}` : null;
 };
 
-function NavigationLink({ href, onClick, ...props }: ComponentProps<typeof SidebarLink>) {
+function NavigationLink({
+  href,
+  opens,
+  onClick,
+  ...props
+}: ComponentProps<typeof SidebarLink> & {
+  /** The address the link opens, when it is not the entry's own `href`. */
+  opens?: string;
+}) {
   const local = useContext(NavigationContext);
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -70,7 +79,7 @@ function NavigationLink({ href, onClick, ...props }: ComponentProps<typeof Sideb
       {...props}
       aria-disabled={unavailable || undefined}
       tabIndex={unavailable ? -1 : undefined}
-      href={local?.href ?? href}
+      href={local?.href ?? opens ?? href}
       prefetch={local ? false : undefined}
       data-navigation-href={String(href)}
       onClick={(event) => {
@@ -94,7 +103,13 @@ function NavigationLink({ href, onClick, ...props }: ComponentProps<typeof Sideb
 }
 const mainNavigation = [
   { key: "home", href: "/dashboard", icon: HomeGlassIcon },
-  { key: "reservations", href: "/dashboard/reservations", icon: ReservationsGlassIcon },
+  {
+    key: "reservations",
+    href: "/dashboard/reservations",
+    // Always the list, whatever view was used last (see RESERVATIONS_NAV_HREF).
+    opensHref: RESERVATIONS_NAV_HREF,
+    icon: ReservationsGlassIcon,
+  },
   { key: "customers", href: "/dashboard/customers", icon: CustomersGlassIcon },
 ];
 
@@ -167,6 +182,8 @@ interface NavigationItem {
   icon: React.ComponentType<{ className?: string }>;
   /** Path the active state is derived from, when it is wider than `href`. */
   activeHref?: string;
+  /** Address the row opens, when it is more than the entry's path (a view of it). */
+  opensHref?: string;
   /** Sub-entries listed under the item (hidden while the sidebar is collapsed). */
   items?: NavigationSubItem[];
   /** A count the entry carries: requests waiting on the owner, on Réservations. */
@@ -284,8 +301,10 @@ const NavSubItemBadge = ({ alert, badgeCount }: { alert?: boolean; badgeCount?: 
           : cn(
               "inline-flex h-5 min-w-5 items-center justify-center px-1.5 text-[11px] leading-none font-semibold tabular-nums",
               alert
-                ? /* A balance, not a count: the marker's raspberry, softened. */
-                  "bg-notification/10 text-notification"
+                ? /* A balance, not a count: the marker's raspberry, softened. The
+                     figure is the raspberry drawn toward the text colour: pure
+                     raspberry read 4.2:1 (light) and 2.6:1 (dark) on the nav. */
+                  "bg-notification/10 text-[color-mix(in_oklab,var(--notification)_70%,var(--foreground))] dark:text-[color-mix(in_oklab,var(--notification)_45%,var(--foreground))]"
                 : "bg-sidebar-accent text-sidebar-foreground/70",
             ),
       )}
@@ -333,7 +352,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
   const opensFlyout = hasSubItems && collapsedToRail;
   const button = (
     <SidebarMenuButton
-      render={<NavigationLink href={item.href} />}
+      render={<NavigationLink href={item.href} opens={item.opensHref} />}
       isActive={active && !openSection}
       /* The rail shows icons alone: a tab names itself in a tooltip, a section
          in its flyout (which lists its pages), so the two never stack. */
@@ -466,17 +485,14 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
            on hover: the reveal pushed the rows below down under the pointer,
            which then had to chase the entry it was aiming at. `0fr`/`1fr` on a
            grid row is what makes an auto height animatable — the inner wrapper
-           clips the overflow while it closes. */
+           clips the overflow while it closes. The phone's "Menu" sheet folds
+           them the same way: unfolded, its sections ran past the screen and
+           buried Paramètres, Nouveautés and Aide under a scroll. */
         <div
           id={subListId}
           className={cn(
             "grid transition-[grid-template-rows] duration-200 ease-lagon group-data-[collapsible=icon]:hidden motion-reduce:transition-none",
-            expanded
-              ? "grid-rows-[1fr]"
-              : /* The mobile drawer keeps the entries open: it is a transient
-                   sheet you open to see the whole map, and two extra rows cost
-                   nothing there. */
-                "grid-rows-[0fr] in-data-[mobile=true]:grid-rows-[1fr]",
+            expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
           )}
         >
           {/* Folded, the entries stay out of the tab order: `inert` keeps

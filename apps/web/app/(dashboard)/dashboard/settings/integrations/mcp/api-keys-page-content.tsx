@@ -283,6 +283,7 @@ export function ApiKeysPageContent({
                   </div>
                   <div className="flex items-center justify-between gap-4 sm:ps-7">
                     <Label
+                      id={`${fieldId}-confirm-${apiKey.id}-label`}
                       htmlFor={`${fieldId}-confirm-${apiKey.id}`}
                       className="text-muted-foreground min-w-0 text-sm font-normal"
                     >
@@ -290,6 +291,7 @@ export function ApiKeysPageContent({
                     </Label>
                     <Switch
                       id={`${fieldId}-confirm-${apiKey.id}`}
+                      aria-labelledby={`${fieldId}-confirm-${apiKey.id}-label`}
                       className="shrink-0"
                       checked={apiKey.confirmSensitive}
                       disabled={readOnly || confirmationMutation.isPending}

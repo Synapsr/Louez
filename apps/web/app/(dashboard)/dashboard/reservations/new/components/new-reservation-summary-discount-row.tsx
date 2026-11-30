@@ -111,7 +111,7 @@ export const NewReservationSummaryDiscountRow = ({
   }
 
   return (
-    <div className="flex min-h-7 items-center gap-2 text-green-600 dark:text-green-500">
+    <div className="flex min-h-7 items-center gap-2 text-badge-success-foreground">
       <span className="min-w-0 flex-1">
         {t("globalDiscount.label")}
         {discount.mode === "percent" && ` (${formatPercent(discount.value, formatLocale)})`}

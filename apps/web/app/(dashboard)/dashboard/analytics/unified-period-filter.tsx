@@ -26,6 +26,7 @@ export const UnifiedPeriodFilter = ({
   onPeriodChange,
 }: UnifiedPeriodFilterProps) => {
   const t = useTranslations("dashboard.analytics");
+  const tStatistics = useTranslations("dashboard.statistics");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -97,7 +98,8 @@ export const UnifiedPeriodFilter = ({
           if (nextPeriod) handlePeriodChange(nextPeriod);
         }}
       >
-        <SelectTrigger className="flex-1 md:hidden">
+        {/* A combobox takes no name from its value: « Période » names it (WCAG 4.1.2). */}
+        <SelectTrigger aria-label={tStatistics("period")} className="flex-1 md:hidden">
           <SelectValue>
             {periods.find((period) => period.value === currentPeriod)?.label}
           </SelectValue>

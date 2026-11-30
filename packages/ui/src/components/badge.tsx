@@ -26,14 +26,14 @@ const badgeVariants = cva(
         info: "bg-info/8 text-info dark:bg-info/16",
         outline:
           "border-input bg-background text-foreground dark:bg-input/32 [button,a&]:hover:bg-accent/50 dark:[button,a&]:hover:bg-input/48",
-        pending: "bg-badge-pending-background text-badge-pending-foreground font-semibold",
+        pending: "bg-badge-pending-background text-badge-pending-ink font-semibold",
         progress: "bg-badge-progress-background text-badge-progress-foreground font-semibold",
         // Discounts and offers: a strong neutral pill, distinct from the
         // status hues and safe on top of any tenant primary colour.
         promo: "bg-badge-promo-background text-badge-promo-foreground font-semibold",
         secondary: "bg-secondary text-secondary-foreground [button,a&]:hover:bg-secondary/90",
         submitted: "bg-badge-submitted-background text-badge-submitted-foreground font-semibold",
-        review: "bg-badge-review-background text-badge-review-foreground font-semibold",
+        review: "bg-badge-review-background text-badge-review-ink font-semibold",
         success: "bg-badge-success-background text-badge-success-foreground font-semibold",
         tertiary: "bg-badge-gray-background text-badge-gray-foreground font-semibold",
         warning: "bg-badge-warning-background text-badge-warning-foreground font-semibold",

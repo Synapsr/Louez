@@ -17,6 +17,7 @@ import { resolveStoreContactSettings } from "@/lib/storefront/util.store-contact
 import { stripHtml } from "@louez/utils";
 
 import type { OnlineStoreSection } from "./online-store.constants";
+import { getContrastColor as getWcagContrastColor } from "@/lib/utils/colors";
 
 export const MAX_HERO_IMAGES = 5;
 export const DEFAULT_PRIMARY_COLOR = "#2563eb";
@@ -504,18 +505,12 @@ export const listUnsavedImages = ({ value, baseline }: OnlineStoreDiff): string[
 // ---------------------------------------------------------------------------
 
 /**
- * Black or white text for a background, by WCAG relative luminance. The
- * 0.55 threshold favours white on medium-dark colours like pink or purple.
+ * Black or white text for a background: the one with the higher WCAG ratio,
+ * the same choice as the storefront and the e-mails, so the sketch shows the
+ * button the customers will see (audit AA 2026-11-30).
  */
-export const getContrastColor = (hexColor: string): "black" | "white" => {
-  const hex = hexColor.replace("#", "");
-  const r = Number.parseInt(hex.slice(0, 2), 16);
-  const g = Number.parseInt(hex.slice(2, 4), 16);
-  const b = Number.parseInt(hex.slice(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-
-  return luminance > 0.55 ? "black" : "white";
-};
+export const getContrastColor = (hexColor: string): "black" | "white" =>
+  getWcagContrastColor(hexColor);
 
 /** A typed or pasted hex, hash optional, once six digits are there; `null` while incomplete. */
 export const parseHexInput = (input: string): string | null => {

@@ -45,7 +45,7 @@ export const HeaderSearchCapsuleView = ({
       )}
       data-slot="header-search-capsule"
     >
-      <div className="flex h-10 min-w-0 flex-1 items-center gap-1 rounded-full ps-4 pe-1">
+      <div className="flex h-10 min-w-0 flex-1 items-center gap-1 rounded-full ps-4 pe-1 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring">
         <input
           type="text"
           value={query}

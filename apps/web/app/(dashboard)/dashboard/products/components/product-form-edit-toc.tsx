@@ -184,7 +184,7 @@ export function ProductFormEditToc() {
                     <span
                       className={cn(
                         'transition-colors duration-200',
-                        isActive ? 'text-primary' : 'text-muted-foreground/70',
+                        isActive ? 'text-primary' : 'text-muted-foreground/85',
                       )}
                     >
                       {section.icon}

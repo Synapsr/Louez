@@ -120,7 +120,7 @@ export function StoresTable({ stores, translations, limitsMap = {}, readOnly = f
                           {store.storeName}
                         </span>
                         {limitsMap[store.storeId] && (
-                          <AlertTriangle className="text-badge-pending-foreground size-4 shrink-0" />
+                          <AlertTriangle className="text-badge-pending-ink size-4 shrink-0" />
                         )}
                       </div>
                       {billingEnabled && (

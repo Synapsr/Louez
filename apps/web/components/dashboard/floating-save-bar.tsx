@@ -2,13 +2,16 @@
 
 import { useEffect } from 'react';
 
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@louez/ui';
 import { cn } from '@louez/utils';
 
 import { useKeyboardHotkey } from '@/components/shared/keyboard-shortcuts-provider';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { setSaveBarVisible } from '@/hooks/use-save-bar';
+import { isDemoPath } from '@/lib/landing-demos/policy';
 
 interface FloatingSaveBarProps {
   /** Whether the form has unsaved changes */
@@ -23,11 +26,23 @@ interface FloatingSaveBarProps {
   formId?: string;
   /** Optional additional className */
   className?: string;
+  /**
+   * Leaves room under the form so the bar never covers its last field. Off
+   * when the form is not the end of the page (a card among others).
+   */
+  reserveSpace?: boolean;
 }
 
 /**
  * A floating save bar that appears at the bottom of the screen when there are unsaved changes.
  * Features a pulsing indicator, cancel and save buttons with smooth slide-up animation.
+ *
+ * While it shows, leaving the page asks first (useLeaveGuard): closing or
+ * reloading the tab through the browser's dialog, a link inside the app
+ * (menu, breadcrumb…) through the online store editor's question. A page
+ * that keeps its own guard gets a single question: the first listener to
+ * stop the click wins. A landing demo (louez.io, in a frame) plays settings
+ * forms dirty on its own: it never asks there.
  *
  * Usage with React Hook Form (inside <Form>):
  * ```tsx
@@ -55,9 +70,12 @@ export function FloatingSaveBar({
   onSubmit,
   formId,
   className,
+  reserveSpace = true,
 }: FloatingSaveBarProps) {
   const t = useTranslations('common');
   const saveShortcut = useKeyboardHotkey('save');
+  const inLandingDemo = isDemoPath(usePathname() ?? '');
+  const { dialog: leaveDialog } = useLeaveGuard(isDirty && !inLandingDemo);
 
   // Let other bottom-fixed UI (the PWA install banner) yield while the save bar
   // can be on screen, so it never covers the Save/Cancel actions.
@@ -121,7 +139,9 @@ export function FloatingSaveBar({
       </div>
 
       {/* Spacer to prevent content from being hidden behind the bar */}
-      {isDirty && <div className="h-32 sm:h-20" />}
+      {isDirty && reserveSpace && <div className="h-32 sm:h-20" />}
+
+      {leaveDialog}
     </>
   );
 }

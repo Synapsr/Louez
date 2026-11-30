@@ -18,6 +18,8 @@ import { cn, formatCurrency } from "@louez/utils";
 import type { ProductPricingDetails, SelectedProduct } from "../types";
 import type { AxisValueOption } from "../utils/variant-lines";
 
+import { ReservationQuantityInput } from "./reservation-quantity-input";
+
 const NO_VALUE = "__none__";
 
 /**
@@ -61,8 +63,14 @@ interface NewReservationProductLineRowProps {
   /** False once the line holds every unit it can: + then explains instead of adding. */
   canIncrease: boolean;
   showLimitReached: boolean;
+  /** The most units the line can hold; null when nothing caps it. */
+  maxQuantity: number | null;
   onDecrease: () => void;
   onIncrease: () => void;
+  /** A quantity typed between − and +, already within 1…maxQuantity. */
+  onQuantityChange: (quantity: number) => void;
+  /** The typed figure went over maxQuantity: the line says it is full. */
+  onQuantityOverMax: () => void;
   onAttributeChange: (axisKey: string, value: string | undefined) => void;
   onRemove: () => void;
   /** This line's own discount (one size); absent when the product has no size to choose. */
@@ -89,8 +97,11 @@ export const NewReservationProductLineRow = ({
   pricing,
   canIncrease,
   showLimitReached,
+  maxQuantity,
   onDecrease,
   onIncrease,
+  onQuantityChange,
+  onQuantityOverMax,
   onAttributeChange,
   onRemove,
   onDiscount,
@@ -174,7 +185,13 @@ export const NewReservationProductLineRow = ({
           >
             <Minus className="size-3.5" />
           </Button>
-          <span className="w-8 text-center text-sm font-medium tabular-nums">{line.quantity}</span>
+          <ReservationQuantityInput
+            value={line.quantity}
+            max={maxQuantity}
+            onChange={onQuantityChange}
+            onOverMax={onQuantityOverMax}
+            ariaLabel={tCart("quantityOf", { name: lineName })}
+          />
           <Button
             type="button"
             variant="outline"
@@ -218,8 +235,8 @@ export const NewReservationProductLineRow = ({
                   "font-semibold",
                   pricing.hasPriceOverride &&
                     (pricing.effectivePrice < pricing.calculatedPrice
-                      ? "text-green-600 dark:text-green-500"
-                      : "text-orange-600 dark:text-orange-500"),
+                      ? "text-badge-success-foreground"
+                      : "text-orange-700 dark:text-orange-400"),
                 )}
               >
                 {formatCurrency(pricing.lineSubtotal)}
@@ -245,7 +262,7 @@ export const NewReservationProductLineRow = ({
         </div>
       )}
       {showLimitReached && (
-        <p role="status" className="mt-2 text-xs text-amber-600 dark:text-amber-500">
+        <p role="status" className="mt-2 text-xs text-badge-warning-foreground">
           {t("lineMaxReached")}
         </p>
       )}

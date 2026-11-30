@@ -3,8 +3,9 @@
  * already carries the tenant's primary colour (no platform-blue flash).
  *
  * The conversion mirrors what `theme-wrapper.tsx` did in a `useEffect`:
- * same OKLCH maths, same rounding, same contrast threshold, so swapping the
- * client effect for an inline `<style>` changes nothing on screen.
+ * same OKLCH maths, same rounding, so swapping the client effect for an
+ * inline `<style>` changes nothing on screen. The text colour on the primary
+ * is now picked by WCAG contrast ratio (see `getContrastForeground`).
  */
 
 export type StoreThemeMode = "light" | "dark";
@@ -30,6 +31,8 @@ export const STORE_THEME_VIEWPORT_COLORS: Record<StoreThemeMode, string> = {
 export interface StoreThemeVariables {
   "--primary": string;
   "--primary-foreground": string;
+  /** The primary as text, links and focus ring: AA on the store's ground. */
+  "--primary-ink": string;
   "--ring": string;
 }
 
@@ -111,11 +114,21 @@ export const hexToOklch = (hexColor: string): string | null => {
 
 const DARK_FOREGROUND = "oklch(0.205 0 0)";
 const LIGHT_FOREGROUND = "oklch(0.985 0 0)";
+/** WCAG relative luminance of the two text colours: a grey of OKLCH lightness L has L³. */
+const DARK_FOREGROUND_LUMINANCE = 0.205 ** 3;
+const LIGHT_FOREGROUND_LUMINANCE = 0.985 ** 3;
+
+const getRelativeLuminance = ({ r, g, b }: RgbColor): number =>
+  0.2126 * srgbToLinear(r / 255) + 0.7152 * srgbToLinear(g / 255) + 0.0722 * srgbToLinear(b / 255);
+
+const getContrastRatio = (first: number, second: number): number =>
+  (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 
 /**
- * Text colour that reads on the given background: near-black above the
- * 0.55 luma threshold, near-white below it. The threshold favours white on
- * medium tones (pink, purple, teal) where 0.5 would flip to black too soon.
+ * Text colour that reads on the given background: near-black or near-white,
+ * whichever has the higher WCAG contrast ratio against it. (The former 0.55
+ * luma threshold kept white on green, pink, orange, red and cyan at 2.3 to
+ * 3.6:1, under the 4.5:1 AA minimum.)
  */
 export const getContrastForeground = (hexColor: string): string | null => {
   const rgb = parseHexColor(hexColor);
@@ -124,28 +137,74 @@ export const getContrastForeground = (hexColor: string): string | null => {
     return null;
   }
 
-  const luminance = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+  const luminance = getRelativeLuminance(rgb);
 
-  return luminance > 0.55 ? DARK_FOREGROUND : LIGHT_FOREGROUND;
+  return getContrastRatio(luminance, DARK_FOREGROUND_LUMINANCE) >
+    getContrastRatio(luminance, LIGHT_FOREGROUND_LUMINANCE)
+    ? DARK_FOREGROUND
+    : LIGHT_FOREGROUND;
+};
+
+/** Text has to read on a white page (light store) or a dark card (dark store, oklch(0.205 0 0)). */
+const INK_GROUND_LUMINANCE: Record<StoreThemeMode, number> = { light: 1, dark: DARK_FOREGROUND_LUMINANCE };
+const INK_MIN_CONTRAST = 4.5;
+
+const toHex = ({ r, g, b }: RgbColor): string =>
+  `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+
+/**
+ * The store colour as an ink (« Total », links, focus ring): the same hue,
+ * taken towards black on a light store or towards white on a dark one, just
+ * far enough to read at 4.5:1 (WCAG AA). A colour that already reads stays
+ * as it is: the default blue on white (4.8:1) does not move. A light green
+ * #16a34a (3.2:1 on white) becomes a deeper green. (Audit AA 2026-11-30.)
+ */
+export const getStoreInkColor = (hexColor: string, mode: StoreThemeMode): string | null => {
+  const rgb = parseHexColor(hexColor);
+
+  if (!rgb) {
+    return null;
+  }
+
+  const ground = INK_GROUND_LUMINANCE[mode];
+  const target = mode === "dark" ? 255 : 0;
+
+  for (let step = 0; step <= 50; step++) {
+    const t = step / 50;
+    const mixed = {
+      r: Math.round(rgb.r + (target - rgb.r) * t),
+      g: Math.round(rgb.g + (target - rgb.g) * t),
+      b: Math.round(rgb.b + (target - rgb.b) * t),
+    };
+
+    if (getContrastRatio(getRelativeLuminance(mixed), ground) >= INK_MIN_CONTRAST) {
+      return step === 0 ? hexToOklch(hexColor) : hexToOklch(toHex(mixed));
+    }
+  }
+
+  return mode === "dark" ? LIGHT_FOREGROUND : DARK_FOREGROUND;
 };
 
 /**
- * The three variables a store overrides. `null` when the stored colour is
+ * The variables a store overrides. `null` when the stored colour is
  * unusable, so callers fall back to the platform palette instead of
  * emitting `oklch(NaN …)`.
  */
 export const getStoreThemeVariables = (theme: StoreThemeInput): StoreThemeVariables | null => {
   const primary = hexToOklch(theme.primaryColor);
   const primaryForeground = getContrastForeground(theme.primaryColor);
+  const primaryInk = getStoreInkColor(theme.primaryColor, theme.mode);
 
-  if (!primary || !primaryForeground) {
+  if (!primary || !primaryForeground || !primaryInk) {
     return null;
   }
 
   return {
     "--primary": primary,
     "--primary-foreground": primaryForeground,
-    "--ring": primary,
+    "--primary-ink": primaryInk,
+    // The focus ring has to stand out from the page too (3:1): the ink does.
+    "--ring": primaryInk,
   };
 };
 
@@ -156,7 +215,9 @@ export const getStoreThemeVariables = (theme: StoreThemeInput): StoreThemeVariab
  * `globals.css` redefine `--primary` under each of those selectors, and the
  * tenant colour has to win in every mode. Render the tag after the global
  * stylesheet (anywhere in `<body>` does), as the tie on specificity is
- * broken by source order. Empty string when the colour is invalid.
+ * broken by source order. A second rule sends `text-primary` to the ink, so
+ * store-coloured text reads at 4.5:1 (only the storefront and the partner
+ * space render this tag). Empty string when the colour is invalid.
  */
 export const buildStoreThemeStyle = (theme: StoreThemeInput): string => {
   const variables = getStoreThemeVariables(theme);
@@ -169,7 +230,8 @@ export const buildStoreThemeStyle = (theme: StoreThemeInput): string => {
     .map(([name, value]) => `${name}:${value}`)
     .join(";");
 
-  return `:root,.dark,.light{${declarations}}`;
+  // Text painted in the store colour reads through its ink (« Total », links).
+  return `:root,.dark,.light{${declarations}}.text-primary{color:var(--primary-ink)}`;
 };
 
 /** Class the theme root carries; `.dark` flips every token in `globals.css`. */

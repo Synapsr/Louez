@@ -65,15 +65,17 @@ export const PartnerSpaceHeader = ({
           href={storeUrl}
           target="_blank"
           rel="noopener"
-          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 text-sm font-medium backdrop-blur-sm transition-colors hover:bg-white/25"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/15 px-3 py-1.5 text-sm font-medium backdrop-blur-sm transition-colors hover:bg-black/25 focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none"
         >
           {visitStore}
           <ArrowUpRight className="size-4" aria-hidden />
         </a>
       </div>
-      <p className="mt-10 text-sm font-medium opacity-85">{eyebrow}</p>
+      {/* Full foreground on the store's colour: at 85 % / 90 % these lines read 4.25:1 and
+          4.57:1 on #0F766E, 3.75:1 and 4.1:1 on the default blue (AA asks 4.5:1). */}
+      <p className="mt-10 text-sm font-medium">{eyebrow}</p>
       <h1 className="mt-1 text-3xl font-bold tracking-tight text-balance sm:text-4xl">{title}</h1>
-      <p className="mt-3 max-w-xl text-pretty opacity-90">{intro}</p>
+      <p className="mt-3 max-w-xl text-pretty">{intro}</p>
       {actions}
     </div>
   </header>

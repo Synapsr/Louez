@@ -115,7 +115,7 @@ export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadPro
             {t("markAsRead")}
           </Button>
         ) : (
-          <span className="text-muted-foreground/70 inline-flex h-7 items-center gap-1.5 self-start text-xs font-medium">
+          <span className="text-muted-foreground inline-flex h-7 items-center gap-1.5 self-start text-xs font-medium">
             <Check aria-hidden className="size-3.5" />
             {t("read")}
           </span>

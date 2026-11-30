@@ -32,7 +32,7 @@ export const ProductFormUnitsLearnMore = () => {
         render={
           <button
             type="button"
-            className="text-primary focus-visible:ring-ring/50 rounded-sm text-xs font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2 max-sm:py-1.5"
+            className="text-primary-ink focus-visible:ring-ring/50 rounded-sm text-xs font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2 max-sm:py-1.5"
           />
         }
       >

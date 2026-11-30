@@ -69,7 +69,7 @@ export const SetupChecklistStep = ({
           className={cn(
             "flex-1 text-[13px]",
             item.completed &&
-              "text-muted-foreground/70 decoration-muted-foreground/40 line-through",
+              "text-muted-foreground decoration-muted-foreground/40 line-through",
             isCurrent && "font-medium",
           )}
         >

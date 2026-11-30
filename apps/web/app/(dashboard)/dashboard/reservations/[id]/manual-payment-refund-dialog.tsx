@@ -175,7 +175,7 @@ export const ManualPaymentRefundDialog = ({
                   if (value && isManualPaymentMethod(value)) setMethod(value);
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label={t("payment.method")}>
                   <SelectValue>
                     {methodOptions.find((option) => option.value === method)?.label}
                   </SelectValue>

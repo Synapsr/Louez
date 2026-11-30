@@ -13,6 +13,7 @@ interface LegalPageProps {
 export const LegalPage = async ({ namespace, sectionCount }: LegalPageProps) => {
   const t = await getTranslations(namespace);
   const tCommon = await getTranslations('legalPages');
+  const tApp = await getTranslations('app');
 
   const sections = Array.from({ length: sectionCount }, (_, i) => i + 1);
 
@@ -23,7 +24,7 @@ export const LegalPage = async ({ namespace, sectionCount }: LegalPageProps) => 
           <ArrowLeft className="mr-2 h-4 w-4" />
           {tCommon('back')}
         </Button>
-        <Link href="/">
+        <Link href="/" aria-label={tApp('name')}>
           <Logo className="h-6 w-auto" />
         </Link>
       </div>
@@ -59,7 +60,7 @@ export const LegalPage = async ({ namespace, sectionCount }: LegalPageProps) => 
             {tCommon('contactPrompt')}{' '}
             <a
               href={`mailto:${tCommon('contactEmail')}`}
-              className="text-primary hover:underline"
+              className="text-primary underline underline-offset-4"
             >
               {tCommon('contactEmail')}
             </a>

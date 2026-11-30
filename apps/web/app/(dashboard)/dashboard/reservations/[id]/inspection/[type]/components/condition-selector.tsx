@@ -22,7 +22,7 @@ const CONDITIONS: {
   {
     value: 'excellent',
     icon: Sparkles,
-    colorClass: 'text-emerald-600 dark:text-emerald-400',
+    colorClass: 'text-success dark:text-emerald-400',
     bgClass: 'bg-emerald-50 dark:bg-emerald-950/50',
     ringClass: 'ring-emerald-500',
   },
@@ -140,7 +140,7 @@ const QUICK_CONDITIONS = [
     value: 'ok' as const,
     icon: Check,
     labelKey: 'conditions.ok',
-    colorClass: 'text-emerald-600 dark:text-emerald-400',
+    colorClass: 'text-success dark:text-emerald-400',
     bgClass: 'bg-emerald-50 dark:bg-emerald-950/50',
     borderClass: 'border-emerald-500',
   },

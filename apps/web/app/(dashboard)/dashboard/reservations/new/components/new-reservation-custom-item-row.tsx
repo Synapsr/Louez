@@ -8,6 +8,8 @@ import { cn, formatCurrency } from "@louez/utils";
 
 import type { CustomItem } from "../types";
 
+import { ReservationQuantityInput } from "./reservation-quantity-input";
+
 interface NewReservationCustomItemRowProps {
   item: CustomItem;
   /** Billed periods in the item's own pricing mode; 0 before a period is chosen. */
@@ -74,7 +76,12 @@ export const NewReservationCustomItemRow = ({
           >
             <Minus className="size-3.5" />
           </Button>
-          <span className="w-8 text-center text-sm font-medium tabular-nums">{item.quantity}</span>
+          <ReservationQuantityInput
+            value={item.quantity}
+            max={null}
+            onChange={(quantity) => onQuantityChange(quantity - item.quantity)}
+            ariaLabel={tCart("quantityOf", { name: item.name })}
+          />
           <Button
             type="button"
             variant="outline"

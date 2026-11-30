@@ -13,6 +13,7 @@ export * from './components/button'
 export * from './components/animated-icon-swap'
 export * from './components/spinner'
 export * from './components/disabled-controls-provider'
+export * from './components/ui-labels-provider'
 
 // Calendar
 export * from './components/calendar'

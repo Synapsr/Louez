@@ -26,9 +26,9 @@ export type DashboardAccent =
 export const DASHBOARD_ACCENT_SURFACE: Record<DashboardAccent, string> = {
   success: "bg-badge-success-background text-badge-success-foreground",
   progress: "bg-badge-progress-background text-badge-progress-foreground",
-  pending: "bg-badge-pending-background text-badge-pending-foreground",
+  pending: "bg-badge-pending-background text-badge-pending-ink",
   submitted: "bg-badge-submitted-background text-badge-submitted-foreground",
-  review: "bg-badge-review-background text-badge-review-foreground",
+  review: "bg-badge-review-background text-badge-review-ink",
   neutral: "bg-badge-expired-background text-badge-expired-foreground",
   primary: "bg-primary/10 text-primary-ink",
   failed: "bg-badge-failed-background text-badge-failed-foreground",

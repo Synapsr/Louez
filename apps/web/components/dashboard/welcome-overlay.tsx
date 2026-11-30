@@ -203,7 +203,7 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
           {...enter(subAt)}
           className="text-muted-foreground flex flex-wrap items-center justify-center gap-2.5 text-lg"
         >
-          <span className="bg-success/12 text-success inline-flex items-center gap-1.5 rounded-full py-0.5 ps-2 pe-2.5 text-xs font-bold">
+          <span className="bg-badge-success-background text-badge-success-foreground inline-flex items-center gap-1.5 rounded-full py-0.5 ps-2 pe-2.5 text-xs font-bold">
             <span className="size-1.5 rounded-full bg-current motion-safe:animate-pulse" />
             {t("online")}
           </span>

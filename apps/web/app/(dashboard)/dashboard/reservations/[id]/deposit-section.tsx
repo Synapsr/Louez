@@ -279,7 +279,7 @@ export function DepositSection({
       case 'released':
         return {
           icon: SuccessSolidIcon,
-          iconClass: 'text-emerald-500',
+          iconClass: 'text-success',
           badgeVariant: 'success' as const,
           label: t('status.released'),
         }
@@ -385,7 +385,7 @@ export function DepositSection({
                   <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
                     {t('pendingTitle')}
                   </p>
-                  <p className="text-xs text-amber-600 dark:text-amber-500">
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
                     {t('pendingDescription')}
                   </p>
                 </div>
@@ -412,12 +412,12 @@ export function DepositSection({
           {status === 'authorized' && !authorizationExpired && (
             <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900">
               <div className="flex items-start gap-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
+                <ShieldCheck className="h-4 w-4 text-success mt-0.5 shrink-0" />
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
                     {t('authorizedTitle')}
                   </p>
-                  <p className="text-xs text-emerald-600 dark:text-emerald-500">
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400">
                     {t('authorizedDescription')}
                   </p>
                 </div>
@@ -428,7 +428,7 @@ export function DepositSection({
           {status === 'released' && (
             <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900">
               <div className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-emerald-500" />
+                <Check className="h-4 w-4 text-success" />
                 <p className="text-sm text-emerald-700 dark:text-emerald-400">
                   {t('releasedDescription')}
                 </p>

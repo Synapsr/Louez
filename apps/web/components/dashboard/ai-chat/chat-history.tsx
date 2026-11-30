@@ -181,7 +181,7 @@ export const ChatHistory = ({
           <div className="space-y-4">
             {groups.map((group) => (
               <div key={group.label}>
-                <p className="text-muted-foreground/60 mb-1 px-2 text-[10px] font-medium tracking-wider uppercase">
+                <p className="text-muted-foreground mb-1 px-2 text-[10px] font-medium tracking-wider uppercase">
                   {group.label}
                 </p>
                 <div className="space-y-0.5">
@@ -203,7 +203,7 @@ export const ChatHistory = ({
                       <span className="min-w-0 flex-1 truncate">
                         {isDefaultChatTitle(chat.title) ? t("newConversation") : chat.title}
                       </span>
-                      <span className="text-muted-foreground/70 shrink-0 text-xs font-normal tabular-nums">
+                      <span className="text-muted-foreground shrink-0 text-xs font-normal tabular-nums">
                         {activityLabel(chat.updatedAt)}
                       </span>
                     </button>

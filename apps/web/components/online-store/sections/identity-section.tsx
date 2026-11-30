@@ -45,6 +45,7 @@ export const IdentitySection = withForm({
             {(field) => (
               <div className="grid min-w-0 gap-2">
                 <Label
+                  id={`${field.name}-label`}
                   htmlFor={field.name}
                   helper={t("tagline.description", { max: MAX_TAGLINE_LENGTH })}
                 >
@@ -52,6 +53,7 @@ export const IdentitySection = withForm({
                 </Label>
                 <RichTextEditor
                   variant="inline"
+                  ariaLabelledBy={`${field.name}-label`}
                   value={field.state.value}
                   onChange={(value) => field.handleChange(value)}
                   placeholder={t("tagline.placeholder")}
@@ -68,10 +70,15 @@ export const IdentitySection = withForm({
           <form.Field name="identity.description">
             {(field) => (
               <div className="grid min-w-0 gap-2">
-                <Label htmlFor={field.name} helper={t("descriptionHint")}>
+                <Label
+                  id={`${field.name}-label`}
+                  htmlFor={field.name}
+                  helper={t("descriptionHint")}
+                >
                   {tStore("descriptionLabel")}
                 </Label>
                 <RichTextEditor
+                  ariaLabelledBy={`${field.name}-label`}
                   value={field.state.value}
                   onChange={(value) => field.handleChange(value)}
                   placeholder={tStore("descriptionPlaceholder")}

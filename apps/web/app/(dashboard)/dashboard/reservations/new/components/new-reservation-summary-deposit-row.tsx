@@ -97,7 +97,7 @@ export const NewReservationSummaryDepositRow = ({
               onClick={startEditing}
               className={cn(
                 "focus-visible:ring-ring rounded-sm tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none max-sm:min-h-11",
-                depositOverride != null && "font-medium text-orange-600 dark:text-orange-500",
+                depositOverride != null && "font-medium text-orange-700 dark:text-orange-400",
               )}
             />
           }

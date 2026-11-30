@@ -17,7 +17,7 @@ import { useStripeStep } from "./use-stripe-step";
 
 /** The selected mode card is lifted and ticked, so the choice reads at a glance. */
 const MODE_CARD_CLASS =
-  "group/mode bg-card hover:bg-muted/50 relative flex cursor-pointer items-start gap-3 rounded-xl p-4 pe-11 shadow-[inset_0_0_0_1px_var(--color-border)] transition-[background-color,box-shadow] duration-200 has-data-checked:bg-card has-data-checked:shadow-[inset_0_0_0_1.5px_var(--color-primary),var(--shadow-raised)]";
+  "group/mode bg-card hover:bg-muted/50 relative flex cursor-pointer items-start gap-3 rounded-xl p-4 pe-11 shadow-[inset_0_0_0_1px_var(--color-border)] transition-[background-color,box-shadow] duration-200 has-data-checked:bg-card has-data-checked:shadow-[inset_0_0_0_1.5px_var(--color-primary),var(--shadow-raised)] has-focus-visible:ring-2 has-focus-visible:ring-ring";
 const MODE_TICK_CLASS =
   "bg-primary text-primary-foreground ease-lagon absolute top-4 right-4 flex size-5 scale-0 items-center justify-center rounded-full transition-transform duration-200 group-has-data-checked/mode:scale-100";
 
@@ -45,7 +45,7 @@ export function OnboardingStripeClientPage() {
                   onValueChange={(value) => field.handleChange(value as "request" | "payment")}
                 >
                   <Label className={MODE_CARD_CLASS}>
-                    <Radio value="payment" className="hidden" />
+                    <Radio value="payment" className="absolute size-px opacity-0 sm:size-px" aria-label={t("paymentMode")} />
                     <span className={MODE_TICK_CLASS}>
                       <Check className="size-3" strokeWidth={3} />
                     </span>
@@ -61,7 +61,7 @@ export function OnboardingStripeClientPage() {
                     </div>
                   </Label>
                   <Label className={MODE_CARD_CLASS}>
-                    <Radio value="request" className="hidden" />
+                    <Radio value="request" className="absolute size-px opacity-0 sm:size-px" aria-label={t("requestMode")} />
                     <span className={MODE_TICK_CLASS}>
                       <Check className="size-3" strokeWidth={3} />
                     </span>

@@ -200,7 +200,7 @@ const ACTIVITY_CONFIG: Record<
   confirmed: {
     icon: CheckCircle,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   rejected: {
     icon: XCircle,
@@ -215,7 +215,7 @@ const ACTIVITY_CONFIG: Record<
   picked_up: {
     icon: ArrowUpRight,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   returned: {
     icon: ArrowDownRight,
@@ -230,7 +230,7 @@ const ACTIVITY_CONFIG: Record<
   payment_added: {
     icon: CreditCard,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   payment_updated: {
     icon: CreditCard,
@@ -240,7 +240,7 @@ const ACTIVITY_CONFIG: Record<
   payment_received: {
     icon: Wifi,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   payment_initiated: {
     icon: Hourglass,
@@ -270,7 +270,7 @@ const ACTIVITY_CONFIG: Record<
   deposit_released: {
     icon: ShieldCheck,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   deposit_failed: {
     icon: ShieldX,
@@ -296,7 +296,7 @@ const ACTIVITY_CONFIG: Record<
   inspection_departure_completed: {
     icon: ClipboardCheck,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   inspection_return_started: {
     icon: ClipboardCheck,
@@ -306,7 +306,7 @@ const ACTIVITY_CONFIG: Record<
   inspection_return_completed: {
     icon: ClipboardCheck,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   inspection_damage_detected: {
     icon: ClipboardX,
@@ -316,12 +316,12 @@ const ACTIVITY_CONFIG: Record<
   inspection_signed: {
     icon: PenLine,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   quote_accepted: {
     icon: CheckCircle,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   quote_declined: {
     icon: XCircle,
@@ -331,7 +331,7 @@ const ACTIVITY_CONFIG: Record<
   contract_signed: {
     icon: FileCheck2,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
 }
 

@@ -274,6 +274,7 @@ export const CustomersFilters = ({
         <div className="hidden @[42rem]/toolbar:contents">
           <Select modal={!readOnly} value={currentType} onValueChange={handleTypeChange}>
             <SelectTrigger
+              aria-label={t('filter.type')}
               className={cn('w-[160px] shrink-0', currentType !== 'all' && ACTIVE_FILTER_CONTROL)}
             >
               <SelectValue placeholder={t('filter.type')}>

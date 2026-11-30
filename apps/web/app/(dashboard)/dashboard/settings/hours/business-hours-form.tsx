@@ -306,14 +306,18 @@ function DayScheduleRow({
         <div className="flex h-9 min-w-0 items-center gap-3 @md/section:w-36 @md/section:shrink-0">
           <form.Field name={`schedule.${dayKey}.isOpen` as any}>
             {(field: any) => (
+              // Named by the day: the label's `for` reaches Base UI's hidden
+              // input, not the switch itself.
               <Switch
                 id={isOpenId}
+                aria-labelledby={`${isOpenId}-label`}
                 checked={field.state.value}
                 onCheckedChange={(checked) => field.handleChange(checked)}
               />
             )}
           </form.Field>
           <Label
+            id={`${isOpenId}-label`}
             htmlFor={isOpenId}
             className={`min-w-0 truncate text-[15px] font-medium ${!isOpen ? "text-muted-foreground" : ""}`}
           >

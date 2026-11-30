@@ -250,6 +250,7 @@ export const NewReservationProductCard = ({
         pricing={pricing}
         canIncrease={canIncrease}
         showLimitReached={limitLineId === line.lineId && !canIncrease}
+        maxQuantity={lineMaxQuantity}
         onDecrease={() => {
           setLimitLineId(null);
           updateQuantity(line.lineId, -1);
@@ -261,6 +262,11 @@ export const NewReservationProductCard = ({
           }
           updateQuantity(line.lineId, 1);
         }}
+        onQuantityChange={(quantity) => {
+          setLimitLineId(null);
+          updateQuantity(line.lineId, quantity - line.quantity);
+        }}
+        onQuantityOverMax={() => setLimitLineId(line.lineId)}
         onAttributeChange={(axisKey, value) => {
           setLimitLineId(null);
           updateSelectedAttributes(line.lineId, axisKey, value);

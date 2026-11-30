@@ -46,21 +46,21 @@ type KnownStatus =
 
 const BAR_COLORS: Record<KnownStatus, string> = {
   pending:
-    "bg-reservation-pending-soft text-reservation-pending hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-pending-soft text-reservation-pending-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   confirmed:
-    "bg-reservation-confirmed-soft text-reservation-confirmed hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-confirmed-soft text-reservation-confirmed-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   ongoing:
-    "bg-reservation-ongoing-soft text-reservation-ongoing hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-ongoing-soft text-reservation-ongoing-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   completed:
-    "bg-reservation-completed-soft text-reservation-completed hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-completed-soft text-reservation-completed-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   cancelled:
-    "bg-reservation-cancelled-soft text-reservation-cancelled hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-cancelled-soft text-reservation-cancelled-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   rejected:
-    "bg-reservation-rejected-soft text-reservation-rejected hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-rejected-soft text-reservation-rejected-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   quote:
-    "bg-reservation-quote-soft text-reservation-quote hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-quote-soft text-reservation-quote-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   declined:
-    "bg-reservation-declined-soft text-reservation-declined hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-declined-soft text-reservation-declined-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
 };
 
 const DOT_COLORS: Record<KnownStatus, string> = {
@@ -177,9 +177,9 @@ export function TimelineReservationBar({
       )}
       <span className="truncate">{reservation.customerName}</span>
       {reservation.quantity > 1 && (
-        <span className="shrink-0 opacity-70">×{reservation.quantity}</span>
+        <span className="shrink-0 opacity-85">×{reservation.quantity}</span>
       )}
-      <span className="ms-auto hidden shrink-0 opacity-70 @min-[16rem]:inline">
+      <span className="ms-auto hidden shrink-0 opacity-85 @min-[16rem]:inline">
         · {rentalPrice}
       </span>
     </span>
@@ -230,7 +230,7 @@ export function TimelineReservationBar({
                 ) : (
                   <p className="truncate text-sm font-semibold">{reservation.customerName}</p>
                 )}
-                <p className="text-muted-foreground/70 flex items-center gap-1.5 text-[11px]">
+                <p className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
                   <span className="font-mono">#{reservation.number}</span>
                   {reservation.quantity > 1 && (
                     <span className="tabular-nums">×{reservation.quantity}</span>

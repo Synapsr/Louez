@@ -95,7 +95,7 @@ export const ActivityListItem = ({
             <span className="truncate">
               {names.join(", ")}
               {remainingCount > 0 && (
-                <span className="text-muted-foreground/60"> +{remainingCount}</span>
+                <span className="text-muted-foreground"> +{remainingCount}</span>
               )}
             </span>
           </>

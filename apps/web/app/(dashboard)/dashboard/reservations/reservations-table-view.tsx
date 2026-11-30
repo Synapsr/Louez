@@ -154,6 +154,7 @@ export function ReservationsTableView({
 }: ReservationsTableViewProps) {
   const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.reservations");
+  const tCommon = useTranslations("common");
   const tAgenda = useTranslations("dashboard.home.today.agenda");
   const storeTimezone = resolveStoreTimezone(timezone);
   const now = new Date();
@@ -294,7 +295,7 @@ export function ReservationsTableView({
                             )}
                             {reservation.items[0].productSnapshot.name}
                             {reservation.items.length > 1 && (
-                              <span className="ml-1 text-xs text-muted-foreground/70">
+                              <span className="ml-1 text-xs text-muted-foreground/85">
                                 +{reservation.items.length - 1}
                               </span>
                             )}
@@ -430,6 +431,7 @@ export function ReservationsTableView({
                               size="icon"
                               className="h-8 w-8"
                               disabled={readOnly || !!isLoading}
+                              aria-label={tCommon("actions")}
                             />
                           }
                         >

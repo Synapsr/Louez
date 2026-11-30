@@ -54,6 +54,10 @@ interface RichTextEditorProps {
   className?: string;
   disabled?: boolean;
   variant?: RichTextEditorVariant;
+  /** Id of the visible label naming the editing area (screen readers). */
+  ariaLabelledBy?: string;
+  /** Accessible name when no visible label sits next to the editor. */
+  ariaLabel?: string;
 }
 
 const toolbarSkeletonGroups = [
@@ -80,6 +84,8 @@ export const RichTextEditor = ({
   className,
   disabled: disabledProp = false,
   variant = "full",
+  ariaLabelledBy,
+  ariaLabel,
 }: RichTextEditorProps) => {
   const controlsDisabled = useControlsDisabled();
   const disabled = controlsDisabled || disabledProp;
@@ -142,6 +148,9 @@ export const RichTextEditor = ({
     },
     editorProps: {
       attributes: {
+        // The editable area is a role="textbox" with no name of its own (audit AA 2026-11-30).
+        ...(ariaLabelledBy ? { "aria-labelledby": ariaLabelledBy } : {}),
+        ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
         class: cn(
           "prose prose-sm dark:prose-invert max-w-none",
           CONTENT_MIN_HEIGHT[variant],

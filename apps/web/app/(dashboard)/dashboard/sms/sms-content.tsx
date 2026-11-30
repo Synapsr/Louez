@@ -448,7 +448,7 @@ export function SmsContent({
                         </TableCell>
                         <TableCell className="text-center">
                           {log.status === "sent" ? (
-                            <div className="flex items-center justify-center gap-1 text-green-600">
+                            <div className="flex items-center justify-center gap-1 text-success">
                               <CheckCircle2 className="h-4 w-4" />
                               <span className="text-xs">{t("status.sent")}</span>
                             </div>

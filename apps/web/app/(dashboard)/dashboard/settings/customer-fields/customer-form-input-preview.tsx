@@ -20,7 +20,7 @@ interface CustomerFormInputPreviewProps {
 
 /** The input's frame, drawn with the tokens of `Input`: the row reads like the form. */
 const FRAME =
-  "border-input bg-background text-muted-foreground/72 flex w-full min-w-0 items-center gap-2 rounded-lg border px-3 text-sm shadow-xs/5 dark:bg-input/32";
+  "border-input bg-background text-muted-foreground/85 flex w-full min-w-0 items-center gap-2 rounded-lg border px-3 text-sm shadow-xs/5 dark:bg-input/32";
 
 /**
  * An empty input as the customer form draws it, only to be looked at: the

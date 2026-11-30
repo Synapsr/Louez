@@ -40,9 +40,9 @@ export const LoginPasswordStep = ({
   return (
     <div className="space-y-6">
       <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-semibold">
+        <h1 className="text-2xl font-semibold">
           {mode === "signUp" ? t("createAccount") : t("loginTitle")}
-        </h2>
+        </h1>
         <p className="text-muted-foreground mx-auto max-w-sm text-sm">
           {t("passwordLoginDescription")}
         </p>
@@ -97,6 +97,7 @@ export const LoginPasswordStep = ({
                 <field.Input
                   label={t("email")}
                   type="email"
+                  autoComplete="email"
                   placeholder={t("emailPlaceholder")}
                   className="*:h-12"
                 />

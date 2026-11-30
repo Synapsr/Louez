@@ -102,7 +102,7 @@ export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInvit
     <span
       className={cn(
         "shrink-0 text-xs tabular-nums",
-        limits.canAddMember ? "text-muted-foreground" : "text-badge-pending-foreground font-medium",
+        limits.canAddMember ? "text-muted-foreground" : "text-badge-pending-ink font-medium",
       )}
     >
       {t("seatsUsage", { current: limits.current, limit: limits.limit ?? 0 })}

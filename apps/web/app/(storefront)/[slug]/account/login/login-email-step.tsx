@@ -20,8 +20,6 @@ interface LoginEmailStepProps {
   onCodeSent: (email: string) => void;
 }
 
-const emailFormSchema = z.object({ email: z.email() });
-
 /** One field, one button. Errors from the action show inline, not in a toast. */
 export const LoginEmailStep = ({
   storeSlug,
@@ -32,6 +30,9 @@ export const LoginEmailStep = ({
 }: LoginEmailStepProps) => {
   const t = useTranslations("storefront.account");
   const tErrors = useTranslations("errors");
+  const tValidation = useTranslations("validation");
+  // Built here so zod's English default ("Invalid email address") never reaches the page.
+  const emailFormSchema = z.object({ email: z.email(tValidation("email")) });
 
   const sendCode = useMutation({
     mutationFn: async (email: string) => {

@@ -97,7 +97,7 @@ export const AccountDeletionConfirmation = ({
     <main className="mx-auto flex min-h-screen w-full max-w-xl items-center px-4 py-12">
       <Card className="w-full border-destructive/40">
         <CardHeader>
-          <CardTitle>{t("confirmPageTitle")}</CardTitle>
+          <CardTitle render={<h1 />}>{t("confirmPageTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <p className="text-sm text-muted-foreground">{t("confirmPageDescription")}</p>

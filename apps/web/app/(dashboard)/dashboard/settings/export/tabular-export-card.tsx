@@ -142,9 +142,11 @@ export const TabularExportCard = ({
           label={sensitiveOptIn.label}
           description={sensitiveOptIn.warning}
           htmlFor={`${fieldId}-sensitive`}
+          labelId={`${fieldId}-sensitive-label`}
           control={
             <Switch
               id={`${fieldId}-sensitive`}
+              aria-labelledby={`${fieldId}-sensitive-label`}
               checked={includeSensitive}
               onCheckedChange={(checked) => setIncludeSensitive(checked)}
             />

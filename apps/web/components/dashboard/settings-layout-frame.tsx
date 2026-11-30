@@ -43,10 +43,12 @@ export const SettingsLayoutFrame = ({ children, nav, title }: SettingsLayoutFram
         </Link>
       )}
 
+      {/* Below 1024 px a page shows the back link instead: the heading stays
+          for screen readers, so every page still opens on its h1. */}
       <h1
         className={cn(
           "shrink-0 text-2xl font-extrabold tracking-tight sm:text-[26px]",
-          !isRoot && "hidden lg:block",
+          !isRoot && "max-lg:sr-only",
         )}
       >
         {title}
@@ -55,8 +57,9 @@ export const SettingsLayoutFrame = ({ children, nav, title }: SettingsLayoutFram
       <div className="flex flex-col gap-4 sm:gap-6 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[240px_1fr] lg:gap-8 xl:grid-cols-[260px_1fr] xl:gap-10">
         <div className={cn("min-w-0 lg:min-h-0", !isRoot && "hidden lg:block")}>{nav}</div>
         {/* The negative margin and padding give focus rings and card shadows
-            room inside the scroll box. */}
-        <main
+            room inside the scroll box. A div, not a second <main>: the
+            dashboard's own <main> (SidebarInset) already holds it. */}
+        <div
           id="settings-content"
           className={cn(
             "min-w-0 lg:-mx-2 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-2 lg:pb-6 lg:[scrollbar-width:thin]",
@@ -64,7 +67,7 @@ export const SettingsLayoutFrame = ({ children, nav, title }: SettingsLayoutFram
           )}
         >
           {children}
-        </main>
+        </div>
       </div>
     </div>
   );

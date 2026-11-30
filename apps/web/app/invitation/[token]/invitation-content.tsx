@@ -100,7 +100,7 @@ export function InvitationContent({
               </AvatarFallback>
             </Avatar>
           </div>
-          <CardTitle className="text-xl">{storeName}</CardTitle>
+          <CardTitle render={<h1 />} className="text-xl">{storeName}</CardTitle>
           {(type === 'ready' || type === 'login_required') && (
             <CardDescription>
               {t('inviteToJoin', { name: inviterName || '' })}
@@ -112,8 +112,8 @@ export function InvitationContent({
           {type === 'ready' && (
             <div className="space-y-4">
               <div className="p-4 rounded-lg bg-green-50 dark:bg-green-950/30 text-center">
-                <CheckCircle className="h-12 w-12 text-green-600 mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">
+                <CheckCircle className="h-12 w-12 text-success mx-auto mb-2" />
+                <p className="text-sm text-foreground/60">
                   {t('readyToJoin', { storeName })}
                 </p>
               </div>
@@ -141,7 +141,7 @@ export function InvitationContent({
               <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-950/30">
                 <Mail className="h-12 w-12 text-blue-600 mx-auto mb-2" />
                 <p className="font-medium">{invitedEmail}</p>
-                <p className="text-sm text-muted-foreground mt-2">
+                <p className="text-sm text-foreground/60 mt-2">
                   {t('loginRequired')}
                 </p>
               </div>
@@ -153,7 +153,7 @@ export function InvitationContent({
               <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/30">
                 <AlertTriangle className="h-12 w-12 text-amber-600 mx-auto mb-2" />
                 <p className="text-sm font-medium">{t('emailMismatchTitle')}</p>
-                <p className="text-sm text-muted-foreground mt-2">
+                <p className="text-sm text-foreground/60 mt-2">
                   {t('emailMismatchDescription', { invitedEmail: invitedEmail || '', currentEmail: currentEmail || '' })}
                 </p>
               </div>
@@ -168,7 +168,7 @@ export function InvitationContent({
               <div className="p-4 rounded-lg bg-orange-50 dark:bg-orange-950/30">
                 <Clock className="h-12 w-12 text-orange-600 mx-auto mb-2" />
                 <p className="font-medium">{t('expiredTitle')}</p>
-                <p className="text-sm text-muted-foreground mt-2">
+                <p className="text-sm text-foreground/60 mt-2">
                   {t('expiredDescription')}
                 </p>
               </div>
@@ -180,7 +180,7 @@ export function InvitationContent({
               <div className="p-4 rounded-lg bg-gray-50 dark:bg-gray-950/30">
                 <XCircle className="h-12 w-12 text-gray-400 mx-auto mb-2" />
                 <p className="font-medium">{t('usedTitle')}</p>
-                <p className="text-sm text-muted-foreground mt-2">
+                <p className="text-sm text-foreground/60 mt-2">
                   {t('usedDescription')}
                 </p>
               </div>

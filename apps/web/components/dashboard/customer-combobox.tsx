@@ -136,6 +136,8 @@ export function CustomerCombobox({
       variant="outline"
       role="combobox"
       aria-expanded={open}
+      // A combobox takes no name from its content: the selected customer stays its value.
+      aria-label={t("selectCustomer")}
       className={cn(
         "h-auto min-h-[44px] w-full min-w-0 justify-between py-2 *:w-full",
         !value && "text-muted-foreground",

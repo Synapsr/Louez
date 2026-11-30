@@ -1,6 +1,7 @@
 "use client";
 
 import { useControlsDisabled } from "./disabled-controls-provider";
+import { useUiLabels } from "./ui-labels-provider";
 
 import * as React from "react";
 
@@ -383,6 +384,7 @@ function ComboboxChip({
   /** Accessible name of the chip's remove button, e.g. « Retirer Soirée ». */
   removeLabel?: string;
 }) {
+  const uiLabels = useUiLabels();
   return (
     <ComboboxPrimitive.Chip
       className="bg-accent h-full text-accent-foreground flex items-center rounded-[calc(var(--radius-md)-1px)] ps-2 text-sm font-medium outline-none sm:text-xs/(--text-xs--line-height) [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5"
@@ -390,7 +392,7 @@ function ComboboxChip({
       {...props}
     >
       {children}
-      <ComboboxChipRemove aria-label={removeLabel ?? "Remove"} />
+      <ComboboxChipRemove aria-label={removeLabel ?? uiLabels.remove} />
     </ComboboxPrimitive.Chip>
   );
 }

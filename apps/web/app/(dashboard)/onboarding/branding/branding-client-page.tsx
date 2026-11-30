@@ -47,7 +47,7 @@ export function BrandingClientPage() {
                 label={t("logo")}
                 dropzoneTitle={t.rich("logoDropTitle", {
                   browse: (chunks) => (
-                    <span className="text-primary underline underline-offset-3">{chunks}</span>
+                    <span className="text-primary-ink underline underline-offset-3">{chunks}</span>
                   ),
                 })}
                 description={t("logoHelp")}
@@ -90,8 +90,9 @@ export function BrandingClientPage() {
               <form.Field name="theme">
                 {(field) => (
                   <div className="space-y-2">
-                    <Label>{t("theme")}</Label>
+                    <Label id="onboarding-theme-label">{t("theme")}</Label>
                     <RadioGroup
+                      aria-labelledby="onboarding-theme-label"
                       value={field.state.value}
                       onValueChange={(value) => field.handleChange(value as "light" | "dark")}
                       className="grid grid-cols-2 gap-3"
@@ -101,12 +102,12 @@ export function BrandingClientPage() {
                           key={option.value}
                           className={cn(
                             "bg-card hover:bg-muted/60 flex cursor-pointer flex-col gap-2 rounded-2xl p-1.5 shadow-[inset_0_0_0_1px_var(--color-border)] transition-[background-color,box-shadow] duration-200",
-                            "group/theme has-data-checked:shadow-[inset_0_0_0_1.5px_var(--color-primary),var(--shadow-raised)]",
+                            "group/theme has-data-checked:shadow-[inset_0_0_0_1.5px_var(--color-primary),var(--shadow-raised)] has-focus-visible:ring-2 has-focus-visible:ring-ring",
                           )}
                         >
-                          <Radio value={option.value} className="hidden" />
+                          <Radio value={option.value} className="absolute size-px opacity-0 sm:size-px" aria-label={t(option.label)} />
                           <ThemeStorefrontPreview theme={option.value} primaryColor={primaryColor} />
-                          <span className="flex items-center justify-between px-1 pb-0.5 text-sm font-medium">
+                          <span className="flex items-center justify-between self-stretch px-1 pb-0.5 text-sm font-medium">
                             {t(option.label)}
                             <span className="bg-primary text-primary-foreground ease-lagon flex size-4.5 scale-0 items-center justify-center rounded-full transition-transform duration-200 group-has-data-checked/theme:scale-100">
                               <Check className="size-3" strokeWidth={3} />

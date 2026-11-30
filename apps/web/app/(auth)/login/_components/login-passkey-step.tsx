@@ -16,7 +16,7 @@ export const LoginPasskeyStep = ({ onUseOtherMethod }: { onUseOtherMethod: () =>
         >
           <FingerprintIcon className="size-8" />
         </div>
-        <h2 className="text-2xl font-semibold text-balance">{t("login.title")}</h2>
+        <h1 className="text-2xl font-semibold text-balance">{t("login.title")}</h1>
         <p className="text-muted-foreground mx-auto max-w-sm text-pretty text-sm leading-relaxed">
           {t("login.description")}
         </p>

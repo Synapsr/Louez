@@ -162,7 +162,7 @@ export function OnlinePaymentStatus({
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="text-base flex items-center gap-2">
-              <Wifi className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <Wifi className="h-4 w-4 text-success dark:text-emerald-400" />
               {t('title')}
             </CardTitle>
             <Badge variant="success" className="">

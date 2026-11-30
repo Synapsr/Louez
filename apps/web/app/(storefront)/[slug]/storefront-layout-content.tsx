@@ -1,7 +1,9 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getMessages } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
+
+import { UiLabelsProvider } from "@louez/ui";
 
 import { MarketplaceChannelBadge } from "@/components/storefront/shell/marketplace-channel-badge";
 import { ReservationGateOwnerBanner } from "@/components/storefront/shell/reservation-gate-owner-banner";
@@ -59,7 +61,7 @@ export const StorefrontLayoutContent = async ({ children, params }: StorefrontLa
   // The advisor is opt-in per store and needs the platform AI config; the
   // customer session only matters where the account button is shown; the footer
   // credit, wherever there is a footer.
-  const [messages, basePath, advisorEnabled, customerSession, louezCredit, demoGuide] =
+  const [messages, basePath, advisorEnabled, customerSession, louezCredit, demoGuide, tCommon] =
     await Promise.all([
       getMessages(),
       getStorefrontPathPrefix(store.slug),
@@ -69,6 +71,7 @@ export const StorefrontLayoutContent = async ({ children, params }: StorefrontLa
       variant === "store" && store.demoVertical
         ? getDemoStorefrontGuide(store)
         : Promise.resolve(null),
+      getTranslations("common"),
     ]);
 
   const theme: StoreThemeInput = store.theme ?? DEFAULT_STORE_THEME;
@@ -82,41 +85,44 @@ export const StorefrontLayoutContent = async ({ children, params }: StorefrontLa
       messages={messages}
       advisorEnabled={advisorEnabled}
     >
-      <StorefrontShell
-        store={store}
-        theme={theme}
-        variant={variant}
-        advisorEnabled={advisorEnabled}
-        louezCredit={louezCredit}
-        customerInitials={customerInitials}
-        customerIdentity={
-          customerSession
-            ? {
-                firstName: customerSession.customer.firstName,
-                lastName: customerSession.customer.lastName,
-                email: customerSession.customer.email,
-              }
-            : null
-        }
-        channelBadge={
-          variant === "marketplace" ? (
-            <MarketplaceChannelBadge marketplaceUrl={env.MARKETPLACE_URL} />
-          ) : undefined
-        }
-        ownerNotice={
-          // The card gate's owner-only line, and the test mode's; nothing outside service mode.
-          variant === "store" ? (
-            <Suspense fallback={null}>
-              {store.demoVertical ? <DemoStoreBanner /> : null}
-              <TestModeBanner storeId={store.id} basePath={basePath} />
-              <ReservationGateOwnerBanner storeId={store.id} />
-            </Suspense>
-          ) : undefined
-        }
-      >
-        {children}
-      </StorefrontShell>
-      {demoGuide ? <DemoStorefrontGuide storeId={store.id} guide={demoGuide} /> : null}
+      {/* Words for the UI library's own icon buttons (the × of dialogs, chips). */}
+      <UiLabelsProvider labels={{ close: tCommon("close"), remove: tCommon("remove") }}>
+        <StorefrontShell
+          store={store}
+          theme={theme}
+          variant={variant}
+          advisorEnabled={advisorEnabled}
+          louezCredit={louezCredit}
+          customerInitials={customerInitials}
+          customerIdentity={
+            customerSession
+              ? {
+                  firstName: customerSession.customer.firstName,
+                  lastName: customerSession.customer.lastName,
+                  email: customerSession.customer.email,
+                }
+              : null
+          }
+          channelBadge={
+            variant === "marketplace" ? (
+              <MarketplaceChannelBadge marketplaceUrl={env.MARKETPLACE_URL} />
+            ) : undefined
+          }
+          ownerNotice={
+            // The card gate's owner-only line, and the test mode's; nothing outside service mode.
+            variant === "store" ? (
+              <Suspense fallback={null}>
+                {store.demoVertical ? <DemoStoreBanner /> : null}
+                <TestModeBanner storeId={store.id} basePath={basePath} />
+                <ReservationGateOwnerBanner storeId={store.id} />
+              </Suspense>
+            ) : undefined
+          }
+        >
+          {children}
+        </StorefrontShell>
+        {demoGuide ? <DemoStorefrontGuide storeId={store.id} guide={demoGuide} /> : null}
+      </UiLabelsProvider>
     </StorefrontProviders>
   );
 };

@@ -3,14 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-  Badge,
-  Button,
-} from "@louez/ui";
+import { Alert, AlertDescription, AlertTitle, Badge, Button } from "@louez/ui";
 import {
   CheckCircleIcon,
   CreditCardIcon,
@@ -31,15 +24,22 @@ import { useStepAnimation } from "./use-step-animation";
 interface PaymentFlowExplanationProps {
   reservationMode: "payment" | "request";
   stripeChargesEnabled: boolean;
-  onConnectStripe?: () => Promise<void>;
-  isConnecting?: boolean;
+  /**
+   * A Stripe account is linked. Unfinished, the Stripe card above already
+   * warns, with « Terminer la configuration ».
+   */
+  stripeAccountConnected: boolean;
 }
 
+/**
+ * What the customers live through. Setting Stripe up is one button, in the
+ * Stripe card above ("Connecter Stripe" or "Terminer la configuration"): this
+ * card only explains, it never offers a second way to the same place.
+ */
 export const PaymentFlowExplanation = ({
   reservationMode,
   stripeChargesEnabled,
-  onConnectStripe,
-  isConnecting = false,
+  stripeAccountConnected,
 }: PaymentFlowExplanationProps) => {
   const t = useTranslations("dashboard.settings.payments.flowExplanation");
 
@@ -134,22 +134,30 @@ export const PaymentFlowExplanation = ({
           </ol>
         </SettingsRow>
 
-        {/* What Stripe would add, as a row: its button under the text. */}
+        {/* What Stripe would add, as a row: its button is the Stripe card's. */}
         <SettingsRow
           label={t("suggestions.enableStripe.title")}
           description={t("suggestions.enableStripe.description")}
-        >
-          {onConnectStripe && (
-            <Button className="w-full sm:w-fit" onClick={onConnectStripe} isPending={isConnecting}>
-              {t("suggestions.enableStripe.action")}
-            </Button>
-          )}
-        </SettingsRow>
+        />
       </SettingsSection>
     );
   }
 
-  // Scenario: Payment mode without Stripe (should not happen, but handle it)
+  // Scenario: Payment mode without Stripe. Started but unfinished, the Stripe
+  // card already holds the alert and its button: the explanation stays text.
+  if (stripeAccountConnected) {
+    return (
+      <SettingsSection title={t("title")} description={t("subtitle")}>
+        <SettingsRow
+          label={t("warnings.noStripeWithPayment.title")}
+          description={t("warnings.noStripeWithPayment.description")}
+        />
+      </SettingsSection>
+    );
+  }
+
+  // Never connected: the Stripe card only invites, so the alert stays here,
+  // without a button of its own (« Connecter Stripe » is just above).
   return (
     <SettingsSection
       title={t("title")}
@@ -166,13 +174,6 @@ export const PaymentFlowExplanation = ({
         <WarningIcon />
         <AlertTitle>{t("warnings.noStripeWithPayment.title")}</AlertTitle>
         <AlertDescription>{t("warnings.noStripeWithPayment.description")}</AlertDescription>
-        {onConnectStripe && (
-          <AlertAction>
-            <Button onClick={onConnectStripe} isPending={isConnecting}>
-              {t("suggestions.enableStripe.action")}
-            </Button>
-          </AlertAction>
-        )}
       </Alert>
     </SettingsSection>
   );

@@ -14,6 +14,8 @@ type SettingsPageShellProps = {
   children: ReactNode;
   description?: string;
   title: string;
+  /** `h1` for a page shown outside the settings, which has no "Paramètres" h1 above it. */
+  titleLevel?: "h1" | "h2";
   width?: "default" | "wide";
 };
 
@@ -23,8 +25,10 @@ export const SettingsPageShell = ({
   children,
   description,
   title,
+  titleLevel = "h2",
   width = "default",
 }: SettingsPageShellProps) => {
+  const Title = titleLevel;
   return (
     <>
       <DashboardBreadcrumbLabel label={title} />
@@ -52,7 +56,7 @@ export const SettingsPageShell = ({
 
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div data-page-title="" className="min-w-0 flex-1 space-y-1">
-            <h2 className="text-lg sm:text-xl font-semibold tracking-tight">{title}</h2>
+            <Title className="text-lg sm:text-xl font-semibold tracking-tight">{title}</Title>
             {description && (
               <p data-page-description="" className="text-sm sm:text-base text-muted-foreground">
                 {description}

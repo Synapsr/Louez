@@ -171,7 +171,8 @@ export const DashboardCommandPalette = ({
     "goToReservations",
     () => {
       setOpen(false);
-      router.push("/dashboard/reservations");
+      // Like the nav (TDB F4): always the List, where the search is.
+      router.push("/dashboard/reservations?view=list");
     },
     {
       meta: {
@@ -313,24 +314,8 @@ export const DashboardCommandPalette = ({
       });
     }
 
-    // A customer found by name comes before their reservations.
-    if (entityResults.customers.length > 0) {
-      entityGroups.push({
-        value: t("navigation.customers"),
-        items: entityResults.customers.map(
-          (customer): CommandAction => ({
-            value: `customer-${customer.id}`,
-            label: customer.name,
-            description: customer.email,
-            keywords: "",
-            icon: UsersIcon,
-            kind: "navigate",
-            href: `/dashboard/customers/${customer.id}`,
-          }),
-        ),
-      });
-    }
-
+    // Reservations come before the customers they belong to: Enter on a name
+    // opens the reservation, the record one is usually after.
     if (entityResults.reservations.length > 0) {
       entityGroups.push({
         value: t("navigation.reservations"),
@@ -349,6 +334,23 @@ export const DashboardCommandPalette = ({
             icon: CalendarIcon,
             kind: "navigate",
             href: `/dashboard/reservations/${reservation.id}`,
+          }),
+        ),
+      });
+    }
+
+    if (entityResults.customers.length > 0) {
+      entityGroups.push({
+        value: t("navigation.customers"),
+        items: entityResults.customers.map(
+          (customer): CommandAction => ({
+            value: `customer-${customer.id}`,
+            label: customer.name,
+            description: customer.email,
+            keywords: "",
+            icon: UsersIcon,
+            kind: "navigate",
+            href: `/dashboard/customers/${customer.id}`,
           }),
         ),
       });
@@ -412,7 +414,7 @@ export const DashboardCommandPalette = ({
           keywords: "reservations bookings locations commandes rentals",
           icon: CalendarIcon,
           kind: "navigate",
-          href: "/dashboard/reservations",
+          href: "/dashboard/reservations?view=list",
           shortcut: goToReservationsShortcut.label,
         },
         {
@@ -564,7 +566,7 @@ export const DashboardCommandPalette = ({
           <span className="min-w-0 flex-1 truncate text-left">{t("commandPalette.trigger")}</span>
           {/* No keyboard on a touch screen, so no shortcut either. */}
           {hydrated && (
-            <kbd className="bg-muted text-muted-foreground/70 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium pointer-coarse:hidden">
+            <kbd className="bg-muted text-muted-foreground rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium pointer-coarse:hidden">
               {commandPaletteShortcut.label}
             </kbd>
           )}

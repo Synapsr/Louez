@@ -406,7 +406,7 @@ export function RatesEditor({
                         {formatCurrency(basePriceForDuration, currency)}
                       </span>
                     </span>
-                    <span className="font-medium text-emerald-600">
+                    <span className="font-medium text-success">
                       −{formatCurrency(basePriceForDuration - tierPrice, currency)}
                     </span>
                   </div>
@@ -638,7 +638,7 @@ export function PricingChart({
               </span>
             </div>
             {savings > 0 && (
-              <p className="mt-1 border-t pt-1.5 text-xs text-emerald-600 dark:text-emerald-400">
+              <p className="mt-1 border-t pt-1.5 text-xs text-success dark:text-emerald-400">
                 {t("pricingTiers.chart.savings")}: −{formatCurrency(savings, currency)}
               </p>
             )}

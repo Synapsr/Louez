@@ -76,8 +76,8 @@ const CONDITION_VARIANTS: Record<ConditionRating, 'success' | 'progress' | 'revi
 
 const statusConfig: Record<InspectionStatus, { icon: typeof CheckCircle2; color: string }> = {
   draft: { icon: Clock, color: 'text-amber-600' },
-  completed: { icon: CheckCircle2, color: 'text-emerald-600' },
-  signed: { icon: PenLine, color: 'text-emerald-600' },
+  completed: { icon: CheckCircle2, color: 'text-success' },
+  signed: { icon: PenLine, color: 'text-success' },
 }
 
 export function InspectionView({
@@ -196,7 +196,7 @@ export function InspectionView({
               <p
                 className={cn(
                   'text-2xl font-bold',
-                  inspection.hasDamage ? 'text-red-600' : 'text-emerald-600'
+                  inspection.hasDamage ? 'text-red-600' : 'text-success'
                 )}
               >
                 {inspection.hasDamage ? '!' : '✓'}

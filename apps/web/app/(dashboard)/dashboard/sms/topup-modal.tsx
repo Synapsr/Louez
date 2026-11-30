@@ -38,6 +38,7 @@ const PLAN_DETAILS = {
 
 export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupModalProps) {
   const t = useTranslations('dashboard.sms.topup')
+  const tCommon = useTranslations('common')
   const locale = useLocale()
   const [selectedPackage, setSelectedPackage] = useState<number>(100)
   const [loading, setLoading] = useState(false)
@@ -96,8 +97,10 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
             {isPro && showUpsell && (
               <div className="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-r from-primary/5 via-primary/8 to-primary/5 p-3.5">
                 <button
+                  type="button"
                   onClick={() => setShowUpsell(false)}
-                  className="absolute right-2.5 top-2.5 rounded-full p-1 text-muted-foreground/50 transition-colors hover:bg-primary/10 hover:text-primary"
+                  aria-label={tCommon('close')}
+                  className="absolute right-2.5 top-2.5 rounded-full p-1 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

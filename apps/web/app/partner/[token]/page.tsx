@@ -99,6 +99,9 @@ export default async function PartnerSpacePage({
       )}
     >
       {themeStyle ? <style>{themeStyle}</style> : null}
+      {/* As on the storefront: the store's mode on <html> too, so what opens
+          above the page (the poster dialog, the toasts) wears it as well. */}
+      <script>{`document.documentElement.classList.toggle("dark",${theme.mode === "dark"})`}</script>
       <PartnerSpaceHeader
         storeName={space.store.name}
         storeUrl={storeUrl}
@@ -130,7 +133,9 @@ export default async function PartnerSpacePage({
               )}
             >
               <CardPanel className="space-y-1 p-3 sm:p-4">
-                <p className={cn("text-xs", tile.strong ? "opacity-85" : "text-muted-foreground")}>
+                {/* On the store's colour the label keeps the full foreground: at 85 % it fell
+                    under 4.5:1 (4.25:1 on #0F766E, 3.75:1 on the default blue). */}
+                <p className={cn("text-xs", !tile.strong && "text-muted-foreground")}>
                   {t(`overview.${tile.key}.label`)}
                 </p>
                 <p
@@ -142,10 +147,7 @@ export default async function PartnerSpacePage({
                   {money(tile.amount)}
                 </p>
                 <p
-                  className={cn(
-                    "hidden text-xs sm:block",
-                    tile.strong ? "opacity-85" : "text-muted-foreground",
-                  )}
+                  className={cn("hidden text-xs sm:block", !tile.strong && "text-muted-foreground")}
                 >
                   {t(`overview.${tile.key}.hint`)}
                 </p>

@@ -5,6 +5,7 @@ import { XIcon } from "lucide-react";
 import { cn } from "@louez/utils";
 import { Button } from "./button";
 import { ScrollArea } from "./scroll-area";
+import { useUiLabels } from "./ui-labels-provider";
 
 const Sheet = SheetPrimitive.Root;
 
@@ -68,6 +69,7 @@ function SheetPopup({
   side?: "right" | "left" | "top" | "bottom";
   variant?: "default" | "inset";
 }) {
+  const uiLabels = useUiLabels();
   return (
     <SheetPortal>
       <SheetBackdrop />
@@ -93,7 +95,7 @@ function SheetPopup({
           {children}
           {showCloseButton && (
             <SheetPrimitive.Close
-              aria-label="Close"
+              aria-label={uiLabels.close}
               className="absolute end-2 top-2"
               render={
                 <Button

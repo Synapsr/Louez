@@ -184,7 +184,7 @@ export const TodayCard = ({
       {/* The late ones are counted once, in their own block below. */}
       {hasOperations ? (
         <>
-          <span className="bg-success/12 text-success inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold">
+          <span className="bg-success/12 text-badge-success-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold">
             <ArrowUpRight className="size-3" strokeWidth={3} />
             {t("today.departures", { count: metrics.todaysDepartures })}
           </span>

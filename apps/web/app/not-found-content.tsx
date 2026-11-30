@@ -3,11 +3,15 @@ import { FileQuestion, Home, ArrowLeft } from "lucide-react";
 import { Button } from "@louez/ui";
 import { getTranslations } from "next-intl/server";
 
+import { LagonThemeRoot } from "@/components/dashboard/lagon-theme-root";
+
 export const NotFoundContent = async () => {
   const t = await getTranslations("errors");
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+    // Louez's own 404 wears Lagon, like the sign-in: its type, its blue, AA buttons (audit AA 2026-11-30).
+    <div className="dashboard theme-lagon flex min-h-screen items-center justify-center bg-background p-4">
+      <LagonThemeRoot />
       <div className="text-center max-w-md">
         <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-muted">
           <FileQuestion className="h-10 w-10 text-muted-foreground" />

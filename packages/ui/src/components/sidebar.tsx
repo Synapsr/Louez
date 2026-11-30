@@ -192,6 +192,7 @@ function SidebarProvider({
 function Sidebar({
   side = "left",
   mobileSide,
+  mobileTitle,
   variant = "sidebar",
   collapsible = "offcanvas",
   className,
@@ -202,6 +203,9 @@ function Sidebar({
   side?: "left" | "right";
   /** Where the phone drawer comes from; defaults to `side`. */
   mobileSide?: "left" | "right" | "bottom";
+  /** The phone drawer's accessible name, in the app's language (screen
+   *  readers announce it when the drawer opens). */
+  mobileTitle?: string;
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
@@ -245,8 +249,8 @@ function Sidebar({
           side={drawerSide}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Sidebar</SheetTitle>
-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+            <SheetTitle>{mobileTitle ?? "Sidebar"}</SheetTitle>
+            {!mobileTitle && <SheetDescription>Displays the mobile sidebar.</SheetDescription>}
           </SheetHeader>
           {drawerSide === "bottom" ? (
             <>

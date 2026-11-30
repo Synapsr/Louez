@@ -141,7 +141,7 @@ export const ReferralNudge = ({ className }: ReferralNudgeProps) => {
         <button
           type="button"
           onClick={dismiss}
-          className="text-muted-foreground/60 hover:text-foreground shrink-0 p-1 transition-colors"
+          className="text-muted-foreground hover:text-foreground shrink-0 p-1 transition-colors"
           aria-label={t('dismiss')}
         >
           <X className="h-4 w-4" />

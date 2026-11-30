@@ -62,7 +62,7 @@ export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProp
                 onChange(color);
               }}
               className={cn(
-                "ease-lagon flex aspect-square max-w-11 items-center justify-center rounded-[11px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)] transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5",
+                "ease-lagon flex aspect-square max-w-11 items-center justify-center rounded-[11px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)] transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background",
                 isSelected && "outline-2 outline-offset-2 outline-solid",
               )}
               style={{ backgroundColor: color, outlineColor: color }}

@@ -254,7 +254,7 @@ export function ProductImageAiStepper({
                     "text-sm transition-colors duration-200",
                     isActive && "text-foreground font-medium",
                     isDone && "text-muted-foreground",
-                    !isDone && !isActive && "text-muted-foreground/60",
+                    !isDone && !isActive && "text-muted-foreground/85",
                   )}
                 >
                   {t(step.labelKey)}

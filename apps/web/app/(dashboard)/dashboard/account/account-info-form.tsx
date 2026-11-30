@@ -11,11 +11,11 @@ import { z } from "zod";
 
 import { toastManager } from "@louez/ui";
 
+import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 
 import { useAppForm } from "@/hooks/form/form";
 import { useImageUpload } from "@/hooks/use-image-upload";
-import { useLeaveGuard } from "@/hooks/use-leave-guard";
 
 import { updateAccountInfo } from "./actions";
 
@@ -132,13 +132,20 @@ export const AccountInfoForm = ({
     },
   });
 
-  // Enregistrer wakes up once something differs from the account, and leaving
-  // with an unsaved change asks first.
+  // The settings' one way to save: the floating bar shows once something
+  // differs from the account, and leaving with an unsaved change asks first.
   const isDirty = useStore(
     form.store,
     (state) => state.values.name !== saved.name || state.values.image !== saved.image,
   );
-  const { dialog: leaveDialog } = useLeaveGuard(isDirty);
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
+
+  // Annuler: back to what the account holds, the picked photo dropped.
+  const handleReset = useCallback(() => {
+    selectedImageFile.current = null;
+    releaseLocalPreview();
+    form.reset(saved, { keepDefaultValues: true });
+  }, [form, releaseLocalPreview, saved]);
 
   const handleImageSelected = useCallback(
     (file: File) => {
@@ -185,9 +192,14 @@ export const AccountInfoForm = ({
           {(field) => <field.Input label={t("name")} placeholder={t("namePlaceholder")} />}
         </form.AppField>
 
-        <form.SubscribeButton disabled={!isDirty}>{tSettings("saveChanges")}</form.SubscribeButton>
+        {/* The card is not the end of the page: no room kept under it. */}
+        <FloatingSaveBar
+          isDirty={isDirty}
+          isLoading={isSubmitting || isUploading}
+          onReset={handleReset}
+          reserveSpace={false}
+        />
       </form.Form>
-      {leaveDialog}
     </form.AppForm>
   );
 };

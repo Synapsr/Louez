@@ -94,7 +94,7 @@ export const WeekDayButton = ({
             <span aria-hidden className="bg-border h-1.5 w-5 animate-pulse rounded-full" />
           ) : (
             <>
-              {day.departures > 0 && <span className="text-success">↗{day.departures}</span>}
+              {day.departures > 0 && <span className="text-badge-success-foreground">↗{day.departures}</span>}
               {day.returns > 0 && <span className="text-primary-ink">↙{day.returns}</span>}
               {!busy && <span aria-hidden className="bg-border size-1 rounded-full" />}
             </>

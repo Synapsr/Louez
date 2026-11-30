@@ -120,7 +120,7 @@ export function PricingLadder({
             )}
           </div>
           {/* « minimum facturé » as a blue pill, tiers or not; the row's tint comes with tiers. */}
-          <span className="bg-primary/10 text-primary ml-auto shrink-0 rounded-full px-2 py-0.5 text-xs font-medium">
+          <span className="bg-primary/10 text-primary-ink ml-auto shrink-0 rounded-full px-2 py-0.5 text-xs font-medium">
             {isSeason ? t("seasonReplacesBase") : t("minimumCharged")}
           </span>
         </LadderRow>
@@ -159,7 +159,7 @@ export function PricingLadder({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="text-muted-foreground/40 hover:text-destructive h-7 w-7"
+                  className="text-muted-foreground hover:text-destructive h-7 w-7"
                   onClick={() => draft.removeTier(index)}
                   disabled={disabled}
                   aria-label={`${t("deleteSeason")} — ${short(economics.period)}`}
@@ -180,7 +180,7 @@ export function PricingLadder({
             variant="ghost"
             onClick={() => draft.addTier()}
             disabled={disabled || !draft.hasBaseRate || !draft.canAddTier}
-            className="text-primary hover:text-primary -ml-2.5 h-7 text-sm max-sm:h-11"
+            className="text-primary-ink hover:text-primary-ink -ml-2.5 h-7 text-sm max-sm:h-11"
           >
             <Plus data-slot="icon" className="size-4" />
             {isSeason && !hasTiers ? t("addSeasonRate") : t("addRate")}
@@ -240,7 +240,7 @@ export function PricingLadder({
           {t("seasonalSettingsHint")}{" "}
           <button
             type="button"
-            className="text-primary font-medium underline-offset-2 hover:underline"
+            className="text-primary-ink font-medium underline-offset-2 hover:underline"
             onClick={onSwitchToBase}
           >
             {t("switchToBasePricing")}

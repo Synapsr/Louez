@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { filterSettingsNavigationItems } from "./settings-navigation.constants";
+import messages from "@/messages/fr.json";
+
+import {
+  SETTINGS_NAVIGATION_ITEMS,
+  filterSettingsNavigationItems,
+  opensOnlineStoreEditor,
+} from "./settings-navigation.constants";
+import {
+  getMessageText,
+  getSearchableMessageText,
+  getSettingsSearchScore,
+} from "./util.settings-search";
 
 // The plan, referral and per-store admin pricing pages only exist with platform billing
 // (louez-billing docs/plans/design.md §7.2): the settings menu and its search hide them.
@@ -68,4 +79,48 @@ test("Facturation is listed only for a viewer who may open the billing pages", (
       "nothing else changes",
     );
   }
+});
+
+const item = (id: string) => {
+  const found = SETTINGS_NAVIGATION_ITEMS.find((candidate) => candidate.id === id);
+  assert.ok(found, id);
+  return found;
+};
+
+const score = (id: string, query: string) => {
+  const { searchPaths, descriptionPath, labelPath } = item(id);
+  return getSettingsSearchScore({
+    content: getSearchableMessageText(messages, searchPaths),
+    description: getMessageText(messages, descriptionPath),
+    label: getMessageText(messages, labelPath),
+    query,
+  });
+};
+
+test("the account and the team are found by the search, not listed in the menu", () => {
+  for (const id of ["account", "team"]) {
+    assert.equal(item(id).navigation, false, id);
+    assert.equal(item(id).group, "accountData", id);
+    assert.ok(getMessageText(messages, item(id).labelPath), `${id} has a label`);
+  }
+  assert.equal(score("team", "équipe"), 0, "the team page by its own title");
+  assert.notEqual(score("account", "mot de passe"), null);
+  assert.notEqual(score("team", "inviter"), null);
+});
+
+test("a query found as a phrase ranks above the same words scattered", () => {
+  // The promo codes hold "mot de passe" only inside "promotionnels" and "dépasser".
+  const account = score("account", "mot de passe");
+  const promoCodes = score("promo-codes", "mot de passe");
+  assert.ok(account !== null && promoCodes !== null);
+  assert.ok(account < promoCodes);
+});
+
+test("only the entries of the online store editor are marked as another space", () => {
+  const marked = SETTINGS_NAVIGATION_ITEMS.filter((entry) => opensOnlineStoreEditor(entry.href));
+  assert.deepEqual(
+    marked.map((entry) => entry.id).sort(),
+    ["appearance", "contact", "legal", "online-store", "seo"],
+  );
+  assert.equal(opensOnlineStoreEditor("/online-storefront"), false);
 });

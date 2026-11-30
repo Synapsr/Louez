@@ -13,8 +13,11 @@ export const emailTheme = {
   colors: {
     ink: "#18181b",
     body: "#3f3f46",
-    muted: "#71717a",
-    faint: "#a1a1aa",
+    // Muted and faint are text colours (labels, footers, legal lines) and often sit on
+    // bgSubtle: both must reach 4.5:1 there (WCAG AA). #6b6b74 gives 4.8:1 on bgSubtle,
+    // 5.3:1 on white; the footer reads apart by size and weight, not by a paler grey.
+    muted: "#6b6b74",
+    faint: "#6b6b74",
     border: "#e4e4e7",
     bgSubtle: "#f4f4f5",
     bgPage: "#f4f4f5",
@@ -185,8 +188,11 @@ export const shell = {
     margin: "0 0 4px 0",
     textAlign: "center",
   },
+  // Underlined: in the footer a link shares the grey of the text around it. Kept on one
+  // line, so a phone number or an address never breaks in two on a phone.
   footerLink: {
     color: colors.muted,
-    textDecoration: "none",
+    textDecoration: "underline",
+    whiteSpace: "nowrap",
   },
 } satisfies Record<string, CSSProperties>;

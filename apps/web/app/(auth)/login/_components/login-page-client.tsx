@@ -48,7 +48,9 @@ export const LoginPageClient = ({
 
   return (
     <div className="flex min-h-screen p-2">
-      <div className="bg-background relative flex flex-1 items-center justify-center p-6 lg:p-12 lg:pb-4">
+      {/* pb-24 under lg: room for the legal line (absolute, up to 3 lines on a phone) so it never
+          covers the form when the passkey button makes it taller (iPhone SE, zoom 200 %). */}
+      <div className="bg-background relative flex flex-1 items-center justify-center p-6 pb-24 lg:p-12 lg:pb-4">
         <div className="w-full max-w-md space-y-4">
           {referral ? (
             <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900/40 dark:bg-amber-950/30">

@@ -115,7 +115,8 @@ export const CustomerFieldControl = ({
             value={value || null}
             onValueChange={(next) => onChange(next ?? "")}
           >
-            <SelectTrigger id={id} aria-invalid={Boolean(error)}>
+            {/* The select's own id is replaced by its library: the label names it by id. */}
+            <SelectTrigger id={id} aria-labelledby={`${id}-label`} aria-invalid={Boolean(error)}>
               <SelectValue placeholder={t("selectPlaceholder")} />
             </SelectTrigger>
             <SelectContent>
@@ -165,7 +166,7 @@ export const CustomerFieldControl = ({
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <Label htmlFor={id} data-error={Boolean(error)}>
+      <Label id={`${id}-label`} htmlFor={id} data-error={Boolean(error)}>
         {label}
       </Label>
       {renderInput()}

@@ -59,7 +59,7 @@ export const PartnerTermsCard = ({
           <p className="mt-0.5 text-xl leading-snug font-bold tracking-tight">{rule}</p>
         </div>
         <Button
-          className="h-auto shrink-0 p-0"
+          className="-my-1 h-auto shrink-0 px-0 py-1"
           disabled={!canManage}
           onClick={onEdit}
           size="sm"

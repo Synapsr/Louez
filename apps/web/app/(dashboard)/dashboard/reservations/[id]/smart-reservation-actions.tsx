@@ -942,7 +942,7 @@ export function SmartReservationActions({
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
-                  <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <CheckCircle className="h-4 w-4 text-success dark:text-emerald-400" />
                 </div>
                 <div>
                   <p className="text-base font-semibold leading-snug">{t("completedCard.title")}</p>

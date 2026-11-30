@@ -12,6 +12,19 @@ import {
 import { getEmailTranslations, type EmailLocale } from "../i18n";
 import { DEFAULT_PRIMARY_COLOR, shell } from "./components/theme";
 
+/**
+ * The logo on a light chip of its own: mail apps that invert colours (Gmail on
+ * a phone, Outlook) turn the letter black but leave images alone, so a
+ * transparent logo with dark ink would vanish. Set on the image itself, the
+ * white stays with it; on the white letter it does not show.
+ */
+const logoStyle = {
+  ...shell.logo,
+  backgroundColor: "#ffffff",
+  padding: "6px 12px",
+  borderRadius: "10px",
+};
+
 interface BaseLayoutProps {
   preview: string;
   storeName: string;
@@ -67,7 +80,7 @@ export function BaseLayout({
           <Container style={shell.container}>
             <Section style={shell.header}>
               {logoUrl ? (
-                <Img src={logoUrl} alt={storeName} height={32} style={shell.logo} />
+                <Img src={logoUrl} alt={storeName} height={32} style={logoStyle} />
               ) : (
                 <Text style={shell.wordmark}>{storeName}</Text>
               )}

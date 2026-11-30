@@ -2,15 +2,20 @@
  * Color utility functions for contrast detection and accessibility
  */
 
+/** WCAG 2.x relative luminance of an sRGB channel (0–255). */
+const linearChannel = (value: number): number => {
+  const channel = value / 255
+  return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4)
+}
+
 /**
- * Calculates the relative luminance of a hex color and returns
- * the appropriate contrasting text color (black or white).
+ * Picks black or white text for a hex background: whichever gives the
+ * higher WCAG contrast ratio, from the colour's relative luminance.
  *
- * Uses the WCAG luminance formula:
- * L = 0.299 * R + 0.587 * G + 0.114 * B
- *
- * Uses a threshold of 0.55 (instead of 0.5) to favor white text
- * on medium-dark colors like pink (#ec4899) or purple (#7724eb).
+ * The former YIQ threshold (0.55, tuned to "favour white") kept white on
+ * green, pink, orange, red and cyan buttons at 2.4 to 3.8:1, under the
+ * 4.5:1 AA minimum; the ratio comparison never goes below 4.5:1 for black
+ * or white text.
  *
  * @param hexColor - A hex color string (with or without #)
  * @returns 'black' or 'white' for optimal text contrast
@@ -28,12 +33,13 @@ export function getContrastColor(hexColor: string): 'black' | 'white' {
   const g = parseInt(fullHex.slice(2, 4), 16)
   const b = parseInt(fullHex.slice(4, 6), 16)
 
-  // WCAG luminance formula
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+  const luminance = 0.2126 * linearChannel(r) + 0.7152 * linearChannel(g) + 0.0722 * linearChannel(b)
 
-  // Return white for dark colors, black for light colors
-  // Threshold of 0.55 favors white text on medium-dark backgrounds
-  return luminance > 0.55 ? 'black' : 'white'
+  // WCAG contrast of black (L = 0) and white (L = 1) text on this colour.
+  const contrastWithBlack = (luminance + 0.05) / 0.05
+  const contrastWithWhite = 1.05 / (luminance + 0.05)
+
+  return contrastWithBlack > contrastWithWhite ? 'black' : 'white'
 }
 
 /**

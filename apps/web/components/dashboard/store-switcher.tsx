@@ -166,7 +166,7 @@ function StoreMeta({
       {!store.onboardingCompleted && (
         <>
           <span aria-hidden className="size-1 shrink-0 bg-amber-500 rounded-full" />
-          <span className="truncate text-amber-600 dark:text-amber-500">
+          <span className="text-badge-warning-foreground truncate">
             {t("onboardingIncomplete")}
           </span>
         </>

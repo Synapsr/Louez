@@ -60,7 +60,13 @@ export function FormRadioCardGroup<TValue extends string>({
             key={option.value}
             className="flex items-start gap-2 rounded-lg border p-3 hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50"
           >
-            <Radio value={option.value} />
+            {/* Named by its option's title (and described by its text): the wrapping
+                label reaches Base UI's hidden input, not always the role="radio". */}
+            <Radio
+              value={option.value}
+              aria-labelledby={`${labelId}-${option.value}`}
+              aria-describedby={option.description ? `${labelId}-${option.value}-desc` : undefined}
+            />
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-2">
                 {option.icon && (
@@ -70,10 +76,17 @@ export function FormRadioCardGroup<TValue extends string>({
                       : createElement(option.icon, { className: "size-4" })}
                   </span>
                 )}
-                <p className="text-sm font-semibold">{option.label}</p>
+                <p id={`${labelId}-${option.value}`} className="text-sm font-semibold">
+                  {option.label}
+                </p>
               </div>
               {option.description && (
-                <p className="text-muted-foreground text-[13px] leading-snug">{option.description}</p>
+                <p
+                  id={`${labelId}-${option.value}-desc`}
+                  className="text-muted-foreground text-[13px] leading-snug"
+                >
+                  {option.description}
+                </p>
               )}
             </div>
           </Label>

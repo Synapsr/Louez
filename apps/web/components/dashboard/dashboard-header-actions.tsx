@@ -76,8 +76,14 @@ export const DashboardHeaderActions = ({
    * each half only lightens on hover. At the plan's limit it turns outline,
    * with the lock.
    */
-  const segment =
-    "focus-visible:ring-ring/40 flex items-center transition-colors duration-150 outline-hidden focus-visible:ring-[3px] focus-visible:ring-inset";
+  // The wrapper clips its children (overflow-hidden), so the focus ring is
+  // drawn inside each segment: a crisp white line on the blue button (5.8:1),
+  // the Lagon ring on the white "limit reached" one. The former 40% lavender
+  // ring sat on the blue at about 1.2:1, invisible (audit AA 2026-11-30).
+  const segment = cn(
+    "flex items-center transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-inset",
+    isAtReservationLimit ? "focus-visible:ring-ring" : "focus-visible:ring-primary-foreground",
+  );
   const segmentHover = isAtReservationLimit ? "hover:bg-accent" : "hover:bg-primary-foreground/10";
   const newReservationLabel = (
     <>

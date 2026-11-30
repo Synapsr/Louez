@@ -109,8 +109,9 @@ export function ProductInfoFields({
       <form.Field name="description">
         {(field) => (
           <div className="space-y-2">
-            <Label>{t("description")}</Label>
+            <Label id="product-description-label">{t("description")}</Label>
             <RichTextEditor
+              ariaLabelledBy="product-description-label"
               value={field.state.value || ""}
               onChange={field.handleChange}
               placeholder={t("descriptionPlaceholder")}

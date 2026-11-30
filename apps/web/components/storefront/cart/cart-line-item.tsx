@@ -116,7 +116,7 @@ export const CartLineItem = ({
             onChange={(quantity) => onQuantityChange(item.lineId, quantity)}
             min={minimumQuantity}
             max={stepperMax}
-            editable={false}
+            bare
             ariaLabel={t("quantityOf", { name: item.productName })}
             className="*:h-11 lg:*:h-9 [&_[data-slot=button]]:size-11 lg:[&_[data-slot=button]]:size-9"
           />

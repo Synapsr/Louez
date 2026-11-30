@@ -994,7 +994,7 @@ export function UnifiedPaymentSection({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50">
-                    <Wifi className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <Wifi className="h-3.5 w-3.5 text-success dark:text-emerald-400" />
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -1040,7 +1040,7 @@ export function UnifiedPaymentSection({
                         <span
                           role="img"
                           aria-label={t("payment.paid")}
-                          className="inline-flex text-emerald-600 dark:text-emerald-400"
+                          className="inline-flex text-success dark:text-emerald-400"
                         />
                       }
                     >
@@ -1130,7 +1130,7 @@ export function UnifiedPaymentSection({
                             aria-label={`${t("payment.deposit")} ${
                               isDepositFullyReturned ? t("payment.returned") : t("payment.collected")
                             }`}
-                            className="inline-flex text-emerald-600 dark:text-emerald-400"
+                            className="inline-flex text-success dark:text-emerald-400"
                           />
                         }
                       >
@@ -1389,7 +1389,7 @@ export function UnifiedPaymentSection({
               {/* Released/Captured status */}
               {depositStatusVal === "released" && (
                 <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30">
-                  <Check className="h-4 w-4 text-emerald-500" />
+                  <Check className="h-4 w-4 text-success" />
                   <span className="text-sm text-emerald-700 dark:text-emerald-400">
                     {t("deposit.releasedDescription")}
                   </span>
@@ -1572,7 +1572,7 @@ export function UnifiedPaymentSection({
                               payment.type !== "deposit_hold" &&
                               !refundState &&
                               parseFloat(payment.amount) > 0 &&
-                              "text-emerald-600 dark:text-emerald-400",
+                              "text-badge-success-foreground",
                             // A refund Stripe has not settled yet reads as pending.
                             (refundState === "processing" || refundState === "issued") &&
                               "text-muted-foreground",
@@ -1765,7 +1765,7 @@ export function UnifiedPaymentSection({
                       <ToggleGroupItem
                         key={option.value}
                         value={option.value}
-                        className="data-pressed:border-primary data-pressed:bg-primary/8 data-pressed:text-primary h-11 grow basis-[calc(50%-0.25rem)] justify-center gap-2 rounded-lg! border! px-3 text-sm sm:h-10 sm:basis-auto"
+                        className="data-pressed:border-primary data-pressed:bg-primary/8 data-pressed:text-primary dark:data-pressed:text-lagon-300 h-11 grow basis-[calc(50%-0.25rem)] justify-center gap-2 rounded-lg! border! px-3 text-sm sm:h-10 sm:basis-auto"
                       >
                         {METHOD_ICONS[option.value]}
                         <span>{option.label}</span>
@@ -1871,7 +1871,7 @@ export function UnifiedPaymentSection({
                 )}
                 <div className="border-t pt-2 flex justify-between font-medium">
                   <span>{t("payment.suggestedReturn")}</span>
-                  <span className="text-emerald-600 dark:text-emerald-400">
+                  <span className="text-badge-success-foreground">
                     {money(suggestedReturnAmount)}
                   </span>
                 </div>
@@ -1904,7 +1904,7 @@ export function UnifiedPaymentSection({
                     if (v !== null) setPaymentMethodType(v as PaymentMethod);
                   }}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label={t("payment.method")}>
                     <SelectValue>
                       {paymentMethodOptions.find((o) => o.value === paymentMethodType)?.label}
                     </SelectValue>
@@ -1998,7 +1998,7 @@ export function UnifiedPaymentSection({
                     if (v !== null) setPaymentMethodType(v as PaymentMethod);
                   }}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label={t("payment.method")}>
                     <SelectValue>
                       {paymentMethodOptions.find((o) => o.value === paymentMethodType)?.label}
                     </SelectValue>

@@ -119,7 +119,7 @@ export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps
                 <li key={partner.id}>
                   <DashboardListRow
                     href={`/dashboard/visibility/partners/${partner.id}`}
-                    className={cn(partner.archived && "opacity-70")}
+                    className={cn(partner.archived && "opacity-85")}
                     leading={null}
                     title={
                       <>

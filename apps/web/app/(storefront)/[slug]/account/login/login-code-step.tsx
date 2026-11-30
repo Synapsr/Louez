@@ -108,6 +108,7 @@ export const LoginCodeStep = ({
         <form.AppField name="code">
           {(field) => (
             <field.Otp
+              ariaLabel={t("enterCode")}
               autoFocus={autoFocus}
               disabled={isBusy}
               separatorAt={3}

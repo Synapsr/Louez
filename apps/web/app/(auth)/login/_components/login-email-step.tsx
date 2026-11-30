@@ -43,9 +43,9 @@ export const LoginEmailStep = ({
   return (
     <div className="space-y-6">
       <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-semibold">
+        <h1 className="text-2xl font-semibold">
           {isFromReeent ? t.rich("reeentLoginTitle", reeentRichTags) : t("loginTitle")}
-        </h2>
+        </h1>
         <p
           className={cn(
             "text-muted-foreground mx-auto text-sm",
@@ -87,6 +87,7 @@ export const LoginEmailStep = ({
                 <field.Input
                   label={t("email")}
                   type="email"
+                  autoComplete="email"
                   placeholder={t("emailPlaceholder")}
                   className="*:h-12"
                 />

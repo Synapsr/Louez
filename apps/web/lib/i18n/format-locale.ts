@@ -1,3 +1,8 @@
+import type { Locale as DateFnsLocale } from "date-fns/locale";
+// The date-fns locales, extended by react-day-picker with the calendar's own
+// screen-reader labels (« Aller au mois suivant », « Choisir le mois »,
+// « …, sélectionné »): passed as is to every <Calendar>, they stop it from
+// speaking English on a French page. Formatting is unchanged (audit AA 2026-11-30).
 import {
   de,
   deAT,
@@ -15,8 +20,7 @@ import {
   ru,
   id,
   ko,
-  type Locale as DateFnsLocale,
-} from "date-fns/locale";
+} from "react-day-picker/locale";
 
 import { defaultLocale, localeCountries, locales, type Locale } from "@/i18n/config";
 

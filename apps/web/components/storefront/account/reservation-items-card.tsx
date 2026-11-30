@@ -127,10 +127,10 @@ export const ReservationItemsCard = ({
           </dd>
         </div>
         {amountPaid > 0 ? (
-          <div className="flex justify-between gap-4 text-success">
+          <div className={`flex justify-between gap-4 text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success`}>
             <dt>{t("amountPaid")}</dt>
             <dd>
-              <Price currency={currency} amount={amountPaid} size="sm" className="text-success" />
+              <Price currency={currency} amount={amountPaid} size="sm" className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success" />
             </dd>
           </div>
         ) : null}

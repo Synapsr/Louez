@@ -451,11 +451,15 @@ export function ReservationDetailClient({
                       <EmailContactPopover
                         disabled={readOnly}
                         email={reservation.customer.email}
-                        className="min-w-0 truncate"
+                        className="min-w-0 truncate max-sm:min-h-6"
                       />
                     )}
                     {reservation.customer.phone && (
-                      <PhoneContactPopover disabled={readOnly} phone={reservation.customer.phone} />
+                      <PhoneContactPopover
+                        disabled={readOnly}
+                        phone={reservation.customer.phone}
+                        className="max-sm:min-h-6"
+                      />
                     )}
                   </div>
 

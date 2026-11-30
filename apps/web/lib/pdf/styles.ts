@@ -2,6 +2,7 @@ import type { Locale } from "@/i18n/config";
 import { getPdfFonts } from "./fonts";
 import { StyleSheet } from "@react-pdf/renderer";
 import { emailTheme } from "@louez/email/templates";
+import { getContrastColor as getWcagContrastColor } from "@/lib/utils/colors";
 
 // Helper to convert hex to rgba for lighter tints
 export function hexToRgba(hex: string, alpha: number): string {
@@ -22,14 +23,10 @@ export function getLighterColor(hex: string, intensity: number = 0.08): string {
   return `rgb(${lightR}, ${lightG}, ${lightB})`;
 }
 
-// Get contrasting text color (white or dark)
-// Uses threshold of 0.55 to favor white text on medium-dark colors
+// Contrasting text colour (white or dark): the one with the higher WCAG
+// ratio, the same choice as the storefront and the e-mails (audit AA 2026-11-30).
 export function getContrastColor(hex: string): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.55 ? "#1a1a1a" : "#ffffff";
+  return getWcagContrastColor(hex) === "black" ? "#1a1a1a" : "#ffffff";
 }
 
 /** Green of the "covered by breakage/theft coverage" note under an insured line. */
@@ -112,6 +109,8 @@ export function createContractStyles(_primaryColor: string = "#0066FF", locale: 
       textAlign: "right",
     },
     documentInfo: {
+      // Each line hugs the right edge, under the title (textAlign alone leaves them ragged).
+      alignItems: "flex-end",
       textAlign: "right",
     },
     documentNumber: {

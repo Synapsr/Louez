@@ -182,11 +182,17 @@ const StoreHeader = ({
   isFromReeent: boolean;
 }) => {
   const storefront = useStorefrontEntry({ storeSlug, marketplaceListingUrl, isFromReeent });
+  const tNavigation = useTranslations("dashboard.navigation");
 
   return (
     <SidebarHeader className="gap-3 px-0.5 max-md:px-2">
       <div className="flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:flex-col group-data-[state=expanded]:pl-3 max-md:pl-2">
-        <SidebarLink href="/dashboard" className="flex min-w-0 items-center gap-2">
+        {/* The wordmark is an unlabelled SVG: the link needs a name (WCAG 4.1.2). */}
+        <SidebarLink
+          href="/dashboard"
+          aria-label={tNavigation("home")}
+          className="flex min-w-0 items-center gap-2"
+        >
           <Logo className="h-5 w-auto shrink-0 group-data-[collapsible=icon]:hidden" />
           <LogoIcon className="hidden size-8 shrink-0 group-data-[collapsible=icon]:block" />
         </SidebarLink>
@@ -252,6 +258,9 @@ const UserMenu = ({
           render={
             <Button
               variant="ghost"
+              /* Folded to the rail, the email is hidden: the avatar alone has
+                 no name for screen readers without this. */
+              aria-label={userEmail}
               className="hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent aria-expanded:shadow-card min-w-0 *:w-full h-12 w-full justify-start gap-3 px-2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
             />
           }
@@ -374,6 +383,7 @@ export const DashboardSidebar = ({
   reservationsPaused,
   setup,
 }: DashboardSidebarProps) => {
+  const tNavigation = useTranslations("dashboard.navigation");
   const pathname = usePathname();
   // Requests waiting on the owner, refreshed with the reservations poll.
   const { pendingCount } = useReservationPolling();
@@ -394,7 +404,12 @@ export const DashboardSidebar = ({
   return (
     <TooltipProvider>
       {/* On phones it opens from the tab bar's "Menu", as a bottom sheet. */}
-      <UISidebar variant="inset" collapsible="icon" mobileSide="bottom">
+      <UISidebar
+        variant="inset"
+        collapsible="icon"
+        mobileSide="bottom"
+        mobileTitle={tNavigation("menu")}
+      >
         <StoreHeader
           stores={stores}
           currentStoreId={currentStoreId}

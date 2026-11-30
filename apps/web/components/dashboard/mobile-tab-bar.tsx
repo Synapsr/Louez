@@ -20,6 +20,7 @@ import {
 import { cn } from "@louez/utils";
 
 import { aiCreditsAlert } from "@/components/dashboard/ai-credits/util.ai-credits";
+import { RESERVATIONS_NAV_HREF } from "@/components/dashboard/util.navigation-active";
 import { UpgradeModal } from "@/components/dashboard/upgrade-modal";
 import { useReservationPolling } from "@/contexts/reservation-polling-context";
 import { useStoreShare } from "@/contexts/store-share-context";
@@ -43,9 +44,18 @@ import type { LimitStatus } from "@/lib/plan-limits";
 
 const TABS = [
   { key: "home", href: "/dashboard", icon: HomeGlassIcon },
-  { key: "reservations", href: "/dashboard/reservations", icon: ReservationsGlassIcon },
+  {
+    key: "reservations",
+    href: "/dashboard/reservations",
+    // Always the list, like the sidebar entry (see RESERVATIONS_NAV_HREF).
+    opens: RESERVATIONS_NAV_HREF,
+    icon: ReservationsGlassIcon,
+  },
   { key: "customers", href: "/dashboard/customers", icon: CustomersGlassIcon },
 ] as const;
+
+/** The address a tab opens: its path, or the view of it the tab stands for. */
+const tabLinkHref = (tab: (typeof TABS)[number]) => ("opens" in tab ? tab.opens : tab.href);
 
 const isActivePath = (pathname: string, href: string) =>
   href === "/dashboard"
@@ -185,7 +195,7 @@ export const MobileTabBar = ({
               return (
                 <Link
                   key={tab.key}
-                  href={tab.href}
+                  href={tabLinkHref(tab)}
                   aria-current={isActivePath(pathname, tab.href) ? "page" : undefined}
                   data-active={active || undefined}
                   className={tabClassName}
@@ -214,7 +224,7 @@ export const MobileTabBar = ({
               return (
                 <Link
                   key={tab.key}
-                  href={tab.href}
+                  href={tabLinkHref(tab)}
                   aria-current={isActivePath(pathname, tab.href) ? "page" : undefined}
                   data-active={active || undefined}
                   className={tabClassName}

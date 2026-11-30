@@ -48,7 +48,7 @@ export function SeasonalSaveIndicator({ status }: { status: SeasonalSaveStatus }
         </>
       ) : (
         <>
-          <Check className="h-3 w-3 text-emerald-600" />
+          <Check className="h-3 w-3 text-success" />
           {t("periodSaved")}
         </>
       )}

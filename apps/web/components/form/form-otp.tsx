@@ -14,6 +14,8 @@ import { cn } from '@louez/utils';
 import { getFieldError, useFieldContext } from '@/hooks/form/form-context';
 
 interface FormOtpProps {
+  /** Accessible name when no visible `label` is shown (e.g. the login code). */
+  ariaLabel?: string;
   autoFocus?: boolean;
   className?: string;
   containerClassName?: string;
@@ -28,6 +30,7 @@ interface FormOtpProps {
 }
 
 export const FormOtp = ({
+  ariaLabel,
   autoFocus,
   className,
   containerClassName,
@@ -66,6 +69,7 @@ export const FormOtp = ({
         onComplete={onComplete}
         onBlur={field.handleBlur}
         aria-invalid={errors.length > 0}
+        aria-label={label ? undefined : ariaLabel}
         autoFocus={autoFocus}
         disabled={disabled}
         className={className}

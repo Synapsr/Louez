@@ -25,7 +25,7 @@ export const ReservationListSection = ({
     <section className="flex flex-col gap-3">
       <h2 className="flex items-center gap-2 text-lg font-semibold leading-snug">
         {title}
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-foreground/60">
           {reservations.length}
         </span>
       </h2>

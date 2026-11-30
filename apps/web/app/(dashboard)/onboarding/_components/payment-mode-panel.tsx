@@ -68,7 +68,7 @@ function RequestPanel() {
         <ul className="space-y-2 text-sm">
           {(["pros1", "pros2"] as const).map((key) => (
             <li key={key} className="flex items-center gap-2.5">
-              <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-500" />
+              <Check className="size-4 shrink-0 text-success dark:text-emerald-500" />
               {t(key)}
             </li>
           ))}

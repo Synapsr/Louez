@@ -50,7 +50,7 @@ export const StoreContactDetails = ({
               <MapPinIcon className="size-5" />
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-xs text-muted-foreground">{t("address")}</span>
+              <span className="text-xs text-foreground/60">{t("address")}</span>
               <span className="break-words text-sm font-medium sm:text-base">
                 <span className="whitespace-pre-line">{address}</span>
               </span>

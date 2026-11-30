@@ -23,6 +23,7 @@ interface MultiStorePeriodFilterProps {
 
 export function MultiStorePeriodFilter({ className, value, onChange }: MultiStorePeriodFilterProps) {
   const t = useTranslations('dashboard.analytics')
+  const tStatistics = useTranslations('dashboard.statistics')
   const router = useRouter()
   const searchParams = useSearchParams()
   const currentPeriod = value ?? ((searchParams.get('period') as Period) || '30d')
@@ -73,7 +74,7 @@ export function MultiStorePeriodFilter({ className, value, onChange }: MultiStor
       {/* Select (mobile) */}
       <div className="min-w-0 flex-1 sm:w-[140px] sm:flex-none md:hidden">
         <Select modal={onChange ? false : undefined} value={currentPeriod} onValueChange={(v) => { const period = periods.find((period) => period.value === v); if (period) handlePeriodChange(period.value) }}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger aria-label={tStatistics('period')} className="w-full">
             <SelectValue>{periods.find((p) => p.value === currentPeriod)?.label}</SelectValue>
           </SelectTrigger>
           <SelectContent finalFocus={onChange ? false : undefined}>

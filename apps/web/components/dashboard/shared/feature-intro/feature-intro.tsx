@@ -61,7 +61,7 @@ const STEP_NUMBER: Record<FeatureIntroStepStatus | "idle", string> = {
 
 const STEP_LABEL: Record<FeatureIntroStepStatus, string> = {
   here: "text-primary-ink",
-  done: "text-success",
+  done: "text-badge-success-foreground",
   wait: "text-badge-warning-foreground",
   alert: "text-destructive",
 };

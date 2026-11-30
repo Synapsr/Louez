@@ -47,7 +47,7 @@ export const StoreEmailContact = ({
           <MailIcon className="size-5" />
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-xs text-muted-foreground">{t("email")}</span>
+          <span className="text-xs text-foreground/60">{t("email")}</span>
           <span className="break-all text-sm font-medium sm:text-base">{email}</span>
         </span>
         <ArrowUpRightIcon

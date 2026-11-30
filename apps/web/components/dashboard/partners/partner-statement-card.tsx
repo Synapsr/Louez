@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { Check, Download } from "lucide-react";
@@ -73,6 +73,8 @@ export const PartnerStatementCard = ({
   // again and records nothing more.
   const [paidAttempt, setPaidAttempt] = useState<string>();
   const [adjusting, setAdjusting] = useState<PartnerBooking | null>(null);
+  // The month picker is named by the card's title (« Relevé »): a combobox takes no name from its value.
+  const titleId = useId();
   const { totals, currency, partner } = statement;
   // Which months still owe the partner something: each month's list (shared,
   // cached) tells this partner's remaining. A forgotten month shows in the
@@ -165,13 +167,19 @@ export const PartnerStatementCard = ({
       {/* What the store owes this month, first: the figure to settle, then how it adds up. */}
       <Card className="gap-0 p-4 sm:p-5 lg:col-start-1 lg:row-start-1">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold">{t("title")}</h2>
+          <h2 id={titleId} className="font-semibold">
+            {t("title")}
+          </h2>
           <Select
             value={statement.month}
             items={months.map((month) => ({ value: month, label: monthLabel(month) }))}
             onValueChange={(value) => value && onMonthChange(value)}
           >
-            <SelectTrigger size="sm" className="relative w-auto min-w-36 first-letter:uppercase">
+            <SelectTrigger
+              size="sm"
+              aria-labelledby={titleId}
+              className="relative w-auto min-w-36 first-letter:uppercase"
+            >
               <SelectValue />
               {/* Another month still owes: the picker says so before it opens. */}
               {otherMonthDue && (
@@ -237,24 +245,28 @@ export const PartnerStatementCard = ({
           </div>
         )}
 
-        <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-          <div className="flex gap-1.5">
-            <dt className="text-muted-foreground">{t("due")}</dt>
-            <dd className="font-medium tabular-nums">{money(totals.due)}</dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt className="text-muted-foreground">{t("paid")}</dt>
-            <dd className="font-medium tabular-nums">{money(totals.paid)}</dd>
-          </div>
-          {totals.upcoming > 0 && (
-            <div className="text-muted-foreground tabular-nums">
-              {t("upcoming", { amount: money(totals.upcoming) })}
+        {/* Due and paid are term/value pairs; the upcoming amount and the visits are
+            plain lines beside them (a <dl> only holds dt/dd groups). */}
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          <dl className="flex flex-wrap gap-x-5 gap-y-1">
+            <div className="flex gap-1.5">
+              <dt className="text-muted-foreground">{t("due")}</dt>
+              <dd className="font-medium tabular-nums">{money(totals.due)}</dd>
             </div>
+            <div className="flex gap-1.5">
+              <dt className="text-muted-foreground">{t("paid")}</dt>
+              <dd className="font-medium tabular-nums">{money(totals.paid)}</dd>
+            </div>
+          </dl>
+          {totals.upcoming > 0 && (
+            <p className="text-muted-foreground tabular-nums">
+              {t("upcoming", { amount: money(totals.upcoming) })}
+            </p>
           )}
-          <div className="text-muted-foreground tabular-nums">
+          <p className="text-muted-foreground tabular-nums">
             {t("visits", { count: totals.visits })}
-          </div>
-        </dl>
+          </p>
+        </div>
 
         {statement.payouts.length > 0 && (
           <ul className="bg-well/60 mt-4 space-y-0.5 rounded-[14px] px-3 py-1.5 text-sm">

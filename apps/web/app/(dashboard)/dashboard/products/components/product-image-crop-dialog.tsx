@@ -185,6 +185,8 @@ export function ProductImageCropDialog({
 
   const editorImageRef = useRef<HTMLImageElement | null>(null);
   const replaceImageInputRef = useRef<HTMLInputElement | null>(null);
+  // « Utiliser telle quelle » of the choice step: where focus lands on opening.
+  const useAsIsButtonRef = useRef<HTMLButtonElement | null>(null);
   const lastCommittedCropRef = useRef<ProductImagePixelCropRect | null>(null);
 
   // Which of the two editing steps each queue item sits on. UI-only state: an
@@ -390,6 +392,13 @@ export function ProductImageCropDialog({
   return (
     <Dialog mobileVariant="dialog" open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <DialogPopup
+        // On the choice step focus opens on the free way out, « Utiliser telle
+        // quelle », not on the first card: Enter must never spend AI credits.
+        // Elsewhere (or while it is disabled) the default, the first control.
+        initialFocus={() => {
+          const useAsIs = useAsIsButtonRef.current;
+          return useAsIs && !useAsIs.disabled ? useAsIs : true;
+        }}
         className={cn(
           // The editor bleeds to the popup's edges — the corners have to clip.
           "overflow-hidden",
@@ -695,6 +704,7 @@ export function ProductImageCropDialog({
                   </Button>
                 )}
                 <Button
+                  ref={useAsIsButtonRef}
                   variant="outline"
                   onClick={() => void runFooterAction("skip", onSkipCrop)}
                   isPending={pendingAction === "skip"}

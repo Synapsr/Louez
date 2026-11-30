@@ -26,7 +26,7 @@ export const PasswordAlertCard = ({ email, available }: PasswordAlertCardProps) 
       <Card className="w-full">
         <CardHeader className="flex flex-row items-center gap-3">
           <DashboardIconTile icon={ShieldCheckIcon} accent="success" />
-          <CardTitle>{t("doneTitle")}</CardTitle>
+          <CardTitle render={<h1 />}>{t("doneTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <p className="text-muted-foreground text-sm">{t("doneDescription")}</p>
@@ -41,7 +41,7 @@ export const PasswordAlertCard = ({ email, available }: PasswordAlertCardProps) 
   return (
     <Card className="w-full">
       <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
+        <CardTitle render={<h1 />}>{t("title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <p className="text-muted-foreground text-sm">{t("description", { email })}</p>

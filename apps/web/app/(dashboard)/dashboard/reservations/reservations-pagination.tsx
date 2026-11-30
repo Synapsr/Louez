@@ -21,6 +21,7 @@ export function ReservationsPagination({
   currentPageSize,
 }: ReservationsPaginationProps) {
   const t = useTranslations('dashboard.reservations')
+  const tPager = useTranslations('dashboard.customers.pagination')
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -69,7 +70,7 @@ export function ReservationsPagination({
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">{t('pagination.perPage')}</span>
           <Select value={String(currentPageSize)} onValueChange={handlePageSizeChange}>
-            <SelectTrigger className="w-[70px] h-8">
+            <SelectTrigger aria-label={t('pagination.perPage')} className="w-[70px] h-8">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -90,6 +91,7 @@ export function ReservationsPagination({
             className="h-8 w-8"
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={currentPage <= 1}
+            aria-label={tPager('previous')}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -102,6 +104,7 @@ export function ReservationsPagination({
             className="h-8 w-8"
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={currentPage >= totalPages}
+            aria-label={tPager('next')}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>

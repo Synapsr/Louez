@@ -8,14 +8,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Globe, Pencil } from "lucide-react";
 import { toastManager } from "@louez/ui";
-import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
-import {
-  CalendarCheckIcon,
-  ExternalLinkIcon,
-  FastPaymentIcon,
-  SuccessSolidIcon,
-  WarningIcon,
-} from "@louez/ui/icons";
+import { ExternalLinkIcon, SuccessSolidIcon, WarningIcon } from "@louez/ui/icons";
 import { Button } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Switch } from "@louez/ui";
@@ -25,6 +18,7 @@ import { Separator } from "@louez/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { NotificationTemplateSheet } from "@/components/dashboard/notification-template-sheet";
 import { InstallAppCard } from "@/components/dashboard/install-app-card";
 import { PushManageCard } from "@/components/dashboard/push-manage-card";
@@ -126,7 +120,6 @@ export const NotificationsForm = ({
   renderSmsPreview,
 }: NotificationsFormProps) => {
   const t = useTranslations("dashboard.settings.notifications");
-  const tc = useTranslations("common");
   const fieldId = useId();
   const queryClient = useQueryClient();
 
@@ -161,6 +154,12 @@ export const NotificationsForm = ({
   const [ownerPhone, setOwnerPhone] = useState(initialOwnerPhone || "");
   const [isDiscordConnected, setIsDiscordConnected] = useState(!!initialWebhookUrl);
   const [isSmsConfigured, setIsSmsConfigured] = useState(!!initialOwnerPhone);
+  // What the store holds: the phone and Discord fields save through the
+  // floating bar, like every other settings form.
+  const [savedOwnerPhone, setSavedOwnerPhone] = useState(initialOwnerPhone || "");
+  const [savedWebhookUrl, setSavedWebhookUrl] = useState(initialWebhookUrl || "");
+  const isPhoneDirty = ownerPhone !== savedOwnerPhone;
+  const isWebhookDirty = discordWebhookUrl !== savedWebhookUrl;
 
   // Customer notification state
   const [customerSettings, setCustomerSettings] = useState(initialCustomerSettings);
@@ -199,6 +198,16 @@ export const NotificationsForm = ({
     smsQuota.planUsed >= smsQuota.limit * 0.8;
   const isTogglePending =
     updateSinglePreferenceMutation.isPending || updateCustomerPreferenceMutation.isPending;
+  // Why a channel's switches are greyed out: written under its column heading.
+  const smsReason = !isSmsConfigured
+    ? t("phone.required")
+    : smsLimitReached
+      ? t("sms.limitReached")
+      : undefined;
+  const discordReason = !isDiscordConnected ? t("discord.required") : undefined;
+  const customerSmsReason = smsLimitReached ? t("sms.limitReached") : undefined;
+  const adminChannelNotes = [undefined, smsReason, discordReason, undefined];
+  const customerChannelNotes = [undefined, customerSmsReason];
 
   // Admin toggle handler
   const handleToggle = async (
@@ -218,6 +227,8 @@ export const NotificationsForm = ({
 
     try {
       await updateSinglePreferenceMutation.mutateAsync({ eventType, channel, enabled });
+      // A switch saves on its own: say so, as the reminder selects do.
+      toastManager.add({ title: t("saved"), type: "success" });
     } catch {
       setSettings((prev) => ({
         ...prev,
@@ -248,6 +259,7 @@ export const NotificationsForm = ({
 
     try {
       await updateCustomerPreferenceMutation.mutateAsync({ eventType, channel, enabled });
+      toastManager.add({ title: t("saved"), type: "success" });
     } catch {
       setCustomerSettings((prev) => ({
         ...prev,
@@ -272,6 +284,7 @@ export const NotificationsForm = ({
         return;
       }
       setIsDiscordConnected(!!discordWebhookUrl);
+      setSavedWebhookUrl(discordWebhookUrl);
       toastManager.add({ title: t("discord.saved"), type: "success" });
     } catch {
       toastManager.add({ title: t("discord.invalidUrl"), type: "error" });
@@ -308,10 +321,24 @@ export const NotificationsForm = ({
       if (result.phone) {
         setOwnerPhone(result.phone);
       }
+      setSavedOwnerPhone(result.phone ?? "");
       toastManager.add({ title: t("phone.saved"), type: "success" });
     } catch {
       toastManager.add({ title: t("phone.invalidNumber"), type: "error" });
     }
+  };
+
+  // The floating bar saves what changed, each field with its own message.
+  const handleSaveContacts = async () => {
+    await Promise.all([
+      isPhoneDirty ? handleSavePhone() : null,
+      isWebhookDirty ? handleSaveWebhook() : null,
+    ]);
+  };
+
+  const handleResetContacts = () => {
+    setOwnerPhone(savedOwnerPhone);
+    setDiscordWebhookUrl(savedWebhookUrl);
   };
 
   const handleOpenTemplateModal = async (eventType: CustomerNotificationEventType) => {
@@ -492,22 +519,13 @@ export const NotificationsForm = ({
               }
               description={t("phone.description")}
               control={
-                <div className="flex flex-col gap-2 @md/section:flex-row @md/section:items-start">
-                  <PhoneInput
-                    aria-labelledby={`${fieldId}-phone`}
-                    placeholder={t("phone.placeholder")}
-                    value={ownerPhone}
-                    onChange={setOwnerPhone}
-                    className="min-w-0 flex-1"
-                  />
-                  <Button
-                    onClick={handleSavePhone}
-                    isPending={updateOwnerPhoneMutation.isPending}
-                    className="w-full @md/section:w-auto"
-                  >
-                    {tc("save")}
-                  </Button>
-                </div>
+                <PhoneInput
+                  aria-labelledby={`${fieldId}-phone`}
+                  placeholder={t("phone.placeholder")}
+                  value={ownerPhone}
+                  onChange={setOwnerPhone}
+                  className="min-w-0"
+                />
               }
             >
               {/* SMS credits: one quiet line, an alert only when they run out. */}
@@ -568,23 +586,14 @@ export const NotificationsForm = ({
               }
               description={t("discord.description")}
               control={
-                <div className="flex flex-col gap-2 @md/section:flex-row">
-                  <Input
-                    aria-labelledby={`${fieldId}-discord`}
-                    type="url"
-                    placeholder={t("discord.placeholder")}
-                    value={discordWebhookUrl}
-                    onChange={(e) => setDiscordWebhookUrl(e.target.value)}
-                    className="min-w-0 flex-1"
-                  />
-                  <Button
-                    onClick={handleSaveWebhook}
-                    isPending={updateDiscordWebhookMutation.isPending}
-                    className="w-full @md/section:w-auto"
-                  >
-                    {tc("save")}
-                  </Button>
-                </div>
+                <Input
+                  aria-labelledby={`${fieldId}-discord`}
+                  type="url"
+                  placeholder={t("discord.placeholder")}
+                  value={discordWebhookUrl}
+                  onChange={(e) => setDiscordWebhookUrl(e.target.value)}
+                  className="min-w-0"
+                />
               }
             >
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -612,86 +621,71 @@ export const NotificationsForm = ({
             </SettingsRow>
           </SettingsSection>
 
+          {/* Event tables fold under their titles, like the Export page: the
+              first one open, the others a click away (all open in the
+              landing demo, which plays inside them). */}
           {/* Admin Reservation Events */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
-                <CalendarCheckIcon className="shrink-0" />
-                {t("events.reservation.title")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1">
-                <ChannelHeader label={t("events.event")} channels={ADMIN_CHANNEL_HEADERS} />
-                {reservationEvents.map((event) => (
-                  <NotificationRow
-                    key={event.type}
-                    eventType={event.type}
-                    label={t(`events.reservation.${event.type}.label`)}
-                    description={t(`events.reservation.${event.type}.description`)}
-                    config={channelConfig(event.type)}
-                    showEmail={NOTIFICATION_EVENTS_WITH_OWNER_EMAIL.includes(event.type)}
-                    showPush
-                    onToggle={handleToggle}
-                    smsDisabled={!isSmsConfigured || smsLimitReached}
-                    smsTooltip={
-                      !isSmsConfigured
-                        ? t("phone.required")
-                        : smsLimitReached
-                          ? t("sms.limitReached")
-                          : undefined
-                    }
-                    discordDisabled={!isDiscordConnected}
-                    discordTooltip={!isDiscordConnected ? t("discord.required") : undefined}
-                    isPending={isTogglePending}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+          <SettingsSection title={t("events.reservation.title")} collapsible defaultOpen>
+            <div className="space-y-1">
+              <ChannelHeader
+                label={t("events.event")}
+                channels={ADMIN_CHANNEL_HEADERS}
+                notes={adminChannelNotes}
+              />
+              {reservationEvents.map((event) => (
+                <NotificationRow
+                  key={event.type}
+                  eventType={event.type}
+                  label={t(`events.reservation.${event.type}.label`)}
+                  description={t(`events.reservation.${event.type}.description`)}
+                  config={channelConfig(event.type)}
+                  showEmail={NOTIFICATION_EVENTS_WITH_OWNER_EMAIL.includes(event.type)}
+                  showPush
+                  onToggle={handleToggle}
+                  smsDisabled={!isSmsConfigured || smsLimitReached}
+                  smsTooltip={smsReason}
+                  discordDisabled={!isDiscordConnected}
+                  discordTooltip={discordReason}
+                  isPending={isTogglePending}
+                />
+              ))}
+            </div>
+          </SettingsSection>
 
           {/* Admin Payment Events */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
-                <FastPaymentIcon className="shrink-0" />
-                {t("events.payment.title")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1">
-                <ChannelHeader label={t("events.event")} channels={ADMIN_CHANNEL_HEADERS} />
-                {paymentEvents.map((event) => (
-                  <NotificationRow
-                    key={event.type}
-                    eventType={event.type}
-                    label={t(`events.payment.${event.type}.label`)}
-                    description={t(`events.payment.${event.type}.description`)}
-                    config={channelConfig(event.type)}
-                    showEmail={NOTIFICATION_EVENTS_WITH_OWNER_EMAIL.includes(event.type)}
-                    showPush
-                    onToggle={handleToggle}
-                    smsDisabled={!isSmsConfigured || smsLimitReached}
-                    smsTooltip={
-                      !isSmsConfigured
-                        ? t("phone.required")
-                        : smsLimitReached
-                          ? t("sms.limitReached")
-                          : undefined
-                    }
-                    discordDisabled={!isDiscordConnected}
-                    discordTooltip={!isDiscordConnected ? t("discord.required") : undefined}
-                    isPending={isTogglePending}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+          <SettingsSection title={t("events.payment.title")} collapsible defaultOpen={readOnly}>
+            <div className="space-y-1">
+              <ChannelHeader
+                label={t("events.event")}
+                channels={ADMIN_CHANNEL_HEADERS}
+                notes={adminChannelNotes}
+              />
+              {paymentEvents.map((event) => (
+                <NotificationRow
+                  key={event.type}
+                  eventType={event.type}
+                  label={t(`events.payment.${event.type}.label`)}
+                  description={t(`events.payment.${event.type}.description`)}
+                  config={channelConfig(event.type)}
+                  showEmail={NOTIFICATION_EVENTS_WITH_OWNER_EMAIL.includes(event.type)}
+                  showPush
+                  onToggle={handleToggle}
+                  smsDisabled={!isSmsConfigured || smsLimitReached}
+                  smsTooltip={smsReason}
+                  discordDisabled={!isDiscordConnected}
+                  discordTooltip={discordReason}
+                  isPending={isTogglePending}
+                />
+              ))}
+            </div>
+          </SettingsSection>
 
           {/* Admin Reminders */}
           <SettingsSection
             title={t("events.reminder.title")}
             description={t("events.reminder.description")}
+            collapsible
+            defaultOpen={readOnly}
           >
             {/* Delivery mode: per-reservation reminders vs. a daily digest */}
             <SettingsRow
@@ -794,6 +788,7 @@ export const NotificationsForm = ({
                 <ChannelHeader
                   label={t("events.event")}
                   channels={ADMIN_CHANNEL_HEADERS.slice(0, 3)}
+                  notes={adminChannelNotes}
                 />
                 {adminReminderEvents.map((event) => (
                   <NotificationRow
@@ -804,15 +799,9 @@ export const NotificationsForm = ({
                     config={channelConfig(event.type)}
                     onToggle={handleToggle}
                     smsDisabled={!isSmsConfigured || smsLimitReached}
-                    smsTooltip={
-                      !isSmsConfigured
-                        ? t("phone.required")
-                        : smsLimitReached
-                          ? t("sms.limitReached")
-                          : undefined
-                    }
+                    smsTooltip={smsReason}
                     discordDisabled={!isDiscordConnected}
-                    discordTooltip={!isDiscordConnected ? t("discord.required") : undefined}
+                    discordTooltip={discordReason}
                     isPending={isTogglePending}
                   />
                 ))}
@@ -838,43 +827,42 @@ export const NotificationsForm = ({
           </div>
 
           {/* Customer Reservation Events */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
-                <CalendarCheckIcon className="shrink-0" />
-                {t("customerEvents.reservationTitle")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1">
-                <ChannelHeader
-                  label={t("events.event")}
-                  channels={CUSTOMER_CHANNEL_HEADERS}
-                  trailingSpacer
+          <SettingsSection
+            title={t("customerEvents.reservationTitle")}
+            collapsible
+            defaultOpen={readOnly}
+          >
+            <div className="space-y-1">
+              <ChannelHeader
+                label={t("events.event")}
+                channels={CUSTOMER_CHANNEL_HEADERS}
+                notes={customerChannelNotes}
+                trailingSpacer
+              />
+              {customerReservationEvents.map((event) => (
+                <CustomerNotificationRow
+                  key={event.type}
+                  eventType={event.type}
+                  label={t(`customerEvents.${event.type}.label`)}
+                  description={t(`customerEvents.${event.type}.description`)}
+                  config={customerSettings[event.type]}
+                  onToggle={handleCustomerToggle}
+                  onEditTemplate={() => handleOpenTemplateModal(event.type)}
+                  editTemplateLabel={t("customerTemplates.title")}
+                  smsDisabled={smsLimitReached}
+                  smsTooltip={customerSmsReason}
+                  isPending={isTogglePending}
                 />
-                {customerReservationEvents.map((event) => (
-                  <CustomerNotificationRow
-                    key={event.type}
-                    eventType={event.type}
-                    label={t(`customerEvents.${event.type}.label`)}
-                    description={t(`customerEvents.${event.type}.description`)}
-                    config={customerSettings[event.type]}
-                    onToggle={handleCustomerToggle}
-                    onEditTemplate={() => handleOpenTemplateModal(event.type)}
-                    editTemplateLabel={t("customerTemplates.title")}
-                    smsDisabled={smsLimitReached}
-                    smsTooltip={smsLimitReached ? t("sms.limitReached") : undefined}
-                    isPending={isTogglePending}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+              ))}
+            </div>
+          </SettingsSection>
 
           {/* Customer Reminder Events */}
           <SettingsSection
             title={t("customerEvents.reminderTitle")}
             description={t("customerEvents.reminderDescription")}
+            collapsible
+            defaultOpen={readOnly}
           >
             <SettingsRow
               label={t("reminderTiming.pickupLabel")}
@@ -910,6 +898,7 @@ export const NotificationsForm = ({
                 <ChannelHeader
                   label={t("events.event")}
                   channels={CUSTOMER_CHANNEL_HEADERS}
+                  notes={customerChannelNotes}
                   trailingSpacer
                 />
                 {customerReminderEvents.map((event) => (
@@ -923,7 +912,7 @@ export const NotificationsForm = ({
                     onEditTemplate={() => handleOpenTemplateModal(event.type)}
                     editTemplateLabel={t("customerTemplates.title")}
                     smsDisabled={smsLimitReached}
-                    smsTooltip={smsLimitReached ? t("sms.limitReached") : undefined}
+                    smsTooltip={customerSmsReason}
                     isPending={isTogglePending}
                   />
                 ))}
@@ -931,18 +920,17 @@ export const NotificationsForm = ({
           </SettingsSection>
         </div>
 
-        {/* SMS Warning */}
-        {(smsLimitReached || smsLow) && (
-          <Alert variant={smsLimitReached ? "error" : "default"}>
+        {/* SMS running low. Once they run out, the one alert is the one by
+            the phone field (« Plus de crédits SMS »). */}
+        {smsLow && !smsLimitReached && (
+          <Alert variant="default">
             <WarningIcon className="h-4 w-4" />
             <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <span className="min-w-0">
-                {smsLimitReached
-                  ? t("sms.limitReachedMessage")
-                  : t("sms.lowCredits", {
-                      current: smsQuota.remaining,
-                      limit: smsQuota.limit ?? 0,
-                    })}
+                {t("sms.lowCredits", {
+                  current: smsQuota.remaining,
+                  limit: smsQuota.limit ?? 0,
+                })}
               </span>
               <Button variant="outline" className="w-full shrink-0 sm:w-auto" render={<Link href="/dashboard/sms" prefetch={readOnly ? false : undefined} onClick={readOnly ? (event) => event.preventDefault() : undefined} />}>
                 {t("sms.buyMore")}
@@ -964,6 +952,16 @@ export const NotificationsForm = ({
             autoFocus={!readOnly}
             modal={!readOnly}
             renderSmsPreview={renderSmsPreview}
+          />
+        )}
+
+        {/* The landing demo plays the page in place: no bar there. */}
+        {!readOnly && (
+          <FloatingSaveBar
+            isDirty={isPhoneDirty || isWebhookDirty}
+            isLoading={updateOwnerPhoneMutation.isPending || updateDiscordWebhookMutation.isPending}
+            onReset={handleResetContacts}
+            onSubmit={handleSaveContacts}
           />
         )}
       </div>
@@ -1019,31 +1017,67 @@ const HoursSelect = ({
 const ADMIN_CHANNEL_HEADERS = ["Email", "SMS", "Discord", "Push"];
 const CUSTOMER_CHANNEL_HEADERS = ["Email", "SMS"];
 
-/** Column headings, shown from `sm` up; below, each switch carries its own caption. */
+/**
+ * Column headings, shown from `sm` up; below, each switch carries its own caption.
+ * `notes` (same order as `channels`) says under a heading why its switches are
+ * greyed out: the disabled switch's tooltip, written out (a tooltip never
+ * opens on a phone). It may spill over the gaps on either side so it stays a
+ * few lines. Phones have no headings: the notes open the table instead, each
+ * after its channel's name. The switch's own label already says it to screen
+ * readers, so both stay hidden from them.
+ */
 const ChannelHeader = ({
   label,
   channels,
+  notes,
   trailingSpacer = false,
 }: {
   label: string;
   channels: string[];
+  notes?: (string | undefined)[];
   trailingSpacer?: boolean;
-}) => (
-  <div
-    aria-hidden="true"
-    className="hidden items-center justify-between gap-4 border-b py-2 text-xs font-medium text-muted-foreground sm:flex"
-  >
-    <span>{label}</span>
-    <div className="flex shrink-0 items-center gap-6">
-      {channels.map((channel) => (
-        <span key={channel} className="w-14 text-center">
-          {channel}
-        </span>
-      ))}
-      {trailingSpacer && <span className="w-10" />}
-    </div>
-  </div>
-);
+}) => {
+  const phoneNotes = channels.flatMap((channel, index) => {
+    const note = notes?.[index];
+    return note ? [{ channel, note }] : [];
+  });
+
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        className="hidden items-start justify-between gap-4 border-b py-2 text-xs font-medium text-muted-foreground sm:flex"
+      >
+        <span>{label}</span>
+        <div className="flex shrink-0 items-start gap-6">
+          {channels.map((channel, index) => (
+            <span key={channel} className="flex w-14 flex-col items-center text-center">
+              {channel}
+              {notes?.[index] && (
+                <span className="mt-1 w-20 text-[11px] leading-tight font-normal text-balance">
+                  {notes[index]}
+                </span>
+              )}
+            </span>
+          ))}
+          {trailingSpacer && <span className="w-10" />}
+        </div>
+      </div>
+      {phoneNotes.length > 0 && (
+        <div
+          aria-hidden="true"
+          className="space-y-0.5 border-b pb-2 text-xs text-muted-foreground sm:hidden"
+        >
+          {phoneNotes.map(({ channel, note }) => (
+            <p key={channel}>
+              <span className="font-medium">{channel}</span> · {note}
+            </p>
+          ))}
+        </div>
+      )}
+    </>
+  );
+};
 
 /** One switch cell: a caption above the switch on phones, a fixed column from `sm` up. */
 const ChannelCell = ({ channel, children }: { channel: string; children?: ReactNode }) => (

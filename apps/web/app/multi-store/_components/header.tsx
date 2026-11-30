@@ -59,7 +59,7 @@ export function MultiStoreHeader({ stores, userEmail, userImage, isPlatformAdmin
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
         {/* Logo */}
         <div className="flex min-w-0 items-center gap-4 sm:gap-6">
-          <Link href="/multi-store" prefetch={readOnly ? false : undefined} onClick={readOnly ? (event) => event.preventDefault() : undefined} className="focus-visible:ring-ring/40 flex shrink-0 items-center gap-2 rounded-lg outline-hidden focus-visible:ring-[3px]">
+          <Link href="/multi-store" aria-label={t('title')} prefetch={readOnly ? false : undefined} onClick={readOnly ? (event) => event.preventDefault() : undefined} className="focus-visible:ring-ring/40 flex shrink-0 items-center gap-2 rounded-lg outline-hidden focus-visible:ring-[3px]">
             {/* Phones get the monogram, as in the dashboard's top bar. */}
             <LogoIcon size={26} className="size-[26px] sm:hidden" />
             <Logo className="hidden h-6 w-auto sm:block" />
@@ -73,7 +73,7 @@ export function MultiStoreHeader({ stores, userEmail, userImage, isPlatformAdmin
         <div className="flex shrink-0 items-center gap-1 sm:gap-2" inert={readOnly || undefined}>
           {/* Quick store access */}
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" className="gap-1 max-sm:in-[.theme-lagon]:gap-1 max-sm:in-[.theme-lagon]:px-2.5" />}>
+            <DropdownMenuTrigger render={<Button variant="outline" aria-label={t('goToAStore')} className="gap-1 max-sm:in-[.theme-lagon]:gap-1 max-sm:in-[.theme-lagon]:px-2.5" />}>
                 <Store className="h-4 w-4" />
                 <span className="hidden sm:inline">{t('goToAStore')}</span>
                 <ChevronDown className="h-3 w-3 opacity-50" />

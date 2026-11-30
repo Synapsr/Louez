@@ -90,7 +90,7 @@ export const DayAgenda = ({
         ))}
       </div>
       {isDayDone && (
-        <p className="text-success flex items-center gap-2 px-0 pt-3 text-sm font-semibold">
+        <p className="text-badge-success-foreground flex items-center gap-2 px-0 pt-3 text-sm font-semibold">
           <span
             aria-hidden
             className="bg-success/12 flex size-6 items-center justify-center rounded-full"

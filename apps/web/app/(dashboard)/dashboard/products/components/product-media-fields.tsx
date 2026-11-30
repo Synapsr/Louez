@@ -247,7 +247,7 @@ export function ProductMediaFields({
           variant="ghost"
           size="icon-sm"
           aria-label={t("aiCreditsLearnMore")}
-          className="text-primary hover:text-primary hover:bg-transparent max-sm:size-11"
+          className="text-primary-ink hover:text-primary-ink hover:bg-transparent max-sm:size-11"
           onClick={() => setIsLearnMoreOpen(true)}
         >
           <HelpCircleIcon data-slot="icon" strokeWidth={2.25} />

@@ -34,12 +34,12 @@ interface StoreFooterProps {
 }
 
 const LINK_CLASS_NAME =
-  "inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground sm:min-h-9";
+  "inline-flex min-h-11 items-center text-sm text-foreground/60 transition-colors hover:text-foreground sm:min-h-9";
 const HEADING_CLASS_NAME = "text-xs font-semibold tracking-wider text-foreground uppercase";
 /** Pulled back by the icon's inset so the glyphs line up with the rows above. */
 const SOCIAL_LIST_CLASS_NAME = "-ms-3 flex flex-wrap items-center sm:-ms-2.5";
 const SOCIAL_LINK_CLASS_NAME =
-  "flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground sm:size-9";
+  "flex size-11 items-center justify-center rounded-full text-foreground/60 transition-colors hover:text-foreground sm:size-9";
 
 /**
  * Footer on the muted band: contact, navigation, legal, account. Two columns
@@ -79,12 +79,12 @@ export const StoreFooter = ({
   const bottomRow = (
     <div
       className={cn(
-        "flex flex-col items-start gap-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col items-start gap-3 text-xs text-foreground/60 sm:flex-row sm:items-center sm:justify-between",
         variant !== "compact" && "mt-8 border-t pt-6",
       )}
     >
       <div className="flex flex-col gap-1">
-        {note ? <p className="text-xs text-muted-foreground whitespace-pre-line">{note}</p> : null}
+        {note ? <p className="text-xs text-foreground/60 whitespace-pre-line">{note}</p> : null}
         <p>
           &copy; {currentYear} {storeName}. {t("allRightsReserved")}
         </p>
@@ -94,7 +94,7 @@ export const StoreFooter = ({
           <>
             <LanguageSwitcher
               variant="compact"
-              className="text-muted-foreground hover:text-foreground"
+              className="text-foreground/60 hover:text-foreground"
             />
             <span aria-hidden>·</span>
           </>

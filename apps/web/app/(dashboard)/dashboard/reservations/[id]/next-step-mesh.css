@@ -132,7 +132,7 @@
 .dark .next-step-mesh {
   /* Dark keeps the theme's own inks, but the refuse red is lifted: at
      the theme's value it read 3.6:1 on the amber card. */
-  --color-destructive: oklch(0.78 0.14 22);
+  --destructive: oklch(0.78 0.14 22);
   --color-badge-failed-foreground: var(--badge-failed-foreground);
   --color-badge-warning-foreground: var(--badge-warning-foreground);
   --color-emerald-700: oklch(50.8% 0.118 165.612);

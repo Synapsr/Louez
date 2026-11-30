@@ -32,7 +32,7 @@ export const QuantityStepper = ({ value, max, onChange, disabled, hint }: Quanti
         min={1}
         max={max === null ? undefined : Math.max(1, max)}
         disabled={disabled}
-        editable={false}
+        bare
         ariaLabel={t("quantity")}
         className="max-sm:[&_[data-slot=button]]:size-11 max-sm:[&>div]:h-11"
       />

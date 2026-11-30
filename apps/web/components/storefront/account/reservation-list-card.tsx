@@ -61,13 +61,18 @@ export const ReservationListCard = ({
         "group relative flex flex-col rounded-2xl bg-card p-1 shadow-card outline-none",
         "transition-shadow duration-150 hover:ring-1 hover:ring-foreground/12",
         "focus-visible:ring-2 focus-visible:ring-ring",
-        closed && "opacity-60",
       )}
     >
       <div className="flex items-center gap-3 sm:gap-4">
         {/* Inset image, its radius concentric with the card's (16px − 4px of
             padding). Kept even without a photo, so every row lines up. */}
-        <div className="relative aspect-4/3 w-20 shrink-0 overflow-hidden rounded-xl bg-muted shadow-[0_0_1px_0.75px_var(--color-border)] sm:w-24">
+        {/* A past rental fades its photo only: the text keeps its contrast. */}
+        <div
+          className={cn(
+            "relative aspect-4/3 w-20 shrink-0 overflow-hidden rounded-xl bg-muted shadow-[0_0_1px_0.75px_var(--color-border)] sm:w-24",
+            closed && "opacity-60",
+          )}
+        >
           <ProductImage
             src={reservation.products[0]?.imageUrl ?? undefined}
             alt=""

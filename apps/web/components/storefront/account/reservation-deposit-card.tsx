@@ -194,10 +194,10 @@ export const ReservationDepositCard = ({ deposit, authorize }: ReservationDeposi
           </div>
         ) : null}
         {deposit.kind === "returned" ? (
-          <div className="flex justify-between gap-4 text-success">
+          <div className={`flex justify-between gap-4 text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success`}>
             <dt>{t("returnedAmount")}</dt>
             <dd>
-              <Price amount={deposit.returnedAmount} size="sm" className="text-success" />
+              <Price amount={deposit.returnedAmount} size="sm" className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success" />
             </dd>
           </div>
         ) : null}

@@ -37,7 +37,7 @@ export const ProductSummary = ({ items }: ProductSummaryProps) => {
         <Tooltip>
           <TooltipTrigger
             render={
-              <span className="text-muted-foreground/70 hover:text-foreground shrink-0 cursor-default underline decoration-dotted underline-offset-2" />
+              <span className="text-muted-foreground hover:text-foreground shrink-0 cursor-default underline decoration-dotted underline-offset-2" />
             }
           >
             {t("moreProducts", { count: rest.length })}

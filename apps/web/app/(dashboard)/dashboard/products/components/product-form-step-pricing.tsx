@@ -296,7 +296,7 @@ function PricingCard(props: PricingStepProps) {
             <Button
               type="button"
               variant="ghost"
-              className="text-primary hover:text-primary -me-2.5 h-8 text-sm max-sm:h-11"
+              className="text-primary-ink hover:text-primary-ink -me-2.5 h-8 text-sm max-sm:h-11"
               disabled={isSaving || isLoadingSeasonalPricings}
               onClick={openNewPeriod}
             >
@@ -367,7 +367,7 @@ function PricingCard(props: PricingStepProps) {
               variant="ghost"
               size="sm"
               aria-label={t("addSeasonalPeriod")}
-              className="text-primary hover:text-primary shrink-0 max-sm:h-11"
+              className="text-primary-ink hover:text-primary-ink shrink-0 max-sm:h-11"
               disabled={isSaving || isLoadingSeasonalPricings}
               onClick={openNewPeriod}
             >

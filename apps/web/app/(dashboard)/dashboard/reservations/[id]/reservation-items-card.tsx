@@ -170,7 +170,7 @@ export const ReservationItemsCard = ({
                         <Link
                           href={`/dashboard/products/${item.productId}`}
                           target="_blank"
-                          className="hover:underline"
+                          className="hover:underline max-sm:inline-flex max-sm:min-h-6 max-sm:items-center"
                         >
                           {item.productSnapshot?.name || item.product?.name}
                         </Link>
@@ -249,7 +249,7 @@ export const ReservationItemsCard = ({
                     )}
                   </span>
                 </div>
-                <div className="flex justify-between text-green-600 dark:text-green-500">
+                <div className="flex justify-between text-badge-success-foreground">
                   <span>{tForm("totalSavings")}</span>
                   <span className="tabular-nums">
                     -{formatCurrency(totalSavings, currency, formatLocale)}
@@ -298,7 +298,7 @@ export const ReservationItemsCard = ({
             )}
 
             {reservation.discountAmount && parseFloat(reservation.discountAmount) > 0 && (
-              <div className="flex justify-between text-green-600">
+              <div className="flex justify-between text-badge-success-foreground">
                 <span className="flex items-center gap-1.5">
                   <Tag className="h-3.5 w-3.5" />
                   {/* The discount typed at creation keeps its name; "Réduction promo" is a code's. */}

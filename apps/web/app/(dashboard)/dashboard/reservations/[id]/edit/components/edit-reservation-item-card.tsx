@@ -19,6 +19,7 @@ import { cn, formatCurrency } from "@louez/utils";
 import { ProductImage } from "@/components/product/product-image";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
+import { ReservationQuantityInput } from "../../../new/components/reservation-quantity-input";
 import type { AvailabilityWarning, CalculatedEditableItem } from "../types";
 
 import { TotalPriceEditor } from "./total-price-editor";
@@ -211,7 +212,7 @@ export function EditReservationItemCard({
                 item.isManualPrice &&
                   item.product &&
                   originalTotal !== null &&
-                  "text-green-600 dark:text-green-500",
+                  "text-badge-success-foreground",
               )}
             >
               {formatCurrency(item.totalPrice, currency, formatLocale)}
@@ -245,7 +246,12 @@ export function EditReservationItemCard({
           >
             <Minus className="size-3.5" />
           </Button>
-          <span className="w-8 text-center text-sm font-medium tabular-nums">{item.quantity}</span>
+          <ReservationQuantityInput
+            value={item.quantity}
+            max={null}
+            onChange={(quantity) => onQuantityChange(item.id, quantity)}
+            ariaLabel={tCart("quantityOf", { name: item.productSnapshot.name })}
+          />
           <Button
             type="button"
             variant="outline"

@@ -214,7 +214,7 @@ export const ConflictsPanel = ({
 
                 {resolution ? (
                   <div className="text-muted-foreground flex items-center gap-1 text-sm">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <CheckCircle2 className="h-4 w-4 text-success" />
                     {resolution === 'reassigned'
                       ? t('reassigned')
                       : t('leftAsIs')}

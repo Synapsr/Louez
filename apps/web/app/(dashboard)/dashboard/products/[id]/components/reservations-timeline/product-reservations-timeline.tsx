@@ -904,7 +904,11 @@ export function ProductReservationsTimeline({
         data-product-timeline-scroll
         ref={scrollerRef}
         onScroll={handleScroll}
-        className="bg-card relative overflow-auto overscroll-x-contain rounded-lg border select-none"
+        // Scrolls with the arrow keys too: focusable, and named as its tab.
+        tabIndex={0}
+        role="group"
+        aria-label={t("bookings")}
+        className="bg-card focus-visible:ring-ring relative overflow-auto overscroll-x-contain rounded-lg border outline-none select-none focus-visible:ring-2"
         style={
           scrollerHeight === null
             ? { maxHeight: headerHeight + MAX_BODY_HEIGHT }

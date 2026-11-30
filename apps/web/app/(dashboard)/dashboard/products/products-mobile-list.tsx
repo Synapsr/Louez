@@ -115,7 +115,7 @@ const SortableItem = ({
     >
       {canReorder && (
         // Above the link that covers the card, so a press here never opens it.
-        <ProductDragHandle handleRef={handleRef} className="relative z-10 -me-2 size-8 shrink-0 text-muted-foreground/60" />
+        <ProductDragHandle handleRef={handleRef} className="relative z-10 -me-2 size-8 shrink-0 text-muted-foreground/85" />
       )}
       {children}
     </li>

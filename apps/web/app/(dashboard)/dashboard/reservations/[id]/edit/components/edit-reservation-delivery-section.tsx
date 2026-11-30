@@ -120,7 +120,7 @@ function DeliveryLegCard({
               {isOutbound ? t('deliverToAddress') : t('collectFromAddress')}
             </p>
             {isIncluded ? (
-              <p className="text-xs text-emerald-600">{t('included')}</p>
+              <p className="text-xs text-success">{t('included')}</p>
             ) : leg.fee > 0 ? (
               <p className="text-xs text-muted-foreground">
                 {formatCurrency(leg.fee, currency, formatLocale)}

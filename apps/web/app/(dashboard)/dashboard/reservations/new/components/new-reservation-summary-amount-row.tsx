@@ -35,7 +35,7 @@ export const AmountRow = ({
     className={cn(
       // One height for every row, with or without its action: an even beat.
       "flex min-h-7 items-center gap-2",
-      tone === "saving" && "text-green-600 dark:text-green-500",
+      tone === "saving" && "text-badge-success-foreground",
     )}
   >
     <span

@@ -104,7 +104,7 @@ export const InvoiceDocumentsCard = ({
           <p
             className={
               feedback === "success"
-                ? "text-emerald-600 text-sm dark:text-emerald-400"
+                ? "text-badge-success-foreground text-sm"
                 : "text-destructive text-sm"
             }
           >

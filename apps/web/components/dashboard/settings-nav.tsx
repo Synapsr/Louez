@@ -25,6 +25,7 @@ import {
   ReservationsGlassIcon,
   TeamGlassIcon,
 } from "@louez/ui/icons/glass";
+import { OpenInNewIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { useInstanceConfig } from "@/components/instance-provider";
@@ -36,6 +37,7 @@ import {
   type SettingsNavigationItem,
   type SettingsNavigationUnfinishedId,
   filterSettingsNavigationItems,
+  opensOnlineStoreEditor,
 } from "./settings-navigation.constants";
 import { SettingsNavUnfinishedMarker } from "./settings-nav-unfinished-marker";
 import { buildSettingsSearchHref } from "./util.settings-search-focus";
@@ -56,6 +58,16 @@ const GROUP_ICONS: Record<SettingsNavigationGroupId, typeof HomeGlassIcon> = {
   communication: HelpGlassIcon,
   accountData: TeamGlassIcon,
 };
+
+/**
+ * After the label of an entry that opens the full-screen online store editor:
+ * the "other space" icon of « Voir ma boutique » (the sidebar's store card).
+ * Decorative, the label already names the place.
+ */
+const OtherSpaceIcon = ({ href, className }: { href: string; className?: string }) =>
+  opensOnlineStoreEditor(href) ? (
+    <OpenInNewIcon aria-hidden className={cn("text-muted-foreground size-3.5 shrink-0", className)} />
+  ) : null;
 
 type SettingsSearchDocument = SettingsNavigationItem & {
   content: string;
@@ -164,10 +176,15 @@ export const SettingsNav = ({
       .filter((item): item is IndexedSettingsNavigationItem => item !== null)
       .sort((left, right) => left.score - right.score);
 
+    // The group holding the best match comes first, so Enter opens it ("équipe"
+    // is the team page, not the first of the pages that mention a team). Equal
+    // matches keep the menu's order of the groups.
     return SETTINGS_NAVIGATION_GROUPS.map((group) => ({
       value: t(`groups.${group}`),
       items: indexedItems.filter((item) => item.group === group),
-    })).filter((group) => group.items.length > 0);
+    }))
+      .filter((group) => group.items.length > 0)
+      .sort((left, right) => left.items[0].score - right.items[0].score);
   }, [searchDocuments, searchQuery, t]);
 
   const isActive = (href: string) => {
@@ -228,6 +245,9 @@ export const SettingsNav = ({
               "bg-muted border-transparent shadow-none has-focus-visible:border-ring has-focus-visible:shadow-[0_0_0_4px_var(--color-accent)]! has-focus-visible:ring-0",
             )}
             aria-label={t("search.label")}
+            // The results list only shows while a query is typed; a combobox
+            // must say so (axe aria-required-attr).
+            aria-expanded={hasSearch}
             autoFocus={false}
             placeholder={t("search.placeholder")}
             showClear
@@ -252,7 +272,10 @@ export const SettingsNav = ({
                           >
                             <item.icon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
                             <span className="min-w-0">
-                              <span className="block truncate font-medium">{item.label}</span>
+                              <span className="flex items-center gap-1.5 font-medium">
+                                <span className="truncate">{item.label}</span>
+                                <OtherSpaceIcon href={item.href} />
+                              </span>
                               <span className="text-muted-foreground line-clamp-2 block text-xs">
                                 {item.description}
                               </span>
@@ -294,8 +317,11 @@ export const SettingsNav = ({
                                 {...linkProps(item.href)}
                                 className="ease-lagon hover:bg-well active:bg-well-hover flex min-h-12 items-center gap-3 px-4 py-2.5 text-[15px] font-medium transition-colors duration-150"
                               >
-                                <span className="min-w-0 flex-1 truncate">
-                                  {getMessageText(messages, item.labelPath)}
+                                <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                                  <span className="truncate">
+                                    {getMessageText(messages, item.labelPath)}
+                                  </span>
+                                  <OtherSpaceIcon href={item.href} />
                                 </span>
                                 {isUnfinished(item.id) && <SettingsNavUnfinishedMarker />}
                                 <ChevronRight
@@ -357,6 +383,7 @@ export const SettingsNav = ({
                               <span className="min-w-0 truncate">
                                 {getMessageText(messages, item.labelPath)}
                               </span>
+                              <OtherSpaceIcon href={item.href} className="ml-1.5" />
                               {isUnfinished(item.id) && <SettingsNavUnfinishedMarker />}
                             </Link>
                           );

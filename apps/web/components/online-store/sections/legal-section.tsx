@@ -76,6 +76,7 @@ export const LegalSection = withForm({
               <form.Field name="legal.cgv">
                 {(field) => (
                   <RichTextEditor
+                    ariaLabel={t("cgv")}
                     value={field.state.value}
                     onChange={(value) => field.handleChange(value)}
                     placeholder={t("cgvPlaceholder")}
@@ -89,6 +90,7 @@ export const LegalSection = withForm({
               <form.Field name="legal.legalNotice">
                 {(field) => (
                   <RichTextEditor
+                    ariaLabel={t("legalNotice")}
                     value={field.state.value}
                     onChange={(value) => field.handleChange(value)}
                     placeholder={t("legalNoticePlaceholder")}

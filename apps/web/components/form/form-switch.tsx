@@ -30,11 +30,16 @@ export function FormSwitch({
   children?: ReactNode;
 }) {
   const field = useFieldContext<boolean>();
+  // The <label for> reaches Base UI's hidden input, not the role="switch"
+  // element; naming the switch through its label's id makes the name certain
+  // instead of depending on Base UI's late computation (audit AA 2026-11-30).
+  const labelId = `${field.name}-label`;
 
   const control = (
     <Switch
       className="shrink-0"
       id={field.name}
+      aria-labelledby={label ? labelId : undefined}
       checked={field.state.value}
       onCheckedChange={(checked) => field.handleChange(checked)}
       disabled={disabled}
@@ -48,6 +53,7 @@ export function FormSwitch({
         label={label}
         description={description}
         htmlFor={field.name}
+        labelId={label ? labelId : undefined}
         control={control}
         className={className}
       >
@@ -65,7 +71,7 @@ export function FormSwitch({
         {icon && <span className="text-muted-foreground shrink-0">{icon}</span>}
         <div className="space-y-0.5">
           {label && (
-            <Label htmlFor={field.name} className="text-base">
+            <Label id={labelId} htmlFor={field.name} className="text-base">
               {label}
             </Label>
           )}

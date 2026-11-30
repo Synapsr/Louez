@@ -105,7 +105,10 @@ export const ReservationPartnerCard = ({ storeId, reservationId }: ReservationPa
               }
             }}
           >
-            <SelectTrigger disabled={!canManage || setPartner.isPending}>
+            <SelectTrigger
+              aria-label={current ? t("change") : t("attribute")}
+              disabled={!canManage || setPartner.isPending}
+            >
               <SelectValue placeholder={current ? t("change") : t("attribute")} />
             </SelectTrigger>
             <SelectContent>

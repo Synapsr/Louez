@@ -71,7 +71,7 @@ function getStatusConfig(status: InspectionStatus | null, hasDamage?: boolean) {
       }
       return {
         icon: SuccessSolidIcon,
-        color: 'text-emerald-600 dark:text-emerald-400',
+        color: 'text-success dark:text-emerald-400',
         bgColor: 'bg-emerald-50 dark:bg-emerald-950/30',
         badgeVariant: 'success' as const,
       }
@@ -86,7 +86,7 @@ function getStatusConfig(status: InspectionStatus | null, hasDamage?: boolean) {
       }
       return {
         icon: SubmittedSolidIcon,
-        color: 'text-emerald-600 dark:text-emerald-400',
+        color: 'text-success dark:text-emerald-400',
         bgColor: 'bg-emerald-50 dark:bg-emerald-950/30',
         badgeVariant: 'success' as const,
       }

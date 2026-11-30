@@ -16,7 +16,7 @@ const AccountDeletedPage = async () => {
     <main className="mx-auto flex min-h-screen w-full max-w-xl items-center px-4 py-12">
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>{t('deletedTitle')}</CardTitle>
+          <CardTitle render={<h1 />}>{t('deletedTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <p className="text-sm text-muted-foreground">{t('deletedDescription')}</p>

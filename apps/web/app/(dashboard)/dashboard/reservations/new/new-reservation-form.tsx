@@ -1793,8 +1793,8 @@ export function NewReservationForm({
                       <span
                         className={cn(
                           resolvedOverrideUnitPrice < priceOverrideDialog.currentPrice
-                            ? "text-green-600"
-                            : "text-orange-600",
+                            ? "text-badge-success-foreground"
+                            : "text-orange-700 dark:text-orange-400",
                         )}
                       >
                         {resolvedOverrideUnitPrice < priceOverrideDialog.currentPrice ? "-" : "+"}

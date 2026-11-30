@@ -110,7 +110,7 @@ export const AgendaListItem = ({
       subtitle={
         <>
           <span
-            className={cn("shrink-0 font-semibold", isDeparture ? "text-success" : "text-primary-ink")}
+            className={cn("shrink-0 font-semibold", isDeparture ? "text-badge-success-foreground" : "text-primary-ink")}
           >
             {t(isDeparture ? "today.agenda.departure" : "today.agenda.return")}
           </span>
@@ -126,7 +126,7 @@ export const AgendaListItem = ({
           {/* Some numbers run long (imports, tests): cut, the full one on hover. */}
           <span
             title={`#${reservation.number}`}
-            className="text-muted-foreground/70 hidden max-w-28 truncate font-mono text-xs font-normal sm:inline"
+            className="text-muted-foreground hidden max-w-28 truncate font-mono text-xs font-normal sm:inline"
           >
             #{reservation.number}
           </span>

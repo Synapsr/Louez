@@ -60,7 +60,7 @@ export const NewReservationPartnerCard = ({
           value={partnerId ?? NO_PARTNER}
           onValueChange={(value) => onChange(!value || value === NO_PARTNER ? null : value)}
         >
-          <SelectTrigger className="w-full sm:w-72" disabled={!canManage}>
+          <SelectTrigger aria-label={t("title")} className="w-full sm:w-72" disabled={!canManage}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

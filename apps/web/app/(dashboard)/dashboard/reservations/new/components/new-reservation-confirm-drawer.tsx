@@ -251,7 +251,7 @@ export function NewReservationConfirmDrawer({
                       </p>
                     )}
                     {line.hasPriceOverride && (
-                      <p className="text-xs text-orange-600">{t("priceOverride.modified")}</p>
+                      <p className="text-xs text-orange-700 dark:text-orange-400">{t("priceOverride.modified")}</p>
                     )}
                   </div>
                   <span className="shrink-0 tabular-nums">{formatCurrency(line.total)}</span>
@@ -306,7 +306,7 @@ export function NewReservationConfirmDrawer({
             {discountAmount > 0 && (
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-muted-foreground">{t("globalDiscount.label")}</span>
-                <span className="tabular-nums text-green-600">
+                <span className="tabular-nums text-badge-success-foreground">
                   -{formatCurrency(discountAmount)}
                 </span>
               </div>

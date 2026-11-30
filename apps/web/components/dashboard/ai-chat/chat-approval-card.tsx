@@ -167,7 +167,7 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
           >
             {/* The approval page's own warning, word for word. */}
             <p className="bg-warning/8 flex items-start gap-2 rounded-lg px-3 py-2 text-xs">
-              <TriangleAlert aria-hidden className="text-warning mt-px size-3.5 shrink-0" />
+              <TriangleAlert aria-hidden className="text-badge-warning-foreground mt-px size-3.5 shrink-0" />
               {tStake("money")}
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -209,7 +209,7 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
               role="status"
               className={cn(
                 "inline-flex items-center gap-1.5 text-sm",
-                status === "completed" && "text-success font-medium",
+                status === "completed" && "text-badge-success-foreground font-medium",
               )}
             >
               {done && <DrawnCheck animate={!reducedMotion} />}

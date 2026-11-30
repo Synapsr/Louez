@@ -24,6 +24,7 @@ import {
   useDrawerKeyboardOpen,
 } from "./drawer";
 import { ScrollArea } from "./scroll-area";
+import { useUiLabels } from "./ui-labels-provider";
 
 type DialogChangeEventDetails =
   | DialogPrimitive.Root.ChangeEventDetails
@@ -181,6 +182,7 @@ const DialogPopup = ({
   bottomStickOnMobile?: boolean;
 }) => {
   const mode = useDialogMode();
+  const uiLabels = useUiLabels();
 
   if (mode === "drawer") {
     return (
@@ -233,7 +235,7 @@ const DialogPopup = ({
           {children}
           {showCloseButton && (
             <DialogPrimitive.Close
-              aria-label="Close"
+              aria-label={uiLabels.close}
               className="absolute end-2 top-2"
               render={
                 <Button

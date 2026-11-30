@@ -235,7 +235,7 @@ export function SignaturePad({
 
         {/* Placeholder text */}
         {!hasSignature && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground/50">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground/85">
             <span className="text-sm">{t('wizard.signHere')}</span>
           </div>
         )}
@@ -278,7 +278,7 @@ export function SignaturePad({
 
       {/* Status indicator */}
       {isValid && (
-        <div className="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center gap-2 text-sm text-success dark:text-emerald-400">
           <Check className="h-4 w-4" />
           <span>{t('wizard.signatureComplete')}</span>
         </div>

@@ -76,7 +76,7 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   confirmed: {
     icon: <CheckCircle className="h-4 w-4" />,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   rejected: {
     icon: <XCircle className="h-4 w-4" />,
@@ -91,7 +91,7 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   picked_up: {
     icon: <ArrowUpRight className="h-4 w-4" />,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   returned: {
     icon: <ArrowDownRight className="h-4 w-4" />,
@@ -106,7 +106,7 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   payment_added: {
     icon: <CreditCard className="h-4 w-4" />,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   payment_updated: {
     icon: <CreditCard className="h-4 w-4" />,
@@ -116,7 +116,7 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   payment_received: {
     icon: <Wifi className="h-4 w-4" />,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   payment_initiated: {
     icon: <Hourglass className="h-4 w-4" />,
@@ -146,7 +146,7 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   deposit_released: {
     icon: <ShieldCheck className="h-4 w-4" />,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   deposit_failed: {
     icon: <ShieldX className="h-4 w-4" />,
@@ -172,7 +172,7 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   inspection_departure_completed: {
     icon: <ClipboardCheck className="h-4 w-4" />,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   inspection_return_started: {
     icon: <ClipboardCheck className="h-4 w-4" />,
@@ -182,7 +182,7 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   inspection_return_completed: {
     icon: <ClipboardCheck className="h-4 w-4" />,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
   inspection_damage_detected: {
     icon: <ClipboardX className="h-4 w-4" />,
@@ -192,7 +192,7 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   inspection_signed: {
     icon: <PenLine className="h-4 w-4" />,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconColor: 'text-success dark:text-emerald-400',
   },
 }
 

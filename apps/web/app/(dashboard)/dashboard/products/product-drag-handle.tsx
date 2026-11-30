@@ -40,7 +40,7 @@ export const ProductDragHandle = ({
       aria-label={t('reorder')}
       title={t('orderDialog.description')}
       className={cn(
-        'text-muted-foreground/40 group-hover/row:text-muted-foreground hover:bg-well-hover hover:text-foreground focus-visible:text-foreground focus-visible:ring-ring flex size-7 cursor-grab touch-none items-center justify-center rounded-md outline-none focus-visible:ring-2 active:cursor-grabbing',
+        'text-muted-foreground/85 group-hover/row:text-muted-foreground hover:bg-well-hover hover:text-foreground focus-visible:text-foreground focus-visible:ring-ring flex size-7 cursor-grab touch-none items-center justify-center rounded-md outline-none focus-visible:ring-2 active:cursor-grabbing',
         className,
       )}
     >

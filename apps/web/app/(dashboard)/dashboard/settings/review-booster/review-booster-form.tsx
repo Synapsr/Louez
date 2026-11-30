@@ -373,9 +373,11 @@ export function ReviewBoosterForm({
               label={t('displayOnStorefront')}
               description={t('displayOnStorefrontDesc')}
               htmlFor={`${fieldId}-displayOnStorefront`}
+              labelId={`${fieldId}-displayOnStorefront-label`}
               control={
                 <Switch
                   id={`${fieldId}-displayOnStorefront`}
+                  aria-labelledby={`${fieldId}-displayOnStorefront-label`}
                   checked={settings.displayReviewsOnStorefront}
                   onCheckedChange={(checked) =>
                     updateSetting('displayReviewsOnStorefront', checked)
@@ -402,9 +404,11 @@ export function ReviewBoosterForm({
               label={t('showPromptInPortal')}
               description={t('showPromptInPortalDesc')}
               htmlFor={`${fieldId}-showPromptInPortal`}
+              labelId={`${fieldId}-showPromptInPortal-label`}
               control={
                 <Switch
                   id={`${fieldId}-showPromptInPortal`}
+                  aria-labelledby={`${fieldId}-showPromptInPortal-label`}
                   checked={settings.showReviewPromptInPortal}
                   onCheckedChange={(checked) =>
                     updateSetting('showReviewPromptInPortal', checked)

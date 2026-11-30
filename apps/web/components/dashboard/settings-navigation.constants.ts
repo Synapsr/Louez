@@ -25,8 +25,10 @@ import {
   StarIcon,
   StoreIcon,
   TagIcon,
+  TeamIcon,
   TerminalIcon,
   TruckIcon,
+  UserCircleIcon,
   UsersIcon,
 } from "@louez/ui/icons";
 
@@ -354,6 +356,29 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     group: "communication",
     navigation: false,
   },
+  // The account and the team have pages of their own, outside the settings
+  // (the user menu, the sidebar). They stay out of this menu but the search
+  // finds them: "mot de passe" or "inviter" is looked for here too.
+  {
+    id: "account",
+    href: "/dashboard/account",
+    icon: UserCircleIcon,
+    labelPath: "dashboard.settings.accountSettings.title",
+    descriptionPath: "dashboard.settings.accountSettings.description",
+    searchPaths: ["dashboard.settings.accountSettings"],
+    group: "accountData",
+    navigation: false,
+  },
+  {
+    id: "team",
+    href: "/dashboard/team",
+    icon: TeamIcon,
+    labelPath: "dashboard.team.title",
+    descriptionPath: "dashboard.team.description",
+    searchPaths: ["dashboard.team"],
+    group: "accountData",
+    navigation: false,
+  },
   {
     id: "subscription",
     href: "/dashboard/settings/subscription",
@@ -401,6 +426,13 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     platformAdminOnly: true,
   },
 ];
+
+/**
+ * The entries that open the full-screen online store editor rather than a page
+ * of the dashboard: they carry the "other space" icon of « Voir ma boutique ».
+ */
+export const opensOnlineStoreEditor = (href: string) =>
+  href === "/online-store" || href.startsWith("/online-store/");
 
 /** The items this viewer may see on this instance. */
 export const filterSettingsNavigationItems = ({

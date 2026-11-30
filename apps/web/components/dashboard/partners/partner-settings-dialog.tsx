@@ -82,7 +82,8 @@ export const PartnerSettingsDialog = ({
         <DialogPanel className="space-y-2">
           <Label>{t("window")}</Label>
           <Select items={items} value={days} onValueChange={(value) => value && setDays(value)}>
-            <SelectTrigger>
+            {/* The label above is not tied to the trigger: name it, a combobox takes none from its value. */}
+            <SelectTrigger aria-label={t("window")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

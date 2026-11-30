@@ -77,7 +77,9 @@ export const StoreStatusBadge = ({
       role="status"
       className={cn(
         "inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm font-medium",
-        status.isOpen ? "bg-success/12 text-success" : "bg-destructive/12 text-destructive",
+        status.isOpen
+          ? "bg-success/12 text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success"
+          : "bg-destructive/12 text-[color-mix(in_oklch,var(--destructive)_85%,black)] dark:text-[color-mix(in_oklch,var(--destructive)_85%,white)]",
         className,
       )}
       data-slot="store-status-badge"

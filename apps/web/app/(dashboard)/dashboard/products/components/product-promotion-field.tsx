@@ -66,7 +66,7 @@ export const ProductPromotionField = ({
             setJustAdded(true);
             form.setFieldValue("promotion", { percentage: 0, startsOn: null, endsOn: null });
           }}
-          className="text-primary hover:text-primary -ml-2.5 h-7 text-sm max-sm:h-11"
+          className="text-primary-ink hover:text-primary-ink -ml-2.5 h-7 text-sm max-sm:h-11"
         >
           <Plus data-slot="icon" className="size-4" />
           {t("add")}

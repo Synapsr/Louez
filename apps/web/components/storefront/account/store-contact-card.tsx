@@ -26,7 +26,7 @@ export const StoreContactCard = ({
 
   return (
     <AccountCard title={t("needHelp")} className="bg-muted shadow-none">
-      <p className="text-sm text-muted-foreground">{t("contactStore", { name: storeName })}</p>
+      <p className="text-sm text-foreground/60">{t("contactStore", { name: storeName })}</p>
       <StoreContactDetails
         autoFocus={autoFocus}
         address={address}

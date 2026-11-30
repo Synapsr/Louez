@@ -120,7 +120,8 @@ export function NewReservationSummaryPanel({
           owns that job now — and keeps only the three controls that live
           nowhere else. Swapped in CSS rather than JS so the heading never
           flashes the wrong wording during hydration. */}
-      <CardHeader>
+      {/* The "Prêt" badge is hidden below lg: one column there, or the title is squeezed beside its description. */}
+      <CardHeader className="max-lg:has-data-[slot=card-action]:grid-cols-1">
         <CardTitle>
           <span className="max-lg:hidden">{t("confirmTitle")}</span>
           <span className="lg:hidden">{t("adjustmentsTitle")}</span>

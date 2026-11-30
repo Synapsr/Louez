@@ -362,7 +362,7 @@ function StepSummary({ items, inspections, globalNotes, onGlobalNotesChange }: S
           {hasDamage ? (
             <AlertCircle className="h-10 w-10 text-red-600 dark:text-red-400" />
           ) : (
-            <CheckCircle2 className="h-10 w-10 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="h-10 w-10 text-success dark:text-emerald-400" />
           )}
           <div>
             <h3 className="font-semibold">
@@ -378,7 +378,7 @@ function StepSummary({ items, inspections, globalNotes, onGlobalNotesChange }: S
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-xl border p-3 text-center">
-          <p className="text-2xl font-bold text-emerald-600">{summary.ok}</p>
+          <p className="text-2xl font-bold text-success">{summary.ok}</p>
           <p className="text-muted-foreground text-xs">{t("conditions.ok")}</p>
         </div>
         <div className="rounded-xl border p-3 text-center">

@@ -97,6 +97,8 @@ export const SidebarSetupChecklist = ({
         <SidebarMenuButton
           size="lg"
           tooltip={t("setup.title")}
+          // Folded, the ring is all that shows: the tooltip's words name the button.
+          aria-label={isFolded ? `${t("setup.title")} ${completedCount}/${items.length}` : undefined}
           render={<PopoverTrigger />}
           className="bg-sidebar-accent shadow-card data-popup-open:shadow-raised h-auto py-2"
         >

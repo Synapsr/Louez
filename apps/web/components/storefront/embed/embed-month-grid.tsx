@@ -159,7 +159,7 @@ export const EmbedMonthGrid = ({
                     aria-pressed={selected}
                     className={cn(
                       "relative z-10 flex size-full items-center justify-center rounded-full text-sm tabular-nums transition-[color,transform] duration-150 active:scale-95",
-                      outside && "text-muted-foreground/50",
+                      outside && "text-muted-foreground",
                       disabled &&
                         "cursor-not-allowed text-muted-foreground/40 line-through decoration-muted-foreground/40",
                       !disabled && !selected && "hover:bg-primary/10",

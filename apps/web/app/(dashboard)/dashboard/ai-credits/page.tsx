@@ -135,7 +135,12 @@ export default async function AiCreditsPage({
   const logoUrl = theme.mode === "dark" && store.darkLogoUrl ? store.darkLogoUrl : store.logoUrl;
 
   return (
-    <SettingsPageShell title={t("page.title")} description={t("page.subtitle")} width="wide">
+    <SettingsPageShell
+      title={t("page.title")}
+      titleLevel="h1"
+      description={t("page.subtitle")}
+      width="wide"
+    >
       <AiCreditsTopupBanners topup={topup} />
 
       <AiCreditsTopupHost

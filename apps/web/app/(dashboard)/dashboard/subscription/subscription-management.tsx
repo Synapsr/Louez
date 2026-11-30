@@ -647,7 +647,7 @@ export function SubscriptionManagement({
                 ) : currentPlanSlug === 'pro' ? (
                   <Sparkles className="text-primary h-6 w-6" />
                 ) : (
-                  <Zap className="h-6 w-6 text-emerald-500" />
+                  <Zap className="h-6 w-6 text-success" />
                 )}
               </div>
               <div>
@@ -891,7 +891,7 @@ export function SubscriptionManagement({
         {hasDiscount && (
           <div className="mb-8 flex justify-center">
             <div className="inline-flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 px-3 py-2 text-sm">
-              <Gift className="h-4 w-4 flex-shrink-0 text-green-600" />
+              <Gift className="h-4 w-4 flex-shrink-0 text-success" />
               <span className="text-green-700 dark:text-green-400">
                 {discountDurationMonths === 0
                   ? t('discount.permanent', { percent: discountPercent })
@@ -1010,7 +1010,7 @@ export function SubscriptionManagement({
                           </Badge>
                         </div>
                         <div>
-                          <span className="text-3xl font-bold text-green-600">
+                          <span className="text-3xl font-bold text-success">
                             {formatPrice(discountedPrice, currency)}
                           </span>
                           <span className="text-muted-foreground ml-1 text-sm">
@@ -1068,8 +1068,8 @@ export function SubscriptionManagement({
                             key={`not-${index}`}
                             className="flex items-start gap-2"
                           >
-                            <X className="text-muted-foreground/40 mt-0.5 h-4 w-4 flex-shrink-0" />
-                            <span className="text-muted-foreground/60 text-sm">
+                            <X className="text-muted-foreground/70 mt-0.5 h-4 w-4 flex-shrink-0" />
+                            <span className="text-muted-foreground/85 text-sm">
                               {feature}
                             </span>
                           </li>

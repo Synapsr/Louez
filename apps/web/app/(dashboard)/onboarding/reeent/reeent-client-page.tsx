@@ -149,9 +149,9 @@ export function ReeentClientPage() {
           {STATUS_OPTIONS.map(({ value, icon }) => (
             <Label
               key={value}
-              className="hover:bg-accent/30 has-data-checked:border-foreground/30 has-data-checked:bg-accent/50 flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors"
+              className="hover:bg-accent/30 has-data-checked:border-foreground/30 has-data-checked:bg-accent/50 has-focus-visible:ring-2 has-focus-visible:ring-ring flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors"
             >
-              <Radio value={value} className="hidden" />
+              <Radio value={value} className="absolute size-px opacity-0 sm:size-px" aria-label={t(`status.${value}`)} />
               <DashboardIconTile icon={icon} />
               <div className="space-y-1">
                 <p className="text-sm font-medium">{t(`status.${value}`)}</p>

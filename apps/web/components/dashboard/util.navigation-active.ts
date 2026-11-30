@@ -24,3 +24,12 @@ export const isSubItemActive = (
       sibling.href.startsWith(`${subItem.href}/`) &&
       isNavigationItemActive(pathname, sibling.href),
   );
+
+/**
+ * Where the nav's « Réservations » leads: always the list, the one view with a
+ * search. A bare /dashboard/reservations reopens the last view used (often the
+ * calendar, which has none); the Liste / Calendrier / Planning tabs of the page
+ * still switch and remember the view as before. The entry's own path stays
+ * /dashboard/reservations, so its active state is unchanged.
+ */
+export const RESERVATIONS_NAV_HREF = "/dashboard/reservations?view=list";

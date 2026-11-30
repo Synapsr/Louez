@@ -202,8 +202,10 @@ export const VisibilityGuide = ({
       <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
 
       {/* Two columns, always in the same places: what to do on the left,
-          what it brought on the right. */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
+          what it brought on the right. Below lg one column that can shrink
+          (grid-cols-1 = minmax(0,1fr)): an auto track grew to the widest
+          card's content and cut the texts at the phone's right edge. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
         <div className="space-y-6">{actions}</div>
         <div className="space-y-6">{results}</div>
       </div>

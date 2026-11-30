@@ -183,7 +183,7 @@ function CommandShortcut({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd
       className={cn(
-        "text-muted-foreground/72 ms-auto font-sans text-xs font-medium tracking-widest",
+        "text-muted-foreground/85 ms-auto font-sans text-xs font-medium tracking-widest",
         className,
       )}
       data-slot="command-shortcut"

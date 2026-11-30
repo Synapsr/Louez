@@ -46,7 +46,7 @@ export const EmbedPeriodField = ({
       <div
         className={cn(
           "flex h-12 min-w-0 overflow-hidden rounded-xl border bg-background text-sm font-semibold transition-[border-color,box-shadow,color] duration-200 lg:h-11",
-          empty && "text-muted-foreground",
+          empty && "text-foreground/60",
           active ? "border-primary ring-3 ring-primary/15" : "hover:border-foreground/30",
         )}
       >

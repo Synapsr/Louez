@@ -134,7 +134,7 @@ export function PricingSimulator({
             what unfolds. */}
         <MiniCurve
           values={values}
-          className={`h-9 w-24 shrink-0 max-sm:h-8 max-sm:w-16 ${draft.isProrated ? "text-emerald-500" : "text-blue-500"}`}
+          className={`h-9 w-24 shrink-0 max-sm:h-8 max-sm:w-16 ${draft.isProrated ? "text-success" : "text-blue-500"}`}
         />
         <ChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
       </CollapsibleTrigger>
@@ -390,7 +390,7 @@ function InteractiveCurve({
           <>
             <span className="tabular-nums">
               <span className="font-medium">{short(pointed.durationMinutes)}</span>
-              <span className="text-muted-foreground/60 mx-1.5">→</span>
+              <span className="text-muted-foreground/85 mx-1.5">→</span>
               <span className="font-semibold">{formatCurrency(pointed[activeKey], currency)}</span>
             </span>
             <span className="text-muted-foreground tabular-nums">

@@ -37,7 +37,9 @@ export function StorefrontPreview() {
   const bar = isDark ? "bg-zinc-800" : "bg-zinc-200";
 
   return (
-    <div className="bg-card shadow-overlay overflow-hidden rounded-2xl">
+    // An illustration of the storefront-to-be (sample prices, fake buttons):
+    // screen readers skip it, the form beside it carries the real content.
+    <div aria-hidden className="bg-card shadow-overlay overflow-hidden rounded-2xl">
       {/* Browser chrome — follows the theme picked during onboarding */}
       <div
         className={cn(

@@ -166,7 +166,7 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
                 className={
                   index === 0
                     ? "flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground"
-                    : "flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground"
+                    : "flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-foreground/60"
                 }
               >
                 {index + 1}

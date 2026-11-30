@@ -21,6 +21,10 @@ export function FormInput({
   const field = useFieldContext<string>();
   const errors = field.state.meta.errors;
   const error = errors[0];
+  // The hint and the error are read with the field, not only shown under it (audit AA 2026-11-30).
+  const descriptionId = description ? `${field.name}-description` : undefined;
+  const errorId = error ? `${field.name}-error` : undefined;
+  const describedBy = [descriptionId, errorId].filter(Boolean).join(" ") || undefined;
 
   const inputElement = (
     <Input
@@ -30,6 +34,7 @@ export function FormInput({
       onChange={(e) => field.handleChange(e.target.value)}
       onBlur={field.handleBlur}
       aria-invalid={errors.length > 0}
+      aria-describedby={describedBy}
       {...props}
       className={suffix ? `pr-8 ${className ?? ""}`.trim() : className}
     />
@@ -52,8 +57,16 @@ export function FormInput({
       ) : (
         inputElement
       )}
-      {description && <p className="text-muted-foreground text-sm">{description}</p>}
-      {error && <p className="text-destructive text-sm">{getFieldError(error)}</p>}
+      {description && (
+        <p id={descriptionId} className="text-muted-foreground text-sm">
+          {description}
+        </p>
+      )}
+      {error && (
+        <p id={errorId} className="text-destructive text-sm">
+          {getFieldError(error)}
+        </p>
+      )}
     </div>
   );
 }

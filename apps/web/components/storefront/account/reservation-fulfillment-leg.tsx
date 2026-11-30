@@ -40,7 +40,7 @@ export const ReservationFulfillmentLeg = ({
         <Icon className="size-4.5" />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-foreground/60">
           {isPickup ? t("pickupTitle") : t("returnTitle")}
         </span>
         <span className="text-sm font-medium">{dateLabel}</span>
@@ -48,9 +48,9 @@ export const ReservationFulfillmentLeg = ({
         {/* The pickup leg sits right beside this one, so an identical place is
           named once and pointed at once. */}
         {isSamePlace ? (
-          <span className="text-xs text-muted-foreground">{t("sameAsPickup")}</span>
+          <span className="text-xs text-foreground/60">{t("sameAsPickup")}</span>
         ) : place.address ? (
-          <span className="break-words text-xs text-muted-foreground">{place.address}</span>
+          <span className="break-words text-xs text-foreground/60">{place.address}</span>
         ) : null}
         {!isSamePlace && place.kind === "store" && place.address ? (
           <a

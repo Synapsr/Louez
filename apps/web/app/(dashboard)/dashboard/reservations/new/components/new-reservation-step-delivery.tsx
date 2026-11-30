@@ -224,7 +224,7 @@ function DeliveryLeg({
           <Truck className={cn(
             'mt-0.5 h-5 w-5 shrink-0',
             isDeliveryIncluded
-              ? 'text-green-600 dark:text-green-400'
+              ? 'text-success dark:text-green-400'
               : 'text-blue-600 dark:text-blue-400',
           )} />
           <p className={cn(
@@ -269,13 +269,13 @@ function DeliveryLeg({
               {!isDeliveryIncluded && (
                 <div className="mt-1 flex justify-between text-sm font-medium">
                   <span>{t('deliveryFee')}</span>
-                  <span className={fee === 0 ? 'text-green-600' : ''}>
+                  <span className={fee === 0 ? 'text-badge-success-foreground' : ''}>
                     {fee === 0 ? t('free') : formatCurrency(fee, currency)}
                   </span>
                 </div>
               )}
               {isDeliveryIncluded && (
-                <div className="mt-1 flex justify-between text-sm font-medium text-green-600">
+                <div className="mt-1 flex justify-between text-sm font-medium text-badge-success-foreground">
                   <span>{t('deliveryFee')}</span>
                   <span>{t('included')}</span>
                 </div>
@@ -427,7 +427,7 @@ export function NewReservationStepDelivery({
             <Separator />
             <div className="flex justify-between text-base font-semibold">
               <span>{t('totalDeliveryFee')}</span>
-              <span className={totalFee === 0 ? 'text-green-600' : 'text-primary'}>
+              <span className={totalFee === 0 ? 'text-badge-success-foreground' : 'text-primary'}>
                 {totalFee === 0 ? t('free') : formatCurrency(totalFee, currency)}
               </span>
             </div>

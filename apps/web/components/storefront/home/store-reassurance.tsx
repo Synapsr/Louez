@@ -17,7 +17,7 @@ interface StoreReassuranceProps {
 
 const TONE_CLASS_NAMES: Record<StoreReassuranceTone, string> = {
   onPhoto: "text-white/80",
-  onSurface: "text-muted-foreground",
+  onSurface: "text-foreground/60",
 };
 
 /**

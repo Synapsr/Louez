@@ -31,7 +31,7 @@ const invoiceStyles = StyleSheet.create({
   lineMoney: { flex: 1.3, textAlign: "right" },
   lineVat: { flex: 0.8, textAlign: "right" },
   vatTable: { marginTop: 12, width: 300, alignSelf: "flex-end" },
-  vatReason: { fontSize: 7, color: "#777777", marginTop: 2 },
+  vatReason: { fontSize: 7, color: "#737373", marginTop: 2 },
   paymentBox: {
     marginTop: 14,
     backgroundColor: "#fafafa",
@@ -47,14 +47,14 @@ const invoiceStyles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "#eeeeee",
   },
-  legalMention: { fontSize: 6.8, color: "#777777", marginBottom: 2, lineHeight: 1.35 },
+  legalMention: { fontSize: 6.8, color: "#737373", marginBottom: 2, lineHeight: 1.35 },
   footer: {
     position: "absolute",
     bottom: 24,
     left: 40,
     right: 40,
     fontSize: 6.5,
-    color: "#999999",
+    color: "#737373",
     textAlign: "center",
   },
 });

@@ -141,7 +141,7 @@ export const CheckoutConfirmStep = withForm({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="text-muted-foreground"
+                className="text-foreground/60"
                 onClick={onEditContact}
               >
                 {t("modify")}
@@ -153,14 +153,14 @@ export const CheckoutConfirmStep = withForm({
             <p>
               {values.firstName} {values.lastName}
             </p>
-            <p className="text-muted-foreground">{values.email}</p>
-            <p className="text-muted-foreground">{values.phone}</p>
+            <p className="text-foreground/60">{values.email}</p>
+            <p className="text-foreground/60">{values.phone}</p>
             {values.address && (
-              <p className="text-muted-foreground">
+              <p className="text-foreground/60">
                 {values.address}, {values.postalCode} {values.city}
               </p>
             )}
-            {logisticsLabel && <p className="text-muted-foreground">{logisticsLabel}</p>}
+            {logisticsLabel && <p className="text-foreground/60">{logisticsLabel}</p>}
           </div>
 
           {detailsLines && onEditDetails && (
@@ -249,6 +249,7 @@ export const CheckoutConfirmStep = withForm({
                       checked={field.state.value}
                       onCheckedChange={(checked) => field.handleChange(Boolean(checked))}
                       aria-invalid={showError}
+                      aria-describedby={showError ? `${field.name}-error` : undefined}
                     />
                     <Label htmlFor={field.name} className="text-sm font-normal">
                       {t.rich("acceptCgvRich", {
@@ -266,7 +267,7 @@ export const CheckoutConfirmStep = withForm({
                     </Label>
                   </div>
                   {showError && (
-                    <p className="text-xs text-destructive">
+                    <p id={`${field.name}-error`} className="text-xs text-destructive">
                       {getFieldError(field.state.meta.errors[0])}
                     </p>
                   )}

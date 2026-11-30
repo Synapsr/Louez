@@ -615,7 +615,7 @@ export function PricingTiersEditor({
                         </TableCell>
                         <TableCell className="text-right">
                           {preview.savings > 0 ? (
-                            <span className="text-green-600 dark:text-green-400">
+                            <span className="text-success dark:text-green-400">
                               -{formatCurrency(preview.savings)}
                             </span>
                           ) : (

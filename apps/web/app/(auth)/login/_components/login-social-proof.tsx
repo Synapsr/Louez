@@ -117,6 +117,8 @@ export const LoginSocialProof = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${t("visitShop")} — ${review.name}`}
+                    // Hidden slides are aria-hidden: keep their link out of the Tab order too.
+                    tabIndex={index === activeIndex ? undefined : -1}
                     className="group focus-visible:ring-ring inline-flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2"
                   >
                     <span className="shadow-card flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5">
@@ -154,7 +156,7 @@ export const LoginSocialProof = () => {
                 "focus-visible:ring-ring relative h-1.5 rounded-full transition-all duration-300 outline-none after:absolute after:top-1/2 after:left-1/2 after:size-4 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] focus-visible:ring-2",
                 index === activeIndex
                   ? "bg-foreground w-6"
-                  : "bg-foreground/25 hover:bg-foreground/45 w-1.5",
+                  : "bg-foreground/55 hover:bg-foreground/75 w-1.5",
               )}
             />
           ))}

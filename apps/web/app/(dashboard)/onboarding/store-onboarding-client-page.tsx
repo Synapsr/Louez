@@ -167,6 +167,7 @@ export function StoreOnboardingClientPage({
                 <div className="grid gap-2">
                   <Label htmlFor="address">{t("address")}</Label>
                   <AddressInput
+                    id="address"
                     value={field.state.value || ""}
                     latitude={latitude}
                     longitude={longitude}

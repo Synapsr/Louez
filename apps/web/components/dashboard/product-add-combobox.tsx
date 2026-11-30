@@ -133,6 +133,8 @@ export function ProductAddCombobox({
       variant={emphasis === "primary" ? "default" : emphasis === "link" ? "ghost" : "outline"}
       role="combobox"
       aria-expanded={open}
+      // A combobox takes no name from its content.
+      aria-label={placeholder}
       disabled={disabled}
       className={cn(
         "group h-9 w-fit justify-between",

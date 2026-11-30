@@ -277,6 +277,8 @@ export function ReservationHeader({
               variant="outline"
               onClick={handleDownloadContract}
               className="hidden sm:flex"
+              // The visible "Télécharger" does not say what: the name does (and still starts with it).
+              aria-label={t("actions.downloadContract")}
             >
               <FileText className="h-4 w-4 mr-2" />
               {t("contract.download")}
@@ -320,7 +322,7 @@ export function ReservationHeader({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleCopyLink}>
                   {copiedLink ? (
-                    <Check className="h-4 w-4 mr-2 text-emerald-600" />
+                    <Check className="h-4 w-4 mr-2 text-success" />
                   ) : (
                     <Copy className="h-4 w-4 mr-2" />
                   )}
