@@ -3110,10 +3110,18 @@
             "alreadyRefunded": "返金済み",
             "inFlight": "返金処理中",
             "remainingAfter": "この返金後の返金可能額",
+            "stripeBalance": "利用可能な Stripe 残高",
             "balance": "金額はあなたの Stripe 残高から差し引かれます。この部分にプラットフォーム手数料がかかっていた場合は返還されます。",
             "noMessage": "お客様にメッセージは送信されません。",
             "final": "返金は取り消せません。",
             "creditNote": "クレジットノートが発行されます。"
+          },
+          "balanceWarning": {
+            "standard": "この返金は利用可能な Stripe 残高（{available}）を上回ります。Stripe はあなたの銀行口座から {shortfall} を引き落とします。",
+            "standardNegative": "利用可能な Stripe 残高はすでにマイナスです（{available}）。この返金でマイナス残高は {deficit} になり、Stripe がその額をあなたの銀行口座から引き落とします。",
+            "platform": "この返金は利用可能な Stripe 残高（{available}）を上回ります。Stripe があなたの銀行口座から引き落とすまで、プラットフォームがこのマイナス残高（{shortfall}）を立て替えます。",
+            "platformNegative": "利用可能な Stripe 残高はすでにマイナスです（{available}）。Stripe があなたの銀行口座から引き落とすまで、{deficit} になるマイナス残高をプラットフォームが立て替えます。",
+            "confirm": "Stripe による銀行口座からの引き落としを承知のうえで、この返金を確定します。"
           },
           "confirm": "{amount} を返金",
           "confirmNoAmount": "返金",

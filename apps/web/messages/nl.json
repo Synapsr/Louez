@@ -3071,10 +3071,18 @@
             "alreadyRefunded": "Al terugbetaald",
             "inFlight": "Wordt terugbetaald",
             "remainingAfter": "Nog terug te betalen na deze terugbetaling",
+            "stripeBalance": "Beschikbaar Stripe-saldo",
             "balance": "Het bedrag verlaat uw Stripe-saldo. Platformkosten die op dit deel zijn ingehouden, krijgt u terug.",
             "noMessage": "Er wordt geen bericht naar de klant gestuurd.",
             "final": "Een terugbetaling kan niet ongedaan worden gemaakt.",
             "creditNote": "Er wordt een creditnota uitgegeven."
+          },
+          "balanceWarning": {
+            "standard": "Deze terugbetaling is hoger dan uw beschikbare Stripe-saldo ({available}). Stripe schrijft {shortfall} af van uw bankrekening.",
+            "standardNegative": "Uw beschikbare Stripe-saldo is al negatief ({available}). Door deze terugbetaling loopt het negatieve saldo op tot {deficit}, dat Stripe van uw bankrekening afschrijft.",
+            "platform": "Deze terugbetaling is hoger dan uw beschikbare Stripe-saldo ({available}). Het platform schiet dit negatieve saldo ({shortfall}) voor tot Stripe het van uw bankrekening afschrijft.",
+            "platformNegative": "Uw beschikbare Stripe-saldo is al negatief ({available}). Het platform schiet het negatieve saldo, opgelopen tot {deficit}, voor tot Stripe het van uw bankrekening afschrijft.",
+            "confirm": "Ik bevestig deze terugbetaling ondanks de afschrijving door Stripe van mijn bankrekening."
           },
           "confirm": "{amount} terugbetalen",
           "confirmNoAmount": "Terugbetalen",

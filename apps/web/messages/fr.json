@@ -3119,10 +3119,18 @@
             "alreadyRefunded": "Déjà remboursé",
             "inFlight": "En cours de remboursement",
             "remainingAfter": "Encore remboursable après ce remboursement",
+            "stripeBalance": "Solde Stripe disponible",
             "balance": "Le montant quitte votre solde Stripe. Les frais de plateforme prélevés sur cette part vous sont rendus, le cas échéant.",
             "noMessage": "Aucun message n’est envoyé au client.",
             "final": "Un remboursement ne peut pas être annulé.",
             "creditNote": "Un avoir sera émis."
+          },
+          "balanceWarning": {
+            "standard": "Ce remboursement dépasse votre solde Stripe disponible ({available}). Stripe prélèvera {shortfall} sur votre compte bancaire.",
+            "standardNegative": "Votre solde Stripe disponible est déjà négatif ({available}). Ce remboursement portera le découvert à {deficit}, que Stripe prélèvera sur votre compte bancaire.",
+            "platform": "Ce remboursement dépasse votre solde Stripe disponible ({available}). La plateforme avancera ce solde négatif ({shortfall}) jusqu’au prélèvement de Stripe sur votre compte bancaire.",
+            "platformNegative": "Votre solde Stripe disponible est déjà négatif ({available}). La plateforme avancera le solde négatif porté à {deficit} jusqu’au prélèvement de Stripe sur votre compte bancaire.",
+            "confirm": "Je confirme ce remboursement malgré le prélèvement bancaire Stripe."
           },
           "confirm": "Rembourser {amount}",
           "confirmNoAmount": "Rembourser",

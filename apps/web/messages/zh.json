@@ -3110,10 +3110,18 @@
             "alreadyRefunded": "已退款",
             "inFlight": "退款处理中",
             "remainingAfter": "本次退款后仍可退款",
+            "stripeBalance": "可用 Stripe 余额",
             "balance": "该金额将从您的 Stripe 余额中扣除。若这部分曾收取平台费用，将退还给您。",
             "noMessage": "不会向客户发送任何消息。",
             "final": "退款无法撤销。",
             "creditNote": "将开具贷记单。"
+          },
+          "balanceWarning": {
+            "standard": "此退款超过您的可用 Stripe 余额（{available}）。Stripe 将从您的银行账户扣款 {shortfall}。",
+            "standardNegative": "您的可用 Stripe 余额已为负数（{available}）。此退款将使负余额增至 {deficit}，Stripe 将从您的银行账户扣除这笔款项。",
+            "platform": "此退款超过您的可用 Stripe 余额（{available}）。在 Stripe 从您的银行账户扣款之前，平台将垫付这笔负余额（{shortfall}）。",
+            "platformNegative": "您的可用 Stripe 余额已为负数（{available}）。在 Stripe 从您的银行账户扣款之前，平台将垫付增至 {deficit} 的负余额。",
+            "confirm": "尽管 Stripe 将从我的银行账户扣款，我仍确认此退款。"
           },
           "confirm": "退款 {amount}",
           "confirmNoAmount": "退款",

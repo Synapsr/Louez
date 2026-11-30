@@ -247,6 +247,10 @@ function fakeStripe() {
         hasMore: from + page.length < charge.refunds.length,
       };
     },
+    async readBalance() {
+      // Only the dialog's preview shows the balance: a refund, sent or settled, never reads it.
+      throw new Error("A refund read the store's balance");
+    },
   };
 
   /** The Connect webhook's Stripe: the charge's refunds as the API lists them, and the fee. */

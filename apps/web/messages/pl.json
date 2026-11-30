@@ -3071,10 +3071,18 @@
             "alreadyRefunded": "Już zwrócono",
             "inFlight": "W trakcie zwrotu",
             "remainingAfter": "Do zwrotu po tym zwrocie",
+            "stripeBalance": "Dostępne saldo Stripe",
             "balance": "Kwota schodzi z Twojego salda Stripe. Opłata platformy pobrana od tej części, jeśli była, zostanie Ci zwrócona.",
             "noMessage": "Klient nie otrzyma żadnej wiadomości.",
             "final": "Zwrotu nie można cofnąć.",
             "creditNote": "Zostanie wystawiona faktura korygująca."
+          },
+          "balanceWarning": {
+            "standard": "Ten zwrot przekracza Twoje dostępne saldo Stripe ({available}). Stripe pobierze {shortfall} z Twojego konta bankowego.",
+            "standardNegative": "Twoje dostępne saldo Stripe jest już ujemne ({available}). Ten zwrot zwiększy ujemne saldo do {deficit}; Stripe pobierze tę kwotę z Twojego konta bankowego.",
+            "platform": "Ten zwrot przekracza Twoje dostępne saldo Stripe ({available}). Platforma pokryje to ujemne saldo ({shortfall}), dopóki Stripe nie pobierze go z Twojego konta bankowego.",
+            "platformNegative": "Twoje dostępne saldo Stripe jest już ujemne ({available}). Platforma pokryje ujemne saldo, zwiększone do {deficit}, dopóki Stripe nie pobierze go z Twojego konta bankowego.",
+            "confirm": "Potwierdzam ten zwrot mimo obciążenia mojego konta bankowego przez Stripe."
           },
           "confirm": "Zwróć {amount}",
           "confirmNoAmount": "Zwróć",

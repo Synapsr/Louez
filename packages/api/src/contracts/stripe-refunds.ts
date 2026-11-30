@@ -81,6 +81,23 @@ export const previewRefundOutput = z.object({
     .describe(
       "Whether the refund gets a credit note: the store issues invoices and the payment has one.",
     ),
+  stripeBalance: z
+    .object({
+      available: z
+        .string()
+        .describe(
+          "What the store's Stripe balance holds available in the payment's currency, with its decimals: 0 when it holds none in that currency, negative when the account already owes Stripe.",
+        ),
+      platformAdvancesNegativeBalance: z
+        .boolean()
+        .describe(
+          "Whether the platform covers the account's negative balance until Stripe debits the store's bank account (Express and Custom accounts, and any account whose losses the platform carries). False: Stripe recovers it from the store directly.",
+        ),
+    })
+    .nullable()
+    .describe(
+      "The store's Stripe balance, read when the dialog opens, for the person to see what a refund past it costs; null when Stripe could not tell. Shown only: a refund is never refused for it.",
+    ),
 });
 export type PreviewRefundOutput = z.infer<typeof previewRefundOutput>;
 
