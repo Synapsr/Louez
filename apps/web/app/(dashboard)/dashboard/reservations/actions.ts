@@ -990,423 +990,430 @@ export async function createManualReservation(data: CreateReservationData) {
   const reservationId = nanoid();
   const reservationStatus = data.sendAsQuote ? "quote" : "confirmed";
   const actorUserId = await getActorUserId();
-  const reservationWriteResult = await db.transaction(async (tx) => {
-    // The repository's lock order (DL-12), as the API's creation takes it:
-    // the store row first, so two creations of one store run one after the
-    // other; then the products by id; then the customer; then the
-    // reservation's rows. Everything the stock decision reads comes
-    // after them: the products, the store's availability rules, the other
-    // bookings, and which combination each line chose.
-    if (!(await lockStoreRow(tx, store.id))) {
-      return { ok: false as const, error: "errors.storeNotFound", shortfalls: [] };
-    }
-    const lockedProductsById = await lockReservationProducts(
-      tx,
-      store.id,
-      productDetails.map((detail) => detail.product.id),
-    );
-    // The products' delivery modes, as their locks read them, allow these legs.
-    const deliveryPolicy = checkDeliveryPolicy({
-      availability: getDeliveryAvailability(storeDeliverySettings, store),
-      products: [...lockedProductsById.values()],
-      delivery: data.delivery,
-    });
-    if (!deliveryPolicy.ok) {
-      return {
-        ok: false as const,
-        error: deliveryRefusalKey(deliveryPolicy),
-        shortfalls: [],
-      };
-    }
-    // A customer the store has is locked by its id, through the primary key
-    // (`lockCustomerRow`), and read again: one deleted meanwhile books nothing.
-    if (!pendingCustomer) {
-      await lockCustomerRow(tx, bookedCustomerId);
-      const [stillThere] = await tx
-        .select({ id: customers.id })
-        .from(customers)
-        .where(and(eq(customers.id, bookedCustomerId), eq(customers.storeId, store.id)));
-      if (!stillThere) {
-        return { ok: false as const, error: "errors.customerNotFound", shortfalls: [] };
+  const reservationWriteResult = await db
+    .transaction(async (tx) => {
+      // The repository's lock order (DL-12), as the API's creation takes it:
+      // the store row first, so two creations of one store run one after the
+      // other; then the products by id; then the customer; then the
+      // reservation's rows. Everything the stock decision reads comes
+      // after them: the products, the store's availability rules, the other
+      // bookings, and which combination each line chose.
+      if (!(await lockStoreRow(tx, store.id))) {
+        return { ok: false as const, error: "errors.storeNotFound", shortfalls: [] };
       }
-    }
-    const [availabilityRules] = await tx
-      .select({ settings: stores.settings })
-      .from(stores)
-      .where(eq(stores.id, store.id));
-
-    const lines: Array<{
-      detail: (typeof productDetails)[number];
-      choice: ReturnType<typeof resolveManualLineChoice>;
-    }> = [];
-    for (const detail of productDetails) {
-      const product = lockedProductsById.get(detail.product.id);
-      if (!product) {
-        return { ok: false as const, error: "errors.productNotFound", shortfalls: [] };
-      }
-      lines.push({
-        detail,
-        choice: resolveManualLineChoice(product, detail.requestedAttributes),
-      });
-    }
-
-    // Priced under the locks (slice 10): a line priced from its product is
-    // priced from the catalogue the locks hold, as the checkout prices it,
-    // the product's promotion in force now included, and stored as the
-    // checkout stores it (`catalogueLineValues`): its amounts to the cent,
-    // never rounded to the currency's minor unit, its breakdown and its tax
-    // figures. A price typed by hand stands as typed, never discounted, its
-    // total rounded once in the minor unit.
-    const lockedCatalog = await loadPricingCatalog(tx, {
-      storeId: store.id,
-      productIds: lines.map(({ detail }) => detail.product.id),
-      timezone: availabilityRules?.settings?.timezone,
-      includeInactive: true,
-    });
-    const pricedAt = new Date();
-    const lockedLines: Array<
-      | { typed: true; taxed: TaxedLine; detail: (typeof productDetails)[number] }
-      | { typed: false; taxed: PricedCartLine; product: PricingCatalogProduct }
-    > = [];
-    for (const { detail } of lines) {
-      if (detail.pricingBreakdown.isManualOverride) {
-        lockedLines.push({
-          typed: true,
-          detail,
-          taxed: {
-            subtotal: Number(detail.totalPrice),
-            unitPrice: Number(detail.unitPrice),
-            taxSettings: lockedProductsById.get(detail.product.id)?.taxSettings ?? null,
-          },
-        });
-        continue;
-      }
-      const lockedProduct = lockedCatalog.get(detail.product.id);
-      if (!lockedProduct) {
-        return { ok: false as const, error: "errors.productNotFound", shortfalls: [] };
-      }
-      lockedLines.push({
-        typed: false,
-        product: lockedProduct,
-        taxed: priceCartLine(
-          lockedProduct,
-          {
-            productId: lockedProduct.id,
-            quantity: detail.quantity,
-            startDate: data.startDate.toISOString(),
-            endDate: data.endDate.toISOString(),
-          },
-          pricedAt,
-        ),
-      });
-    }
-    const lockedSubtotal =
-      lockedLines.reduce((sum, line) => sum + line.taxed.subtotal, 0) +
-      customItemDetails.reduce((sum, customItem) => sum + Number(customItem.totalPrice), 0) +
-      tulipInsuranceAmount;
-    const discountUnderLocks = Math.min(Math.max(data.discountAmount ?? 0, 0), lockedSubtotal);
-    // The delivery fee, from the routes measured above and the delivery
-    // settings the store holds now.
-    const lockedDelivery = availabilityRules?.settings?.delivery;
-    const deliveryFeeUnderLocks = !hasAnyDelivery
-      ? 0
-      : !lockedDelivery?.enabled || lockedDelivery.mode === "included"
-        ? 0
-        : calculateTotalDeliveryFee(
-            deliveryDistanceKm,
-            returnDistanceKm,
-            lockedDelivery,
-            lockedSubtotal,
-          ).totalFee;
-
-    // The totals: the tax engine over the lines as priced here, the
-    // insurance (exempt), the delivery fee and the discount, as the checkout
-    // computes them, with the store's tax settings read here (slice 10, M1),
-    // by the function the form totals with.
-    const { taxedLines, ...totals } = creationTotals({
-      productLines: lockedLines.map((line) => ({ ...line.taxed, typed: line.typed })),
-      customLines: customItemDetails.map((customItem) => ({
-        subtotal: Number(customItem.totalPrice),
-        unitPrice: Number(customItem.unitPrice),
-      })),
-      insuranceAmount: tulipInsuranceAmount,
-      discountAmount: discountUnderLocks,
-      deliveryFee: deliveryFeeUnderLocks,
-      deposit: depositAmount,
-      taxSettings: availabilityRules?.settings?.tax,
-      currency,
-    });
-    // What the person confirmed is what is written: the total the form
-    // showed, compared to the minor unit with the total about to be
-    // inserted, its delivery fee and insurance included. A difference
-    // refuses the creation, and the form reads what it prices from again.
-    if (data.expectedTotal !== undefined) {
-      const perUnit = minorUnitsPerUnit(currency);
-      if (Math.round(totals.total * perUnit) !== Math.round(data.expectedTotal * perUnit)) {
-        return { ok: false as const, error: "errors.reservationChangedMeanwhile", shortfalls: [] };
-      }
-    }
-
-    // The stock rule every booking is checked against. Each shortfall is
-    // listed, for the store to book over on purpose. Consumables are checked
-    // here against what other bookings hold, and again when they are taken.
-    const turnoverBufferMinutes = availabilityRules?.settings?.turnoverBufferMinutes ?? 0;
-    const checkStock = (bufferMinutes: number) =>
-      reserveInventory({
+      const lockedProductsById = await lockReservationProducts(
         tx,
+        store.id,
+        productDetails.map((detail) => detail.product.id),
+      );
+      // The products' delivery modes, as their locks read them, allow these legs.
+      const deliveryPolicy = checkDeliveryPolicy({
+        availability: getDeliveryAvailability(storeDeliverySettings, store),
+        products: [...lockedProductsById.values()],
+        delivery: data.delivery,
+      });
+      if (!deliveryPolicy.ok) {
+        return {
+          ok: false as const,
+          error: deliveryRefusalKey(deliveryPolicy),
+          shortfalls: [],
+        };
+      }
+      // A customer the store has is locked by its id, through the primary key
+      // (`lockCustomerRow`), and read again: one deleted meanwhile books nothing.
+      if (!pendingCustomer) {
+        await lockCustomerRow(tx, bookedCustomerId);
+        const [stillThere] = await tx
+          .select({ id: customers.id })
+          .from(customers)
+          .where(and(eq(customers.id, bookedCustomerId), eq(customers.storeId, store.id)));
+        if (!stillThere) {
+          return { ok: false as const, error: "errors.customerNotFound", shortfalls: [] };
+        }
+      }
+      const [availabilityRules] = await tx
+        .select({ settings: stores.settings })
+        .from(stores)
+        .where(eq(stores.id, store.id));
+
+      const lines: Array<{
+        detail: (typeof productDetails)[number];
+        choice: ReturnType<typeof resolveManualLineChoice>;
+      }> = [];
+      for (const detail of productDetails) {
+        const product = lockedProductsById.get(detail.product.id);
+        if (!product) {
+          return { ok: false as const, error: "errors.productNotFound", shortfalls: [] };
+        }
+        lines.push({
+          detail,
+          choice: resolveManualLineChoice(product, detail.requestedAttributes),
+        });
+      }
+
+      // Priced under the locks (slice 10): a line priced from its product is
+      // priced from the catalogue the locks hold, as the checkout prices it,
+      // the product's promotion in force now included, and stored as the
+      // checkout stores it (`catalogueLineValues`): its amounts to the cent,
+      // never rounded to the currency's minor unit, its breakdown and its tax
+      // figures. A price typed by hand stands as typed, never discounted, its
+      // total rounded once in the minor unit.
+      const lockedCatalog = await loadPricingCatalog(tx, {
         storeId: store.id,
-        lockedProductsById,
-        lines: lines.map(({ detail, choice }) => ({
-          productId: detail.product.id,
-          quantity: detail.quantity,
-          selectedAttributes: choice.selectedAttributes ?? undefined,
-          combinationKey: choice.combinationKey,
-          // A line with no exact combination is served by any unit that
-          // matches what it chose (resolveUnitAssignmentScope).
-          pooled: choice.combinationKey === null,
+        productIds: lines.map(({ detail }) => detail.product.id),
+        timezone: availabilityRules?.settings?.timezone,
+        includeInactive: true,
+      });
+      const pricedAt = new Date();
+      const lockedLines: Array<
+        | { typed: true; taxed: TaxedLine; detail: (typeof productDetails)[number] }
+        | { typed: false; taxed: PricedCartLine; product: PricingCatalogProduct }
+      > = [];
+      for (const { detail } of lines) {
+        if (detail.pricingBreakdown.isManualOverride) {
+          lockedLines.push({
+            typed: true,
+            detail,
+            taxed: {
+              subtotal: Number(detail.totalPrice),
+              unitPrice: Number(detail.unitPrice),
+              taxSettings: lockedProductsById.get(detail.product.id)?.taxSettings ?? null,
+            },
+          });
+          continue;
+        }
+        const lockedProduct = lockedCatalog.get(detail.product.id);
+        if (!lockedProduct) {
+          return { ok: false as const, error: "errors.productNotFound", shortfalls: [] };
+        }
+        lockedLines.push({
+          typed: false,
+          product: lockedProduct,
+          taxed: priceCartLine(
+            lockedProduct,
+            {
+              productId: lockedProduct.id,
+              quantity: detail.quantity,
+              startDate: data.startDate.toISOString(),
+              endDate: data.endDate.toISOString(),
+            },
+            pricedAt,
+          ),
+        });
+      }
+      const lockedSubtotal =
+        lockedLines.reduce((sum, line) => sum + line.taxed.subtotal, 0) +
+        customItemDetails.reduce((sum, customItem) => sum + Number(customItem.totalPrice), 0) +
+        tulipInsuranceAmount;
+      const discountUnderLocks = Math.min(Math.max(data.discountAmount ?? 0, 0), lockedSubtotal);
+      // The delivery fee, from the routes measured above and the delivery
+      // settings the store holds now.
+      const lockedDelivery = availabilityRules?.settings?.delivery;
+      const deliveryFeeUnderLocks = !hasAnyDelivery
+        ? 0
+        : !lockedDelivery?.enabled || lockedDelivery.mode === "included"
+          ? 0
+          : calculateTotalDeliveryFee(
+              deliveryDistanceKm,
+              returnDistanceKm,
+              lockedDelivery,
+              lockedSubtotal,
+            ).totalFee;
+
+      // The totals: the tax engine over the lines as priced here, the
+      // insurance (exempt), the delivery fee and the discount, as the checkout
+      // computes them, with the store's tax settings read here (slice 10, M1),
+      // by the function the form totals with.
+      const { taxedLines, ...totals } = creationTotals({
+        productLines: lockedLines.map((line) => ({ ...line.taxed, typed: line.typed })),
+        customLines: customItemDetails.map((customItem) => ({
+          subtotal: Number(customItem.totalPrice),
+          unitPrice: Number(customItem.unitPrice),
         })),
-        window: { start: data.startDate, end: data.endDate },
-        blockingStatuses: getBlockingReservationStatuses(
-          availabilityRules?.settings?.pendingBlocksAvailability ?? true,
-        ),
-        turnoverBufferMinutes: bufferMinutes,
-        // A booking the team types does not ask for the required accessories.
-        skipRequiredAccessoryCheck: true,
-        onShortfall: "collect",
+        insuranceAmount: tulipInsuranceAmount,
+        discountAmount: discountUnderLocks,
+        deliveryFee: deliveryFeeUnderLocks,
+        deposit: depositAmount,
+        taxSettings: availabilityRules?.settings?.tax,
+        currency,
       });
-    const inventory = await checkStock(turnoverBufferMinutes);
-    if (!inventory.ok) {
-      return { ok: false as const, error: inventory.error, shortfalls: [] };
-    }
-    if (inventory.shortfalls.length > 0 && !data.allowOverbooking) {
-      return {
-        ok: false as const,
-        error: "errors.insufficientCapacity",
-        shortfalls: inventory.shortfalls,
-      };
-    }
-    // What the override let through, told apart: only what the stock itself
-    // lacks is an overbooking; a line short only with the buffer is recorded
-    // as passed past it. The check without the buffer runs only when the
-    // buffered one was short.
-    const split = await splitShortfallsByTurnoverBuffer(checkStock, turnoverBufferMinutes, {
-      withBuffer: true,
-      check: inventory,
-    });
-    if (!split.ok) {
-      return { ok: false as const, error: split.error, shortfalls: [] };
-    }
+      // What the person confirmed is what is written: the total the form
+      // showed, compared to the minor unit with the total about to be
+      // inserted, its delivery fee and insurance included. A difference
+      // refuses the creation, and the form reads what it prices from again.
+      if (data.expectedTotal !== undefined) {
+        const perUnit = minorUnitsPerUnit(currency);
+        if (Math.round(totals.total * perUnit) !== Math.round(data.expectedTotal * perUnit)) {
+          return {
+            ok: false as const,
+            error: "errors.reservationChangedMeanwhile",
+            shortfalls: [],
+          };
+        }
+      }
 
-    const lineTaxValues = (index: number) =>
-      reservationItemTaxValues({
-        ...getReservationItemTaxFields(totals, taxedLines[index]!, index),
-        taxExempt: false,
+      // The stock rule every booking is checked against. Each shortfall is
+      // listed, for the store to book over on purpose. Consumables are checked
+      // here against what other bookings hold, and again when they are taken.
+      const turnoverBufferMinutes = availabilityRules?.settings?.turnoverBufferMinutes ?? 0;
+      const checkStock = (bufferMinutes: number) =>
+        reserveInventory({
+          tx,
+          storeId: store.id,
+          lockedProductsById,
+          lines: lines.map(({ detail, choice }) => ({
+            productId: detail.product.id,
+            quantity: detail.quantity,
+            selectedAttributes: choice.selectedAttributes ?? undefined,
+            combinationKey: choice.combinationKey,
+            // A line with no exact combination is served by any unit that
+            // matches what it chose (resolveUnitAssignmentScope).
+            pooled: choice.combinationKey === null,
+          })),
+          window: { start: data.startDate, end: data.endDate },
+          blockingStatuses: getBlockingReservationStatuses(
+            availabilityRules?.settings?.pendingBlocksAvailability ?? true,
+          ),
+          turnoverBufferMinutes: bufferMinutes,
+          // A booking the team types does not ask for the required accessories.
+          skipRequiredAccessoryCheck: true,
+          onShortfall: "collect",
+        });
+      const inventory = await checkStock(turnoverBufferMinutes);
+      if (!inventory.ok) {
+        return { ok: false as const, error: inventory.error, shortfalls: [] };
+      }
+      if (inventory.shortfalls.length > 0 && !data.allowOverbooking) {
+        return {
+          ok: false as const,
+          error: "errors.insufficientCapacity",
+          shortfalls: inventory.shortfalls,
+        };
+      }
+      // What the override let through, told apart: only what the stock itself
+      // lacks is an overbooking; a line short only with the buffer is recorded
+      // as passed past it. The check without the buffer runs only when the
+      // buffered one was short.
+      const split = await splitShortfallsByTurnoverBuffer(checkStock, turnoverBufferMinutes, {
+        withBuffer: true,
+        check: inventory,
       });
-    const insuranceTax = totals.taxEnabled
-      ? totals.taxByLineId.get(INSURANCE_TAX_LINE_ID)
-      : undefined;
+      if (!split.ok) {
+        return { ok: false as const, error: split.error, shortfalls: [] };
+      }
 
-    // The new customer, once nothing refuses the creation any more, after the
-    // products and before the reservation's rows: a refused creation writes
-    // nothing. It is added against the store's unique (store, e-mail), as the
-    // API's creation adds one: a customer with this e-mail added meanwhile
-    // makes the insert write nothing, and is the one booked, as it is. The
-    // checkout and the customer form add customers without the store's lock:
-    // the read back is a locking read, which sees a row committed after this
-    // transaction's first read.
-    if (pendingCustomer) {
-      await tx
-        .insert(customers)
-        .values(pendingCustomer)
-        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
-      const [booked] = await tx
-        .select({ id: customers.id })
-        .from(customers)
-        .where(and(eq(customers.storeId, store.id), eq(customers.email, pendingCustomer.email)))
-        .for("update");
-      if (!booked) throw new Error("The customer written in this transaction could not be read back.");
-      bookedCustomerId = booked.id;
-    }
+      const lineTaxValues = (index: number) =>
+        reservationItemTaxValues({
+          ...getReservationItemTaxFields(totals, taxedLines[index]!, index),
+          taxExempt: false,
+        });
+      const insuranceTax = totals.taxEnabled
+        ? totals.taxByLineId.get(INSURANCE_TAX_LINE_ID)
+        : undefined;
 
-    const { effects, lock } = await insertReservation(tx, {
-      id: reservationId,
-      storeId: store.id,
-      customerId: bookedCustomerId,
-      number: reservationNumber,
-      status: reservationStatus,
-      // Frozen at creation: the store can change its currency later (billing contract Q4).
-      currency,
-      startDate: data.startDate,
-      endDate: data.endDate,
-      subtotalAmount: totals.subtotal.toFixed(2),
-      depositAmount: depositAmount.toFixed(2),
-      totalAmount: totals.total.toFixed(2),
-      subtotalExclTax: totals.subtotalExclTax?.toFixed(2) ?? null,
-      taxAmount: totals.taxAmount?.toFixed(2) ?? null,
-      taxRate: totals.taxRate?.toFixed(2) ?? null,
-      discountAmount: discountUnderLocks.toFixed(2),
-      // The mode its totals were computed in (slice 9).
-      taxDisplayMode: totals.displayMode,
-      internalNotes: data.internalNotes || null,
-      source: "manual",
-      // Staff books on the customer's behalf: the profile's default identity
-      // is the one this reservation is billed under.
-      billingSnapshot: billingFromCustomer(customer),
-      tulipInsuranceOptIn: appliedTulipInsuranceOptIn,
-      tulipInsuranceAmount: tulipInsuranceAmount > 0 ? tulipInsuranceAmount.toFixed(2) : null,
-      // Delivery fields — leg-based model
-      outboundMethod: outboundLeg?.method || "store",
-      returnMethod: returnLeg?.method || "store",
-      deliveryOption: hasAnyDelivery ? "delivery" : "pickup",
-      deliveryAddress: hasOutboundDelivery ? (outboundLeg.address ?? null) : null,
-      deliveryCity: hasOutboundDelivery ? (outboundLeg.city ?? null) : null,
-      deliveryPostalCode: hasOutboundDelivery ? (outboundLeg.postalCode ?? null) : null,
-      deliveryCountry: hasOutboundDelivery ? (outboundLeg.country ?? null) : null,
-      deliveryLatitude:
-        hasOutboundDelivery && outboundLeg.latitude ? outboundLeg.latitude.toString() : null,
-      deliveryLongitude:
-        hasOutboundDelivery && outboundLeg.longitude ? outboundLeg.longitude.toString() : null,
-      deliveryDistanceKm: deliveryDistanceKm?.toFixed(2) ?? null,
-      deliveryFee: deliveryFeeUnderLocks.toFixed(2),
-      returnAddress: hasReturnDelivery ? (returnLeg.address ?? null) : null,
-      returnCity: hasReturnDelivery ? (returnLeg.city ?? null) : null,
-      returnPostalCode: hasReturnDelivery ? (returnLeg.postalCode ?? null) : null,
-      returnCountry: hasReturnDelivery ? (returnLeg.country ?? null) : null,
-      returnLatitude:
-        hasReturnDelivery && returnLeg.latitude != null ? returnLeg.latitude.toString() : null,
-      returnLongitude:
-        hasReturnDelivery && returnLeg.longitude != null ? returnLeg.longitude.toString() : null,
-      returnDistanceKm: returnDistanceKm?.toFixed(2) ?? null,
-      pickupLocationId: pickupLocation?.locationId ?? null,
-      returnLocationId: returnLocation?.locationId ?? null,
-      pickupLocationSnapshot: pickupLocation?.snapshot ?? null,
-      returnLocationSnapshot: returnLocation?.snapshot ?? null,
-    });
+      // The new customer, once nothing refuses the creation any more, after the
+      // products and before the reservation's rows: a refused creation writes
+      // nothing. It is added against the store's unique (store, e-mail), as the
+      // API's creation adds one: a customer with this e-mail added meanwhile
+      // makes the insert write nothing, and is the one booked, as it is. The
+      // checkout and the customer form add customers without the store's lock:
+      // the read back is a locking read, which sees a row committed after this
+      // transaction's first read.
+      if (pendingCustomer) {
+        await tx
+          .insert(customers)
+          .values(pendingCustomer)
+          .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+        const [booked] = await tx
+          .select({ id: customers.id })
+          .from(customers)
+          .where(and(eq(customers.storeId, store.id), eq(customers.email, pendingCustomer.email)))
+          .for("update");
+        if (!booked)
+          throw new Error("The customer written in this transaction could not be read back.");
+        bookedCustomerId = booked.id;
+      }
 
-    // Create reservation items for catalog products. A line keeps the
-    // combination it chose, also when it was booked over the stock.
-    for (const [lineIndex, { detail, choice }] of lines.entries()) {
-      const locked = lockedLines[lineIndex]!;
-      await tx.insert(reservationItems).values({
-        reservationId,
-        productId: detail.product.id,
-        isCustomItem: false,
-        quantity: detail.quantity,
-        ...(locked.typed
-          ? {
-              unitPrice: detail.unitPrice,
-              depositPerUnit: detail.depositPerUnit,
-              totalPrice: detail.totalPrice,
-              pricingBreakdown: detail.pricingBreakdown,
-              ...lineTaxValues(lineIndex),
-            }
-          : catalogueLineValues(
-              locked.product,
-              locked.taxed,
-              getReservationItemTaxFields(totals, locked.taxed, lineIndex),
-            )),
-        combinationKey: choice.combinationKey,
-        selectedAttributes: choice.selectedAttributes,
-        productSnapshot: {
-          name: detail.product.name,
-          description: detail.product.description,
-          // The locked product's: a photo it dropped since the form was read
-          // may be deleted already.
-          images: lockedProductsById.get(detail.product.id)?.images ?? [],
+      const { effects, lock } = await insertReservation(tx, {
+        id: reservationId,
+        storeId: store.id,
+        customerId: bookedCustomerId,
+        number: reservationNumber,
+        status: reservationStatus,
+        // Frozen at creation: the store can change its currency later (billing contract Q4).
+        currency,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        subtotalAmount: totals.subtotal.toFixed(2),
+        depositAmount: depositAmount.toFixed(2),
+        totalAmount: totals.total.toFixed(2),
+        subtotalExclTax: totals.subtotalExclTax?.toFixed(2) ?? null,
+        taxAmount: totals.taxAmount?.toFixed(2) ?? null,
+        taxRate: totals.taxRate?.toFixed(2) ?? null,
+        discountAmount: discountUnderLocks.toFixed(2),
+        // The mode its totals were computed in (slice 9).
+        taxDisplayMode: totals.displayMode,
+        internalNotes: data.internalNotes || null,
+        source: "manual",
+        // Staff books on the customer's behalf: the profile's default identity
+        // is the one this reservation is billed under.
+        billingSnapshot: billingFromCustomer(customer),
+        tulipInsuranceOptIn: appliedTulipInsuranceOptIn,
+        tulipInsuranceAmount: tulipInsuranceAmount > 0 ? tulipInsuranceAmount.toFixed(2) : null,
+        // Delivery fields — leg-based model
+        outboundMethod: outboundLeg?.method || "store",
+        returnMethod: returnLeg?.method || "store",
+        deliveryOption: hasAnyDelivery ? "delivery" : "pickup",
+        deliveryAddress: hasOutboundDelivery ? (outboundLeg.address ?? null) : null,
+        deliveryCity: hasOutboundDelivery ? (outboundLeg.city ?? null) : null,
+        deliveryPostalCode: hasOutboundDelivery ? (outboundLeg.postalCode ?? null) : null,
+        deliveryCountry: hasOutboundDelivery ? (outboundLeg.country ?? null) : null,
+        deliveryLatitude:
+          hasOutboundDelivery && outboundLeg.latitude ? outboundLeg.latitude.toString() : null,
+        deliveryLongitude:
+          hasOutboundDelivery && outboundLeg.longitude ? outboundLeg.longitude.toString() : null,
+        deliveryDistanceKm: deliveryDistanceKm?.toFixed(2) ?? null,
+        deliveryFee: deliveryFeeUnderLocks.toFixed(2),
+        returnAddress: hasReturnDelivery ? (returnLeg.address ?? null) : null,
+        returnCity: hasReturnDelivery ? (returnLeg.city ?? null) : null,
+        returnPostalCode: hasReturnDelivery ? (returnLeg.postalCode ?? null) : null,
+        returnCountry: hasReturnDelivery ? (returnLeg.country ?? null) : null,
+        returnLatitude:
+          hasReturnDelivery && returnLeg.latitude != null ? returnLeg.latitude.toString() : null,
+        returnLongitude:
+          hasReturnDelivery && returnLeg.longitude != null ? returnLeg.longitude.toString() : null,
+        returnDistanceKm: returnDistanceKm?.toFixed(2) ?? null,
+        pickupLocationId: pickupLocation?.locationId ?? null,
+        returnLocationId: returnLocation?.locationId ?? null,
+        pickupLocationSnapshot: pickupLocation?.snapshot ?? null,
+        returnLocationSnapshot: returnLocation?.snapshot ?? null,
+      });
+
+      // Create reservation items for catalog products. A line keeps the
+      // combination it chose, also when it was booked over the stock.
+      for (const [lineIndex, { detail, choice }] of lines.entries()) {
+        const locked = lockedLines[lineIndex]!;
+        await tx.insert(reservationItems).values({
+          reservationId,
+          productId: detail.product.id,
+          isCustomItem: false,
+          quantity: detail.quantity,
+          ...(locked.typed
+            ? {
+                unitPrice: detail.unitPrice,
+                depositPerUnit: detail.depositPerUnit,
+                totalPrice: detail.totalPrice,
+                pricingBreakdown: detail.pricingBreakdown,
+                ...lineTaxValues(lineIndex),
+              }
+            : catalogueLineValues(
+                locked.product,
+                locked.taxed,
+                getReservationItemTaxFields(totals, locked.taxed, lineIndex),
+              )),
           combinationKey: choice.combinationKey,
           selectedAttributes: choice.selectedAttributes,
-        },
-      });
-    }
+          productSnapshot: {
+            name: detail.product.name,
+            description: detail.product.description,
+            // The locked product's: a photo it dropped since the form was read
+            // may be deleted already.
+            images: lockedProductsById.get(detail.product.id)?.images ?? [],
+            combinationKey: choice.combinationKey,
+            selectedAttributes: choice.selectedAttributes,
+          },
+        });
+      }
 
-    // Create reservation items for custom items
-    for (const [customIndex, customItem] of customItemDetails.entries()) {
-      await tx.insert(reservationItems).values({
+      // Create reservation items for custom items
+      for (const [customIndex, customItem] of customItemDetails.entries()) {
+        await tx.insert(reservationItems).values({
+          reservationId,
+          productId: null,
+          isCustomItem: true,
+          quantity: customItem.quantity,
+          unitPrice: customItem.unitPrice,
+          depositPerUnit: customItem.depositPerUnit,
+          totalPrice: customItem.totalPrice,
+          pricingBreakdown: customItem.pricingBreakdown,
+          ...lineTaxValues(lines.length + customIndex),
+          productSnapshot: {
+            name: customItem.name,
+            description: customItem.description,
+            images: [],
+          },
+        });
+      }
+
+      if (tulipInsuranceAmount > 0) {
+        await tx.insert(reservationItems).values({
+          reservationId,
+          productId: null,
+          isCustomItem: true,
+          quantity: 1,
+          unitPrice: tulipInsuranceAmount.toFixed(2),
+          depositPerUnit: "0.00",
+          totalPrice: tulipInsuranceAmount.toFixed(2),
+          // Insurance carries no VAT, whatever the store's settings.
+          ...reservationItemTaxValues({
+            taxRate: null,
+            taxAmount: insuranceTax?.taxAmount ?? null,
+            priceExclTax: insuranceTax?.amountExclTax ?? null,
+            totalExclTax: insuranceTax?.amountExclTax ?? null,
+            taxExempt: true,
+          }),
+          productSnapshot: {
+            name: "Garantie casse/vol",
+            description: "Garantie casse/vol",
+            images: [],
+          },
+        });
+      }
+
+      // Written with the booking: its history, and its capacity verdict for the inbox.
+      await tx.insert(reservationActivity).values({
+        id: nanoid(),
         reservationId,
-        productId: null,
-        isCustomItem: true,
-        quantity: customItem.quantity,
-        unitPrice: customItem.unitPrice,
-        depositPerUnit: customItem.depositPerUnit,
-        totalPrice: customItem.totalPrice,
-        pricingBreakdown: customItem.pricingBreakdown,
-        ...lineTaxValues(lines.length + customIndex),
-        productSnapshot: {
-          name: customItem.name,
-          description: customItem.description,
-          images: [],
+        userId: actorUserId,
+        activityType: "created",
+        metadata: {
+          source: "manual",
+          status: reservationStatus,
+          tulipInsuranceOptIn: appliedTulipInsuranceOptIn,
+          tulipInsuranceAmount,
+          // Every line short only with the buffer was let through by the override.
+          ...stockVerdictMetadata(
+            split.capacity.map((line) => line.shortfall),
+            split.bufferOnly.map((line) => line.shortfall),
+            turnoverBufferMinutes,
+          ),
+          ...(tulipQuoteError && { tulipQuoteError }),
         },
       });
-    }
 
-    if (tulipInsuranceAmount > 0) {
-      await tx.insert(reservationItems).values({
-        reservationId,
-        productId: null,
-        isCustomItem: true,
-        quantity: 1,
-        unitPrice: tulipInsuranceAmount.toFixed(2),
-        depositPerUnit: "0.00",
-        totalPrice: tulipInsuranceAmount.toFixed(2),
-        // Insurance carries no VAT, whatever the store's settings.
-        ...reservationItemTaxValues({
-          taxRate: null,
-          taxAmount: insuranceTax?.taxAmount ?? null,
-          priceExclTax: insuranceTax?.amountExclTax ?? null,
-          totalExclTax: insuranceTax?.amountExclTax ?? null,
-          taxExempt: true,
-        }),
-        productSnapshot: {
-          name: "Garantie casse/vol",
-          description: "Garantie casse/vol",
-          images: [],
-        },
-      });
-    }
+      if (!data.sendAsQuote) {
+        // Consumable stock is physical: the override never takes it below zero.
+        await consumeReservationStock(tx, lock);
+        await validateReservationContract(tx, reservationId, store.id, "confirmation");
+      }
 
-    // Written with the booking: its history, and its capacity verdict for the inbox.
-    await tx.insert(reservationActivity).values({
-      id: nanoid(),
-      reservationId,
-      userId: actorUserId,
-      activityType: "created",
-      metadata: {
-        source: "manual",
-        status: reservationStatus,
-        tulipInsuranceOptIn: appliedTulipInsuranceOptIn,
-        tulipInsuranceAmount,
-        // Every line short only with the buffer was let through by the override.
-        ...stockVerdictMetadata(
-          split.capacity.map((line) => line.shortfall),
-          split.bufferOnly.map((line) => line.shortfall),
-          turnoverBufferMinutes,
-        ),
-        ...(tulipQuoteError && { tulipQuoteError }),
-      },
-    });
-
-    if (!data.sendAsQuote) {
-      // Consumable stock is physical: the override never takes it below zero.
-      await consumeReservationStock(tx, lock);
-      await validateReservationContract(tx, reservationId, store.id, "confirmation");
-    }
-
-    return {
-      ok: true as const,
-      effects,
-      totalAmount: totals.total,
-      subtotalAmount: totals.subtotal,
-      discountAmount: discountUnderLocks,
-      deliveryFee: deliveryFeeUnderLocks,
-      // The product lines as written, for what states them to the customer.
-      productLines: lines.map(({ detail }, lineIndex) => ({
-        name: detail.product.name,
-        quantity: detail.quantity,
-        unitPrice: lockedLines[lineIndex]!.taxed.unitPrice,
-        totalPrice: lockedLines[lineIndex]!.taxed.subtotal,
-      })),
-    };
-  }).catch(refuseCreation);
+      return {
+        ok: true as const,
+        effects,
+        totalAmount: totals.total,
+        subtotalAmount: totals.subtotal,
+        discountAmount: discountUnderLocks,
+        deliveryFee: deliveryFeeUnderLocks,
+        // The product lines as written, for what states them to the customer.
+        productLines: lines.map(({ detail }, lineIndex) => ({
+          name: detail.product.name,
+          quantity: detail.quantity,
+          unitPrice: lockedLines[lineIndex]!.taxed.unitPrice,
+          totalPrice: lockedLines[lineIndex]!.taxed.subtotal,
+        })),
+      };
+    })
+    .catch(refuseCreation);
 
   if (!reservationWriteResult.ok) {
     return {
@@ -2137,8 +2144,7 @@ const amountInCurrency = (amount: number, currency: string) =>
   amount.toFixed(minorUnitsPerUnit(currency) === 1 ? 0 : 2);
 
 /** An amount in cents, to compare two amounts written differently ("20" and "20.00"). */
-const toCents = (value: string | number | null | undefined) =>
-  Math.round(Number(value ?? 0) * 100);
+const toCents = (value: string | number | null | undefined) => Math.round(Number(value ?? 0) * 100);
 
 /** The delivery legs as a reservation stores them: what an edit compares to know they changed. */
 const DELIVERY_LEG_FIELDS = [
@@ -2661,8 +2667,7 @@ export async function updateReservation(
       let finalUnitPrice = parseFloat(item.unitPrice);
       let pricedFromProductId: string | null = null;
       // A line priced from its product keeps its price when the window did not move (slice 11).
-      const storedProductLine =
-        !isManualPrice && item.productId ? storedProductLineOf(item) : null;
+      const storedProductLine = !isManualPrice && item.productId ? storedProductLineOf(item) : null;
       const productLinePrice = priceEditedProductLine({
         stored: storedProductLine,
         quantity: item.quantity,
@@ -3359,7 +3364,10 @@ export async function updateReservation(
           if (!pricing.ok) return { kind: "changed_meanwhile" } as const;
           // Each line's tax figures go with its write, or alone when the line is not rewritten.
           const writesById = new Map(
-            itemWrites.map((write) => [write.type === "insert" ? write.values.id : write.id, write]),
+            itemWrites.map((write) => [
+              write.type === "insert" ? write.values.id : write.id,
+              write,
+            ]),
           );
           const taxOnlyWrites: Array<{ id: string; values: ReservationItemTaxValues }> = [];
           for (const [index, line] of editedLines.entries()) {
@@ -3402,7 +3410,9 @@ export async function updateReservation(
         // stored total carried no tax (it is its subtotal, plus delivery,
         // less the discount, to the minor unit); and the engine added tax on
         // top (its tax above zero in a store that prices before tax).
-        const perUnit = minorUnitsPerUnit(reservationCurrency(reservation.currency, store.settings));
+        const perUnit = minorUnitsPerUnit(
+          reservationCurrency(reservation.currency, store.settings),
+        );
         const amount = (value: string | null) => Number(value ?? 0);
         // The sum rounded once, as a writer that stored it rounded it.
         const storedTotalCarriedNoTax =
@@ -3902,7 +3912,8 @@ export async function updateReservation(
               endDate: newEndDate,
               subtotalAmount:
                 priced.kind === "priced" ? priced.totals.subtotal : previousState.subtotalAmount,
-              depositAmount: priced.kind === "priced" ? newDepositAmount : previousState.depositAmount,
+              depositAmount:
+                priced.kind === "priced" ? newDepositAmount : previousState.depositAmount,
             },
             difference,
             ...capacityVerdict,
@@ -4157,13 +4168,12 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
         .from(reservations)
         .where(and(eq(reservations.id, reservationId), eq(reservations.storeId, store.id)));
       if (!locked) return { error: "errors.reservationNotFound" };
-      const rows = await tx.select().from(payments).where(eq(payments.reservationId, reservationId));
+      const rows = await tx
+        .select()
+        .from(payments)
+        .where(eq(payments.reservationId, reservationId));
       if (amount > 0 && data.type === "rental") {
-        const rentalRemaining = getRentalRemaining(
-          locked,
-          getRentalPaid(rows, currency),
-          currency,
-        );
+        const rentalRemaining = getRentalRemaining(locked, getRentalPaid(rows, currency), currency);
         if (amount > rentalRemaining) return { error: "errors.amountExceedsDue" };
       }
       if (amount > 0 && data.type === "deposit") {
@@ -5399,8 +5409,8 @@ export async function requestPayment(
             locale,
             // The store's own text for this message, as its notification settings hold it.
             customMessage:
-              store.customerNotificationSettings?.templates?.customer_deposit_authorization_requested
-                ?.smsMessage,
+              store.customerNotificationSettings?.templates
+                ?.customer_deposit_authorization_requested?.smsMessage,
           });
         } else {
           smsResult = await sendPaymentRequestSms({

@@ -644,12 +644,7 @@ describe("deposit hold events (database)", { skip: skipWithoutTestDatabase() }, 
       );
       // Then captures it, to pass it for the deposit's capture.
       stripe.captureAtStripe(FIRST_ACCOUNT, forged.id);
-      const asCapture = await deliver(
-        "payment_intent.succeeded",
-        stripe,
-        forged.id,
-        FIRST_ACCOUNT,
-      );
+      const asCapture = await deliver("payment_intent.succeeded", stripe, forged.id, FIRST_ACCOUNT);
 
       assert.deepEqual([asHold, asCapture], ["rejected", "rejected"]);
       assert.deepEqual(await readDeposit(reservationId), {
@@ -705,7 +700,9 @@ describe("deposit hold events (database)", { skip: skipWithoutTestDatabase() }, 
         .find((intent) => !wrong.some((forged) => forged.id === intent.id));
       assert.ok(genuine);
       assert.equal(await deliver(authorization, stripe, genuine.id, FIRST_ACCOUNT), "authorized");
-      assert.deepEqual(await holdStates(reservationId), [["authorized", genuine.id, FIRST_ACCOUNT]]);
+      assert.deepEqual(await holdStates(reservationId), [
+        ["authorized", genuine.id, FIRST_ACCOUNT],
+      ]);
 
       // The attempt has its PaymentIntent: a later one that names it is nobody's.
       const late = forge(stripe, { accountId: FIRST_ACCOUNT, reservationId, attemptId });
