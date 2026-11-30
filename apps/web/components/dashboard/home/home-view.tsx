@@ -92,9 +92,11 @@ export const HomeView = ({
     // the sidebar, open or folded, changes that more than the screen does.
     // Side by side, they fill the frame's height and scroll inside; stacked,
     // the page scrolls. The frame is the viewport minus its header and
-    // paddings; under 34rem of height the page scrolls instead of squeezing.
+    // paddings, a floor rather than a ceiling: the cards never get less than
+    // 30rem, so a tall banner above them makes the page scroll instead of
+    // squeezing the cards until their content spills out.
     <div className="@container/home">
-      <div className="flex flex-col gap-4 sm:gap-5 @min-[55rem]/home:h-[max(34rem,calc(100svh-8.5rem))]">
+      <div className="flex flex-col gap-4 sm:gap-5 @min-[55rem]/home:min-h-[max(34rem,calc(100svh-8.5rem))]">
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5">
             <HomeHeader firstName={firstName} timeOfDay={timeOfDay} />
@@ -114,7 +116,7 @@ export const HomeView = ({
 
         <div
           className={cn(
-            "grid gap-4 @min-[55rem]/home:min-h-0 @min-[55rem]/home:flex-1 @min-[55rem]/home:grid-rows-[minmax(0,1fr)] lg:gap-5",
+            "grid gap-4 @min-[55rem]/home:min-h-[30rem] @min-[55rem]/home:grow @min-[55rem]/home:basis-0 @min-[55rem]/home:grid-rows-[minmax(0,1fr)] lg:gap-5",
             showRequests && "@min-[55rem]/home:grid-cols-2",
           )}
         >

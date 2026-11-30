@@ -97,13 +97,17 @@ export const OtherDay = ({
         ? knownNextActivity
         : null);
     return (
-      <div className="flex flex-1 flex-col justify-center">
-        <NothingPlanned
-          nextActivity={nextActivity}
-          noneText={t("noneSoon", { weeks: NEXT_ACTIVITY_HORIZON_DAYS / 7 })}
-          onGoToDay={onGoToDay}
-        />
-      </div>
+      <HomeScrollZone
+        label={format.dateTime(date, { weekday: "long", day: "numeric", month: "long", timeZone })}
+      >
+        <div className="flex min-h-full flex-col justify-center">
+          <NothingPlanned
+            nextActivity={nextActivity}
+            noneText={t("noneSoon", { weeks: NEXT_ACTIVITY_HORIZON_DAYS / 7 })}
+            onGoToDay={onGoToDay}
+          />
+        </div>
+      </HomeScrollZone>
     );
   }
 

@@ -313,7 +313,10 @@ export const TodayCard = ({
           />
         </HomeScrollZone>
       ) : (
-        <div className="flex flex-1 flex-col justify-center">{empty}</div>
+        // Centred in its room, and scrolled like a list when the room is short.
+        <HomeScrollZone label={t("today.title")}>
+          <div className="flex min-h-full flex-col justify-center">{empty}</div>
+        </HomeScrollZone>
       )}
     </DashboardSectionCard>
   );

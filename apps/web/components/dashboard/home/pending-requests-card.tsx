@@ -104,13 +104,15 @@ export const PendingRequestsCard = ({
     if (pending.length === 0) {
       // The card's one message, centred in its room; what surrounds it stays quiet.
       return (
-        <div className="flex flex-1 flex-col items-center justify-center">
-          <HomeEmptyState
-            icon={ReservationsGlassIcon}
-            title={t("requestsEmpty.upToDateTitle")}
-            description={t("pending.empty")}
-          />
-        </div>
+        <HomeScrollZone label={t("pending.title")}>
+          <div className="flex min-h-full flex-col items-center justify-center">
+            <HomeEmptyState
+              icon={ReservationsGlassIcon}
+              title={t("requestsEmpty.upToDateTitle")}
+              description={t("pending.empty")}
+            />
+          </div>
+        </HomeScrollZone>
       );
     }
     return (
