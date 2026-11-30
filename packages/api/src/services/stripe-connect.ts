@@ -855,14 +855,21 @@ export type ConnectMigrationCompletion =
       readonly reason: "not_onboarding" | "charges_not_enabled";
     };
 
+/** Whole days from `from` to `to`, never negative. */
+const daysBetween = (from: Date, to: Date): number =>
+  Math.max(0, Math.floor((to.getTime() - from.getTime()) / 86_400_000));
+
 /**
  * Makes the account the store is onboarding its active one, once Stripe enables its
  * charges (`status`, as Stripe states the account). One transaction, under the
  * store's row lock: the store's Stripe payments that name no account are given the
  * account they were taken on, the store's active account becomes
  * `legacy_refund_only`, the new one `active`, and the store's Connect columns name
- * it. Until charges are enabled, nothing is written and the active account keeps
- * taking payments. Idempotent: a second call answers `alreadyActive`.
+ * it. The same transaction queues `stripe_account_migration_completed` on the owner
+ * and the owner's e-mail about the switch: whoever switches (the return from
+ * Stripe's onboarding or the `account.updated` webhook), they are queued once. Until
+ * charges are enabled, nothing is written and the active account keeps taking
+ * payments. Idempotent: a second call answers `alreadyActive` and queues nothing.
  */
 export async function completeConnectAccountMigration(input: {
   storeId: string;
@@ -890,10 +897,15 @@ export async function completeConnectAccountMigration(input: {
     if (row?.status !== "onboarding") return { switched: false, reason: "not_onboarding" };
     if (!status.chargesEnabled) return { switched: false, reason: "charges_not_enabled" };
 
-    const effectIds = await writeLockedConnectColumns(tx, storeId, store, {
+    const connectEffectIds = await writeLockedConnectColumns(tx, storeId, store, {
       stripeAccountId: accountId,
       stripeChargesEnabled: true,
       stripeOnboardingComplete: status.detailsSubmitted,
+    });
+    const switchEffectIds = await enqueueMigrationCompleted(tx, {
+      storeId,
+      startedAt: row.createdAt,
+      payoutsEnabled: status.payoutsEnabled,
     });
     return {
       switched: true,
@@ -901,9 +913,44 @@ export async function completeConnectAccountMigration(input: {
       newAccountId: accountId,
       startedAt: row.createdAt,
       payoutsEnabled: status.payoutsEnabled,
-      effectIds,
+      effectIds: [...connectEffectIds, ...switchEffectIds],
     };
   }, CONNECT_TRANSACTION);
+}
+
+/**
+ * Queues, in the switch's own transaction, `stripe_account_migration_completed` on the
+ * store's owner (how many days the onboarding took, whether Stripe pays the new account
+ * out yet: no person, no amount) and the owner's e-mail about it.
+ */
+async function enqueueMigrationCompleted(
+  tx: Transaction,
+  input: { readonly storeId: string; readonly startedAt: Date; readonly payoutsEnabled: boolean },
+): Promise<string[]> {
+  const owner = await tx.query.stores.findFirst({
+    where: eq(stores.id, input.storeId),
+    columns: { userId: true },
+  });
+  if (!owner) return [];
+  const now = new Date();
+  return enqueueEffects(tx, input.storeId, [
+    {
+      type: "store.lifecycleAnalytics",
+      payload: {
+        ...analyticsEventIdentity(now),
+        event: "stripe_account_migration_completed",
+        ownerUserId: owner.userId,
+        properties: {
+          days_since_started: daysBetween(input.startedAt, now),
+          payouts_enabled: input.payoutsEnabled,
+        },
+      },
+    },
+    {
+      type: "store.stripeAccountMigratedEmail",
+      payload: { payoutsEnabled: input.payoutsEnabled },
+    },
+  ]);
 }
 
 /**
@@ -931,6 +978,8 @@ export async function cancelConnectAccountMigration(input: {
 }
 
 export interface StoreStripeMigrationState {
+  /** The store's active account, and since when it takes its payments, if any. */
+  active: { accountId: string; activatedAt: Date | null } | null;
   /** The account the store is onboarding to replace its active one, if any. */
   onboarding: { accountId: string; createdAt: Date } | null;
   /** The accounts the store left, newest first. */
@@ -945,6 +994,21 @@ export interface StoreStripeMigrationState {
 export async function getStoreStripeMigrationState(input: {
   storeId: string;
 }): Promise<StoreStripeMigrationState> {
+  const [active] = await db
+    .select({
+      accountId: storeStripeAccounts.stripeAccountId,
+      activatedAt: storeStripeAccounts.activatedAt,
+    })
+    .from(storeStripeAccounts)
+    .innerJoin(
+      stores,
+      and(
+        eq(stores.id, storeStripeAccounts.storeId),
+        eq(stores.stripeAccountId, storeStripeAccounts.stripeAccountId),
+      ),
+    )
+    .where(eq(storeStripeAccounts.storeId, input.storeId))
+    .limit(1);
   const legacy = await db
     .select({
       accountId: storeStripeAccounts.stripeAccountId,
@@ -959,7 +1023,26 @@ export async function getStoreStripeMigrationState(input: {
       ),
     )
     .orderBy(desc(storeStripeAccounts.updatedAt), asc(storeStripeAccounts.id));
-  return { onboarding: await onboardingAccountOf(db, input.storeId), legacyAccounts: legacy };
+  return {
+    active: active ?? null,
+    onboarding: await onboardingAccountOf(db, input.storeId),
+    legacyAccounts: legacy,
+  };
+}
+
+/**
+ * Closes the home's banner that offers the store its own Stripe account, for the whole
+ * store, from `now`: it comes back 30 days later while the store is still on an account
+ * the platform manages. The payment settings keep offering it.
+ */
+export async function dismissStripeMigrationBanner(input: {
+  storeId: string;
+  now?: Date;
+}): Promise<void> {
+  await db
+    .update(stores)
+    .set({ stripeMigrationBannerDismissedAt: input.now ?? new Date() })
+    .where(eq(stores.id, input.storeId));
 }
 
 /**

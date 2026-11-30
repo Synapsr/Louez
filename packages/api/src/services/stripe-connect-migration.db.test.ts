@@ -245,6 +245,20 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
   const refusedWith = (code: string) => (error: unknown) =>
     isApiError(error) && error.data.code === code;
 
+  /** The outbox rows queued for the store, oldest first: their type and payload. */
+  const queuedEffects = async (storeId = STORE) =>
+    (
+      await louezDb.db
+        .select({
+          id: louezDb.apiEffects.id,
+          type: louezDb.apiEffects.type,
+          payload: louezDb.apiEffects.payload,
+        })
+        .from(louezDb.apiEffects)
+        .where(eq(louezDb.apiEffects.storeId, storeId))
+        .orderBy(louezDb.apiEffects.seq)
+    ).map((row) => ({ id: row.id, type: row.type, payload: row.payload }));
+
   test("an account the platform manages: a Standard account opens, the active one untouched", async () => {
     const { client, created } = fakeConnect();
     const started = await start(client);
@@ -482,8 +496,17 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     assert.equal(result.newAccountId, accountId);
     assert.equal(result.payoutsEnabled, true);
     assert.ok(result.startedAt instanceof Date);
-    // The store had completed Connect before: nothing is counted again.
-    assert.deepEqual(result.effectIds, []);
+    // The store had completed Connect before: only the switch's own rows are queued, the
+    // completed event on the owner and the owner's e-mail.
+    const queued = await queuedEffects();
+    assert.deepEqual(
+      result.effectIds,
+      queued.map((row) => row.id),
+    );
+    assert.deepEqual(
+      queued.map((row) => row.type),
+      ["store.lifecycleAnalytics", "store.stripeAccountMigratedEmail"],
+    );
 
     assert.deepEqual(await storeRow(), {
       stripeAccountId: accountId,
@@ -622,6 +645,88 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     });
   });
 
+  test("the completed event and the owner's e-mail are queued once, whoever switches and however often", async () => {
+    const { client } = fakeConnect();
+    const { accountId } = await start(client);
+    // The return from Stripe's onboarding and the account.updated webhook race, then
+    // Stripe sends the event again and the person reloads the return page.
+    const racing = await Promise.all([
+      connect.completeConnectAccountMigration({ storeId: STORE, accountId, status: status(true) }),
+      connect.completeConnectAccountMigration({ storeId: STORE, accountId, status: status(true) }),
+    ]);
+    const again = await connect.completeConnectAccountMigration({
+      storeId: STORE,
+      accountId,
+      status: status(true),
+    });
+    assert.deepEqual(again, { switched: false, alreadyActive: true });
+
+    const queued = await queuedEffects();
+    const winner = racing.find((result) => result.switched);
+    assert.ok(winner?.switched);
+    assert.deepEqual(
+      winner.effectIds,
+      queued.map((row) => row.id),
+      "only the winning switch hands rows to dispatch",
+    );
+    const completed = queued.filter(
+      (row) =>
+        row.type === "store.lifecycleAnalytics" &&
+        row.payload.event === "stripe_account_migration_completed",
+    );
+    assert.equal(completed.length, 1);
+    assert.equal(completed[0]?.payload.ownerUserId, OWNER);
+    // Started moments ago, Stripe pays the new account out: codes only, no person.
+    assert.deepEqual(completed[0]?.payload.properties, {
+      days_since_started: 0,
+      payouts_enabled: true,
+    });
+    const emails = queued.filter((row) => row.type === "store.stripeAccountMigratedEmail");
+    assert.deepEqual(
+      emails.map((row) => row.payload),
+      [{ payoutsEnabled: true }],
+    );
+  });
+
+  test("the completed event counts the days the onboarding took, and payouts Stripe has not enabled yet", async () => {
+    const { client } = fakeConnect();
+    const { accountId } = await start(client);
+    await louezDb.db
+      .update(louezDb.storeStripeAccounts)
+      .set({ createdAt: new Date(Date.now() - 3 * 86_400_000 - 3_600_000) })
+      .where(eq(louezDb.storeStripeAccounts.stripeAccountId, accountId));
+    await connect.completeConnectAccountMigration({
+      storeId: STORE,
+      accountId,
+      status: { ...status(true), payoutsEnabled: false },
+    });
+    const queued = await queuedEffects();
+    assert.deepEqual(
+      queued.find((row) => row.type === "store.lifecycleAnalytics")?.payload.properties,
+      { days_since_started: 3, payouts_enabled: false },
+    );
+    assert.deepEqual(
+      queued.find((row) => row.type === "store.stripeAccountMigratedEmail")?.payload,
+      { payoutsEnabled: false },
+    );
+  });
+
+  test("no switch, nothing queued: charges not enabled, or an account the store is not onboarding", async () => {
+    const { client } = fakeConnect();
+    const { accountId } = await start(client);
+    await connect.completeConnectAccountMigration({
+      storeId: STORE,
+      accountId,
+      status: status(false),
+    });
+    await connect.completeConnectAccountMigration({
+      storeId: STORE,
+      accountId: "acct_scm_unknown",
+      status: status(true),
+    });
+    assert.deepEqual(await queuedEffects(), []);
+  });
+
   test("an account the store is not onboarding never switches", async () => {
     const { client } = fakeConnect();
     const { accountId } = await start(client);
@@ -657,8 +762,9 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     });
   });
 
-  test("the migration state lists the onboarding and the accounts left", async () => {
+  test("the migration state lists the active account, the onboarding and the accounts left", async () => {
     assert.deepEqual(await connect.getStoreStripeMigrationState({ storeId: STORE }), {
+      active: { accountId: EXPRESS, activatedAt: null },
       onboarding: null,
       legacyAccounts: [],
     });
@@ -675,10 +781,35 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     });
     const switched = await connect.getStoreStripeMigrationState({ storeId: STORE });
     assert.equal(switched.onboarding, null);
+    assert.equal(switched.active?.accountId, accountId);
+    assert.ok(switched.active?.activatedAt instanceof Date, "its switch dates it");
     assert.deepEqual(
       switched.legacyAccounts.map((account) => account.accountId),
       [EXPRESS],
     );
+  });
+
+  test("a store with no active account has none in its migration state", async () => {
+    await connect.writeConnectColumns(STORE, {
+      stripeAccountId: null,
+      stripeChargesEnabled: false,
+      stripeOnboardingComplete: false,
+    });
+    assert.equal((await connect.getStoreStripeMigrationState({ storeId: STORE })).active, null);
+  });
+
+  test("closing the home's banner dates it for the store only", async () => {
+    const now = new Date("2027-03-01T10:00:00.000Z");
+    await connect.dismissStripeMigrationBanner({ storeId: STORE, now });
+    const dismissedAt = async (id: string) => {
+      const [row] = await louezDb.db
+        .select({ at: louezDb.stores.stripeMigrationBannerDismissedAt })
+        .from(louezDb.stores)
+        .where(eq(louezDb.stores.id, id));
+      return row?.at ?? null;
+    };
+    assert.equal((await dismissedAt(STORE))?.toISOString(), now.toISOString());
+    assert.equal(await dismissedAt(OTHER_STORE), null);
   });
 
   test("disconnecting names the account on its payments and keeps it as one left", async () => {

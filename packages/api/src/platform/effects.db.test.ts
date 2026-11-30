@@ -69,6 +69,7 @@ describe("api effects outbox (database)", { skip: skipWithoutTestDatabase() }, (
     "store.launchNotification": async () => {},
     "store.launchAnalytics": async () => {},
     "store.lifecycleAnalytics": async () => {},
+    "store.stripeAccountMigratedEmail": async () => {},
     "store.agentSetupAction": async () => {},
     "reservation.modifiedEmail": async () => {},
     "reservation.quoteEmail": async () => {},
