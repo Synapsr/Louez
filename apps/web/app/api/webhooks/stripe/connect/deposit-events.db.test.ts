@@ -593,6 +593,33 @@ describe("deposit hold events (database)", { skip: skipWithoutTestDatabase() }, 
       assert.deepEqual(await holdStates(reservationId), [["authorized", intent.id, FIRST_ACCOUNT]]);
     });
 
+    test("hears the capture and the release of its holds on the first account, from there", async () => {
+      await moveStore(FIRST_ACCOUNT);
+      const captured = await createReservation({ storeId: MOVING_STORE });
+      const released = await createReservation({ storeId: MOVING_STORE });
+      const stripe = stripeWithCard();
+      assert.equal((await request(captured, stripe, FIRST_ACCOUNT)).ok, true);
+      assert.equal((await request(released, stripe, FIRST_ACCOUNT)).ok, true);
+      const [capturedIntent, releasedIntent] = stripe.held(FIRST_ACCOUNT);
+
+      // The store moves to a Standard account, then settles both holds in the first
+      // account's Stripe dashboard.
+      await moveStore(NEXT_ACCOUNT);
+      await stripe.port.capture(FIRST_ACCOUNT, capturedIntent.id, 2000);
+      stripe.cancel(FIRST_ACCOUNT, releasedIntent.id);
+
+      assert.equal(
+        await deliver("payment_intent.succeeded", stripe, capturedIntent.id, FIRST_ACCOUNT),
+        "captured",
+      );
+      assert.equal(
+        await deliver("payment_intent.canceled", stripe, releasedIntent.id, FIRST_ACCOUNT),
+        "released",
+      );
+      assert.equal((await readDeposit(captured))?.status, "captured");
+      assert.equal((await readDeposit(released))?.status, "released");
+    });
+
     test("the account it left cannot write a second PaymentIntent on a hold's attempt", async () => {
       await moveStore(FIRST_ACCOUNT);
       const reservationId = await createReservation({ storeId: MOVING_STORE });

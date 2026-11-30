@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import {
@@ -288,10 +288,45 @@ export type DepositHoldResult =
     }
   | { readonly ok: false; readonly error: DepositHoldError };
 
+/**
+ * The connected account a reservation's saved card lives on: the account of the first
+ * payment of the reservation Stripe made with that card (the checkout that saved it,
+ * or a hold the customer authorized with it), or `fallbackStoreAccountId` when none
+ * says. An attempt Stripe made nothing of tells only where Louez tried. A card lives
+ * on the account it was saved on, which the store may have left since: Stripe knows
+ * it there only.
+ */
+export async function resolveSavedCardAccount<Fallback extends string | null>(
+  database: Database | Transaction,
+  input: {
+    readonly reservationId: string;
+    readonly stripePaymentMethodId: string;
+    readonly fallbackStoreAccountId: Fallback;
+  },
+): Promise<string | Fallback> {
+  const [saved] = await database
+    .select({ accountId: payments.stripeAccountId })
+    .from(payments)
+    .where(
+      and(
+        eq(payments.reservationId, input.reservationId),
+        eq(payments.stripePaymentMethodId, input.stripePaymentMethodId),
+        isNotNull(payments.stripePaymentIntentId),
+        isNotNull(payments.stripeAccountId),
+      ),
+    )
+    .orderBy(asc(payments.createdAt), asc(payments.id))
+    .limit(1);
+  return saved?.accountId ?? input.fallbackStoreAccountId;
+}
+
 export type DepositHoldInput = {
   readonly reservationId: string;
   readonly storeId: string;
-  /** The store's connected account today: a new attempt is sent to it. */
+  /**
+   * The store's connected account today. A new attempt is sent to the account the
+   * saved card lives on (`resolveSavedCardAccount`), this one when no payment says.
+   */
   readonly stripeAccountId: string;
   /** The store's currency, for a reservation older than its own (contract Q4). */
   readonly storeSettings: Pick<StoreSettings, "currency"> | null;
@@ -519,6 +554,12 @@ async function claimAttempt(
 
     // The deposit was agreed in the reservation's currency, whatever the store's is now.
     const currency = reservationCurrency(reservation.currency, input.storeSettings);
+    // The card is known to Stripe on the account it was saved on only.
+    const accountId = await resolveSavedCardAccount(tx, {
+      reservationId: input.reservationId,
+      stripePaymentMethodId: reservation.stripePaymentMethodId,
+      fallbackStoreAccountId: input.stripeAccountId,
+    });
     const id = nanoid();
     const { claim, columns } = newClaim(id, input.reservationId);
     const attempt = {
@@ -528,7 +569,7 @@ async function claimAttempt(
       paymentIntentId: null,
       send: true,
       windowOver: false,
-      accountId: input.stripeAccountId,
+      accountId,
       amount: depositAmount.toFixed(2),
       amountMinor: toStripeCents(depositAmount, currency),
       currency,

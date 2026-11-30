@@ -44,6 +44,7 @@ export const createDemoReservationDetail = (
     stripeRefundId: null,
     stripePaymentIntentId: null,
     stripeCheckoutSessionId: null,
+    stripeAccountId: null,
     sessionSettledAt: null,
   };
   const payments: ComponentProps<typeof UnifiedPaymentSection>["payments"] = paid

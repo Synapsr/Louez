@@ -282,6 +282,57 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
       },
     );
 
+  test("every connected account the platform still reaches is cleaned up: active, onboarding and left", async () => {
+    const userId = "user_purge_accounts";
+    const storeId = "store_purge_accounts";
+    await louezDb.db.insert(louezDb.users).values({ id: userId, email: "accounts@example.test" });
+    await louezDb.db.insert(louezDb.stores).values({
+      id: storeId,
+      userId,
+      name: storeId,
+      slug: "store-purge-accounts",
+      stripeAccountId: "acct_purge_active",
+    });
+    await louezDb.db.insert(louezDb.storeMembers).values({ storeId, userId, role: "owner" });
+    const row = (
+      id: string,
+      status: "active" | "onboarding" | "legacy_refund_only" | "canceled",
+    ) => ({
+      id: `ssa_${id}`,
+      storeId,
+      stripeAccountId: `acct_purge_${id}`,
+      status,
+    });
+    await louezDb.db.insert(louezDb.storeStripeAccounts).values([
+      row("active", "active"),
+      row("onboarding", "onboarding"),
+      row("left", "legacy_refund_only"),
+      // Given up: it never took a payment.
+      row("given_up", "canceled"),
+      // Left the platform: Stripe refuses every call about it.
+      { ...row("gone", "legacy_refund_only"), deauthorizedAt: new Date("2026-10-01T00:00:00Z") },
+    ]);
+
+    const context = await repository.accountDeletionRepository.getContext(userId);
+    assert.ok(context, "the user exists");
+    assert.deepEqual([...context.externalResources.stripeAccountIds].sort(), [
+      "acct_purge_active",
+      "acct_purge_left",
+      "acct_purge_onboarding",
+    ]);
+
+    await repository.accountDeletionRepository.purgeOwnedData(context, {
+      beforePurge: async () => undefined,
+    });
+    assert.deepEqual(
+      await louezDb.db
+        .select({ id: louezDb.storeStripeAccounts.id })
+        .from(louezDb.storeStripeAccounts)
+        .where(eq(louezDb.storeStripeAccounts.storeId, storeId)),
+      [],
+    );
+  });
+
   test("a store update that marks after writing does not deadlock with the purge", async () => {
     await louezDb.db
       .insert(louezDb.users)

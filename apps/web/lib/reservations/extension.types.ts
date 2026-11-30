@@ -27,6 +27,12 @@ export const extensionAttemptSchema = z.object({
   currency: z.string(),
   sessionId: z.string().optional(),
   /**
+   * The connected account the session was created on: every later call about it
+   * goes there, whatever account the store holds then. Absent on an attempt whose
+   * session was created without it, read on the store's account.
+   */
+  stripeAccountId: z.string().optional(),
+  /**
    * What the session was created to charge, in the currency's minor units: its
    * completion compares Stripe's amount with it. Absent on an attempt whose session
    * was created without it, whose completion takes what Stripe charged.

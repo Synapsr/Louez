@@ -5,7 +5,19 @@ import { createHmac } from "node:crypto";
 import { db, isBillingSyncEnabled, lockStoreProductRows, markBillingDirty } from "@louez/db";
 import * as schema from "@louez/db";
 import type { BillingMark, Transaction } from "@louez/db";
-import { type Column, and, count, eq, gt, inArray, ne, notInArray, or, sql } from "drizzle-orm";
+import {
+  type Column,
+  and,
+  count,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import { env } from "@/env";
@@ -149,6 +161,26 @@ const getContext = async (userId: string): Promise<AccountDeletionContext | null
           .from(schema.payAsYouGoInvoices)
           .where(inArray(schema.payAsYouGoInvoices.storeId, ownedStoreIds))
       : [];
+  // Every connected account of the stores the platform still reaches: the active one,
+  // one being onboarded, and those they left. An onboarding given up never took a
+  // payment, and one that left the platform cannot be reached.
+  const stripeAccountRows =
+    ownedStoreIds.length > 0
+      ? await db
+          .select({ stripeAccountId: schema.storeStripeAccounts.stripeAccountId })
+          .from(schema.storeStripeAccounts)
+          .where(
+            and(
+              inArray(schema.storeStripeAccounts.storeId, ownedStoreIds),
+              inArray(schema.storeStripeAccounts.status, [
+                "active",
+                "onboarding",
+                "legacy_refund_only",
+              ]),
+              isNull(schema.storeStripeAccounts.deauthorizedAt),
+            ),
+          )
+      : [];
   const phoneNumberBindings =
     ownedStoreIds.length > 0
       ? await db
@@ -202,7 +234,10 @@ const getContext = async (userId: string): Promise<AccountDeletionContext | null
     stores,
     externalResources: {
       storagePrefixes: [...ownedStoreIds.map((storeId) => `${storeId}/`), `users/${userId}/`],
-      stripeAccountIds: unique(ownedStores.map((store) => store.stripeAccountId)),
+      stripeAccountIds: unique([
+        ...ownedStores.map((store) => store.stripeAccountId),
+        ...stripeAccountRows.map((row) => row.stripeAccountId),
+      ]),
       stripeCustomerIds: unique([
         ...subscriptionRows.map((row) => row.stripeCustomerId),
         ...platformInvoiceRows.map((row) => row.stripeCustomerId),
@@ -1103,6 +1138,9 @@ const purgeOwnedData = async (
       await transaction
         .delete(schema.subscriptions)
         .where(inArray(schema.subscriptions.storeId, storeIds));
+      await transaction
+        .delete(schema.storeStripeAccounts)
+        .where(inArray(schema.storeStripeAccounts.storeId, storeIds));
       await transaction.delete(schema.stores).where(inArray(schema.stores.id, storeIds));
     }
 

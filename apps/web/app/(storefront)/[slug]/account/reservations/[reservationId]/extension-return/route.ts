@@ -6,6 +6,7 @@ import { getCustomerSession } from "@/lib/customer-auth/session";
 import { stripe } from "@/lib/stripe/client";
 import { completeExtensionPayment } from "@/lib/reservations/extension-service";
 import { loadExtensionReservation } from "@/lib/reservations/extension-quote";
+import { getExtensionAttempt } from "@/lib/reservations/extension.types";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { log } from "@/lib/evlog";
 
@@ -24,20 +25,25 @@ export const GET = async (
     where: eq(stores.slug, slug),
     columns: { id: true, stripeAccountId: true },
   });
-  if (!store?.stripeAccountId) return new NextResponse(null, { status: 404 });
+  if (!store) return new NextResponse(null, { status: 404 });
   const customer = await getCustomerSession(store.id);
   if (!customer) return NextResponse.redirect(getStorefrontUrl(slug, "/account/login"));
   const destination = getStorefrontUrl(slug, `/account/reservations/${reservationId}`);
   try {
-    await db.transaction((tx) =>
+    const reservation = await db.transaction((tx) =>
       loadExtensionReservation(tx, store.id, reservationId, customer.customerId),
     );
-    const session = await stripe.checkout.sessions.retrieve(sessionId.data, {
-      stripeAccount: store.stripeAccountId,
-    });
+    // The session is read on the account it was created on, which the store may have
+    // left since; one created before attempts kept it, on the store's account.
+    const attempt = reservation.activity
+      .map((row) => getExtensionAttempt(row.metadata))
+      .find((candidate) => candidate?.sessionId === sessionId.data);
+    const stripeAccount = attempt?.stripeAccountId ?? store.stripeAccountId;
+    if (!stripeAccount) return new NextResponse(null, { status: 404 });
+    const session = await stripe.checkout.sessions.retrieve(sessionId.data, { stripeAccount });
     if (session.metadata?.reservationId !== reservationId || !session.metadata.extensionId)
       return new NextResponse(null, { status: 404 });
-    await completeExtensionPayment(session, store.stripeAccountId);
+    await completeExtensionPayment(session, stripeAccount);
   } catch (error) {
     log.error(
       "reservation.extension.return",

@@ -2,7 +2,11 @@ import Stripe from "stripe";
 
 import { buildReservationPaymentReference } from "@/lib/stripe";
 import { stripe } from "@/lib/stripe/client";
-import { type StripeRequestFailure, classifyStripeFailure } from "@/lib/stripe/request-failure";
+import {
+  type StripeRequestFailure,
+  classifyStripeFailure,
+  isAccountAccessRefused,
+} from "@/lib/stripe/request-failure";
 
 import type { DepositIntent } from "./util.deposit-hold-transition";
 
@@ -167,6 +171,15 @@ export const stripeDepositHold: DepositHoldStripe = {
       );
       return { kind: "created", intent: depositIntentFromStripe(paymentIntent) };
     } catch (error) {
+      // The platform has no access to the account (it left the platform, or is gone):
+      // Stripe made nothing of this request. Its message names the platform's key.
+      if (isAccountAccessRefused(error)) {
+        return {
+          kind: "refused",
+          paymentIntentId: null,
+          message: "the platform has no access to the connected account (account_invalid)",
+        };
+      }
       return classifyStripeFailure(error);
     }
   },

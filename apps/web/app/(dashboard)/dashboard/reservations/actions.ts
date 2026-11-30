@@ -190,7 +190,13 @@ import {
   authorizeDepositHold,
   captureDepositHold as captureReferencedDepositHold,
   releaseDepositHold as releaseReferencedDepositHold,
+  resolveSavedCardAccount,
 } from "@/lib/reservations/deposit-hold";
+import {
+  type DepositAuthorizationMessage,
+  createDepositAuthorizationLink,
+  requestDepositAuthorizationAfterLeftAccountFailure,
+} from "@/lib/reservations/deposit-authorization-request";
 import { depositHoldDeps } from "@/lib/reservations/deposit-hold-live";
 import { resolveReservationLocationSnapshot } from "@louez/api/services/location-snapshots";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
@@ -4507,10 +4513,42 @@ export async function recordDamage(
   return { success: true, paymentId };
 }
 
+/** Emails the customer the link Louez asks a deposit authorization with. */
+async function sendDepositAuthorizationEmail(
+  store: NonNullable<Awaited<ReturnType<typeof getStoreForUser>>>,
+  message: DepositAuthorizationMessage,
+): Promise<void> {
+  await sendDepositAuthorizationRequestEmail({
+    to: message.to,
+    store: {
+      id: store.id,
+      name: store.name,
+      logoUrl: store.logoUrl,
+      email: store.email,
+      phone: store.phone,
+      address: store.address,
+      theme: store.theme,
+      settings: store.settings,
+    },
+    customer: { ...message.customer, email: message.to },
+    reservation: message.reservation,
+    depositAmount: message.depositAmount,
+    authorizationUrl: message.authorizationUrl,
+    locale: resolveReservationEmailLocale(message.reservation.locale, store.settings?.country),
+  });
+}
+
 /**
  * Create a deposit authorization hold (empreinte bancaire). At most one
  * authorization per attempt, whoever asks at the same time: see
  * lib/reservations/deposit-hold.ts.
+ *
+ * The hold is asked on the connected account the card was saved on, which the store
+ * may have left since. When Stripe refuses it there and the deposit failed, the
+ * customer is asked to authorize it again on the store's page, on the store's account
+ * of today (`requestDepositAuthorizationAfterLeftAccountFailure`): the refusal then
+ * says so (`depositAuthorizationRequest`), with the link for the store to send itself
+ * when no email went out.
  */
 export async function createDepositHold(reservationId: string) {
   const store = await getStoreForUser();
@@ -4518,6 +4556,7 @@ export async function createDepositHold(reservationId: string) {
     return { error: "errors.noStripeAccount" };
   }
   if (!isRecordId(reservationId)) return { error: "errors.reservationNotFound" };
+  const actorUserId = await getActorUserId();
 
   const result = await authorizeDepositHold(
     {
@@ -4525,10 +4564,32 @@ export async function createDepositHold(reservationId: string) {
       storeId: store.id,
       stripeAccountId: store.stripeAccountId,
       storeSettings: store.settings,
-      actorUserId: await getActorUserId(),
+      actorUserId,
     },
     depositHoldDeps,
   );
+
+  if (!result.ok && result.error === "errors.stripe.authorizationFailed") {
+    const request = await requestDepositAuthorizationAfterLeftAccountFailure(
+      {
+        database: db,
+        emailConfigured: isEmailConfigured,
+        sendEmail: (message) => sendDepositAuthorizationEmail(store, message),
+      },
+      { store, reservationId, actorUserId },
+    );
+    if (request.requested) {
+      revalidatePath("/dashboard/reservations");
+      revalidatePath(`/dashboard/reservations/${reservationId}`);
+      return {
+        error: result.error,
+        depositAuthorizationRequest: {
+          fallbackLinkSent: request.emailSent,
+          authorizationUrl: request.authorizationUrl,
+        },
+      };
+    }
+  }
 
   revalidatePath("/dashboard/reservations");
   revalidatePath(`/dashboard/reservations/${reservationId}`);
@@ -4635,7 +4696,8 @@ export async function releaseDepositHold(reservationId: string) {
 }
 
 /**
- * Get saved payment method details for a reservation
+ * Get saved payment method details for a reservation, read on the connected account
+ * the card was saved on, which the store may have left since.
  */
 export async function getReservationPaymentMethod(reservationId: string) {
   const store = await getStoreForUser();
@@ -4652,7 +4714,12 @@ export async function getReservationPaymentMethod(reservationId: string) {
   }
 
   try {
-    return await getPaymentMethodDetails(store.stripeAccountId, reservation.stripePaymentMethodId);
+    const accountId = await resolveSavedCardAccount(db, {
+      reservationId,
+      stripePaymentMethodId: reservation.stripePaymentMethodId,
+      fallbackStoreAccountId: store.stripeAccountId,
+    });
+    return await getPaymentMethodDetails(accountId, reservation.stripePaymentMethodId);
   } catch (error) {
     console.error("Failed to get payment method details:", error);
     return null;
@@ -5197,24 +5264,14 @@ export async function requestPayment(
     let paymentUrl: string;
 
     if (data.type === "deposit") {
-      // For deposit, create URL to authorize-deposit page with access token
-      const token = nanoid(64);
-      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
-
-      // Store token in verificationCodes table
-      await db.insert(verificationCodes).values({
-        id: nanoid(),
-        email: reservation.customer.email,
+      // For deposit, a link to the authorize-deposit page, valid seven days.
+      const link = await createDepositAuthorizationLink(db, {
         storeId: store.id,
-        code: "", // Not used for instant_access
-        type: "instant_access",
-        token,
+        storeSlug: store.slug,
         reservationId,
-        expiresAt,
-        createdAt: new Date(),
+        customerEmail: reservation.customer.email,
       });
-
-      paymentUrl = `${baseUrl}/authorize-deposit/${reservationId}?token=${token}`;
+      paymentUrl = link.url;
     } else {
       // For rental/custom, create a persistent payment request.
       // The customer receives a link to /pay/ which creates a fresh

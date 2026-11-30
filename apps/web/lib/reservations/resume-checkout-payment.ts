@@ -6,6 +6,7 @@ import { checkoutSessionRowIn, db, payments, reservations } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 
 import { log } from "@/lib/evlog";
+import { checkoutSessionAccount } from "@/lib/reservations/checkout-session-account";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { createReservationPaymentSessionForCustomer } from "@/lib/reservations/payment-session";
 import { getRentalBalance, rentalChargeRefusal } from "@/lib/reservations/util.rental-amount";
@@ -86,7 +87,7 @@ export const resumeCheckoutPayment = async ({
   // (a partial deposit or the full total) and its session may still be open. A
   // payment request's row is the store's request, not the checkout.
   const checkoutPayment = await db.query.payments.findFirst({
-    columns: { amount: true, status: true, stripeCheckoutSessionId: true },
+    columns: { amount: true, status: true, stripeCheckoutSessionId: true, stripeAccountId: true },
     where: and(eq(payments.reservationId, reservationId), checkoutSessionRowIn(payments)),
     orderBy: desc(payments.createdAt),
   });
@@ -108,8 +109,13 @@ export const resumeCheckoutPayment = async ({
 
   if (checkoutPayment.status === "pending" && chargeFits) {
     try {
+      // On the account the session was created on, which the store may have left
+      // since: the customer pays it there.
       const session = await getCheckoutSession(
-        store.stripeAccountId,
+        checkoutSessionAccount({
+          recordedAccountId: checkoutPayment.stripeAccountId,
+          storeAccountId: store.stripeAccountId,
+        }),
         checkoutPayment.stripeCheckoutSessionId,
       );
       if (session.status === "open" && session.url) {

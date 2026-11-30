@@ -537,12 +537,10 @@ export const completeCheckoutPayment = async (
   if (!store) {
     return { status: "not_found" };
   }
-  if (!store.stripeAccountId) {
-    return { status: "payment_unavailable" };
-  }
 
   // The session's payment row of this reservation in this store, read before
-  // Stripe is asked: its account is the one the session lives on.
+  // Stripe is asked: its account is the one the session lives on, even one the
+  // store has left or disconnected since.
   const [sessionRow] = await db
     .select({ origin: payments.origin, stripeAccountId: payments.stripeAccountId })
     .from(payments)
@@ -560,6 +558,9 @@ export const completeCheckoutPayment = async (
       sessionRow && isSessionCreationRow(sessionRow) ? sessionRow.stripeAccountId : null,
     storeAccountId: store.stripeAccountId,
   });
+  if (!sessionAccount) {
+    return { status: "payment_unavailable" };
+  }
 
   const session = await getCheckoutSession(sessionAccount, input.stripeCheckoutSessionId);
 

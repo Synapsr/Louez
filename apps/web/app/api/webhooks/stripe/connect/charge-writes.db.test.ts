@@ -318,4 +318,53 @@ describe("Connect webhook charge writes (database)", { skip: skipWithoutTestData
     assert.equal((await readDispute("dp_self_host"))?.status, "open");
     assert.deepEqual(await queue(), []);
   });
+
+  test("an account the store left: a payment that names no account, and a charge of its store, are found", async () => {
+    const left = "acct_connect_writes_left";
+    await louezDb.db.insert(louezDb.storeStripeAccounts).values({
+      id: "ssa_connect_left_01",
+      storeId: STORE,
+      stripeAccountId: left,
+      status: "legacy_refund_only",
+    });
+    const { reservationId, paymentId } = await createPaidReservation({
+      chargeId: "ch_left",
+      paymentIntentId: "pi_left",
+    });
+
+    for (const accountId of [left, ACCOUNT]) {
+      assert.equal(
+        (await writes.findChargePayment({ chargeId: "ch_left", paymentIntentId: null, accountId }))
+          ?.paymentId,
+        paymentId,
+        accountId,
+      );
+      assert.equal(
+        await writes.isKnownPaymentIntent({
+          paymentIntentId: null,
+          accountId,
+          readReservationId: async () => reservationId,
+        }),
+        true,
+        accountId,
+      );
+    }
+    const stranger = "acct_connect_writes_stranger";
+    assert.equal(
+      await writes.findChargePayment({
+        chargeId: "ch_left",
+        paymentIntentId: null,
+        accountId: stranger,
+      }),
+      null,
+    );
+    assert.equal(
+      await writes.isKnownPaymentIntent({
+        paymentIntentId: "pi_left",
+        accountId: stranger,
+        readReservationId: async () => reservationId,
+      }),
+      false,
+    );
+  });
 });

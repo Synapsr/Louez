@@ -2,7 +2,8 @@ import Stripe from "stripe";
 
 // What a failed Stripe request tells about what it asked for, whichever request it was:
 // a deposit hold's authorization (lib/reservations/deposit-hold-stripe.ts) or a refund
-// (lib/reservations/stripe-refund-stripe.ts).
+// (lib/reservations/stripe-refund-stripe.ts); and whether it says the platform lost
+// access to the connected account (the Connect webhook, the deposit hold).
 
 /**
  * What a failed Stripe request tells about the object it asked for.
@@ -43,4 +44,20 @@ export function classifyStripeFailure(error: unknown): StripeRequestFailure {
     return { kind: "refused", paymentIntentId: error.payment_intent?.id ?? null, message };
   }
   return { kind: "indeterminate", replayed: isReplayed(error), message };
+}
+
+/**
+ * Whether Stripe said the platform has no access to the connected account (not,
+ * or no longer, connected, or no such account): its code `account_invalid`,
+ * on the error or on one it wraps (`cause`). A 403 without it is the
+ * platform's own key lacking a permission (a restricted key).
+ */
+export function isAccountAccessRefused(error: unknown): boolean {
+  for (let current = error, depth = 0; current && depth < 5; depth += 1) {
+    if (current instanceof Stripe.errors.StripeError && current.code === "account_invalid") {
+      return true;
+    }
+    current = current instanceof Error ? current.cause : undefined;
+  }
+  return false;
 }

@@ -4,6 +4,7 @@ import { db, isPaymentReceiptSql, markReservation } from "@louez/db";
 import { paymentDisputes, payments, reservations, stores } from "@louez/db";
 
 import { log } from "@/lib/evlog";
+import { storeAccountSql } from "@/lib/stripe/connected-accounts";
 
 import {
   type DisputeEventType,
@@ -18,12 +19,13 @@ import {
 
 /**
  * The payment was taken on this connected account, or, for rows written before
- * payments had one, its store is on it. Joins `reservations` and `stores`.
+ * payments had one, its store took payments on it (`storeAccountSql`): the account
+ * it holds, or one it left. Joins `reservations` and `stores`.
  */
 const paymentOnAccount = (accountId: string) =>
   or(
     eq(payments.stripeAccountId, accountId),
-    and(isNull(payments.stripeAccountId), eq(stores.stripeAccountId, accountId)),
+    and(isNull(payments.stripeAccountId), storeAccountSql(accountId)),
   );
 
 export type ChargePayment = {
@@ -78,7 +80,8 @@ export async function findChargePayment(input: {
 /**
  * Whether a charge Louez found no payment for belongs to a Louez reservation on that
  * account: a payment row carries its PaymentIntent, or the reservation id in its Stripe
- * metadata is a reservation of a store on it. Its payment may not be written yet (the
+ * metadata is a reservation of a store that took payments on it, the account it holds
+ * or one it left. Its payment may not be written yet (the
  * checkout completes after the refund event), so the webhook answers 500 and Stripe
  * retries for three days instead of dropping the event.
  */
@@ -109,7 +112,7 @@ export async function isKnownPaymentIntent(input: {
     .select({ id: reservations.id })
     .from(reservations)
     .innerJoin(stores, eq(stores.id, reservations.storeId))
-    .where(and(eq(reservations.id, reservationId), eq(stores.stripeAccountId, input.accountId)))
+    .where(and(eq(reservations.id, reservationId), storeAccountSql(input.accountId)))
     .limit(1);
   return reservation !== undefined;
 }
