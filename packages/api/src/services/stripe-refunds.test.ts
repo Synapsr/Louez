@@ -16,7 +16,7 @@ const require = createRequire(import.meta.url);
 const utils: Record<string, unknown> = require("@louez/utils");
 mock.module("@louez/utils", { namedExports: utils });
 
-const { balanceRefusal, coverableBalance } = await import("./stripe-refunds");
+const { balanceRefusal, coverableBalance, readCoverableBalance } = await import("./stripe-refunds");
 
 /** The refusal's code, retryable flag and facts, as the API answers them; null for none. */
 const refusalOf = (error: Error | null) => {
@@ -98,35 +98,16 @@ describe("balanceRefusal", () => {
 });
 
 describe("coverableBalance", () => {
-  const ACCOUNT = { accountId: "acct_store", currency: "EUR" };
-  /** A port whose account holds `inFlightMinor` in flight, with each account it was asked about. */
-  const portHolding = (inFlightMinor: number) => {
-    const asked: unknown[] = [];
-    return {
-      asked,
-      port: {
-        accountInFlight: async (_executor: unknown, account: unknown) => {
-          asked.push(account);
-          return inFlightMinor;
-        },
-      },
-    };
-  };
-  // No query runs in these tests: the executor is never touched.
-  const executor = {} as Parameters<typeof coverableBalance>[1];
-
-  test("an account the platform covers: what Stripe states, less the account's refunds in flight", async () => {
-    const { port, asked } = portHolding(8_000);
-    assert.deepEqual(await coverableBalance(port, executor, covered(10_000), ACCOUNT), {
+  test("an account the platform covers: what Stripe states, less the account's refunds in flight", () => {
+    assert.deepEqual(coverableBalance(covered(10_000), 8_000), {
       availableMinor: 2_000,
       platformAdvancesNegativeBalance: true,
     });
-    assert.deepEqual(asked, [ACCOUNT]);
+    assert.deepEqual(coverableBalance(covered(2_000), 0), covered(2_000));
   });
 
-  test("80.00 then 80.00 on 100.00: the second, counted after the first, is refused for the 20.00 left", async () => {
-    const { port } = portHolding(8_000);
-    const left = await coverableBalance(port, executor, covered(10_000), ACCOUNT);
+  test("80.00 then 80.00 on 100.00: the second, counted after the first, is refused for the 20.00 left", () => {
+    const left = coverableBalance(covered(10_000), 8_000);
     assert.deepEqual(refusalOf(balanceRefusal(left, 8_000, "EUR"))?.details, {
       available: "20.00",
       requested: "80.00",
@@ -135,19 +116,83 @@ describe("coverableBalance", () => {
     assert.equal(balanceRefusal(left, 2_000, "EUR"), null);
   });
 
-  test("nothing in flight: as Stripe states it", async () => {
-    const { port } = portHolding(0);
-    assert.deepEqual(
-      await coverableBalance(port, executor, covered(2_000), ACCOUNT),
-      covered(2_000),
+  test("a Standard account, a balance not told, or no account told: as Stripe states it", () => {
+    for (const balance of [standard(10_000), covered(null), null]) {
+      assert.deepEqual(coverableBalance(balance, 8_000), balance);
+    }
+  });
+});
+
+describe("readCoverableBalance", () => {
+  const ACCOUNT = { accountId: "acct_store", currency: "EUR" };
+  // No query runs in these tests: the executor is handed to the port, untouched.
+  const executor = {} as Parameters<typeof readCoverableBalance>[1];
+  /**
+   * A port whose account holds `inFlightMinor` in flight and `told` at Stripe, as each is
+   * read, with the reads in the order made.
+   */
+  const portTelling = (
+    inFlightMinor: () => number,
+    told: () => Promise<ReturnType<typeof covered> | ReturnType<typeof standard>>,
+  ) => {
+    const reads: string[] = [];
+    return {
+      reads,
+      port: {
+        accountInFlight: async (given: unknown, account: unknown) => {
+          assert.equal(given, executor);
+          assert.deepEqual(account, ACCOUNT);
+          reads.push("in flight");
+          return inFlightMinor();
+        },
+        readBalance: async (account: { accountId: string; currency: string }) => {
+          assert.deepEqual(account, ACCOUNT);
+          reads.push("stripe");
+          return told();
+        },
+      },
+    };
+  };
+
+  test("the refunds in flight are read before Stripe's figure, on the executor given", async () => {
+    const { port, reads } = portTelling(
+      () => 8_000,
+      async () => covered(10_000),
+    );
+    assert.deepEqual(await readCoverableBalance(port, executor, ACCOUNT), covered(2_000));
+    assert.deepEqual(reads, ["in flight", "stripe"]);
+  });
+
+  test("a refund Stripe makes while its balance is read stays counted: 80.00 more cannot pass on 100.00", async () => {
+    // The refund of 80.00 is in flight when read, then Stripe makes it and Louez records
+    // it while the balance is read, which still states the 100.00 of before.
+    let inFlight = 8_000;
+    const { port } = portTelling(
+      () => inFlight,
+      async () => {
+        inFlight = 0;
+        return covered(10_000);
+      },
+    );
+    const held = await readCoverableBalance(port, executor, ACCOUNT);
+    assert.equal(
+      refusalOf(balanceRefusal(held, 8_000, "EUR"))?.code,
+      "REFUND_EXCEEDS_AVAILABLE_BALANCE",
     );
   });
 
-  test("a Standard account, a balance not told, or no account told: as Stripe states it, nothing read", async () => {
-    const { port, asked } = portHolding(8_000);
-    for (const balance of [standard(10_000), covered(null), null]) {
-      assert.deepEqual(await coverableBalance(port, executor, balance, ACCOUNT), balance);
-    }
-    assert.deepEqual(asked, []);
+  test("Stripe not telling the account: null; a Standard account: as Stripe states it", async () => {
+    const failing = portTelling(
+      () => 8_000,
+      async () => {
+        throw new Error("Request aborted due to timeout");
+      },
+    );
+    assert.equal(await readCoverableBalance(failing.port, executor, ACCOUNT), null);
+    const told = portTelling(
+      () => 8_000,
+      async () => standard(3_000),
+    );
+    assert.deepEqual(await readCoverableBalance(told.port, executor, ACCOUNT), standard(3_000));
   });
 });

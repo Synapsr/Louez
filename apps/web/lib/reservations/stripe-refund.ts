@@ -11,6 +11,7 @@ import {
 } from "@louez/api/platform/effects";
 import {
   type Database,
+  type DatabaseOnConnection,
   type Transaction,
   apiEffects,
   db,
@@ -33,7 +34,6 @@ import { toStripeCents } from "@/lib/stripe";
 import {
   type ProviderRefund,
   type ChargeSnapshot,
-  type ConnectedBalance,
   REFUND_LOOKUP_MAX_PAGES,
   REFUND_REQUEST_TIMEOUT_MS,
   type RefundAnswer,
@@ -591,24 +591,6 @@ const paymentDisputesOf = (executor: Database | Transaction, paymentId: string) 
     .orderBy(asc(paymentDisputes.id));
 
 /**
- * The store's Stripe account and its balance available in the charge's currency, on the
- * account the refund comes off, for a person about to refund. Null when Stripe did not
- * tell which account it is (a timeout, a permission, any error): the dialog opens as it
- * would without it, and the refund reads them again (packages/api
- * services/stripe-refunds.ts, `balanceRefusal`).
- */
-export async function readRefundBalance(
-  stripe: Pick<StripeRefundPort, "readBalance">,
-  charge: Pick<RefundableCharge, "accountId" | "currency">,
-): Promise<ConnectedBalance | null> {
-  try {
-    return await stripe.readBalance(charge.accountId, charge.currency);
-  } catch {
-    return null;
-  }
-}
-
-/**
  * What the refunds recorded on a Stripe account in one currency hold back that Stripe has
  * not made yet, whichever payment and reservation they refund, in that currency's minor
  * units: the operations still to be sent or awaiting Stripe's account of the charge
@@ -618,7 +600,7 @@ export async function readRefundBalance(
  * past the balance. Few operations are open at once: read through their status's index.
  */
 export async function accountRefundsInFlightMinor(
-  executor: Database | Transaction,
+  executor: Database | DatabaseOnConnection,
   account: { readonly accountId: string; readonly currency: string },
 ): Promise<number> {
   const o = paymentRefundOperations;

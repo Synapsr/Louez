@@ -12,6 +12,9 @@ import {
   waitForLockWaits,
 } from "@louez/db/testing";
 
+import type { StripeRefundsPort } from "@louez/api";
+import type { DatabaseOnConnection, Transaction } from "@louez/db";
+
 import type {
   ConnectedBalance,
   ProviderRefund,
@@ -133,10 +136,14 @@ function fakeStripe() {
   const makes = { status: "succeeded" };
   /** Every call that reads Stripe, besides `creates`. */
   const reads = { charge: 0, list: 0, balance: 0 };
-  /** The store's balance as Stripe tells it, with who asked for it; an error when it cannot be read. */
+  /**
+   * The store's balance as Stripe tells it, with who asked for it; an error when it cannot
+   * be read. `during` runs while Stripe answers a read.
+   */
   const balances: {
     answer: ConnectedBalance | Error;
     asked: Array<{ accountId: string; currency: string }>;
+    during?: () => Promise<void>;
   } = {
     answer: { availableMinor: 50_000, platformAdvancesNegativeBalance: false },
     asked: [],
@@ -200,8 +207,10 @@ function fakeStripe() {
     async readBalance(accountId, currency) {
       reads.balance++;
       balances.asked.push({ accountId, currency });
-      if (balances.answer instanceof Error) throw balances.answer;
-      return balances.answer;
+      const answer = balances.answer;
+      await balances.during?.();
+      if (answer instanceof Error) throw answer;
+      return answer;
     },
   };
   /** Every call this Stripe was made, so far. */
@@ -241,7 +250,15 @@ describe(
     let balanceLockName: (account: { accountId: string; currency: string }) => string;
     const stripe = fakeStripe();
     /** Runs between the checks a person approved and the operation's record. */
-    const hooks: { beforeRequest?: () => Promise<void> } = {};
+    const hooks: { beforeRequest?: (tx: Transaction) => Promise<void> } = {};
+    /**
+     * The account lock's run under way: the database on the lock's connection while it
+     * runs, and what each read of the account's refunds in flight ran on.
+     */
+    const lockRun: { lockedDb: DatabaseOnConnection | null; inFlightReadOn: string[] } = {
+      lockedDb: null,
+      inFlightReadOn: [],
+    };
     let counter = 0;
 
     before(async () => {
@@ -266,11 +283,26 @@ describe(
         storage: createMemoryStorage(),
         urls: createTestUrls(),
         afterCommit: () => {},
-        stripeRefunds: ((port) => ({
+        stripeRefunds: ((port: StripeRefundsPort): StripeRefundsPort => ({
           ...port,
-          request: async (...args: Parameters<typeof port.request>) => {
-            await hooks.beforeRequest?.();
-            return port.request(...args);
+          request: async (tx, request) => {
+            await hooks.beforeRequest?.(tx);
+            return port.request(tx, request);
+          },
+          aloneOnAccount: (account, run) =>
+            port.aloneOnAccount(account, async (lockedDb) => {
+              lockRun.lockedDb = lockedDb;
+              try {
+                return await run(lockedDb);
+              } finally {
+                lockRun.lockedDb = null;
+              }
+            }),
+          accountInFlight: (executor, account) => {
+            lockRun.inFlightReadOn.push(
+              executor === lockRun.lockedDb ? "lock" : executor === louezDb.db ? "pool" : "other",
+            );
+            return port.accountInFlight(executor, account);
           },
         }))(
           createStripeRefundsPort({
@@ -1328,6 +1360,111 @@ describe(
         }
       } finally {
         stripe.makes.status = "succeeded";
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    test("a refund Stripe makes while the next one reads the balance stays counted: 80.00 and 80.00 on 100.00, the second refused", async () => {
+      const accountId = freshAccount();
+      const first = await onlinePayment({ accountId });
+      const second = await onlinePayment({ accountId });
+      try {
+        stripe.balances.answer = coveredHolding(10_000);
+        stripe.behaviours.push("timeout_before");
+        await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: first.paymentId,
+          amount: "80.00",
+        });
+        const [operation] = await operationsOf(first.paymentId);
+        assert.equal(operation?.status, "requested");
+        // The second reads the account before its lock, then, under it, the refunds in
+        // flight and the balance again. While Stripe answers that last read with the
+        // 100.00 of before, the first reaches Stripe and records its refund.
+        let balanceReads = 0;
+        stripe.balances.during = async () => {
+          balanceReads += 1;
+          if (balanceReads !== 2 || !operation) return;
+          await louezDb.db
+            .update(louezDb.paymentRefundOperations)
+            .set({ status: "succeeded", stripeRefundId: `re_srf_meanwhile_${counter}` })
+            .where(orm.eq(louezDb.paymentRefundOperations.id, operation.id));
+        };
+        assert.deepEqual(
+          await rpcRefusalOf(
+            rpc(OWNER, "dashboard.payments.refund", {
+              paymentId: second.paymentId,
+              amount: "80.00",
+            }),
+          ),
+          {
+            code: "REFUND_EXCEEDS_AVAILABLE_BALANCE",
+            retryable: false,
+            details: { available: "20.00", requested: "80.00", currency: "EUR" },
+          },
+        );
+        assert.equal(balanceReads, 2);
+        assert.deepEqual(
+          (await operationsOf(first.paymentId)).map((o) => o.status),
+          ["succeeded"],
+        );
+        assert.deepEqual(await operationsOf(second.paymentId), []);
+      } finally {
+        stripe.balances.during = undefined;
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    test("an Express refund is admitted on the lock's own connection, borrowing nothing more from the pool; an approval is asked once the lock is released", async () => {
+      const authorization = await key();
+      const accountId = freshAccount();
+      const paid = await onlinePayment({ accountId });
+      const name = balanceLockName({ accountId, currency: "EUR" });
+      // Each connection or query taken from the pool while the lock's run is under way.
+      const borrowed: string[] = [];
+      const pool = louezDb.db.$client as unknown as Record<string, (...args: unknown[]) => unknown>;
+      const watched = (["getConnection", "query", "execute"] as const).map((method) => {
+        const original = pool[method];
+        assert.ok(original, method);
+        return mock.method(pool, method, (...args: unknown[]) => {
+          if (lockRun.lockedDb) borrowed.push(method);
+          return Reflect.apply(original, louezDb.db.$client, args);
+        });
+      });
+      try {
+        stripe.balances.answer = coveredHolding(10_000);
+        lockRun.inFlightReadOn.length = 0;
+        const recordedOn: Array<{ holder: number; me: number }> = [];
+        hooks.beforeRequest = async (tx) => {
+          const [rows] = await tx.execute(
+            orm.sql`SELECT IS_USED_LOCK(${name}) AS holder, CONNECTION_ID() AS me`,
+          );
+          const [row] = rows as unknown as Array<{ holder: unknown; me: unknown }>;
+          recordedOn.push({ holder: Number(row?.holder), me: Number(row?.me) });
+        };
+        const done = (await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: paid.paymentId,
+          amount: "30.00",
+        })) as RefundAnswer;
+        assert.equal(done.refund.status, "succeeded");
+        // The operation recorded in a transaction on the connection that holds the lock.
+        assert.equal(recordedOn.length, 1);
+        assert.ok((recordedOn[0]?.me ?? 0) > 0);
+        assert.equal(recordedOn[0]?.holder, recordedOn[0]?.me);
+        assert.deepEqual(lockRun.inFlightReadOn, ["lock"]);
+        assert.deepEqual(borrowed, []);
+
+        // An agent's refund: its approval is recorded on the pool, after the lock.
+        approvalOf(
+          await mcpCall(authorization, "refund_payment", {
+            paymentId: paid.paymentId,
+            amount: "20.00",
+          }),
+        );
+        assert.deepEqual(lockRun.inFlightReadOn, ["lock", "lock"]);
+        assert.deepEqual(borrowed, []);
+      } finally {
+        for (const method of watched) method.mock.restore();
+        hooks.beforeRequest = undefined;
         stripe.balances.answer = STANDARD_BALANCE;
       }
     });

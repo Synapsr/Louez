@@ -129,7 +129,9 @@ const RAISES: Record<string, number> = {
   "packages/api/src/services/launch.ts#goLive": 1,
   "packages/api/src/services/legal-profile.ts#upsertLegalProfile": 1,
   "packages/api/src/services/online-store.ts#updateStoreSlug": 1,
-  "packages/api/src/services/payment-records.ts#underReservationLock": 1,
+  // The outcome of a payment write's transaction (`underReservationLock`, and the refund
+  // of an online payment once its account's lock is released).
+  "packages/api/src/services/payment-records.ts#outcomeValue": 1,
   "packages/api/src/services/product-images.ts#startImageJob": 1,
   "packages/api/src/services/product-seasonal-pricing.ts#deleteSeasonalPricing": 1,
   "packages/api/src/services/product-units.ts#declareDowntime": 1,

@@ -1,5 +1,6 @@
 import type {
   Database,
+  DatabaseOnConnection,
   ReservationEffectRunner,
   ReservationGateReason,
   Transaction,
@@ -387,11 +388,6 @@ export interface StripeRefundPreview {
   creditNote: boolean;
   /** The Stripe account the refund comes off: the one the payment was taken on. */
   accountId: string;
-  /**
-   * The store's Stripe account and balance in the payment's currency, as Stripe states
-   * them; null when Stripe did not tell which account it is. The refund reads them again.
-   */
-  stripeBalance: StripeRefundBalance | null;
 }
 
 /** A refund operation as its caller reads it. */
@@ -439,25 +435,27 @@ export interface StripeRefundsPort {
   /**
    * Runs `run` alone among the refunds of that account in that currency, across every
    * instance (a named lock, held until `run` ends), after waiting a few seconds at most for
-   * the one before; `{ ran: false }`, without running it, when it stays taken.
+   * the one before; `{ ran: false }`, without running it, when it stays taken. `run` gets
+   * the database on the connection that holds the lock: its reads and its transaction take
+   * no second connection from the pool, which locks held at once could otherwise empty.
    */
   aloneOnAccount: <T>(
     account: StripeRefundAccount,
-    run: () => Promise<T>,
+    run: (lockedDb: DatabaseOnConnection) => Promise<T>,
   ) => Promise<{ ran: true; value: T } | { ran: false }>;
   /**
    * What the refunds recorded on that account in that currency hold back that Stripe has
    * not made yet, whichever payment they refund, in its minor units: the operations still
-   * open with no Stripe refund recorded. Read in the caller's transaction when it has one.
+   * open with no Stripe refund recorded.
    */
   accountInFlight: (
-    executor: Database | Transaction,
+    executor: Database | DatabaseOnConnection,
     account: StripeRefundAccount,
   ) => Promise<number>;
   /**
    * The charge read at Stripe, then what it could give back now and the refusals any
    * amount would get, read without a lock: nothing written. Throws when the charge cannot
-   * be read; the store's balance, read alongside, is null instead when the account cannot.
+   * be read.
    */
   preview: (input: {
     storeId: string;

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 
 import { deadlockRetryDelayMs, isDatabaseDeadlock } from "./deadlock";
-import { db, type Transaction } from "./index";
+import { type Database, type DatabaseOnConnection, db, type Transaction } from "./index";
 import {
   closeReservationTransaction,
   isReservationProductsChangedError,
@@ -74,14 +74,19 @@ const startsOver = (error: unknown) =>
  * `work` may run three times: it holds no outside effect. Messages go to the
  * outbox in it; fees, e-mails, notifications, Stripe, the insurer and the
  * page cache come after this returns, once.
+ *
+ * The transaction is the pool's, or `database`'s: one connection's, for work
+ * under a MySQL named lock that connection holds, which then takes no second
+ * connection from the pool.
  */
 export async function runReservationTransaction<T>(
   work: (tx: Transaction, owner: ReservationTransaction) => Promise<T>,
-  options: { reservationId?: string } = {},
+  options: { reservationId?: string; database?: Database | DatabaseOnConnection } = {},
 ): Promise<T> {
+  const database = options.database ?? db;
   for (let run = 1; ; run += 1) {
     try {
-      return await db.transaction(
+      return await database.transaction(
         async (tx) => {
           const owner = openReservationTransaction(tx);
           try {
@@ -120,15 +125,17 @@ export function runReservationChange<T>(
 
 /**
  * A change that locks the reservation alone (`lockReservationOnlyInTransaction`):
- * one that takes or gives back no stock and runs no check.
+ * one that takes or gives back no stock and runs no check. On the pool, or on
+ * `database` (`runReservationTransaction`).
  */
 export function runReservationOnlyChange<T>(
   scope: ReservationScope,
   work: (tx: Transaction, lock: ReservationOnlyLock) => Promise<T>,
+  options: { database?: Database | DatabaseOnConnection } = {},
 ): Promise<T> {
   return runReservationTransaction(
     async (tx, owner) => work(tx, await lockReservationOnlyInTransaction(owner, scope)),
-    { reservationId: scope.reservationId },
+    { reservationId: scope.reservationId, database: options.database },
   );
 }
 

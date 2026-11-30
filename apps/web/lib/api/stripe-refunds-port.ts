@@ -14,7 +14,6 @@ import {
   getRefundOperation,
   previewStripeRefund,
   readChargeForRefund,
-  readRefundBalance,
   reconcileRefundOperation,
   refundBalanceLockName,
   requestStripeRefund,
@@ -50,22 +49,22 @@ export function createStripeRefundsPort(
       return { ok: true, charge: read.charge };
     },
     readBalance: (charge) => deps.stripe.readBalance(charge.accountId, charge.currency),
-    // Its own pooled connection holds the lock; the transaction run under it takes another.
+    // The lock holds its own pooled connection, which `run` gets: what it reads and its
+    // transaction take no second one from the pool.
     aloneOnAccount: (account, run) =>
       withNamedLock(
         refundBalanceLockName(account),
         deps.balanceLockSeconds ?? REFUND_BALANCE_LOCK_SECONDS,
-        () => run(),
+        run,
       ),
     accountInFlight: (executor, account) => accountRefundsInFlightMinor(executor, account),
     preview: async (input) => {
       const read = await readChargeForRefund(deps, input);
       if (!read.ok) return { ok: false, refusal: { ...read, ok: undefined } };
-      // The account and balance alongside: null when Stripe does not tell the account.
-      const [previewed, stripeBalance] = await Promise.all([
-        previewStripeRefund(deps.database, { storeId: input.storeId, charge: read.charge }),
-        readRefundBalance(deps.stripe, read.charge),
-      ]);
+      const previewed = await previewStripeRefund(deps.database, {
+        storeId: input.storeId,
+        charge: read.charge,
+      });
       if (!previewed.ok) return { ok: false, refusal: { ...previewed, ok: undefined } };
       return {
         ok: true,
@@ -75,7 +74,6 @@ export function createStripeRefundsPort(
           ceiling: previewed.ceiling,
           creditNote: await paymentRefundGetsCreditNote(input.paymentId),
           accountId: read.charge.accountId,
-          stripeBalance,
         },
       };
     },
