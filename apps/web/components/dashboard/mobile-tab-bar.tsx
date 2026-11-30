@@ -65,7 +65,6 @@ const tabClassName = cn(
   "[--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)] [--nc-gradient-2-color-1:var(--nav-pane-1)] [--nc-gradient-2-color-2:var(--nav-pane-2)]",
   "aria-[current=page]:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] aria-[current=page]:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] aria-[current=page]:[--nc-gradient-2-color-2:var(--nav-pane-lit-2)]",
   "data-active:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] data-active:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] data-active:[--nc-gradient-2-color-2:var(--nav-pane-lit-2)]",
-  "[transition-property:transform,--nc-gradient-1-color-1,--nc-gradient-1-color-2,--nc-gradient-2-color-2]",
   "[&_svg]:drop-shadow-[0_1px_1.5px_rgb(27_44_122/0.18)]",
 );
 

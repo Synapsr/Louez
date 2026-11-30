@@ -476,7 +476,7 @@ export const DashboardNotificationsButton = () => {
      the panel is open. A ghost button:
      the grey tile behind the glass read as a stain next to the search. */
   const triggerClassName =
-    "relative [--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)] [--nc-gradient-2-color-1:var(--nav-pane-1)] [--nc-gradient-2-color-2:var(--nav-pane-2)] hover:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] hover:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] hover:[--nc-gradient-2-color-2:var(--nav-pane-lit-2)] aria-expanded:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] aria-expanded:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] aria-expanded:[--nc-gradient-2-color-2:var(--nav-pane-lit-2)] transition-[background-color,--nc-gradient-1-color-1,--nc-gradient-1-color-2,--nc-gradient-2-color-2] duration-200 ease-lagon [&_svg]:drop-shadow-[0_1px_1.5px_rgb(27_44_122/0.18)]";
+    "relative [--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)] [--nc-gradient-2-color-1:var(--nav-pane-1)] [--nc-gradient-2-color-2:var(--nav-pane-2)] hover:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] hover:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] hover:[--nc-gradient-2-color-2:var(--nav-pane-lit-2)] aria-expanded:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] aria-expanded:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] aria-expanded:[--nc-gradient-2-color-2:var(--nav-pane-lit-2)] transition-[background-color] duration-200 ease-lagon [&_svg]:drop-shadow-[0_1px_1.5px_rgb(27_44_122/0.18)]";
   const bellIcon = (surface: string) => (
     <NotificationsGlassIcon uniqueId={`${illustrationId}-${surface}-bell`} size={24} className="size-6" />
   );

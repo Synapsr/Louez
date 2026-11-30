@@ -541,14 +541,15 @@ const sidebarMenuButtonVariants = cva(
     // Hover takes half the veil, so a hovered row never reads as a second
     // current page: only the active row wears the full card.
     "hover:bg-sidebar-accent/55 data-active:hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:shadow-card data-active:text-sidebar-accent-foreground data-active:font-semibold",
-    "transition-[background-color,color,box-shadow,--nc-gradient-1-color-1,--nc-gradient-1-color-2] duration-200 ease-lagon",
+    "transition-[background-color,color,box-shadow] duration-200 ease-lagon",
 
     // --- Glass icon tone
     // The nav icons are Nucleo Glass (multi-layer SVGs that ignore
     // `currentColor`); their colour is the origin-layer gradient. At rest the
     // row wears the muted tone, hovered or active it lights up — the colour
-    // itself says where you are. The registered `@property` colours are what
-    // let the gradient fade rather than snap.
+    // itself says where you are. The tone switches without a fade: Safari
+    // ran the fade through the package's default greys, so the icon flashed
+    // black and white.
     "[--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)]",
     "hover:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] hover:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] focus-visible:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] focus-visible:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)]",
     "data-active:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] data-active:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)]",

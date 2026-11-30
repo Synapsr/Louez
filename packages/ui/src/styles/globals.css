@@ -617,21 +617,6 @@
   --nav-icon-lit-2: #a1a1aa;
 }
 
-/* Nucleo Glass origin layer, registered as colours so a nav icon can fade
-   from its resting tone to its lit one instead of snapping. The initial
-   values are the package defaults, so unthemed icons render unchanged. */
-@property --nc-gradient-1-color-1 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #575757;
-}
-
-@property --nc-gradient-1-color-2 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #151515;
-}
-
 /* ---------------------------------------------------------------------------
    Lagon — the Louez back-office theme (dashboard, onboarding).
    Scoped to `.theme-lagon` so storefronts keep their tenant palette. The
@@ -807,8 +792,10 @@
      4.8:1 on all three;
    - the ground under the nav (`.sky-ground`) keeps half of the plain ground
      on top: ink 10.7:1, muted text 4.7:1, nav icon ink at rest 3.4:1
-     (1.4.11 asks 3:1), lit ink 4.6:1; in dark 88%: muted 6.3:1, lit ink
-     7.8:1, and the frosted pane carries the silhouette as before.
+     (1.4.11 asks 3:1), lit ink 4.6:1; in dark a Lagon night veil (62%,
+     blue like the dialogs' night sky, not slate) and the nav's own blue
+     pane: foreground and muted text measured on the lightest cloud behind
+     the nav, the frosted icon pane as before.
    Drift is 80 s side to side and stops for reduced motion. The element
    brings its own `relative overflow-hidden` (or `absolute`): these rules set
    no position, so they never fight the utilities.
@@ -895,7 +882,7 @@
 
 .dark .sky-ground,
 .dark.sky-ground {
-  --sky-veil: oklch(0.183 0.031 263.4 / 88%);
+  --sky-veil: oklch(0.2 0.1 268 / 62%);
 }
 
 .sky-ground::before {
@@ -909,26 +896,39 @@
   background-position: center;
 }
 
-/* The desktop nav lets the ground through; the phone drawer keeps its own.
-   Unlayered, so it beats the nav's `bg-sidebar` utility. */
+/* The desktop nav column sits on a frosted veil, the sky softened behind it
+   the way it is behind the page; the sky still shows around and through. The
+   phone drawer keeps its own surface. Unlayered, so it beats the nav's
+   `bg-sidebar` utility. Dark: a Lagon night pane with a faint blue edge. */
 .sky-ground [data-slot="sidebar-inner"] {
-  background-color: transparent;
-}
-
-/* Light only: the nav column sits on a frosted veil, the sky softened behind
-   it the way it is behind the page. The sky still shows around and through. */
-:root:not(.dark) .sky-ground [data-slot="sidebar-inner"] {
   border-radius: 20px;
   background-color: oklch(0.985 0.006 262 / 62%);
   box-shadow: inset 0 0 0 1px oklch(1 0 0 / 70%);
   backdrop-filter: blur(16px) saturate(1.1);
 }
 
+.dark .sky-ground [data-slot="sidebar-inner"] {
+  background-color: oklch(0.23 0.08 267 / 50%);
+  box-shadow: inset 0 0 0 1px oklch(0.85 0.08 267 / 12%);
+}
+
 /* With the veil the nav is a card of its own: it keeps the page's 10px
    margin on top, left and bottom, and the page's own 10px margin is the
    only gap between the two (8 + 10 before, twice the other margins). */
-:root:not(.dark) .sky-ground [data-slot="sidebar-container"] {
+.sky-ground [data-slot="sidebar-container"] {
   padding: 10px 0 10px 10px;
+}
+
+/* Inside the veil, the expanded nav's cards (store, current page, Mise en
+   route) keep 10px of air from its edge, the page's own margin, instead of
+   2px. The column grows by the same 16px so the rows keep their width and
+   « Activez les paiements en ligne » stays on one line. The rail is untouched. */
+.sky-ground [data-slot="sidebar"]:not([data-mobile]) {
+  --sidebar-width: 17rem;
+}
+
+.sky-ground [data-state="expanded"] [data-slot="sidebar-inner"] {
+  padding: 4px 8px 8px;
 }
 
 /* The nav glass, shared by every navigation icon (sidebar, bell, settings
@@ -938,8 +938,10 @@
    vivid at its foot on the hovered row and the current page (a deeper navy
    read as black, a flat royal blue made the hover jump); the white card says
    "current page". Never the écume: a cyan door on the Lagon glass read as a
-   second blue. Dark keeps its light pane and resting ink, with the same lit
-   ink. The pane colours are registered (below) so changes fade. */
+   second blue. Dark keeps its light pane and resting ink; its lit ink is the
+   resting one made lighter, same hue (the light mode's royal blue made the
+   hovered icon jump from pale to saturated on the dark pane). The pane
+   colours switch without a fade (see the menu button in sidebar.tsx). */
 .theme-lagon {
   --nav-icon-rest-1: #4f6ef2;
   --nav-icon-rest-2: #2a3c9e;
@@ -954,6 +956,8 @@
 .dark .theme-lagon {
   --nav-icon-rest-1: var(--glass-rest-1);
   --nav-icon-rest-2: var(--glass-rest-2);
+  --nav-icon-lit-1: #b3c2f5;
+  --nav-icon-lit-2: #4e6ad8;
   --nav-pane-1: var(--glass-pane-1);
   --nav-pane-2: var(--glass-pane-2);
   --nav-pane-lit-2: var(--glass-pane-2);
@@ -963,8 +967,7 @@
 .sky-ground [data-slot="sidebar-inner"] [data-sidebar="menu-button"] {
   --nc-gradient-2-color-1: var(--nav-pane-1);
   --nc-gradient-2-color-2: var(--nav-pane-2);
-  transition-property: background-color, color, box-shadow, --nc-gradient-1-color-1,
-    --nc-gradient-1-color-2, --nc-gradient-2-color-1, --nc-gradient-2-color-2;
+  transition-property: background-color, color, box-shadow;
 }
 
 .sky-ground
@@ -976,18 +979,6 @@
 .sky-ground [data-state="expanded"] [data-sidebar="menu-button"] > svg {
   width: 22px;
   height: 22px;
-}
-
-@property --nc-gradient-2-color-1 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #e3e3e599;
-}
-
-@property --nc-gradient-2-color-2 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #bbbbc099;
 }
 
 @layer base {
