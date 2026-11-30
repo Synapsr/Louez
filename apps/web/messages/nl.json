@@ -1111,7 +1111,7 @@
       "visibility": "Bekend worden",
       "visibilityFirstCustomers": "Eerste klanten",
       "visibilityAi": "Gevonden worden door AI",
-      "analyticsAi": "AI-assistenten",
+      "analyticsAi": "AI-bezoeken",
       "visibilityPartners": "Partners",
       "menu": "Menu"
     },
@@ -7715,7 +7715,7 @@
       "needsALook": "Te controleren",
       "visibility": "Maak je bekend",
       "visibilityAi": "Gevonden worden door AI",
-      "analyticsAi": "AI-assistenten",
+      "analyticsAi": "AI-bezoeken",
       "visibilityPartners": "Partners"
     },
     "notificationsCenter": {

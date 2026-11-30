@@ -26,6 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { NotificationTemplateSheet } from "@/components/dashboard/notification-template-sheet";
+import { InstallAppCard } from "@/components/dashboard/install-app-card";
 import { PushManageCard } from "@/components/dashboard/push-manage-card";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { orpc } from "@/lib/orpc/react";
@@ -463,7 +464,12 @@ export const NotificationsForm = ({
           {/* Push notifications for this device */}
           {!readOnly && (
             <DisabledControlsProvider disabled={false}>
-              <PushManageCard />
+              <div className="space-y-3">
+                {/* The app on this device, then its notifications: on iPhone
+                    push needs the app installed first. */}
+                <InstallAppCard />
+                <PushManageCard />
+              </div>
             </DisabledControlsProvider>
           )}
 

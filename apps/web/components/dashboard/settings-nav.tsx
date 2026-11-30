@@ -282,7 +282,7 @@ export const SettingsNav = ({
                       <section key={group} aria-labelledby={`settings-mobile-group-${group}`}>
                         <h2
                           id={`settings-mobile-group-${group}`}
-                          className="text-foreground mb-2 flex items-center gap-2 px-1 text-[13px] font-bold [--nc-gradient-1-color-1:var(--nav-icon-lit-1)] [--nc-gradient-1-color-2:var(--nav-icon-lit-2)]"
+                          className="text-foreground mb-2 flex items-center gap-2 px-1 text-[13px] font-bold [--nc-gradient-1-color-1:var(--nav-icon-lit-1)] [--nc-gradient-1-color-2:var(--nav-icon-lit-2)] [--nc-gradient-2-color-1:var(--nav-pane-1)] [--nc-gradient-2-color-2:var(--nav-pane-lit-2)]"
                         >
                           <GroupIcon size={22} uniqueId={`settings-mobile-group-icon-${group}`} />
                           {t(`groups.${group}`)}
@@ -329,9 +329,10 @@ export const SettingsNav = ({
                            icon, like the main nav does for its rows. */
                         className={cn(
                           "text-foreground mb-1 flex items-center gap-2 px-2 text-[13px] font-bold",
+                          "[--nc-gradient-2-color-1:var(--nav-pane-1)]",
                           groupActive
-                            ? "[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] [--nc-gradient-1-color-2:var(--nav-icon-lit-2)]"
-                            : "[--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)]",
+                            ? "[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] [--nc-gradient-1-color-2:var(--nav-icon-lit-2)] [--nc-gradient-2-color-2:var(--nav-pane-lit-2)]"
+                            : "[--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)] [--nc-gradient-2-color-2:var(--nav-pane-2)]",
                         )}
                       >
                         <GroupIcon size={22} uniqueId={`settings-group-icon-${group}`} />

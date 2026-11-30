@@ -723,12 +723,15 @@
      on dark: the details melt into the pane.
      Measured on sidebar, card and well (WCAG 1.4.11 asks 3:1): nav icons at
      least 5.9:1 in light and 9.1:1 in dark. The bell, pane almost alone,
-     stays near 2:1 on white; it always sits next to its text. */
-  --glass-ink-1: #4fd6e3;
+     stays near 2:1 on white; it always sits next to its text.
+     The ink is one Lagon blue from top to bottom, as in the nav: an écume
+     top read as a second blue beside the Lagon pane (home tiles, empty
+     states, dialogs). */
+  --glass-ink-1: #5f7df4;
   --glass-ink-2: #2846c8;
   /* Lagon voilé: nav rows at rest — the lit ink's own blue, muted, so the
      icons belong to the palette instead of a grey that read dull on the sky.
-     Lit rows add the écume and the card. Dark end 7:1 on the light sky; on
+     Lit rows add a deeper ink and the card. Dark end 7:1 on the light sky; on
      dark the light pane carries the silhouette, same values. */
   --glass-rest-1: #8fa2dc;
   --glass-rest-2: #33479a;
@@ -910,6 +913,81 @@
    Unlayered, so it beats the nav's `bg-sidebar` utility. */
 .sky-ground [data-slot="sidebar-inner"] {
   background-color: transparent;
+}
+
+/* Light only: the nav column sits on a frosted veil, the sky softened behind
+   it the way it is behind the page. The sky still shows around and through. */
+:root:not(.dark) .sky-ground [data-slot="sidebar-inner"] {
+  border-radius: 20px;
+  background-color: oklch(0.985 0.006 262 / 62%);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 70%);
+  backdrop-filter: blur(16px) saturate(1.1);
+}
+
+/* With the veil the nav is a card of its own: it keeps the page's 10px
+   margin on top, left and bottom, and the page's own 10px margin is the
+   only gap between the two (8 + 10 before, twice the other margins). */
+:root:not(.dark) .sky-ground [data-slot="sidebar-container"] {
+  padding: 10px 0 10px 10px;
+}
+
+/* The nav glass, shared by every navigation icon (sidebar, bell, settings
+   menu, phone tab bar). On the veil the frosted pane, near white, was the
+   pale part of every icon and the shapes melted into it: in light the glass
+   is Lagon in every state. The ink keeps its gradient too, only a touch more
+   vivid at its foot on the hovered row and the current page (a deeper navy
+   read as black, a flat royal blue made the hover jump); the white card says
+   "current page". Never the écume: a cyan door on the Lagon glass read as a
+   second blue. Dark keeps its light pane and resting ink, with the same lit
+   ink. The pane colours are registered (below) so changes fade. */
+.theme-lagon {
+  --nav-icon-rest-1: #4f6ef2;
+  --nav-icon-rest-2: #2a3c9e;
+  --nav-icon-lit-1: #4f6ef2;
+  --nav-icon-lit-2: #2a40b4;
+  --nav-pane-1: #8ca3fbf5;
+  --nav-pane-2: #6884f8f5;
+  --nav-pane-lit-2: #6884f8f5;
+}
+
+.dark.theme-lagon,
+.dark .theme-lagon {
+  --nav-icon-rest-1: var(--glass-rest-1);
+  --nav-icon-rest-2: var(--glass-rest-2);
+  --nav-pane-1: var(--glass-pane-1);
+  --nav-pane-2: var(--glass-pane-2);
+  --nav-pane-lit-2: var(--glass-pane-2);
+}
+
+/* The expanded list draws its icons at 22px (20 before), the rail keeps 24. */
+.sky-ground [data-slot="sidebar-inner"] [data-sidebar="menu-button"] {
+  --nc-gradient-2-color-1: var(--nav-pane-1);
+  --nc-gradient-2-color-2: var(--nav-pane-2);
+  transition-property: background-color, color, box-shadow, --nc-gradient-1-color-1,
+    --nc-gradient-1-color-2, --nc-gradient-2-color-1, --nc-gradient-2-color-2;
+}
+
+.sky-ground
+  [data-slot="sidebar-inner"]
+  [data-sidebar="menu-button"]:is([data-active], :hover, :focus-visible) {
+  --nc-gradient-2-color-2: var(--nav-pane-lit-2);
+}
+
+.sky-ground [data-state="expanded"] [data-sidebar="menu-button"] > svg {
+  width: 22px;
+  height: 22px;
+}
+
+@property --nc-gradient-2-color-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e3e3e599;
+}
+
+@property --nc-gradient-2-color-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #bbbbc099;
 }
 
 @layer base {

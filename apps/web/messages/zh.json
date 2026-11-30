@@ -1111,7 +1111,7 @@
       "visibility": "让人知道你",
       "visibilityFirstCustomers": "第一批客户",
       "visibilityAi": "让 AI 找到你",
-      "analyticsAi": "AI 助手",
+      "analyticsAi": "AI 访问",
       "visibilityPartners": "合作伙伴",
       "menu": "菜单"
     },
@@ -7715,7 +7715,7 @@
       "needsALook": "待检查",
       "visibility": "让客户找到你",
       "visibilityAi": "让 AI 找到你",
-      "analyticsAi": "AI 助手",
+      "analyticsAi": "AI 访问",
       "visibilityPartners": "合作伙伴"
     },
     "notificationsCenter": {

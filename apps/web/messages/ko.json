@@ -1111,7 +1111,7 @@
       "visibility": "알리기",
       "visibilityFirstCustomers": "첫 고객",
       "visibilityAi": "AI에 노출되기",
-      "analyticsAi": "AI 어시스턴트",
+      "analyticsAi": "AI 방문",
       "visibilityPartners": "파트너",
       "menu": "메뉴"
     },
@@ -7715,7 +7715,7 @@
       "needsALook": "확인 필요",
       "visibility": "가게 알리기",
       "visibilityAi": "AI에 노출되기",
-      "analyticsAi": "AI 어시스턴트",
+      "analyticsAi": "AI 방문",
       "visibilityPartners": "파트너"
     },
     "notificationsCenter": {

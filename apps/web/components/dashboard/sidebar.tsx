@@ -31,7 +31,9 @@ import {
 import {
   AccentSparklesIcon,
   AdminShieldIcon,
+  BellIcon,
   CrownIcon,
+  DownloadIcon,
   LogoutIcon,
   OpenInNewIcon,
   UserCircleIcon,
@@ -41,12 +43,13 @@ import { HelpGlassIcon } from "@louez/ui/icons/glass";
 // import { ReferralSidebarWidget } from '@/components/dashboard/referral-sidebar-widget';
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 import { useInstanceConfig } from "@/components/instance-provider";
-import { InstallPrompt } from "@/components/dashboard/install-prompt";
+import { AppTile } from "@/components/dashboard/app-tile";
+import { useInstallPromptEntry } from "@/components/dashboard/install-prompt";
 import { SidebarSetupChecklist } from "@/components/dashboard/setup/sidebar-setup-checklist";
 import type { OnlinePaymentsContext } from "@/components/dashboard/setup/use-setup-checklist-items";
 import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import type { OnlinePaymentsStep, SetupProgressCounts } from "@/lib/dashboard/setup-progress";
-import { PushPrimer } from "@/components/dashboard/push-primer";
+import { usePushPrimerEntry } from "@/components/dashboard/push-primer";
 import { ReservationsPausedSidebarItem } from "@/components/dashboard/reservations-paused-sidebar-item";
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
 import { StoreSwitcher, type StoreSwitcherStorefront } from "@/components/dashboard/store-switcher";
@@ -236,74 +239,109 @@ const UserMenu = ({
   const tAuth = useTranslations("auth");
   // The platform admin area is billing only (app/admin): absent when billing is off.
   const { billingEnabled } = useInstanceConfig();
+  // Main's nudges to install the app and turn on push, as menu entries: fixed
+  // rows in the footer pushed the nav up and cut its icons. Their dialogs
+  // live beside the menu so they stay open once it closes.
+  const install = useInstallPromptEntry();
+  const push = usePushPrimerEntry();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            className="hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent aria-expanded:shadow-card min-w-0 *:w-full h-12 w-full justify-start gap-3 px-2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
-          />
-        }
-      >
-        <UserAvatar src={userImage} seed={userId} size={32} />
-        <span className="truncate min-w-0 text-left text-sm font-medium group-data-[collapsible=icon]:hidden">
-          {userEmail}
-        </span>
-      </DropdownMenuTrigger>
-      {/* Opens upward from the footer, a breath away from the avatar. */}
-      <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-64">
-        {/* Who is signed in: the rail hides the email, the menu says it. */}
-        <div className="flex items-center gap-3 px-2.5 pt-2 pb-2.5">
-          <UserAvatar
-            src={userImage}
-            seed={userId}
-            size={36}
-            className="ring-popover shadow-card ring-2"
-          />
-          <p
-            className="text-foreground min-w-0 truncate text-sm font-semibold"
-            title={userEmail}
-          >
-            {userEmail}
-          </p>
-        </div>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem render={<SidebarLink href="/dashboard/account" />}>
-          <UserCircleIcon />
-          {t("title")}
-        </DropdownMenuItem>
-        <ThemeMenuSub />
-        <LanguageMenuSub />
-        {isPlatformAdmin && billingEnabled && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem render={<SidebarLink href="/admin" />}>
-              <AdminShieldIcon />
-              {t("administration")}
-            </DropdownMenuItem>
-          </>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          onClick={() =>
-            authClient.signOut({
-              fetchOptions: {
-                onSuccess: () => {
-                  window.location.href = "/login";
-                },
-              },
-            })
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              className="hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent aria-expanded:shadow-card min-w-0 *:w-full h-12 w-full justify-start gap-3 px-2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
+            />
           }
-          className="cursor-pointer"
         >
-          <LogoutIcon />
-          {tAuth("logout")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <UserAvatar src={userImage} seed={userId} size={32} />
+          <span className="truncate min-w-0 text-left text-sm font-medium group-data-[collapsible=icon]:hidden">
+            {userEmail}
+          </span>
+        </DropdownMenuTrigger>
+        {/* Opens upward from the footer, a breath away from the avatar. */}
+        <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-64">
+          {/* Who is signed in: the rail hides the email, the menu says it. */}
+          <div className="flex items-center gap-3 px-2.5 pt-2 pb-2.5">
+            <UserAvatar
+              src={userImage}
+              seed={userId}
+              size={36}
+              className="ring-popover shadow-card ring-2"
+            />
+            <p className="text-foreground min-w-0 truncate text-sm font-semibold" title={userEmail}>
+              {userEmail}
+            </p>
+          </div>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem render={<SidebarLink href="/dashboard/account" />}>
+            <UserCircleIcon />
+            {t("title")}
+          </DropdownMenuItem>
+          <ThemeMenuSub />
+          <LanguageMenuSub />
+          {push.visible && (
+            <DropdownMenuItem onClick={push.open}>
+              <BellIcon />
+              {push.label}
+            </DropdownMenuItem>
+          )}
+          {install.visible && (
+            // The offer as a card, its own block (no separators around it):
+            // the app's tile, why, and the action — drawn as a button that
+            // lifts and nudges its arrow while the card is hovered or focused;
+            // the whole card is the menu item.
+            <DropdownMenuItem
+              className="group/install bg-card mx-1 my-2 items-start gap-3.5 rounded-[16px] p-4 shadow-[inset_0_0_0_1px_var(--color-border)] transition-[box-shadow,translate] duration-200 ease-out data-highlighted:-translate-y-px data-highlighted:bg-card data-highlighted:shadow-[inset_0_0_0_1px_var(--color-border),0_10px_24px_-14px_rgb(40_70_200/0.45)] motion-reduce:transition-none motion-reduce:data-highlighted:translate-y-0"
+              onClick={install.open}
+            >
+              <AppTile size={44} />
+              <span className="flex min-w-0 flex-col items-start">
+                <span className="text-foreground text-sm font-semibold">{install.title}</span>
+                <span className="text-muted-foreground mt-1 text-xs leading-snug">
+                  {install.subtitle}
+                </span>
+                <span className="bg-primary text-primary-foreground mt-3.5 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold shadow-[0_1px_2px_rgb(15_23_60/0.12)] transition-[background-color,box-shadow,scale] duration-200 ease-out group-active/install:scale-[0.96] group-data-highlighted/install:shadow-[0_6px_14px_-6px_rgb(40_70_200/0.6)] group-data-highlighted/install:brightness-105">
+                  <DownloadIcon className="text-primary-foreground! size-3.5 opacity-100! transition-transform duration-300 ease-out group-data-highlighted/install:translate-y-0.5 motion-reduce:transition-none" />
+                  {install.action}
+                </span>
+              </span>
+            </DropdownMenuItem>
+          )}
+          {isPlatformAdmin && billingEnabled && (
+            <>
+              {/* The install card is a block of its own: no rule under it. */}
+              {!install.visible && <DropdownMenuSeparator />}
+              <DropdownMenuItem render={<SidebarLink href="/admin" />}>
+                <AdminShieldIcon />
+                {t("administration")}
+              </DropdownMenuItem>
+            </>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() =>
+              authClient.signOut({
+                fetchOptions: {
+                  onSuccess: () => {
+                    window.location.href = "/login";
+                  },
+                },
+              })
+            }
+            className="cursor-pointer"
+          >
+            <LogoutIcon />
+            {tAuth("logout")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {install.dialog}
+      {push.dialog}
+    </>
   );
 };
 
@@ -378,10 +416,6 @@ export const DashboardSidebar = ({
               a centred 40px square, their name in the tooltip. Stated from
               here (descendant selector) so it outranks the tile defaults. */}
           <SidebarMenu className="group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:mx-auto group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:size-10! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:py-0! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]>span:last-child]:sr-only">
-            {/* Nudges sit in the same menu as the utilities they resemble —
-                they only differ by the attention dot they carry. */}
-            <InstallPrompt />
-            <PushPrimer />
             {reservationsPaused && <ReservationsPausedSidebarItem />}
             <SidebarSetupChecklist
               counts={setup.counts}

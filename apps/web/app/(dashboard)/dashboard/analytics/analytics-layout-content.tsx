@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, type ReactNode, type TransitionStartFunction, useContext, useTransition } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type TransitionStartFunction,
+  useContext,
+  useTransition,
+} from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -26,37 +32,41 @@ interface AnalyticsLayoutContentProps {
 export const AnalyticsLayoutContent = ({ children, periodFilter }: AnalyticsLayoutContentProps) => {
   const t = useTranslations("dashboard.analytics");
   const tNav = useTranslations("dashboard.navigation");
+  const tVisibility = useTranslations("dashboard.visibility.ai");
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
   // Like the assistant's pages, each page is titled by its own name (the
   // sidebar's) and says what it holds; the breadcrumb carries the section's.
-  // The section holds two pages and sales is its default one.
+  // The section holds three pages (main added the AI one) and sales is its
+  // default one.
   const page = pathname.includes("/analytics/traffic")
     ? { title: tNav("analyticsTraffic"), description: t("trafficDescription") }
-    : { title: tNav("analyticsSales"), description: t("salesDescription") };
+    : pathname.includes("/analytics/ai")
+      ? { title: tNav("analyticsAi"), description: tVisibility("results.title") }
+      : { title: tNav("analyticsSales"), description: t("salesDescription") };
   return (
     <AnalyticsTransitionContext.Provider value={{ isPending, startTransition }}>
-    <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="min-w-0 space-y-1">
-          <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{page.title}</h1>
-          <p className="text-muted-foreground text-sm sm:text-base">{page.description}</p>
+      <div className="space-y-4 sm:space-y-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="min-w-0 space-y-1">
+            <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{page.title}</h1>
+            <p className="text-muted-foreground text-sm sm:text-base">{page.description}</p>
+          </div>
+          {periodFilter}
         </div>
-        {periodFilter}
-      </div>
 
-      {/* Dimmed, not replaced: the last figures stay readable until the new
+        {/* Dimmed, not replaced: the last figures stay readable until the new
           period's arrive. */}
-      <div
-        aria-busy={isPending}
-        className={cn(
-          "transition-opacity duration-200",
-          isPending && "pointer-events-none opacity-60",
-        )}
-      >
-        {children}
+        <div
+          aria-busy={isPending}
+          className={cn(
+            "transition-opacity duration-200",
+            isPending && "pointer-events-none opacity-60",
+          )}
+        >
+          {children}
+        </div>
       </div>
-    </div>
     </AnalyticsTransitionContext.Provider>
   );
 };

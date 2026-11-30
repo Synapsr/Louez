@@ -1111,7 +1111,7 @@
       "visibility": "Dikenal pelanggan",
       "visibilityFirstCustomers": "Pelanggan pertama",
       "visibilityAi": "Ditemukan oleh AI",
-      "analyticsAi": "Asisten AI",
+      "analyticsAi": "Kunjungan dari AI",
       "visibilityPartners": "Mitra",
       "menu": "Menu"
     },
@@ -7715,7 +7715,7 @@
       "needsALook": "Perlu dicek",
       "visibility": "Perkenalkan toko Anda",
       "visibilityAi": "Ditemukan oleh AI",
-      "analyticsAi": "Asisten AI",
+      "analyticsAi": "Kunjungan dari AI",
       "visibilityPartners": "Mitra"
     },
     "notificationsCenter": {

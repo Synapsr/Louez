@@ -1111,7 +1111,7 @@
       "visibility": "Bekannt werden",
       "visibilityFirstCustomers": "Erste Kunden",
       "visibilityAi": "Von KI gefunden werden",
-      "analyticsAi": "KI-Assistenten",
+      "analyticsAi": "KI-Besuche",
       "visibilityPartners": "Partner",
       "menu": "Menü"
     },
@@ -7715,7 +7715,7 @@
       "needsALook": "Zu prüfen",
       "visibility": "Bekannt werden",
       "visibilityAi": "Von KI gefunden werden",
-      "analyticsAi": "KI-Assistenten",
+      "analyticsAi": "KI-Besuche",
       "visibilityPartners": "Partner"
     },
     "notificationsCenter": {

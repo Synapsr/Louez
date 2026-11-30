@@ -12,16 +12,14 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
   toastManager,
 } from "@louez/ui";
-import { InstallAppGlassIcon } from "@louez/ui/icons/glass";
 
+import { AppTile } from "@/components/dashboard/app-tile";
 import { PromptBenefits } from "@/components/dashboard/prompt-benefits";
-import { SidebarPromptItem } from "@/components/dashboard/sidebar-prompt-item";
 
 import { useInstallPrompt } from "@/hooks/use-install-prompt";
 
@@ -71,13 +69,16 @@ const IosSteps = ({ safari }: { safari: boolean }) => {
 };
 
 /**
- * Sidebar nudge to install the PWA. The row carries the offer in one line and
- * the dialog carries everything else — the benefits, and on iOS the manual
- * "Add to Home Screen" steps that have no programmatic equivalent.
+ * The offer to install the PWA, as an entry of the account menu (not a fixed
+ * sidebar row: it pushed the nav up and cut its icons). The entry carries the
+ * offer in one line and the dialog carries everything else — the benefits,
+ * and on iOS the manual "Add to Home Screen" steps that have no programmatic
+ * equivalent. The dialog is returned apart so it outlives the menu it is
+ * opened from; "Plus tard" hides the entry as the row's close did.
  */
-export const InstallPrompt = () => {
+export const useInstallPromptEntry = ({ ignoreSnooze = false }: { ignoreSnooze?: boolean } = {}) => {
   const t = useTranslations("dashboard.installPrompt");
-  const { status, promptInstall, dismiss } = useInstallPrompt();
+  const { status, promptInstall, dismiss } = useInstallPrompt({ ignoreSnooze });
   const [installing, setInstalling] = React.useState(false);
   const [open, setOpen] = React.useState(false);
 
@@ -99,61 +100,65 @@ export const InstallPrompt = () => {
     dismiss();
   };
 
-  if (status === "hidden") return null;
-
   const isActionable = status === "android" || status === "desktop";
   const isWebview = status === "in-app";
   const showIosSteps = status === "ios-safari" || status === "ios-other";
 
-  return (
-    <>
-      <SidebarPromptItem
-        icon={InstallAppGlassIcon}
-        label={t("sidebarLabel")}
-        onOpen={() => setOpen(true)}
-        onDismiss={handleDismiss}
-        dismissLabel={t("close")}
-      />
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogPopup className="max-w-sm">
-          <DialogHeader sky="blue">
-            <DialogIcon tone="primary">{showIosSteps ? <SquarePlus /> : <Download />}</DialogIcon>
-            <DialogTitle>{showIosSteps ? t("ios.title") : t("title")}</DialogTitle>
-            <DialogDescription>{isWebview ? t("inApp") : t("subtitle")}</DialogDescription>
-          </DialogHeader>
-          {/* A webview can't install at all: the description is the whole
+  const dialog = (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogPopup className="max-w-sm">
+        <DialogHeader sky="blue">
+          {/* The app itself, as it will sit on the home screen. */}
+          <div className="flex flex-col items-center gap-1.5 pb-1">
+            <AppTile size={72} />
+            <span className="text-foreground/80 text-[11px] font-medium">Louez</span>
+          </div>
+          <DialogTitle>{showIosSteps ? t("ios.title") : t("title")}</DialogTitle>
+          <DialogDescription>{isWebview ? t("inApp") : t("subtitle")}</DialogDescription>
+        </DialogHeader>
+        {/* A webview can't install at all: the description is the whole
               answer, so there is nothing to put in the panel. */}
-          {!isWebview && (
-            <DialogPanel>
-              {showIosSteps ? (
-                <IosSteps safari={status === "ios-safari"} />
-              ) : (
-                <PromptBenefits
-                  items={[
-                    { icon: SquarePlus, label: t("benefits.home") },
-                    { icon: Maximize2, label: t("benefits.fullscreen") },
-                    { icon: BellRing, label: t("benefits.push") },
-                  ]}
-                />
-              )}
-            </DialogPanel>
-          )}
-          {/* No toolbar band on a promo sheet: the actions sit on the sheet
-              surface, stacked full-width, the commit on top. */}
-          <DialogFooter variant="stacked">
-            <DialogClose render={<Button variant="ghost" size="lg" />} onClick={handleDismiss}>
-              {t("later")}
-            </DialogClose>
-            {isActionable && (
-              <Button size="xl" onClick={handleInstall} isPending={installing}>
-                <Download />
-                {t("install")}
-              </Button>
+        {!isWebview && (
+          <DialogPanel>
+            {showIosSteps ? (
+              <IosSteps safari={status === "ios-safari"} />
+            ) : (
+              <PromptBenefits
+                items={[
+                  { icon: SquarePlus, label: t("benefits.home") },
+                  { icon: Maximize2, label: t("benefits.fullscreen") },
+                  { icon: BellRing, label: t("benefits.push") },
+                ]}
+              />
             )}
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
-    </>
+          </DialogPanel>
+        )}
+        {/* No toolbar band on a promo sheet: the actions sit on the sheet
+              surface, stacked full-width, the commit on top. */}
+        <DialogFooter variant="stacked">
+          <DialogClose render={<Button variant="ghost" size="lg" />} onClick={handleDismiss}>
+            {t("later")}
+          </DialogClose>
+          {isActionable && (
+            <Button size="xl" onClick={handleInstall} isPending={installing}>
+              <Download />
+              {t("install")}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
   );
+
+  return {
+    visible: status !== "hidden",
+    label: t("sidebarLabel"),
+    title: t("title"),
+    subtitle: t("subtitle"),
+    // iOS and webviews have no install button: the dialog shows the way.
+    action: isActionable ? t("install") : t("ios.cta"),
+    open: () => setOpen(true),
+    // Kept while open: an accepted install hides the offer before it closes.
+    dialog: status !== "hidden" || open ? dialog : null,
+  };
 };

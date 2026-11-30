@@ -1111,7 +1111,7 @@
       "visibility": "知ってもらう",
       "visibilityFirstCustomers": "最初のお客様",
       "visibilityAi": "AI に見つけてもらう",
-      "analyticsAi": "AI アシスタント",
+      "analyticsAi": "AIからの訪問",
       "visibilityPartners": "パートナー",
       "menu": "メニュー"
     },
@@ -7715,7 +7715,7 @@
       "needsALook": "要確認",
       "visibility": "お店を知ってもらう",
       "visibilityAi": "AI に見つけてもらう",
-      "analyticsAi": "AI アシスタント",
+      "analyticsAi": "AIからの訪問",
       "visibilityPartners": "パートナー"
     },
     "notificationsCenter": {

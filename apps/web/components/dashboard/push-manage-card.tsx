@@ -15,6 +15,7 @@ import {
   toastManager,
 } from "@louez/ui";
 
+import { PushNotificationPreview } from "@/components/dashboard/push-notification-preview";
 import { usePushSubscription } from "@/hooks/use-push-subscription";
 
 /**
@@ -54,38 +55,47 @@ export function PushManageCard() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <BellIcon className="shrink-0" />
-          {t("title")}
-        </CardTitle>
-        <CardDescription>{t("description")}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {state === "ios-needs-install" && (
-          <p className="text-muted-foreground text-sm">{t("iosNeedsInstall")}</p>
-        )}
+    <Card className="gap-0 overflow-hidden sm:flex-row sm:items-stretch">
+      {/* What it looks like: the notification as the phone shows it. */}
+      <div
+        className="sky sky-blue relative isolate m-2 mb-0 flex shrink-0 items-center justify-center overflow-hidden rounded-[14px] p-4 sm:mb-2 sm:w-64"
+        data-sky="blue"
+      >
+        <PushNotificationPreview />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <BellIcon className="shrink-0" />
+            {t("title")}
+          </CardTitle>
+          <CardDescription>{t("description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {state === "ios-needs-install" && (
+            <p className="text-muted-foreground text-sm">{t("iosNeedsInstall")}</p>
+          )}
 
-        {state === "denied" && <p className="text-muted-foreground text-sm">{t("denied")}</p>}
+          {state === "denied" && <p className="text-muted-foreground text-sm">{t("denied")}</p>}
 
-        {state === "prompt" && (
-          <Button onClick={handleEnable} isPending={busy}>
-            <BellIcon />
-            {t("enable")}
-          </Button>
-        )}
-
-        {state === "subscribed" && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-success text-sm font-medium">{t("enabled")}</p>
-            <Button variant="outline" size="sm" onClick={handleDisable} isPending={busy}>
-              <BellOff />
-              {t("disable")}
+          {state === "prompt" && (
+            <Button onClick={handleEnable} isPending={busy}>
+              <BellIcon />
+              {t("enable")}
             </Button>
-          </div>
-        )}
-      </CardContent>
+          )}
+
+          {state === "subscribed" && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-success text-sm font-medium">{t("enabled")}</p>
+              <Button variant="outline" size="sm" onClick={handleDisable} isPending={busy}>
+                <BellOff />
+                {t("disable")}
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </div>
     </Card>
   );
 }

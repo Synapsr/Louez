@@ -1111,7 +1111,7 @@
       "visibility": "Заявить о себе",
       "visibilityFirstCustomers": "Первые клиенты",
       "visibilityAi": "Видимость для ИИ",
-      "analyticsAi": "ИИ-ассистенты",
+      "analyticsAi": "Визиты от ИИ",
       "visibilityPartners": "Партнёры",
       "menu": "Меню"
     },
@@ -7715,7 +7715,7 @@
       "needsALook": "Проверить",
       "visibility": "Расскажите о себе",
       "visibilityAi": "Видимость для ИИ",
-      "analyticsAi": "ИИ-ассистенты",
+      "analyticsAi": "Визиты от ИИ",
       "visibilityPartners": "Партнёры"
     },
     "notificationsCenter": {

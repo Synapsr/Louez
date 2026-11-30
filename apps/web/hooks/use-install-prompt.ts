@@ -94,7 +94,12 @@ export interface UseInstallPrompt {
   dismiss: () => void;
 }
 
-export function useInstallPrompt(): UseInstallPrompt {
+export function useInstallPrompt({
+  ignoreSnooze = false,
+}: {
+  /** Settings keeps offering the install after « Plus tard » (the menu won't). */
+  ignoreSnooze?: boolean;
+} = {}): UseInstallPrompt {
   const [, forceUpdate] = React.useReducer((x: number) => x + 1, 0);
   const [platform, setPlatform] = React.useState<PlatformInfo | null>(null);
   const [standalone, setStandalone] = React.useState<boolean | null>(null);
@@ -147,7 +152,7 @@ export function useInstallPrompt(): UseInstallPrompt {
   // that `forceUpdate` re-reads on every relevant change.
   let status: InstallStatus = 'hidden';
   if (platform !== null && standalone !== null && dismissed !== null) {
-    if (appInstalled || standalone || dismissed) {
+    if (appInstalled || standalone || (dismissed && !ignoreSnooze)) {
       status = 'hidden';
     } else if (platform.isInAppBrowser) {
       status = 'in-app';
