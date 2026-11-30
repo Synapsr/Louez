@@ -1,3 +1,4 @@
+import { isPlatformManagedConnectAccount } from "@louez/api/adapters/stripe-connect";
 import Stripe from "stripe";
 
 import { stripe } from "@/lib/stripe/client";
@@ -57,9 +58,8 @@ export type ConnectedBalance = {
   readonly availableMinor: number | null;
   /**
    * Whether the platform would advance the account's negative balance until Stripe debits
-   * the store's bank account: Express and Custom accounts, and any account whose losses the
-   * platform carries (`controller.losses.payments`). Otherwise Stripe recovers it from the
-   * store directly.
+   * the store's bank account: the accounts the platform manages
+   * (`isPlatformManagedConnectAccount`). Otherwise Stripe recovers it from the store directly.
    */
   readonly platformAdvancesNegativeBalance: boolean;
 };
@@ -133,16 +133,6 @@ export const availableMinorIn = (
   available
     .filter((entry) => entry.currency.toUpperCase() === currency.toUpperCase())
     .reduce((sum, entry) => sum + entry.amount, 0);
-
-/** Whether the platform, not the store, covers the account's negative balance at first. */
-export const platformAdvancesNegativeBalance = (account: {
-  /** `Stripe.Account["type"]`: `standard`, `express`, `custom` or `none`. */
-  readonly type: string;
-  readonly controller?: { readonly losses?: { readonly payments: string } };
-}): boolean =>
-  account.type === "express" ||
-  account.type === "custom" ||
-  account.controller?.losses?.payments === "application";
 
 /** What Louez reads of a Stripe refund; `Stripe.Refund` is one. */
 export type StripeRefundObject = Pick<
@@ -258,7 +248,7 @@ export const stripeRefunds: StripeRefundPort = {
     return {
       availableMinor:
         balance.status === "fulfilled" ? availableMinorIn(balance.value.available, currency) : null,
-      platformAdvancesNegativeBalance: platformAdvancesNegativeBalance(account.value),
+      platformAdvancesNegativeBalance: isPlatformManagedConnectAccount(account.value),
     };
   },
 };

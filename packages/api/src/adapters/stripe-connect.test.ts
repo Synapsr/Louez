@@ -118,6 +118,7 @@ describe("isPlatformManagedConnectAccount", () => {
       { type: "express" },
       { type: "custom" },
       { controller: { losses: { payments: "application" } } },
+      { type: "none", controller: { losses: { payments: "application" } } },
       { type: "standard", controller: { losses: { payments: "application" } } },
     ]) {
       assert.equal(isPlatformManagedConnectAccount(account), true, JSON.stringify(account));
@@ -128,6 +129,8 @@ describe("isPlatformManagedConnectAccount", () => {
     for (const account of [
       { type: "standard" },
       { type: "standard", controller: { losses: { payments: "stripe" } } },
+      { type: "none", controller: { losses: { payments: "stripe" } } },
+      { type: "none", controller: {} },
       { controller: null },
       { controller: { losses: null } },
       {},
