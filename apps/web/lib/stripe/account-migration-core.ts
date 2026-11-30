@@ -219,13 +219,12 @@ export interface StripeMigrationReturnDeps {
 export async function resolveStripeMigrationReturn(
   input: {
     readonly storeId: string;
-    readonly activeAccountId: string | null;
     readonly state: StoreStripeMigrationState;
     readonly now: Date;
   },
   deps: StripeMigrationReturnDeps,
 ): Promise<StripeMigrationReturn> {
-  const { storeId, activeAccountId, state } = input;
+  const { storeId, state } = input;
   const onboarding = state.onboarding;
   if (onboarding) {
     let status: ConnectAccountStatus;
@@ -251,11 +250,11 @@ export async function resolveStripeMigrationReturn(
     }
     return completion.reason === "charges_not_enabled" ? { kind: "onboarding" } : { kind: "none" };
   }
-  if (!activeAccountId || !switchedBeforeReturn(state, input.now)) return { kind: "none" };
+  if (!state.active || !switchedBeforeReturn(state, input.now)) return { kind: "none" };
   try {
     return {
       kind: "switched",
-      payoutsEnabled: (await deps.readStatus(activeAccountId)).payoutsEnabled,
+      payoutsEnabled: (await deps.readStatus(state.active.accountId)).payoutsEnabled,
     };
   } catch (error) {
     deps.onReadFailed?.(error);

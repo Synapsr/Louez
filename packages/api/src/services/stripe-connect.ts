@@ -686,7 +686,7 @@ export async function syncConnectStatus(input: {
 // --- Moving to a Standard account --------------------------------------------------
 
 /** The store's account being onboarded to replace its active one, if any. */
-const onboardingAccountOf = async (database: Executor, storeId: string) => {
+const onboardingAccountOf = async (database: Executor | Transaction, storeId: string) => {
   const [row] = await database
     .select({
       accountId: storeStripeAccounts.stripeAccountId,
@@ -994,40 +994,43 @@ export interface StoreStripeMigrationState {
 export async function getStoreStripeMigrationState(input: {
   storeId: string;
 }): Promise<StoreStripeMigrationState> {
-  const [active] = await db
-    .select({
-      accountId: storeStripeAccounts.stripeAccountId,
-      activatedAt: storeStripeAccounts.activatedAt,
-    })
-    .from(storeStripeAccounts)
-    .innerJoin(
-      stores,
-      and(
-        eq(stores.id, storeStripeAccounts.storeId),
-        eq(stores.stripeAccountId, storeStripeAccounts.stripeAccountId),
-      ),
-    )
-    .where(eq(storeStripeAccounts.storeId, input.storeId))
-    .limit(1);
-  const legacy = await db
-    .select({
-      accountId: storeStripeAccounts.stripeAccountId,
-      activatedAt: storeStripeAccounts.activatedAt,
-      deauthorizedAt: storeStripeAccounts.deauthorizedAt,
-    })
-    .from(storeStripeAccounts)
-    .where(
-      and(
-        eq(storeStripeAccounts.storeId, input.storeId),
-        eq(storeStripeAccounts.status, "legacy_refund_only"),
-      ),
-    )
-    .orderBy(desc(storeStripeAccounts.updatedAt), asc(storeStripeAccounts.id));
-  return {
-    active: active ?? null,
-    onboarding: await onboardingAccountOf(db, input.storeId),
-    legacyAccounts: legacy,
-  };
+  // Keep all three reads on one snapshot if a webhook switches accounts between them.
+  return db.transaction(async (tx) => {
+    const [active] = await tx
+      .select({
+        accountId: storeStripeAccounts.stripeAccountId,
+        activatedAt: storeStripeAccounts.activatedAt,
+      })
+      .from(storeStripeAccounts)
+      .innerJoin(
+        stores,
+        and(
+          eq(stores.id, storeStripeAccounts.storeId),
+          eq(stores.stripeAccountId, storeStripeAccounts.stripeAccountId),
+        ),
+      )
+      .where(eq(storeStripeAccounts.storeId, input.storeId))
+      .limit(1);
+    const legacy = await tx
+      .select({
+        accountId: storeStripeAccounts.stripeAccountId,
+        activatedAt: storeStripeAccounts.activatedAt,
+        deauthorizedAt: storeStripeAccounts.deauthorizedAt,
+      })
+      .from(storeStripeAccounts)
+      .where(
+        and(
+          eq(storeStripeAccounts.storeId, input.storeId),
+          eq(storeStripeAccounts.status, "legacy_refund_only"),
+        ),
+      )
+      .orderBy(desc(storeStripeAccounts.updatedAt), asc(storeStripeAccounts.id));
+    return {
+      active: active ?? null,
+      onboarding: await onboardingAccountOf(tx, input.storeId),
+      legacyAccounts: legacy,
+    };
+  });
 }
 
 /**

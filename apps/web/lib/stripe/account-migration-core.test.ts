@@ -224,7 +224,6 @@ describe("the return from the onboarding of the store's own account", () => {
 
   const run = async (options: {
     state: StoreStripeMigrationState;
-    activeAccountId?: string | null;
     status?: ConnectAccountStatus | Error;
     completion?: ConnectMigrationCompletion | Error;
   }) => {
@@ -232,7 +231,6 @@ describe("the return from the onboarding of the store's own account", () => {
     const outcome = await resolveStripeMigrationReturn(
       {
         storeId: "store_1",
-        activeAccountId: options.activeAccountId ?? "acct_express",
         state: options.state,
         now: NOW,
       },
@@ -309,7 +307,6 @@ describe("the return from the onboarding of the store's own account", () => {
         active: { accountId: "acct_standard", activatedAt: new Date(NOW.getTime() - 60_000) },
         legacyAccounts: [{ accountId: "acct_express", activatedAt: null, deauthorizedAt: null }],
       }),
-      activeAccountId: "acct_standard",
       status: status({ payoutsEnabled: false }),
     });
     assert.deepEqual(outcome, { kind: "switched", payoutsEnabled: false });
@@ -323,7 +320,6 @@ describe("the return from the onboarding of the store's own account", () => {
         active: { accountId: "acct_standard", activatedAt: new Date(NOW.getTime() - 60_000) },
         legacyAccounts: [{ accountId: "acct_express", activatedAt: null, deauthorizedAt: null }],
       }),
-      activeAccountId: "acct_standard",
       status: new Error("Stripe timed out"),
     });
     assert.deepEqual(outcome, { kind: "switched", payoutsEnabled: null });

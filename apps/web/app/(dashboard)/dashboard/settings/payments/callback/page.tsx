@@ -55,7 +55,6 @@ export default async function StripeCallbackPage({
     const outcome = await resolveStripeMigrationReturn(
       {
         storeId: store.id,
-        activeAccountId: store.stripeAccountId,
         state: migration,
         now: new Date(),
       },

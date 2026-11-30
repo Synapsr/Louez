@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { after, before, beforeEach, describe, mock, test } from "node:test";
 
 import { and, eq } from "drizzle-orm";
+import { MySql2Session } from "drizzle-orm/mysql2";
 
 import {
   createTestDatabase,
@@ -785,6 +786,53 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     assert.ok(switched.active?.activatedAt instanceof Date, "its switch dates it");
     assert.deepEqual(
       switched.legacyAccounts.map((account) => account.accountId),
+      [EXPRESS],
+    );
+  });
+
+  test("the migration state keeps its snapshot when the webhook commits after the active read", async (t) => {
+    const { client } = fakeConnect();
+    const { accountId } = await start(client);
+    const before = await connect.getStoreStripeMigrationState({ storeId: STORE });
+    const prepareQuery = MySql2Session.prototype.prepareQuery;
+    let interleaved = false;
+    const hook = t.mock.method(
+      MySql2Session.prototype,
+      "prepareQuery",
+      function (
+        this: MySql2Session<Record<string, never>, Record<string, never>>,
+        ...args: Parameters<typeof prepareQuery>
+      ) {
+        const query = prepareQuery.apply(this, args);
+        if (!interleaved && args[0].sql.includes("inner join `stores`")) {
+          const execute = query.execute.bind(query);
+          t.mock.method(query, "execute", async (...values: Parameters<typeof execute>) => {
+            const rows = await execute(...values);
+            // The first SELECT has fixed the snapshot. Commit the webhook on another
+            // connection before the migration reader asks for legacy or onboarding rows.
+            interleaved = true;
+            hook.mock.restore();
+            const completion = await connect.completeConnectAccountMigration({
+              storeId: STORE,
+              accountId,
+              status: status(true),
+            });
+            assert.equal(completion.switched, true);
+            return rows;
+          });
+        }
+        return query;
+      },
+    );
+
+    const during = await connect.getStoreStripeMigrationState({ storeId: STORE });
+    assert.equal(interleaved, true, "the webhook committed between the reads");
+    assert.deepEqual(during, before);
+    const after = await connect.getStoreStripeMigrationState({ storeId: STORE });
+    assert.equal(after.active?.accountId, accountId);
+    assert.equal(after.onboarding, null);
+    assert.deepEqual(
+      after.legacyAccounts.map((account) => account.accountId),
       [EXPRESS],
     );
   });
