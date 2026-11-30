@@ -6,25 +6,19 @@ import Link from "next/link";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { log } from "evlog/next/client";
-import {
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
-  Link2,
-  MoreHorizontal,
-  Pencil,
-  RefreshCw,
-} from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, Link2, MoreHorizontal, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PartnerStatementView } from "@louez/api/contracts/partners";
 import {
   Alert,
   AlertDescription,
+  Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   toastManager,
 } from "@louez/ui";
@@ -37,6 +31,7 @@ import { partnersMutations, partnersQueries } from "@/lib/queries/partners.queri
 import { PartnerFormDialog } from "./partner-form-dialog";
 import { PartnerLinkCard } from "./partner-link-card";
 import { PartnerStatementCard } from "./partner-statement-card";
+import { PartnerTermsCard } from "./partner-terms-card";
 import { PartnersReadOnlyNotice } from "./partners-read-only-notice";
 import { usePartnersAnalytics } from "./use-partners-analytics";
 import { formatPartnerRule } from "./util.partner-rule";
@@ -52,8 +47,11 @@ interface PartnerDetailProps {
 }
 
 /**
- * A partner's page: its link (copy, QR poster, send), then the month's
- * statement; editing, the partner space's link and archiving in a menu.
+ * A partner's page, by what the store needs first: what is left to pay this
+ * month and the reservations behind it; beside them, the commission agreed
+ * and the partner's link with its kit (QR poster, e-mail, WhatsApp). Editing
+ * sits with its terms; its space's link (copy, change) and archiving are in
+ * the menu.
  */
 export const PartnerDetail = ({
   storeId,
@@ -131,47 +129,56 @@ export const PartnerDetail = ({
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div>
         <Button
           variant="ghost"
           size="sm"
-          className="-ml-2 mb-2"
+          className="text-muted-foreground -ml-2 mb-1"
           render={<Link href="/dashboard/visibility/partners" />}
         >
           <ArrowLeft />
           {t("title")}
         </Button>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="truncate text-2xl font-bold tracking-tight">{partner.name}</h1>
-            <p className="text-muted-foreground mt-1">
-              {rule}
-              {partner.perk && ` · ${t("perkLine", { code: partner.perk.code })}`}
-            </p>
-            <p className="text-muted-foreground text-sm">
-              {partner.notified ? t("notified.yes") : t("notified.no")}
-            </p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <h1 className="min-w-0 text-xl font-bold tracking-tight break-words sm:truncate sm:text-2xl">
+              {partner.name}
+            </h1>
+            {partner.archived && (
+              <Badge variant="tertiary" className="shrink-0">
+                {t("archived")}
+              </Badge>
+            )}
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={<Button variant="outline" size="icon" aria-label={t("menu.label")} />}
+              render={
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0 max-sm:size-11"
+                  aria-label={t("menu.label")}
+                />
+              }
             >
               <MoreHorizontal className="size-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setEditing(true)} disabled={!canManage}>
-                <Pencil className="size-4" />
-                {t("menu.edit")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void copySpaceLink()} disabled={!spaceUrl}>
-                <Link2 className="size-4" />
-                {t("menu.copySpace")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => rotate.mutate({ partnerId })} disabled={!canManage}>
-                <RefreshCw className="size-4" />
-                {t("menu.rotateSpace")}
-              </DropdownMenuItem>
+              {/* Its space (gains, e-mails): copy its link, or change it (the old one stops). */}
+              {canManage && (
+                <>
+                  <DropdownMenuItem disabled={!spaceUrl} onClick={() => void copySpaceLink()}>
+                    <Link2 className="size-4" />
+                    {t("menu.copySpace")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => rotate.mutate({ partnerId })}>
+                    <RefreshCw className="size-4" />
+                    {t("menu.rotateSpace")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               <DropdownMenuItem
                 onClick={() => setArchived.mutate({ partnerId, archived: !partner.archived })}
                 disabled={!canManage}
@@ -199,28 +206,42 @@ export const PartnerDetail = ({
         </Alert>
       )}
 
-      {!partner.archived && (
-        <PartnerLinkCard
-          partner={partner}
-          storeName={storeName}
-          link={link}
-          message={
-            spaceUrl
-              ? t("link.message", { store: storeName, link, rule, space: spaceUrl })
-              : t("link.messageWithoutSpace", { store: storeName, link, rule })
+      {/* Wide: the month on the left (what is left to pay, then its reservations),
+          the terms and the link in a narrow column on the right. Phone: what is
+          left to pay, the terms and the link, then the reservations. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
+        <PartnerStatementCard
+          statement={view}
+          months={view.months}
+          onMonthChange={setMonth}
+          analytics={analytics}
+          aside={
+            <div className="space-y-4 sm:space-y-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              <PartnerTermsCard
+                canManage={canManage}
+                onEdit={() => setEditing(true)}
+                partner={partner}
+                rule={rule}
+              />
+              {!partner.archived && (
+                <PartnerLinkCard
+                  partner={partner}
+                  storeName={storeName}
+                  link={link}
+                  message={
+                    spaceUrl
+                      ? t("link.message", { store: storeName, link, rule, space: spaceUrl })
+                      : t("link.messageWithoutSpace", { store: storeName, link, rule })
+                  }
+                  onShared={analytics.linkShared}
+                  accentColor={accentColor}
+                  logoUrl={logoUrl}
+                />
+              )}
+            </div>
           }
-          onShared={analytics.linkShared}
-          accentColor={accentColor}
-          logoUrl={logoUrl}
         />
-      )}
-
-      <PartnerStatementCard
-        statement={view}
-        months={view.months}
-        onMonthChange={setMonth}
-        analytics={analytics}
-      />
+      </div>
 
       <PartnerFormDialog
         storeId={storeId}

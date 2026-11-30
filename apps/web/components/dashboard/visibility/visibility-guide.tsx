@@ -11,8 +11,6 @@ import type { AiVisibilityView } from "@louez/api/contracts/ai-visibility";
 import type { VisibilityStepKey, VisibilityView } from "@louez/api/contracts/visibility";
 import {
   Button,
-  Card,
-  CardPanel,
   Dialog,
   DialogDescription,
   DialogFooter,
@@ -23,7 +21,7 @@ import {
   toastManager,
 } from "@louez/ui";
 
-import { SetupProgressRing } from "@/components/dashboard/setup/setup-progress-ring";
+import { ChecklistCard } from "@/components/dashboard/shared/checklist-card";
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import { ReeentMark } from "@/components/shared/reeent-mark";
 import { apiErrorKey } from "@/lib/orpc/errors";
@@ -157,30 +155,18 @@ export const VisibilityGuide = ({
   /** What to do: the three steps as one path, then the other ways in. */
   const actions = (
     <>
-      <Card className="overflow-hidden">
-        <div className="flex items-center gap-3 border-b px-4 py-3.5 sm:px-5">
-          <SetupProgressRing
-            className="size-6"
-            progress={(decidedCount / view.steps.length) * 100}
+      <ChecklistCard done={decidedCount} heading={t("description")} total={view.steps.length}>
+        {view.steps.map((step, index) => (
+          <VisibilityStepRow
+            index={index}
+            isFirst={index === 0}
+            isLast={index === view.steps.length - 1}
+            key={step.key}
+            onOpen={() => setOpenStep(step.key)}
+            step={step}
           />
-          <p className="min-w-0 flex-1 text-sm font-medium text-pretty">{t("description")}</p>
-          <span className="text-muted-foreground text-sm font-medium tabular-nums">
-            {decidedCount}/{view.steps.length}
-          </span>
-        </div>
-        <CardPanel className="p-0 py-1.5">
-          {view.steps.map((step, index) => (
-            <VisibilityStepRow
-              index={index}
-              isFirst={index === 0}
-              isLast={index === view.steps.length - 1}
-              key={step.key}
-              onOpen={() => setOpenStep(step.key)}
-              step={step}
-            />
-          ))}
-        </CardPanel>
-      </Card>
+        ))}
+      </ChecklistCard>
 
       <DashboardSectionCard contentClassName="-mx-2 space-y-1 sm:-mx-3" title={t("other.title")}>
         {marketplaceAvailable && (

@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { Check, Download } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import type { PartnerBooking, PartnerStatement } from "@louez/api/contracts/partners";
+import type { PartnerBooking, PartnerList, PartnerStatement } from "@louez/api/contracts/partners";
 import {
+  Badge,
   AlertDialog,
   AlertDialogClose,
   AlertDialogContent,
@@ -17,7 +18,6 @@ import {
   AlertDialogTitle,
   Button,
   Card,
-  CardPanel,
   Select,
   SelectContent,
   SelectItem,
@@ -41,19 +41,28 @@ interface PartnerStatementCardProps {
   months: readonly string[];
   onMonthChange: (month: string) => void;
   analytics: ReturnType<typeof usePartnersAnalytics>;
+  /**
+   * What sits between the figure and the reservations: the partner's terms
+   * and link. Beside both on a wide screen, between them on a phone.
+   */
+  aside?: ReactNode;
 }
 
 /**
- * A month's statement: what the store owes the partner, what it marked paid,
- * the reservations behind it; marking it paid and exporting it.
+ * A month's statement, as two cards: what is left to pay (and how it adds
+ * up: due, paid, upcoming, the payments marked), with marking it paid; then
+ * the reservations behind it, their export and the rules. The parent lays
+ * them out in its grid (`lg:` columns), with `aside` between them.
  */
 export const PartnerStatementCard = ({
   statement,
   months,
   onMonthChange,
   analytics,
+  aside,
 }: PartnerStatementCardProps) => {
   const t = useTranslations("dashboard.partners.statement");
+  const tPartners = useTranslations("dashboard.partners");
   const tErrors = useTranslations("errors");
   const format = useFormatter();
   const queryClient = useQueryClient();
@@ -65,6 +74,18 @@ export const PartnerStatementCard = ({
   const [paidAttempt, setPaidAttempt] = useState<string>();
   const [adjusting, setAdjusting] = useState<PartnerBooking | null>(null);
   const { totals, currency, partner } = statement;
+  // Which months still owe the partner something: each month's list (shared,
+  // cached) tells this partner's remaining. A forgotten month shows in the
+  // picker instead of hiding behind the current one.
+  const monthRemaining = useQueries({
+    queries: months.map((month) => ({
+      ...partnersQueries.list(month),
+      select: (list: PartnerList) =>
+        list.partners.find((row) => row.id === partner.id)?.totals.remaining ?? 0,
+    })),
+  });
+  const dueMonths = new Set(months.filter((_, index) => (monthRemaining[index]?.data ?? 0) > 0));
+  const otherMonthDue = [...dueMonths].some((month) => month !== statement.month);
   const money = (amount: number) => formatCurrency(amount, currency);
 
   const monthLabel = (month: string) => {
@@ -136,78 +157,153 @@ export const PartnerStatementCard = ({
     analytics.statementExported();
   };
 
+  const paidShare = totals.due > 0 ? Math.min(1, Math.max(0, totals.paid / totals.due)) : 0;
+  const settled = totals.due > 0 && totals.remaining <= 0;
+
   return (
-    <Card>
-      <CardPanel className="space-y-0 p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+    <>
+      {/* What the store owes this month, first: the figure to settle, then how it adds up. */}
+      <Card className="gap-0 p-4 sm:p-5 lg:col-start-1 lg:row-start-1">
+        <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold">{t("title")}</h2>
           <Select
             value={statement.month}
             items={months.map((month) => ({ value: month, label: monthLabel(month) }))}
             onValueChange={(value) => value && onMonthChange(value)}
           >
-            <SelectTrigger className="w-44 first-letter:uppercase">
+            <SelectTrigger size="sm" className="relative w-auto min-w-36 first-letter:uppercase">
               <SelectValue />
+              {/* Another month still owes: the picker says so before it opens. */}
+              {otherMonthDue && (
+                <span
+                  aria-hidden
+                  className="bg-notification ring-card absolute -top-1 -right-1 size-2.5 rounded-full ring-2"
+                />
+              )}
             </SelectTrigger>
             <SelectContent>
               {months.map((month) => (
                 <SelectItem key={month} value={month}>
-                  {monthLabel(month)}
+                  <span className="flex w-full items-center justify-between gap-3">
+                    <span className="first-letter:uppercase">{monthLabel(month)}</span>
+                    {dueMonths.has(month) && (
+                      <Badge size="sm" variant="warning">
+                        {t("states.due")}
+                      </Badge>
+                    )}
+                  </span>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
 
-        <dl className="grid grid-cols-3 gap-3 border-b px-4 py-4 sm:px-5">
-          <div>
-            <dt className="text-muted-foreground text-xs">{t("due")}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{money(totals.due)}</dd>
+        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-muted-foreground text-sm">{t("remaining")}</p>
+            <p className="flex items-center gap-2 text-[34px] leading-tight font-bold tracking-tight tabular-nums">
+              {money(totals.remaining)}
+              {settled && (
+                <span
+                  aria-hidden
+                  className="bg-success grid size-6 place-items-center rounded-full text-white"
+                >
+                  <Check className="size-3.5" strokeWidth={3} />
+                </span>
+              )}
+            </p>
           </div>
-          <div>
-            <dt className="text-muted-foreground text-xs">{t("paid")}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{money(totals.paid)}</dd>
+          {totals.remaining > 0 && (
+            <Button
+              className="max-sm:h-11 max-sm:w-full"
+              onClick={() => {
+                setPaidAttempt(crypto.randomUUID());
+                setConfirmPaid(true);
+              }}
+              disabled={!canManage}
+            >
+              <Check />
+              {t("markPaid")}
+            </Button>
+          )}
+        </div>
+
+        {totals.due > 0 && (
+          <div aria-hidden className="bg-well mt-4 h-1.5 overflow-hidden rounded-full">
+            <div
+              className="bg-primary h-full rounded-full transition-[width] duration-500"
+              style={{ width: `${paidShare * 100}%` }}
+            />
           </div>
-          <div>
-            <dt className="text-muted-foreground text-xs">{t("remaining")}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{money(totals.remaining)}</dd>
+        )}
+
+        <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          <div className="flex gap-1.5">
+            <dt className="text-muted-foreground">{t("due")}</dt>
+            <dd className="font-medium tabular-nums">{money(totals.due)}</dd>
+          </div>
+          <div className="flex gap-1.5">
+            <dt className="text-muted-foreground">{t("paid")}</dt>
+            <dd className="font-medium tabular-nums">{money(totals.paid)}</dd>
+          </div>
+          {totals.upcoming > 0 && (
+            <div className="text-muted-foreground tabular-nums">
+              {t("upcoming", { amount: money(totals.upcoming) })}
+            </div>
+          )}
+          <div className="text-muted-foreground tabular-nums">
+            {t("visits", { count: totals.visits })}
           </div>
         </dl>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5">
-          <p className="text-muted-foreground text-sm">
-            {totals.upcoming > 0 && t("upcoming", { amount: money(totals.upcoming) })}
-            {totals.upcoming > 0 && " · "}
-            {t("visits", { count: totals.visits })}
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={exportCsv}
-              disabled={statement.bookings.length === 0}
-            >
-              <Download />
-              {t("export")}
-            </Button>
-            {totals.remaining > 0 && (
-              <Button
-                size="sm"
-                onClick={() => {
-                  setPaidAttempt(crypto.randomUUID());
-                  setConfirmPaid(true);
-                }}
-                disabled={!canManage}
-              >
-                <Check />
-                {t("markPaid")}
-              </Button>
-            )}
-          </div>
+        {statement.payouts.length > 0 && (
+          <ul className="bg-well/60 mt-4 space-y-0.5 rounded-[14px] px-3 py-1.5 text-sm">
+            {statement.payouts.map((payout) => (
+              <li key={payout.id} className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2">
+                  <Check aria-hidden className="text-success size-3.5 shrink-0" strokeWidth={2.6} />
+                  <span className="truncate tabular-nums">
+                    {t("payout", {
+                      amount: money(payout.amount),
+                      date: format.dateTime(payout.paidAt, { dateStyle: "medium" }),
+                    })}
+                  </span>
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground -mr-2"
+                  disabled={!canManage || cancelPayout.isPending}
+                  onClick={() => cancelPayout.mutate({ payoutId: payout.id })}
+                >
+                  {t("cancelPayout")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      {aside}
+
+      {/* The reservations behind the figure, then the rules they follow. */}
+      <Card className="gap-0 overflow-hidden p-0 lg:col-start-1 lg:row-start-2">
+        <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2 sm:px-5">
+          <h2 className="font-semibold">{tPartners("bookings", { count: totals.bookings })}</h2>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-mr-2"
+            onClick={exportCsv}
+            disabled={statement.bookings.length === 0}
+          >
+            <Download />
+            {t("export")}
+          </Button>
         </div>
 
         {statement.bookings.length === 0 ? (
-          <p className="text-muted-foreground px-4 py-6 text-center text-sm sm:px-5">
+          <p className="text-muted-foreground px-4 pt-4 pb-8 text-center text-sm sm:px-5">
             {t("empty")}
           </p>
         ) : (
@@ -227,31 +323,10 @@ export const PartnerStatementCard = ({
           </ul>
         )}
 
-        {statement.payouts.length > 0 && (
-          <ul className="space-y-1 border-t px-4 py-3 text-sm sm:px-5">
-            {statement.payouts.map((payout) => (
-              <li key={payout.id} className="flex items-center justify-between gap-2">
-                <span className="text-muted-foreground">
-                  {t("payout", {
-                    amount: money(payout.amount),
-                    date: format.dateTime(payout.paidAt, { dateStyle: "medium" }),
-                  })}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={!canManage || cancelPayout.isPending}
-                  onClick={() => cancelPayout.mutate({ payoutId: payout.id })}
-                >
-                  {t("cancelPayout")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <p className="text-muted-foreground border-t px-4 py-3 text-xs sm:px-5">{t("rules")}</p>
-      </CardPanel>
+        <p className="text-muted-foreground bg-well/50 px-4 py-3.5 text-xs leading-relaxed sm:px-5">
+          {t("rules")}
+        </p>
+      </Card>
 
       <AlertDialog open={confirmPaid} onOpenChange={setConfirmPaid}>
         <AlertDialogContent>
@@ -289,6 +364,6 @@ export const PartnerStatementCard = ({
           analytics.reservationChanged(removed ? "adjustment_removed" : "adjusted")
         }
       />
-    </Card>
+    </>
   );
 };

@@ -11,6 +11,7 @@ import type { AiVisibilityView } from "@louez/api/contracts/ai-visibility";
 import { Badge, Button } from "@louez/ui";
 
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { StatList } from "@/components/dashboard/shared/stat-list";
 
 import { useVisibilityAnalytics } from "./use-visibility-analytics";
 
@@ -65,14 +66,7 @@ export const AiVisibilityCard = ({ storeId, view }: AiVisibilityCardProps) => {
       title={t("title")}
     >
       <p className="text-muted-foreground text-sm text-pretty">{t("description")}</p>
-      <dl className="divide-y rounded-xl border">
-        {stats.map((stat) => (
-          <div className="flex items-baseline justify-between gap-4 px-3.5 py-2.5" key={stat.label}>
-            <dt className="text-muted-foreground text-sm">{stat.label}</dt>
-            <dd className="text-lg font-semibold tabular-nums">{stat.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <StatList items={stats} />
       <div className="flex flex-wrap gap-2">
         <Button
           onClick={() => analytics.aiFixOpened("summary", "ai_page")}

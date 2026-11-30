@@ -3,12 +3,13 @@
 import { useState } from "react";
 
 import { log } from "evlog/next/client";
-import { Copy, Mail, MessageCircle, QrCode } from "lucide-react";
+import { Copy, Link2, Mail, MessageCircle, QrCode } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { Partner } from "@louez/api/contracts/partners";
 import {
   Button,
+  Card,
   Dialog,
   DialogDescription,
   DialogHeader,
@@ -17,8 +18,8 @@ import {
   DialogTitle,
   toastManager,
 } from "@louez/ui";
+import { cn } from "@louez/utils";
 
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import { QrPoster } from "@/components/dashboard/visibility/qr-poster";
 import { toDisplayUrl } from "@/components/dashboard/visibility/util.poster";
 
@@ -34,9 +35,13 @@ interface PartnerLinkCardProps {
   accentColor: string | null;
   logoUrl: string | null;
   onShared: (channel: PartnerShareChannel) => void;
+  className?: string;
 }
 
-/** The partner's link, ready to copy, print as a QR poster, or send to the partner. */
+/**
+ * The partner's link, ready to copy, and its kit: the QR poster, the ready
+ * message by e-mail or WhatsApp. Narrow: it lives in the page's side column.
+ */
 export const PartnerLinkCard = ({
   partner,
   storeName,
@@ -45,6 +50,7 @@ export const PartnerLinkCard = ({
   onShared,
   accentColor,
   logoUrl,
+  className,
 }: PartnerLinkCardProps) => {
   const t = useTranslations("dashboard.partners.link");
   const [posterOpen, setPosterOpen] = useState(false);
@@ -67,46 +73,75 @@ export const PartnerLinkCard = ({
   const subject = t("emailSubject", { store: storeName });
   const email = partner.contact.email ?? "";
 
+  const kit = [
+    {
+      key: "poster",
+      icon: QrCode,
+      label: t("poster"),
+      tint: "bg-muted text-foreground",
+      onClick: () => setPosterOpen(true),
+    },
+    {
+      key: "email",
+      icon: Mail,
+      label: t("sendEmail"),
+      tint: "bg-primary/10 text-primary",
+      onClick: () =>
+        open(
+          "email",
+          `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`,
+        ),
+    },
+    {
+      key: "whatsapp",
+      icon: MessageCircle,
+      label: "WhatsApp",
+      tint: "bg-[#25d366]/12 text-[#128c4a] dark:text-[#4ade80]",
+      onClick: () => open("whatsapp", `https://wa.me/?text=${encodeURIComponent(message)}`),
+    },
+  ] as const;
+
   return (
-    <DashboardSectionCard
-      title={t("title")}
-      description={t("description", { partner: partner.name })}
-    >
-      <div className="space-y-3">
-        <p className="bg-muted/50 rounded-lg px-3 py-2 font-mono text-sm break-all">
-          {toDisplayUrl(link)}
+    <Card className={cn("gap-0 overflow-hidden p-0", className)}>
+      <div className="px-4 pt-4 sm:px-5 sm:pt-5">
+        <h2 className="font-semibold">{t("title")}</h2>
+        <p className="text-muted-foreground mt-1 text-xs leading-relaxed text-pretty">
+          {t("description", { partner: partner.name })}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => void copy()}>
+      </div>
+
+      {/* The link itself, on the sky like the posters it ends up on. */}
+      <div
+        className="sky sky-blue relative isolate mx-2 mt-3 overflow-hidden rounded-[14px] p-2.5"
+        data-sky="blue"
+      >
+        <div className="flex items-center gap-2 rounded-[11px] bg-white/80 py-1 pr-1 pl-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.85),0_8px_20px_-12px_rgb(40_70_200/0.45)] backdrop-blur-md dark:bg-white/10 dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]">
+          <Link2 aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
+          <p className="min-w-0 flex-1 truncate text-[13px] font-medium" title={link}>
+            {toDisplayUrl(link)}
+          </p>
+          <Button className="shrink-0" onClick={() => void copy()} size="sm">
             <Copy />
             {t("copy")}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setPosterOpen(true)}>
-            <QrCode />
-            {t("poster")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              open(
-                "email",
-                `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`,
-              )
-            }
-          >
-            <Mail />
-            {t("sendEmail")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => open("whatsapp", `https://wa.me/?text=${encodeURIComponent(message)}`)}
-          >
-            <MessageCircle />
-            WhatsApp
-          </Button>
         </div>
+      </div>
+
+      {/* Its kit: three ways to hand it over. */}
+      <div className="grid grid-cols-3 gap-2 p-2 pt-2.5">
+        {kit.map(({ key, icon: Icon, label, tint, onClick }) => (
+          <button
+            className="hover:bg-well focus-visible:ring-ring flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]"
+            key={key}
+            onClick={onClick}
+            type="button"
+          >
+            <span className={cn("flex size-9 items-center justify-center rounded-full", tint)}>
+              <Icon className="size-4" />
+            </span>
+            <span className="max-w-full truncate text-xs font-medium">{label}</span>
+          </button>
+        ))}
       </div>
 
       <Dialog open={posterOpen} onOpenChange={setPosterOpen}>
@@ -128,6 +163,6 @@ export const PartnerLinkCard = ({
           </DialogPanel>
         </DialogPopup>
       </Dialog>
-    </DashboardSectionCard>
+    </Card>
   );
 };

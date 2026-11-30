@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PARTNER_ATTRIBUTION_DAY_OPTIONS } from "@louez/api/contracts/partners";
@@ -12,6 +13,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -70,7 +72,10 @@ export const PartnerSettingsDialog = ({
       }}
     >
       <DialogPopup className="sm:max-w-sm">
-        <DialogHeader>
+        <DialogHeader sky="blue">
+          <DialogIcon>
+            <Clock />
+          </DialogIcon>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
@@ -89,11 +94,12 @@ export const PartnerSettingsDialog = ({
             </SelectContent>
           </Select>
         </DialogPanel>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+        <DialogFooter variant="stacked">
+          <Button variant="ghost" size="lg" onClick={() => onOpenChange(false)}>
             {t("cancel")}
           </Button>
           <Button
+            size="xl"
             isPending={save.isPending}
             onClick={() => save.mutate({ attributionDays: Number(days) })}
           >

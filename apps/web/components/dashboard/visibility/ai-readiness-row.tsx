@@ -1,13 +1,16 @@
 "use client";
 
+import type { ComponentType } from "react";
+
 import Link from "next/link";
 
-import { Check } from "lucide-react";
+import { Clock, FileText, MapPin, Package } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { AiReadinessItem, AiReadinessItemKey } from "@louez/api/contracts/ai-visibility";
-import { Button } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { Badge, Button } from "@louez/ui";
+
+import { ChecklistRow } from "@/components/dashboard/shared/checklist-card";
 
 /** Where each item is fixed in the dashboard. */
 const FIX_PAGES: Record<AiReadinessItemKey, string> = {
@@ -17,8 +20,28 @@ const FIX_PAGES: Record<AiReadinessItemKey, string> = {
   products: "/dashboard/products",
 };
 
-/** One readiness item: ready, or what it lacks and the page that fixes it. */
-export const AiReadinessRow = ({ item, onFix }: { item: AiReadinessItem; onFix: () => void }) => {
+const ITEM_ICONS: Record<AiReadinessItemKey, ComponentType<{ className?: string }>> = {
+  description: FileText,
+  address: MapPin,
+  businessHours: Clock,
+  products: Package,
+};
+
+/**
+ * One readiness item, as a row of the page's checklist (the same rows as
+ * « Se faire connaître »): ready, or what it lacks and the page that fixes it.
+ */
+export const AiReadinessRow = ({
+  item,
+  onFix,
+  isFirst,
+  isLast,
+}: {
+  item: AiReadinessItem;
+  onFix: () => void;
+  isFirst: boolean;
+  isLast: boolean;
+}) => {
   const t = useTranslations("dashboard.visibility.ai");
   const detail =
     item.key === "products" && item.count
@@ -28,41 +51,34 @@ export const AiReadinessRow = ({ item, onFix }: { item: AiReadinessItem; onFix: 
       : t(`items.${item.key}.missing`);
 
   return (
-    <li className="flex items-start gap-3 p-3 sm:items-center">
-      <span
-        className={cn(
-          "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full sm:mt-0",
-          item.ready
-            ? "bg-badge-success-background text-badge-success-foreground"
-            : "border-muted-foreground/40 border border-dashed",
-        )}
-        aria-hidden
-      >
-        {item.ready && <Check className="size-3.5" />}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <div className="min-w-0 flex-1">
-          <p className={cn("font-medium", item.ready && "text-muted-foreground")}>
-            {t(`items.${item.key}.title`)}
-            <span className="sr-only">
-              {" "}
-              — {item.ready ? t("status.ready") : t("status.missing")}
-            </span>
-          </p>
-          {!item.ready && <p className="text-muted-foreground text-sm">{detail}</p>}
-        </div>
-        {!item.ready && (
+    <ChecklistRow
+      action={
+        item.ready ? (
+          <Badge className="shrink-0 capitalize" variant="success">
+            {t("status.ready")}
+          </Badge>
+        ) : (
           <Button
-            size="sm"
-            variant="outline"
             className="shrink-0 self-start sm:self-center"
-            render={<Link href={FIX_PAGES[item.key]} />}
             onClick={onFix}
+            render={<Link href={FIX_PAGES[item.key]} />}
+            size="sm"
           >
             {t("fix")}
           </Button>
-        )}
-      </div>
-    </li>
+        )
+      }
+      description={item.ready ? undefined : detail}
+      icon={ITEM_ICONS[item.key]}
+      isFirst={isFirst}
+      isLast={isLast}
+      status={item.ready ? "done" : "todo"}
+      title={
+        <>
+          {t(`items.${item.key}.title`)}
+          <span className="sr-only"> — {item.ready ? t("status.ready") : t("status.missing")}</span>
+        </>
+      }
+    />
   );
 };
