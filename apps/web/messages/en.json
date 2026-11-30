@@ -3119,9 +3119,13 @@
           "balanceWarning": {
             "standard": "This refund is more than your available Stripe balance ({available}). Stripe will debit {shortfall} from your bank account.",
             "standardNegative": "Your available Stripe balance is already negative ({available}). This refund will bring the negative balance to {deficit}, which Stripe will debit from your bank account.",
-            "platform": "This refund is more than your available Stripe balance ({available}). The platform will cover this negative balance ({shortfall}) until Stripe debits it from your bank account.",
-            "platformNegative": "Your available Stripe balance is already negative ({available}). The platform will cover the negative balance, brought to {deficit}, until Stripe debits it from your bank account.",
             "confirm": "I confirm this refund despite the Stripe debit from my bank account."
+          },
+          "balanceBlock": {
+            "title": "Stripe balance too low",
+            "description": "Your available Stripe balance ({available}) does not cover this refund ({amount}). With your type of Stripe account, the platform cannot advance the difference.",
+            "refundAvailable": "Refund {available} now",
+            "contactSupport": "Contact support to move to your own Stripe account"
           },
           "confirm": "Refund {amount}",
           "confirmNoAmount": "Refund",
@@ -3155,6 +3159,7 @@
             "takenByHand": "This payment was taken by hand: record the refund you gave instead.",
             "notFound": "This payment no longer exists. Reload the page.",
             "stripeUnavailable": "Stripe did not answer: nothing was refunded. Try again in a moment.",
+            "balanceUnavailable": "Stripe did not tell your balance: nothing was refunded. Try again in a moment.",
             "notInStripe": "Stripe has no payment for this line yet.",
             "inProgress": "This refund is still being sent. Wait a moment, then send it again: it will not be made twice.",
             "outcomeUnknown": "Louez could not confirm whether this refund went through. Check the payment history before you refund again.",

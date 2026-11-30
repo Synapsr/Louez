@@ -3119,9 +3119,13 @@
           "balanceWarning": {
             "standard": "Diese Erstattung übersteigt Ihr verfügbares Stripe-Guthaben ({available}). Stripe bucht {shortfall} von Ihrem Bankkonto ab.",
             "standardNegative": "Ihr verfügbares Stripe-Guthaben ist bereits negativ ({available}). Diese Erstattung erhöht den negativen Saldo auf {deficit}, den Stripe von Ihrem Bankkonto abbucht.",
-            "platform": "Diese Erstattung übersteigt Ihr verfügbares Stripe-Guthaben ({available}). Die Plattform streckt diesen negativen Saldo ({shortfall}) vor, bis Stripe ihn von Ihrem Bankkonto abbucht.",
-            "platformNegative": "Ihr verfügbares Stripe-Guthaben ist bereits negativ ({available}). Die Plattform streckt den auf {deficit} erhöhten negativen Saldo vor, bis Stripe ihn von Ihrem Bankkonto abbucht.",
             "confirm": "Ich bestätige diese Erstattung trotz der Abbuchung durch Stripe von meinem Bankkonto."
+          },
+          "balanceBlock": {
+            "title": "Stripe-Guthaben nicht ausreichend",
+            "description": "Ihr verfügbares Stripe-Guthaben ({available}) deckt diese Erstattung ({amount}) nicht. Bei Ihrem Stripe-Kontotyp kann die Plattform die Differenz nicht vorstrecken.",
+            "refundAvailable": "Jetzt {available} erstatten",
+            "contactSupport": "Support kontaktieren, um zu Ihrem eigenen Stripe-Konto zu wechseln"
           },
           "confirm": "{amount} erstatten",
           "confirmNoAmount": "Erstatten",
@@ -3155,6 +3159,7 @@
             "takenByHand": "Diese Zahlung wurde manuell erfasst: Erfassen Sie stattdessen die Erstattung, die Sie geleistet haben.",
             "notFound": "Diese Zahlung existiert nicht mehr. Laden Sie die Seite neu.",
             "stripeUnavailable": "Stripe hat nicht geantwortet: Nichts wurde erstattet. Versuchen Sie es gleich noch einmal.",
+            "balanceUnavailable": "Stripe hat Ihr Guthaben nicht mitgeteilt: Nichts wurde erstattet. Versuchen Sie es gleich noch einmal.",
             "notInStripe": "Stripe hat für diese Zeile noch keine Zahlung.",
             "inProgress": "Diese Erstattung wird noch gesendet. Warten Sie einen Moment und senden Sie sie dann erneut: Sie wird nicht doppelt durchgeführt.",
             "outcomeUnknown": "Louez konnte nicht bestätigen, ob diese Erstattung durchgeführt wurde. Prüfen Sie den Zahlungsverlauf, bevor Sie erneut erstatten.",

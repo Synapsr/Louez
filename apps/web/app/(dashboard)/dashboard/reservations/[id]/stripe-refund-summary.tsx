@@ -37,6 +37,8 @@ export const StripeRefundSummary = ({
   const { intl: formatLocale } = useFormatLocale();
   const money = useReservationMoney(preview.currency);
   const shown = amount === null ? "—" : money(amount);
+  // The balance as Stripe told it; none when it did not.
+  const available = preview.stripeBalance?.available ?? null;
 
   return (
     <div className="space-y-3 rounded-lg border bg-muted/40 p-3 text-sm">
@@ -90,10 +92,10 @@ export const StripeRefundSummary = ({
           <dt className="text-muted-foreground">{t("stripeRefund.summary.remainingAfter")}</dt>
           <dd className="font-mono">{remainingAfter === null ? "—" : money(remainingAfter)}</dd>
         </div>
-        {preview.stripeBalance && (
+        {available !== null && (
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">{t("stripeRefund.summary.stripeBalance")}</dt>
-            <dd className="font-mono">{money(preview.stripeBalance.available)}</dd>
+            <dd className="font-mono">{money(available)}</dd>
           </div>
         )}
       </dl>

@@ -4,7 +4,7 @@ import { stripe } from "@/lib/stripe/client";
 import { classifyStripeFailure } from "@/lib/stripe/request-failure";
 
 // Stripe, as far as a refund of an online payment goes: the charge it comes off, the
-// store's balance a person sees before refunding, the request that makes it, what a
+// store's account and balance a refund is held to, the request that makes it, what a
 // failed one tells, and the search for the refund of an operation whose answer never
 // came. stripe-refund.ts asks and writes; nothing here touches the database.
 
@@ -27,8 +27,8 @@ export const REFUND_LOOKUP_MAX_PAGES = 5;
 const REQUEST_OPTIONS = { timeout: REFUND_REQUEST_TIMEOUT_MS, maxNetworkRetries: 0 } as const;
 
 /**
- * The longest the store's balance may take to read: the refund dialog waits for it as it
- * opens, and does without it past that. A refund itself never reads it.
+ * The longest the store's account and balance may take to read: the refund dialog waits
+ * for them as it opens, and a refund before it takes any lock.
  */
 export const REFUND_BALANCE_TIMEOUT_MS = 5_000;
 
@@ -47,16 +47,17 @@ export type RefundCharge = {
   readonly card?: { readonly brand: string; readonly last4: string } | null;
 };
 
-/** The store's Stripe balance in one currency, as a person about to refund is shown it. */
+/** The store's Stripe account and its balance in one currency, as a refund is held to them. */
 export type ConnectedBalance = {
   /**
    * What Stripe counts available in that currency, in its minor units: 0 when the
-   * balance holds none of it, negative when the account already owes Stripe.
+   * balance holds none of it, negative when the account already owes Stripe; null when
+   * Stripe did not tell it.
    */
-  readonly availableMinor: number;
+  readonly availableMinor: number | null;
   /**
-   * Whether the platform covers the account's negative balance until Stripe debits the
-   * store's bank account: Express and Custom accounts, and any account whose losses the
+   * Whether the platform would advance the account's negative balance until Stripe debits
+   * the store's bank account: Express and Custom accounts, and any account whose losses the
    * platform carries (`controller.losses.payments`). Otherwise Stripe recovers it from the
    * store directly.
    */
@@ -116,8 +117,10 @@ export type StripeRefundPort = {
     readonly startingAfter: string | null;
   }): Promise<{ readonly refunds: readonly ProviderRefund[]; readonly hasMore: boolean }>;
   /**
-   * The account's balance available in `currency`, and who covers it once negative, read
-   * with a short timeout. Throws when either cannot be read.
+   * Who covers the account's negative balance, and what its balance holds available in
+   * `currency` (null when it cannot be read), read at once with a short timeout. Throws
+   * when the account cannot be read: without it, nobody can tell whether the balance
+   * matters.
    */
   readBalance(accountId: string, currency: string): Promise<ConnectedBalance>;
 };
@@ -247,13 +250,15 @@ export const stripeRefunds: StripeRefundPort = {
   },
 
   async readBalance(accountId, currency) {
-    const [balance, account] = await Promise.all([
+    const [balance, account] = await Promise.allSettled([
       stripe.balance.retrieve({}, { stripeAccount: accountId, ...BALANCE_REQUEST_OPTIONS }),
       stripe.accounts.retrieve(accountId, {}, BALANCE_REQUEST_OPTIONS),
     ]);
+    if (account.status === "rejected") throw account.reason;
     return {
-      availableMinor: availableMinorIn(balance.available, currency),
-      platformAdvancesNegativeBalance: platformAdvancesNegativeBalance(account),
+      availableMinor:
+        balance.status === "fulfilled" ? availableMinorIn(balance.value.available, currency) : null,
+      platformAdvancesNegativeBalance: platformAdvancesNegativeBalance(account.value),
     };
   },
 };

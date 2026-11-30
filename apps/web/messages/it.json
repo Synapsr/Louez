@@ -3080,9 +3080,13 @@
           "balanceWarning": {
             "standard": "Questo rimborso supera il tuo saldo Stripe disponibile ({available}). Stripe addebiterà {shortfall} sul tuo conto bancario.",
             "standardNegative": "Il tuo saldo Stripe disponibile è già negativo ({available}). Questo rimborso porterà il saldo negativo a {deficit}, che Stripe addebiterà sul tuo conto bancario.",
-            "platform": "Questo rimborso supera il tuo saldo Stripe disponibile ({available}). La piattaforma anticiperà questo saldo negativo ({shortfall}) fino all’addebito di Stripe sul tuo conto bancario.",
-            "platformNegative": "Il tuo saldo Stripe disponibile è già negativo ({available}). La piattaforma anticiperà il saldo negativo, portato a {deficit}, fino all’addebito di Stripe sul tuo conto bancario.",
             "confirm": "Confermo questo rimborso nonostante l’addebito di Stripe sul mio conto bancario."
+          },
+          "balanceBlock": {
+            "title": "Saldo Stripe insufficiente",
+            "description": "Il tuo saldo Stripe disponibile ({available}) non copre questo rimborso ({amount}). Con il tuo tipo di account Stripe, la piattaforma non può anticipare la differenza.",
+            "refundAvailable": "Rimborsa {available} ora",
+            "contactSupport": "Contatta l’assistenza per passare al tuo account Stripe"
           },
           "confirm": "Rimborsa {amount}",
           "confirmNoAmount": "Rimborsa",
@@ -3116,6 +3120,7 @@
             "takenByHand": "Questo pagamento è stato registrato a mano: registra invece il rimborso che hai effettuato.",
             "notFound": "Questo pagamento non esiste più. Ricarica la pagina.",
             "stripeUnavailable": "Stripe non ha risposto: non è stato rimborsato nulla. Riprova tra un momento.",
+            "balanceUnavailable": "Stripe non ha indicato il tuo saldo: non è stato rimborsato nulla. Riprova tra un momento.",
             "notInStripe": "Stripe non ha ancora un pagamento per questa riga.",
             "inProgress": "Questo rimborso è ancora in invio. Attendi un momento, poi invialo di nuovo: non verrà fatto due volte.",
             "outcomeUnknown": "Louez non ha potuto confermare se questo rimborso è andato a buon fine. Controlla lo storico dei pagamenti prima di rimborsare di nuovo.",

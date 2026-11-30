@@ -3080,9 +3080,13 @@
           "balanceWarning": {
             "standard": "Deze terugbetaling is hoger dan uw beschikbare Stripe-saldo ({available}). Stripe schrijft {shortfall} af van uw bankrekening.",
             "standardNegative": "Uw beschikbare Stripe-saldo is al negatief ({available}). Door deze terugbetaling loopt het negatieve saldo op tot {deficit}, dat Stripe van uw bankrekening afschrijft.",
-            "platform": "Deze terugbetaling is hoger dan uw beschikbare Stripe-saldo ({available}). Het platform schiet dit negatieve saldo ({shortfall}) voor tot Stripe het van uw bankrekening afschrijft.",
-            "platformNegative": "Uw beschikbare Stripe-saldo is al negatief ({available}). Het platform schiet het negatieve saldo, opgelopen tot {deficit}, voor tot Stripe het van uw bankrekening afschrijft.",
             "confirm": "Ik bevestig deze terugbetaling ondanks de afschrijving door Stripe van mijn bankrekening."
+          },
+          "balanceBlock": {
+            "title": "Stripe-saldo ontoereikend",
+            "description": "Uw beschikbare Stripe-saldo ({available}) dekt deze terugbetaling ({amount}) niet. Met uw type Stripe-account kan het platform het verschil niet voorschieten.",
+            "refundAvailable": "Nu {available} terugbetalen",
+            "contactSupport": "Neem contact op met support om over te stappen naar uw eigen Stripe-account"
           },
           "confirm": "{amount} terugbetalen",
           "confirmNoAmount": "Terugbetalen",
@@ -3116,6 +3120,7 @@
             "takenByHand": "Deze betaling is handmatig ontvangen: registreer in plaats daarvan de terugbetaling die u hebt gedaan.",
             "notFound": "Deze betaling bestaat niet meer. Laad de pagina opnieuw.",
             "stripeUnavailable": "Stripe antwoordde niet: er is niets terugbetaald. Probeer het zo opnieuw.",
+            "balanceUnavailable": "Stripe gaf uw saldo niet door: er is niets terugbetaald. Probeer het zo opnieuw.",
             "notInStripe": "Stripe heeft nog geen betaling voor deze regel.",
             "inProgress": "Deze terugbetaling wordt nog verstuurd. Wacht even en verstuur ze dan opnieuw: ze wordt niet twee keer uitgevoerd.",
             "outcomeUnknown": "Louez kon niet bevestigen of deze terugbetaling is gelukt. Controleer de betalingsgeschiedenis voordat u opnieuw terugbetaalt.",

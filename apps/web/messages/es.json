@@ -3119,9 +3119,13 @@
           "balanceWarning": {
             "standard": "Este reembolso supera tu saldo de Stripe disponible ({available}). Stripe cargará {shortfall} en tu cuenta bancaria.",
             "standardNegative": "Tu saldo de Stripe disponible ya es negativo ({available}). Este reembolso llevará el saldo negativo a {deficit}, que Stripe cargará en tu cuenta bancaria.",
-            "platform": "Este reembolso supera tu saldo de Stripe disponible ({available}). La plataforma adelantará este saldo negativo ({shortfall}) hasta que Stripe lo cargue en tu cuenta bancaria.",
-            "platformNegative": "Tu saldo de Stripe disponible ya es negativo ({available}). La plataforma adelantará el saldo negativo, que llegará a {deficit}, hasta que Stripe lo cargue en tu cuenta bancaria.",
             "confirm": "Confirmo este reembolso a pesar del cargo de Stripe en mi cuenta bancaria."
+          },
+          "balanceBlock": {
+            "title": "Saldo de Stripe insuficiente",
+            "description": "Tu saldo de Stripe disponible ({available}) no cubre este reembolso ({amount}). Con tu tipo de cuenta de Stripe, la plataforma no puede adelantar la diferencia.",
+            "refundAvailable": "Reembolsar {available} ahora",
+            "contactSupport": "Contactar con el soporte para pasar a tu propia cuenta de Stripe"
           },
           "confirm": "Reembolsar {amount}",
           "confirmNoAmount": "Reembolsar",
@@ -3155,6 +3159,7 @@
             "takenByHand": "Este pago se registró a mano: registra en su lugar el reembolso que hiciste.",
             "notFound": "Este pago ya no existe. Recarga la página.",
             "stripeUnavailable": "Stripe no respondió: no se reembolsó nada. Vuelve a intentarlo en un momento.",
+            "balanceUnavailable": "Stripe no indicó tu saldo: no se reembolsó nada. Vuelve a intentarlo en un momento.",
             "notInStripe": "Stripe aún no tiene un pago para esta línea.",
             "inProgress": "Este reembolso aún se está enviando. Espera un momento y vuelve a enviarlo: no se hará dos veces.",
             "outcomeUnknown": "Louez no pudo confirmar si este reembolso se realizó. Revisa el historial de pagos antes de volver a reembolsar.",

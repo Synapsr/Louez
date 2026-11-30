@@ -35,6 +35,7 @@ import {
   stripeRefundFormSchema,
 } from "@/lib/validators/validator.stripe-refund";
 
+import { StripeRefundBalanceBlock } from "./stripe-refund-balance-block";
 import { StripeRefundBalanceWarning } from "./stripe-refund-balance-warning";
 import { StripeRefundRepeatPrompt } from "./stripe-refund-repeat-prompt";
 import { StripeRefundSummary } from "./stripe-refund-summary";
@@ -42,7 +43,7 @@ import { useReservationMoney } from "./use-reservation-money";
 import { useStripeRefundRefusalText } from "./use-stripe-refund-refusal-text";
 import {
   type StripeRefundRefusal,
-  stripeBalanceCheck,
+  stripeBalanceVerdict,
   stripeRefundAttemptOf,
   stripeRefundFailureKey,
   stripeRefundKeyFor,
@@ -68,12 +69,15 @@ const newAttemptKey = () => globalThis.crypto.randomUUID();
  * intent: another refund of the payment in progress closes the dialog with where to look
  * (`REFUND_ALREADY_IN_PROGRESS`); the same amount as a recent refund is asked again here,
  * and only its button confirms it, for exactly the request refused: any change to the form
- * drops the warning and its confirmation (`REFUND_REPEAT_UNCONFIRMED`). An amount past the
- * store's Stripe balance, when Stripe told it, is sent only once the person ticks the box
- * that confirms the bank debit it brings, for the amount shown: changed, the box is ticked
- * again; within the balance, nothing is asked. Nothing about a refund is kept in the
- * browser. Only a refusal, which proves nothing was refunded, lets the person send freely
- * again; any other answer reads as an outcome to check in the history. The dialog closes
+ * drops the warning and its confirmation (`REFUND_REPEAT_UNCONFIRMED`). The store's Stripe
+ * balance holds the refund as the refund itself would (`stripeBalanceVerdict`): on a Standard
+ * account, an amount past it is sent only once the person ticks the box that confirms the
+ * bank debit it brings, for the amount shown (changed, the box is ticked again); on an
+ * account whose negative balance the platform would advance, an amount past it, or any
+ * amount while Stripe does not tell it, is not sent at all, by any button or key. Within the
+ * balance, nothing is asked. Nothing about a refund is kept in the browser. Only a refusal,
+ * which proves nothing was refunded, lets the person send freely again; any other answer
+ * reads as an outcome to check in the history. The dialog closes
  * once a refund is returned, whatever its state, and the page's server parts (the invoices
  * and credit notes) are read again.
  */
@@ -125,12 +129,19 @@ export const StripeRefundForm = ({
       currency,
     );
 
-  /** A valid amount against the store's Stripe balance; nothing to say without the balance. */
-  const balanceCheckOf = (amount: string | null) =>
-    stripeBalanceCheck(amount, stripeBalance?.available ?? null, currency);
-  /** Past the balance and not confirmed yet: the refund waits for the box. */
-  const awaitsBalanceConfirmation = (amount: string | null) =>
-    balanceCheckOf(amount).exceeds && !balanceConfirmed;
+  /** A valid amount (null while it is not) against the store's Stripe balance. */
+  const balanceVerdictOf = (amount: string | null) =>
+    stripeBalanceVerdict(amount, stripeBalance, currency);
+  /** Blocked by the balance, or past it and not confirmed yet: the refund is not sent. */
+  const heldByBalance = (amount: string | null) => {
+    const verdict = balanceVerdictOf(amount);
+    return verdict.state === "blocked" || (verdict.state === "confirm" && !balanceConfirmed);
+  };
+  /** Another request than the one refused as a repeat: its warning and confirmation go. */
+  const dropRefusedRepeat = () => {
+    setRefusedRepeat(null);
+    setRefusal((shown) => (shown?.key === "repeatUnconfirmed" ? null : shown));
+  };
 
   /** The form's values as a request: the amount as the refund judges it. */
   const requestOf = (value: StripeRefundFormValues): RefundPaymentInput | null => {
@@ -224,18 +235,20 @@ export const StripeRefundForm = ({
       }),
     },
     // Another request than the one refused: its warning and its confirmation no longer apply.
-    listeners: {
-      onChange: () => {
-        setRefusedRepeat(null);
-        setRefusal((shown) => (shown?.key === "repeatUnconfirmed" ? null : shown));
-      },
-    },
+    listeners: { onChange: dropRefusedRepeat },
     onSubmit: ({ value }) => {
       const input = requestOf(value);
-      if (!input || awaitsBalanceConfirmation(input.amount)) return undefined;
+      if (!input || heldByBalance(input.amount)) return undefined;
       return send(input);
     },
   });
+
+  /** The balance available as the amount: a new request, judged and confirmed as any. */
+  const refundAvailable = (amount: string) => {
+    form.setFieldValue("amount", amount);
+    setBalanceConfirmed(false);
+    dropRefusedRepeat();
+  };
 
   const reasons = [
     { value: "requested_by_customer", label: t("stripeRefund.reasons.requested_by_customer") },
@@ -251,11 +264,9 @@ export const StripeRefundForm = ({
             {refusal?.key === "repeatUnconfirmed" && refusedRepeat ? (
               <StripeRefundRepeatPrompt
                 refusal={refusal}
-                disabled={
-                  refundMutation.isPending || awaitsBalanceConfirmation(refusedRepeat.amount)
-                }
+                disabled={refundMutation.isPending || heldByBalance(refusedRepeat.amount)}
                 onConfirm={() => {
-                  if (awaitsBalanceConfirmation(refusedRepeat.amount)) return;
+                  if (heldByBalance(refusedRepeat.amount)) return;
                   void send({ ...refusedRepeat, confirmRepeat: true });
                 }}
               />
@@ -282,19 +293,32 @@ export const StripeRefundForm = ({
             </form.AppField>
             <form.Subscribe selector={(state) => state.values.amount}>
               {(amount) => {
-                const verdict = judge(amount);
-                const check = balanceCheckOf(verdict.ok ? verdict.amount : null);
-                return check.exceeds && stripeBalance ? (
-                  <StripeRefundBalanceWarning
-                    check={check}
-                    available={stripeBalance.available}
-                    currency={currency}
-                    platformAdvancesNegativeBalance={stripeBalance.platformAdvancesNegativeBalance}
-                    confirmed={balanceConfirmed}
-                    disabled={refundMutation.isPending}
-                    onConfirmedChange={setBalanceConfirmed}
-                  />
-                ) : null;
+                const judged = judge(amount);
+                const verdict = balanceVerdictOf(judged.ok ? judged.amount : null);
+                switch (verdict.state) {
+                  case "confirm":
+                    return (
+                      <StripeRefundBalanceWarning
+                        check={verdict.check}
+                        available={verdict.available}
+                        currency={currency}
+                        confirmed={balanceConfirmed}
+                        disabled={refundMutation.isPending}
+                        onConfirmedChange={setBalanceConfirmed}
+                      />
+                    );
+                  case "blocked":
+                    return (
+                      <StripeRefundBalanceBlock
+                        verdict={verdict}
+                        currency={currency}
+                        disabled={refundMutation.isPending}
+                        onRefundAvailable={refundAvailable}
+                      />
+                    );
+                  case "clear":
+                    return null;
+                }
               }}
             </form.Subscribe>
             <form.AppField name="reason">
@@ -350,7 +374,7 @@ export const StripeRefundForm = ({
               return (
                 <form.SubscribeButton
                   variant="destructive"
-                  disabled={!verdict.ok || awaitsBalanceConfirmation(verdict.amount)}
+                  disabled={!verdict.ok || heldByBalance(verdict.amount)}
                   isPending={refundMutation.isPending}
                 >
                   {verdict.ok

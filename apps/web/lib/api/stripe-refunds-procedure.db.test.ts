@@ -889,7 +889,10 @@ describe(
         type: string;
         card: { brand: string; last4: string } | null;
         creditNote: boolean;
-        stripeBalance: { available: string; platformAdvancesNegativeBalance: boolean } | null;
+        stripeBalance: {
+          available: string | null;
+          platformAdvancesNegativeBalance: boolean;
+        } | null;
       };
       const preview = (headers: Record<string, string> = {}) =>
         rpc(
@@ -960,7 +963,7 @@ describe(
       );
     });
 
-    test("the dialog's preview gives the store's Stripe balance in the payment's currency, and never waits on it", async () => {
+    test("the dialog's preview gives the store's Stripe account and balance in the payment's currency, and never waits on them", async () => {
       const paid = await onlinePayment();
       const balanceOf = async () =>
         (
@@ -990,7 +993,15 @@ describe(
           platformAdvancesNegativeBalance: true,
         });
 
-        // Stripe cannot tell (a timeout, a permission): the dialog opens without it.
+        // The balance not told, beside the account told: the dialog holds an account the
+        // platform covers to it.
+        stripe.balances.answer = { availableMinor: null, platformAdvancesNegativeBalance: true };
+        assert.deepEqual(await balanceOf(), {
+          available: null,
+          platformAdvancesNegativeBalance: true,
+        });
+
+        // Stripe cannot tell the account (a timeout, a permission): the dialog opens without it.
         stripe.balances.answer = new Error("Request aborted due to timeout");
         const without = (await rpc(OWNER, "dashboard.payments.previewRefund", {
           paymentId: paid.paymentId,
@@ -998,16 +1009,165 @@ describe(
         assert.equal(without.stripeBalance, null);
         assert.equal(without.refundable, "120.00");
 
-        // A refund never reads it, and goes whatever it holds.
+        // A refund reads them once, before anything is asked; a Standard account's goes
+        // past its balance, or with it untold.
+        stripe.balances.answer = { availableMinor: null, platformAdvancesNegativeBalance: false };
         const read = stripe.reads.balance;
         const refunded = (await rpc(OWNER, "dashboard.payments.refund", {
           paymentId: paid.paymentId,
           amount: "100.00",
         })) as { refund: { status: string } };
         assert.equal(refunded.refund.status, "succeeded");
-        assert.equal(stripe.reads.balance, read);
+        assert.equal(stripe.reads.balance, read + 1);
+        stripe.balances.answer = { availableMinor: 0, platformAdvancesNegativeBalance: false };
+        const rest = (await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: paid.paymentId,
+          amount: "20.00",
+        })) as { refund: { status: string } };
+        assert.equal(rest.refund.status, "succeeded");
       } finally {
         stripe.balances.answer = { availableMinor: 50_000, platformAdvancesNegativeBalance: false };
+      }
+    });
+
+    /** An RPC refusal's code and facts, as the dashboard reads them. */
+    const rpcRefusalOf = async (call: Promise<unknown>) => {
+      try {
+        await call;
+      } catch (error) {
+        const data = (error as { data?: { code?: string; retryable?: boolean; details?: Json } })
+          .data;
+        return { code: data?.code, retryable: data?.retryable, details: data?.details };
+      }
+      assert.fail("the call was not refused");
+    };
+    /** A store whose negative balance the platform would advance, holding `availableMinor`. */
+    const coveredHolding = (availableMinor: number | null): ConnectedBalance => ({
+      availableMinor,
+      platformAdvancesNegativeBalance: true,
+    });
+    const STANDARD_BALANCE: ConnectedBalance = {
+      availableMinor: 50_000,
+      platformAdvancesNegativeBalance: false,
+    };
+
+    test("an account the platform covers: a refund from the dashboard past its balance is refused, nothing recorded or sent; within it, it goes", async () => {
+      const paid = await onlinePayment();
+      try {
+        stripe.balances.answer = coveredHolding(3_000);
+        assert.deepEqual(
+          await rpcRefusalOf(
+            rpc(OWNER, "dashboard.payments.refund", { paymentId: paid.paymentId, amount: "45.00" }),
+          ),
+          {
+            code: "REFUND_EXCEEDS_AVAILABLE_BALANCE",
+            retryable: false,
+            details: { available: "30.00", requested: "45.00", currency: "EUR" },
+          },
+        );
+        // An empty or negative balance refuses any amount.
+        for (const availableMinor of [0, -2_000]) {
+          stripe.balances.answer = coveredHolding(availableMinor);
+          assert.equal(
+            (
+              await rpcRefusalOf(
+                rpc(OWNER, "dashboard.payments.refund", {
+                  paymentId: paid.paymentId,
+                  amount: "0.01",
+                }),
+              )
+            ).code,
+            "REFUND_EXCEEDS_AVAILABLE_BALANCE",
+          );
+        }
+        assert.deepEqual(await operationsOf(paid.paymentId), []);
+        assert.deepEqual(stripe.creates, []);
+
+        // The balance available, as the dialog offers it: refunded.
+        stripe.balances.answer = coveredHolding(3_000);
+        const done = (await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: paid.paymentId,
+          amount: "30.00",
+        })) as RefundAnswer;
+        assert.equal(done.refund.status, "succeeded");
+        assert.equal(stripe.creates.length, 1);
+      } finally {
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    test("Stripe does not tell the balance of an account the platform covers, or which account it is: refused, retryable, nothing recorded; a Standard account is refunded without its balance", async () => {
+      const paid = await onlinePayment();
+      const refund = () =>
+        rpc(OWNER, "dashboard.payments.refund", { paymentId: paid.paymentId, amount: "10.00" });
+      try {
+        for (const told of [coveredHolding(null), new Error("Request aborted due to timeout")]) {
+          stripe.balances.answer = told;
+          const refusal = await rpcRefusalOf(refund());
+          assert.equal(refusal.code, "REFUND_BALANCE_UNAVAILABLE");
+          assert.equal(refusal.retryable, true);
+        }
+        assert.deepEqual(await operationsOf(paid.paymentId), []);
+        assert.deepEqual(stripe.creates, []);
+
+        stripe.balances.answer = { availableMinor: null, platformAdvancesNegativeBalance: false };
+        assert.equal(((await refund()) as RefundAnswer).refund.status, "succeeded");
+      } finally {
+        stripe.balances.answer = STANDARD_BALANCE;
+      }
+    });
+
+    test("an agent's refund past the balance is refused before any approval; one approved, past the balance once carried out, is refused without spending it, and is carried out once the balance covers it", async () => {
+      const authorization = await key();
+      const paid = await onlinePayment();
+      const args = { paymentId: paid.paymentId, amount: "45.00" };
+      try {
+        // Refused before anything is asked.
+        stripe.balances.answer = coveredHolding(3_000);
+        const before = await approvalsCount();
+        const early = await mcpCall(authorization, "refund_payment", args);
+        assert.equal(errorOf(early)?.code, "REFUND_EXCEEDS_AVAILABLE_BALANCE", textOf(early));
+        assert.deepEqual(errorOf(early)?.details, {
+          available: "30.00",
+          requested: "45.00",
+          currency: "EUR",
+        });
+        assert.equal(await approvalsCount(), before);
+
+        // Asked and approved while the balance covers it...
+        stripe.balances.answer = coveredHolding(50_000);
+        const id = approvalOf(await mcpCall(authorization, "refund_payment", args));
+        await approve(id);
+        // ...which it no longer does, or Stripe does not tell, when it is carried out.
+        for (const [told, code] of [
+          [coveredHolding(3_000), "REFUND_EXCEEDS_AVAILABLE_BALANCE"],
+          [coveredHolding(null), "REFUND_BALANCE_UNAVAILABLE"],
+          [new Error("Request aborted due to timeout"), "REFUND_BALANCE_UNAVAILABLE"],
+        ] as const) {
+          stripe.balances.answer = told;
+          const refused = await mcpCall(authorization, "refund_payment", {
+            ...args,
+            confirmationToken: id,
+          });
+          assert.equal(errorOf(refused)?.code, code, textOf(refused));
+          assert.equal((await approvalRow(id)).status, "approved", "the approval is not spent");
+        }
+        assert.deepEqual(await operationsOf(paid.paymentId), []);
+        assert.deepEqual(stripe.creates, []);
+
+        // The balance covers it again: the same approval carries it out, once.
+        stripe.balances.answer = coveredHolding(4_500);
+        const done = answer(
+          await mcpCall(authorization, "refund_payment", { ...args, confirmationToken: id }),
+        );
+        assert.equal(done.refund.status, "succeeded");
+        assert.deepEqual(
+          (await operationsOf(paid.paymentId)).map((o) => [o.status, o.approvalId]),
+          [["succeeded", id]],
+        );
+        assert.equal(stripe.creates.length, 1);
+      } finally {
+        stripe.balances.answer = STANDARD_BALANCE;
       }
     });
 

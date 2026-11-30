@@ -28,15 +28,17 @@ interface ReservationQuickActionsViewedProperties extends ReservationAnalyticsPr
 }
 
 interface StripeRefundRequestedProperties extends ReservationAnalyticsProperties {
-  /** The refund's state (`succeeded`, `pending`, `failed`) or the refusal's code. */
+  /**
+   * The refund's state (`succeeded`, `pending`, `failed`), `refused_balance` when refused
+   * past the store's Stripe balance, or the refusal's code.
+   */
   outcome: string;
   /** The whole refundable remainder, or part of it. */
   scope: "full" | "partial";
   reason: "requested_by_customer" | "duplicate";
 }
 
-interface ReservationQuickActionClickedProperties
-  extends ReservationActionAnalyticsProperties {
+interface ReservationQuickActionClickedProperties extends ReservationActionAnalyticsProperties {
   slot: "primary" | "secondary";
 }
 

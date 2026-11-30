@@ -12,6 +12,7 @@ import {
   stripeRefundErrors,
 } from "../contracts/stripe-refunds";
 import type {
+  StripeRefundBalance,
   StripeRefundRefusal,
   StripeRefundRequest,
   StripeRefundView,
@@ -50,6 +51,10 @@ import {
  * with the refund as it is now (`recoverOnlineRefund`). Once the operation is recorded
  * the answer is always the operation's state: `pending` when Stripe has not given the
  * outcome, never an error.
+ *
+ * The store's Stripe balance, read before any lock with the charge, refuses too, before
+ * anything is asked or an approval consumed (`balanceRefusal`): a refund the platform
+ * would have to advance past the balance, on an account whose negative balance it covers.
  */
 
 /** Who refunds: the store, the app's service, the confirmation, and who asks. */
@@ -155,6 +160,37 @@ async function dashboardRefundRefusal(
       currency: input.currency,
     },
     (amount) => moneyIn(amount, input.currency),
+  );
+}
+
+/**
+ * What refuses a refund for the store's Stripe balance in the charge's currency
+ * (docs/domain/reservation-invariants.md, M9). An account whose negative balance Stripe
+ * recovers from the store (Standard) is never refused for it, whatever its balance and
+ * whether Stripe told it. An account whose negative balance the platform would advance
+ * (Express, Custom, or losses the platform carries) is refused a refund past what it holds
+ * available (`REFUND_EXCEEDS_AVAILABLE_BALANCE`), and any refund while Stripe does not tell
+ * that balance (`REFUND_BALANCE_UNAVAILABLE`). Stripe not telling which account it is
+ * (`balance` null) refuses as well: an account the platform covers must not pass unchecked
+ * while Stripe is down. Refunds still being sent are not taken off the balance: one Stripe
+ * already made is in its figure, and Louez cannot tell which.
+ */
+export function balanceRefusal(
+  balance: StripeRefundBalance | null,
+  amountMinor: number,
+  currency: string,
+): Error | null {
+  if (balance === null) return stripeRefundErrors.balanceUnavailable();
+  if (!balance.platformAdvancesNegativeBalance) return null;
+  if (balance.availableMinor === null) return stripeRefundErrors.balanceUnavailable();
+  if (amountMinor <= balance.availableMinor) return null;
+  return stripeRefundErrors.exceedsAvailableBalance(
+    {
+      available: decimalOfMinor(balance.availableMinor, currency),
+      requested: decimalOfMinor(amountMinor, currency),
+      currency,
+    },
+    (amount) => moneyIn(amount, currency),
   );
 }
 
@@ -270,6 +306,14 @@ export async function refundOnlinePayment(
     notes: input.notes?.trim() || null,
     charge,
   };
+  // The store's Stripe account and balance, before any lock too; null when Stripe did
+  // not tell which account it is.
+  let balance: StripeRefundBalance | null;
+  try {
+    balance = await port.readBalance(charge);
+  } catch {
+    balance = null;
+  }
 
   const recorded = await underReservationLock(storeId, found.reservationId, async (tx) => {
     if (caller.dashboard) {
@@ -284,6 +328,10 @@ export async function refundOnlinePayment(
     }
     const checking = await port.check(tx, request);
     if (!checking.ok) return refused(refusalError(checking.refusal, input.paymentId));
+    // Before anything is asked: no approval is created for it, and one being carried out
+    // is not consumed, so it stays approved and nothing leaves the store.
+    const short = balanceRefusal(balance, amountMinor, currency);
+    if (short) return refused(short);
     const { checked } = checking;
     const left = checked.ceiling.refundableMinor - amountMinor;
     // What the payment took, before any refund: its row's amount is what it keeps now.
@@ -397,11 +445,11 @@ export async function refundOnlinePayment(
 /**
  * What a payment taken online could give back now, for a person about to refund it from
  * the dashboard: the payment, the card that paid, what was paid, refunded and is still
- * refundable, whether a credit note follows, and the store's Stripe balance in the
- * payment's currency (null when Stripe could not tell it). Read without a lock, writing
+ * refundable, whether a credit note follows, and the store's Stripe account and balance in
+ * the payment's currency (null when Stripe did not tell which account it is), which the
+ * dialog holds the refund to as `balanceRefusal` does. Read without a lock, writing
  * nothing; refused, as the refund would be whatever its amount, with the refund's own
- * errors. The refund checks everything again under the reservation's lock, never the
- * balance.
+ * errors. The refund reads and checks everything again, under the reservation's lock.
  */
 export async function previewOnlineRefund(
   caller: { storeId: string; port: StripeRefundsPort },
@@ -433,7 +481,10 @@ export async function previewOnlineRefund(
     card,
     creditNote,
     stripeBalance: stripeBalance && {
-      available: decimalOfMinor(stripeBalance.availableMinor, currency),
+      available:
+        stripeBalance.availableMinor === null
+          ? null
+          : decimalOfMinor(stripeBalance.availableMinor, currency),
       platformAdvancesNegativeBalance: stripeBalance.platformAdvancesNegativeBalance,
     },
   };

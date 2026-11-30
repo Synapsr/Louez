@@ -348,6 +348,18 @@ export interface StripeRefundChecked {
   };
 }
 
+/**
+ * The store's Stripe account as a refund reads it, read with a short timeout: whether the
+ * platform advances its negative balance (Express and Custom accounts, and any account
+ * whose losses the platform carries), and what its balance holds available in the charge's
+ * currency, in its minor units: negative when the account already owes Stripe, null when
+ * Stripe did not tell it.
+ */
+export interface StripeRefundBalance {
+  availableMinor: number | null;
+  platformAdvancesNegativeBalance: boolean;
+}
+
 /** What a payment taken online could give back now, read without a lock (minor units). */
 export interface StripeRefundPreview {
   /** Upper case. */
@@ -363,11 +375,10 @@ export interface StripeRefundPreview {
   /** Whether a refund of it gets a credit note: the store issues invoices and the payment has one. */
   creditNote: boolean;
   /**
-   * The store's Stripe balance available in the payment's currency, in its minor units
-   * (negative when the account already owes Stripe), and whether the platform advances a
-   * negative balance; null when Stripe could not tell. Shown only: never checked by a refund.
+   * The store's Stripe account and balance in the payment's currency, as the refund checks
+   * them; null when Stripe did not tell which account it is. The refund reads them again.
    */
-  stripeBalance: { availableMinor: number; platformAdvancesNegativeBalance: boolean } | null;
+  stripeBalance: StripeRefundBalance | null;
 }
 
 /** A refund operation as its caller reads it. */
@@ -405,9 +416,17 @@ export interface StripeRefundsPort {
     { ok: false; refusal: StripeRefundRefusal } | { ok: true; charge: StripeRefundCharge }
   >;
   /**
+   * The store's Stripe account and its balance in the charge's currency, read before any
+   * lock: whether the platform advances its negative balance, and what it holds available
+   * (null when Stripe did not tell it). Throws when the account cannot be read.
+   */
+  readBalance: (
+    charge: Pick<StripeRefundCharge, "accountId" | "currency">,
+  ) => Promise<StripeRefundBalance>;
+  /**
    * The charge read at Stripe, then what it could give back now and the refusals any
    * amount would get, read without a lock: nothing written. Throws when the charge cannot
-   * be read; the store's balance, read alongside, is null instead when it cannot.
+   * be read; the store's balance, read alongside, is null instead when the account cannot.
    */
   preview: (input: {
     storeId: string;

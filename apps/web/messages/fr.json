@@ -3128,9 +3128,13 @@
           "balanceWarning": {
             "standard": "Ce remboursement dépasse votre solde Stripe disponible ({available}). Stripe prélèvera {shortfall} sur votre compte bancaire.",
             "standardNegative": "Votre solde Stripe disponible est déjà négatif ({available}). Ce remboursement portera le découvert à {deficit}, que Stripe prélèvera sur votre compte bancaire.",
-            "platform": "Ce remboursement dépasse votre solde Stripe disponible ({available}). La plateforme avancera ce solde négatif ({shortfall}) jusqu’au prélèvement de Stripe sur votre compte bancaire.",
-            "platformNegative": "Votre solde Stripe disponible est déjà négatif ({available}). La plateforme avancera le solde négatif porté à {deficit} jusqu’au prélèvement de Stripe sur votre compte bancaire.",
             "confirm": "Je confirme ce remboursement malgré le prélèvement bancaire Stripe."
+          },
+          "balanceBlock": {
+            "title": "Solde Stripe insuffisant",
+            "description": "Votre solde Stripe disponible ({available}) ne couvre pas ce remboursement ({amount}). Avec votre type de compte Stripe, la plateforme ne peut pas avancer la différence.",
+            "refundAvailable": "Rembourser {available} maintenant",
+            "contactSupport": "Contacter le support pour passer sur votre propre compte Stripe"
           },
           "confirm": "Rembourser {amount}",
           "confirmNoAmount": "Rembourser",
@@ -3164,6 +3168,7 @@
             "takenByHand": "Ce paiement a été encaissé à la main : enregistrez plutôt le remboursement que vous avez fait.",
             "notFound": "Ce paiement n’existe plus. Rechargez la page.",
             "stripeUnavailable": "Stripe n’a pas répondu : rien n’a été remboursé. Réessayez dans un instant.",
+            "balanceUnavailable": "Stripe n’a pas indiqué votre solde : rien n’a été remboursé. Réessayez dans un instant.",
             "notInStripe": "Stripe n’a pas encore de paiement pour cette ligne.",
             "inProgress": "Ce remboursement est encore en cours d’envoi. Patientez un instant puis renvoyez-le : il ne sera pas fait deux fois.",
             "outcomeUnknown": "Louez n’a pas pu confirmer si ce remboursement a abouti. Vérifiez l’historique des paiements avant de rembourser à nouveau.",

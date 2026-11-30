@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, mock, test } from "node:test";
 
-// The store's Stripe balance a refund's preview shows, without Stripe: what is available
-// in the payment's currency, read on the connected account, and who covers a negative
-// balance, read from the account. Either read failing fails the whole read: the preview
-// then shows no balance (lib/api/stripe-refunds-procedure.db.test.ts).
+// The store's Stripe account and balance a refund is held to, without Stripe: what is
+// available in the payment's currency, read on the connected account, and who covers a
+// negative balance, read from the account. The account failing fails the whole read
+// (nobody can tell whether the balance matters); the balance failing leaves it null, for
+// the refund to judge by the account (packages/api services/stripe-refunds.test.ts).
 
 type Answer = () => Promise<unknown>;
 const calls: Array<{ what: "balance" | "account"; args: unknown[] }> = [];
@@ -161,15 +162,32 @@ describe("readBalance", () => {
     }
   });
 
-  test("either read failing fails the read", async () => {
+  test("the balance failing leaves it unknown, with the account read", async () => {
     const { stripeRefunds } = await load();
     answers.balance = async () => {
       throw new Error("Request aborted due to timeout");
     };
-    await assert.rejects(stripeRefunds.readBalance("acct_store", "EUR"), /timeout/);
-    answers.balance = async () => ({ available: [entry(3_000, "eur")] });
+    for (const [account, expected] of [
+      [{ type: "standard" }, false],
+      [{ type: "express" }, true],
+    ] as const) {
+      answers.account = async () => account;
+      assert.deepEqual(await stripeRefunds.readBalance("acct_store", "EUR"), {
+        availableMinor: null,
+        platformAdvancesNegativeBalance: expected,
+      });
+    }
+  });
+
+  test("the account failing fails the read, whatever the balance", async () => {
+    const { stripeRefunds } = await load();
     answers.account = async () => {
       throw new Error("The provided key does not have access to account");
+    };
+    answers.balance = async () => ({ available: [entry(3_000, "eur")] });
+    await assert.rejects(stripeRefunds.readBalance("acct_store", "EUR"), /does not have access/);
+    answers.balance = async () => {
+      throw new Error("Request aborted due to timeout");
     };
     await assert.rejects(stripeRefunds.readBalance("acct_store", "EUR"), /does not have access/);
   });

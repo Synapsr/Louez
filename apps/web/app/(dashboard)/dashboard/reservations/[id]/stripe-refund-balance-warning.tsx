@@ -14,36 +14,34 @@ interface StripeRefundBalanceWarningProps {
   /** The store's Stripe balance available in the payment's currency, as the preview gives it. */
   available: string;
   currency: string;
-  /** The platform covers a negative balance until Stripe debits the store's bank account. */
-  platformAdvancesNegativeBalance: boolean;
   confirmed: boolean;
   disabled: boolean;
   onConfirmedChange: (confirmed: boolean) => void;
 }
 
 /**
- * A refund past the store's Stripe balance: what Stripe will debit from its bank account,
- * and who covers it meanwhile, then a box the person ticks to send it anyway. It never
- * blocks the refund: it asks for a confirmation of the amount shown.
+ * A refund past the Stripe balance of a store whose negative balance Stripe recovers from
+ * it directly (a Standard account): what Stripe will debit from its bank account, then a
+ * box the person ticks to send it anyway. It never blocks the refund: it asks for a
+ * confirmation of the amount shown. An account the platform covers is blocked instead
+ * (`StripeRefundBalanceBlock`).
  */
 export const StripeRefundBalanceWarning = ({
   check,
   available,
   currency,
-  platformAdvancesNegativeBalance,
   confirmed,
   disabled,
   onConfirmedChange,
 }: StripeRefundBalanceWarningProps) => {
   const t = useTranslations("dashboard.reservations.payment.stripeRefund.balanceWarning");
   const money = useReservationMoney(currency);
-  const who = platformAdvancesNegativeBalance ? "platform" : "standard";
   const message = check.alreadyNegative
-    ? t(`${who}Negative`, {
+    ? t("standardNegative", {
         available: money(available),
         deficit: money(decimalOfMinor(check.deficitMinor, currency)),
       })
-    : t(who, {
+    : t("standard", {
         available: money(available),
         shortfall: money(decimalOfMinor(check.shortfallMinor, currency)),
       });

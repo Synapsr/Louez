@@ -589,10 +589,11 @@ const paymentDisputesOf = (executor: Database | Transaction, paymentId: string) 
     .orderBy(asc(paymentDisputes.id));
 
 /**
- * The store's Stripe balance available in the charge's currency, on the account the
- * refund comes off, for a person about to refund: shown, never checked. Null when Stripe
- * could not tell (a timeout, a permission, any error): the dialog opens and the refund
- * goes as it would without it.
+ * The store's Stripe account and its balance available in the charge's currency, on the
+ * account the refund comes off, for a person about to refund. Null when Stripe did not
+ * tell which account it is (a timeout, a permission, any error): the dialog opens as it
+ * would without it, and the refund reads them again (packages/api
+ * services/stripe-refunds.ts, `balanceRefusal`).
  */
 export async function readRefundBalance(
   stripe: Pick<StripeRefundPort, "readBalance">,

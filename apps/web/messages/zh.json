@@ -3119,9 +3119,13 @@
           "balanceWarning": {
             "standard": "此退款超过您的可用 Stripe 余额（{available}）。Stripe 将从您的银行账户扣款 {shortfall}。",
             "standardNegative": "您的可用 Stripe 余额已为负数（{available}）。此退款将使负余额增至 {deficit}，Stripe 将从您的银行账户扣除这笔款项。",
-            "platform": "此退款超过您的可用 Stripe 余额（{available}）。在 Stripe 从您的银行账户扣款之前，平台将垫付这笔负余额（{shortfall}）。",
-            "platformNegative": "您的可用 Stripe 余额已为负数（{available}）。在 Stripe 从您的银行账户扣款之前，平台将垫付增至 {deficit} 的负余额。",
             "confirm": "尽管 Stripe 将从我的银行账户扣款，我仍确认此退款。"
+          },
+          "balanceBlock": {
+            "title": "Stripe 余额不足",
+            "description": "您的可用 Stripe 余额（{available}）不足以支付此退款（{amount}）。对于您的 Stripe 账户类型，平台无法垫付差额。",
+            "refundAvailable": "立即退款 {available}",
+            "contactSupport": "联系支持团队，切换到您自己的 Stripe 账户"
           },
           "confirm": "退款 {amount}",
           "confirmNoAmount": "退款",
@@ -3155,6 +3159,7 @@
             "takenByHand": "这笔付款是手动收取的：请改为记录您已完成的退款。",
             "notFound": "这笔付款已不存在。请刷新页面。",
             "stripeUnavailable": "Stripe 没有响应：未退款。请稍后再试。",
+            "balanceUnavailable": "Stripe 没有提供您的余额：未退款。请稍后再试。",
             "notInStripe": "Stripe 中还没有这一行的付款。",
             "inProgress": "这笔退款仍在发送中。请稍候再发送一次：不会重复退款。",
             "outcomeUnknown": "Louez 无法确认这笔退款是否已完成。再次退款前，请先查看付款记录。",

@@ -3080,9 +3080,13 @@
           "balanceWarning": {
             "standard": "Ten zwrot przekracza Twoje dostępne saldo Stripe ({available}). Stripe pobierze {shortfall} z Twojego konta bankowego.",
             "standardNegative": "Twoje dostępne saldo Stripe jest już ujemne ({available}). Ten zwrot zwiększy ujemne saldo do {deficit}; Stripe pobierze tę kwotę z Twojego konta bankowego.",
-            "platform": "Ten zwrot przekracza Twoje dostępne saldo Stripe ({available}). Platforma pokryje to ujemne saldo ({shortfall}), dopóki Stripe nie pobierze go z Twojego konta bankowego.",
-            "platformNegative": "Twoje dostępne saldo Stripe jest już ujemne ({available}). Platforma pokryje ujemne saldo, zwiększone do {deficit}, dopóki Stripe nie pobierze go z Twojego konta bankowego.",
             "confirm": "Potwierdzam ten zwrot mimo obciążenia mojego konta bankowego przez Stripe."
+          },
+          "balanceBlock": {
+            "title": "Niewystarczające saldo Stripe",
+            "description": "Twoje dostępne saldo Stripe ({available}) nie pokrywa tego zwrotu ({amount}). Przy Twoim typie konta Stripe platforma nie może pokryć różnicy.",
+            "refundAvailable": "Zwróć teraz {available}",
+            "contactSupport": "Skontaktuj się z pomocą techniczną, aby przejść na własne konto Stripe"
           },
           "confirm": "Zwróć {amount}",
           "confirmNoAmount": "Zwróć",
@@ -3116,6 +3120,7 @@
             "takenByHand": "Ta płatność została przyjęta ręcznie: zamiast tego zapisz zwrot, którego dokonałeś.",
             "notFound": "Ta płatność już nie istnieje. Odśwież stronę.",
             "stripeUnavailable": "Stripe nie odpowiedział: nic nie zostało zwrócone. Spróbuj ponownie za chwilę.",
+            "balanceUnavailable": "Stripe nie podał Twojego salda: nic nie zostało zwrócone. Spróbuj ponownie za chwilę.",
             "notInStripe": "Stripe nie ma jeszcze płatności dla tej pozycji.",
             "inProgress": "Ten zwrot jest jeszcze wysyłany. Poczekaj chwilę, a potem wyślij go ponownie: nie zostanie wykonany dwa razy.",
             "outcomeUnknown": "Louez nie mógł potwierdzić, czy ten zwrot został wykonany. Sprawdź historię płatności, zanim zwrócisz ponownie.",

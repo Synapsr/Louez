@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/client";
 
 import type { Reservation } from "@louez/api/contracts/reservations";
+import type { PreviewRefundOutput } from "@louez/api/contracts/stripe-refunds";
 import { currencyMinorOf, hundredthsOf } from "@louez/api/services/payment-amount";
 
 import { isRefundRow, isStripeRefundRow } from "@/lib/reservations/util.payment-status";
@@ -159,6 +160,59 @@ export function stripeBalanceCheck(
     : { exceeds: true, alreadyNegative: false, shortfallMinor: amountMinor - availableMinor };
 }
 
+/**
+ * What the store's Stripe balance asks of a refund in the dialog, as the refund itself
+ * holds it (packages/api services/stripe-refunds.ts, `balanceRefusal`). An account whose
+ * negative balance Stripe recovers from the store (Standard): past the balance, a box the
+ * person ticks (`confirm`), never a block; within it, or without the balance, nothing. An
+ * account whose negative balance the platform would advance: past the balance, the refund
+ * is blocked (`exceeds`), with what the balance holds and, when above zero, that amount to
+ * refund now instead (`refundNow`); without the balance, it is blocked too (`unavailable`).
+ * Stripe not telling which account it is asks nothing here: the refund reads it again.
+ */
+export type StripeBalanceVerdict =
+  | { state: "clear" }
+  | {
+      state: "confirm";
+      check: Extract<StripeBalanceCheck, { exceeds: true }>;
+      available: string;
+    }
+  | {
+      state: "blocked";
+      reason: "exceeds";
+      /** The amount refused, and the balance available (zero or below, possibly). */
+      amount: string;
+      available: string;
+      /** The balance available, to refund instead; null when it holds nothing. */
+      refundNow: string | null;
+    }
+  | { state: "blocked"; reason: "unavailable" };
+
+/** A valid `amount` (or null while it is not) against the store's balance as the preview gives it. */
+export function stripeBalanceVerdict(
+  amount: string | null,
+  balance: PreviewRefundOutput["stripeBalance"],
+  currency: string,
+): StripeBalanceVerdict {
+  if (!balance) return { state: "clear" };
+  const { available, platformAdvancesNegativeBalance } = balance;
+  if (available === null) {
+    return platformAdvancesNegativeBalance
+      ? { state: "blocked", reason: "unavailable" }
+      : { state: "clear" };
+  }
+  const check = stripeBalanceCheck(amount, available, currency);
+  if (!check.exceeds || amount === null) return { state: "clear" };
+  if (!platformAdvancesNegativeBalance) return { state: "confirm", check, available };
+  return {
+    state: "blocked",
+    reason: "exceeds",
+    amount,
+    available,
+    refundNow: currencyMinorOf(available, currency) > 0 ? available : null,
+  };
+}
+
 /** A payment type's key among `payment.types`. */
 const PAYMENT_TYPE_KEYS: Record<string, string> = {
   rental: "rental",
@@ -247,6 +301,7 @@ export function stripeRefundFailureOf(
 /** A refusal of the refund, its preview or the Stripe link, as the dialog words it. */
 export type StripeRefundRefusal =
   | { key: "exceedsRefundable"; refundable: string; currency: string }
+  | { key: "exceedsAvailableBalance"; available: string; requested: string; currency: string }
   | { key: "currencyNotSupported"; currency: string }
   | {
       key: "repeatUnconfirmed";
@@ -268,6 +323,7 @@ export type StripeRefundRefusal =
         | "takenByHand"
         | "notFound"
         | "stripeUnavailable"
+        | "balanceUnavailable"
         | "permission"
         | "demo"
         | "notInStripe"
@@ -288,6 +344,7 @@ const SIMPLE_REFUSALS = {
   REFUND_PAYMENT_TAKEN_BY_HAND: "takenByHand",
   PAYMENT_NOT_FOUND: "notFound",
   STRIPE_UNAVAILABLE: "stripeUnavailable",
+  REFUND_BALANCE_UNAVAILABLE: "balanceUnavailable",
   PERMISSION_DENIED: "permission",
   NO_STORE_ACCESS: "permission",
   DEMO_STORE_REFUSED: "demo",
@@ -325,6 +382,14 @@ export function stripeRefundRefusalOf(error: unknown): StripeRefundRefusal {
     const currency = text(details.currency);
     return refundable && currency
       ? { key: "exceedsRefundable", refundable, currency }
+      : { key: "generic" };
+  }
+  if (code === "REFUND_EXCEEDS_AVAILABLE_BALANCE") {
+    const available = text(details.available);
+    const requested = text(details.requested);
+    const currency = text(details.currency);
+    return available && requested && currency
+      ? { key: "exceedsAvailableBalance", available, requested, currency }
       : { key: "generic" };
   }
   if (code === "REFUND_REPEAT_UNCONFIRMED") {
@@ -392,10 +457,18 @@ export function stripeRefundKeyFor(
   return previous && previous.attempt === attempt ? previous : { attempt, key: newKey() };
 }
 
-/** The analytics outcome of a send: the refund's state, or the refusal's code. */
+/** The analytics outcome of a refund refused for the store's Stripe balance. */
+export const STRIPE_REFUND_REFUSED_BALANCE = "refused_balance";
+
+/**
+ * The analytics outcome of a send: the refund's state, or the refusal's code, except a
+ * refund past the balance the platform would have to advance: `refused_balance`.
+ */
 export function stripeRefundOutcomeOf(
   result: { status: "pending" | "succeeded" | "failed" } | { error: unknown },
 ): string {
   if ("status" in result) return result.status;
-  return apiErrorFacts(result.error).code ?? "error";
+  const { code } = apiErrorFacts(result.error);
+  if (code === "REFUND_EXCEEDS_AVAILABLE_BALANCE") return STRIPE_REFUND_REFUSED_BALANCE;
+  return code ?? "error";
 }

@@ -248,7 +248,8 @@ function fakeStripe() {
       };
     },
     async readBalance() {
-      // Only the dialog's preview shows the balance: a refund, sent or settled, never reads it.
+      // The procedure judges the store's balance before it records a refund (packages/api
+      // services/stripe-refunds.ts): the operation, asked, sent or settled, never reads it.
       throw new Error("A refund read the store's balance");
     },
   };

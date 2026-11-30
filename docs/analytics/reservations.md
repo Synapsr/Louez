@@ -92,9 +92,15 @@ venues de reeent : `sales_channel = marketplace`.
 (`feature: reservation_management`, `surface: dashboard`), à chaque envoi du dialogue de
 remboursement d'un paiement Stripe, une fois la réponse reçue.
 
-| Événement                 | Quand                           | Propriétés clés                                                                                                                                                                              |
-| ------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stripe_refund_requested` | Réponse au remboursement envoyé | `outcome` (`succeeded`, `pending`, `failed`, ou le code du refus : `PAYMENT_DISPUTED`, `REFUND_EXCEEDS_REFUNDABLE`…), `refund_scope` (`full` / `partial`), `refund_reason`, `reservation_id` |
+| Événement                 | Quand                           | Propriétés clés                                                                                                                                                                                                 |
+| ------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stripe_refund_requested` | Réponse au remboursement envoyé | `outcome` (`succeeded`, `pending`, `failed`, `refused_balance`, ou le code du refus : `PAYMENT_DISPUTED`, `REFUND_EXCEEDS_REFUNDABLE`…), `refund_scope` (`full` / `partial`), `refund_reason`, `reservation_id` |
+
+`refused_balance` : le serveur a refusé un remboursement plus grand que le solde Stripe disponible
+d'un compte dont la plateforme avancerait le solde négatif (refus `REFUND_EXCEEDS_AVAILABLE_BALANCE`,
+comptes Express ou Custom). Le dialogue bloque déjà ce montant avant tout envoi : ce blocage, sans
+envoi, n'émet pas d'événement ; `refused_balance` compte les envois refusés malgré tout (solde
+qui a baissé depuis l'ouverture du dialogue).
 
 Aucun montant, aucune donnée du client ni de l'équipe.
 
