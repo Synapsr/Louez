@@ -41,6 +41,7 @@ export const generateMetadata = async ({ params }: AboutPageProps): Promise<Meta
     {
       id: store.id,
       demoVertical: store.demoVertical,
+      allowSearchIndexing: store.allowSearchIndexing,
       name: store.name,
       slug: store.slug,
       tagline: store.tagline,

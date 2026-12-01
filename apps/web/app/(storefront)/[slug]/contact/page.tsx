@@ -39,6 +39,7 @@ export const generateMetadata = async ({ params }: ContactPageProps): Promise<Me
     {
       id: store.id,
       demoVertical: store.demoVertical,
+      allowSearchIndexing: store.allowSearchIndexing,
       name: store.name,
       slug: store.slug,
       tagline: store.tagline,

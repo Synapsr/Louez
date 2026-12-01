@@ -35,6 +35,10 @@ export const TRANSLATION_KEY_MESSAGES: Readonly<
   "errors.marketplaceChannelNotFound": {
     message: "This marketplace channel is not connected to the store.",
   },
+  "errors.marketplaceSearchIndexingDisabled": {
+    message:
+      "This store is hidden from search engines, so it cannot be published on the marketplace. Let search engines index it again first (online_store_update with seo.allowSearchIndexing: true), then turn the channel on.",
+  },
   "errors.apiKeyNotFound": { message: "No API key of this store has this id." },
   "errors.unauthorized": {
     message: "This connection or the user's role does not allow this in this store.",

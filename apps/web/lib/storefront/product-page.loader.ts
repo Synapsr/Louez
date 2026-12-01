@@ -69,6 +69,8 @@ export interface ProductPageStore {
   theme: StoreTheme;
   /** A demo store (lib/demo): its pages stay out of search engines. */
   demoVertical: string | null;
+  /** False: the owner hid the store from search engines. */
+  allowSearchIndexing: boolean;
 }
 
 export interface ProductPageProduct {
@@ -175,6 +177,7 @@ const toPageStore = (store: StorefrontStore): ProductPageStore => {
     settings,
     theme: toStoreTheme(store),
     demoVertical: store.demoVertical,
+    allowSearchIndexing: store.allowSearchIndexing,
   };
 };
 

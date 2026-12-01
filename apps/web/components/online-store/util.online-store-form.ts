@@ -100,6 +100,8 @@ export interface OnlineStoreLegalValues {
 export interface OnlineStoreSeoValues {
   googleSiteVerification: string;
   shareImageUrl: string | null;
+  /** The switch says "hide from search engines": checked when this is false. */
+  allowSearchIndexing: boolean;
 }
 
 export interface OnlineStoreFormValues {
@@ -129,6 +131,7 @@ export interface OnlineStoreEditorStore {
   cgv: string | null;
   legalNotice: string | null;
   includeCgvInContract: boolean;
+  allowSearchIndexing: boolean;
   settings: StoreSettings | null;
   theme: StoreTheme | null;
 }
@@ -213,6 +216,7 @@ export const onlineStoreFormSchema = z.object({
   seo: z.object({
     googleSiteVerification: z.string().max(500),
     shareImageUrl: z.string().nullable(),
+    allowSearchIndexing: z.boolean(),
   }),
 });
 
@@ -304,6 +308,7 @@ export const buildOnlineStoreDefaults = (store: OnlineStoreEditorStore): OnlineS
     seo: {
       googleSiteVerification: settings?.seo?.googleSiteVerification ?? "",
       shareImageUrl: theme?.shareImageUrl ?? null,
+      allowSearchIndexing: store.allowSearchIndexing,
     },
   };
 };
@@ -448,6 +453,9 @@ export const buildOnlineStorePayload = ({
         ? { googleSiteVerification: value.seo.googleSiteVerification }
         : {}),
       ...(share.send ? { shareImageUrl: share.value } : {}),
+      ...(value.seo.allowSearchIndexing !== baseline.seo.allowSearchIndexing
+        ? { allowSearchIndexing: value.seo.allowSearchIndexing }
+        : {}),
     };
   }
 
@@ -547,6 +555,7 @@ export const ONLINE_STORE_EMPTY_VALUES: OnlineStoreFormValues = buildOnlineStore
   cgv: null,
   legalNotice: null,
   includeCgvInContract: false,
+  allowSearchIndexing: true,
   settings: null,
   theme: null,
 });

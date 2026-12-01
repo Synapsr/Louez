@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "Motori di ricerca",
-          "description": "Immagine di condivisione e Search Console"
+          "description": "Immagine di condivisione, Search Console e visibilità"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "Immagine",
           "fallback": "Senza un'immagine dedicata, viene usata la prima foto dell'header.",
           "hint": "1200 × 630 px consigliato. JPG o PNG, max 5 MB."
+        },
+        "searchIndexing": {
+          "title": "Visibilità nei motori di ricerca",
+          "hideLabel": "Nascondi il negozio dai motori di ricerca",
+          "description": "Chiede ai motori di ricerca e agli assistenti IA di non indicizzare il tuo negozio, disattiva la sua sitemap e il suo llms.txt e lo tiene fuori dal marketplace reeent, rimuovendolo se vi è pubblicato. Chi ha il link può comunque aprire il tuo negozio.",
+          "ownerOnly": "Solo il proprietario del negozio e gli amministratori di Louez possono modificare questa impostazione."
         }
       },
       "sketch": {
@@ -6565,6 +6571,7 @@
           "publishedAt": "Pubblicato il {date}",
           "reason": {
             "disabledByOwner": "Hai disattivato questo canale.",
+            "searchIndexingDisabled": "Disattivato perché il tuo negozio è nascosto dai motori di ricerca.",
             "missing": "Alcuni punti della checklist sono ancora da completare."
           }
         },
@@ -6592,12 +6599,20 @@
               "label": "Condizioni di noleggio",
               "description": "Le tue condizioni generali di noleggio sono compilate."
             },
+            "searchIndexingAllowed": {
+              "label": "Visibile nei motori di ricerca",
+              "description": "Un negozio nascosto dai motori di ricerca non viene mai pubblicato su reeent."
+            },
             "marketplaceTermsAccepted": {
               "label": "Condizioni del marketplace accettate",
               "description": "Le condizioni del marketplace si applicano alle prenotazioni provenienti da reeent, in aggiunta alla tua offerta Louez.",
               "acceptedAt": "Accettate il {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "Il tuo negozio è nascosto dai motori di ricerca, quindi reeent non può pubblicarlo. Per pubblicarlo su reeent, consenti di nuovo ai motori di ricerca di indicizzarlo in Negozio online → Motori di ricerca.",
+          "action": "Impostazioni dei motori di ricerca"
         },
         "claim": {
           "openAction": "Schede corrispondenti",
@@ -10263,6 +10278,7 @@
     "stripeNotConfigured": "I pagamenti online non sono disponibili: questa istanza non ha chiavi Stripe configurate. Le prenotazioni funzionano in modalità richiesta.",
     "emailSendFailed": "Invio dell'email non riuscito.",
     "marketplaceChannelNotFound": "Canale marketplace non trovato",
+    "marketplaceSearchIndexingDisabled": "Il tuo negozio è nascosto dai motori di ricerca, quindi non può essere pubblicato su reeent. Consenti prima di nuovo ai motori di ricerca di indicizzarlo.",
     "requestCancellationStatusChanged": "Lo stato della richiesta è cambiato. Non può più essere annullata qui. Contatta il negozio.",
     "requestCancellationPaymentPending": "Un pagamento è ancora in corso per questa richiesta. Riprova dopo l’aggiornamento o contatta il negozio.",
     "requestCancellationPaymentChanged": "Le informazioni sul pagamento sono cambiate. Controllale prima di confermare nuovamente l’annullamento.",

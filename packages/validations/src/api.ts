@@ -698,6 +698,8 @@ const onlineStoreLegalInputSchema = z.object({
 const onlineStoreSeoInputSchema = z.object({
   googleSiteVerification: updateStoreSeoInputSchema.shape.googleSiteVerification.optional(),
   shareImageUrl: optionalOwnedImageSchema,
+  /** False hides the store from search engines and AI assistants, and keeps it off the marketplace. */
+  allowSearchIndexing: z.boolean().optional(),
 });
 
 export const updateOnlineStoreInputSchema = z.object({

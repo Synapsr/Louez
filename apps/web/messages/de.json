@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "Suchmaschinen",
-          "description": "Vorschaubild und Search Console"
+          "description": "Vorschaubild, Search Console und Sichtbarkeit"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "Bild",
           "fallback": "Ohne eigenes Bild wird das erste Foto des Headers verwendet.",
           "hint": "1200 × 630 px empfohlen. JPG oder PNG, max. 5 MB."
+        },
+        "searchIndexing": {
+          "title": "Sichtbarkeit in Suchmaschinen",
+          "hideLabel": "Shop in Suchmaschinen verbergen",
+          "description": "Bittet Suchmaschinen und KI-Assistenten, Ihren Shop nicht zu indexieren, deaktiviert seine Sitemap und seine llms.txt und hält ihn vom reeent-Marketplace fern; ist er dort gelistet, wird er entfernt. Wer den Link hat, kann Ihren Shop weiterhin öffnen.",
+          "ownerOnly": "Nur der Shop-Inhaber und Louez-Administratoren können diese Einstellung ändern."
         }
       },
       "sketch": {
@@ -6565,6 +6571,7 @@
           "publishedAt": "Veröffentlicht am {date}",
           "reason": {
             "disabledByOwner": "Sie haben diesen Kanal deaktiviert.",
+            "searchIndexingDisabled": "Deaktiviert, weil Ihr Shop in Suchmaschinen verborgen ist.",
             "missing": "Einige Punkte der Checkliste sind noch offen."
           }
         },
@@ -6592,12 +6599,20 @@
               "label": "Mietbedingungen",
               "description": "Ihre allgemeinen Mietbedingungen sind hinterlegt."
             },
+            "searchIndexingAllowed": {
+              "label": "In Suchmaschinen sichtbar",
+              "description": "Ein in Suchmaschinen verborgener Shop wird nie auf reeent gelistet."
+            },
             "marketplaceTermsAccepted": {
               "label": "Marketplace-Bedingungen akzeptiert",
               "description": "Die Marketplace-Bedingungen gelten für Buchungen über reeent, zusätzlich zu Ihrem Louez-Angebot.",
               "acceptedAt": "Akzeptiert am {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "Ihr Shop ist in Suchmaschinen verborgen, daher kann reeent ihn nicht listen. Um ihn auf reeent zu veröffentlichen, lassen Sie ihn unter Online-Shop → Suchmaschinen wieder von Suchmaschinen indexieren.",
+          "action": "Suchmaschinen-Einstellungen"
         },
         "claim": {
           "openAction": "Passende Einträge",
@@ -10263,6 +10278,7 @@
     "stripeNotConfigured": "Online-Zahlungen sind nicht verfügbar: Auf dieser Instanz sind keine Stripe-Schlüssel konfiguriert. Reservierungen laufen im Anfragemodus.",
     "emailSendFailed": "Die E-Mail konnte nicht gesendet werden.",
     "marketplaceChannelNotFound": "Marketplace-Kanal nicht gefunden",
+    "marketplaceSearchIndexingDisabled": "Ihr Shop ist in Suchmaschinen verborgen und kann daher nicht auf reeent veröffentlicht werden. Lassen Sie ihn zuerst wieder von Suchmaschinen indexieren.",
     "requestCancellationStatusChanged": "Der Status dieser Anfrage hat sich geändert. Sie kann hier nicht mehr storniert werden. Kontaktieren Sie das Geschäft.",
     "requestCancellationPaymentPending": "Für diese Anfrage läuft noch eine Zahlung. Versuchen Sie es nach der Aktualisierung erneut oder kontaktieren Sie das Geschäft.",
     "requestCancellationPaymentChanged": "Die Zahlungsinformationen haben sich geändert. Prüfen Sie diese, bevor Sie die Stornierung erneut bestätigen.",

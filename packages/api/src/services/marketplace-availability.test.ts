@@ -78,6 +78,7 @@ function store(overrides: Partial<MarketplaceBookingStore> = {}): MarketplaceBoo
     id: storeId,
     slug: "test-store",
     demoVertical: null,
+    allowSearchIndexing: true,
     settings: settings(),
     channelStatus: "published",
     ...overrides,
@@ -311,6 +312,35 @@ test("returns every window unavailable when the marketplace channel is unpublish
   });
 });
 
+test("returns every window unavailable for a store hidden from search engines, even published", async () => {
+  let availabilityCalls = 0;
+  const result = await availabilityMarketplaceBooking(
+    {
+      input: {
+        storeId,
+        items: [{ productId, quantity: 1 }],
+        windows: [
+          {
+            startAt: "2026-08-31T09:00:00.000Z",
+            endAt: "2026-08-31T11:00:00.000Z",
+          },
+        ],
+      },
+    },
+    dependencies({
+      loadStore: async () => store({ allowSearchIndexing: false }),
+      getAvailability: async () => {
+        availabilityCalls += 1;
+        return availability();
+      },
+    }),
+  );
+
+  assert.equal(availabilityCalls, 0);
+  assert.equal(result.windows[0]?.available, false);
+  assert.deepEqual(result.windows[0]?.reasons, [{ productId, code: "channel_unpublished" }]);
+});
+
 function withoutHours<T extends { hours: unknown }>(days: T[]): Array<Omit<T, "hours">> {
   return days.map(({ hours: _hours, ...day }) => day);
 }
@@ -476,6 +506,32 @@ test("returns zero calendar capacity for a known product on an unpublished chann
       loadCalendarInventory: async () => {
         inventoryCalls += 1;
         throw new Error("unpublished calendars must not query reservations");
+      },
+    }),
+  );
+
+  assert.equal(inventoryCalls, 0);
+  assert.deepEqual(withoutHours(result.days), [
+    { date: "2026-08-31", open: true, withinNotice: false, availableQuantity: 0 },
+  ]);
+});
+
+test("returns zero calendar capacity for a store hidden from search engines", async () => {
+  let inventoryCalls = 0;
+  const result = await calendarMarketplaceBooking(
+    {
+      input: {
+        storeId,
+        productId,
+        from: "2026-08-31",
+        to: "2026-08-31",
+      },
+    },
+    dependencies({
+      loadStore: async () => store({ allowSearchIndexing: false }),
+      loadCalendarInventory: async () => {
+        inventoryCalls += 1;
+        throw new Error("a hidden store's calendar must not query reservations");
       },
     }),
   );

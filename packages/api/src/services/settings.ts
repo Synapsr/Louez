@@ -127,6 +127,7 @@ const storeColumns = {
   logoUrl: stores.logoUrl,
   darkLogoUrl: stores.darkLogoUrl,
   faviconUrl: stores.faviconUrl,
+  allowSearchIndexing: stores.allowSearchIndexing,
   updatedAt: stores.updatedAt,
 };
 
@@ -328,6 +329,7 @@ export async function getSettings(storeId: string, options: { includeLegalTexts?
       slug: row.slug,
       tagline: row.tagline,
       locale: settings.locale ?? null,
+      allowSearchIndexing: row.allowSearchIndexing,
       appearance: toAppearanceView(row),
     },
     payments: { stripeChargesEnabled: row.stripeChargesEnabled === true },

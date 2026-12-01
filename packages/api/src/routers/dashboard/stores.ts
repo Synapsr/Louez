@@ -197,6 +197,7 @@ const create = accountProcedure
       }),
     );
     const futureStorefrontUrl = ports.urls.storefront(input.slug, "/");
+    const allowSearchIndexing = input.allowSearchIndexing ?? true;
     await requireConfirmation({
       // Account-scoped, it stays at the caller's level: no store member to approve it.
       consequences: ["change"],
@@ -206,11 +207,12 @@ const create = accountProcedure
       input,
       state: { pricing, futureStorefrontUrl },
       preview: {
-        summary: `Create the store "${input.name}" at ${futureStorefrontUrl}, offline until the user launches it. It starts a billing relationship with Louez: ${pricing.summary}`,
+        summary: `Create the store "${input.name}" at ${futureStorefrontUrl}, offline until the user launches it${allowSearchIndexing ? "" : ", hidden from search engines and AI assistants and off the marketplace"}. It starts a billing relationship with Louez: ${pricing.summary}`,
         details: {
           name: input.name,
           slug: input.slug,
           futureStorefrontUrl,
+          allowSearchIndexing,
           country: input.country,
           currency: input.currency,
           owner: credential.email,

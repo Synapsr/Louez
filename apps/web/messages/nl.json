@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "Zoekmachines",
-          "description": "Deelafbeelding en Search Console"
+          "description": "Deelafbeelding, Search Console en zichtbaarheid"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "Afbeelding",
           "fallback": "Zonder eigen afbeelding wordt de eerste foto van de header gebruikt.",
           "hint": "1200 × 630 px aanbevolen. JPG of PNG, max. 5 MB."
+        },
+        "searchIndexing": {
+          "title": "Zichtbaarheid in zoekmachines",
+          "hideLabel": "Winkel verbergen voor zoekmachines",
+          "description": "Vraagt zoekmachines en AI-assistenten je winkel niet te indexeren, schakelt de sitemap en llms.txt uit en houdt je winkel weg van de reeent-marketplace; staat hij daar al, dan wordt hij verwijderd. Iedereen met de link kan je winkel nog steeds openen.",
+          "ownerOnly": "Alleen de winkeleigenaar en Louez-beheerders kunnen deze instelling wijzigen."
         }
       },
       "sketch": {
@@ -6565,6 +6571,7 @@
           "publishedAt": "Gepubliceerd op {date}",
           "reason": {
             "disabledByOwner": "Je hebt dit kanaal uitgeschakeld.",
+            "searchIndexingDisabled": "Uitgeschakeld omdat je winkel verborgen is voor zoekmachines.",
             "missing": "Er staan nog punten van de checklist open."
           }
         },
@@ -6592,12 +6599,20 @@
               "label": "Huurvoorwaarden",
               "description": "Je algemene huurvoorwaarden zijn ingevuld."
             },
+            "searchIndexingAllowed": {
+              "label": "Zichtbaar voor zoekmachines",
+              "description": "Een winkel die verborgen is voor zoekmachines, wordt nooit op reeent vermeld."
+            },
             "marketplaceTermsAccepted": {
               "label": "Marketplace-voorwaarden geaccepteerd",
               "description": "De marketplacevoorwaarden gelden voor reserveringen via reeent, naast je Louez-aanbod.",
               "acceptedAt": "Geaccepteerd op {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "Je winkel is verborgen voor zoekmachines, dus reeent kan hem niet vermelden. Wil je hem op reeent publiceren, laat zoekmachines hem dan weer indexeren via Online winkel → Zoekmachines.",
+          "action": "Zoekmachine-instellingen"
         },
         "claim": {
           "openAction": "Overeenkomende vermeldingen",
@@ -10263,6 +10278,7 @@
     "stripeNotConfigured": "Online betalingen zijn niet beschikbaar: deze instantie heeft geen Stripe-sleutels geconfigureerd. Reserveringen verlopen in aanvraagmodus.",
     "emailSendFailed": "Verzenden van de e-mail is mislukt.",
     "marketplaceChannelNotFound": "Marketplace-kanaal niet gevonden",
+    "marketplaceSearchIndexingDisabled": "Je winkel is verborgen voor zoekmachines en kan daarom niet op reeent worden gepubliceerd. Laat zoekmachines hem eerst weer indexeren.",
     "requestCancellationStatusChanged": "De status van deze aanvraag is gewijzigd. Je kunt deze hier niet meer annuleren. Neem contact op met de winkel.",
     "requestCancellationPaymentPending": "Er loopt nog een betaling voor deze aanvraag. Probeer het na de update opnieuw of neem contact op met de winkel.",
     "requestCancellationPaymentChanged": "De betalingsinformatie is gewijzigd. Controleer deze voordat je de annulering opnieuw bevestigt.",

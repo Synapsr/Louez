@@ -1,0 +1,1 @@
+ALTER TABLE `stores` ADD `allow_search_indexing` boolean DEFAULT true NOT NULL;

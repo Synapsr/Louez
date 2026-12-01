@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "搜索",
-          "description": "共享图片和 Search Console"
+          "description": "分享图片、Search Console 和可见性"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "图片",
           "fallback": "如果没有专用图像，则使用第一张标题照片。",
           "hint": "建议使用 1200 × 630 像素。 JPG 或 PNG，最大 5 MB。"
+        },
+        "searchIndexing": {
+          "title": "搜索引擎可见性",
+          "hideLabel": "不在搜索引擎中显示商店",
+          "description": "要求搜索引擎和 AI 助手不要索引您的商店，停用其站点地图和 llms.txt，并使其不出现在 reeent 市场上；如果已在该市场上架，则将其下架。任何拥有链接的人仍可打开您的商店。",
+          "ownerOnly": "只有店主和Louez平台管理员可以更改此设置。"
         }
       },
       "sketch": {
@@ -6564,6 +6570,7 @@
           "publishedAt": "发表于 {date}",
           "reason": {
             "disabledByOwner": "您关闭了该频道。",
+            "searchIndexingDisabled": "已关闭，因为您的商店已对搜索引擎隐藏。",
             "missing": "一些清单项目仍需要完成。"
           }
         },
@@ -6591,12 +6598,20 @@
               "label": "租赁条款",
               "description": "您的租赁条款和条件已填写。"
             },
+            "searchIndexingAllowed": {
+              "label": "对搜索引擎可见",
+              "description": "对搜索引擎隐藏的商店永远不会在 reeent 上架。"
+            },
             "marketplaceTermsAccepted": {
               "label": "接受市场条款",
               "description": "来自 reeent 的预订除适用您的 Louez 方案外，还适用市场条款。",
               "acceptedAt": "在 {date} 上接受"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "您的商店已对搜索引擎隐藏，因此 reeent 无法将其上架。如需在 reeent 上发布，请在“网上商店 → 搜索”中重新允许搜索引擎索引您的商店。",
+          "action": "搜索设置"
         },
         "claim": {
           "openAction": "匹配列表",
@@ -10263,6 +10278,7 @@
     "stripeNotConfigured": "无法在线支付：该实例没有配置Stripe密钥。预订以请求模式运行。",
     "emailSendFailed": "发送电子邮件失败。",
     "marketplaceChannelNotFound": "找不到市场渠道",
+    "marketplaceSearchIndexingDisabled": "您的商店已对搜索引擎隐藏，因此无法在 reeent 上发布。请先重新允许搜索引擎索引您的商店。",
     "requestCancellationStatusChanged": "此请求的状态已更改。这里已经不能取消了。联系商店。",
     "requestCancellationPaymentPending": "此请求的付款仍在进行中。更新后重试或联系商店。",
     "requestCancellationPaymentChanged": "付款信息已更改。在再次确认取消之前请先查看。",

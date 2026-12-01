@@ -166,6 +166,7 @@ export const SCHEMA_NAMES = {
     "alerts",
     "alg",
     "all_stores",
+    "allow_search_indexing",
     "allowed_scopes",
     "amount",
     "amount_cents",

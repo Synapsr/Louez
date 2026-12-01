@@ -116,6 +116,8 @@ export const getDemoProductPage = (
     },
     theme: { mode: "light", primaryColor: "#10b981" },
     demoVertical: null,
+    // A scene of the landing page, never a page of its own in search results.
+    allowSearchIndexing: false,
   };
   const catalogProduct: StorefrontCatalogProduct = {
     ...product,

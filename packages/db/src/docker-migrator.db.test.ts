@@ -55,6 +55,7 @@ const RELEASE = [
   "0116_ai_visibility",
   "0117_demo_stores",
   "0118_partner_links",
+  "0119_store_search_indexing",
 ];
 
 interface Journal {

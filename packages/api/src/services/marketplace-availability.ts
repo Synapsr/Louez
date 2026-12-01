@@ -11,6 +11,7 @@ import {
   reservations,
   storeMarketplaceChannels,
   stores,
+  type Transaction,
 } from "@louez/db";
 import type { AvailabilityResponse, BookingAttributeAxis, StoreSettings } from "@louez/types";
 import {
@@ -49,7 +50,50 @@ export interface MarketplaceBookingStore {
   slug: string;
   settings: StoreSettings | null;
   demoVertical: string | null;
+  /** False: the owner hid the store from search engines, which keeps it off the marketplace. */
+  allowSearchIndexing: boolean;
   channelStatus: "setup_required" | "pending" | "published" | "paused" | "disabled" | null;
+}
+
+/**
+ * Whether the marketplace may book the store now: its channel is published and its
+ * owner lets search engines index it. Any other store answers `channel_unpublished`.
+ */
+export function isMarketplaceBookable(
+  store: Pick<MarketplaceBookingStore, "channelStatus" | "allowSearchIndexing">,
+): boolean {
+  return store.channelStatus === "published" && store.allowSearchIndexing;
+}
+
+/** What the reservation write answers when the store is no longer on the marketplace. */
+export const MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR = "errors.marketplaceChannelUnpublished";
+
+/**
+ * Whether the marketplace may book the store, read in the caller's transaction
+ * under a shared lock on the store row, then on its channel, in the lock order.
+ * Hiding the store (`onlineStore.update`) and publishing it
+ * (`enableMarketplaceChannel`) lock the store row for update first: a booking
+ * written in the same transaction commits before them, or reads what they wrote.
+ */
+export async function lockMarketplaceBookability(
+  tx: Transaction,
+  storeId: string,
+): Promise<boolean> {
+  const [store] = await tx
+    .select({ allowSearchIndexing: stores.allowSearchIndexing })
+    .from(stores)
+    .where(eq(stores.id, storeId))
+    .for("share");
+  if (!store) return false;
+  const [channel] = await tx
+    .select({ status: storeMarketplaceChannels.status })
+    .from(storeMarketplaceChannels)
+    .where(eq(storeMarketplaceChannels.storeId, storeId))
+    .for("share");
+  return isMarketplaceBookable({
+    allowSearchIndexing: store.allowSearchIndexing,
+    channelStatus: channel?.status ?? null,
+  });
 }
 
 export interface CalendarReservation {
@@ -121,6 +165,7 @@ export async function loadMarketplaceBookingStore(
       slug: stores.slug,
       settings: stores.settings,
       demoVertical: stores.demoVertical,
+      allowSearchIndexing: stores.allowSearchIndexing,
       channelStatus: storeMarketplaceChannels.status,
     })
     .from(stores)
@@ -317,7 +362,7 @@ export async function availabilityMarketplaceBooking(
   const productIds = uniqueProductIds(params.input.items);
   const computedAt = dependencies.now().toISOString();
 
-  if (store.channelStatus !== "published") {
+  if (!isMarketplaceBookable(store)) {
     const reasons = productIds.map((productId) => ({
       productId,
       code: "channel_unpublished" as const,
@@ -713,7 +758,7 @@ export async function calendarMarketplaceBooking(
     input: params.input,
   });
 
-  if (store.channelStatus !== "published") {
+  if (!isMarketplaceBookable(store)) {
     return {
       computedAt: computedAtDate.toISOString(),
       timezone,

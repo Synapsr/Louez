@@ -9,6 +9,9 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import type { MarketplaceChannelState } from "@louez/api/services";
 import {
+  Alert,
+  AlertAction,
+  AlertDescription,
   AlertDialog,
   AlertDialogClose,
   AlertDialogContent,
@@ -22,7 +25,13 @@ import {
   Switch,
   toastManager,
 } from "@louez/ui";
-import { ArrowRightIcon, CheckIcon, ExternalLinkIcon, StoreIcon } from "@louez/ui/icons";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  ExternalLinkIcon,
+  InfoCircleIcon,
+  StoreIcon,
+} from "@louez/ui/icons";
 import { MarketplaceCohortNotice } from "@/components/dashboard/marketplace-cohort-notice";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { ReeentMark } from "@/components/shared/reeent-mark";
@@ -76,6 +85,9 @@ export const MarketplaceChannelForm = ({
     }
     if (reason === "disabled_by_owner") {
       return t("status.reason.disabledByOwner");
+    }
+    if (reason === "search_indexing_disabled") {
+      return t("status.reason.searchIndexingDisabled");
     }
     if (reason.startsWith("missing:")) {
       return t("status.reason.missing");
@@ -153,7 +165,8 @@ export const MarketplaceChannelForm = ({
               aria-label={t("channels.marketplace.enableLabel")}
               className="data-checked:bg-reeent"
               checked={isEnabled}
-              disabled={isPending}
+              // A store hidden from search engines cannot turn the channel on: the notice below says why.
+              disabled={isPending || (!isEnabled && !checklist.searchIndexingAllowed)}
               onCheckedChange={(checked) => {
                 if (checked) {
                   handleEnable(false);
@@ -174,6 +187,19 @@ export const MarketplaceChannelForm = ({
                 </li>
               ))}
             </ul>
+          )}
+
+          {/* A store hidden from search engines is never listed: the way back is in the editor. */}
+          {!checklist.searchIndexingAllowed && (
+            <Alert variant="info">
+              <InfoCircleIcon />
+              <AlertDescription>{t("searchIndexingNotice.description")}</AlertDescription>
+              <AlertAction>
+                <Button size="sm" variant="outline" render={<Link href="/online-store/seo" />}>
+                  {t("searchIndexingNotice.action")}
+                </Button>
+              </AlertAction>
+            </Alert>
           )}
 
           {/* The waiver is the reason to publish, and once earned the reason to stay. */}

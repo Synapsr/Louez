@@ -29,8 +29,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const store = await resolveStoreFromHost();
 
-  // A demo store (lib/demo) has nothing to offer search engines.
-  if (!store || store.demoVertical) {
+  // A store its owner hid from search engines, or a demo store (lib/demo), has
+  // nothing to offer them.
+  if (!store || !store.allowSearchIndexing || store.demoVertical) {
     return [];
   }
 

@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "Wyszukiwarki",
-          "description": "Obraz udostępniania i Search Console"
+          "description": "Obraz udostępniania, Search Console i widoczność"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "Obraz",
           "fallback": "Bez dedykowanego obrazu używane jest pierwsze zdjęcie z nagłówka.",
           "hint": "Zalecane 1200 × 630 px. JPG lub PNG, maks. 5 MB."
+        },
+        "searchIndexing": {
+          "title": "Widoczność w wyszukiwarkach",
+          "hideLabel": "Ukryj sklep przed wyszukiwarkami",
+          "description": "Prosi wyszukiwarki i asystentów AI, aby nie indeksowali Twojego sklepu, wyłącza jego mapę witryny i plik llms.txt oraz trzyma go z dala od marketplace reeent, a jeśli jest tam opublikowany, usuwa go stamtąd. Każdy, kto ma link, nadal może otworzyć Twój sklep.",
+          "ownerOnly": "Tylko właściciel sklepu i administratorzy Louez mogą zmienić to ustawienie."
         }
       },
       "sketch": {
@@ -6565,6 +6571,7 @@
           "publishedAt": "Opublikowano {date}",
           "reason": {
             "disabledByOwner": "Wyłączyłeś ten kanał.",
+            "searchIndexingDisabled": "Wyłączono, ponieważ Twój sklep jest ukryty przed wyszukiwarkami.",
             "missing": "Część punktów listy kontrolnej wciąż wymaga uzupełnienia."
           }
         },
@@ -6592,12 +6599,20 @@
               "label": "Warunki wynajmu",
               "description": "Twoje ogólne warunki wynajmu są uzupełnione."
             },
+            "searchIndexingAllowed": {
+              "label": "Widoczny w wyszukiwarkach",
+              "description": "Sklep ukryty przed wyszukiwarkami nigdy nie jest publikowany w reeent."
+            },
             "marketplaceTermsAccepted": {
               "label": "Zaakceptowane warunki marketplace",
               "description": "Warunki marketplace obowiązują rezerwacje z reeent, oprócz Twojej oferty Louez.",
               "acceptedAt": "Zaakceptowano {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "Twój sklep jest ukryty przed wyszukiwarkami, więc reeent nie może go opublikować. Aby opublikować go w reeent, ponownie pozwól wyszukiwarkom go indeksować w Sklep internetowy → Wyszukiwarki.",
+          "action": "Ustawienia wyszukiwarek"
         },
         "claim": {
           "openAction": "Pasujące wpisy",
@@ -10263,6 +10278,7 @@
     "stripeNotConfigured": "Płatności online są niedostępne: ta instancja nie ma skonfigurowanych kluczy Stripe. Rezerwacje działają w trybie zapytania.",
     "emailSendFailed": "Nie udało się wysłać wiadomości e-mail.",
     "marketplaceChannelNotFound": "Nie znaleziono kanału marketplace",
+    "marketplaceSearchIndexingDisabled": "Twój sklep jest ukryty przed wyszukiwarkami, więc nie można go opublikować w reeent. Najpierw ponownie pozwól wyszukiwarkom go indeksować.",
     "requestCancellationStatusChanged": "Status tej prośby się zmienił. Nie można jej już tutaj anulować. Skontaktuj się ze sklepem.",
     "requestCancellationPaymentPending": "Płatność za tę prośbę jest jeszcze w toku. Spróbuj ponownie po aktualizacji lub skontaktuj się ze sklepem.",
     "requestCancellationPaymentChanged": "Informacje o płatności uległy zmianie. Sprawdź je przed ponownym potwierdzeniem anulowania.",

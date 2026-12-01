@@ -60,6 +60,8 @@ export type StoreWithFullData = {
   discountDurationMonths: number
   stripeCouponId: string | null
   onboardingCompleted: boolean | null
+  /** False: the owner hid the store from search engines, and off the marketplace. */
+  allowSearchIndexing: boolean
   /** A demo store's trade (lib/demo), null for every other store. */
   demoVertical: string | null
   demoExpiresAt: Date | null

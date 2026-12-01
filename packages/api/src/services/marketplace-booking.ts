@@ -38,7 +38,11 @@ import type { BookingCheckoutInput, BookingHoldInput, BookingQuoteInput } from "
 import { getStorefrontAvailability } from "./availability";
 import { resolveStorefrontCart } from "./cart";
 import { ApiServiceError } from "./errors";
-import { loadMarketplaceBookingStore } from "./marketplace-availability";
+import {
+  isMarketplaceBookable,
+  loadMarketplaceBookingStore,
+  MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR,
+} from "./marketplace-availability";
 
 const QUOTE_TTL_MS = 10 * 60 * 1000;
 const HOLD_TTL_MS = 15 * 60 * 1000;
@@ -369,7 +373,7 @@ export async function quoteMarketplaceBooking(params: {
   const store = await loadMarketplaceBookingStore(params.input.storeId);
 
   const productIds = params.input.items.map((item) => item.productId);
-  if (store.channelStatus !== "published") {
+  if (!isMarketplaceBookable(store)) {
     unavailable(
       productIds.map((productId) => ({
         productId,
@@ -555,6 +559,8 @@ function reasonFromReservationError(error: string): string {
     case "errors.insufficientStock":
     case "errors.productNoLongerAvailable":
       return "out_of_stock";
+    case MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR:
+      return "channel_unpublished";
     default:
       return "reservation_failed";
   }
@@ -813,6 +819,7 @@ export async function checkoutMarketplaceBooking(params: {
         status: true,
       },
       with: {
+        items: { columns: { productId: true } },
         store: {
           columns: {
             slug: true,
@@ -885,6 +892,17 @@ export async function checkoutMarketplaceBooking(params: {
           .where(eq(marketplaceBookingAttempts.id, attempt.id));
         throw new ApiServiceError("BAD_REQUEST", "already_paid");
       }
+    }
+
+    // A new payment starts only while the store is on the marketplace: a hold made
+    // before its owner hid it from search engines, or before its channel stopped,
+    // is not paid from here.
+    if (!isMarketplaceBookable(await loadMarketplaceBookingStore(attempt.storeId))) {
+      unavailable(
+        reservation.items.flatMap((item) =>
+          item.productId ? [{ productId: item.productId, code: "channel_unpublished" }] : [],
+        ),
+      );
     }
 
     const checkout = await params.adapter.createCheckout({

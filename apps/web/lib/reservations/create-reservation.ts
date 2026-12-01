@@ -1,7 +1,11 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
-import { validateRequiredAccessoryLines } from "@louez/api/services";
+import {
+  lockMarketplaceBookability,
+  MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR,
+  validateRequiredAccessoryLines,
+} from "@louez/api/services";
 import { saveCustomerFieldValues } from "@louez/api/services/customer-fields";
 import { saveReservationItemDetails } from "@louez/api/services/customer-fields-online";
 import { saveCustomerProfileValues } from "@louez/api/services/customer-profile-fields";
@@ -985,7 +989,13 @@ const writeReservation = async (
     // A run that rolled back keeps nothing of what it gathered.
     supersededSessions.length = 0;
     effects.length = 0;
-    // Product locks first: a marketplace retry then waits for the attempt it
+    // A marketplace booking reads whether the store is still on the marketplace
+    // under a shared lock on the store row, first in the lock order: the owner
+    // hiding the store from search engines locks that row too, so the booking
+    // either commits first or sees the store hidden.
+    const marketplaceBookable =
+      request.source !== "marketplace" || (await lockMarketplaceBookability(tx, store.id));
+    // Product locks next: a marketplace retry then waits for the attempt it
     // races with, and reads its reservation as a replay instead of colliding.
     const lockedProductsById = await lockReservationProducts(
       tx,
@@ -997,6 +1007,7 @@ const writeReservation = async (
       const replay = await findMarketplaceReplay(tx, store.id, request.reservationId);
       if (replay) return replay;
     }
+    if (!marketplaceBookable) return failReservation(MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR);
 
     // Locked before the stock check: the resumed reservation is either reused
     // or replaced below, so its own hold must not count against this checkout.
