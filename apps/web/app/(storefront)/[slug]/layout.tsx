@@ -36,6 +36,7 @@ export const generateMetadata = async ({ params }: StorefrontLayoutParams): Prom
       {
         id: store.id,
         demoVertical: store.demoVertical,
+        allowSearchIndexing: store.allowSearchIndexing,
         name: store.name,
         slug: store.slug,
         description: store.description,
@@ -95,8 +96,11 @@ const StorefrontLayout = async ({
   const headerStore = await headers();
   await redirectLegacyStorefrontUrl(store, headerStore.get("x-storefront-path"));
 
-  // An AI crawler's read counts for « Être trouvé par les IA », after the response.
-  countAiCrawl({ storeId: store.id, userAgent: headerStore.get("user-agent"), resource: "page" });
+  // An AI crawler's read counts for « Être trouvé par les IA », after the response;
+  // a store hidden from search engines asks crawlers to stay away, so none counts.
+  if (store.allowSearchIndexing) {
+    countAiCrawl({ storeId: store.id, userAgent: headerStore.get("user-agent"), resource: "page" });
+  }
 
   return (
     <>

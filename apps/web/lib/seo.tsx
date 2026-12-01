@@ -81,6 +81,8 @@ export interface StoreSeoData {
   theme?: StoreTheme | null;
   /** A demo store (lib/demo): none of its pages is indexed. */
   demoVertical?: string | null;
+  /** False: the owner hid the store from search engines, every page says noindex, nofollow. */
+  allowSearchIndexing?: boolean | null;
 }
 
 export interface ProductSeoData {
@@ -206,7 +208,10 @@ export function generateStoreMetadata(
     alternates: {
       canonical: canonicalUrl,
     },
-    robots: getStorePageRobots(noIndex || isDemoStoreRow(store)),
+    robots: getStorePageRobots(
+      noIndex || isDemoStoreRow(store),
+      store.allowSearchIndexing !== false,
+    ),
     // The store's favicon, or its logo when it has none
     ...(iconUrl && {
       icons: {
@@ -273,7 +278,7 @@ export function generateProductMetadata(
     alternates: {
       canonical: canonicalUrl,
     },
-    robots: getStorePageRobots(isDemoStoreRow(store)),
+    robots: getStorePageRobots(isDemoStoreRow(store), store.allowSearchIndexing !== false),
     openGraph: {
       type: "website",
       locale: toOpenGraphLocale(locale),

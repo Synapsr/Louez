@@ -86,6 +86,7 @@ export async function generateMetadata({
     {
       id: store.id,
       demoVertical: store.demoVertical,
+      allowSearchIndexing: store.allowSearchIndexing,
       name: store.name,
       slug: store.slug,
       description: store.description,

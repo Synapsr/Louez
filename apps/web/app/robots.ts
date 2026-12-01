@@ -60,8 +60,11 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     };
   }
 
-  // A demo store (lib/demo): a visitor's sandbox, never crawled.
-  if ((await resolveStoreFromHost())?.demoVertical) {
+  // No store behind the host, a store its owner hid from search engines, or a demo
+  // store (lib/demo), a visitor's sandbox: nothing to crawl, no AI crawler invited,
+  // and no sitemap to point at.
+  const store = await resolveStoreFromHost();
+  if (!store || !store.allowSearchIndexing || store.demoVertical) {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
 
