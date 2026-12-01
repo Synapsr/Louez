@@ -10,7 +10,7 @@ import { auth } from "@/lib/auth";
 import { getImageFilesWith } from "@/lib/storage/files";
 import { keepReferencedImages } from "@/lib/storage/keep-referenced-images-plugin";
 import { getCurrentStore } from "@/lib/store-context";
-import { type ImageFolder, isImageKeyReferenced } from "@/lib/uploads/image-references";
+import { deleteImageUnlessReferenced, type ImageFolder } from "@/lib/uploads/image-references";
 
 import { IMAGE_UPLOAD_CONFIG, type ImageUploadKind } from "./image-upload";
 import { createPublicFilesRequest } from "./util.public-files-request";
@@ -80,7 +80,9 @@ const createImageFilesRouter = (kind: ImageUploadKind) => {
     // knowing of the others: a delete keeps an image a record still uses.
     files: (request) =>
       getImageFilesWith([
-        keepReferencedImages(async (key) => isImageKeyReferenced(key, await folderOf(request))),
+        keepReferencedImages(async (key, remove) =>
+          deleteImageUnlessReferenced(key, await folderOf(request), remove),
+        ),
       ]),
     operations: ["upload", "url", "delete"],
     allowedOrigins,

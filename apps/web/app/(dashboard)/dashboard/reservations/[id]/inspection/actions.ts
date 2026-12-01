@@ -27,8 +27,10 @@ import {
   signInspectionSchema,
 } from "@louez/validations";
 
+import { log } from "@/lib/evlog";
 import { getCurrentStore } from "@/lib/store-context";
 import { getImageFiles } from "@/lib/storage/files";
+import { deleteImageUnlessReferenced, type ImageFolder } from "@/lib/uploads/image-references";
 import { captureReservationActionSucceeded } from "@/lib/product-analytics/analytics";
 import { reservationAnalyticsActions } from "@/lib/product-analytics/analytics-events";
 import { captureTestInspection } from "@/lib/test-reservations/lifecycle";
@@ -555,18 +557,25 @@ export async function deleteInspectionPhoto(
     return { error: "errors.photoNotFound" };
   }
 
-  try {
-    await getImageFiles().delete(photo.photoKey);
-    if (photo.thumbnailKey) {
-      await getImageFiles().delete(photo.thumbnailKey);
-    }
-  } catch (error) {
-    if (!(error instanceof FilesError && error.code === "NotFound")) {
-      return { error: "errors.serverError" };
+  // The row first, so no photo ever points at a deleted file; then its files,
+  // unless another photo of the store still uses them. A file the storage
+  // fails to delete stays behind, unused.
+  await db.delete(inspectionPhotos).where(eq(inspectionPhotos.id, photoId));
+
+  const folder: ImageFolder = { kind: "inspection", storeId: store.id };
+  const keys = photo.thumbnailKey ? [photo.photoKey, photo.thumbnailKey] : [photo.photoKey];
+  for (const key of keys) {
+    try {
+      await deleteImageUnlessReferenced(key, folder, () => getImageFiles().delete(key));
+    } catch (error) {
+      if (!(error instanceof FilesError && error.code === "NotFound")) {
+        log.warn({
+          inspectionPhoto: { event: "file_delete_failed" },
+          error: { name: error instanceof Error ? error.name : "UnknownError" },
+        });
+      }
     }
   }
-
-  await db.delete(inspectionPhotos).where(eq(inspectionPhotos.id, photoId));
 
   return { success: true };
 }
