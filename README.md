@@ -127,7 +127,7 @@ AUTH_URL="https://rentals.example.com"
 
 ### One-click deploy
 
-Prefer a hosting panel to a terminal? Louez launches in one click — app, database and image storage together:
+Prefer a hosting panel to a terminal? Louez launches in one click — app and database together (the Render blueprint also deploys private MinIO image storage; on Heroku, image uploads stay off until you set your own S3 bucket):
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Synapsr/Louez)
 [![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/Synapsr/Louez)
@@ -256,7 +256,7 @@ The bundled docker-compose deployment configures all of the required variables f
 
 Open the dashboard on `NEXT_PUBLIC_APP_URL` (or `AUTH_URL`) or on an origin listed in `BETTER_AUTH_TRUSTED_ORIGINS` (comma-separated): the in-app assistant's chat refuses a request from any other origin, and the server logs which origin it refused.
 
-Advanced integrations (AI providers, telephony, SMS, analytics, calendar sync…) are documented in [.env.example](.env.example).
+Advanced integrations (AI providers, telephony, SMS, analytics, calendar sync…) are documented in [.env.example](.env.example) and [apps/web/.env.example](apps/web/.env.example).
 
 </details>
 
@@ -290,7 +290,7 @@ louez/
 ```bash
 pnpm dev          # Start development server
 pnpm build        # Build for production
-pnpm start        # Start production server
+pnpm --filter @louez/web start  # Start production server (after pnpm build)
 pnpm lint         # Run the linter
 pnpm format       # Format the codebase
 pnpm type-check   # Type-check the monorepo
