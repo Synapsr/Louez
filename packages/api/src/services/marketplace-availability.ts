@@ -49,7 +49,17 @@ export interface MarketplaceBookingStore {
   slug: string;
   settings: StoreSettings | null;
   demoVertical: string | null;
+  /** False: the owner hid the store from search engines, which keeps it off the marketplace. */
+  allowSearchIndexing: boolean;
   channelStatus: "setup_required" | "pending" | "published" | "paused" | "disabled" | null;
+}
+
+/**
+ * Whether the marketplace may book the store now: its channel is published and its
+ * owner lets search engines index it. Any other store answers `channel_unpublished`.
+ */
+export function isMarketplaceBookable(store: MarketplaceBookingStore): boolean {
+  return store.channelStatus === "published" && store.allowSearchIndexing;
 }
 
 export interface CalendarReservation {
@@ -121,6 +131,7 @@ export async function loadMarketplaceBookingStore(
       slug: stores.slug,
       settings: stores.settings,
       demoVertical: stores.demoVertical,
+      allowSearchIndexing: stores.allowSearchIndexing,
       channelStatus: storeMarketplaceChannels.status,
     })
     .from(stores)
@@ -317,7 +328,7 @@ export async function availabilityMarketplaceBooking(
   const productIds = uniqueProductIds(params.input.items);
   const computedAt = dependencies.now().toISOString();
 
-  if (store.channelStatus !== "published") {
+  if (!isMarketplaceBookable(store)) {
     const reasons = productIds.map((productId) => ({
       productId,
       code: "channel_unpublished" as const,
@@ -713,7 +724,7 @@ export async function calendarMarketplaceBooking(
     input: params.input,
   });
 
-  if (store.channelStatus !== "published") {
+  if (!isMarketplaceBookable(store)) {
     return {
       computedAt: computedAtDate.toISOString(),
       timezone,

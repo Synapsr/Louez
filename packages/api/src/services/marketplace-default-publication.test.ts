@@ -13,6 +13,7 @@ const completeChecklist = {
   stripeChargesEnabled: true,
   cgvPresent: true,
   marketplaceTermsAccepted: true,
+  searchIndexingAllowed: true,
   complete: true,
 };
 

@@ -38,7 +38,7 @@ import type { BookingCheckoutInput, BookingHoldInput, BookingQuoteInput } from "
 import { getStorefrontAvailability } from "./availability";
 import { resolveStorefrontCart } from "./cart";
 import { ApiServiceError } from "./errors";
-import { loadMarketplaceBookingStore } from "./marketplace-availability";
+import { isMarketplaceBookable, loadMarketplaceBookingStore } from "./marketplace-availability";
 
 const QUOTE_TTL_MS = 10 * 60 * 1000;
 const HOLD_TTL_MS = 15 * 60 * 1000;
@@ -369,7 +369,7 @@ export async function quoteMarketplaceBooking(params: {
   const store = await loadMarketplaceBookingStore(params.input.storeId);
 
   const productIds = params.input.items.map((item) => item.productId);
-  if (store.channelStatus !== "published") {
+  if (!isMarketplaceBookable(store)) {
     unavailable(
       productIds.map((productId) => ({
         productId,
