@@ -56,6 +56,8 @@ export function useProductFormMutations({
       void queryClient.invalidateQueries({ queryKey: productsQueries.key() });
 
       if (productId) {
+        // The file route keeps the ones another record still uses: a
+        // duplicated product shares the original's photos.
         const removedImages = persistedImages.filter((image) => !submittedImages.includes(image));
         void Promise.allSettled(removedImages.map((image) => deleteImage(image)));
       }

@@ -7,8 +7,10 @@ import { env as authEnv } from "@louez/auth/env";
 
 import { env } from "@/env";
 import { auth } from "@/lib/auth";
-import { getImageFiles } from "@/lib/storage/files";
+import { getImageFilesWith } from "@/lib/storage/files";
+import { keepReferencedImages } from "@/lib/storage/keep-referenced-images-plugin";
 import { getCurrentStore } from "@/lib/store-context";
+import { deleteImageUnlessReferenced, type ImageFolder } from "@/lib/uploads/image-references";
 
 import { IMAGE_UPLOAD_CONFIG, type ImageUploadKind } from "./image-upload";
 import { createPublicFilesRequest } from "./util.public-files-request";
@@ -38,34 +40,55 @@ const getOriginConfig = () => {
   return { appOrigin: appUrl.origin, allowedOrigins: [...origins] };
 };
 
-const getKeyPrefix = async (kind: ImageUploadKind) => {
+const resolveFolder = async (kind: ImageUploadKind): Promise<ImageFolder> => {
   if (kind === "avatar") {
     const session = await auth();
     if (!session?.user.id) {
       throw new FilesError("Unauthorized", "Sign in required");
     }
-    return `users/${session.user.id}/`;
+    return { kind, userId: session.user.id };
   }
 
   const store = await getCurrentStore();
   if (!store) {
     throw new FilesError("Unauthorized", "Store access required");
   }
-
-  const folder = IMAGE_UPLOAD_CONFIG[kind].folder;
-  return `${store.id}/${folder}/`;
+  return { kind, storeId: store.id };
 };
+
+const keyPrefixOf = (folder: ImageFolder) =>
+  folder.kind === "avatar"
+    ? `users/${folder.userId}/`
+    : `${folder.storeId}/${IMAGE_UPLOAD_CONFIG[folder.kind].folder}/`;
 
 const createImageFilesRouter = (kind: ImageUploadKind) => {
   const { appOrigin, allowedOrigins } = getOriginConfig();
+  // Read once per request: `authorize` scopes the request's keys to this
+  // folder, and a delete looks for the records of the same owner.
+  const folders = new WeakMap<Request, Promise<ImageFolder>>();
+  const folderOf = (request: Request) => {
+    const known = folders.get(request);
+    if (known) return known;
+    const folder = resolveFolder(kind);
+    folders.set(request, folder);
+    return folder;
+  };
 
   const router = createFilesRouter({
-    files: () => getImageFiles(),
+    // Records share images (a duplicated product keeps the original's
+    // photos), and the dashboard deletes the ones a form dropped without
+    // knowing of the others: a delete keeps an image a record still uses.
+    files: (request) =>
+      getImageFilesWith([
+        keepReferencedImages(async (key, remove) =>
+          deleteImageUnlessReferenced(key, await folderOf(request), remove),
+        ),
+      ]),
     operations: ["upload", "url", "delete"],
     allowedOrigins,
     maxUploadSize: IMAGE_UPLOAD_CONFIG[kind].maxSize,
     secret: `louez-image-upload:${authEnv.AUTH_SECRET}`,
-    authorize: async ({ operation, key }) => {
+    authorize: async ({ operation, key, req }) => {
       // The dashboard uploads under keys the router mints (`presign`), never
       // under one the caller names: a named key could take a name only API
       // completion writes, from bytes it checked (packages/api
@@ -73,7 +96,7 @@ const createImageFilesRouter = (kind: ImageUploadKind) => {
       if (operation === "upload" && key !== undefined) {
         throw new FilesError("Unauthorized", "Uploads take the key the server mints");
       }
-      return { keyPrefix: await getKeyPrefix(kind), disposition: "inline" };
+      return { keyPrefix: keyPrefixOf(await folderOf(req)), disposition: "inline" };
     },
   });
 

@@ -450,6 +450,10 @@ function UnitRow({
   const tReservationForm = useTranslations("dashboard.reservations.manualForm");
   const [detailsOpen, setDetailsOpen] = useState(false);
   const { uploadImage, deleteImage, isUploading } = useImageUpload("product");
+  // Photos this row uploaded: removing one deletes its file (the file route
+  // keeps it if a save put it on a record meanwhile). Any other photo, saved
+  // already or copied with another product's form, only leaves the form.
+  const uploadedUrlsRef = useRef(new Set<string>());
 
   const handleImageFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -460,6 +464,7 @@ function UnitRow({
       try {
         const uploaded = await uploadImage(file);
         uploadedUrls.push(uploaded.url);
+        uploadedUrlsRef.current.add(uploaded.url);
       } catch {
         toastManager.add({ title: tCommon("error"), type: "error" });
       }
@@ -473,8 +478,9 @@ function UnitRow({
     onUpdate(index, {
       images: (unit.images ?? []).filter((image) => image !== url),
     });
-    // New-unit images were uploaded in this session — safe to clean up storage.
-    void deleteImage(url).catch(() => {});
+    if (uploadedUrlsRef.current.delete(url)) {
+      void deleteImage(url).catch(() => {});
+    }
   };
 
   const missingVariantValue = bookingAttributeAxes.some(

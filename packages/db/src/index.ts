@@ -192,7 +192,13 @@ export { initialBillableAt, insertReservation } from "./reservation-insert";
 export type { ReservationInsertValues } from "./reservation-insert";
 export { countBillableReservationsWithoutBillableAt } from "./reservation-invariants";
 export { isDuplicateKeyError } from "./duplicate-key";
-export { lockStoreRow, mergeStoreRow, type StoreJson, type StoreRowUpdate } from "./store-row";
+export {
+  lockStoreRow,
+  mergeStoreRow,
+  shareStoreRow,
+  type StoreJson,
+  type StoreRowUpdate,
+} from "./store-row";
 export {
   currentApiOperation,
   markSetupWrite,
