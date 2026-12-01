@@ -970,6 +970,11 @@ export const stores = mysqlTable(
     // counts from then in the inbox. Null until the first change.
     availabilityRulesChangedAt: timestamp("availability_rules_changed_at", { mode: "date" }),
 
+    // Whether search engines and AI assistants may index the storefront. False: every
+    // page says noindex, nofollow, robots.txt disallows the whole site, the sitemap is
+    // empty, llms.txt answers 404 and the store stays off the marketplace.
+    allowSearchIndexing: boolean("allow_search_indexing").default(true).notNull(),
+
     // Demo store (apps/web lib/demo): a sandbox a visitor opened from /demo/<trade>.
     // Set: nothing leaves the store (no e-mail, SMS, push, Stripe, paid AI), and it
     // stays out of search engines, the marketplace, KPIs and billing

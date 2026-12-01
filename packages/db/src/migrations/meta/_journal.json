@@ -869,6 +869,13 @@
       "when": 1795619665348,
       "tag": "0118_partner_links",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "5",
+      "when": 1796142654853,
+      "tag": "0119_store_search_indexing",
+      "breakpoints": true
     }
   ]
 }
