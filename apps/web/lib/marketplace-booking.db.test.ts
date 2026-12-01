@@ -23,6 +23,9 @@ import { closeNetworkForSuite } from "@/lib/testing/network-guard";
 // holds the attempt, and never asks for the reservation's lock meanwhile: the
 // database cannot see a wait that goes through the application, and would
 // break such a cycle only by the lock timeout. Stripe is a fake: no network.
+// A booking also needs its store on the marketplace: a quote taken before the
+// owner hid the store from search engines holds nothing, and a hold made before
+// starts no payment.
 
 process.env.SKIP_ENV_VALIDATION = "true";
 process.env.STRIPE_SECRET_KEY = "sk_test_stub";
@@ -56,9 +59,11 @@ registerHooks({
   },
 });
 
-const STORE = "store_mkt_checkout";
+const STORE = "store_mkt_checkout_01";
 const ACCOUNT = "acct_mkt_checkout";
 const CUSTOMER = "cus_mkt_checkout";
+const PRODUCT = "prd_mkt_checkout_0001";
+const QUOTE_SECRET = "quote-secret";
 
 describe(
   "the marketplace's checkout and its failure (database)",
@@ -97,6 +102,20 @@ describe(
         settings: { reservationMode: "payment", advanceNoticeMinutes: 0, currency: "EUR" },
         stripeAccountId: ACCOUNT,
         stripeChargesEnabled: true,
+      });
+      await louezDb.db.insert(louezDb.storeMarketplaceChannels).values({
+        storeId: STORE,
+        enabledByOwner: true,
+        status: "published",
+        publishedAt: new Date(Date.now() - 86_400_000),
+      });
+      await louezDb.db.insert(louezDb.products).values({
+        id: PRODUCT,
+        storeId: STORE,
+        name: "Tente 3 places",
+        price: "10.00",
+        pricingMode: "day",
+        quantity: 5,
       });
       await louezDb.db.insert(louezDb.customers).values({
         id: CUSTOMER,
@@ -260,6 +279,110 @@ describe(
         .from(louezDb.marketplaceBookingAttempts)
         .where(eq(louezDb.marketplaceBookingAttempts.reservationId, id));
       assert.equal(attempt?.status, "checkout_pending");
+    });
+
+    /** The owner hides the store from search engines, or shows it again. */
+    const setSearchIndexing = (allowSearchIndexing: boolean) =>
+      louezDb.db
+        .update(louezDb.stores)
+        .set({ allowSearchIndexing })
+        .where(eq(louezDb.stores.id, STORE));
+
+    const quote = () =>
+      services.quoteMarketplaceBooking({
+        input: {
+          storeId: STORE,
+          startAt: "2031-05-10T09:00:00.000Z",
+          endAt: "2031-05-12T09:00:00.000Z",
+          locale: "fr",
+          items: [{ productId: PRODUCT, quantity: 1 }],
+        },
+        mediaBaseUrl: "https://media.marketplace.test",
+        runReservationEffects: async () => {},
+        secret: QUOTE_SECRET,
+      });
+
+    const hold = (quoteToken: string, bookingAttemptId: string) =>
+      services.holdMarketplaceBooking({
+        adapter: adapters.marketplaceHoldAdapter,
+        input: {
+          quoteToken,
+          bookingAttemptId,
+          customer: { email: "hiker@marketplace.test", firstName: "Hiker", lastName: "Trail" },
+        },
+        runReservationEffects: async () => {},
+        secret: QUOTE_SECRET,
+      });
+
+    const refusedAsUnpublished = (error: unknown) => {
+      assert.equal((error as { key?: string }).key, "unavailable");
+      assert.deepEqual((error as { details?: unknown }).details, [
+        { productId: PRODUCT, code: "channel_unpublished" },
+      ]);
+      return true;
+    };
+
+    test("a quote taken before the store is hidden from search engines holds nothing", async () => {
+      const { quoteToken } = await quote();
+      await setSearchIndexing(false);
+      try {
+        const bookingAttemptId = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
+        await assert.rejects(hold(quoteToken, bookingAttemptId), refusedAsUnpublished);
+        const [attempt] = await louezDb.db
+          .select({
+            status: louezDb.marketplaceBookingAttempts.status,
+            reservationId: louezDb.marketplaceBookingAttempts.reservationId,
+          })
+          .from(louezDb.marketplaceBookingAttempts)
+          .where(eq(louezDb.marketplaceBookingAttempts.bookingAttemptId, bookingAttemptId));
+        assert.notEqual(attempt?.status, "holding");
+        assert.ok(attempt?.reservationId);
+        const written = await louezDb.db
+          .select({ id: louezDb.reservations.id })
+          .from(louezDb.reservations)
+          .where(eq(louezDb.reservations.id, attempt.reservationId));
+        assert.deepEqual(written, [], "no reservation was written");
+      } finally {
+        await setSearchIndexing(true);
+      }
+
+      // Shown again, the same quote holds the booking.
+      const held = await hold(quoteToken, "6fa459ea-ee8a-4ca4-894e-db77e160355e");
+      const [booking] = await louezDb.db
+        .select({ status: louezDb.reservations.status })
+        .from(louezDb.reservations)
+        .where(eq(louezDb.reservations.id, held.holdId));
+      assert.equal(booking?.status, "pending");
+    });
+
+    test("a hold made before the store is hidden from search engines starts no payment", async () => {
+      const bookingAttemptId = "9a2b9d64-3c1e-4c0b-9a52-7f3a1e2b5c6d";
+      const { holdId } = await hold((await quote()).quoteToken, bookingAttemptId);
+      const sessions = (await import("@/lib/stripe/client")).getStripe().checkout.sessions;
+      let created = 0;
+      Reflect.set(sessions, "create", async () => {
+        created += 1;
+        return { id: "cs_mkt_hidden", url: "https://checkout.stripe.test/cs_mkt_hidden" };
+      });
+
+      await setSearchIndexing(false);
+      try {
+        await assert.rejects(
+          services.checkoutMarketplaceBooking({
+            adapter: adapters.marketplaceCheckoutAdapter,
+            input: {
+              holdId,
+              bookingAttemptId,
+              successUrl: "https://marketplace.test/success",
+              cancelUrl: "https://marketplace.test/cancel",
+            },
+          }),
+          refusedAsUnpublished,
+        );
+      } finally {
+        await setSearchIndexing(true);
+      }
+      assert.equal(created, 0, "no Stripe session was opened");
     });
   },
 );

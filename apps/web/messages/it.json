@@ -10278,6 +10278,7 @@
     "stripeNotConfigured": "I pagamenti online non sono disponibili: questa istanza non ha chiavi Stripe configurate. Le prenotazioni funzionano in modalità richiesta.",
     "emailSendFailed": "Invio dell'email non riuscito.",
     "marketplaceChannelNotFound": "Canale marketplace non trovato",
+    "marketplaceSearchIndexingDisabled": "Il tuo negozio è nascosto dai motori di ricerca, quindi non può essere pubblicato su reeent. Consenti prima di nuovo ai motori di ricerca di indicizzarlo.",
     "requestCancellationStatusChanged": "Lo stato della richiesta è cambiato. Non può più essere annullata qui. Contatta il negozio.",
     "requestCancellationPaymentPending": "Un pagamento è ancora in corso per questa richiesta. Riprova dopo l’aggiornamento o contatta il negozio.",
     "requestCancellationPaymentChanged": "Le informazioni sul pagamento sono cambiate. Controllale prima di confermare nuovamente l’annullamento.",

@@ -10278,6 +10278,7 @@
     "stripeNotConfigured": "无法在线支付：该实例没有配置Stripe密钥。预订以请求模式运行。",
     "emailSendFailed": "发送电子邮件失败。",
     "marketplaceChannelNotFound": "找不到市场渠道",
+    "marketplaceSearchIndexingDisabled": "您的商店已对搜索引擎隐藏，因此无法在 reeent 上发布。请先重新允许搜索引擎索引您的商店。",
     "requestCancellationStatusChanged": "此请求的状态已更改。这里已经不能取消了。联系商店。",
     "requestCancellationPaymentPending": "此请求的付款仍在进行中。更新后重试或联系商店。",
     "requestCancellationPaymentChanged": "付款信息已更改。在再次确认取消之前请先查看。",

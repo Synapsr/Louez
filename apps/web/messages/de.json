@@ -10278,6 +10278,7 @@
     "stripeNotConfigured": "Online-Zahlungen sind nicht verfügbar: Auf dieser Instanz sind keine Stripe-Schlüssel konfiguriert. Reservierungen laufen im Anfragemodus.",
     "emailSendFailed": "Die E-Mail konnte nicht gesendet werden.",
     "marketplaceChannelNotFound": "Marketplace-Kanal nicht gefunden",
+    "marketplaceSearchIndexingDisabled": "Ihr Shop ist in Suchmaschinen verborgen und kann daher nicht auf reeent veröffentlicht werden. Lassen Sie ihn zuerst wieder von Suchmaschinen indexieren.",
     "requestCancellationStatusChanged": "Der Status dieser Anfrage hat sich geändert. Sie kann hier nicht mehr storniert werden. Kontaktieren Sie das Geschäft.",
     "requestCancellationPaymentPending": "Für diese Anfrage läuft noch eine Zahlung. Versuchen Sie es nach der Aktualisierung erneut oder kontaktieren Sie das Geschäft.",
     "requestCancellationPaymentChanged": "Die Zahlungsinformationen haben sich geändert. Prüfen Sie diese, bevor Sie die Stornierung erneut bestätigen.",

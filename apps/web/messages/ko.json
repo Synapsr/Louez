@@ -10278,6 +10278,7 @@
     "stripeNotConfigured": "온라인 결제를 사용할 수 없습니다. 이 인스턴스에는 구성된 Stripe 키가 없습니다. 예약은 요청 모드에서 실행됩니다.",
     "emailSendFailed": "이메일을 보내지 못했습니다.",
     "marketplaceChannelNotFound": "마켓플레이스 채널을 찾을 수 없습니다.",
+    "marketplaceSearchIndexingDisabled": "상점이 검색 엔진에서 숨겨져 있어 reeent에 게시할 수 없습니다. 먼저 검색 엔진의 색인을 다시 허용하세요.",
     "requestCancellationStatusChanged": "이 요청의 상태가 변경되었습니다. 여기서는 더 이상 취소할 수 없습니다. 매장에 문의하세요.",
     "requestCancellationPaymentPending": "이 요청에 대한 결제가 아직 진행 중입니다. 업데이트 후 다시 시도하거나 매장에 문의하세요.",
     "requestCancellationPaymentChanged": "결제정보가 변경되었습니다. 취소를 다시 확인하기 전에 검토해 보세요.",

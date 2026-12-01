@@ -165,7 +165,8 @@ export const MarketplaceChannelForm = ({
               aria-label={t("channels.marketplace.enableLabel")}
               className="data-checked:bg-reeent"
               checked={isEnabled}
-              disabled={isPending}
+              // A store hidden from search engines cannot turn the channel on: the notice below says why.
+              disabled={isPending || (!isEnabled && !checklist.searchIndexingAllowed)}
               onCheckedChange={(checked) => {
                 if (checked) {
                   handleEnable(false);

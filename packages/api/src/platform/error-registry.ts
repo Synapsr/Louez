@@ -235,6 +235,7 @@ export const LOUEZ_ERROR_I18N_KEYS: ReadonlySet<string> = new Set([
   "errors.locationLimitReached",
   "errors.locationNotFound",
   "errors.marketplaceChannelNotFound",
+  "errors.marketplaceSearchIndexingDisabled",
   "errors.negativeAmountOnlyForAdjustment",
   "errors.noStripeAccount",
   "errors.notFound",

@@ -10278,6 +10278,7 @@
     "stripeNotConfigured": "Pembayaran online tidak tersedia: instance ini tidak memiliki kunci Stripe yang dikonfigurasi. Reservasi dijalankan dalam mode permintaan.",
     "emailSendFailed": "Gagal mengirim email.",
     "marketplaceChannelNotFound": "Saluran pasar tidak ditemukan",
+    "marketplaceSearchIndexingDisabled": "Toko Anda disembunyikan dari mesin pencari, jadi tidak dapat diterbitkan di reeent. Izinkan kembali mesin pencari mengindeksnya terlebih dahulu.",
     "requestCancellationStatusChanged": "Status permintaan ini telah berubah. Di sini tidak dapat dibatalkan lagi. Hubungi toko.",
     "requestCancellationPaymentPending": "Pembayaran masih berlangsung untuk permintaan ini. Coba lagi setelah diperbarui atau hubungi toko.",
     "requestCancellationPaymentChanged": "Informasi pembayaran telah berubah. Tinjau sebelum mengonfirmasi pembatalan lagi.",

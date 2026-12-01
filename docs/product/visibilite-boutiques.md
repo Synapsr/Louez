@@ -50,8 +50,10 @@ mettre sur Google) sans réfléchir.
   `allowSearchIndexing` de `stores.create` et de `onlineStore.update`) : toutes les pages en
   `noindex, nofollow`, `robots.txt` qui interdit tout sans sitemap, sitemap vide, `llms.txt` en
   404, aucune lecture de robot comptée, et la boutique hors de reeent (checklist jamais complète,
-  jamais publiée par défaut, canal retiré à l'activation, signal de retrait dans le flux du
-  catalogue, aucun produit servi, aucune réservation).
+  jamais publiée par défaut, canal retiré quand on masque la boutique et refusé tant qu'elle
+  l'est, signal de retrait gardé dans le flux du catalogue, aucun produit servi, aucune
+  réservation ni paiement). Masquer la boutique et activer le canal verrouillent d'abord la
+  ligne de la boutique : dans les deux ordres, une boutique masquée n'est jamais publiée.
 
 **Mesure des visites** : `page_views` (référent `document.referrer`, appareil, page) et
 `storefront_events`, page « Trafic » du dashboard. Le référent est enregistré mais **jamais

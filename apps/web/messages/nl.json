@@ -10278,6 +10278,7 @@
     "stripeNotConfigured": "Online betalingen zijn niet beschikbaar: deze instantie heeft geen Stripe-sleutels geconfigureerd. Reserveringen verlopen in aanvraagmodus.",
     "emailSendFailed": "Verzenden van de e-mail is mislukt.",
     "marketplaceChannelNotFound": "Marketplace-kanaal niet gevonden",
+    "marketplaceSearchIndexingDisabled": "Je winkel is verborgen voor zoekmachines en kan daarom niet op reeent worden gepubliceerd. Laat zoekmachines hem eerst weer indexeren.",
     "requestCancellationStatusChanged": "De status van deze aanvraag is gewijzigd. Je kunt deze hier niet meer annuleren. Neem contact op met de winkel.",
     "requestCancellationPaymentPending": "Er loopt nog een betaling voor deze aanvraag. Probeer het na de update opnieuw of neem contact op met de winkel.",
     "requestCancellationPaymentChanged": "De betalingsinformatie is gewijzigd. Controleer deze voordat je de annulering opnieuw bevestigt.",

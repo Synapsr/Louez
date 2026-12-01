@@ -188,6 +188,13 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
     await louezDb.db
       .insert(louezDb.stores)
       .values({ id: STORE, userId: "owner_creations", name: "Creations", slug: "creations" });
+    // On the marketplace, as its checkout needs.
+    await louezDb.db.insert(louezDb.storeMarketplaceChannels).values({
+      storeId: STORE,
+      enabledByOwner: true,
+      status: "published",
+      publishedAt: new Date(),
+    });
     await louezDb.db.insert(louezDb.customers).values({
       id: CUSTOMER,
       storeId: STORE,

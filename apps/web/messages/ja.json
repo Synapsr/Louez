@@ -10278,6 +10278,7 @@
     "stripeNotConfigured": "オンライン支払いは利用できません。このインスタンスには Stripe キーが構成されていません。予約はリクエスト モードで実行されます。",
     "emailSendFailed": "メールの送信に失敗しました。",
     "marketplaceChannelNotFound": "マーケットプレイス チャネルが見つかりません",
+    "marketplaceSearchIndexingDisabled": "ストアが検索エンジンで非表示になっているため、reeent で公開できません。まず検索エンジンによるインデックスを再び許可してください。",
     "requestCancellationStatusChanged": "このリクエストのステータスが変更されました。こちらからキャンセルすることはできなくなりました。販売店にお問い合わせください。",
     "requestCancellationPaymentPending": "このリクエストに対する支払いはまだ進行中です。アップデート後に再度お試しいただくか、ストアにお問い合わせください。",
     "requestCancellationPaymentChanged": "お支払い情報が変更になりました。再度キャンセルを確認する前に確認してください。",
