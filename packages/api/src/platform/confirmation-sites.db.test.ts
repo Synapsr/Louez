@@ -1014,7 +1014,7 @@ const FINGERPRINTS: Record<string, string> = {
   "dashboard.payments.delete, deletes":
     "b9d4c93529b32260d7e4cae338d168da7ab86e9448f83051aa1fe2aa84bf46d4",
   "dashboard.stores.create, creates":
-    "ad17363db02c0e1e3c6f488f11b118ff4ca0b64236d2b4d2a13efc65658627ef",
+    "9bf435269ab7544ed8cc505cc1259c61523d5de154e13df40000636c53555eaf",
   "dashboard.products.enhanceImage, priced":
     "a7c8f4d2ccfcbbb835c4ba4a3447bf235a2266535366c347574a839d887807e5",
   "dashboard.products.enhanceImage, free":

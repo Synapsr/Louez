@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "Référencement",
-          "description": "Image de partage et Search Console"
+          "description": "Image de partage, Search Console et visibilité"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "Image",
           "fallback": "Sans image dédiée, la première photo de l'en-tête est utilisée.",
           "hint": "1200 × 630 px conseillé. JPG ou PNG, max 5 Mo."
+        },
+        "searchIndexing": {
+          "title": "Visibilité dans les moteurs de recherche",
+          "hideLabel": "Ne pas apparaître dans les moteurs de recherche",
+          "description": "Demande aux moteurs de recherche et aux assistants IA de ne pas indexer votre boutique, désactive son sitemap et son fichier llms.txt, et la tient à l’écart de la marketplace reeent, en la retirant si elle y est publiée. Toute personne qui a le lien peut toujours ouvrir votre boutique.",
+          "ownerOnly": "Seuls le propriétaire de la boutique et les administrateurs Louez peuvent modifier ce réglage."
         }
       },
       "sketch": {
@@ -6565,6 +6571,7 @@
           "publishedAt": "Publié le {date}",
           "reason": {
             "disabledByOwner": "Vous avez désactivé ce canal.",
+            "searchIndexingDisabled": "Désactivé car votre boutique est masquée des moteurs de recherche.",
             "missing": "Des points de la checklist restent à compléter."
           }
         },
@@ -6592,12 +6599,20 @@
               "label": "Conditions de location",
               "description": "Vos conditions générales de location sont renseignées."
             },
+            "searchIndexingAllowed": {
+              "label": "Visible dans les moteurs de recherche",
+              "description": "Une boutique masquée des moteurs de recherche n’est jamais publiée sur reeent."
+            },
             "marketplaceTermsAccepted": {
               "label": "Conditions de la marketplace acceptées",
               "description": "Les conditions de la marketplace s'appliquent aux réservations venues de reeent, en plus de votre offre Louez.",
               "acceptedAt": "Accepté le {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "Votre boutique est masquée des moteurs de recherche : reeent ne peut donc pas la publier. Pour la publier sur reeent, laissez de nouveau les moteurs de recherche l’indexer dans Boutique en ligne → Référencement.",
+          "action": "Réglages de référencement"
         },
         "claim": {
           "openAction": "Établissements correspondants",

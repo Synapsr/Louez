@@ -229,6 +229,11 @@ export const getSettingsOutput = z.object({
     tagline: z.string().nullable(),
     /** The storefront's fallback language (ISO 639-1); null follows the visitor's browser. */
     locale: z.string().nullable(),
+    /**
+     * False: the store is hidden from search engines and AI assistants, and kept off the
+     * marketplace. online_store_update changes it, in its seo section.
+     */
+    allowSearchIndexing: z.boolean(),
     appearance: appearanceView,
     /** The online store editor. */
     links: resourceLinksSchema,

@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "검색",
-          "description": "이미지 및 Search Console 공유"
+          "description": "공유 이미지, Search Console 및 노출"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "이미지",
           "fallback": "전용 이미지가 없으면 첫 번째 헤더 사진이 사용됩니다.",
           "hint": "1200×630픽셀을 권장합니다. JPG 또는 PNG, 최대 5MB"
+        },
+        "searchIndexing": {
+          "title": "검색 엔진 노출",
+          "hideLabel": "검색 엔진에서 상점 숨기기",
+          "description": "검색 엔진과 AI 어시스턴트에 상점을 색인하지 않도록 요청하고, 사이트맵과 llms.txt를 끄며, reeent 마켓플레이스에 상점을 올리지 않습니다(이미 올라가 있으면 내립니다). 링크가 있는 사람은 누구나 계속 상점을 열 수 있습니다.",
+          "ownerOnly": "상점 소유자와 Louez 플랫폼 관리자만 이 설정을 변경할 수 있습니다."
         }
       },
       "sketch": {
@@ -6564,6 +6570,7 @@
           "publishedAt": "{date}에 게시됨",
           "reason": {
             "disabledByOwner": "이 채널을 껐습니다.",
+            "searchIndexingDisabled": "상점이 검색 엔진에서 숨겨져 있어 꺼졌습니다.",
             "missing": "일부 체크리스트 항목은 아직 완료해야 합니다."
           }
         },
@@ -6591,12 +6598,20 @@
               "label": "임대 조건",
               "description": "임대 이용 약관이 작성되었습니다."
             },
+            "searchIndexingAllowed": {
+              "label": "검색 엔진에 노출",
+              "description": "검색 엔진에서 숨긴 상점은 reeent에 게시되지 않습니다."
+            },
             "marketplaceTermsAccepted": {
               "label": "마켓플레이스 약관에 동의함",
               "description": "reeent에서 들어온 예약에는 Louez 요금제와 함께 마켓플레이스 약관이 적용됩니다.",
               "acceptedAt": "{date}에서 승인됨"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "상점이 검색 엔진에서 숨겨져 있어 reeent에 게시할 수 없습니다. reeent에 게시하려면 온라인 상점 → 검색에서 검색 엔진의 색인을 다시 허용하세요.",
+          "action": "검색 설정"
         },
         "claim": {
           "openAction": "일치하는 목록",

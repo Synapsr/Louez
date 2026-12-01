@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "Buscadores",
-          "description": "Imagen para compartir y Search Console"
+          "description": "Imagen para compartir, Search Console y visibilidad"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "Imagen",
           "fallback": "Sin una imagen específica, se usa la primera foto del encabezado.",
           "hint": "1200 × 630 px recomendado. JPG o PNG, máx. 5 MB."
+        },
+        "searchIndexing": {
+          "title": "Visibilidad en buscadores",
+          "hideLabel": "Ocultar la tienda en los buscadores",
+          "description": "Pide a los buscadores y a los asistentes de IA que no indexen tu tienda, desactiva su sitemap y su llms.txt, y la mantiene fuera del marketplace reeent, retirándola si está publicada allí. Cualquiera con el enlace puede seguir abriendo tu tienda.",
+          "ownerOnly": "Solo el propietario de la tienda y los administradores de Louez pueden modificar este ajuste."
         }
       },
       "sketch": {
@@ -6565,6 +6571,7 @@
           "publishedAt": "Publicado el {date}",
           "reason": {
             "disabledByOwner": "Has desactivado este canal.",
+            "searchIndexingDisabled": "Desactivado porque tu tienda está oculta en los buscadores.",
             "missing": "Aún quedan puntos de la lista por completar."
           }
         },
@@ -6592,12 +6599,20 @@
               "label": "Condiciones de alquiler",
               "description": "Tus condiciones generales de alquiler están rellenadas."
             },
+            "searchIndexingAllowed": {
+              "label": "Visible en los buscadores",
+              "description": "Una tienda oculta en los buscadores nunca se publica en reeent."
+            },
             "marketplaceTermsAccepted": {
               "label": "Condiciones del marketplace aceptadas",
               "description": "Las condiciones del marketplace se aplican a las reservas que llegan desde reeent, además de tu oferta Louez.",
               "acceptedAt": "Aceptado el {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "Tu tienda está oculta en los buscadores, así que reeent no puede publicarla. Para publicarla en reeent, vuelve a permitir que los buscadores la indexen en Tienda online → Buscadores.",
+          "action": "Ajustes de buscadores"
         },
         "claim": {
           "openAction": "Fichas coincidentes",

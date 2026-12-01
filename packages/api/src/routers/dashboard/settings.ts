@@ -106,7 +106,7 @@ const get = storeProcedure
     mcp: {
       name: "settings_get",
       title: "Get Store Settings",
-      description: `Everything a store is set up with, in one call: its info and contact (store), company (country, time zone, currency, billing address), legal texts (whether the terms and the legal notice are set and their length; pass includeLegalTexts: true for the full texts, before editing them), the storefront (web address, URL, theme, logos, banner photos), reservation rules (booking mode, durations, notice, buffers, extensions), business hours and closures, delivery and pickup points (locations), taxes, and whether Stripe takes payments. Each section has its settings_update_* tool, which takes the field names shown here (the legal texts as cgv and legalNotice). ${LINKS_HELP}`,
+      description: `Everything a store is set up with, in one call: its info and contact (store), company (country, time zone, currency, billing address), legal texts (whether the terms and the legal notice are set and their length; pass includeLegalTexts: true for the full texts, before editing them), the storefront (web address, URL, theme, logos, banner photos, whether search engines may index it), reservation rules (booking mode, durations, notice, buffers, extensions), business hours and closures, delivery and pickup points (locations), taxes, and whether Stripe takes payments. Each section has its settings_update_* tool, which takes the field names shown here (the legal texts as cgv and legalNotice). ${LINKS_HELP}`,
       bundle: "settings",
       annotations: { idempotentHint: true },
     },
@@ -114,7 +114,7 @@ const get = storeProcedure
   .route({
     method: "GET",
     path: "/settings",
-    description: `Returns everything the store is set up with: its info and contact (\`store\`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, appearance), the reservation rules, the business hours and closures, delivery, the pickup points (\`locations\`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; \`includeLegalTexts=true\` adds their full text, up to ${SETTINGS_LIMITS.richText.toLocaleString("en-US")} characters each. Each section is changed by its own \`PATCH /settings/…\` operation, which takes the field names shown here (the legal texts as \`cgv\` and \`legalNotice\`). ${REST_LINKS_NOTE} Each pickup point and the storefront come with their own \`links\`.`,
+    description: `Returns everything the store is set up with: its info and contact (\`store\`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, \`allowSearchIndexing\`, appearance), the reservation rules, the business hours and closures, delivery, the pickup points (\`locations\`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; \`includeLegalTexts=true\` adds their full text, up to ${SETTINGS_LIMITS.richText.toLocaleString("en-US")} characters each. Each section is changed by its own \`PATCH /settings/…\` operation, which takes the field names shown here (the legal texts as \`cgv\` and \`legalNotice\`). ${REST_LINKS_NOTE} Each pickup point and the storefront come with their own \`links\`.`,
   })
   .input(getSettingsInput)
   .output(getSettingsOutput)

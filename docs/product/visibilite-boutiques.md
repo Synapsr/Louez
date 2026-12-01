@@ -45,7 +45,13 @@ mettre sur Google) sans réfléchir.
 - sitemap par boutique (accueil, catalogue, catégories non vides, produits actifs, pages
   d'information), `robots.txt` par hôte, interrupteur `LOUEZ_SEARCH_INDEXING` pour les
   instances de test ;
-- éditeur SEO dans la boutique en ligne (`/online-store/seo`).
+- éditeur SEO dans la boutique en ligne (`/online-store/seo`), avec l'interrupteur « Ne pas
+  apparaître dans les moteurs de recherche » (`stores.allow_search_indexing`, aussi
+  `allowSearchIndexing` de `stores.create` et de `onlineStore.update`) : toutes les pages en
+  `noindex, nofollow`, `robots.txt` qui interdit tout sans sitemap, sitemap vide, `llms.txt` en
+  404, aucune lecture de robot comptée, et la boutique hors de reeent (checklist jamais complète,
+  jamais publiée par défaut, canal retiré à l'activation, signal de retrait dans le flux du
+  catalogue, aucun produit servi, aucune réservation).
 
 **Mesure des visites** : `page_views` (référent `document.referrer`, appareil, page) et
 `storefront_events`, page « Trafic » du dashboard. Le référent est enregistré mais **jamais
@@ -182,8 +188,8 @@ mesure ce qui en vient, et dit au loueur ce qui manque.
   caution, chaque produit lié à sa page. `llms-full.txt` ajoute les descriptions. Plafond :
   300 produits (1 000 dans le fichier complet), au-delà le fichier renvoie au catalogue.
   `X-Robots-Tag: noindex` : le fichier sert aux assistants, la page à citer reste la boutique.
-  404 hors d'un hôte de boutique, avec `LOUEZ_SEARCH_INDEXING=off`, ou pour une boutique sans
-  le droit (`canUseAiVisibility`). Une boutique pas encore en ligne n'a ni page ni fichier.
+  404 hors d'un hôte de boutique, avec `LOUEZ_SEARCH_INDEXING=off`, pour une boutique masquée des
+  moteurs de recherche, ou pour une boutique sans le droit (`canUseAiVisibility`). Une boutique pas encore en ligne n'a ni page ni fichier.
 - **JSON-LD produit** : une `Offer` par tarif de la grille (au lieu du seul tarif de base),
   chacune avec sa `UnitPriceSpecification` et sa période, prix arrondis au centime ; la caution
   en `additionalProperty`. Aucune note ni avis inventés. Le `priceRange: "$$"` codé en dur du
@@ -197,7 +203,8 @@ mesure ce qui en vient, et dit au loueur ce qui manque.
 - **robots.txt** : un groupe nomme les robots des assistants (GPTBot, OAI-SearchBot,
   ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User,
   Google-Extended, Applebot-Extended, …) avec les mêmes chemins privés que `*` : un robot ne
-  suit que son groupe. Avec `LOUEZ_SEARCH_INDEXING=off`, tout reste interdit.
+  suit que son groupe. Avec `LOUEZ_SEARCH_INDEXING=off`, ou pour une boutique masquée des
+  moteurs de recherche, tout reste interdit et aucun sitemap n'est nommé.
 - **Sitemap** : déjà complet (accueil, catalogue, catégories non vides, produits actifs, pages
   d'information) ; inchangé.
 

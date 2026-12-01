@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "Cari",
-          "description": "Bagikan gambar dan Search Console"
+          "description": "Gambar berbagi, Search Console, dan visibilitas"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "Gambar",
           "fallback": "Tanpa gambar khusus, foto header pertama yang digunakan.",
           "hint": "direkomendasikan 1200 × 630 piksel. JPG atau PNG, maksimal 5 MB."
+        },
+        "searchIndexing": {
+          "title": "Visibilitas di mesin pencari",
+          "hideLabel": "Sembunyikan toko dari mesin pencari",
+          "description": "Meminta mesin pencari dan asisten AI untuk tidak mengindeks toko Anda, menonaktifkan sitemap dan llms.txt-nya, serta menjauhkannya dari marketplace reeent, sekaligus menariknya jika sudah tayang di sana. Siapa pun yang memiliki tautannya tetap dapat membuka toko Anda.",
+          "ownerOnly": "Hanya pemilik toko dan administrator platform Louez yang dapat mengubah pengaturan ini."
         }
       },
       "sketch": {
@@ -6564,6 +6570,7 @@
           "publishedAt": "Diterbitkan di {date}",
           "reason": {
             "disabledByOwner": "Anda menonaktifkan saluran ini.",
+            "searchIndexingDisabled": "Dinonaktifkan karena toko Anda disembunyikan dari mesin pencari.",
             "missing": "Beberapa item daftar periksa masih perlu dilengkapi."
           }
         },
@@ -6591,12 +6598,20 @@
               "label": "Persyaratan sewa",
               "description": "Syarat dan ketentuan sewa Anda sudah terisi."
             },
+            "searchIndexingAllowed": {
+              "label": "Terlihat di mesin pencari",
+              "description": "Toko yang disembunyikan dari mesin pencari tidak pernah tayang di reeent."
+            },
             "marketplaceTermsAccepted": {
               "label": "Persyaratan pasar diterima",
               "description": "Ketentuan marketplace berlaku untuk pemesanan yang datang dari reeent, selain penawaran Louez Anda.",
               "acceptedAt": "Diterima pada {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "Toko Anda disembunyikan dari mesin pencari, jadi reeent tidak dapat menayangkannya. Untuk menerbitkannya di reeent, izinkan kembali mesin pencari mengindeksnya di Toko daring → Cari.",
+          "action": "Pengaturan pencarian"
         },
         "claim": {
           "openAction": "Daftar yang cocok",

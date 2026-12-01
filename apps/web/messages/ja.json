@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "検索",
-          "description": "画像と Search Console を共有する"
+          "description": "シェア画像、Search Console、検索での表示"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "画像",
           "fallback": "専用の画像がない場合は、最初のヘッダー写真が使用されます。",
           "hint": "1200 × 630 ピクセルを推奨します。 JPG または PNG、最大 5 MB"
+        },
+        "searchIndexing": {
+          "title": "検索エンジンでの表示",
+          "hideLabel": "検索エンジンにストアを表示しない",
+          "description": "検索エンジンと AI アシスタントにストアをインデックスしないよう求め、サイトマップと llms.txt を無効にし、reeent マーケットプレイスにも掲載しません（掲載中の場合は取り下げます）。リンクを知っている人は引き続きストアを開けます。",
+          "ownerOnly": "この設定を変更できるのは、ストアの所有者と Louez プラットフォーム管理者だけです。"
         }
       },
       "sketch": {
@@ -6564,6 +6570,7 @@
           "publishedAt": "{date} で公開",
           "reason": {
             "disabledByOwner": "このチャンネルをオフにしました。",
+            "searchIndexingDisabled": "ストアが検索エンジンで非表示になっているため、オフになりました。",
             "missing": "チェックリストの一部の項目はまだ完了する必要があります。"
           }
         },
@@ -6591,12 +6598,20 @@
               "label": "レンタル規約",
               "description": "レンタル利用規約が入力されます。"
             },
+            "searchIndexingAllowed": {
+              "label": "検索エンジンに表示",
+              "description": "検索エンジンで非表示のストアが reeent に掲載されることはありません。"
+            },
             "marketplaceTermsAccepted": {
               "label": "マーケットプレイスの規約に同意しました",
               "description": "reeent 経由の予約には、Louez のプランに加えてマーケットプレイスの規約が適用されます。",
               "acceptedAt": "{date} で受け入れられます"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "ストアが検索エンジンで非表示になっているため、reeent に掲載できません。reeent で公開するには、「オンラインストア → 検索」で検索エンジンによるインデックスを再び許可してください。",
+          "action": "検索の設定"
         },
         "claim": {
           "openAction": "一致するリスト",

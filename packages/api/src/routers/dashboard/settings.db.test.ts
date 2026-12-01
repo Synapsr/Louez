@@ -264,6 +264,7 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     assert.equal(fromSession.delivery.pricePerKm, "1.50");
     assert.equal(fromSession.taxes.enabled, false);
     assert.deepEqual(fromSession.locations, []);
+    assert.equal(fromSession.storefront.allowSearchIndexing, true);
     assert.deepEqual(fromSession.links, {
       dashboard: `${TEST_APP_URL}/dashboard/settings?store=${STORE}`,
     });
@@ -271,6 +272,13 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     const key = await apiKey({ permissions: { ...settingsWrite, settings: "read" } });
     const fromKey = await run("get", {}, key());
     assert.deepEqual(fromKey, fromSession);
+
+    // A store hidden from search engines says so.
+    await louezDb.db
+      .update(louezDb.stores)
+      .set({ allowSearchIndexing: false })
+      .where(orm.eq(louezDb.stores.id, STORE));
+    assert.equal((await run("get", {}, key())).storefront.allowSearchIndexing, false);
   });
 
   test("a key reads and writes its own store only", async () => {

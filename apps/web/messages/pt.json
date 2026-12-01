@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "Motores de busca",
-          "description": "Imagem de partilha e Search Console"
+          "description": "Imagem de partilha, Search Console e visibilidade"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "Imagem",
           "fallback": "Sem imagem dedicada, é usada a primeira foto do cabeçalho.",
           "hint": "1200 × 630 px recomendado. JPG ou PNG, máx. 5 MB."
+        },
+        "searchIndexing": {
+          "title": "Visibilidade nos motores de busca",
+          "hideLabel": "Ocultar a loja dos motores de busca",
+          "description": "Pede aos motores de busca e aos assistentes de IA que não indexem a sua loja, desativa o respetivo sitemap e llms.txt e mantém-na fora do marketplace reeent, retirando-a se lá estiver publicada. Quem tiver a ligação continua a poder abrir a sua loja.",
+          "ownerOnly": "Apenas o proprietário da loja e os administradores da Louez podem alterar esta definição."
         }
       },
       "sketch": {
@@ -6565,6 +6571,7 @@
           "publishedAt": "Publicado a {date}",
           "reason": {
             "disabledByOwner": "Desativou este canal.",
+            "searchIndexingDisabled": "Desativado porque a sua loja está oculta dos motores de busca.",
             "missing": "Faltam concluir alguns pontos da checklist."
           }
         },
@@ -6592,12 +6599,20 @@
               "label": "Condições de aluguer",
               "description": "As suas condições gerais de aluguer estão preenchidas."
             },
+            "searchIndexingAllowed": {
+              "label": "Visível nos motores de busca",
+              "description": "Uma loja oculta dos motores de busca nunca é publicada no reeent."
+            },
             "marketplaceTermsAccepted": {
               "label": "Condições do marketplace aceites",
               "description": "As condições do marketplace aplicam-se às reservas vindas do reeent, além da sua oferta Louez.",
               "acceptedAt": "Aceites a {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "A sua loja está oculta dos motores de busca, por isso o reeent não a pode publicar. Para a publicar no reeent, volte a permitir que os motores de busca a indexem em Loja online → Motores de busca.",
+          "action": "Definições dos motores de busca"
         },
         "claim": {
           "openAction": "Fichas correspondentes",

@@ -867,7 +867,7 @@
         },
         "seo": {
           "label": "Search",
-          "description": "Share image and Search Console"
+          "description": "Share image, Search Console and visibility"
         }
       },
       "identity": {
@@ -963,6 +963,12 @@
           "label": "Image",
           "fallback": "Without a dedicated image, the first header photo is used.",
           "hint": "1200 × 630 px recommended. JPG or PNG, 5 MB max."
+        },
+        "searchIndexing": {
+          "title": "Search engine visibility",
+          "hideLabel": "Hide store from search engines",
+          "description": "Asks search engines and AI assistants not to index your storefront, turns off its sitemap and llms.txt, and keeps it off the reeent marketplace, removing it if it is listed there. Anyone with the link can still open your storefront.",
+          "ownerOnly": "Only the store owner and Louez platform administrators can change this setting."
         }
       },
       "sketch": {
@@ -6565,6 +6571,7 @@
           "publishedAt": "Published on {date}",
           "reason": {
             "disabledByOwner": "You turned this channel off.",
+            "searchIndexingDisabled": "Turned off because your store is hidden from search engines.",
             "missing": "Some checklist items still need to be completed."
           }
         },
@@ -6592,12 +6599,20 @@
               "label": "Rental terms",
               "description": "Your rental terms and conditions are filled in."
             },
+            "searchIndexingAllowed": {
+              "label": "Visible to search engines",
+              "description": "A store hidden from search engines is never listed on reeent."
+            },
             "marketplaceTermsAccepted": {
               "label": "Marketplace terms accepted",
               "description": "The marketplace terms apply to bookings that come from reeent, on top of your Louez offer.",
               "acceptedAt": "Accepted on {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "Your store is hidden from search engines, so reeent can't list it. To publish it on reeent, let search engines index it again in Online store → Search.",
+          "action": "Search settings"
         },
         "claim": {
           "openAction": "Matching listings",

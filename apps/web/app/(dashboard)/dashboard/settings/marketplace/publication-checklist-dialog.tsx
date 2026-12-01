@@ -36,6 +36,7 @@ const CHECKLIST_ITEMS = [
   { key: "activeProductWithImageAndPrice", href: "/dashboard/products" },
   { key: "stripeChargesEnabled", href: "/dashboard/settings/payments" },
   { key: "cgvPresent", href: "/online-store/legal" },
+  { key: "searchIndexingAllowed", href: "/online-store/seo" },
 ] as const;
 
 /**
