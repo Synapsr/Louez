@@ -32,6 +32,24 @@ export async function lockStoreRow(tx: Transaction, storeId: string): Promise<bo
   return true;
 }
 
+/**
+ * Locks the store row for share (`SELECT … FOR SHARE`), the first lock of
+ * `tx`, for a write that adds records pointing at the store's stored images
+ * without writing the row itself (a reservation's product photo, an
+ * inspection's photos): such writes run alongside one another, but never
+ * while the row is held for update, as an image delete holds it while it
+ * checks that no record uses the image (apps/web
+ * lib/uploads/image-references.ts). False when the store does not exist.
+ */
+export async function shareStoreRow(tx: Transaction, storeId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: stores.id })
+    .from(stores)
+    .where(eq(stores.id, storeId))
+    .for("share");
+  return row !== undefined;
+}
+
 type StoreSelect = typeof stores.$inferSelect;
 
 /** The JSON columns of a store row, as stored. */

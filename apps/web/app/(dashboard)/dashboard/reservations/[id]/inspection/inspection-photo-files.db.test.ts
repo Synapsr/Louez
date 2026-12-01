@@ -8,12 +8,19 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { eq } from "drizzle-orm";
 
-import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
+import {
+  createTestDatabase,
+  skipWithoutTestDatabase,
+  waitForLockWaits,
+  type TestDatabase,
+} from "@louez/db/testing";
 
-// Deleting an inspection photo on a migrated database, its files in an
-// in-memory bucket: the photo's row goes first, then its files, unless
-// another photo of the store still uses them. A file the storage fails to
-// delete stays behind, the photo deleted all the same.
+// An inspection's photo files on a migrated database, in an in-memory
+// bucket. Deleting a photo removes its row first, then its files, unless
+// another photo of the store still uses them; a file the storage fails to
+// delete stays behind, the photo deleted all the same. A file's delete asked
+// while an inspection saves it waits for the save (the save holds the
+// store's row for share, the delete for update), then keeps the file.
 
 const STORE = "idp_store_a_00000001";
 const USER = "idp_user_a_000000001";
@@ -96,16 +103,18 @@ Reflect.get(
   },
 });
 
-describe("deleting an inspection photo (database)", { skip: skipWithoutTestDatabase() }, () => {
+describe("an inspection's photo files (database)", { skip: skipWithoutTestDatabase() }, () => {
   let database: TestDatabase;
   let louezDb: typeof import("@louez/db");
   let actions: typeof import("./actions");
+  let references: typeof import("@/lib/uploads/image-references");
   let counter = 0;
 
   before(async () => {
-    database = await createTestDatabase("inspection_photo_deletes");
+    database = await createTestDatabase("inspection_photo_files");
     louezDb = await import("@louez/db");
     actions = await import("./actions");
+    references = await import("@/lib/uploads/image-references");
 
     await louezDb.db.insert(louezDb.users).values({ id: USER, email: "owner@idp.test" });
     await louezDb.db
@@ -129,6 +138,36 @@ describe("deleting an inspection photo (database)", { skip: skipWithoutTestDatab
       subtotalAmount: "10.00",
       depositAmount: "0.00",
       totalAmount: "10.00",
+    });
+    // A second reservation, with a line to inspect.
+    await louezDb.db.insert(louezDb.products).values({
+      id: "idp_product_000000001",
+      storeId: STORE,
+      name: "Kayak",
+      price: "10.00",
+      pricingMode: "day",
+    });
+    await louezDb.db.insert(louezDb.reservations).values({
+      id: "idp_reservation_00002",
+      storeId: STORE,
+      customerId: CUSTOMER,
+      number: "idp-2",
+      status: "confirmed",
+      startDate: new Date("2031-06-10T09:00:00.000Z"),
+      endDate: new Date("2031-06-12T09:00:00.000Z"),
+      subtotalAmount: "10.00",
+      depositAmount: "0.00",
+      totalAmount: "10.00",
+    });
+    await louezDb.db.insert(louezDb.reservationItems).values({
+      id: "idp_res_item_00000002",
+      reservationId: "idp_reservation_00002",
+      productId: "idp_product_000000001",
+      quantity: 1,
+      unitPrice: "10.00",
+      depositPerUnit: "0.00",
+      totalPrice: "10.00",
+      productSnapshot: { name: "Kayak", description: null, images: [] },
     });
     await louezDb.db.insert(louezDb.inspections).values({
       id: "idp_inspection_00001",
@@ -219,5 +258,53 @@ describe("deleting an inspection photo (database)", { skip: skipWithoutTestDatab
     assert.equal(await bucket().exists(key), true);
     assert.equal(await bucket().exists(`${STORE}/inspections/stern-thumb.webp`), false);
     assert.equal(shared.warnings.length, 1);
+  });
+
+  test("a delete asked while an inspection saves the photo waits for the save, and keeps the file", async () => {
+    const key = `${STORE}/inspections/deck.webp`;
+    await bucket().upload(key, new Uint8Array([0x89, 0x50, 0x4e, 0x47]), {
+      contentType: "image/png",
+    });
+    const holder = await database.connect();
+    let removed = false;
+    try {
+      // The reservation's lock holds the save once it took the store's row.
+      await holder.beginTransaction();
+      await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [
+        "idp_reservation_00002",
+      ]);
+      const saving = actions.createInspection({
+        reservationId: "idp_reservation_00002",
+        type: "departure",
+        items: [
+          {
+            reservationItemId: "idp_res_item_00000002",
+            overallCondition: "good",
+            fieldValues: [],
+            photos: [{ key: "deck.webp" }],
+          },
+        ],
+      });
+      await waitForLockWaits(holder, database.name, 1);
+      const deletion = references.deleteImageUnlessReferenced(
+        key,
+        { kind: "inspection", storeId: STORE },
+        async () => {
+          removed = true;
+        },
+      );
+      // The delete waits for the save's hold on the store's row.
+      await waitForLockWaits(holder, database.name, 2);
+      await holder.commit();
+
+      const saved = await saving;
+      assert.equal(saved.error, undefined);
+      assert.ok(saved.inspectionId);
+      assert.equal(await deletion, false);
+      assert.equal(removed, false);
+      assert.equal(await bucket().exists(key), true);
+    } finally {
+      await holder.end();
+    }
   });
 });

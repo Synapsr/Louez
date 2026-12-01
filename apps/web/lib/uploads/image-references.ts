@@ -129,9 +129,10 @@ function fileNamesIn(tx: Transaction, folder: ImageFolder) {
 }
 
 /**
- * Locks the row every write of the folder's records locks first: the
- * store's (products, units, categories, the storefront's images, new
- * reservations), or the user's for an avatar.
+ * Locks for update the row every write of the folder's records locks first:
+ * the store's (products, units, categories and the storefront's images lock
+ * it for update; reservations and inspections for share, `shareStoreRow`),
+ * or the user's for an avatar.
  */
 async function lockOwner(tx: Transaction, folder: ImageFolder) {
   if (folder.kind === "avatar") {

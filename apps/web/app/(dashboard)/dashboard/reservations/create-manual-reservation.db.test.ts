@@ -2536,6 +2536,32 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
       const written = await writtenBy(result);
       assert.deepEqual(combinationsOf(written, wetsuits.id), [[1, "size:L", { size: "L" }]]);
     });
+
+    test("a photo the product dropped while the creation waited is not kept on its line", async () => {
+      const kayaks = await product("Kayak", 1);
+      await louezDb.db
+        .update(louezDb.products)
+        .set({ images: [`/files/${STORE}/products/dropped.webp`] })
+        .where(eq(louezDb.products.id, kayaks));
+
+      // A product save holds the store's row and drops the photo; the creation
+      // read the product before it, and the photo may be deleted once it commits.
+      const [result] = await raceOnOpenTransaction(
+        database,
+        async (holder) => {
+          await holder.query("SELECT id FROM stores WHERE id = ? FOR UPDATE", [STORE]);
+          await holder.query("UPDATE products SET images = ? WHERE id = ?", ["[]", kayaks]);
+        },
+        [() => create([{ productId: kayaks, quantity: 1 }])],
+      );
+
+      assert.ok(result);
+      const written = await writtenBy(result);
+      assert.deepEqual(
+        written.lines.map((line) => line.productSnapshot.images),
+        [[]],
+      );
+    });
   });
 
   describe("two creations at once", () => {

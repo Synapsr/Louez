@@ -29,6 +29,7 @@ import {
   reservationItems,
   reservations,
   runReservationTransaction,
+  shareStoreRow,
   stores,
   toWholeSeconds,
   type ReservationBillingEffect,
@@ -671,24 +672,27 @@ const findMarketplaceReplay = async (
   };
 };
 
+/** The products of the checkout, as read under their locks. */
+type LockedProductImages = ReadonlyMap<string, Pick<typeof products.$inferSelect, "images">>;
+
 /**
  * Server-built snapshot, same content the web checkout always stored: the
- * name and the cover image only (no rich-text description in the row).
+ * name and the cover image only (no rich-text description in the row). The
+ * cover is the locked product's, never the catalog read before the
+ * transaction: a photo the product dropped meanwhile may be deleted already.
  */
 const buildProductSnapshot = (
   catalog: PricingCatalog,
+  lockedProducts: LockedProductImages,
   item: CreateReservationRequest["items"][number],
   choice: LineChoice,
-): ProductSnapshot => {
-  const product = catalog.get(item.productId);
-  return {
-    name: product?.name ?? "",
-    description: null,
-    images: product?.images.slice(0, 1) ?? [],
-    combinationKey: choice.combinationKey,
-    selectedAttributes: choice.selectedAttributes,
-  };
-};
+): ProductSnapshot => ({
+  name: catalog.get(item.productId)?.name ?? "",
+  description: null,
+  images: lockedProducts.get(item.productId)?.images?.slice(0, 1) ?? [],
+  combinationKey: choice.combinationKey,
+  selectedAttributes: choice.selectedAttributes,
+});
 
 /** The `reservations` row for this checkout, id and number aside. */
 const buildReservationValues = (
@@ -772,6 +776,7 @@ const buildReservationValues = (
 const buildReservationItemValues = (
   request: CreateReservationRequest,
   prepared: PreparedReservation,
+  lockedProducts: LockedProductImages,
   choices: LineChoice[],
 ): ReservationItemValues[] => {
   const { cart, insurance, totals } = prepared;
@@ -787,7 +792,7 @@ const buildReservationItemValues = (
       quantity: item.quantity,
       // Its prices, breakdown (the promotion included, slice 9) and tax figures, as every creator stores them.
       ...catalogueLineValues(prepared.catalog.get(line.productId), line, tax),
-      productSnapshot: buildProductSnapshot(prepared.catalog, item, choice),
+      productSnapshot: buildProductSnapshot(prepared.catalog, lockedProducts, item, choice),
       combinationKey: choice.combinationKey,
       selectedAttributes: choice.selectedAttributes,
     };
@@ -989,13 +994,19 @@ const writeReservation = async (
     // A run that rolled back keeps nothing of what it gathered.
     supersededSessions.length = 0;
     effects.length = 0;
-    // A marketplace booking reads whether the store is still on the marketplace
-    // under a shared lock on the store row, first in the lock order: the owner
-    // hiding the store from search engines locks that row too, so the booking
-    // either commits first or sees the store hidden.
-    const marketplaceBookable =
-      request.source !== "marketplace" || (await lockMarketplaceBookability(tx, store.id));
-    // Product locks next: a marketplace retry then waits for the attempt it
+    // The store's row for share first in the lock order: checkouts run
+    // alongside one another, but never while an image delete checks the photos
+    // records use. A marketplace booking reads under that lock whether the
+    // store is still on the marketplace: the owner hiding the store from search
+    // engines locks that row too, so the booking either commits first or sees
+    // the store hidden.
+    let marketplaceBookable = true;
+    if (request.source === "marketplace") {
+      marketplaceBookable = await lockMarketplaceBookability(tx, store.id);
+    } else {
+      await shareStoreRow(tx, store.id);
+    }
+    // Then the products: a marketplace retry then waits for the attempt it
     // races with, and reads its reservation as a replay instead of colliding.
     const lockedProductsById = await lockReservationProducts(
       tx,
@@ -1069,6 +1080,7 @@ const writeReservation = async (
     const itemValues = buildReservationItemValues(
       request,
       prepared,
+      lockedProductsById,
       request.items.map((item, index) =>
         bookedChoiceOf(
           item,

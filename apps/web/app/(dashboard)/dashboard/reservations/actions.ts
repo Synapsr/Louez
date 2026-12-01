@@ -72,6 +72,7 @@ import {
   retryTransactionOnDeadlock,
   runReservationOnlyChange,
   runReservationTransaction,
+  shareStoreRow,
 } from "@louez/db";
 import { isEmailConfigured } from "@louez/email";
 import {
@@ -1284,7 +1285,9 @@ export async function createManualReservation(data: CreateReservationData) {
         productSnapshot: {
           name: detail.product.name,
           description: detail.product.description,
-          images: detail.product.images || [],
+          // The locked product's: a photo it dropped since the form was read
+          // may be deleted already.
+          images: lockedProductsById.get(detail.product.id)?.images ?? [],
           combinationKey: choice.combinationKey,
           selectedAttributes: choice.selectedAttributes,
         },
@@ -3134,7 +3137,10 @@ export async function updateReservation(
   const transactionResult = await retryTransactionOnDeadlock(() =>
     db.transaction(
       async (tx) => {
-        // Lock order (DL-12): the products, the reservation, then its units.
+        // Lock order (DL-12): the store's row for share (an image delete
+        // holds it while it checks the photos records use), the products, the
+        // reservation, then its units.
+        await shareStoreRow(tx, store.id);
         const lockedProductsById = await lockReservationProducts(tx, store.id, editedProductIds);
 
         const [lockedReservation] = await tx
@@ -3227,13 +3233,18 @@ export async function updateReservation(
         }
 
         for (const itemWrite of itemWrites) {
-          if (
-            itemWrite.type === "insert" &&
-            itemWrite.values.productId &&
-            !lockedProductsById.has(itemWrite.values.productId)
-          ) {
+          if (itemWrite.type !== "insert" || !itemWrite.values.productId) continue;
+          const product = lockedProductsById.get(itemWrite.values.productId);
+          if (!product) {
             return { error: "errors.productNotFound" };
           }
+          // A new line's snapshot keeps only photos its product holds now:
+          // one it dropped since the form was read may be deleted already.
+          const { productSnapshot } = itemWrite.values;
+          itemWrite.values.productSnapshot = {
+            ...productSnapshot,
+            images: productSnapshot.images.filter((url) => product.images?.includes(url)),
+          };
         }
 
         // The insurer's quote and the routes were taken outside: what they were

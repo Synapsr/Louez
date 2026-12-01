@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { FilesError } from "files-sdk";
 
-import { db, isTestReservation, type Transaction } from "@louez/db";
+import { db, isTestReservation, shareStoreRow, type Transaction } from "@louez/db";
 import {
   inspectionItems,
   inspectionPhotos,
@@ -189,6 +189,9 @@ export async function createInspection(data: CreateInspectionInput): Promise<{
   }
 
   const written = await db.transaction(async (tx) => {
+    // The store's row for share first (an image delete holds it while it
+    // checks the photos records use), then the reservation.
+    await shareStoreRow(tx, store.id);
     if (!(await lockStoreReservation(tx, store.id, reservationId))) return false;
     await tx.insert(inspections).values({
       id: inspectionId,

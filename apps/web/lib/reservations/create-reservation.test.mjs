@@ -358,8 +358,9 @@ const writeSource = stripTypeScriptTypes(
   ),
 );
 
-const writeFixture = ({ supersede }) => {
+const writeFixture = ({ supersede, source: requestSource = "online" }) => {
   const events = [];
+  const locks = [];
   const tx = { insert: () => ({ values: async () => {} }) };
   const write = runInNewContext(`${writeSource}; writeReservation`, {
     // The owner entry: one run, then its commit.
@@ -369,7 +370,18 @@ const writeFixture = ({ supersede }) => {
       return result;
     },
     getBlockingReservationStatuses: () => [],
-    lockReservationProducts: async () => new Map(),
+    shareStoreRow: async () => {
+      locks.push("store row for share");
+      return true;
+    },
+    lockMarketplaceBookability: async () => {
+      locks.push("marketplace bookability");
+      return true;
+    },
+    lockReservationProducts: async () => {
+      locks.push("products");
+      return new Map();
+    },
     lockResumableCheckout: async (_tx, _owner, _storeId, resumable) => resumable,
     reserveInventory: async () => ({
       ok: true,
@@ -405,10 +417,11 @@ const writeFixture = ({ supersede }) => {
   });
   return {
     events,
+    locks,
     submit: () =>
       write(
         {
-          source: "online",
+          source: requestSource,
           items: [],
           customer: { email: "guest@example.test", firstName: "Test", lastName: "Guest" },
         },
@@ -455,4 +468,22 @@ test("a resubmitted cart that rolls back runs no effect", async () => {
 
   await assert.rejects(fixture.submit(), /unexpected_status/);
   assert.deepEqual(fixture.events, ["supersede"]);
+});
+
+test("every checkout takes the store row for share once, before its products", async () => {
+  // `lockMarketplaceBookability` reads the marketplace status under that same
+  // lock on the store row, so a marketplace booking takes no other.
+  for (const [requestSource, storeLock] of [
+    ["online", "store row for share"],
+    ["phone", "store row for share"],
+    ["marketplace", "marketplace bookability"],
+  ]) {
+    const fixture = writeFixture({
+      source: requestSource,
+      supersede: () => ({ sessionIds: [], effects: [] }),
+    });
+
+    assert.equal((await fixture.submit()).ok, true, requestSource);
+    assert.deepEqual(fixture.locks, [storeLock, "products"], requestSource);
+  }
 });
