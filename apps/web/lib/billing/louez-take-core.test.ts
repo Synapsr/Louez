@@ -73,12 +73,14 @@ describe("feeSchemeOf", () => {
   });
 
   test("a store the service bills follows its policy's fee", () => {
-    assert.deepEqual(feeSchemeOf(policy("default", false, serviceTerms(percent(400)))), {
+    assert.deepEqual(feeSchemeOf(policy("default", false, serviceTerms(percent(250)))), {
       kind: "percent",
-      rateBps: 400,
+      rateBps: 250,
     });
     assert.deepEqual(
-      feeSchemeOf(policy("store", false, serviceTerms({ kind: "per_reservation", amountMinor: 30 }))),
+      feeSchemeOf(
+        policy("store", false, serviceTerms({ kind: "per_reservation", amountMinor: 50 })),
+      ),
       { kind: "per_reservation" },
     );
     assert.deepEqual(feeSchemeOf(policy("store", false, serviceTerms({ kind: "none" }))), {
@@ -91,9 +93,12 @@ describe("feeSchemeOf", () => {
       feeSchemeOf(policy("fail_closed", false, { ...legacyTerms, invoicing: "service" })),
       { kind: "unknown" },
     );
-    assert.deepEqual(feeSchemeOf(policy("built_in", false, { ...legacyTerms, invoicing: "none" })), {
-      kind: "free",
-    });
+    assert.deepEqual(
+      feeSchemeOf(policy("built_in", false, { ...legacyTerms, invoicing: "none" })),
+      {
+        kind: "free",
+      },
+    );
   });
 });
 
@@ -101,13 +106,13 @@ describe("pricingLabel", () => {
   const legacy: FeeScheme = { kind: "legacy" };
   test("a plan in force wins over the tariff", () => {
     assert.equal(pricingLabel("pro", legacy), "Pro");
-    assert.equal(pricingLabel("ultra", { kind: "percent", rateBps: 400 }), "Ultra");
+    assert.equal(pricingLabel("ultra", { kind: "percent", rateBps: 250 }), "Ultra");
   });
 
   test("otherwise the tariff", () => {
     assert.equal(pricingLabel(null, legacy), "Ancien tarif");
     assert.equal(pricingLabel(null, { kind: "per_reservation" }), "Ancien tarif");
-    assert.equal(pricingLabel(null, { kind: "percent", rateBps: 400 }), "4 %");
+    assert.equal(pricingLabel(null, { kind: "percent", rateBps: 250 }), "2,5 %");
     assert.equal(pricingLabel(null, { kind: "free" }), "Sans frais");
     assert.equal(pricingLabel(null, { kind: "unknown" }), "Tarif inconnu");
   });
@@ -119,20 +124,31 @@ describe("pricingLabel", () => {
 });
 
 describe("onlinePaymentTake", () => {
+  // Any version written by the fee code: only its presence matters here.
+  const version = 4;
   test("the fee Stripe took, from the payment's fee metadata", () => {
     assert.deepEqual(
-      onlinePaymentTake({ appFeeMetadataVersion: 4, appFeeTotalMinor: 480 }, { kind: "percent", rateBps: 400 }),
-      { state: "taken", minor: 480 },
+      onlinePaymentTake(
+        { appFeeMetadataVersion: version, appFeeTotalMinor: 300 },
+        { kind: "percent", rateBps: 250 },
+      ),
+      { state: "taken", minor: 300 },
     );
     assert.deepEqual(
-      onlinePaymentTake({ appFeeMetadataVersion: 3, appFeeTotalMinor: 30 }, { kind: "legacy" }),
-      { state: "taken", minor: 30 },
+      onlinePaymentTake(
+        { appFeeMetadataVersion: version, appFeeTotalMinor: 50 },
+        { kind: "legacy" },
+      ),
+      { state: "taken", minor: 50 },
     );
   });
 
   test("a session without fee metadata", () => {
     assert.deepEqual(
-      onlinePaymentTake({ appFeeMetadataVersion: null, appFeeTotalMinor: null }, { kind: "legacy" }),
+      onlinePaymentTake(
+        { appFeeMetadataVersion: null, appFeeTotalMinor: null },
+        { kind: "legacy" },
+      ),
       { state: "unknown" },
     );
     assert.equal(
@@ -145,19 +161,25 @@ describe("onlinePaymentTake", () => {
 describe("legacy tariff", () => {
   test("a recorded reservation says what its rows say", () => {
     assert.equal(recordedLegacyTake([]), null);
-    assert.deepEqual(recordedLegacyTake([{ source: "free", status: "collected", amountCents: 0 }]), {
-      state: "free",
-    });
-    assert.deepEqual(recordedLegacyTake([{ source: "online", status: "collected", amountCents: 30 }]), {
-      state: "taken",
-      minor: 30,
-    });
+    assert.deepEqual(
+      recordedLegacyTake([{ source: "free", status: "collected", amountCents: 0 }]),
+      {
+        state: "free",
+      },
+    );
+    assert.deepEqual(
+      recordedLegacyTake([{ source: "online", status: "collected", amountCents: 50 }]),
+      {
+        state: "taken",
+        minor: 50,
+      },
+    );
     assert.deepEqual(
       recordedLegacyTake([
-        { source: "manual", status: "pending", amountCents: 30 },
+        { source: "manual", status: "pending", amountCents: 50 },
         { source: "marketplace_online", status: "collected", amountCents: 90 },
       ]),
-      { state: "due", minor: 120 },
+      { state: "due", minor: 140 },
     );
   });
 
@@ -217,13 +239,13 @@ describe("percent tariff", () => {
       { state: "due", minor: 49 },
     );
     assert.deepEqual(
-      offlinePaymentTake(serviceTerms(percent(400, { minMinor: 100 })), {
+      offlinePaymentTake(serviceTerms(percent(400, { minMinor: 150 })), {
         grossMinor: 1_000,
         currency: "EUR",
         kind: "rental",
         insuranceShareMinor: 0,
       }),
-      { state: "due", minor: 100 },
+      { state: "due", minor: 150 },
     );
   });
 
@@ -252,7 +274,10 @@ describe("formatLouezTake", () => {
     );
     assert.equal(formatLouezTake({ state: "free" }, "EUR"), " · **Louez : réservation offerte**");
     assert.equal(formatLouezTake({ state: "unknown" }, "EUR"), " · **Louez : montant inconnu**");
-    assert.equal(formatLouezTake({ state: "due", minor: 500 }, "JPY"), " · **Louez récupérera 500 JPY**");
+    assert.equal(
+      formatLouezTake({ state: "due", minor: 500 }, "JPY"),
+      " · **Louez récupérera 500 JPY**",
+    );
   });
 
   test("nothing when Louez gets nothing", () => {
