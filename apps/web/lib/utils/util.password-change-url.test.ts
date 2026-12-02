@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { afterPasswordSignIn, changePasswordUrl, internalPath } from "./util.password-change-url";
+import { afterPasswordSignIn, changePasswordUrl } from "./util.password-change-url";
 
 // Where the mandatory password change sends the user back: a path of this app,
 // an OAuth authorization request included, and never another site.
@@ -12,30 +12,6 @@ const AUTHORIZE =
 const returnParam = (url: string) =>
   new URL(url, "https://app.test").searchParams.get("callbackUrl");
 
-describe("internalPath", () => {
-  test("keeps a path of this app as it is", () => {
-    for (const path of ["/dashboard", "/dashboard/reservations?status=pending#top", AUTHORIZE]) {
-      assert.equal(internalPath(path), path);
-    }
-  });
-
-  test("refuses anything that leaves the app", () => {
-    for (const value of [
-      "https://attacker.example/dashboard",
-      "//attacker.example/dashboard",
-      "/\\attacker.example/dashboard",
-      "/\t/attacker.example",
-      "javascript:alert(1)",
-      "dashboard",
-      "",
-      null,
-      undefined,
-    ]) {
-      assert.equal(internalPath(value), null, String(value));
-    }
-  });
-});
-
 describe("changePasswordUrl", () => {
   test("carries a path of this app, the authorization request intact", () => {
     assert.equal(returnParam(changePasswordUrl(AUTHORIZE)), AUTHORIZE);
@@ -43,9 +19,15 @@ describe("changePasswordUrl", () => {
   });
 
   test("drops any other destination", () => {
-    assert.equal(changePasswordUrl("https://attacker.example"), "/change-password");
-    assert.equal(changePasswordUrl("//attacker.example"), "/change-password");
-    assert.equal(changePasswordUrl(null), "/change-password");
+    for (const value of [
+      "https://attacker.example",
+      "//attacker.example",
+      "/\\attacker.example",
+      "/a/..//attacker.example",
+      null,
+    ]) {
+      assert.equal(changePasswordUrl(value), "/change-password", String(value));
+    }
   });
 });
 

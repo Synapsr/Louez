@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { auth, passwordChangeSession } from "@/lib/auth";
-import { internalPath } from "@/lib/utils/util.password-change-url";
+import { internalPath } from "@/lib/utils/util.url";
 
 import { RequiredPasswordChangeForm } from "./_components/required-password-change-form";
 
