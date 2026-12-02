@@ -209,6 +209,8 @@
       "tooManyRequests": "Too many attempts. Wait a minute before trying again.",
       "passwordTooLong": "The password cannot be longer than 128 characters.",
       "invalidPassword": "The current password is incorrect.",
+      "passwordMustBeDifferent": "Choose a password different from the temporary one.",
+      "passwordsDoNotMatch": "The two passwords do not match.",
       "currentPasswordRequired": "Enter your current password.",
       "passwordAlreadySet": "A password is already set on this account.",
       "passwordNotSet": "No password is set on this account.",
@@ -253,6 +255,14 @@
     "hidePassword": "Hide password",
     "passwordRules": {
       "minLength": "At least {count} characters"
+    },
+    "passwordChange": {
+      "title": "Choose your password",
+      "description": "Your account was set up with a temporary password. Replace it with a password of your own to continue. Your other devices will be signed out.",
+      "signedInAs": "Signed in as {email}",
+      "currentPassword": "Temporary password",
+      "confirmPassword": "Confirm the new password",
+      "submit": "Save and continue"
     },
     "passkey": {
       "prompt": {
@@ -10088,6 +10098,7 @@
     "unauthorized": "Unauthorized",
     "paymentInvoiced": "This payment has been invoiced and cannot be deleted.",
     "unauthenticated": "Not authenticated",
+    "passwordChangeRequired": "Change your temporary password to continue.",
     "invalidData": "Invalid data",
     "slugTaken": "This address is already in use",
     "storeNotReady": "Your store is missing its country or currency: fill in your store's details before going live.",

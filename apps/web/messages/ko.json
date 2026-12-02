@@ -209,6 +209,8 @@
       "tooManyRequests": "시도 횟수가 너무 많습니다. 1분 후에 다시 시도하세요.",
       "passwordTooLong": "비밀번호는 128자를 초과할 수 없습니다.",
       "invalidPassword": "현재 비밀번호가 올바르지 않습니다.",
+      "passwordMustBeDifferent": "임시 비밀번호와 다른 비밀번호를 선택하세요.",
+      "passwordsDoNotMatch": "두 비밀번호가 일치하지 않습니다.",
       "currentPasswordRequired": "현재 비밀번호를 입력하세요.",
       "passwordAlreadySet": "이 계정에는 이미 비밀번호가 설정되어 있습니다.",
       "passwordNotSet": "이 계정에는 비밀번호가 설정되어 있지 않습니다.",
@@ -253,6 +255,14 @@
     "hidePassword": "비밀번호 숨기기",
     "passwordRules": {
       "minLength": "{count}자 이상"
+    },
+    "passwordChange": {
+      "title": "비밀번호 설정",
+      "description": "계정이 임시 비밀번호로 생성되었습니다. 계속하려면 본인의 비밀번호로 변경하세요. 다른 기기에서는 로그아웃됩니다.",
+      "signedInAs": "{email}(으)로 로그인됨",
+      "currentPassword": "임시 비밀번호",
+      "confirmPassword": "새 비밀번호 확인",
+      "submit": "저장하고 계속"
     },
     "passkey": {
       "prompt": {
@@ -10088,6 +10098,7 @@
     "unauthorized": "승인되지 않은",
     "paymentInvoiced": "이 결제는 인보이스가 발행되었으므로 삭제할 수 없습니다.",
     "unauthenticated": "인증되지 않음",
+    "passwordChangeRequired": "계속하려면 임시 비밀번호를 변경하세요.",
     "invalidData": "잘못된 데이터",
     "slugTaken": "이 주소는 이미 사용 중입니다.",
     "storeNotReady": "스토어의 국가 또는 통화가 없습니다. 공개하기 전에 스토어 정보를 입력하세요.",

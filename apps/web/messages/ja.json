@@ -209,6 +209,8 @@
       "tooManyRequests": "試行回数が多すぎます。1 分待ってから再試行してください。",
       "passwordTooLong": "パスワードは 128 文字以内で入力してください。",
       "invalidPassword": "現在のパスワードが正しくありません。",
+      "passwordMustBeDifferent": "仮パスワードとは異なるパスワードを選んでください。",
+      "passwordsDoNotMatch": "2つのパスワードが一致しません。",
       "currentPasswordRequired": "現在のパスワードを入力してください。",
       "passwordAlreadySet": "このアカウントには既にパスワードが設定されています。",
       "passwordNotSet": "このアカウントにはパスワードが設定されていません。",
@@ -253,6 +255,14 @@
     "hidePassword": "パスワードを非表示",
     "passwordRules": {
       "minLength": "{count} 文字以上"
+    },
+    "passwordChange": {
+      "title": "パスワードを設定",
+      "description": "このアカウントは仮パスワードで作成されました。続行するには、ご自身のパスワードに変更してください。他のデバイスはログアウトされます。",
+      "signedInAs": "{email} でログイン中",
+      "currentPassword": "仮パスワード",
+      "confirmPassword": "新しいパスワード（確認）",
+      "submit": "保存して続行"
     },
     "passkey": {
       "prompt": {
@@ -10088,6 +10098,7 @@
     "unauthorized": "無許可",
     "paymentInvoiced": "この支払いは請求済みのため、削除できません。",
     "unauthenticated": "認証されていません",
+    "passwordChangeRequired": "続行するには仮パスワードを変更してください。",
     "invalidData": "無効なデータ",
     "slugTaken": "このアドレスはすでに使用されています",
     "storeNotReady": "ストアの国または通貨が設定されていません。公開する前にストア情報を入力してください。",

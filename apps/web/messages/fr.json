@@ -209,6 +209,8 @@
       "tooManyRequests": "Trop de tentatives. Patientez une minute avant de réessayer.",
       "passwordTooLong": "Le mot de passe ne peut pas dépasser 128 caractères.",
       "invalidPassword": "Le mot de passe actuel est incorrect.",
+      "passwordMustBeDifferent": "Choisissez un mot de passe différent du mot de passe temporaire.",
+      "passwordsDoNotMatch": "Les deux mots de passe ne correspondent pas.",
       "currentPasswordRequired": "Saisissez votre mot de passe actuel.",
       "passwordAlreadySet": "Un mot de passe est déjà défini sur ce compte.",
       "passwordNotSet": "Aucun mot de passe n'est défini sur ce compte.",
@@ -253,6 +255,14 @@
     "hidePassword": "Masquer le mot de passe",
     "passwordRules": {
       "minLength": "Au moins {count} caractères"
+    },
+    "passwordChange": {
+      "title": "Choisissez votre mot de passe",
+      "description": "Votre compte a été créé avec un mot de passe temporaire. Remplacez-le par un mot de passe personnel pour continuer. Vos autres appareils seront déconnectés.",
+      "signedInAs": "Compte connecté : {email}",
+      "currentPassword": "Mot de passe temporaire",
+      "confirmPassword": "Confirmez le nouveau mot de passe",
+      "submit": "Enregistrer et continuer"
     },
     "passkey": {
       "prompt": {
@@ -10088,6 +10098,7 @@
     "unauthorized": "Non autorisé",
     "paymentInvoiced": "Ce paiement a été facturé et ne peut pas être supprimé.",
     "unauthenticated": "Non authentifié",
+    "passwordChangeRequired": "Changez votre mot de passe temporaire pour continuer.",
     "invalidData": "Données invalides",
     "slugTaken": "Cette adresse est déjà utilisée",
     "storeNotReady": "Il manque le pays ou la devise de votre boutique : complétez ses informations avant de la mettre en ligne.",

@@ -135,6 +135,7 @@ function withRuntimeSecurityHeaders(
 const DASHBOARD_ROUTES = [
   "/login",
   "/register",
+  "/change-password", // a temporary password's mandatory change
   "/oauth", // the OAuth consent page of agent connections
   "/active-store", // the confirmation of a dashboard link naming another store
   "/dashboard",

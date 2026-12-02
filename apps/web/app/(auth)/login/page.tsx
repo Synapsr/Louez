@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 
 import { resolveSignupOrigin } from '@/lib/acquisition/signup-origin';
 import { getInstanceConfig } from '@/lib/deployment';
+import { redirectIfPasswordChangeRequired } from '@/lib/password-change';
 import { getReferralInviteContext } from '@/lib/referral/invite';
 
 import { LoginPageClient } from './_components/login-page-client';
@@ -27,6 +28,8 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ from?: string | string[] }>;
 }) {
+  // Signed in with a temporary password: the change comes before anything else.
+  await redirectIfPasswordChangeRequired();
   const [referral, signupOrigin] = await Promise.all([
     getReferralInviteContext(),
     searchParams.then(({ from }) => resolveSignupOrigin(from)),

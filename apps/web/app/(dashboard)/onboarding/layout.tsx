@@ -9,6 +9,7 @@ import { env } from "@/env";
 import { isReeentLoueur } from "@/lib/acquisition/signup-origin";
 import { auth } from "@/lib/auth";
 import { getUncreatedStorePolicy } from "@/lib/billing/policy";
+import { redirectIfPasswordChangeRequired } from "@/lib/password-change";
 import { isCurrentUserPlatformAdmin } from "@/lib/platform-admin";
 
 import { OnboardingShell } from "./_components/onboarding-shell";
@@ -33,8 +34,11 @@ function toReeentIntroStatus(businessType: string | null | undefined): ReeentInt
 }
 
 export default async function OnboardingLayout({ children }: { children: React.ReactNode }) {
-  // The (dashboard) layout above already redirects unauthenticated users.
+  // The (dashboard) layout above already redirects unauthenticated users. It
+  // renders alongside this one: a session waiting on its password change is
+  // sent there from here too, before any onboarding step shows.
   const session = await auth();
+  if (!session) await redirectIfPasswordChangeRequired();
   const [user, isPlatformAdmin] = await Promise.all([
     session?.user?.id
       ? db.query.users.findFirst({

@@ -25,9 +25,10 @@ interface FormPasswordProps {
 }
 
 /**
- * Password field with a show/hide toggle. There is deliberately no
- * confirmation field anywhere in the product: seeing what was typed is a
- * better guard against typos than typing it blind twice.
+ * Password field with a show/hide toggle. Forms deliberately ask for a new
+ * password once: seeing what was typed is a better guard against typos than
+ * typing it blind twice. The mandatory change of a temporary password is the
+ * one exception, and asks for it twice.
  */
 export const FormPassword = ({
   label,
