@@ -50,7 +50,7 @@ import {
 } from "./oauth";
 import { createPasskeyOptions, passkeyBefore } from "./passkey";
 import {
-  clearPasswordChangeRequirement,
+  closePasswordReset,
   confirmPasswordSignIn,
   mustChangePasswordField,
   readSessionAccess,
@@ -290,8 +290,10 @@ export const authInstance = betterAuth({
     // a link. A reset signs every device out, the requester's included.
     revokeSessionsOnPasswordReset: true,
     onPasswordReset: async ({ user }, request) => {
-      // The reset proved the mailbox: a temporary password it replaces is gone.
-      await clearPasswordChangeRequirement(user.id);
+      // The reset proved the mailbox: a temporary password it replaces is
+      // gone, and every session too, now that the new password is written
+      // (./temporary-password.ts).
+      await closePasswordReset(user.id);
       await sendPasswordChangedNotice({
         email: user.email,
         event: "reset",

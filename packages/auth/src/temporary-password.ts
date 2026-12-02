@@ -110,12 +110,33 @@ export async function readSessionAccess(session: {
 }
 
 /** The user picked their own password. True when the requirement was there. */
-export async function clearPasswordChangeRequirement(userId: string): Promise<boolean> {
+async function clearPasswordChangeRequirement(userId: string): Promise<boolean> {
   const [cleared] = await db
     .update(users)
     .set({ mustChangePassword: false, updatedAt: new Date() })
     .where(and(eq(users.id, userId), eq(users.mustChangePassword, true)));
   return cleared.affectedRows > 0;
+}
+
+/**
+ * After a reset wrote the new password: the requirement cleared and every
+ * session of the user deleted, together, under the user's row lock that a
+ * password sign-in confirms under (`confirmPasswordSignIn`). Better Auth
+ * revokes the sessions before it writes the new password, and a sign-in
+ * checked against the old one may open a session in between. Deleting them
+ * again once the new password is written leaves it none, whichever takes the
+ * lock first: before, its session is deleted here; after, it finds the new
+ * password and refuses.
+ */
+export async function closePasswordReset(userId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
+    await tx
+      .update(users)
+      .set({ mustChangePassword: false, updatedAt: new Date() })
+      .where(and(eq(users.id, userId), eq(users.mustChangePassword, true)));
+    await tx.delete(sessions).where(eq(sessions.userId, userId));
+  });
 }
 
 /**

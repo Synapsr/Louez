@@ -30,6 +30,28 @@ const sentCodes = new Map<string, string>();
 let googleEmail = "";
 /** Awaited inside the next password check, once, when set. */
 let holdPasswordCheck: (() => Promise<void>) | null = null;
+/** Awaited just before the next password is written, once, when set. */
+let holdPasswordWrite: (() => Promise<void>) | null = null;
+
+/** A point a request stops at until `release()`: `reached` once it is there. */
+const pausePoint = () => {
+  let arrive: () => void = () => {};
+  let release: () => void = () => {};
+  const reached = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return {
+    reached,
+    release: () => release(),
+    stop: async () => {
+      arrive();
+      await released;
+    },
+  };
+};
 
 async function buildAuth(db: typeof import("@louez/db").db) {
   const { betterAuth } = await import("better-auth");
@@ -79,7 +101,7 @@ async function buildAuth(db: typeof import("@louez/db").db) {
       enabled: true,
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }) => {
-        await hooks.clearPasswordChangeRequirement(user.id);
+        await hooks.closePasswordReset(user.id);
       },
       password: {
         verify: async (input) => {
@@ -95,6 +117,16 @@ async function buildAuth(db: typeof import("@louez/db").db) {
         create: {
           after: async (session, context) => {
             await hooks.confirmPasswordSignIn(session, context);
+          },
+        },
+      },
+      account: {
+        update: {
+          before: async (account) => {
+            if (!("password" in account)) return;
+            const hold = holdPasswordWrite;
+            holdPasswordWrite = null;
+            await hold?.();
           },
         },
       },
@@ -506,26 +538,16 @@ describe(
     test("a password check that outlives the password's retirement opens no session", async () => {
       const id = await provision("race@tp.test");
       // The password sign-in reads the temporary password, then is held mid-check.
-      let checking: () => void = () => {};
-      const checkStarted = new Promise<void>((resolve) => {
-        checking = resolve;
-      });
-      let resume: () => void = () => {};
-      const resumed = new Promise<void>((resolve) => {
-        resume = resolve;
-      });
-      holdPasswordCheck = async () => {
-        checking();
-        await resumed;
-      };
+      const check = pausePoint();
+      holdPasswordCheck = check.stop;
       const racing = signInWithPassword("race@tp.test");
-      await checkStarted;
+      await check.reached;
 
       // Meanwhile a sign-in by e-mail code retires the temporary password.
       const byCode = await signInWithCode("race@tp.test");
       assert.equal(await hasPassword(id), false);
 
-      resume();
+      check.release();
       const { client: late, response } = await racing;
       assert.equal(response.status, 401, await response.clone().text());
       assert.equal(await errorCode(response), "INVALID_EMAIL_OR_PASSWORD");
@@ -541,21 +563,11 @@ describe(
 
     test("a password check that outlives a reset opens no session", async () => {
       const id = await provision("reset-race@tp.test");
-      let checking: () => void = () => {};
-      const checkStarted = new Promise<void>((resolve) => {
-        checking = resolve;
-      });
-      let resume: () => void = () => {};
-      const resumed = new Promise<void>((resolve) => {
-        resume = resolve;
-      });
-      holdPasswordCheck = async () => {
-        checking();
-        await resumed;
-      };
+      const check = pausePoint();
+      holdPasswordCheck = check.stop;
       // The temporary password is read and checked, then the check is held.
       const racing = signInWithPassword("reset-race@tp.test");
-      await checkStarted;
+      await check.reached;
 
       // Meanwhile the owner resets the password by e-mail code: same account
       // row, new password, requirement cleared.
@@ -572,7 +584,7 @@ describe(
       assert.equal(await hasPassword(id), true);
       assert.equal((await userRow("reset-race@tp.test")).mustChangePassword, false);
 
-      resume();
+      check.release();
       const { client: late, response } = await racing;
       assert.equal(response.status, 401, await response.clone().text());
       assert.equal(await errorCode(response), "INVALID_EMAIL_OR_PASSWORD");
@@ -584,6 +596,54 @@ describe(
       assert.equal(open.length, 0);
       // The new password works.
       assert.equal((await signInWithPassword("reset-race@tp.test", CHOSEN)).response.status, 200);
+    });
+
+    test("a password check that straddles a reset's revocation keeps no session", async () => {
+      const email = "reset-straddle@tp.test";
+      const id = await provision(email);
+
+      // 1. The password sign-in reads the temporary password, then is held mid-check.
+      const check = pausePoint();
+      holdPasswordCheck = check.stop;
+      const racing = signInWithPassword(email);
+      await check.reached;
+
+      // 2. A reset by e-mail code revokes the sessions, then is held before it
+      // writes the new password.
+      const requested = await browser().request("/email-otp/request-password-reset", { email });
+      assert.equal(requested.status, 200, await requested.text());
+      const write = pausePoint();
+      holdPasswordWrite = write.stop;
+      const resetting = browser().request("/email-otp/reset-password", {
+        email,
+        otp: sentCodes.get(`forget-password:${email}`),
+        password: CHOSEN,
+      });
+      await write.reached;
+
+      // 3. The sign-in goes on: the temporary password is still the one
+      // written, so its session is opened and confirmed.
+      check.release();
+      const { client: late, response } = await racing;
+      assert.equal(response.status, 200, await response.clone().text());
+
+      // 4. The reset writes the new password and closes.
+      write.release();
+      const reset = await resetting;
+      assert.equal(reset.status, 200, await reset.clone().text());
+      assert.equal((await userRow(email)).mustChangePassword, false);
+
+      // The old cookie, its cache still vouching for it, opens nothing, and no session survives.
+      await refusedEverywhere(late);
+      const open = await louezDb.db
+        .select({ id: louezDb.sessions.id })
+        .from(louezDb.sessions)
+        .where(orm.eq(louezDb.sessions.userId, id));
+      assert.equal(open.length, 0);
+      assert.equal(await late.session(true), null);
+      // The temporary password is gone, the new one works.
+      assert.equal((await signInWithPassword(email)).response.status, 401);
+      assert.equal((await signInWithPassword(email, CHOSEN)).response.status, 200);
     });
 
     test("an account without the requirement is left as it was", async () => {
