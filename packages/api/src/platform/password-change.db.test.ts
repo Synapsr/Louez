@@ -17,14 +17,15 @@ for (const name of ["@louez/types", "@louez/utils", "@louez/utils/sanitize-rich-
 
 // A session whose user must still replace a temporary password reaches no
 // procedure: the platform's and the legacy dashboard's alike answer 403
-// PASSWORD_CHANGE_REQUIRED, read from the database on every call. A session
-// that password opened, revoked since, is refused at once even while its cookie
-// cache still vouches for it. Better Auth stays out: a session is read from
-// test headers (its user, what its cookie cache says, whether its row is gone),
-// and `auth()` answers as it does for such a session, with nothing.
+// PASSWORD_CHANGE_REQUIRED. A revoked session is refused at once, though its
+// cookie cache still vouches for it, whatever that cache says. Better Auth
+// stays out: a session is read from test headers. Read from its row, it is
+// gone when revoked and carries the database's requirement; read from the
+// cookie cache, it stands, with what the cache says. `auth()` answers as it
+// does for such sessions, with nothing.
 
 const SESSION_HEADER = "x-test-session-user";
-/** The cookie cache still says the user had a temporary password to change. */
+/** What the cookie cache says of the requirement: "1" for due, absent for not. */
 const CACHED_REQUIREMENT_HEADER = "x-test-cached-requirement";
 /** The session's row is gone: only the cookie cache still has it. */
 const REVOKED_HEADER = "x-test-revoked";
@@ -43,11 +44,20 @@ mock.module("@louez/auth", {
         }) => {
           const id = headers.get(SESSION_HEADER);
           if (!id) return null;
-          if (query?.disableCookieCache) {
-            return headers.has(REVOKED_HEADER) ? null : { user: { id, email: `${id}@pc.test` } };
+          const email = `${id}@pc.test`;
+          if (!query?.disableCookieCache) {
+            return {
+              user: { id, email, mustChangePassword: headers.has(CACHED_REQUIREMENT_HEADER) },
+            };
           }
-          const mustChangePassword = headers.has(CACHED_REQUIREMENT_HEADER);
-          return { user: { id, email: `${id}@pc.test`, mustChangePassword } };
+          if (headers.has(REVOKED_HEADER)) return null;
+          const { db, users } = await import("@louez/db");
+          const { eq } = await import("drizzle-orm");
+          const [row] = await db
+            .select({ mustChangePassword: users.mustChangePassword })
+            .from(users)
+            .where(eq(users.id, id));
+          return row ? { user: { id, email, mustChangePassword: row.mustChangePassword } } : null;
         },
       },
     },
@@ -189,7 +199,7 @@ describe(
       );
     });
 
-    test("a session the change revoked is refused at once, though its cookie cache still vouches for it", async () => {
+    test("a revoked session is refused at once, though its cookie cache still vouches for it", async () => {
       const revoked = (extra: Record<string, string>) => {
         const context = session(TEMPORARY, TEMPORARY_STORE);
         for (const [name, value] of Object.entries(extra)) context.headers.set(name, value);
@@ -227,6 +237,22 @@ describe(
       }
       // Still required, revoked or not: refused.
       await refused(readNotes(revoked({ [REVOKED_HEADER]: "1" })), 401, "UNAUTHENTICATED");
+
+      // An ordinary session, its cookie cache saying nothing is due, revoked when
+      // a temporary password given since was retired: requirement false in the
+      // cache and in the database, row gone.
+      await refused(
+        readNotes({
+          ...session(OWNER, STORE),
+          headers: new Headers({
+            [SESSION_HEADER]: OWNER,
+            [REVOKED_HEADER]: "1",
+            cookie: `louez_active_store=${STORE}`,
+          }),
+        }),
+        401,
+        "UNAUTHENTICATED",
+      );
     });
 
     test("an API key is no session: the requirement is about the password alone", async () => {
