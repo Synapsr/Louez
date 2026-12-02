@@ -1,4 +1,9 @@
-import { APIError, type createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import {
+  APIError,
+  type createAuthMiddleware,
+  getAuthoritativeSessionFromCtx,
+  getSessionFromCtx,
+} from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
@@ -90,6 +95,35 @@ export async function isPasswordChangeRequired(userId: string): Promise<boolean>
   return row?.mustChangePassword === true;
 }
 
+interface SessionOfUser {
+  user: { id: string; mustChangePassword?: boolean | null };
+}
+
+/**
+ * The session a request carries, and whether its user must still change a
+ * temporary password, read in the database. `readSession(false)` may answer
+ * from the cookie cache, `readSession(true)` reads the session's row.
+ *
+ * A session whose cookie or user says a temporary password is or was due is
+ * read again from its row before it is trusted: changing that password,
+ * resetting it or retiring it by a passwordless sign-in revokes the sessions
+ * the temporary password opened, and the cookie cache would vouch for them
+ * for up to five more minutes. Null without a session, or for a revoked one.
+ * Every other session costs one indexed read, as before.
+ */
+export async function readSessionAccess<S extends SessionOfUser>(
+  readSession: (fromDatabase: boolean) => Promise<S | null>,
+): Promise<{ session: S; passwordChangeRequired: boolean } | null> {
+  const cached = await readSession(false);
+  if (!cached) return null;
+  const required = await isPasswordChangeRequired(cached.user.id);
+  if (!required && cached.user.mustChangePassword !== true) {
+    return { session: cached, passwordChangeRequired: false };
+  }
+  const stored = await readSession(true);
+  return stored ? { session: stored, passwordChangeRequired: required } : null;
+}
+
 /** The user picked their own password. True when the requirement was there. */
 export async function clearPasswordChangeRequirement(userId: string): Promise<boolean> {
   const [cleared] = await db
@@ -110,6 +144,8 @@ export async function clearPasswordChangeRequirement(userId: string): Promise<bo
  */
 async function retireTemporaryPassword(userId: string, sessionId: string): Promise<boolean> {
   return db.transaction(async (tx) => {
+    // The lock a password sign-in waits on (`confirmPasswordSignIn`).
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
     const [cleared] = await tx
       .update(users)
       .set({ mustChangePassword: false, updatedAt: new Date() })
@@ -123,12 +159,47 @@ async function retireTemporaryPassword(userId: string, sessionId: string): Promi
   });
 }
 
+/**
+ * After `/sign-in/email` opened `session`: it stands only if the password it
+ * checked still exists. A passwordless sign-in may have retired that
+ * temporary password while it was being checked, and the session, opened
+ * after the retirement revoked the others, would then reach everything.
+ * Checked under the user's row lock, which the retirement holds until it
+ * commits: a session whose password is gone is deleted and the sign-in
+ * refused as a wrong password.
+ */
+export async function confirmPasswordSignIn(
+  session: { id: string; userId: string },
+  path: string | null | undefined,
+): Promise<void> {
+  if (path !== "/sign-in/email") return;
+  const standing = await db.transaction(async (tx) => {
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, session.userId)).for("update");
+    const [credential] = await tx
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(
+        and(eq(accounts.userId, session.userId), eq(accounts.providerId, CREDENTIAL_PROVIDER_ID)),
+      )
+      .limit(1);
+    if (credential) return true;
+    await tx.delete(sessions).where(eq(sessions.id, session.id));
+    return false;
+  });
+  if (!standing) {
+    throw new APIError("UNAUTHORIZED", {
+      code: "INVALID_EMAIL_OR_PASSWORD",
+      message: "Invalid email or password",
+    });
+  }
+}
+
 const changePasswordBody = z.object({ currentPassword: z.string(), newPassword: z.string() });
 
 /**
  * Before every auth route. A session waiting on its password change is
- * refused anywhere but the open paths, and cannot "change" the temporary
- * password into itself.
+ * refused anywhere but the open paths, one the change revoked everywhere but
+ * there, and the temporary password cannot be "changed" into itself.
  */
 export async function temporaryPasswordBefore(ctx: AuthHookContext): Promise<void> {
   if (ctx.path === "/change-password") {
@@ -145,10 +216,15 @@ export async function temporaryPasswordBefore(ctx: AuthHookContext): Promise<voi
   }
   if (isOpenWhilePasswordChangeRequired(ctx.path)) return;
 
-  const session = await getSessionFromCtx(ctx);
-  if (session && (await isPasswordChangeRequired(session.user.id))) {
-    throw passwordChangeRequiredError();
+  if (!(await getSessionFromCtx(ctx))) return;
+  const access = await readSessionAccess((fromDatabase) =>
+    fromDatabase ? getAuthoritativeSessionFromCtx(ctx) : getSessionFromCtx(ctx),
+  );
+  // Revoked: refused here, or the route would read it from the cookie cache again.
+  if (!access) {
+    throw new APIError("UNAUTHORIZED", { code: "UNAUTHORIZED", message: "Unauthorized" });
   }
+  if (access.passwordChangeRequired) throw passwordChangeRequiredError();
 }
 
 /**

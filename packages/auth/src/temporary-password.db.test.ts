@@ -7,7 +7,8 @@ import { z } from "zod";
 // An account given a temporary password, on MySQL with Better Auth's drizzle
 // adapter, the app's tables and the hooks of ./temporary-password.ts, wired
 // as ./index.ts wires them. E-mail codes are read from the sender, Google's
-// token endpoint is answered in the process.
+// token endpoint is answered in the process, and a password check can be held
+// mid-way to run another sign-in meanwhile.
 
 const ORIGIN = "https://app.example.com";
 const SECRET = "temporary-password-test-secret-never-used-in-production-123";
@@ -27,12 +28,15 @@ const errorSchema = z.object({ code: z.string() });
 const sentCodes = new Map<string, string>();
 /** The address the next Google sign-in answers for. */
 let googleEmail = "";
+/** Awaited inside the next password check, once, when set. */
+let holdPasswordCheck: (() => Promise<void>) | null = null;
 
 async function buildAuth(db: typeof import("@louez/db").db) {
   const { betterAuth } = await import("better-auth");
   const { drizzleAdapter } = await import("better-auth/adapters/drizzle");
   const { createAuthMiddleware } = await import("better-auth/api");
   const { emailOTP } = await import("better-auth/plugins");
+  const { verifyPassword } = await import("better-auth/crypto");
   const { nanoid } = await import("nanoid");
   const { authTables } = await import("./tables");
   const hooks = await import("./temporary-password");
@@ -77,6 +81,23 @@ async function buildAuth(db: typeof import("@louez/db").db) {
       onPasswordReset: async ({ user }) => {
         await hooks.clearPasswordChangeRequirement(user.id);
       },
+      password: {
+        verify: async (input) => {
+          const hold = holdPasswordCheck;
+          holdPasswordCheck = null;
+          await hold?.();
+          return verifyPassword(input);
+        },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          after: async (session, context) => {
+            await hooks.confirmPasswordSignIn(session, context?.path);
+          },
+        },
+      },
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
@@ -106,6 +127,7 @@ describe(
     let louezDb: typeof import("@louez/db");
     let orm: typeof import("drizzle-orm");
     let auth: Awaited<ReturnType<typeof buildAuth>>;
+    let hooks: typeof import("./temporary-password");
     const realFetch = globalThis.fetch;
 
     before(async () => {
@@ -113,6 +135,7 @@ describe(
       louezDb = await import("@louez/db");
       orm = await import("drizzle-orm");
       auth = await buildAuth(louezDb.db);
+      hooks = await import("./temporary-password");
       // Google's token endpoint, answered here; every other request goes out as usual.
       globalThis.fetch = async (input, init) => {
         const url = input instanceof Request ? input.url : String(input);
@@ -136,15 +159,20 @@ describe(
     /** A browser: its own cookie jar. */
     const browser = () => {
       const jar = new Map<string, string>();
-      const request = async (path: string, body?: object, query = "") => {
-        const headers = new Headers({ origin: ORIGIN });
+      /** The headers this browser sends: its cookies. */
+      const headers = () => {
+        const sent = new Headers({ origin: ORIGIN });
         if (jar.size)
-          headers.set("cookie", [...jar].map(([key, value]) => `${key}=${value}`).join("; "));
-        if (body) headers.set("content-type", "application/json");
+          sent.set("cookie", [...jar].map(([key, value]) => `${key}=${value}`).join("; "));
+        return sent;
+      };
+      const request = async (path: string, body?: object, query = "") => {
+        const sent = headers();
+        if (body) sent.set("content-type", "application/json");
         const response = await auth.handler(
           new Request(`${ORIGIN}/api/auth${path}${query}`, {
             method: body ? "POST" : "GET",
-            headers,
+            headers: sent,
             redirect: "manual",
             ...(body ? { body: JSON.stringify(body) } : {}),
           }),
@@ -166,7 +194,7 @@ describe(
             await request("/get-session", undefined, fromDatabase ? "?disableCookieCache=true" : "")
           ).json(),
         );
-      return { request, session };
+      return { headers, request, session };
     };
 
     const errorCode = async (response: Response) => errorSchema.parse(await response.json()).code;
@@ -269,7 +297,12 @@ describe(
     test("the temporary password signs in, keeps the requirement and opens nothing but the change", async () => {
       const id = await provision("temporary@tp.test");
       const { client, response } = await signInWithPassword("temporary@tp.test");
-      assert.equal(response.status, 200, await response.text());
+      assert.equal(response.status, 200, await response.clone().text());
+      // What the sign-in page reads to go to the change first.
+      const signedIn = z
+        .object({ user: z.object({ mustChangePassword: z.boolean() }) })
+        .parse(await response.json());
+      assert.equal(signedIn.user.mustChangePassword, true);
       assert.equal((await userRow("temporary@tp.test")).mustChangePassword, true);
       assert.equal(await hasPassword(id), true);
 
@@ -388,6 +421,104 @@ describe(
       assert.equal(await hasPassword(id), false);
       assert.equal((await client.session())?.user.mustChangePassword, false);
       assert.equal((await signInWithPassword("google@tp.test")).response.status, 401);
+    });
+
+    /**
+     * What a browser's old cookie still gets without reading the database:
+     * an auth route, and the session the app's pages and API read
+     * (`readSessionAccess`, as `auth()` and the API's actor read it).
+     */
+    const refusedEverywhere = async (client: ReturnType<typeof browser>) => {
+      // The cookie cache alone still vouches for the session: the window under test.
+      assert.notEqual(await client.session(), null, "the cookie cache still serves it");
+      const route = await client.request("/list-sessions");
+      assert.equal(route.status, 401, await route.clone().text());
+      const access = await hooks.readSessionAccess((fromDatabase) =>
+        auth.api.getSession({
+          headers: client.headers(),
+          ...(fromDatabase ? { query: { disableCookieCache: true } } : {}),
+        }),
+      );
+      assert.equal(access, null);
+    };
+
+    test("a session the temporary password opened is refused at once once revoked, cookie cache or not", async () => {
+      // Retired by a sign-in with an e-mail code.
+      await provision("revoked-code@tp.test");
+      const { client: byCode } = await signInWithPassword("revoked-code@tp.test");
+      await signInWithCode("revoked-code@tp.test");
+      await refusedEverywhere(byCode);
+
+      // Changed from another device.
+      await provision("revoked-change@tp.test");
+      const { client: byChange } = await signInWithPassword("revoked-change@tp.test");
+      const { client: changer } = await signInWithPassword("revoked-change@tp.test");
+      const changed = await changer.request("/change-password", {
+        currentPassword: TEMPORARY,
+        newPassword: CHOSEN,
+      });
+      assert.equal(changed.status, 200, await changed.text());
+      await refusedEverywhere(byChange);
+
+      // Reset by e-mail code.
+      await provision("revoked-reset@tp.test");
+      const { client: byReset } = await signInWithPassword("revoked-reset@tp.test");
+      const requested = await browser().request("/email-otp/request-password-reset", {
+        email: "revoked-reset@tp.test",
+      });
+      assert.equal(requested.status, 200, await requested.text());
+      const reset = await browser().request("/email-otp/reset-password", {
+        email: "revoked-reset@tp.test",
+        otp: sentCodes.get("forget-password:revoked-reset@tp.test"),
+        password: CHOSEN,
+      });
+      assert.equal(reset.status, 200, await reset.text());
+      await refusedEverywhere(byReset);
+
+      // The session that changed the password goes on, from its cookie cache too.
+      const kept = await hooks.readSessionAccess((fromDatabase) =>
+        auth.api.getSession({
+          headers: changer.headers(),
+          ...(fromDatabase ? { query: { disableCookieCache: true } } : {}),
+        }),
+      );
+      assert.equal(kept?.passwordChangeRequired, false);
+    });
+
+    test("a password check that outlives the password's retirement opens no session", async () => {
+      const id = await provision("race@tp.test");
+      // The password sign-in reads the temporary password, then is held mid-check.
+      let checking: () => void = () => {};
+      const checkStarted = new Promise<void>((resolve) => {
+        checking = resolve;
+      });
+      let resume: () => void = () => {};
+      const resumed = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      holdPasswordCheck = async () => {
+        checking();
+        await resumed;
+      };
+      const racing = signInWithPassword("race@tp.test");
+      await checkStarted;
+
+      // Meanwhile a sign-in by e-mail code retires the temporary password.
+      const byCode = await signInWithCode("race@tp.test");
+      assert.equal(await hasPassword(id), false);
+
+      resume();
+      const { client: late, response } = await racing;
+      assert.equal(response.status, 401, await response.clone().text());
+      assert.equal(await errorCode(response), "INVALID_EMAIL_OR_PASSWORD");
+      assert.equal(await late.session(), null);
+      // The code's session is the only one.
+      const open = await louezDb.db
+        .select({ id: louezDb.sessions.id })
+        .from(louezDb.sessions)
+        .where(orm.eq(louezDb.sessions.userId, id));
+      assert.equal(open.length, 1);
+      assert.equal((await byCode.session(true))?.user.mustChangePassword, false);
     });
 
     test("an account without the requirement is left as it was", async () => {

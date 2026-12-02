@@ -51,8 +51,9 @@ import {
 import { createPasskeyOptions, passkeyBefore } from "./passkey";
 import {
   clearPasswordChangeRequirement,
-  isPasswordChangeRequired,
+  confirmPasswordSignIn,
   mustChangePasswordField,
+  readSessionAccess,
   temporaryPasswordAfter,
   temporaryPasswordBefore,
 } from "./temporary-password";
@@ -421,6 +422,9 @@ export const authInstance = betterAuth({
     session: {
       create: {
         after: async (session, context) => {
+          // A password sign-in stands only if its password still exists
+          // (./temporary-password.ts): refused before anything is notified.
+          await confirmPasswordSignIn(session, context?.path);
           if (_sessionHook) {
             await _sessionHook({
               userId: session.userId,
@@ -484,32 +488,33 @@ interface SessionState {
 async function readSessionState(): Promise<SessionState | null> {
   const requestHeaders = await headers();
 
-  const readSession = async () => {
+  const readSession = async (fromDatabase: boolean) => {
+    const read = () =>
+      authInstance.api.getSession({
+        headers: requestHeaders,
+        ...(fromDatabase ? { query: { disableCookieCache: true } } : {}),
+      });
     try {
-      return await authInstance.api.getSession({ headers: requestHeaders });
+      return await read();
     } catch (error) {
       console.error("[auth] getSession failed, retrying once", error);
     }
     try {
-      return await authInstance.api.getSession({ headers: requestHeaders });
+      return await read();
     } catch (error) {
       console.error("[auth] getSession retry failed", error);
       return null;
     }
   };
 
-  const session = await readSession();
-  if (!session) return null;
-
-  let passwordChangeRequired: boolean;
-  try {
-    passwordChangeRequired = await isPasswordChangeRequired(session.user.id);
-  } catch (error) {
+  const access = await readSessionAccess(readSession).catch((error: unknown) => {
     // Unknown is not "no": without the answer the session opens nothing.
     console.error("[auth] password change requirement could not be read", error);
     return null;
-  }
+  });
+  if (!access) return null;
 
+  const { session } = access;
   return {
     session: {
       user: {
@@ -520,7 +525,7 @@ async function readSessionState(): Promise<SessionState | null> {
       },
       expires: session.session.expiresAt.toISOString(),
     },
-    passwordChangeRequired,
+    passwordChangeRequired: access.passwordChangeRequired,
   };
 }
 
