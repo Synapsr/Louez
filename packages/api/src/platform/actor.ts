@@ -1,5 +1,6 @@
 import { db, storeMembers, stores } from "@louez/db";
 import { isPlatformAdmin } from "@louez/auth/platform-admin";
+import { isPasswordChangeRequired } from "@louez/auth/temporary-password";
 import type { MemberRole } from "@louez/utils";
 import { and, asc, eq, inArray } from "drizzle-orm";
 
@@ -181,6 +182,9 @@ export async function resolveAccountActor(input: {
 
   const user = await (input.readSession ?? readBetterAuthSession)(input.headers);
   if (!user) throw platformErrors.unauthenticated();
+  // Read in the database on every call, not from the session's cookie cache:
+  // until a temporary password is replaced, the session reaches nothing here.
+  if (await isPasswordChangeRequired(user.id)) throw platformErrors.passwordChangeRequired();
 
   return {
     transport: input.transport,

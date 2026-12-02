@@ -1,4 +1,5 @@
 import { auth } from "@louez/auth";
+import { isPasswordChangeRequired } from "@louez/auth/temporary-password";
 import { db, stores } from "@louez/db";
 import { hasPermission } from "@louez/utils";
 import type { Permission } from "@louez/utils";
@@ -6,6 +7,8 @@ import { and, eq } from "drizzle-orm";
 import { os, ORPCError } from "@orpc/server";
 import type { BaseContext, DashboardContext, StorefrontContext, StoreData } from "./context";
 import { demoStoreRefusal, isRefusedOnDemoStore } from "./platform/demo-store-policy";
+import { readBetterAuthSession } from "./platform/actor";
+import { platformErrors } from "./platform/errors";
 import { createAvailabilityMemo } from "./services/availability";
 
 /**
@@ -20,6 +23,11 @@ export const publicProcedure = os.$context<BaseContext>();
 export const dashboardProcedure = publicProcedure.use(async ({ context, next, path }) => {
   const session = await auth();
   if (!session?.user) {
+    // Signed in, but still on a temporary password: refused as the platform's procedures refuse it.
+    const user = await readBetterAuthSession(context.headers);
+    if (user && (await isPasswordChangeRequired(user.id))) {
+      throw platformErrors.passwordChangeRequired();
+    }
     throw new ORPCError("UNAUTHORIZED", {
       message: "errors.unauthenticated",
     });
