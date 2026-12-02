@@ -14,12 +14,25 @@
 
 import { db, isDemoStore } from '@louez/db'
 import { isDemoOwnerEmail } from '@/lib/demo/constants'
-import { subscriptions, storeMembers, stores } from '@louez/db'
+import { storeMembers, stores } from '@louez/db'
 import { eq } from 'drizzle-orm'
 import { getStorefrontUrl } from '@/lib/storefront-url'
 import type { SignInMethod } from '@/lib/utils/util.sign-in-method'
 import { env } from '@/env'
 import { providerSignal } from '@/lib/api/effect-signal'
+import {
+  type StorePricing,
+  louezTakeOnPayment,
+  louezTakeOnReservation,
+  readStorePricing,
+} from '@/lib/billing/louez-take'
+import {
+  type LouezTake,
+  UNKNOWN_PRICING_LABEL,
+  formatLouezTake,
+  planName,
+} from '@/lib/billing/louez-take-core'
+import { log } from '@/lib/evlog'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -161,38 +174,45 @@ async function setFromHelloProfile(
   }
 }
 
-/**
- * Get the current plan slug for a store.
- * Returns 'pay_as_you_go' if no subscription exists (the free tier no longer exists).
- */
-async function getPlanSlug(storeId: string): Promise<string> {
-  const sub = await db.query.subscriptions.findFirst({
-    where: eq(subscriptions.storeId, storeId),
-  })
-  return sub?.planSlug || 'pay_as_you_go'
-}
-
-/** Format a plan slug as a display label. */
-function planLabel(slug: string): string {
-  const labels: Record<string, string> = {
-    pro: 'Pro',
-    ultra: 'Ultra',
-    pay_as_you_go: 'Pay as you go',
-  }
-  return labels[slug] || 'Pay as you go'
-}
-
 /** Build a Discord markdown link to a store's storefront. */
 function storeLink(name: string, slug: string): string {
   return `[${name}](${getStorefrontUrl(slug)})`
 }
 
-/**
- * Build the store prefix used in most messages: [StoreName](url) [Plan]
- */
+/** The store's plan or tariff (lib/billing/louez-take.ts); null when it cannot be read. */
+async function readPricing(storeId: string): Promise<StorePricing | null> {
+  try {
+    return await readStorePricing(storeId)
+  } catch (error) {
+    log.warn({ discord: { event: 'store_pricing_unreadable', storeId, error: String(error) } })
+    return null
+  }
+}
+
+/** The store prefix of most messages: [StoreName](url) [Pro | Ultra | Ancien tarif | 4 %] */
+function prefixOf(store: StoreInfo, pricing: StorePricing | null): string {
+  return `${storeLink(store.name, store.slug)} [${pricing?.label ?? UNKNOWN_PRICING_LABEL}]`
+}
+
 async function storePrefix(store: StoreInfo): Promise<string> {
-  const plan = await getPlanSlug(store.id)
-  return `${storeLink(store.name, store.slug)} [${planLabel(plan)}]`
+  return prefixOf(store, await readPricing(store.id))
+}
+
+/**
+ * The bold part of a transaction's line: what Louez got or will get from it. A fact
+ * it cannot read makes it unknown, never fails the message.
+ */
+async function takeSuffix(
+  storeId: string,
+  currency: string,
+  read: () => Promise<LouezTake | null>,
+): Promise<string> {
+  try {
+    return formatLouezTake(await read(), currency)
+  } catch (error) {
+    log.warn({ discord: { event: 'louez_take_unreadable', storeId, error: String(error) } })
+    return formatLouezTake({ state: 'unknown' }, currency)
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -277,7 +297,7 @@ export async function notifySubscriptionActivated(
   }).catch(() => {})
   if (!isEnabled()) return
   const link = storeLink(store.name, store.slug)
-  await send(`⬆️ ${link} [${planLabel(planSlug)}] subscribed to ${planLabel(planSlug)} (${interval})`)
+  await send(`⬆️ ${link} [${planName(planSlug)}] subscribed to ${planName(planSlug)} (${interval})`)
 }
 
 export async function notifySubscriptionCancelled(store: StoreInfo): Promise<void> {
@@ -288,8 +308,9 @@ export async function notifySubscriptionCancelled(store: StoreInfo): Promise<voi
     if (userId) setFromHelloProfile(userId, { plan: 'cancelled', planInterval: null })
   }).catch(() => {})
   if (!isEnabled()) return
-  const link = storeLink(store.name, store.slug)
-  await send(`⬇️ ${link} [Pay as you go] subscription cancelled — reverted to pay-as-you-go`)
+  // Read after the cancellation: the tag shows the tariff the store is back on.
+  const prefix = await storePrefix(store)
+  await send(`⬇️ ${prefix} subscription cancelled`)
 }
 
 /**
@@ -332,6 +353,8 @@ export async function syncStorePaymentMethodStatus(
 // ---------------------------------------------------------------------------
 
 interface NewReservation {
+  /** The reservation's id, to read what Louez gets from it. */
+  id: string
   number: string
   customerName: string
   totalAmount: number
@@ -347,8 +370,17 @@ const newReservationEvent = {
     totalAmount: reservation.totalAmount,
     currency: reservation.currency || 'EUR',
   }),
-  line: (prefix: string, reservation: NewReservation) =>
-    `📦 ${prefix} new reservation #${reservation.number} from ${reservation.customerName} — ${reservation.totalAmount.toFixed(2)} ${(reservation.currency || 'EUR').toUpperCase()}`,
+  line: (prefix: string, reservation: NewReservation, take: string) =>
+    `📦 ${prefix} new reservation #${reservation.number} from ${reservation.customerName} — ${reservation.totalAmount.toFixed(2)} ${(reservation.currency || 'EUR').toUpperCase()}${take}`,
+}
+
+/** The Discord line of a new reservation, with what Louez will get from it. */
+async function newReservationLine(store: StoreInfo, reservation: NewReservation): Promise<string> {
+  const pricing = await readPricing(store.id)
+  const take = await takeSuffix(store.id, reservation.currency || 'EUR', async () =>
+    pricing ? louezTakeOnReservation(store.id, reservation.id, pricing) : { state: 'unknown' }
+  )
+  return newReservationEvent.line(prefixOf(store, pricing), reservation, take)
 }
 
 export async function notifyNewReservation(
@@ -361,8 +393,7 @@ export async function notifyNewReservation(
     storeId: store.id,
   }).catch(() => {})
   if (!isEnabled()) return
-  const prefix = await storePrefix(store)
-  await send(newReservationEvent.line(prefix, reservation))
+  await send(await newReservationLine(store, reservation))
 }
 
 /**
@@ -387,9 +418,9 @@ export async function sendPlatformReservationCreated(
     return undefined
   }
   if (!isEnabled()) return { skipped: 'the platform webhook is not set up' }
-  const prefix = await storePrefix(store)
+  const line = await newReservationLine(store, reservation)
   await beforeSend()
-  await sendOrThrow(newReservationEvent.line(prefix, reservation))
+  await sendOrThrow(line)
   return undefined
 }
 
@@ -534,7 +565,9 @@ export async function notifyPaymentReceived(
   store: StoreInfo,
   reservationNumber: string,
   amount: number,
-  currency?: string
+  currency: string | undefined,
+  /** The payment's row, to read what Louez got or will get from it. */
+  paymentId: string
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
   if (await isDemoStore(db, store.id)) return
@@ -545,10 +578,13 @@ export async function notifyPaymentReceived(
     currency: (currency || 'EUR').toUpperCase(),
   }, { storeId: store.id }).catch(() => {})
   if (!isEnabled()) return
-  const prefix = await storePrefix(store)
+  const pricing = await readPricing(store.id)
   const formatted = amount.toFixed(2)
   const cur = (currency || 'EUR').toUpperCase()
-  await send(`💰 ${prefix} payment received for #${reservationNumber} — ${formatted} ${cur}`)
+  const take = await takeSuffix(store.id, cur, async () =>
+    pricing ? louezTakeOnPayment(store.id, paymentId, cur, pricing) : { state: 'unknown' }
+  )
+  await send(`💰 ${prefixOf(store, pricing)} payment received for #${reservationNumber} — ${formatted} ${cur}${take}`)
 }
 
 export async function notifyPaymentFailed(

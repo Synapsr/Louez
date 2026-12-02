@@ -692,7 +692,7 @@ describe("the paid checkout's completion (database)", { skip: skipWithoutTestDat
           payment: { amount: 100, currency: "EUR" },
         },
       ],
-      ["notifyPaymentReceived", storeInfo(store), reservation.number, 100, "EUR"],
+      ["notifyPaymentReceived", storeInfo(store), reservation.number, 100, "EUR", payment.id],
     ];
   }
 

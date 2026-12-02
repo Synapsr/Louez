@@ -395,9 +395,13 @@ const runCheckoutPaymentCompletion = async ({
       log.error("checkout", `payment received notification failed: ${describeError(error)}`);
     });
 
-    notifyPaymentReceived(toStoreInfo(store), reservation.number, totalAmount, currency).catch(
-      () => {},
-    );
+    notifyPaymentReceived(
+      toStoreInfo(store),
+      reservation.number,
+      totalAmount,
+      currency,
+      paymentClaim.paymentId,
+    ).catch(() => {});
   }
 
   // Pure, so the activity row can be written with the status change.
