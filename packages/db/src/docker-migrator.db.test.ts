@@ -56,6 +56,7 @@ const RELEASE = [
   "0117_demo_stores",
   "0118_partner_links",
   "0119_store_search_indexing",
+  "0120_user_must_change_password",
 ];
 
 interface Journal {

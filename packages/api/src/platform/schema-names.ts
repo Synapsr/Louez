@@ -525,6 +525,7 @@ export const SCHEMA_NAMES = {
     "mobile_visitors",
     "month",
     "monthly_index",
+    "must_change_password",
     "name",
     "next_attempt_at",
     "next_number",

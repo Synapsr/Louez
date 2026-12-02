@@ -91,6 +91,10 @@ export const users = mysqlTable("users", {
   name: varchar("name", { length: 255 }),
   image: text("image"),
   emailVerified: boolean("email_verified").notNull().default(false),
+  // Set by whoever gives the account a temporary password: until the user picks
+  // their own, the session reaches nothing but the password change
+  // (packages/auth temporary-password.ts). Never writable through the auth API.
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
   // Acquisition Channel: self-reported "how did you hear about us", captured once
   // on the owner's first Store onboarding. Distinct from Referral Attribution
   // (stores.referredByStoreId), which is the programmatic ?ref= link.
