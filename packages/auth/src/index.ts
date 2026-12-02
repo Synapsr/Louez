@@ -424,7 +424,7 @@ export const authInstance = betterAuth({
         after: async (session, context) => {
           // A password sign-in stands only if its password still exists
           // (./temporary-password.ts): refused before anything is notified.
-          await confirmPasswordSignIn(session, context?.path);
+          await confirmPasswordSignIn(session, context);
           if (_sessionHook) {
             await _sessionHook({
               userId: session.userId,
@@ -481,40 +481,38 @@ export function answerConsent(input: {
 
 interface SessionState {
   session: AuthSession;
-  /** Read from the database: the cookie cache may be minutes old. */
+  /** Read in the database: the cookie cache may be minutes old. */
   passwordChangeRequired: boolean;
 }
 
 async function readSessionState(): Promise<SessionState | null> {
   const requestHeaders = await headers();
 
-  const readSession = async (fromDatabase: boolean) => {
-    const read = () =>
-      authInstance.api.getSession({
-        headers: requestHeaders,
-        ...(fromDatabase ? { query: { disableCookieCache: true } } : {}),
-      });
+  const readSession = async () => {
     try {
-      return await read();
+      return await authInstance.api.getSession({ headers: requestHeaders });
     } catch (error) {
       console.error("[auth] getSession failed, retrying once", error);
     }
     try {
-      return await read();
+      return await authInstance.api.getSession({ headers: requestHeaders });
     } catch (error) {
       console.error("[auth] getSession retry failed", error);
       return null;
     }
   };
 
-  const access = await readSessionAccess(readSession).catch((error: unknown) => {
+  const session = await readSession();
+  if (!session) return null;
+  // The session's row, read in the database: one revoked or expired since
+  // the cookie cache vouched for it opens nothing (./temporary-password.ts).
+  const access = await readSessionAccess(session.session).catch((error: unknown) => {
     // Unknown is not "no": without the answer the session opens nothing.
-    console.error("[auth] password change requirement could not be read", error);
+    console.error("[auth] session could not be read in the database", error);
     return null;
   });
   if (!access) return null;
 
-  const { session } = access;
   return {
     session: {
       user: {

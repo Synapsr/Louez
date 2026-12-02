@@ -94,7 +94,7 @@ async function buildAuth(db: typeof import("@louez/db").db) {
       session: {
         create: {
           after: async (session, context) => {
-            await hooks.confirmPasswordSignIn(session, context?.path);
+            await hooks.confirmPasswordSignIn(session, context);
           },
         },
       },
@@ -424,22 +424,23 @@ describe(
     });
 
     /**
-     * What a browser's old cookie still gets without reading the database:
-     * an auth route, and the session the app's pages and API read
-     * (`readSessionAccess`, as `auth()` and the API's actor read it).
+     * The session a browser's cookie cache serves, as `auth()` reads it: the
+     * cache, then the session's row (`readSessionAccess`). Null when the cache
+     * has none; `access` null when the row is gone.
      */
+    const appSession = async (client: ReturnType<typeof browser>) => {
+      const cached = await auth.api.getSession({ headers: client.headers() });
+      return cached && { cached, access: await hooks.readSessionAccess(cached.session) };
+    };
+
+    /** What a browser's old cookie still gets, without reading the database itself. */
     const refusedEverywhere = async (client: ReturnType<typeof browser>) => {
+      const read = await appSession(client);
       // The cookie cache alone still vouches for the session: the window under test.
-      assert.notEqual(await client.session(), null, "the cookie cache still serves it");
+      assert.ok(read, "the cookie cache still serves it");
+      assert.equal(read.access, null);
       const route = await client.request("/list-sessions");
       assert.equal(route.status, 401, await route.clone().text());
-      const access = await hooks.readSessionAccess((fromDatabase) =>
-        auth.api.getSession({
-          headers: client.headers(),
-          ...(fromDatabase ? { query: { disableCookieCache: true } } : {}),
-        }),
-      );
-      assert.equal(access, null);
     };
 
     test("a session the temporary password opened is refused at once once revoked, cookie cache or not", async () => {
@@ -476,13 +477,30 @@ describe(
       await refusedEverywhere(byReset);
 
       // The session that changed the password goes on, from its cookie cache too.
-      const kept = await hooks.readSessionAccess((fromDatabase) =>
-        auth.api.getSession({
-          headers: changer.headers(),
-          ...(fromDatabase ? { query: { disableCookieCache: true } } : {}),
-        }),
-      );
-      assert.equal(kept?.passwordChangeRequired, false);
+      assert.equal((await appSession(changer))?.access?.passwordChangeRequired, false);
+    });
+
+    test("a session whose cookie never said so is refused at once once a retirement revoked it", async () => {
+      // An ordinary session: its cookie cache says no password change is due.
+      await provision("ordinary@tp.test", { temporary: false });
+      const { client: ordinary } = await signInWithPassword("ordinary@tp.test");
+      assert.equal((await ordinary.session())?.user.mustChangePassword, false);
+      // Then the account is given a temporary password, and a sign-in by
+      // e-mail code retires it, revoking every other session.
+      const [{ id }] = await louezDb.db
+        .select({ id: louezDb.users.id })
+        .from(louezDb.users)
+        .where(orm.eq(louezDb.users.email, "ordinary@tp.test"));
+      await louezDb.db
+        .update(louezDb.users)
+        .set({ mustChangePassword: true })
+        .where(orm.eq(louezDb.users.id, id));
+      await signInWithCode("ordinary@tp.test");
+      assert.equal((await userRow("ordinary@tp.test")).mustChangePassword, false);
+
+      // The old cookie: requirement false in the cache and in the database, row gone.
+      assert.equal((await ordinary.session())?.user.mustChangePassword, false);
+      await refusedEverywhere(ordinary);
     });
 
     test("a password check that outlives the password's retirement opens no session", async () => {
@@ -519,6 +537,53 @@ describe(
         .where(orm.eq(louezDb.sessions.userId, id));
       assert.equal(open.length, 1);
       assert.equal((await byCode.session(true))?.user.mustChangePassword, false);
+    });
+
+    test("a password check that outlives a reset opens no session", async () => {
+      const id = await provision("reset-race@tp.test");
+      let checking: () => void = () => {};
+      const checkStarted = new Promise<void>((resolve) => {
+        checking = resolve;
+      });
+      let resume: () => void = () => {};
+      const resumed = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      holdPasswordCheck = async () => {
+        checking();
+        await resumed;
+      };
+      // The temporary password is read and checked, then the check is held.
+      const racing = signInWithPassword("reset-race@tp.test");
+      await checkStarted;
+
+      // Meanwhile the owner resets the password by e-mail code: same account
+      // row, new password, requirement cleared.
+      const requested = await browser().request("/email-otp/request-password-reset", {
+        email: "reset-race@tp.test",
+      });
+      assert.equal(requested.status, 200, await requested.text());
+      const reset = await browser().request("/email-otp/reset-password", {
+        email: "reset-race@tp.test",
+        otp: sentCodes.get("forget-password:reset-race@tp.test"),
+        password: CHOSEN,
+      });
+      assert.equal(reset.status, 200, await reset.text());
+      assert.equal(await hasPassword(id), true);
+      assert.equal((await userRow("reset-race@tp.test")).mustChangePassword, false);
+
+      resume();
+      const { client: late, response } = await racing;
+      assert.equal(response.status, 401, await response.clone().text());
+      assert.equal(await errorCode(response), "INVALID_EMAIL_OR_PASSWORD");
+      assert.equal(await late.session(), null);
+      const open = await louezDb.db
+        .select({ id: louezDb.sessions.id })
+        .from(louezDb.sessions)
+        .where(orm.eq(louezDb.sessions.userId, id));
+      assert.equal(open.length, 0);
+      // The new password works.
+      assert.equal((await signInWithPassword("reset-race@tp.test", CHOSEN)).response.status, 200);
     });
 
     test("an account without the requirement is left as it was", async () => {
