@@ -27,8 +27,8 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
   // Redirect to login if not authenticated, to the password change if the
   // session waits on one.
   if (!session?.user) {
-    await redirectIfPasswordChangeRequired();
     const callbackUrl = (await headers()).get(LOGIN_CALLBACK_PATH_HEADER);
+    await redirectIfPasswordChangeRequired(callbackUrl);
     redirect(createLoginUrl(callbackUrl));
   }
 

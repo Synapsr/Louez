@@ -36,7 +36,20 @@ test("a session waiting on its password change goes to the change", async () => 
     helper.redirectIfPasswordChangeRequired(),
     (error: unknown) => error instanceof Redirected && error.location === "/change-password",
   );
-  assert.equal(helper.CHANGE_PASSWORD_PATH, "/change-password");
+});
+
+test("it keeps where the request was going, when that is a path of this app", async () => {
+  pendingSession = { user: { id: "user_1" } };
+  await assert.rejects(
+    helper.redirectIfPasswordChangeRequired("/dashboard/settings?tab=team"),
+    (error: unknown) =>
+      error instanceof Redirected &&
+      error.location === "/change-password?callbackUrl=%2Fdashboard%2Fsettings%3Ftab%3Dteam",
+  );
+  await assert.rejects(
+    helper.redirectIfPasswordChangeRequired("https://attacker.example/"),
+    (error: unknown) => error instanceof Redirected && error.location === "/change-password",
+  );
 });
 
 test("no session, or one with nothing to change, goes on as before", async () => {

@@ -19,13 +19,18 @@ import {
 
 import { useAppForm } from "@/hooks/form/form";
 
+interface UseRequiredPasswordChangeParams {
+  /** A path of this app to open once the password is changed; the dashboard when null. */
+  returnTo: string | null;
+}
+
 interface RequiredPasswordChangeValues {
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
 }
 
-export const useRequiredPasswordChange = () => {
+export const useRequiredPasswordChange = ({ returnTo }: UseRequiredPasswordChangeParams) => {
   const t = useTranslations("auth");
   const [rootError, setRootError] = useState<string | null>(null);
 
@@ -99,7 +104,7 @@ export const useRequiredPasswordChange = () => {
       setRootError(null);
       try {
         await changeMutation.mutateAsync(value);
-        window.location.href = "/dashboard";
+        window.location.href = returnTo ?? "/dashboard";
       } catch (error) {
         setRootError(resolveAuthErrorMessage(t, getMutationAuthCode(error)));
       }

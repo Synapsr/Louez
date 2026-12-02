@@ -9,11 +9,16 @@ import { useRequiredPasswordChange } from "./use-required-password-change";
 
 interface RequiredPasswordChangeFormProps {
   email: string;
+  /** A path of this app to open once the password is changed; the dashboard when null. */
+  returnTo: string | null;
 }
 
-export const RequiredPasswordChangeForm = ({ email }: RequiredPasswordChangeFormProps) => {
+export const RequiredPasswordChangeForm = ({
+  email,
+  returnTo,
+}: RequiredPasswordChangeFormProps) => {
   const t = useTranslations("auth");
-  const { form, rootError, isPending, signOut } = useRequiredPasswordChange();
+  const { form, rootError, isPending, signOut } = useRequiredPasswordChange({ returnTo });
 
   return (
     <div className="space-y-6">

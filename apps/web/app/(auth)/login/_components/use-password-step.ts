@@ -16,6 +16,7 @@ import {
   getMutationAuthCode,
   resolveAuthErrorMessage,
 } from '@/lib/utils/util.auth-error';
+import { afterPasswordSignIn } from '@/lib/utils/util.password-change-url';
 
 import { useAppForm } from '@/hooks/form/form';
 
@@ -40,6 +41,7 @@ export const usePasswordStep = () => {
       if (result.error) {
         throw createAuthMutationError(getAuthErrorCode(result.error));
       }
+      return result.data;
     },
   });
 
@@ -91,13 +93,15 @@ export const usePasswordStep = () => {
       setRootError(null);
 
       try {
+        let destination = callbackUrl;
         if (mode === 'signUp') {
           await signUpMutation.mutateAsync(value);
         } else {
-          await signInMutation.mutateAsync(value);
+          // An account on a temporary password changes it first, then goes on.
+          destination = afterPasswordSignIn(await signInMutation.mutateAsync(value), callbackUrl);
         }
         rememberLastSignInMethod('password');
-        window.location.href = callbackUrl;
+        window.location.href = destination;
       } catch (error) {
         setRootError(resolveAuthErrorMessage(t, getMutationAuthCode(error)));
       }
