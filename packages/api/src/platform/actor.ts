@@ -1,6 +1,6 @@
 import { db, storeMembers, stores } from "@louez/db";
 import { isPlatformAdmin } from "@louez/auth/platform-admin";
-import { isPasswordChangeRequired } from "@louez/auth/temporary-password";
+import { readSessionAccess } from "@louez/auth/temporary-password";
 import type { MemberRole } from "@louez/utils";
 import { and, asc, eq, inArray } from "drizzle-orm";
 
@@ -107,17 +107,50 @@ export interface StoreActor extends ScopedActor {
 export interface SessionUser {
   id: string;
   email: string | null;
+  /** Whether the user had a temporary password to change, as the session was read. */
+  mustChangePassword?: boolean;
 }
 
-/** How a request's session cookie is read. Better Auth by default; tests replace it. */
-export type SessionReader = (headers: Headers) => Promise<SessionUser | null>;
+/**
+ * How a request's session cookie is read: from the cookie cache, or from the
+ * session's row with `fromDatabase`. Better Auth by default; tests replace it.
+ */
+export type SessionReader = (
+  headers: Headers,
+  options?: { fromDatabase?: boolean },
+) => Promise<SessionUser | null>;
 
-export const readBetterAuthSession: SessionReader = async (headers) => {
+export const readBetterAuthSession: SessionReader = async (headers, options) => {
   const { authInstance } = await import("@louez/auth");
-  const session = await authInstance.api.getSession({ headers });
+  const session = await authInstance.api.getSession({
+    headers,
+    ...(options?.fromDatabase ? { query: { disableCookieCache: true } } : {}),
+  });
   if (!session) return null;
-  return { id: session.user.id, email: session.user.email ?? null };
+  return {
+    id: session.user.id,
+    email: session.user.email ?? null,
+    mustChangePassword: session.user.mustChangePassword === true,
+  };
 };
+
+/**
+ * The session's user, and whether a temporary password must still be changed
+ * (`readSessionAccess`: read in the database, and a session that password
+ * opened read again from its row, so one its change revoked is refused now).
+ */
+export async function readSessionUser(
+  headers: Headers,
+  readSession: SessionReader = readBetterAuthSession,
+): Promise<{ user: SessionUser; passwordChangeRequired: boolean } | null> {
+  const access = await readSessionAccess(async (fromDatabase) => {
+    const user = await readSession(headers, { fromDatabase });
+    return user ? { user } : null;
+  });
+  return (
+    access && { user: access.session.user, passwordChangeRequired: access.passwordChangeRequired }
+  );
+}
 
 function bearerToken(headers: Headers): string | null {
   const authorization = headers.get("authorization");
@@ -180,11 +213,11 @@ export async function resolveAccountActor(input: {
 
   if (!accepted.includes("session")) throw platformErrors.unauthenticated();
 
-  const user = await (input.readSession ?? readBetterAuthSession)(input.headers);
-  if (!user) throw platformErrors.unauthenticated();
-  // Read in the database on every call, not from the session's cookie cache:
-  // until a temporary password is replaced, the session reaches nothing here.
-  if (await isPasswordChangeRequired(user.id)) throw platformErrors.passwordChangeRequired();
+  const access = await readSessionUser(input.headers, input.readSession);
+  if (!access) throw platformErrors.unauthenticated();
+  // Until a temporary password is replaced, the session reaches nothing here.
+  if (access.passwordChangeRequired) throw platformErrors.passwordChangeRequired();
+  const { user } = access;
 
   return {
     transport: input.transport,

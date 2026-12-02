@@ -17,20 +17,37 @@ for (const name of ["@louez/types", "@louez/utils", "@louez/utils/sanitize-rich-
 
 // A session whose user must still replace a temporary password reaches no
 // procedure: the platform's and the legacy dashboard's alike answer 403
-// PASSWORD_CHANGE_REQUIRED, read from the database on every call. Better Auth
-// stays out: a session is read from a test header, and `auth()` answers as it
-// does for such a session, with nothing.
+// PASSWORD_CHANGE_REQUIRED, read from the database on every call. A session
+// that password opened, revoked since, is refused at once even while its cookie
+// cache still vouches for it. Better Auth stays out: a session is read from
+// test headers (its user, what its cookie cache says, whether its row is gone),
+// and `auth()` answers as it does for such a session, with nothing.
 
 const SESSION_HEADER = "x-test-session-user";
+/** The cookie cache still says the user had a temporary password to change. */
+const CACHED_REQUIREMENT_HEADER = "x-test-cached-requirement";
+/** The session's row is gone: only the cookie cache still has it. */
+const REVOKED_HEADER = "x-test-revoked";
 
 mock.module("@louez/auth", {
   namedExports: {
     auth: async () => null,
     authInstance: {
       api: {
-        getSession: async ({ headers }: { headers: Headers }) => {
+        getSession: async ({
+          headers,
+          query,
+        }: {
+          headers: Headers;
+          query?: { disableCookieCache?: boolean };
+        }) => {
           const id = headers.get(SESSION_HEADER);
-          return id ? { user: { id, email: `${id}@pc.test` } } : null;
+          if (!id) return null;
+          if (query?.disableCookieCache) {
+            return headers.has(REVOKED_HEADER) ? null : { user: { id, email: `${id}@pc.test` } };
+          }
+          const mustChangePassword = headers.has(CACHED_REQUIREMENT_HEADER);
+          return { user: { id, email: `${id}@pc.test`, mustChangePassword } };
         },
       },
     },
@@ -172,12 +189,52 @@ describe(
       );
     });
 
+    test("a session the change revoked is refused at once, though its cookie cache still vouches for it", async () => {
+      const revoked = (extra: Record<string, string>) => {
+        const context = session(TEMPORARY, TEMPORARY_STORE);
+        for (const [name, value] of Object.entries(extra)) context.headers.set(name, value);
+        return context;
+      };
+      // Changed, reset or retired by a passwordless sign-in: requirement cleared, session row gone.
+      await setRequirement(TEMPORARY, false);
+      try {
+        await refused(
+          readNotes(revoked({ [CACHED_REQUIREMENT_HEADER]: "1", [REVOKED_HEADER]: "1" })),
+          401,
+          "UNAUTHENTICATED",
+        );
+        await assert.rejects(
+          orpc.call(
+            procedures.dashboardProcedure.handler(() => "pong"),
+            undefined,
+            {
+              context: {
+                headers: revoked({ [CACHED_REQUIREMENT_HEADER]: "1", [REVOKED_HEADER]: "1" })
+                  .headers,
+                getCurrentStore: async () => null,
+              },
+            },
+          ),
+          (error: unknown) => error instanceof orpc.ORPCError && error.status === 401,
+        );
+        // The same session, still standing, goes on.
+        assert.equal(
+          (await readNotes(revoked({ [CACHED_REQUIREMENT_HEADER]: "1" }))).storeId,
+          TEMPORARY_STORE,
+        );
+      } finally {
+        await setRequirement(TEMPORARY, true);
+      }
+      // Still required, revoked or not: refused.
+      await refused(readNotes(revoked({ [REVOKED_HEADER]: "1" })), 401, "UNAUTHENTICATED");
+    });
+
     test("an API key is no session: the requirement is about the password alone", async () => {
       const created = await apiKeys.createApiKey({
         db: louezDb.db,
         storeId: TEMPORARY_STORE,
         userId: TEMPORARY,
-        name: "Test agent",
+        name: "Test connection",
         permissions: {
           reservations: "none",
           products: "none",
