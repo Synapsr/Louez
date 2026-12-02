@@ -344,6 +344,7 @@ export function createReservationMessageEffectSenders(
           payload.channel,
           { id: store.id, name: store.name, slug: store.slug },
           {
+            id: payload.reservationId,
             number: reservation.number,
             customerName: `${customer.firstName} ${customer.lastName}`,
             totalAmount: parseFloat(payload.totalAmount),

@@ -1572,6 +1572,7 @@ export async function createManualReservation(data: CreateReservationData) {
   notifyNewReservation(
     { id: store.id, name: store.name, slug: store.slug },
     {
+      id: reservationId,
       number: reservationNumber,
       customerName,
       totalAmount,
@@ -4163,6 +4164,7 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
       reservation.number,
       amount,
       reservationCurrency(reservation.currency, store.settings),
+      paymentId,
     ).catch(() => {});
   }
 

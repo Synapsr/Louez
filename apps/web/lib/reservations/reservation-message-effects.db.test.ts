@@ -557,6 +557,7 @@ describe(
             channel: "discord",
             store: { id: STORE, name: "Kayaks", slug: "msg-outbox" },
             reservation: {
+              id: CONFIRMED,
               number: "2030-0002",
               customerName: "Ada Lovelace",
               totalAmount: 70,
