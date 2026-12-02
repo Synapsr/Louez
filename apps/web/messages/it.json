@@ -209,6 +209,8 @@
       "tooManyRequests": "Troppi tentativi. Attendi un minuto prima di riprovare.",
       "passwordTooLong": "La password non può superare i 128 caratteri.",
       "invalidPassword": "La password attuale non è corretta.",
+      "passwordMustBeDifferent": "Scegli una password diversa da quella temporanea.",
+      "passwordsDoNotMatch": "Le due password non corrispondono.",
       "currentPasswordRequired": "Inserisci la tua password attuale.",
       "passwordAlreadySet": "Questo account ha già una password.",
       "passwordNotSet": "Questo account non ha nessuna password.",
@@ -253,6 +255,14 @@
     "hidePassword": "Nascondi la password",
     "passwordRules": {
       "minLength": "Almeno {count} caratteri"
+    },
+    "passwordChange": {
+      "title": "Scegli la tua password",
+      "description": "Il tuo account è stato creato con una password temporanea. Sostituiscila con una password personale per continuare. Verrà effettuata la disconnessione dagli altri dispositivi.",
+      "signedInAs": "Accesso effettuato come {email}",
+      "currentPassword": "Password temporanea",
+      "confirmPassword": "Conferma la nuova password",
+      "submit": "Salva e continua"
     },
     "passkey": {
       "prompt": {
@@ -10088,6 +10098,7 @@
     "unauthorized": "Non autorizzato",
     "paymentInvoiced": "Questo pagamento è stato fatturato e non può essere eliminato.",
     "unauthenticated": "Non autenticato",
+    "passwordChangeRequired": "Cambia la password temporanea per continuare.",
     "invalidData": "Dati non validi",
     "slugTaken": "Questo indirizzo è già in uso",
     "storeNotReady": "Al tuo negozio mancano il paese o la valuta: completa i suoi dati prima di metterlo online.",

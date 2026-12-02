@@ -209,6 +209,8 @@
       "tooManyRequests": "尝试次数过多，请等待一分钟后重试。",
       "passwordTooLong": "密码不能超过 128 个字符。",
       "invalidPassword": "当前密码不正确。",
+      "passwordMustBeDifferent": "请选择一个与临时密码不同的密码。",
+      "passwordsDoNotMatch": "两次输入的密码不一致。",
       "currentPasswordRequired": "请输入当前密码。",
       "passwordAlreadySet": "此账户已设置密码。",
       "passwordNotSet": "此账户尚未设置密码。",
@@ -253,6 +255,14 @@
     "hidePassword": "隐藏密码",
     "passwordRules": {
       "minLength": "至少 {count} 个字符"
+    },
+    "passwordChange": {
+      "title": "设置您的密码",
+      "description": "您的账户是使用临时密码创建的。请将其更换为您自己的密码以继续。您的其他设备将被退出登录。",
+      "signedInAs": "当前登录账户：{email}",
+      "currentPassword": "临时密码",
+      "confirmPassword": "确认新密码",
+      "submit": "保存并继续"
     },
     "passkey": {
       "prompt": {
@@ -10088,6 +10098,7 @@
     "unauthorized": "未经授权",
     "paymentInvoiced": "该付款已开具发票且无法删除。",
     "unauthenticated": "未经过验证",
+    "passwordChangeRequired": "请更改临时密码以继续。",
     "invalidData": "无效数据",
     "slugTaken": "该地址已被使用",
     "storeNotReady": "您的店铺缺少国家或货币：请在上线前填写店铺信息。",

@@ -209,6 +209,8 @@
       "tooManyRequests": "Terlalu banyak percobaan. Tunggu satu menit sebelum mencoba lagi.",
       "passwordTooLong": "Kata sandi tidak boleh lebih dari 128 karakter.",
       "invalidPassword": "Kata sandi saat ini salah.",
+      "passwordMustBeDifferent": "Pilih kata sandi yang berbeda dari kata sandi sementara.",
+      "passwordsDoNotMatch": "Kedua kata sandi tidak cocok.",
       "currentPasswordRequired": "Masukkan kata sandi Anda saat ini.",
       "passwordAlreadySet": "Akun ini sudah memiliki kata sandi.",
       "passwordNotSet": "Akun ini belum memiliki kata sandi.",
@@ -253,6 +255,14 @@
     "hidePassword": "Sembunyikan kata sandi",
     "passwordRules": {
       "minLength": "Minimal {count} karakter"
+    },
+    "passwordChange": {
+      "title": "Buat kata sandi Anda",
+      "description": "Akun Anda dibuat dengan kata sandi sementara. Ganti dengan kata sandi Anda sendiri untuk melanjutkan. Perangkat Anda yang lain akan dikeluarkan.",
+      "signedInAs": "Masuk sebagai {email}",
+      "currentPassword": "Kata sandi sementara",
+      "confirmPassword": "Konfirmasi kata sandi baru",
+      "submit": "Simpan dan lanjutkan"
     },
     "passkey": {
       "prompt": {
@@ -10088,6 +10098,7 @@
     "unauthorized": "Tidak sah",
     "paymentInvoiced": "Pembayaran ini telah ditagih dan tidak dapat dihapus.",
     "unauthenticated": "Tidak diautentikasi",
+    "passwordChangeRequired": "Ganti kata sandi sementara Anda untuk melanjutkan.",
     "invalidData": "Data tidak valid",
     "slugTaken": "Alamat ini sudah digunakan",
     "storeNotReady": "Toko Anda belum memiliki negara atau mata uang: lengkapi data toko sebelum menayangkannya.",

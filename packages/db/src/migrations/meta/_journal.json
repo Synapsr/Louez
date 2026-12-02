@@ -876,6 +876,13 @@
       "when": 1796142654853,
       "tag": "0119_store_search_indexing",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "5",
+      "when": 1796201327158,
+      "tag": "0120_user_must_change_password",
+      "breakpoints": true
     }
   ]
 }

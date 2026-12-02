@@ -61,6 +61,12 @@ export const platformErrors = {
       message: `This credential is not accepted on the ${transport} endpoint.`,
       i18nKey: "errors.unauthenticated",
     }),
+  /** A session whose user has not yet replaced a temporary password. */
+  passwordChangeRequired: () =>
+    apiError("FORBIDDEN", "PASSWORD_CHANGE_REQUIRED", {
+      message: "Change the temporary password of this account before going on.",
+      i18nKey: "errors.passwordChangeRequired",
+    }),
   noStore: () =>
     apiError("FORBIDDEN", "NO_STORE_ACCESS", {
       message: "You have no access to this store, or to any store yet.",

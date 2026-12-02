@@ -16,6 +16,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { createLoginUrl, LOGIN_CALLBACK_PATH_HEADER } from "@/lib/utils/util.url";
 
 import { auth } from "@/lib/auth";
+import { redirectIfPasswordChangeRequired } from "@/lib/password-change";
 import { isDemoStoreRow } from "@louez/db/demo-stores";
 import { getCurrentStore } from "@/lib/store-context";
 import { getCurrentPlanSlug } from "@/lib/stripe/subscriptions";
@@ -23,9 +24,11 @@ import { getCurrentPlanSlug } from "@/lib/stripe/subscriptions";
 export const DashboardLayoutContent = async ({ children }: { children: React.ReactNode }) => {
   const session = await auth();
 
-  // Redirect to login if not authenticated
+  // Redirect to login if not authenticated, to the password change if the
+  // session waits on one.
   if (!session?.user) {
     const callbackUrl = (await headers()).get(LOGIN_CALLBACK_PATH_HEADER);
+    await redirectIfPasswordChangeRequired(callbackUrl);
     redirect(createLoginUrl(callbackUrl));
   }
 

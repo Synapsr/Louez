@@ -209,6 +209,8 @@
       "tooManyRequests": "Zu viele Versuche. Warten Sie eine Minute, bevor Sie es erneut versuchen.",
       "passwordTooLong": "Das Passwort darf höchstens 128 Zeichen lang sein.",
       "invalidPassword": "Das aktuelle Passwort ist falsch.",
+      "passwordMustBeDifferent": "Wählen Sie ein anderes Passwort als das vorläufige.",
+      "passwordsDoNotMatch": "Die beiden Passwörter stimmen nicht überein.",
       "currentPasswordRequired": "Geben Sie Ihr aktuelles Passwort ein.",
       "passwordAlreadySet": "Für dieses Konto ist bereits ein Passwort festgelegt.",
       "passwordNotSet": "Für dieses Konto ist kein Passwort festgelegt.",
@@ -253,6 +255,14 @@
     "hidePassword": "Passwort verbergen",
     "passwordRules": {
       "minLength": "Mindestens {count} Zeichen"
+    },
+    "passwordChange": {
+      "title": "Eigenes Passwort festlegen",
+      "description": "Ihr Konto wurde mit einem vorläufigen Passwort eingerichtet. Ersetzen Sie es durch ein eigenes Passwort, um fortzufahren. Ihre anderen Geräte werden abgemeldet.",
+      "signedInAs": "Angemeldet als {email}",
+      "currentPassword": "Vorläufiges Passwort",
+      "confirmPassword": "Neues Passwort bestätigen",
+      "submit": "Speichern und fortfahren"
     },
     "passkey": {
       "prompt": {
@@ -10088,6 +10098,7 @@
     "unauthorized": "Nicht autorisiert",
     "paymentInvoiced": "Diese Zahlung wurde in Rechnung gestellt und kann nicht gelöscht werden.",
     "unauthenticated": "Nicht authentifiziert",
+    "passwordChangeRequired": "Ändern Sie Ihr vorläufiges Passwort, um fortzufahren.",
     "invalidData": "Ungültige Daten",
     "slugTaken": "Diese Adresse ist bereits vergeben",
     "storeNotReady": "Bei Ihrem Shop fehlen Land oder Währung: Vervollständigen Sie die Angaben, bevor Sie ihn online stellen.",

@@ -209,6 +209,8 @@
       "tooManyRequests": "Zbyt wiele prób. Odczekaj minutę i spróbuj ponownie.",
       "passwordTooLong": "Hasło nie może mieć więcej niż 128 znaków.",
       "invalidPassword": "Obecne hasło jest nieprawidłowe.",
+      "passwordMustBeDifferent": "Wybierz hasło inne niż tymczasowe.",
+      "passwordsDoNotMatch": "Hasła nie są identyczne.",
       "currentPasswordRequired": "Wpisz obecne hasło.",
       "passwordAlreadySet": "To konto ma już ustawione hasło.",
       "passwordNotSet": "To konto nie ma ustawionego hasła.",
@@ -253,6 +255,14 @@
     "hidePassword": "Ukryj hasło",
     "passwordRules": {
       "minLength": "Co najmniej {count} znaków"
+    },
+    "passwordChange": {
+      "title": "Ustaw własne hasło",
+      "description": "Twoje konto zostało utworzone z hasłem tymczasowym. Zastąp je własnym hasłem, aby kontynuować. Pozostałe urządzenia zostaną wylogowane.",
+      "signedInAs": "Zalogowano jako {email}",
+      "currentPassword": "Hasło tymczasowe",
+      "confirmPassword": "Potwierdź nowe hasło",
+      "submit": "Zapisz i kontynuuj"
     },
     "passkey": {
       "prompt": {
@@ -10088,6 +10098,7 @@
     "unauthorized": "Nieautoryzowany",
     "paymentInvoiced": "Ta płatność została zafakturowana i nie można jej usunąć.",
     "unauthenticated": "Nieuwierzytelniony",
+    "passwordChangeRequired": "Zmień hasło tymczasowe, aby kontynuować.",
     "invalidData": "Nieprawidłowe dane",
     "slugTaken": "Ten adres jest już używany",
     "storeNotReady": "W Twoim sklepie brakuje kraju lub waluty: uzupełnij jego dane przed opublikowaniem.",

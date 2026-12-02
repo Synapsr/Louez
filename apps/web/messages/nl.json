@@ -209,6 +209,8 @@
       "tooManyRequests": "Te veel pogingen. Wacht een minuut voordat u het opnieuw probeert.",
       "passwordTooLong": "Het wachtwoord mag niet langer zijn dan 128 tekens.",
       "invalidPassword": "Het huidige wachtwoord is onjuist.",
+      "passwordMustBeDifferent": "Kies een ander wachtwoord dan het tijdelijke.",
+      "passwordsDoNotMatch": "De twee wachtwoorden komen niet overeen.",
       "currentPasswordRequired": "Vul uw huidige wachtwoord in.",
       "passwordAlreadySet": "Dit account heeft al een wachtwoord.",
       "passwordNotSet": "Dit account heeft geen wachtwoord.",
@@ -253,6 +255,14 @@
     "hidePassword": "Wachtwoord verbergen",
     "passwordRules": {
       "minLength": "Minstens {count} tekens"
+    },
+    "passwordChange": {
+      "title": "Kies uw wachtwoord",
+      "description": "Uw account is aangemaakt met een tijdelijk wachtwoord. Vervang het door een eigen wachtwoord om verder te gaan. Uw andere apparaten worden uitgelogd.",
+      "signedInAs": "Ingelogd als {email}",
+      "currentPassword": "Tijdelijk wachtwoord",
+      "confirmPassword": "Bevestig het nieuwe wachtwoord",
+      "submit": "Opslaan en doorgaan"
     },
     "passkey": {
       "prompt": {
@@ -10088,6 +10098,7 @@
     "unauthorized": "Niet geautoriseerd",
     "paymentInvoiced": "Deze betaling is gefactureerd en kan niet worden verwijderd.",
     "unauthenticated": "Niet geauthenticeerd",
+    "passwordChangeRequired": "Wijzig uw tijdelijke wachtwoord om verder te gaan.",
     "invalidData": "Ongeldige gegevens",
     "slugTaken": "Dit adres is al in gebruik",
     "storeNotReady": "Je winkel mist het land of de valuta: vul de gegevens aan voordat je hem online zet.",

@@ -31,6 +31,8 @@ export function mapAuthErrorCodeToMessageKey(
       return 'errors.passwordTooLong';
     case 'INVALID_PASSWORD':
       return 'errors.invalidPassword';
+    case 'PASSWORD_MUST_BE_DIFFERENT':
+      return 'errors.passwordMustBeDifferent';
     case 'PASSWORD_ALREADY_SET':
       return 'errors.passwordAlreadySet';
     case 'CREDENTIAL_ACCOUNT_NOT_FOUND':

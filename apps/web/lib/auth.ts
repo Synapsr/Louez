@@ -27,7 +27,7 @@ import { inferSignInMethod } from '@/lib/utils/util.sign-in-method';
 
 // Re-export auth() and authInstance from the package
 // All 17+ consumer files import { auth } from '@/lib/auth' — zero changes needed
-export { auth, authInstance } from '@louez/auth';
+export { auth, authInstance, passwordChangeSession } from '@louez/auth';
 
 setUserCreatedHook(async ({ userId, headers }) => {
   // The first touch the louez.io site left in its cookie, on the sign-up's own request.

@@ -144,7 +144,14 @@ test("standalone dashboard, fresh install and storefront sanitize store attribut
     assert.equal(forwardedHeaders(rewritten).get("x-store-slug"), "solo");
     assertTracking(rewritten, false);
   }
-  for (const path of ["/login", "/login/reset", "/dashboard/settings", "/demo", "/demo/rental"]) {
+  for (const path of [
+    "/login",
+    "/login/reset",
+    "/change-password",
+    "/dashboard/settings",
+    "/demo",
+    "/demo/rental",
+  ]) {
     const direct = await visit(path);
     assert.equal(direct.headers.get("x-middleware-rewrite"), null);
     assertNoStore(direct);
