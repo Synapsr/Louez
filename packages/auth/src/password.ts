@@ -8,6 +8,7 @@ import { authInstance } from "./index";
 import { sendPasswordChangedNotice } from "./password-notice";
 import { consumePasswordOperation } from "./password-rate-limit";
 import { getLocaleFromHeaders } from "./request-locale";
+import { passwordChangeRequiredError } from "./temporary-password";
 
 // better-auth stores an e-mail + password pair as an account of this provider.
 const CREDENTIAL_PROVIDER_ID = "credential";
@@ -37,7 +38,8 @@ const toErrorResult = (error: unknown): PasswordOperationResult => {
 
 /**
  * Reads the session from the database, never from the 5-minute cookie cache:
- * a session revoked a minute ago must not be able to touch the password.
+ * a session revoked a minute ago must not be able to touch the password. A
+ * session still on a temporary password only changes it, on its own page.
  */
 async function requireSession(headers: Headers) {
   const session = await authInstance.api.getSession({
@@ -47,6 +49,7 @@ async function requireSession(headers: Headers) {
   if (!session) {
     throw new APIError("UNAUTHORIZED", { message: "Unauthorized", code: "UNAUTHORIZED" });
   }
+  if (session.user.mustChangePassword) throw passwordChangeRequiredError();
   return session;
 }
 

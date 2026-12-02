@@ -49,6 +49,13 @@ import {
   type OAuthConsentRequest,
 } from "./oauth";
 import { createPasskeyOptions, passkeyBefore } from "./passkey";
+import {
+  clearPasswordChangeRequirement,
+  isPasswordChangeRequired,
+  mustChangePasswordField,
+  temporaryPasswordAfter,
+  temporaryPasswordBefore,
+} from "./temporary-password";
 
 // Standalone (self-host) deployments make email + password the primary
 // sign-in so the first owner can create an account with zero external
@@ -214,6 +221,7 @@ export const authInstance = betterAuth({
   },
 
   user: {
+    additionalFields: mustChangePasswordField,
     deleteUser: {
       enabled: true,
       beforeDelete: async (user, request) => {
@@ -281,6 +289,8 @@ export const authInstance = betterAuth({
     // a link. A reset signs every device out, the requester's included.
     revokeSessionsOnPasswordReset: true,
     onPasswordReset: async ({ user }, request) => {
+      // The reset proved the mailbox: a temporary password it replaces is gone.
+      await clearPasswordChangeRequirement(user.id);
       await sendPasswordChangedNotice({
         email: user.email,
         event: "reset",
@@ -294,9 +304,10 @@ export const authInstance = betterAuth({
   },
 
   hooks: {
-    // Changing a password always signs the other devices out, whatever the
-    // caller sent: the flag is not left to the client's good will.
     before: createAuthMiddleware(async (ctx) => {
+      // First: a session still on a temporary password goes no further
+      // (./temporary-password.ts).
+      await temporaryPasswordBefore(ctx);
       await passkeyBefore(ctx);
       // A deletion request is refused here, before the route answers: see
       // account-deletion-request.ts for why the e-mail sender cannot do it.
@@ -307,6 +318,8 @@ export const authInstance = betterAuth({
         });
       }
       if (ctx.path !== "/change-password") return;
+      // Changing a password always signs the other devices out, whatever the
+      // caller sent: the flag is not left to the client's good will.
       return {
         context: {
           ...ctx,
@@ -315,6 +328,7 @@ export const authInstance = betterAuth({
       };
     }),
     after: createAuthMiddleware(async (ctx) => {
+      await temporaryPasswordAfter(ctx);
       if (ctx.path !== "/change-password") return;
       if (ctx.context.returned instanceof APIError) return;
 
@@ -461,46 +475,74 @@ export function answerConsent(input: {
 // Session accessor
 // ============================================================================
 
-/**
- * Backward-compatible session accessor.
- * Returns the same shape as NextAuth's auth() so all consumer files
- * need zero changes: `const session = await auth()`
- */
-export async function auth(): Promise<AuthSession | null> {
+interface SessionState {
+  session: AuthSession;
+  /** Read from the database: the cookie cache may be minutes old. */
+  passwordChangeRequired: boolean;
+}
+
+async function readSessionState(): Promise<SessionState | null> {
   const requestHeaders = await headers();
 
-  const mapSession = (
-    session: NonNullable<Awaited<ReturnType<typeof authInstance.api.getSession>>>,
-  ) => ({
-    user: {
-      id: session.user.id,
-      name: session.user.name ?? null,
-      email: session.user.email,
-      image: session.user.image ?? null,
-    },
-    expires: session.session.expiresAt.toISOString(),
-  });
+  const readSession = async () => {
+    try {
+      return await authInstance.api.getSession({ headers: requestHeaders });
+    } catch (error) {
+      console.error("[auth] getSession failed, retrying once", error);
+    }
+    try {
+      return await authInstance.api.getSession({ headers: requestHeaders });
+    } catch (error) {
+      console.error("[auth] getSession retry failed", error);
+      return null;
+    }
+  };
 
-  try {
-    const session = await authInstance.api.getSession({
-      headers: requestHeaders,
-    });
-    if (!session) return null;
-    return mapSession(session);
-  } catch (error) {
-    console.error("[auth] getSession failed, retrying once", error);
-  }
+  const session = await readSession();
+  if (!session) return null;
 
+  let passwordChangeRequired: boolean;
   try {
-    const retrySession = await authInstance.api.getSession({
-      headers: requestHeaders,
-    });
-    if (!retrySession) return null;
-    return mapSession(retrySession);
+    passwordChangeRequired = await isPasswordChangeRequired(session.user.id);
   } catch (error) {
-    console.error("[auth] getSession retry failed", error);
+    // Unknown is not "no": without the answer the session opens nothing.
+    console.error("[auth] password change requirement could not be read", error);
     return null;
   }
+
+  return {
+    session: {
+      user: {
+        id: session.user.id,
+        name: session.user.name ?? null,
+        email: session.user.email,
+        image: session.user.image ?? null,
+      },
+      expires: session.session.expiresAt.toISOString(),
+    },
+    passwordChangeRequired,
+  };
+}
+
+/**
+ * The signed-in user, in the shape NextAuth's auth() had, so consumers call
+ * `const session = await auth()`. Null without a session, and while the
+ * account still has to replace a temporary password: every page, action and
+ * route that asks here stays closed until it is changed.
+ */
+export async function auth(): Promise<AuthSession | null> {
+  const state = await readSessionState();
+  return state && !state.passwordChangeRequired ? state.session : null;
+}
+
+/**
+ * The session of a user who must replace a temporary password before
+ * anything else, or null (no session, or no such requirement). For the pages
+ * that send such a session to the password change, and that change itself.
+ */
+export async function passwordChangeSession(): Promise<AuthSession | null> {
+  const state = await readSessionState();
+  return state?.passwordChangeRequired ? state.session : null;
 }
 
 // Re-export for route handler convenience
