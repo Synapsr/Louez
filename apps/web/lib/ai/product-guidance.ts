@@ -2,7 +2,11 @@ import { and, eq, isNotNull } from 'drizzle-orm'
 
 import { db, products } from '@louez/db'
 import type { ProductDeliveryMode } from '@louez/types'
-import { getProductDeliveryBadge } from '@louez/utils'
+import {
+  getProductDeliveryBadge,
+  resolveProductDeliveryMode,
+  type DeliveryAvailability,
+} from '@louez/utils'
 
 // Bounds for the owner guidance injected into an AI system prompt.
 const GUIDANCE_MAX_PER_PRODUCT = 600
@@ -13,25 +17,42 @@ const CATALOG_MAX_PRODUCTS = 50
 const CATALOG_DESC_MAX = 180
 const CATALOG_MAX_TOTAL = 8_000
 
-/** A product's own handover, as the catalog marks it; none when it follows the store. */
 const HANDOVER_MARKS = {
   pickup_only: ' [pickup only]',
   delivery_only: ' [delivery required]',
 } as const
 
+/**
+ * A product's own handover, as the catalog marks it: picked up only,
+ * delivered only, or left to the caller in a store whose own products are
+ * all delivered. None when it is handed over as the store's own products are.
+ */
+function handoverMark(
+  deliveryMode: ProductDeliveryMode,
+  availability: DeliveryAvailability,
+): string {
+  const badge = getProductDeliveryBadge(deliveryMode)
+  if (badge) return HANDOVER_MARKS[badge]
+  const own = resolveProductDeliveryMode(deliveryMode, availability).mode
+  const store = resolveProductDeliveryMode('inherit', availability).mode
+  return own === 'optional' && store === 'delivery_only' ? ' [pickup or delivery]' : ''
+}
+
 /** One catalog line: the product's name, id, own handover and short description. */
-export function formatCatalogLine(row: {
-  id: string
-  name: string
-  description: string | null
-  deliveryMode: ProductDeliveryMode
-}): string {
+export function formatCatalogLine(
+  row: {
+    id: string
+    name: string
+    description: string | null
+    deliveryMode: ProductDeliveryMode
+  },
+  availability: DeliveryAvailability,
+): string {
   const desc = (row.description ?? '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, CATALOG_DESC_MAX)
-  const badge = getProductDeliveryBadge(row.deliveryMode)
-  const mark = badge ? HANDOVER_MARKS[badge] : ''
+  const mark = handoverMark(row.deliveryMode, availability)
   return `- "${row.name}" (id: ${row.id})${mark}${desc ? `: ${desc}` : ''}`
 }
 
@@ -43,6 +64,7 @@ export function formatCatalogLine(row: {
  */
 export async function buildStoreCatalog(
   storeId: string,
+  availability: DeliveryAvailability,
 ): Promise<string | null> {
   const rows = await db
     .select({
@@ -60,7 +82,7 @@ export async function buildStoreCatalog(
   const lines: string[] = []
   let total = 0
   for (const row of rows) {
-    const line = formatCatalogLine(row)
+    const line = formatCatalogLine(row, availability)
     if (total + line.length > CATALOG_MAX_TOTAL) break
     lines.push(line)
     total += line.length

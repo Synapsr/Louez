@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { DeliverySettings } from "@louez/types";
+import { getDeliveryAvailability } from "@louez/utils";
+
 import { formatCatalogLine } from "@/lib/ai/product-guidance";
 
 import { buildPhoneSystemPrompt, type PhonePromptParams } from "./system-prompt";
@@ -9,21 +12,36 @@ import { buildPhoneSystemPrompt, type PhonePromptParams } from "./system-prompt"
 // own handover in the catalog, so it never refuses a pickup a product allows,
 // nor books one a product refuses.
 
-const catalog = [
-  formatCatalogLine({
-    id: "trailer",
-    name: "Trailer",
-    description: "Two axles",
-    deliveryMode: "pickup_only",
-  }),
-  formatCatalogLine({
-    id: "stage",
-    name: "Stage",
-    description: null,
-    deliveryMode: "delivery_only",
-  }),
-  formatCatalogLine({ id: "tent", name: "Tent", description: null, deliveryMode: "inherit" }),
-].join("\n");
+const BREST = { latitude: "48.3904000", longitude: "-4.4861000" };
+const delivering = (mode: DeliverySettings["mode"]) =>
+  getDeliveryAvailability(
+    {
+      enabled: true,
+      mode,
+      pricePerKm: 1,
+      minimumFee: 5,
+      maximumDistance: null,
+      freeDeliveryThreshold: null,
+    },
+    BREST,
+  );
+
+/** The catalog of a store: a trailer picked up only, a stage delivered only, chairs left to the caller, a tent that follows the store. */
+const catalogOf = (mode: DeliverySettings["mode"]) =>
+  [
+    {
+      id: "trailer",
+      name: "Trailer",
+      description: "Two axles",
+      deliveryMode: "pickup_only" as const,
+    },
+    { id: "stage", name: "Stage", description: null, deliveryMode: "delivery_only" as const },
+    { id: "chairs", name: "Chairs", description: null, deliveryMode: "optional" as const },
+    { id: "tent", name: "Tent", description: null, deliveryMode: "inherit" as const },
+  ]
+    .map((row) => formatCatalogLine(row, delivering(mode)))
+    .join("\n");
+const catalog = catalogOf("optional");
 
 const prompt = (overrides: Partial<PhonePromptParams>) =>
   buildPhoneSystemPrompt({
@@ -49,17 +67,26 @@ const prompt = (overrides: Partial<PhonePromptParams>) =>
     ...overrides,
   });
 
-test("the catalog marks a product's own handover, and nothing on one that follows the store", () => {
-  assert.equal(catalog.split("\n")[0], '- "Trailer" (id: trailer) [pickup only]: Two axles');
-  assert.equal(catalog.split("\n")[1], '- "Stage" (id: stage) [delivery required]');
-  assert.equal(catalog.split("\n")[2], '- "Tent" (id: tent)');
+test("the catalog marks a product's own handover, and nothing on one handed over as the store's are", () => {
+  assert.deepEqual(catalog.split("\n"), [
+    '- "Trailer" (id: trailer) [pickup only]: Two axles',
+    '- "Stage" (id: stage) [delivery required]',
+    '- "Chairs" (id: chairs)',
+    '- "Tent" (id: tent)',
+  ]);
+  // Where the store delivers every booking, a product left to the caller is marked.
+  assert.equal(
+    catalogOf("required").split("\n")[2],
+    '- "Chairs" (id: chairs) [pickup or delivery]',
+  );
 });
 
 test("in a store that delivers every booking, its pickup-only products are still picked up", () => {
-  for (const deliveryMode of ["required", "included"]) {
-    const text = prompt({ deliveryMode });
+  for (const deliveryMode of ["required", "included"] as const) {
+    const text = prompt({ deliveryMode, catalog: catalogOf(deliveryMode) });
     assert.match(text, /collected from the customer.*except for products marked \[pickup only\]/);
-    assert.match(text, /book only products marked \[pickup only\]/);
+    assert.match(text, /book only products marked \[pickup only\] or \[pickup or delivery\]/);
+    assert.match(text, /- "Chairs" \(id: chairs\) \[pickup or delivery\]/);
     assert.match(text, /\[pickup only\] is picked up and returned at the store, never delivered/);
   }
 });

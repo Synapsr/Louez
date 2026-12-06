@@ -91,6 +91,8 @@ export const callStoreColumns = {
   email: true,
   phone: true,
   address: true,
+  latitude: true,
+  longitude: true,
   settings: true,
   aiPhoneSettings: true,
   aiAdvisorSettings: true,

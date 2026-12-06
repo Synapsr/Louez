@@ -269,9 +269,9 @@ export function buildPhoneSystemPrompt(params: PhonePromptParams): string {
     const deliveryText = !params.deliveryEnabled
       ? "not available (pickup at the store only)"
       : params.deliveryMode === "required"
-        ? "required (delivered to and collected from the customer, no store pickup or return, except for products marked [pickup only])"
+        ? "required (delivered to and collected from the customer, no store pickup or return, except for products marked [pickup only] or [pickup or delivery])"
         : params.deliveryMode === "included"
-          ? "included (delivered to and collected from the customer, part of the price, except for products marked [pickup only])"
+          ? "included (delivered to and collected from the customer, part of the price, except for products marked [pickup only] or [pickup or delivery])"
           : "available on request, or pickup at the store";
     storeFacts.push(`Delivery: ${deliveryText}`);
   }
@@ -292,7 +292,7 @@ ${storeFacts.join("\n")}`);
 
 ${params.catalog}
 
-A product marked [pickup only] is picked up and returned at the store, never delivered; one marked [delivery required] is delivered and collected, never picked up; the others follow the store's delivery. One reservation cannot hold both kinds.
+A product marked [pickup only] is picked up and returned at the store, never delivered; one marked [delivery required] is delivered and collected, never picked up; one marked [pickup or delivery] is either, as the caller prefers; the others follow the store's delivery. One reservation cannot hold a product picked up only with one that must be delivered.
 
 If the caller asks about a product that is not listed here, use list_products to search for it before saying the store doesn't have it.`);
   }
@@ -310,7 +310,7 @@ If the caller asks about a product that is not listed here, use list_products to
 
 - A reservation made on this call is picked up and returned at the store: never book a product marked [delivery required]${
       isDeliveryOnlyStore
-        ? ", and, as this store delivers every booking, book only products marked [pickup only]"
+        ? ", and, as this store delivers every booking, book only products marked [pickup only] or [pickup or delivery]"
         : ""
     }. For any other, invite the caller to book it on the store's website, or take a message (take_message).
 - If you catch yourself about to repeat a question or re-confirm something already agreed, STOP and move to the next step instead. The most common failures are looping on the dates or hours, and quoting a price the tool did not return — never do either.

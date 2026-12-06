@@ -1,6 +1,7 @@
 import { asSchema, type ToolSet } from "ai";
 import { and, eq } from "drizzle-orm";
 import { db, storeLocations } from "@louez/db";
+import { getDeliveryAvailability } from "@louez/utils";
 import type { SessionConfig } from "@louez/voice/protocol";
 import { buildProductGuidance, buildStoreCatalog } from "@/lib/ai/product-guidance";
 import {
@@ -41,7 +42,7 @@ export async function createLiveConfig(
   const settings = store.aiPhoneSettings;
   if (!settings) throw new Error("Phone settings missing");
   const [catalog, productGuidance, locations] = await Promise.all([
-    buildStoreCatalog(store.id),
+    buildStoreCatalog(store.id, getDeliveryAvailability(store.settings?.delivery, store)),
     buildProductGuidance(store.id),
     db
       .select({ name: storeLocations.name, city: storeLocations.city })
