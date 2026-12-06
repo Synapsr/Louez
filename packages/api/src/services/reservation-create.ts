@@ -40,6 +40,7 @@ import {
   getDeliveryAvailability,
   normalizeCurrency,
   readLineChoice,
+  resolveCartDeliveryPolicy,
 } from "@louez/utils";
 import { isPossiblePhoneNumberInput } from "@louez/validations";
 
@@ -497,9 +498,6 @@ export async function createStoreReservation(
 
       if (await requiresInsurance(tx, storeId))
         return refuse(reservationCreateErrors.insuranceRequired());
-      if (getDeliveryAvailability(settings?.delivery, store).deliveryOnly) {
-        return refuse(reservationCreateErrors.deliveryRequired());
-      }
 
       // The products by id, then read as they are under their locks.
       const locked = await lockReservationProducts(
@@ -515,6 +513,31 @@ export async function createStoreReservation(
             reservationCreateErrors.productNotBookable(product.id, product.status ?? "draft"),
           );
         }
+      }
+
+      // Picked up at the store: what the products' delivery modes, read under
+      // their locks, allow. A pickup-only product of a delivery-only store is.
+      const availability = getDeliveryAvailability(settings?.delivery, store);
+      const deliveryPolicy = resolveCartDeliveryPolicy([...locked.values()], availability);
+      if (deliveryPolicy.kind === "conflict") {
+        return refuse(
+          reservationCreateErrors.deliveryModeConflict(
+            deliveryPolicy.pickupOnly.map((product) => product.id),
+            deliveryPolicy.deliveryOnly.map((product) => product.id),
+          ),
+        );
+      }
+      if (
+        deliveryPolicy.kind === "delivery_only" ||
+        deliveryPolicy.kind === "delivery_unavailable"
+      ) {
+        return refuse(
+          availability.deliveryOnly
+            ? reservationCreateErrors.deliveryRequired()
+            : reservationCreateErrors.productsDeliveryRequired(
+                deliveryPolicy.deliveryOnly.map((product) => product.id),
+              ),
+        );
       }
 
       // The customer, resolved and locked before the preview, so what is shown and
