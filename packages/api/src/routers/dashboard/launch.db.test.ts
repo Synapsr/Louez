@@ -471,7 +471,7 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
     await product("ln_prod_stage", { deliveryMode: "delivery_only" });
     let pickup = await pickupOf();
     assert.equal(pickup?.status, "missing");
-    assert.match(pickup?.why ?? "", /Products are delivered only.*its delivery is off/);
+    assert.match(pickup?.why ?? "", /Active products must be delivered.*its delivery is off/);
     assert.ok(pickup?.tools.includes("products_update"));
 
     const delivery = {
@@ -488,6 +488,21 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
     assert.match(pickup?.why ?? "", /needs the store's coordinates/);
     await setStore({ latitude: "48.3904000", longitude: "-4.4861000" });
     assert.equal((await pickupOf())?.status, "done");
+
+    // A store that delivers every booking, without coordinates: the products
+    // picked up only are collected at its address, the others cannot be booked.
+    await louezDb.db.delete(louezDb.products);
+    await setStore({
+      settings: { ...SETTINGS, delivery: { ...delivery, mode: "required" } },
+      latitude: null,
+      longitude: null,
+    });
+    await product("ln_prod_trailer", { deliveryMode: "pickup_only" });
+    assert.equal((await pickupOf())?.status, "done");
+    await product("ln_prod_tent");
+    pickup = await pickupOf();
+    assert.equal(pickup?.status, "missing");
+    assert.match(pickup?.why ?? "", /must be delivered.*needs the store's coordinates/);
   });
 
   test("hours saved before a day held several ranges read as the settings show them", async () => {

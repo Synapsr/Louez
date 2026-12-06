@@ -13,8 +13,12 @@ import {
   type ReservationGate,
   type Transaction,
 } from "@louez/db";
-import type { StoreSettings } from "@louez/types";
-import { getDeliveryAvailability, hasRichTextContent } from "@louez/utils";
+import type { ProductDeliveryMode, StoreSettings } from "@louez/types";
+import {
+  getDeliveryAvailability,
+  hasRichTextContent,
+  resolveProductDeliveryMode,
+} from "@louez/utils";
 import { and, eq, gt } from "drizzle-orm";
 
 import {
@@ -85,8 +89,8 @@ export interface LaunchState {
   hasPricedProduct: boolean;
   hasCategory: boolean;
   hasActiveLocation: boolean;
-  /** An active product is delivered only (its delivery mode): the store must deliver it. */
-  hasDeliveryOnlyProduct: boolean;
+  /** The delivery modes of the store's active products, each once. */
+  activeDeliveryModes: ProductDeliveryMode[];
   gate: ReservationGate;
   /** The legal identity's fields the legal notice names; null before the store saved one. */
   legalProfile: {
@@ -121,7 +125,7 @@ export async function readLaunchState(
     hasPricedProduct,
     hasCategory,
     hasActiveLocation,
-    hasDeliveryOnlyProduct,
+    activeDeliveryModes,
     gate,
     legalProfiles,
     firstReservation,
@@ -161,19 +165,11 @@ export async function readLaunchState(
         .where(and(eq(storeLocations.storeId, storeId), eq(storeLocations.isActive, true)))
         .limit(1),
     ),
-    exists(
-      executor
-        .select({ id: products.id })
-        .from(products)
-        .where(
-          and(
-            eq(products.storeId, storeId),
-            eq(products.status, "active"),
-            eq(products.deliveryMode, "delivery_only"),
-          ),
-        )
-        .limit(1),
-    ),
+    executor
+      .selectDistinct({ deliveryMode: products.deliveryMode })
+      .from(products)
+      .where(and(eq(products.storeId, storeId), eq(products.status, "active")))
+      .then((rows) => rows.map((row) => row.deliveryMode)),
     readReservationGate(executor, storeId),
     executor
       .select({
@@ -219,7 +215,7 @@ export async function readLaunchState(
     hasPricedProduct,
     hasCategory,
     hasActiveLocation,
-    hasDeliveryOnlyProduct,
+    activeDeliveryModes,
     gate,
     legalProfile: legalProfiles[0] ?? null,
     hostedBy: options.hostedBy,
@@ -294,20 +290,29 @@ export function buildLaunchChecklist(
   );
   const hasContact = Boolean(store.email?.trim() || store.phone?.trim());
   // Read as checkout and the booking check read it: address delivery needs the
-  // store's coordinates, and a delivery-only store refuses a pickup.
+  // store's coordinates, and each active product is handed over as its mode
+  // and the store's settings say (`resolveProductDeliveryMode`): one picked up
+  // only is collected even where the store delivers every booking, and one
+  // that must be delivered cannot be booked while the store cannot deliver.
   const delivery = getDeliveryAvailability(settings?.delivery, store);
+  const productHandovers = (
+    state.activeDeliveryModes.length > 0 ? state.activeDeliveryModes : ["inherit" as const]
+  ).map((mode) => resolveProductDeliveryMode(mode, delivery));
   const hasPickupPlace =
     Boolean(store.address?.trim()) || (delivery.multiLocation && state.hasActiveLocation);
-  const collectable = !delivery.deliveryOnly && hasPickupPlace;
+  const collectable =
+    hasPickupPlace && productHandovers.some(({ mode }) => mode !== "delivery_only");
   const deliveryWithoutCoordinates =
     settings?.delivery?.enabled === true && !delivery.addressDelivery;
   const hasHandover = collectable || delivery.addressDelivery;
   const pickupGap = delivery.deliveryOnly
     ? "Delivery is the only way to get a rental, but the store has no usable coordinates: checkout cannot deliver, and a pickup is refused. Set the store's coordinates (settings_update_store_info), or let customers collect (settings_update_delivery)."
     : `The store has no address and no active pickup point${deliveryWithoutCoordinates ? ", and its delivery needs the store's coordinates, which it lacks" : " and no delivery"}: customers do not know where to collect their rental.`;
-  // A product delivered only is never picked up instead: the store must deliver it.
-  const undeliverableProducts = state.hasDeliveryOnlyProduct && !delivery.addressDelivery;
-  const undeliverableGap = `Products are delivered only (their delivery mode), but the store cannot deliver${deliveryWithoutCoordinates ? ": its delivery needs the store's coordinates, which it lacks" : ": its delivery is off"}. Customers cannot book them. Turn delivery on with the store's coordinates (settings_update_delivery, settings_update_store_info), or change their delivery mode (products_update).`;
+  // A product that must be delivered is never picked up instead.
+  const undeliverableProducts =
+    state.activeDeliveryModes.length > 0 &&
+    productHandovers.some(({ deliveryUnavailable }) => deliveryUnavailable);
+  const undeliverableGap = `Active products must be delivered (by their delivery mode or the store's delivery settings), but the store cannot deliver${deliveryWithoutCoordinates ? ": its delivery needs the store's coordinates, which it lacks" : ": its delivery is off"}. Customers cannot book them. Turn delivery on with the store's coordinates (settings_update_delivery, settings_update_store_info), or change their delivery mode (products_update).`;
 
   const termsWritten = hasRichTextContent(store.cgv);
   const legalNoticeWritten = hasRichTextContent(store.legalNotice);
@@ -392,9 +397,8 @@ export function buildLaunchChecklist(
       },
       {
         status: "missing",
-        why: [hasHandover ? null : pickupGap, undeliverableProducts ? undeliverableGap : null]
-          .filter((gap): gap is string => gap !== null)
-          .join(" "),
+        // Without any handover, its reason; else the products customers cannot book.
+        why: hasHandover ? undeliverableGap : pickupGap,
         ...(undeliverableProducts
           ? {
               tools: [
