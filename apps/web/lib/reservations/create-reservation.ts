@@ -49,6 +49,7 @@ import {
 } from "@louez/validations";
 import {
   advisorValidationCovers,
+  getDeliveryAvailability,
   normalizeCurrency,
   validateStripePaymentAmount,
   type LineChoice,
@@ -112,6 +113,7 @@ import {
 } from "@louez/api/services/reservation-inventory";
 import { bookedChoiceOf, openChoiceOf, toInventoryLine } from "./util.booked-choice";
 import {
+  checkDeliveryPolicy,
   resolveDelivery,
   validateDeliveryMinimumOrder,
   type ResolvedDelivery,
@@ -189,6 +191,10 @@ const describeError = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 const differs = (left: number, right: number): boolean => Math.abs(left - right) > 0.01;
+
+/** The subtotal a minimum order for delivery is checked on: net of the promo discount. */
+const deliveryEligibleSubtotal = (cart: PricedCart, promo: AppliedPromoCode | null): number =>
+  Math.round((cart.subtotal - (promo?.discountAmount ?? 0)) * 100) / 100;
 
 /** Marketplace reservations (and any supplied id) need the shared secret. */
 const checkMarketplaceCapability = async (
@@ -432,10 +438,17 @@ const prepareReservation = async (
       : { ok: true as const, fields: NO_CHECKOUT_CUSTOMER_FIELDS };
   if (!checkoutFields.ok) return checkoutFields;
 
+  // Every product of the cart, required accessories included: each one's
+  // delivery mode as stored, whatever the client says.
+  const deliveryProducts = await db
+    .select({ id: products.id, name: products.name, deliveryMode: products.deliveryMode })
+    .from(products)
+    .where(and(eq(products.storeId, store.id), inArray(products.id, productIds)));
   const deliveryResult = await resolveDelivery({
     store,
     settings: settings?.delivery,
     delivery: input.delivery,
+    products: deliveryProducts,
     subtotal: cart.subtotal,
   });
   if (!deliveryResult.ok) return deliveryResult;
@@ -497,7 +510,7 @@ const prepareReservation = async (
   const discountAmount = promo?.discountAmount ?? 0;
   const minimumOrderCheck = validateDeliveryMinimumOrder(
     delivery,
-    Math.round((cart.subtotal - discountAmount) * 100) / 100,
+    deliveryEligibleSubtotal(cart, promo),
   );
   if (!minimumOrderCheck.ok) return minimumOrderCheck;
 
@@ -1019,6 +1032,20 @@ const writeReservation = async (
       if (replay) return replay;
     }
     if (!marketplaceBookable) return failReservation(MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR);
+
+    // The delivery modes again, as the product locks read them: a product
+    // switched to pickup or delivery since the checkout was priced counts.
+    const lockedDelivery = checkDeliveryPolicy({
+      availability: getDeliveryAvailability(settings?.delivery, store),
+      products: [...lockedProductsById.values()],
+      delivery: request.delivery,
+    });
+    if (!lockedDelivery.ok) return lockedDelivery;
+    const lockedMinimumOrder = validateDeliveryMinimumOrder(
+      { ...prepared.delivery, policy: lockedDelivery.policy },
+      deliveryEligibleSubtotal(prepared.cart, promo),
+    );
+    if (!lockedMinimumOrder.ok) return lockedMinimumOrder;
 
     // Locked before the stock check: the resumed reservation is either reused
     // or replaced below, so its own hold must not count against this checkout.

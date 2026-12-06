@@ -17,6 +17,12 @@ export type ReservationFailureDetails =
       /** Custom fields the checkout asked: every issue, the error names the first. */
       code: "checkout_fields_invalid";
       issues: CheckoutFieldIssue[];
+    }
+  | {
+      /** Products to pick up and products to deliver cannot share one booking. */
+      code: "delivery_mode_conflict";
+      pickupOnlyProductIds: string[];
+      deliveryOnlyProductIds: string[];
     };
 
 /** Every non-success outcome of the reservation pipeline (translation key + params). */

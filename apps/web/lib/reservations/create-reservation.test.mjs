@@ -382,6 +382,10 @@ const writeFixture = ({ supersede, source: requestSource = "online" }) => {
       locks.push("products");
       return new Map();
     },
+    getDeliveryAvailability: () => ({}),
+    checkDeliveryPolicy: () => ({ ok: true, policy: "pickup_only" }),
+    validateDeliveryMinimumOrder: () => ({ ok: true }),
+    deliveryEligibleSubtotal: () => 0,
     lockResumableCheckout: async (_tx, _owner, _storeId, resumable) => resumable,
     reserveInventory: async () => ({
       ok: true,

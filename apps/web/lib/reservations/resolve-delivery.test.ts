@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
+import type { DeliverySettings } from "@louez/types";
+
 // Delivery of a demo store (lib/demo) is never routed: no paid routing call,
 // a straight line. Any other store is routed as before.
 
@@ -18,6 +20,7 @@ mock.module("@louez/api/services/location-snapshots", {
 });
 
 const loadResolveDelivery = async () => (await import("./resolve-delivery")).resolveDelivery;
+const loadModule = async () => import("./resolve-delivery");
 
 const settings = {
   enabled: true,
@@ -35,6 +38,7 @@ const leg = {
   latitude: 47.1662,
   longitude: -1.4583,
 };
+const tent = { id: "tent", name: "Tente de réception", deliveryMode: "inherit" as const };
 const store = (demoVertical: string | null) => ({
   id: "store_1",
   name: "Les Jolis Jours",
@@ -57,6 +61,7 @@ test("a demo store's delivery is measured in a straight line, never routed", asy
       store: store("evenementiel"),
       settings,
       delivery: { outbound: leg, return: leg },
+      products: [tent],
       subtotal: 600,
     });
     assert.equal(result.ok, true);
@@ -73,8 +78,151 @@ test("any other store's delivery is routed", async () => {
     store: store(null),
     settings,
     delivery: { outbound: leg, return: leg },
+    products: [tent],
     subtotal: 600,
   });
   assert.equal(result.ok, true);
   assert.equal(routed.length, 2);
+});
+
+// Each product's delivery mode, as the server read it, decides the legs.
+
+const pickupLeg = { method: "store" as const };
+const bike = { id: "bike", name: "Vélo cargo", deliveryMode: "pickup_only" as const };
+const stage = { id: "stage", name: "Scène 6x4", deliveryMode: "delivery_only" as const };
+const chairs = { id: "chairs", name: "Chaises", deliveryMode: "optional" as const };
+
+test("products to pick up and products to deliver are refused together, each named", async () => {
+  const { resolveDelivery } = await loadModule();
+  const result = await resolveDelivery({
+    store: store(null),
+    settings,
+    delivery: { outbound: leg, return: leg },
+    products: [bike, stage, tent],
+    subtotal: 600,
+  });
+  assert.deepEqual(result, {
+    ok: false,
+    error: "errors.deliveryModeConflict",
+    params: { pickupOnly: "Vélo cargo", deliveryOnly: "Scène 6x4" },
+    details: {
+      code: "delivery_mode_conflict",
+      pickupOnlyProductIds: ["bike"],
+      deliveryOnlyProductIds: ["stage"],
+    },
+  });
+});
+
+test("a product that must be delivered is never picked up instead", async () => {
+  const { resolveDelivery } = await loadModule();
+  const atStore = await resolveDelivery({
+    store: store(null),
+    settings,
+    delivery: { outbound: pickupLeg, return: leg },
+    products: [stage, chairs],
+    subtotal: 600,
+  });
+  assert.equal(atStore.ok, false);
+  assert.equal(!atStore.ok && atStore.error, "errors.deliveryRequiredForProducts");
+  assert.deepEqual(!atStore.ok && atStore.params, { products: "Scène 6x4" });
+
+  for (const offSettings of [{ ...settings, enabled: false }, undefined]) {
+    const noDelivery = await resolveDelivery({
+      store: store(null),
+      settings: offSettings,
+      delivery: { outbound: pickupLeg, return: pickupLeg },
+      products: [stage, bike],
+      subtotal: 600,
+    });
+    assert.equal(!noDelivery.ok && noDelivery.error, "errors.deliveryUnavailableForProducts");
+    assert.deepEqual(!noDelivery.ok && noDelivery.params, { products: "Scène 6x4" });
+  }
+  const noCoordinates = await resolveDelivery({
+    store: { ...store(null), latitude: null, longitude: null },
+    settings,
+    delivery: { outbound: leg, return: leg },
+    products: [stage],
+    subtotal: 600,
+  });
+  assert.equal(!noCoordinates.ok && noCoordinates.error, "errors.deliveryUnavailableForProducts");
+});
+
+test("a delivery-only store keeps its own refusal, and lets a pickup-only product be picked up", async () => {
+  const { resolveDelivery } = await loadModule();
+  const required = { ...settings, mode: "required" as const };
+  const atStore = await resolveDelivery({
+    store: store(null),
+    settings: required,
+    delivery: { outbound: pickupLeg, return: pickupLeg },
+    products: [tent],
+    subtotal: 600,
+  });
+  assert.equal(!atStore.ok && atStore.error, "errors.deliveryRequired");
+
+  const pickedUp = await resolveDelivery({
+    store: store(null),
+    settings: required,
+    delivery: { outbound: pickupLeg, return: pickupLeg },
+    products: [bike, chairs],
+    subtotal: 600,
+  });
+  assert.equal(pickedUp.ok, true);
+  assert.equal(pickedUp.ok && pickedUp.delivery.policy, "pickup_only");
+  assert.equal(pickedUp.ok && pickedUp.delivery.fee, 0);
+});
+
+test("a pickup-only product refuses an address leg, either way", async () => {
+  const { resolveDelivery } = await loadModule();
+  for (const delivery of [
+    { outbound: leg, return: pickupLeg },
+    { outbound: pickupLeg, return: leg },
+  ]) {
+    const result = await resolveDelivery({
+      store: store(null),
+      settings,
+      delivery,
+      products: [bike, chairs],
+      subtotal: 600,
+    });
+    assert.equal(!result.ok && result.error, "errors.deliveryRefusedForProducts");
+    assert.deepEqual(!result.ok && result.params, { products: "Vélo cargo" });
+  }
+  // A store that does not deliver says so, as it always has.
+  const off = await resolveDelivery({
+    store: store(null),
+    settings: { ...settings, enabled: false },
+    delivery: { outbound: leg, return: leg },
+    products: [tent],
+    subtotal: 600,
+  });
+  assert.equal(!off.ok && off.error, "errors.deliveryNotEnabled");
+});
+
+test("the minimum order for delivery applies to an optional delivery only", async () => {
+  const { resolveDelivery, validateDeliveryMinimumOrder } = await loadModule();
+  const withMinimum: DeliverySettings = { ...settings, minimumOrderAmountForDelivery: 1000 };
+  const resolve = async (
+    products: Array<typeof tent | typeof stage | typeof chairs>,
+    overrides: Partial<DeliverySettings> = {},
+  ) => {
+    const result = await resolveDelivery({
+      store: store(null),
+      settings: { ...withMinimum, ...overrides },
+      delivery: { outbound: leg, return: leg },
+      products,
+      subtotal: 600,
+    });
+    assert.equal(result.ok, true);
+    if (!result.ok) throw new Error("unreachable");
+    return validateDeliveryMinimumOrder(result.delivery, 600);
+  };
+
+  assert.deepEqual(await resolve([tent, chairs]), {
+    ok: false,
+    error: "errors.deliveryMinimumOrderAmountNotMet",
+    params: { amount: "1000.00" },
+  });
+  assert.deepEqual(await resolve([stage, chairs]), { ok: true });
+  assert.deepEqual(await resolve([tent], { mode: "required" }), { ok: true });
+  assert.deepEqual(await resolve([tent], { mode: "included" }), { ok: true });
 });

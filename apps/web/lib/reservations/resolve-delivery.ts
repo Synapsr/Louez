@@ -1,6 +1,10 @@
 import { getRouteDistance } from "@louez/api/services";
-import type { DeliverySettings } from "@louez/types";
-import { getDeliveryAvailability } from "@louez/utils";
+import type { DeliverySettings, ProductDeliveryMode } from "@louez/types";
+import {
+  getDeliveryAvailability,
+  resolveCartDeliveryPolicy,
+  type DeliveryAvailability,
+} from "@louez/utils";
 import type { CreateReservationDeliveryLegInput } from "@louez/validations";
 
 import { resolveReservationLocationSnapshot } from "@louez/api/services/location-snapshots";
@@ -37,7 +41,23 @@ const straightLineDistance = async (params: RouteDistanceParams) => ({
   source: "haversine" as const,
 });
 
+/** A product of the booking as the server read it: its mode decides the legs. */
+export interface DeliveryCartProduct {
+  id: string;
+  name: string;
+  deliveryMode: ProductDeliveryMode;
+}
+
+/** What a booking may do once its products are allowed together. */
+export type BookableDeliveryPolicy = "optional" | "pickup_only" | "delivery_only";
+
+type DeliveryLegs =
+  | { outbound: CreateReservationDeliveryLegInput; return: CreateReservationDeliveryLegInput }
+  | undefined;
+
 export interface ResolvedDelivery {
+  /** Only an optional delivery has a minimum order: one the booking must take has none. */
+  policy: BookableDeliveryPolicy;
   settings: DeliverySettings | undefined;
   outboundLeg: CreateReservationDeliveryLegInput | undefined;
   returnLeg: CreateReservationDeliveryLegInput | undefined;
@@ -84,26 +104,89 @@ const toErrorParams = (
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 };
 
+const namesOf = (products: readonly DeliveryCartProduct[]): string =>
+  products.map((product) => product.name).join(", ");
+
 /**
- * Pickup/return legs: store locations are snapshotted, address legs are
- * validated (coordinates, radius) and priced from the routed distance. The
- * fee is server-computed and free above the store threshold.
+ * Whether the booking's products allow its legs, as the checkout shows them:
+ * products to pick up and products to deliver never share a booking, a
+ * product the store cannot deliver is never picked up instead, and a leg goes
+ * where the policy sends it. A store that does not deliver refuses an address
+ * leg with the checks `resolveDelivery` runs on it.
+ */
+export const checkDeliveryPolicy = ({
+  availability,
+  products,
+  delivery,
+}: {
+  availability: DeliveryAvailability;
+  products: readonly DeliveryCartProduct[];
+  delivery: DeliveryLegs;
+}): { ok: true; policy: BookableDeliveryPolicy } | ReservationFailure => {
+  const policy = resolveCartDeliveryPolicy(products, availability);
+  const hasOutboundDelivery = delivery?.outbound.method === "address";
+  const hasReturnDelivery = delivery?.return.method === "address";
+
+  switch (policy.kind) {
+    case "conflict":
+      return failReservation(
+        "errors.deliveryModeConflict",
+        { pickupOnly: namesOf(policy.pickupOnly), deliveryOnly: namesOf(policy.deliveryOnly) },
+        {
+          code: "delivery_mode_conflict",
+          pickupOnlyProductIds: policy.pickupOnly.map((product) => product.id),
+          deliveryOnlyProductIds: policy.deliveryOnly.map((product) => product.id),
+        },
+      );
+    case "delivery_unavailable":
+      return failReservation("errors.deliveryUnavailableForProducts", {
+        products: namesOf(policy.deliveryOnly),
+      });
+    case "delivery_only":
+      // Delivered and collected: neither leg at the store or a pickup point.
+      if (hasOutboundDelivery && hasReturnDelivery) break;
+      return availability.deliveryOnly
+        ? failReservation("errors.deliveryRequired")
+        : failReservation("errors.deliveryRequiredForProducts", {
+            products: namesOf(policy.deliveryOnly),
+          });
+    case "pickup_only":
+      if ((hasOutboundDelivery || hasReturnDelivery) && availability.addressDelivery) {
+        return failReservation("errors.deliveryRefusedForProducts", {
+          products: namesOf(policy.pickupOnly),
+        });
+      }
+      break;
+    case "optional":
+      break;
+  }
+  return { ok: true, policy: policy.kind };
+};
+
+/**
+ * Pickup/return legs: the products' policy first, then store locations are
+ * snapshotted, address legs are validated (coordinates, radius) and priced
+ * from the routed distance. The fee is server-computed and free above the
+ * store threshold.
  */
 export const resolveDelivery = async ({
   store,
   settings,
   delivery,
+  products,
   subtotal,
 }: {
   store: DeliveryStore;
   settings: DeliverySettings | undefined;
-  delivery:
-    | { outbound: CreateReservationDeliveryLegInput; return: CreateReservationDeliveryLegInput }
-    | undefined;
+  delivery: DeliveryLegs;
+  /** Every product of the booking, its required accessories included, as read in the database. */
+  products: readonly DeliveryCartProduct[];
   subtotal: number;
 }): Promise<{ ok: true; delivery: ResolvedDelivery } | ReservationFailure> => {
   // The same reading as checkout and the store's launch checklist.
   const availability = getDeliveryAvailability(settings, store);
+  const policyCheck = checkDeliveryPolicy({ availability, products, delivery });
+  if (!policyCheck.ok) return policyCheck;
   const routeDistance = store.demoVertical ? straightLineDistance : getRouteDistance;
   const isDeliveryIncluded = availability.deliveryIncluded;
   const isMultiLocationEnabled = availability.multiLocation;
@@ -140,11 +223,6 @@ export const resolveDelivery = async ({
   }
   const pickupLocation = pickupResult.value;
   const returnLocation = returnResult.value;
-
-  // A delivery-only store neither hands over nor takes back at a location.
-  if (availability.deliveryOnly && (!hasOutboundDelivery || !hasReturnDelivery)) {
-    return failReservation("errors.deliveryRequired");
-  }
 
   let fee = 0;
   let outboundDistanceKm: number | null = null;
@@ -231,6 +309,7 @@ export const resolveDelivery = async ({
   return {
     ok: true,
     delivery: {
+      policy: policyCheck.policy,
       settings,
       outboundLeg,
       returnLeg,
@@ -248,13 +327,15 @@ export const resolveDelivery = async ({
 
 /**
  * Optional delivery may require a minimum order; checked on the subtotal net
- * of the promo discount, after the promo has been evaluated.
+ * of the promo discount, after the promo has been evaluated. A delivery the
+ * booking must take (the store's mode or its products) has none.
  */
 export const validateDeliveryMinimumOrder = (
-  delivery: ResolvedDelivery,
+  delivery: Pick<ResolvedDelivery, "policy" | "hasAnyDelivery" | "settings">,
   eligibleSubtotal: number,
 ): { ok: true } | ReservationFailure => {
   if (
+    delivery.policy === "optional" &&
     delivery.hasAnyDelivery &&
     delivery.settings &&
     !isDeliveryOrderAmountEligible(eligibleSubtotal, delivery.settings)

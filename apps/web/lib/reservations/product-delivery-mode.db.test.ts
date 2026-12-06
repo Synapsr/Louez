@@ -1,0 +1,183 @@
+import assert from "node:assert/strict";
+import * as nodeModule from "node:module";
+import { after, before, describe, test } from "node:test";
+
+import { eq } from "drizzle-orm";
+
+import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
+import type { DeliverySettings, ProductDeliveryMode } from "@louez/types";
+
+// The checkout reads each product's delivery mode from the database, whatever
+// the client sends: products to pick up and products to deliver never share a
+// booking, and a pickup-only product is picked up in a store that delivers
+// every booking.
+
+// The checkout modules import Next.js-only guards and the file storage SDK.
+// Plain Node is already a server, and these tests store no file.
+Reflect.get(
+  nodeModule,
+  "registerHooks",
+)({
+  resolve(
+    specifier: string,
+    context: unknown,
+    next: (specifier: string, context: unknown) => unknown,
+  ) {
+    return specifier === "server-only" || specifier === "@/lib/storage/files"
+      ? { url: "node:module", shortCircuit: true }
+      : next(specifier, context);
+  },
+});
+
+const STORE = "store_delivery_modes";
+const START = new Date("2030-06-01T09:00:00Z");
+const END = new Date("2030-06-03T09:00:00Z");
+const DELIVERY: DeliverySettings = {
+  enabled: true,
+  mode: "required",
+  pricePerKm: 1.5,
+  minimumFee: 10,
+  maximumDistance: null,
+  freeDeliveryThreshold: null,
+};
+
+describe(
+  "each product's delivery mode at checkout (database)",
+  {
+    skip: skipWithoutTestDatabase(),
+  },
+  () => {
+    let database: TestDatabase;
+    let louezDb: typeof import("@louez/db");
+    let creation: typeof import("./create-reservation");
+    let counter = 0;
+
+    before(async () => {
+      database = await createTestDatabase("product_delivery_mode");
+      louezDb = await import("@louez/db");
+      creation = await import("./create-reservation");
+
+      await louezDb.db.insert(louezDb.stores).values({
+        id: STORE,
+        userId: "owner",
+        name: "Delivery modes",
+        slug: "product-delivery-modes",
+        latitude: "47.2120000",
+        longitude: "-1.6500000",
+        settings: {
+          reservationMode: "request",
+          currency: "EUR",
+          advanceNoticeMinutes: 0,
+          pendingBlocksAvailability: false,
+          delivery: DELIVERY,
+        },
+      });
+    });
+
+    after(async () => {
+      await louezDb?.db.$client.end();
+      await database?.drop();
+    });
+
+    const nextId = (prefix: string) => `${prefix}_${++counter}`;
+
+    const product = async (name: string, deliveryMode: ProductDeliveryMode) => {
+      const id = nextId("prd");
+      await louezDb.db.insert(louezDb.products).values({
+        id,
+        storeId: STORE,
+        name,
+        price: "10.00",
+        pricingMode: "day",
+        quantity: 5,
+        deliveryMode,
+      });
+      return id;
+    };
+
+    const reservationsOfStore = () =>
+      louezDb.db
+        .select({
+          id: louezDb.reservations.id,
+          deliveryOption: louezDb.reservations.deliveryOption,
+        })
+        .from(louezDb.reservations)
+        .where(eq(louezDb.reservations.storeId, STORE));
+
+    /** A web checkout of these products, picked up and returned at the store. */
+    const checkout = (productIds: string[]) =>
+      creation.createReservation({
+        source: "online",
+        storeId: STORE,
+        customer: { email: `ada${++counter}@modes.test`, firstName: "Ada", lastName: "Lovelace" },
+        items: productIds.map((productId) => ({
+          productId,
+          quantity: 1,
+          startDate: START.toISOString(),
+          endDate: END.toISOString(),
+          unitPrice: 10,
+          depositPerUnit: 0,
+        })),
+        delivery: { outbound: { method: "store" }, return: { method: "store" } },
+        subtotalAmount: 20 * productIds.length,
+        depositAmount: 0,
+        totalAmount: 20 * productIds.length,
+      });
+
+    test("a pickup-only product is picked up in a store that delivers every booking", async () => {
+      const trailer = await product("Trailer", "pickup_only");
+      const result = await checkout([trailer]);
+      assert.equal(result.ok, true, JSON.stringify(result));
+      if (!result.ok) return;
+      const [row] = (await reservationsOfStore()).filter((r) => r.id === result.reservationId);
+      assert.equal(row?.deliveryOption, "pickup");
+    });
+
+    test("the store's own products are still delivered, and a mix with a pickup-only one is refused", async () => {
+      const before = (await reservationsOfStore()).length;
+      const tent = await product("Tent", "inherit");
+      const refused = await checkout([tent]);
+      assert.equal(!refused.ok && refused.error, "errors.deliveryRequired");
+
+      const trailer = await product("Trailer", "pickup_only");
+      const mixed = await checkout([trailer, tent]);
+      assert.ok(!mixed.ok);
+      assert.equal(mixed.error, "errors.deliveryModeConflict");
+      assert.deepEqual(mixed.params, { pickupOnly: "Trailer", deliveryOnly: "Tent" });
+      assert.deepEqual(mixed.details, {
+        code: "delivery_mode_conflict",
+        pickupOnlyProductIds: [trailer],
+        deliveryOnlyProductIds: [tent],
+      });
+      assert.equal((await reservationsOfStore()).length, before, "nothing written");
+    });
+
+    test("a product delivered only is never picked up, whatever the store", async () => {
+      const stage = await product("Stage", "delivery_only");
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({
+          settings: {
+            reservationMode: "request",
+            currency: "EUR",
+            advanceNoticeMinutes: 0,
+            pendingBlocksAvailability: false,
+            delivery: { ...DELIVERY, mode: "optional" },
+          },
+        })
+        .where(eq(louezDb.stores.id, STORE));
+      const atStore = await checkout([stage]);
+      assert.ok(!atStore.ok);
+      assert.equal(atStore.error, "errors.deliveryRequiredForProducts");
+      assert.deepEqual(atStore.params, { products: "Stage" });
+
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ latitude: null, longitude: null })
+        .where(eq(louezDb.stores.id, STORE));
+      const undeliverable = await checkout([stage]);
+      assert.ok(!undeliverable.ok);
+      assert.equal(undeliverable.error, "errors.deliveryUnavailableForProducts");
+    });
+  },
+);
