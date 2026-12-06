@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mock, test } from "node:test";
 
-import type { ProductDeliveryMode, StoreSettings } from "@louez/types";
+import type { DeliverySettings, ProductDeliveryMode, StoreSettings } from "@louez/types";
 
 import type { LaunchState } from "./launch";
 
@@ -29,19 +29,21 @@ const urls = {
   storefront: (slug: string, path: string) => `https://${slug}.example.test${path}`,
 };
 
+const DELIVERY: DeliverySettings = {
+  enabled: true,
+  mode: "required",
+  pricePerKm: 1,
+  minimumFee: 5,
+  maximumDistance: null,
+  freeDeliveryThreshold: null,
+};
+
 const REQUIRED_WITHOUT_COORDINATES: StoreSettings = {
   reservationMode: "request",
   advanceNoticeMinutes: 0,
   currency: "EUR",
   country: "FR",
-  delivery: {
-    enabled: true,
-    mode: "required",
-    pricePerKm: 1,
-    minimumFee: 5,
-    maximumDistance: null,
-    freeDeliveryThreshold: null,
-  },
+  delivery: DELIVERY,
 };
 
 const stateOf = (activeDeliveryModes: ProductDeliveryMode[]): LaunchState => ({
@@ -94,4 +96,37 @@ test("products that follow the store are said unbookable while it cannot deliver
   assert.equal(storeOnly?.status, "missing");
   assert.match(storeOnly?.why ?? "", /only way to get a rental.*no usable coordinates/);
   assert.match(pickupOf([])?.why ?? "", /only way to get a rental/);
+});
+
+test("in a store that delivers, products picked up only still need a place to collect them", () => {
+  const delivering: StoreSettings = {
+    ...REQUIRED_WITHOUT_COORDINATES,
+    delivery: { ...DELIVERY, mode: "optional" },
+  };
+  const pickupIn = (address: string | null, activeDeliveryModes: ProductDeliveryMode[]) => {
+    const state = stateOf(activeDeliveryModes);
+    return buildLaunchChecklist(
+      {
+        ...state,
+        store: {
+          ...state.store,
+          address,
+          latitude: "48.3904000",
+          longitude: "-4.4861000",
+          settings: delivering,
+        },
+      },
+      urls,
+    ).items.find((item) => item.key === "pickup");
+  };
+
+  const nowhere = pickupIn(null, ["pickup_only"]);
+  assert.equal(nowhere?.status, "missing");
+  assert.match(nowhere?.why ?? "", /picked up only, but the store has no address/);
+  assert.ok(nowhere?.tools.includes("settings_create_location"));
+  assert.ok(nowhere?.tools.includes("products_update"));
+
+  // Products that may be delivered are handed over by delivery alone.
+  assert.equal(pickupIn(null, ["inherit", "optional"])?.status, "done");
+  assert.equal(pickupIn("12 quai de la Douane, Brest", ["pickup_only"])?.status, "done");
 });

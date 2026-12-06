@@ -308,10 +308,17 @@ export function buildLaunchChecklist(
   const pickupGap = delivery.deliveryOnly
     ? "Delivery is the only way to get a rental, but the store has no usable coordinates: checkout cannot deliver, and a pickup is refused. Set the store's coordinates (settings_update_store_info), or let customers collect (settings_update_delivery)."
     : `The store has no address and no active pickup point${deliveryWithoutCoordinates ? ", and its delivery needs the store's coordinates, which it lacks" : " and no delivery"}: customers do not know where to collect their rental.`;
-  // A product that must be delivered is never picked up instead.
-  const undeliverableProducts =
-    state.activeDeliveryModes.length > 0 &&
-    productHandovers.some(({ deliveryUnavailable }) => deliveryUnavailable);
+  // Each active product needs its own handover: one picked up only, a place
+  // to collect it; one that must be delivered, a store that delivers. Neither
+  // is ever handed over the other way.
+  const activeHandovers = state.activeDeliveryModes.length > 0 ? productHandovers : [];
+  const uncollectableProducts =
+    !hasPickupPlace && activeHandovers.some(({ mode }) => mode === "pickup_only");
+  const undeliverableProducts = activeHandovers.some(
+    ({ deliveryUnavailable }) => deliveryUnavailable,
+  );
+  const uncollectableGap =
+    "Active products are picked up only, but the store has no address and no active pickup point: customers do not know where to collect them. Set the store's address (settings_update_store_info) or a pickup point (settings_create_location), or change their delivery mode (products_update).";
   const undeliverableGap = `Active products must be delivered (by their delivery mode or the store's delivery settings), but the store cannot deliver${deliveryWithoutCoordinates ? ": its delivery needs the store's coordinates, which it lacks" : ": its delivery is off"}. Customers cannot book them. Turn delivery on with the store's coordinates (settings_update_delivery, settings_update_store_info), or change their delivery mode (products_update).`;
 
   const termsWritten = hasRichTextContent(store.cgv);
@@ -383,7 +390,7 @@ export function buildLaunchChecklist(
       { status: "optional", why: "No category yet: the catalog shows one list." },
     ),
     pickup: item(
-      hasHandover && !undeliverableProducts,
+      hasHandover && !uncollectableProducts && !undeliverableProducts,
       {
         status: "done",
         required: false,
@@ -398,8 +405,15 @@ export function buildLaunchChecklist(
       {
         status: "missing",
         // Without any handover, its reason; else the products customers cannot book.
-        why: hasHandover ? undeliverableGap : pickupGap,
-        ...(undeliverableProducts
+        why: hasHandover
+          ? [
+              uncollectableProducts ? uncollectableGap : null,
+              undeliverableProducts ? undeliverableGap : null,
+            ]
+              .filter((gap): gap is string => gap !== null)
+              .join(" ")
+          : pickupGap,
+        ...(uncollectableProducts || undeliverableProducts
           ? {
               tools: [
                 "settings_update_store_info",
