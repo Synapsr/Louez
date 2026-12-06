@@ -17,6 +17,10 @@ export type DeliveryLegMethods =
   | { outbound?: { method: LegMethod }; return?: { method: LegMethod } }
   | undefined;
 
+/** A leg method as a reservation row stores it: an address, or the store. */
+export const toLegMethod = (value: string): LegMethod =>
+  value === "address" ? "address" : "store";
+
 const namesOf = (products: readonly DeliveryCartProduct[]): string =>
   products.map((product) => product.name).join(", ");
 

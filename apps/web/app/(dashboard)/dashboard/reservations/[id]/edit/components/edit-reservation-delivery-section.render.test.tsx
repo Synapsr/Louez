@@ -104,6 +104,7 @@ const controlledNetwork = () => ({
 const renderSection = (
   initialDelivery: ReservationDelivery,
   storeDelivery: StoreDeliveryInfo | null = STORE_DELIVERY,
+  deliveryPolicyError: string | null = null,
 ) => {
   const { queryClient, requests } = controlledNetwork();
   const delivery = { current: null as ReturnType<typeof useEditReservationDelivery> | null };
@@ -124,6 +125,7 @@ const renderSection = (
         totalFee={state.totalFee}
         isDeliveryIncluded={state.isDeliveryIncluded}
         deliveryMinimumWarning={null}
+        deliveryPolicyError={deliveryPolicyError}
         storeAddress={STORE_DELIVERY.address}
         locations={[]}
         currency="EUR"
@@ -257,4 +259,17 @@ test("a located delivery address stored without its country, city or postal code
 
   assert.equal(section.legError(), null);
   assert.equal(section.delivery.current?.hasErrors, false);
+});
+
+test("a leg the products refuse is said, even on legs folded at the store", async () => {
+  const refusal = "Pickup only: Cargo bike. Choose a location for the pickup and the return.";
+  const section = renderSection(
+    { ...deliveredTo({ address: "", latitude: null, longitude: null }), outboundMethod: "store" },
+    STORE_DELIVERY,
+    refusal,
+  );
+  unmount = section.unmount;
+  await settle();
+
+  assert.equal(section.container.querySelector('[role="alert"]')?.textContent, refusal);
 });

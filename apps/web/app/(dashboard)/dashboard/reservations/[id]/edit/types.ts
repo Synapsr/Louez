@@ -11,6 +11,7 @@ import type {
   ReservationLocationSnapshot,
   ProductSnapshot,
   StoreSettings,
+  ProductDeliveryMode,
   StockKind,
   TulipPublicMode,
 } from "@louez/types";
@@ -34,6 +35,7 @@ export interface Product {
   tulipInsurable?: boolean;
   quantity: number;
   stockKind: StockKind;
+  deliveryMode: ProductDeliveryMode;
   pricingKind: PricingKind;
   pricingMode: string | null;
   basePeriodMinutes?: number | null;

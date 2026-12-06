@@ -174,7 +174,7 @@ import {
 import { dispatchApiEffects } from "@/lib/api/effects";
 import { paymentRecordsPort } from "@/lib/api/payment-records-port";
 import { paymentRefundsPort } from "@/lib/api/payment-refunds-port";
-import { checkDeliveryPolicy } from "@/lib/reservations/util.delivery-policy";
+import { checkDeliveryPolicy, toLegMethod } from "@/lib/reservations/util.delivery-policy";
 import { paymentErrorKey } from "@/lib/reservations/util.payment-error-key";
 import { typedAmount } from "@/lib/reservations/util.typed-amount";
 import {
@@ -3246,6 +3246,42 @@ export async function updateReservation(
         }
         if (data.delivery && lacksChosenPlace(data.delivery.return)) {
           return { error: "errors.returnAddressNotChosen" };
+        }
+        // The products' delivery modes, as their locks read them, allow the
+        // legs the reservation keeps once the edit changes its legs or its
+        // products, with or without a delivery section: a reservation keeps
+        // the legs it was booked with until then.
+        const bookedProductIds = lockedItems.flatMap((item) =>
+          item.productId ? [item.productId] : [],
+        );
+        const productIds =
+          data.items && data.items.length > 0
+            ? data.items.flatMap((item) => (item.productId ? [item.productId] : []))
+            : bookedProductIds;
+        const bookedLegs = {
+          outbound: { method: toLegMethod(lockedReservation.outboundMethod) },
+          return: { method: toLegMethod(lockedReservation.returnMethod) },
+        };
+        const legs = data.delivery ?? bookedLegs;
+        const booked = new Set(bookedProductIds);
+        const edited = new Set(productIds);
+        const isDeliveryChanged =
+          legs.outbound.method !== bookedLegs.outbound.method ||
+          legs.return.method !== bookedLegs.return.method ||
+          booked.size !== edited.size ||
+          [...edited].some((productId) => !booked.has(productId));
+        if (isDeliveryChanged) {
+          const policy = checkDeliveryPolicy({
+            availability: getDeliveryAvailability(store.settings?.delivery, store),
+            products: [...edited].flatMap((productId) => {
+              const product = lockedProductsById.get(productId);
+              return product ? [product] : [];
+            }),
+            delivery: legs,
+          });
+          if (!policy.ok) {
+            return { error: "errors.deliveryNotAllowedForProducts" };
+          }
         }
 
         for (const itemWrite of itemWrites) {
