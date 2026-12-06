@@ -196,6 +196,10 @@ export function buildPhoneSystemPrompt(params: PhonePromptParams): string {
   } = params;
 
   const langName = languageName(language);
+  // A store that delivers every booking: a phone booking, picked up, suits its pickup-only products only.
+  const isDeliveryOnlyStore =
+    params.deliveryEnabled === true &&
+    (params.deliveryMode === "required" || params.deliveryMode === "included");
   const weeklyHours = formatWeeklyHours(params.businessHours);
   const closures = formatClosures(params.businessHours, today);
   const facts = formatCollectedFacts(params.collectedFacts);
@@ -265,9 +269,9 @@ export function buildPhoneSystemPrompt(params: PhonePromptParams): string {
     const deliveryText = !params.deliveryEnabled
       ? "not available (pickup at the store only)"
       : params.deliveryMode === "required"
-        ? "required (delivered to and collected from the customer, no store pickup or return)"
+        ? "required (delivered to and collected from the customer, no store pickup or return, except for products marked [pickup only])"
         : params.deliveryMode === "included"
-          ? "included (delivered to and collected from the customer, part of the price)"
+          ? "included (delivered to and collected from the customer, part of the price, except for products marked [pickup only])"
           : "available on request, or pickup at the store";
     storeFacts.push(`Delivery: ${deliveryText}`);
   }
@@ -288,6 +292,8 @@ ${storeFacts.join("\n")}`);
 
 ${params.catalog}
 
+A product marked [pickup only] is picked up and returned at the store, never delivered; one marked [delivery required] is delivered and collected, never picked up; the others follow the store's delivery. One reservation cannot hold both kinds.
+
 If the caller asks about a product that is not listed here, use list_products to search for it before saying the store doesn't have it.`);
   }
 
@@ -302,6 +308,11 @@ If the caller asks about a product that is not listed here, use list_products to
 4. Book: explicitly confirm the final products, dates, price and customer identity; only after the caller agrees, call create_reservation_hold with customerConfirmed=true. A successful quote_reservation for these exact items must be less than five minutes old. Create at most one pending request per call. It registers a PENDING request the store owner reviews — there is no payment on the call, so never claim it is confirmed or paid.
 5. Wrap up: tell the caller their request is recorded, the store will confirm, and mention a text recap only if smsSent is true.
 
+- A reservation made on this call is picked up and returned at the store: never book a product marked [delivery required]${
+      isDeliveryOnlyStore
+        ? ", and, as this store delivers every booking, book only products marked [pickup only]"
+        : ""
+    }. For any other, invite the caller to book it on the store's website, or take a message (take_message).
 - If you catch yourself about to repeat a question or re-confirm something already agreed, STOP and move to the next step instead. The most common failures are looping on the dates or hours, and quoting a price the tool did not return — never do either.
 - If a booking still cannot be made after you have proposed one valid alternative, or the caller cannot proceed, do NOT loop: use take_message to pass the caller's request and the exact reason to the store owner (who will call the caller back), tell the caller that a person will call them back, then wrap up. Never pretend a booking succeeded if create_reservation_hold returned a reason instead.`);
   } else {

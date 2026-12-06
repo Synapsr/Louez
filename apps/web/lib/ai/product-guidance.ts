@@ -1,6 +1,8 @@
 import { and, eq, isNotNull } from 'drizzle-orm'
 
 import { db, products } from '@louez/db'
+import type { ProductDeliveryMode } from '@louez/types'
+import { getProductDeliveryBadge } from '@louez/utils'
 
 // Bounds for the owner guidance injected into an AI system prompt.
 const GUIDANCE_MAX_PER_PRODUCT = 600
@@ -10,6 +12,28 @@ const GUIDANCE_MAX_TOTAL = 15_000
 const CATALOG_MAX_PRODUCTS = 50
 const CATALOG_DESC_MAX = 180
 const CATALOG_MAX_TOTAL = 8_000
+
+/** A product's own handover, as the catalog marks it; none when it follows the store. */
+const HANDOVER_MARKS = {
+  pickup_only: ' [pickup only]',
+  delivery_only: ' [delivery required]',
+} as const
+
+/** One catalog line: the product's name, id, own handover and short description. */
+export function formatCatalogLine(row: {
+  id: string
+  name: string
+  description: string | null
+  deliveryMode: ProductDeliveryMode
+}): string {
+  const desc = (row.description ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, CATALOG_DESC_MAX)
+  const badge = getProductDeliveryBadge(row.deliveryMode)
+  const mark = badge ? HANDOVER_MARKS[badge] : ''
+  return `- "${row.name}" (id: ${row.id})${mark}${desc ? `: ${desc}` : ''}`
+}
 
 /**
  * Compact active-product catalog (name, id, short description) for the phone
@@ -25,6 +49,7 @@ export async function buildStoreCatalog(
       id: products.id,
       name: products.name,
       description: products.description,
+      deliveryMode: products.deliveryMode,
     })
     .from(products)
     .where(and(eq(products.storeId, storeId), eq(products.status, 'active')))
@@ -35,11 +60,7 @@ export async function buildStoreCatalog(
   const lines: string[] = []
   let total = 0
   for (const row of rows) {
-    const desc = (row.description ?? '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, CATALOG_DESC_MAX)
-    const line = `- "${row.name}" (id: ${row.id})${desc ? `: ${desc}` : ''}`
+    const line = formatCatalogLine(row)
     if (total + line.length > CATALOG_MAX_TOTAL) break
     lines.push(line)
     total += line.length
