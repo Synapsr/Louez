@@ -108,8 +108,8 @@ export interface BillingAddress {
 /**
  * Delivery mode determines how delivery is offered to customers:
  * - 'optional': Customer chooses between pickup and delivery (default)
- * - 'required': Outbound delivery is mandatory, return remains selectable
- * - 'included': Outbound delivery is mandatory and free (included in price)
+ * - 'required': Delivered and collected at an address, never picked up at the store
+ * - 'included': Delivered and collected, free (included in the price)
  */
 export type DeliveryMode = "optional" | "required" | "included";
 
