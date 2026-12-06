@@ -85,6 +85,8 @@ export interface LaunchState {
   hasPricedProduct: boolean;
   hasCategory: boolean;
   hasActiveLocation: boolean;
+  /** An active product is delivered only (its delivery mode): the store must deliver it. */
+  hasDeliveryOnlyProduct: boolean;
   gate: ReservationGate;
   /** The legal identity's fields the legal notice names; null before the store saved one. */
   legalProfile: {
@@ -119,6 +121,7 @@ export async function readLaunchState(
     hasPricedProduct,
     hasCategory,
     hasActiveLocation,
+    hasDeliveryOnlyProduct,
     gate,
     legalProfiles,
     firstReservation,
@@ -156,6 +159,19 @@ export async function readLaunchState(
         .select({ id: storeLocations.id })
         .from(storeLocations)
         .where(and(eq(storeLocations.storeId, storeId), eq(storeLocations.isActive, true)))
+        .limit(1),
+    ),
+    exists(
+      executor
+        .select({ id: products.id })
+        .from(products)
+        .where(
+          and(
+            eq(products.storeId, storeId),
+            eq(products.status, "active"),
+            eq(products.deliveryMode, "delivery_only"),
+          ),
+        )
         .limit(1),
     ),
     readReservationGate(executor, storeId),
@@ -203,6 +219,7 @@ export async function readLaunchState(
     hasPricedProduct,
     hasCategory,
     hasActiveLocation,
+    hasDeliveryOnlyProduct,
     gate,
     legalProfile: legalProfiles[0] ?? null,
     hostedBy: options.hostedBy,
@@ -284,9 +301,13 @@ export function buildLaunchChecklist(
   const collectable = !delivery.deliveryOnly && hasPickupPlace;
   const deliveryWithoutCoordinates =
     settings?.delivery?.enabled === true && !delivery.addressDelivery;
+  const hasHandover = collectable || delivery.addressDelivery;
   const pickupGap = delivery.deliveryOnly
     ? "Delivery is the only way to get a rental, but the store has no usable coordinates: checkout cannot deliver, and a pickup is refused. Set the store's coordinates (settings_update_store_info), or let customers collect (settings_update_delivery)."
     : `The store has no address and no active pickup point${deliveryWithoutCoordinates ? ", and its delivery needs the store's coordinates, which it lacks" : " and no delivery"}: customers do not know where to collect their rental.`;
+  // A product delivered only is never picked up instead: the store must deliver it.
+  const undeliverableProducts = state.hasDeliveryOnlyProduct && !delivery.addressDelivery;
+  const undeliverableGap = `Products are delivered only (their delivery mode), but the store cannot deliver${deliveryWithoutCoordinates ? ": its delivery needs the store's coordinates, which it lacks" : ": its delivery is off"}. Customers cannot book them. Turn delivery on with the store's coordinates (settings_update_delivery, settings_update_store_info), or change their delivery mode (products_update).`;
 
   const termsWritten = hasRichTextContent(store.cgv);
   const legalNoticeWritten = hasRichTextContent(store.legalNotice);
@@ -357,7 +378,7 @@ export function buildLaunchChecklist(
       { status: "optional", why: "No category yet: the catalog shows one list." },
     ),
     pickup: item(
-      collectable || delivery.addressDelivery,
+      hasHandover && !undeliverableProducts,
       {
         status: "done",
         required: false,
@@ -369,7 +390,22 @@ export function buildLaunchChecklist(
           "settings_update_delivery",
         ],
       },
-      { status: "missing", why: pickupGap },
+      {
+        status: "missing",
+        why: [hasHandover ? null : pickupGap, undeliverableProducts ? undeliverableGap : null]
+          .filter((gap): gap is string => gap !== null)
+          .join(" "),
+        ...(undeliverableProducts
+          ? {
+              tools: [
+                "settings_update_store_info",
+                "settings_create_location",
+                "settings_update_delivery",
+                "products_update",
+              ],
+            }
+          : {}),
+      },
     ),
     businessHours: item(
       hasBookableHours(settings),

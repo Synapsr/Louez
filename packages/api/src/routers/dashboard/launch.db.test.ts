@@ -247,7 +247,12 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
 
   async function product(
     id: string,
-    values: { price?: string; status?: "active" | "draft" | "archived"; storeId?: string } = {},
+    values: {
+      price?: string;
+      status?: "active" | "draft" | "archived";
+      storeId?: string;
+      deliveryMode?: "inherit" | "pickup_only" | "delivery_only" | "optional";
+    } = {},
   ) {
     await louezDb.db.insert(louezDb.products).values({
       id,
@@ -256,6 +261,7 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
       price: values.price ?? "25.00",
       pricingMode: "day",
       status: values.status ?? "active",
+      deliveryMode: values.deliveryMode ?? "inherit",
     });
   }
 
@@ -443,6 +449,43 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
     // Coordinates off the map are no better than none.
     await setStore({ latitude: "123.0000000", longitude: "-4.4861000" });
     assert.equal((await pickupOf())?.status, "missing");
+    await setStore({ latitude: "48.3904000", longitude: "-4.4861000" });
+    assert.equal((await pickupOf())?.status, "done");
+  });
+
+  test("a product delivered only needs a store that delivers it; the store's own products do not", async () => {
+    await setStore({ address: "Plage du Moulin Blanc, Brest", latitude: null, longitude: null });
+    const pickupOf = async () =>
+      (await run("getLaunchChecklist", {}, session())).items.find(
+        (entry) => entry.key === "pickup",
+      );
+    // Products that follow a store without delivery: collected at its address.
+    await product("ln_prod_board");
+    await product("ln_prod_kayak", { deliveryMode: "pickup_only" });
+    assert.equal((await pickupOf())?.status, "done");
+
+    // A draft delivered only is not on sale yet.
+    await product("ln_prod_draft_stage", { status: "draft", deliveryMode: "delivery_only" });
+    assert.equal((await pickupOf())?.status, "done");
+
+    await product("ln_prod_stage", { deliveryMode: "delivery_only" });
+    let pickup = await pickupOf();
+    assert.equal(pickup?.status, "missing");
+    assert.match(pickup?.why ?? "", /Products are delivered only.*its delivery is off/);
+    assert.ok(pickup?.tools.includes("products_update"));
+
+    const delivery = {
+      enabled: true,
+      mode: "optional" as const,
+      pricePerKm: 1,
+      minimumFee: 0,
+      maximumDistance: null,
+      freeDeliveryThreshold: null,
+    };
+    await setStore({ settings: { ...SETTINGS, delivery } });
+    pickup = await pickupOf();
+    assert.equal(pickup?.status, "missing");
+    assert.match(pickup?.why ?? "", /needs the store's coordinates/);
     await setStore({ latitude: "48.3904000", longitude: "-4.4861000" });
     assert.equal((await pickupOf())?.status, "done");
   });
