@@ -292,9 +292,9 @@ ${storeFacts.join("\n")}`);
 
 ${params.catalog}
 
-A product marked [pickup only] is picked up and returned at the store, never delivered; one marked [delivery required] is delivered and collected, never picked up; one marked [pickup or delivery] is either, as the caller prefers; the others follow the store's delivery. One reservation cannot hold a product picked up only with one that must be delivered.
+A product marked [pickup only] is picked up and returned at the store, never delivered; one marked [delivery required] is delivered and collected, never picked up; one marked [pickup or delivery] is either, as the caller prefers; the others follow the store's delivery. One reservation cannot hold a product picked up only with one that must be delivered. A product marked [delivery unavailable] must be delivered but the store cannot deliver at the moment: it cannot be booked for now, neither on this call nor on the store's website, so never send the caller to book it online; say that its delivery is not available at the moment, and offer to pass a message to the store (take_message).
 
-If the caller asks about a product that is not listed here, use list_products to search for it before saying the store doesn't have it. Its "handover" field gives the same marks: "pickup only", "delivery required" or "pickup or delivery", and null for a product that follows the store's delivery; read a product found there as if it carried that mark.`);
+If the caller asks about a product that is not listed here, use list_products to search for it before saying the store doesn't have it. Its "handover" field gives the same marks: "pickup only", "delivery required", "pickup or delivery" or "delivery unavailable", and null for a product that follows the store's delivery; read a product found there as if it carried that mark.`);
   }
 
   if (canTakeReservations) {
@@ -308,11 +308,11 @@ If the caller asks about a product that is not listed here, use list_products to
 4. Book: explicitly confirm the final products, dates, price and customer identity; only after the caller agrees, call create_reservation_hold with customerConfirmed=true. A successful quote_reservation for these exact items must be less than five minutes old. Create at most one pending request per call. It registers a PENDING request the store owner reviews — there is no payment on the call, so never claim it is confirmed or paid.
 5. Wrap up: tell the caller their request is recorded, the store will confirm, and mention a text recap only if smsSent is true.
 
-- A reservation made on this call is picked up and returned at the store: never book a product marked [delivery required]${
+- A reservation made on this call is picked up and returned at the store: never book a product marked [delivery required] or [delivery unavailable]${
       isDeliveryOnlyStore
         ? ", and, as this store delivers every booking, book only products marked [pickup only] or [pickup or delivery]"
         : ""
-    }. For any other, invite the caller to book it on the store's website, or take a message (take_message).
+    }. Invite the caller to book any other on the store's website, or take a message (take_message); a product marked [delivery unavailable] is never sent to the website (see the catalog).
 - If you catch yourself about to repeat a question or re-confirm something already agreed, STOP and move to the next step instead. The most common failures are looping on the dates or hours, and quoting a price the tool did not return — never do either.
 - If a booking still cannot be made after you have proposed one valid alternative, or the caller cannot proceed, do NOT loop: use take_message to pass the caller's request and the exact reason to the store owner (who will call the caller back), tell the caller that a person will call them back, then wrap up. Never pretend a booking succeeded if create_reservation_hold returned a reason instead.`);
   } else {

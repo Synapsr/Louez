@@ -48,20 +48,25 @@ test("a store that delivers every booking: a product left to the customer is pic
   }
 });
 
-test("a store that delivers every booking but cannot: a product left to the customer is picked up only", () => {
-  assert.deepEqual(handoversIn(delivery("required"), NOWHERE), {
-    inherit: null,
-    pickup_only: "pickup only",
-    delivery_only: "delivery required",
-    optional: "pickup only",
-  });
+test("a store that delivers every booking but cannot: its own products are unavailable, one left to the customer is picked up only", () => {
+  for (const mode of ["required", "included"] as const) {
+    assert.deepEqual(handoversIn(delivery(mode), NOWHERE), {
+      inherit: "delivery unavailable",
+      pickup_only: "pickup only",
+      delivery_only: "delivery unavailable",
+      optional: "pickup only",
+    });
+  }
 });
 
-test("a store that does not deliver: nothing on the products picked up as its own are", () => {
-  assert.deepEqual(handoversIn(undefined, BREST), {
-    inherit: null,
-    pickup_only: "pickup only",
-    delivery_only: "delivery required",
-    optional: null,
-  });
+test("a store that does not deliver: a product delivered only is unavailable, nothing on the others", () => {
+  const offDelivery = { ...delivery("optional"), enabled: false };
+  for (const settings of [undefined, offDelivery]) {
+    assert.deepEqual(handoversIn(settings, BREST), {
+      inherit: null,
+      pickup_only: "pickup only",
+      delivery_only: "delivery unavailable",
+      optional: null,
+    });
+  }
 });

@@ -99,7 +99,10 @@ test("in a store that delivers every booking, its pickup-only products are still
 
 test("in a store that delivers on demand, a product that must be delivered is never booked by phone", () => {
   const text = prompt({ deliveryMode: "optional" });
-  assert.match(text, /never book a product marked \[delivery required\]\./);
+  assert.match(
+    text,
+    /never book a product marked \[delivery required\] or \[delivery unavailable\]\./,
+  );
   assert.doesNotMatch(text, /book only products marked \[pickup only\]/);
 });
 
@@ -115,6 +118,23 @@ test("a product left to the caller in a store that cannot deliver is marked pick
 test("a product found with list_products is read with the catalog's marks", () => {
   assert.match(
     prompt({}),
-    /list_products.*"handover" field gives the same marks: "pickup only", "delivery required" or "pickup or delivery"/,
+    /list_products.*"handover" field gives the same marks: "pickup only", "delivery required", "pickup or delivery" or "delivery unavailable"/,
   );
+});
+
+test("a product the store cannot deliver is said unavailable, and never sent to the website", () => {
+  const noCoordinates = catalogOf("required", { latitude: null, longitude: null }).split("\n");
+  assert.equal(noCoordinates[1], '- "Stage" (id: stage) [delivery unavailable]');
+  assert.equal(noCoordinates[3], '- "Tent" (id: tent) [delivery unavailable]');
+  const text = prompt({ deliveryMode: "required", catalog: noCoordinates.join("\n") });
+  assert.match(
+    text,
+    /\[delivery unavailable\] must be delivered but the store cannot deliver at the moment/,
+  );
+  assert.match(text, /never send the caller to book it online/);
+  assert.match(
+    text,
+    /never book a product marked \[delivery required\] or \[delivery unavailable\]/,
+  );
+  assert.match(text, /"handover" field gives the same marks: .*"delivery unavailable"/);
 });
