@@ -8232,6 +8232,10 @@
         "payment": "オンライン決済後の確認",
         "request": "リクエストにはレンタルプロバイダーによる確認が必要です"
       },
+      "deliveryBadge": {
+        "pickupOnly": "店頭受け取りのみ",
+        "deliveryOnly": "配送必須"
+      },
       "booking": {
         "availableForDates": "{count}はあなたの日付で利用可能です",
         "dates": "日付",
@@ -8457,6 +8461,8 @@
       "removed": "{name} がカートから削除されました",
       "undo": "元に戻す",
       "resolveError": "在庫状況は確認できませんでした。しばらくしてからもう一度試してください。",
+      "deliveryConflict": "店頭受け取りの商品と配送の商品：予約を2つに分けてください",
+      "deliveryUnavailable": "現在配送できない商品があります",
       "unavailableTitle": "{count,plural,one{# アイテムはもう入手できません} other{# アイテムはもう入手できません}}",
       "adjustTo": "{count}に減らす",
       "maxReached": "最大数量に達しました",
@@ -8482,6 +8488,7 @@
       "deliveryDescription": "機器の受け取りと返却方法を選択してください",
       "deliveryRequiredDescription": "この注文には配送が必要です",
       "deliveryIncludedDescription": "配送はご注文に含まれています",
+      "pickupRequiredDescription": "店頭受け取りのみ：{products}。このご注文では配送をご利用いただけません。",
       "deliveryRequiredBanner": "配送が必要です",
       "deliveryIncludedBanner": "送料込み",
       "deliveryRequiredNote": "この商品は配送が必要です",

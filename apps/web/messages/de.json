@@ -8232,6 +8232,10 @@
         "payment": "Bestätigung nach Online-Zahlung",
         "request": "Anfrage muss vom Vermieter bestätigt werden"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Nur Abholung",
+        "deliveryOnly": "Lieferung erforderlich"
+      },
       "booking": {
         "availableForDates": "{count} für Ihren Zeitraum verfügbar",
         "dates": "Zeitraum",
@@ -8457,6 +8461,8 @@
       "removed": "{name} aus dem Warenkorb entfernt",
       "undo": "Rückgängig",
       "resolveError": "Die Verfügbarkeit konnte nicht geprüft werden. Versuchen Sie es gleich noch einmal.",
+      "deliveryConflict": "Abhol- und Lieferprodukte: Erstellen Sie zwei Reservierungen",
+      "deliveryUnavailable": "Einige Produkte können derzeit nicht geliefert werden",
       "unavailableTitle": "{count, plural, one {# Artikel ist nicht mehr verfügbar} other {# Artikel sind nicht mehr verfügbar}}",
       "adjustTo": "Auf {count} reduzieren",
       "maxReached": "Maximale Menge erreicht",
@@ -8482,6 +8488,7 @@
       "deliveryDescription": "Wählen Sie, wie Sie Ihre Ausrüstung erhalten und zurückgeben",
       "deliveryRequiredDescription": "Lieferung ist für diese Bestellung erforderlich",
       "deliveryIncludedDescription": "Lieferung ist in Ihrer Bestellung enthalten",
+      "pickupRequiredDescription": "Nur Abholung: {products}. Für diese Bestellung wird keine Lieferung angeboten.",
       "deliveryRequiredBanner": "Lieferung erforderlich",
       "deliveryIncludedBanner": "Lieferung inklusive",
       "deliveryRequiredNote": "Dieses Produkt erfordert eine Lieferung",

@@ -7,7 +7,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { act } from "react";
 
-import type { AddressDetails, AddressSuggestion, DeliverySettings } from "@louez/types";
+import type {
+  AddressDetails,
+  AddressSuggestion,
+  DeliverySettings,
+  ProductDeliveryMode,
+} from "@louez/types";
 
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
 import { useAppForm } from "@/hooks/form/form";
@@ -73,12 +78,23 @@ interface Destination {
   longitude: number;
 }
 
+const product = (id: string, name: string, deliveryMode: ProductDeliveryMode) => ({
+  id,
+  name,
+  deliveryMode,
+});
+const TENT = product("tent", "Tent", "inherit");
+
 const renderStep = ({
   customer = { address: "", postalCode: "", city: "" },
   pick = null,
+  settings = DELIVERY,
+  products = [TENT],
 }: {
   customer?: CustomerAddressFields;
   pick?: CustomerAddressPick | null;
+  settings?: DeliverySettings;
+  products?: ReturnType<typeof product>[];
 } = {}) => {
   const searches: Array<{
     query: string;
@@ -109,9 +125,10 @@ const renderStep = ({
       defaultValues: { ...checkoutFormOptions.defaultValues, ...customer },
     });
     const state = useCheckoutDelivery({
-      deliverySettings: DELIVERY,
+      deliverySettings: settings,
       storeLatitude: STORE.latitude,
       storeLongitude: STORE.longitude,
+      products,
       subtotal: 100,
       resolveDistance: ({ destinationLatitude, destinationLongitude }) => {
         distances.push({ latitude: destinationLatitude, longitude: destinationLongitude });
@@ -149,7 +166,7 @@ const renderStep = ({
           {stepFlow.currentStep === "delivery" && (
             <CheckoutDeliveryStep
               form={form}
-              deliverySettings={DELIVERY}
+              deliverySettings={settings}
               delivery={state}
               subtotal={100}
               storeName="Atelier"
@@ -380,4 +397,83 @@ test("the customer's picked address starts the delivery address with its coordin
   assert.deepEqual(step.searches, []);
   assert.deepEqual(step.details, []);
   assert.equal(step.delivery.current?.outboundAddress.latitude, carquefou.latitude);
+});
+
+// Each product's delivery mode, in a store that delivers on demand.
+
+const ON_DEMAND: DeliverySettings = {
+  ...DELIVERY,
+  mode: "optional",
+  // Above the cart's 100: an optional delivery is not offered.
+  minimumOrderAmountForDelivery: 500,
+};
+const optionLabels = (container: HTMLElement) =>
+  [...container.querySelectorAll("[role=radio], label")].map((node) => node.textContent ?? "");
+
+test("a product that must be delivered locks both legs on an address, whatever the minimum order", async () => {
+  const step = renderStep({
+    settings: ON_DEMAND,
+    products: [TENT, product("stage", "Stage", "delivery_only")],
+  });
+  unmount = step.unmount;
+  await settle();
+
+  const delivery = step.delivery.current;
+  assert.equal(delivery?.deliveryPolicy.kind, "delivery_only");
+  assert.equal(delivery?.outboundMethod, "address");
+  assert.equal(delivery?.returnMethod, "address");
+  assert.equal(delivery?.isDeliveryAmountEligible, true);
+  assert.ok(step.input, "the address is asked");
+  const text = step.container.textContent ?? "";
+  assert.ok(text.includes(messages.storefront.checkout.deliveryRequiredDescription));
+  assert.ok(
+    !optionLabels(step.container).some((label) =>
+      label.includes(messages.storefront.checkout.pickupAtLocation),
+    ),
+    "no pickup offered",
+  );
+});
+
+test("a pickup-only product keeps the order at a pickup point, saying why", async () => {
+  const step = renderStep({
+    settings: { ...ON_DEMAND, minimumOrderAmountForDelivery: null, multiLocationEnabled: true },
+    products: [TENT, product("bike", "Cargo bike", "pickup_only")],
+  });
+  unmount = step.unmount;
+  await settle();
+
+  const delivery = step.delivery.current;
+  assert.equal(delivery?.deliveryPolicy.kind, "pickup_only");
+  assert.equal(delivery?.outboundMethod, "store");
+  assert.equal(delivery?.isAddressDeliveryEnabled, false);
+  assert.equal(delivery?.isDeliveryEnabled, true, "the pickup point is still chosen");
+  const text = step.container.textContent ?? "";
+  assert.ok(text.includes("Pickup only: Cargo bike."), text);
+  assert.ok(
+    !optionLabels(step.container).some((label) =>
+      label.includes(messages.storefront.checkout.deliverToAddress),
+    ),
+    "no delivery offered",
+  );
+});
+
+test("without pickup points, a pickup-only order has no delivery step; a conflict has none either", async () => {
+  const pickup = renderStep({
+    settings: { ...ON_DEMAND, minimumOrderAmountForDelivery: null },
+    products: [product("bike", "Cargo bike", "pickup_only")],
+  });
+  assert.equal(pickup.delivery.current?.isDeliveryEnabled, false);
+  pickup.unmount();
+
+  const conflict = renderStep({
+    settings: { ...ON_DEMAND, minimumOrderAmountForDelivery: null },
+    products: [
+      product("bike", "Cargo bike", "pickup_only"),
+      product("stage", "Stage", "delivery_only"),
+    ],
+  });
+  unmount = conflict.unmount;
+  const policy = conflict.delivery.current?.deliveryPolicy;
+  assert.equal(policy?.kind, "conflict");
+  assert.equal(conflict.delivery.current?.isDeliveryEnabled, false);
 });

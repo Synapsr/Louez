@@ -8232,6 +8232,10 @@
         "payment": "Konfirmasi setelah pembayaran online",
         "request": "Permintaan harus mendapat konfirmasi dari penyedia persewaan"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Hanya ambil sendiri",
+        "deliveryOnly": "Wajib diantar"
+      },
       "booking": {
         "availableForDates": "{count} tersedia untuk tanggal Anda",
         "dates": "Tanggal",
@@ -8457,6 +8461,8 @@
       "removed": "{name} dikeluarkan dari troli",
       "undo": "Membatalkan",
       "resolveError": "Ketersediaan tidak dapat diperiksa. Coba lagi sebentar lagi.",
+      "deliveryConflict": "Produk ambil sendiri dan produk antar: buat dua reservasi",
+      "deliveryUnavailable": "Beberapa produk tidak dapat diantar saat ini",
       "unavailableTitle": "{count,plural,one{# barang sudah tidak tersedia lagi} other{# barang sudah tidak tersedia lagi}}",
       "adjustTo": "Kurangi menjadi {count}",
       "maxReached": "Kuantitas maksimum tercapai",
@@ -8482,6 +8488,7 @@
       "deliveryDescription": "Pilih cara menerima dan mengembalikan peralatan Anda",
       "deliveryRequiredDescription": "Pengiriman diperlukan untuk pesanan ini",
       "deliveryIncludedDescription": "Pengiriman disertakan dengan pesanan Anda",
+      "pickupRequiredDescription": "Hanya ambil sendiri: {products}. Pengiriman tidak tersedia untuk pesanan ini.",
       "deliveryRequiredBanner": "Pengiriman diperlukan",
       "deliveryIncludedBanner": "Termasuk pengiriman",
       "deliveryRequiredNote": "Produk ini memerlukan pengiriman",

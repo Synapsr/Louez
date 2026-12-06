@@ -10,6 +10,7 @@ import { cn, isFixedPriceProduct, type StockQuantityLimit } from "@louez/utils";
 import { ProductImage } from "@/components/product/product-image";
 import { SeasonalPriceBreakdown } from "@/components/storefront/product/seasonal-price-breakdown";
 import { BillingDetail } from "@/components/storefront/product/billing-detail";
+import { ProductDeliveryBadge } from "@/components/storefront/product/product-delivery-badge";
 import { getStorefrontBillingDetail } from "@/lib/utils/util.storefront-product-pricing";
 import { Price } from "@/components/storefront/ui/price";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
@@ -106,6 +107,7 @@ export const CartLineItem = ({
                 {t("requiredWith", { name: parent.name })}
               </p>
             ) : null}
+            <ProductDeliveryBadge deliveryMode={item.deliveryMode} className="mt-1" />
           </div>
           <Price amount={subtotal} size="sm" className="shrink-0" />
         </div>

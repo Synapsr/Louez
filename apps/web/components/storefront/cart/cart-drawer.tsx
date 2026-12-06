@@ -1,18 +1,27 @@
 "use client";
 import { useSearchParams } from "next/navigation";
+import type { CartDeliveryPolicyKind } from "@louez/utils";
+
 import { type CartResolutionStatus, useCartDrawer, useCartState } from "@/contexts/cart-context";
 import { useStorePath } from "@/hooks/use-store-path";
 import { buildCheckoutHref } from "@/lib/utils/util.checkout-return";
 import { CartEmptyState } from "./cart-empty-state";
 import { CartPanel } from "./cart-panel";
-import { CartDrawerView } from "./cart-drawer-view";
+import { CartDrawerView, type CartBlockedReasonKey } from "./cart-drawer-view";
 
 const getBlockedReasonKey = (
   status: CartResolutionStatus,
   hasUnavailableLines: boolean,
-): "checkoutBlocked" | "checking" | "resolveError" | null => {
+  deliveryPolicy: CartDeliveryPolicyKind,
+): CartBlockedReasonKey | null => {
   if (hasUnavailableLines) {
     return "checkoutBlocked";
+  }
+  if (deliveryPolicy === "conflict") {
+    return "deliveryConflict";
+  }
+  if (deliveryPolicy === "delivery_unavailable") {
+    return "deliveryUnavailable";
   }
   if (status === "loading") {
     return "checking";
@@ -25,12 +34,16 @@ const getBlockedReasonKey = (
 
 export const CartDrawer = () => {
   const { isOpen, setOpen, close } = useCartDrawer();
-  const { items, summary, resolutionStatus, hasUnavailableLines } = useCartState();
+  const { items, summary, resolutionStatus, hasUnavailableLines, deliveryPolicy } = useCartState();
   const storePath = useStorePath();
   const searchParams = useSearchParams();
   const checkoutHref = buildCheckoutHref(storePath, searchParams.toString());
   const isEmpty = items.length === 0;
-  const blockedReasonKey = getBlockedReasonKey(resolutionStatus, hasUnavailableLines);
+  const blockedReasonKey = getBlockedReasonKey(
+    resolutionStatus,
+    hasUnavailableLines,
+    deliveryPolicy.kind,
+  );
 
   return (
     <CartDrawerView

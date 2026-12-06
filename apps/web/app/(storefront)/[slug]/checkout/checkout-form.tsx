@@ -14,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle, Button } from "@louez/ui";
 import { STORE_NOT_ACCEPTING_RESERVATIONS_ERROR } from "@louez/types";
 import type { CheckoutFieldIssue } from "@louez/validations";
 
+import { CartDeliveryPolicyAlert } from "@/components/storefront/cart/cart-delivery-policy-alert";
 import { DatePickerModal } from "@/components/storefront/date-picker-modal";
 import { useCustomerFieldIssueMessage } from "@/components/storefront/customer-fields/use-customer-field-issue-message";
 import { EMPTY_CUSTOMER_PROFILE_FORM_VALUES } from "@/components/storefront/customer-fields/util.customer-profile-fields";
@@ -23,6 +24,7 @@ import { useAppForm } from "@/hooks/form/form";
 import { defaultLocale } from "@/i18n/config";
 import { createDemoAddressSource, straightLineDistanceKm } from "@/lib/demo/demo-addresses";
 import { isLocale } from "@/lib/i18n/format-locale";
+import { toCartDeliveryProducts } from "@/lib/utils/util.cart-lines";
 import {
   checkoutAnalyticsBaseProperties,
   productAnalyticsEvents,
@@ -180,11 +182,13 @@ export const CheckoutForm = ({
     promo,
     cartReady: isHydrated && items.length > 0,
   });
+  const deliveryProducts = useMemo(() => toCartDeliveryProducts(items), [items]);
   const delivery = useCheckoutDelivery({
     resolveDistance: demoAddresses ? straightLineDistanceKm : undefined,
     deliverySettings,
     storeLatitude,
     storeLongitude,
+    products: deliveryProducts,
     subtotal,
     deliveryEligibilitySubtotal: subtotal - promo.discountAmount,
     locations,
@@ -312,15 +316,19 @@ export const CheckoutForm = ({
     ? "lineNeedsUpdate"
     : hasUnresolvedLines || isResolving
       ? "resolving"
-      : tulipQuote.isLoading
-        ? "quoteLoading"
-        : tulipQuote.isRequiredAndFailed
-          ? "insuranceRequiredFailed"
-          : advisorGate.isRequired && !advisorGate.isValidated
-            ? "advisorRequired"
-            : advanceNotice.issue
-              ? "advanceNotice"
-              : null;
+      : delivery.deliveryPolicy.kind === "conflict"
+        ? "deliveryConflict"
+        : delivery.deliveryPolicy.kind === "delivery_unavailable"
+          ? "deliveryUnavailable"
+          : tulipQuote.isLoading
+            ? "quoteLoading"
+            : tulipQuote.isRequiredAndFailed
+              ? "insuranceRequiredFailed"
+              : advisorGate.isRequired && !advisorGate.isValidated
+                ? "advisorRequired"
+                : advanceNotice.issue
+                  ? "advanceNotice"
+                  : null;
 
   const { submit, isSubmitting, serverError, clearServerError } = useCheckoutSubmit({
     storeId,
@@ -478,30 +486,33 @@ export const CheckoutForm = ({
       summaryProps={summaryProps}
       stepRef={stepRef}
       error={
-        serverError &&
-        serverErrorMessage &&
-        serverError.message !== STORE_NOT_ACCEPTING_RESERVATIONS_ERROR && (
-          <Alert variant="error" className="mb-4">
-            <AlertCircle />
-            <AlertTitle>{t("submitError.title")}</AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-              <span>{serverErrorMessage}</span>
-              {serverError.step !== stepFlow.currentStep && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    stepFlow.goToStep(serverError.step);
-                    clearServerError();
-                  }}
-                >
-                  {t("submitError.goToStep")}
-                </Button>
-              )}
-            </AlertDescription>
-          </Alert>
-        )
+        <>
+          <CartDeliveryPolicyAlert policy={delivery.deliveryPolicy} className="mb-4" />
+          {serverError &&
+            serverErrorMessage &&
+            serverError.message !== STORE_NOT_ACCEPTING_RESERVATIONS_ERROR && (
+              <Alert variant="error" className="mb-4">
+                <AlertCircle />
+                <AlertTitle>{t("submitError.title")}</AlertTitle>
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                  <span>{serverErrorMessage}</span>
+                  {serverError.step !== stepFlow.currentStep && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        stepFlow.goToStep(serverError.step);
+                        clearServerError();
+                      }}
+                    >
+                      {t("submitError.goToStep")}
+                    </Button>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+        </>
       }
       footer={
         <>

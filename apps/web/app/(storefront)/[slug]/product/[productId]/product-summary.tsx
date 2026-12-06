@@ -5,11 +5,13 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@louez/ui";
 import {
   applyProductPromotion,
+  getProductDeliveryBadge,
   isFixedPriceProduct,
   pricingModeToMinutes,
   type PricingSegment,
 } from "@louez/utils";
 
+import { ProductDeliveryBadge } from "@/components/storefront/product/product-delivery-badge";
 import { CategoryPill } from "@/components/storefront/ui/category-pill";
 import { Price } from "@/components/storefront/ui/price";
 
@@ -99,6 +101,11 @@ export const ProductSummary = ({
         <p className="text-sm text-muted-foreground">{headline.seasonName ?? ts("baseSeason")}</p>
       ) : headline.mode === "period" ? (
         <p className="text-sm text-muted-foreground">{ts("averageRate")}</p>
+      ) : null}
+      {getProductDeliveryBadge(product.deliveryMode) ? (
+        <div>
+          <ProductDeliveryBadge deliveryMode={product.deliveryMode} />
+        </div>
       ) : null}
       {!booking.isAvailable ? (
         <div>

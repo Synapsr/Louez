@@ -8232,6 +8232,10 @@
         "payment": "网上支付后确认",
         "request": "请求须经租赁提供商确认"
       },
+      "deliveryBadge": {
+        "pickupOnly": "仅限自取",
+        "deliveryOnly": "必须配送"
+      },
       "booking": {
         "availableForDates": "{count} 适合您的日期",
         "dates": "枣子",
@@ -8457,6 +8461,8 @@
       "removed": "{name} 从购物车中移除",
       "undo": "撤消",
       "resolveError": "无法检查可用性。稍后再试一次。",
+      "deliveryConflict": "自取商品和配送商品：请分两次预订",
+      "deliveryUnavailable": "部分商品目前无法配送",
       "unavailableTitle": "{count,plural,one{# 商品不再可用} other{# 物品不再可用}}",
       "adjustTo": "减少为 {count}",
       "maxReached": "已达到最大数量",
@@ -8482,6 +8488,7 @@
       "deliveryDescription": "选择如何接收和退回您的设备",
       "deliveryRequiredDescription": "此订单需要送货",
       "deliveryIncludedDescription": "您的订单包含送货服务",
+      "pickupRequiredDescription": "仅限自取：{products}。此订单不提供配送。",
       "deliveryRequiredBanner": "需要送货",
       "deliveryIncludedBanner": "包括送货",
       "deliveryRequiredNote": "该产品需要送货",

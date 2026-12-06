@@ -8232,6 +8232,10 @@
         "payment": "Confirmación tras el pago en línea",
         "request": "Solicitud sujeta a confirmación del arrendador"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Solo recogida",
+        "deliveryOnly": "Entrega obligatoria"
+      },
       "booking": {
         "availableForDates": "{count} disponibles para tus fechas",
         "dates": "Fechas",
@@ -8457,6 +8461,8 @@
       "removed": "{name} se ha quitado del carrito",
       "undo": "Deshacer",
       "resolveError": "No se ha podido comprobar la disponibilidad. Inténtelo de nuevo en unos instantes.",
+      "deliveryConflict": "Productos de recogida y de entrega: haz dos reservas",
+      "deliveryUnavailable": "Algunos productos no se pueden entregar en este momento",
       "unavailableTitle": "{count, plural, one {# artículo ya no está disponible} other {# artículos ya no están disponibles}}",
       "adjustTo": "Reducir a {count}",
       "maxReached": "Cantidad máxima alcanzada",
@@ -8482,6 +8488,7 @@
       "deliveryDescription": "Elija cómo recibir y devolver su equipo",
       "deliveryRequiredDescription": "La entrega es obligatoria para este pedido",
       "deliveryIncludedDescription": "La entrega está incluida con su pedido",
+      "pickupRequiredDescription": "Solo recogida: {products}. La entrega no está disponible para este pedido.",
       "deliveryRequiredBanner": "Entrega obligatoria",
       "deliveryIncludedBanner": "Entrega incluida",
       "deliveryRequiredNote": "Este producto requiere entrega",

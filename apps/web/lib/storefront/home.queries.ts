@@ -187,6 +187,7 @@ export const getFeaturedProducts = async (storeId: string): Promise<StorefrontCa
       deposit: row.deposit,
       quantity: stockOf(row, effectiveQuantities),
       stockKind: row.stockKind,
+      deliveryMode: row.deliveryMode,
       pricingKind: row.pricingKind,
       pricingMode: row.pricingMode,
       basePeriodMinutes: row.basePeriodMinutes,

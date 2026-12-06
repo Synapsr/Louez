@@ -13,12 +13,19 @@ import {
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
+import {
+  getDeliveryAvailability,
+  resolveCartDeliveryPolicy,
+  type CartDeliveryPolicy,
+} from "@louez/utils";
+
 import { useStore, useStoreMaxDiscountPercent } from "@/contexts/store-context";
 import { useDebounce } from "@/hooks/use-debounce";
 import { cartQueries } from "@/lib/queries/cart.queries";
 import { type PricingMode, calculateDuration } from "@/lib/utils/duration";
 import {
   type AddCartLineInput,
+  type CartDeliveryProduct,
   type CartItem,
   type CartLineIntent,
   type CartPeriod,
@@ -33,6 +40,7 @@ import {
   restoreCartLines,
   setCartLineQuantity,
   summarizeCart,
+  toCartDeliveryProducts,
 } from "@/lib/utils/util.cart-lines";
 import { readCartFromStorage, writeCartToStorage } from "@/lib/utils/util.cart-storage";
 import { usePricingNow } from "@/hooks/use-pricing-now";
@@ -40,12 +48,16 @@ import { usePricingNow } from "@/hooks/use-pricing-now";
 import type { DisplayableSavings } from "@/lib/utils/util.discount-visibility";
 
 export type {
+  CartDeliveryProduct,
   CartItem,
   CartLineIntent,
   CartLineUnavailableReason,
   CartPeriod,
   CartSummary,
 } from "@/lib/utils/util.cart-lines";
+
+/** Outside a storefront, nothing says the store delivers. */
+const NO_DELIVERY = getDeliveryAvailability(undefined, { latitude: null, longitude: null });
 
 /** Typing after the last intent change before the cart is resolved. */
 const RESOLVE_DEBOUNCE_MS = 250;
@@ -72,6 +84,8 @@ export interface CartState {
   isResolving: boolean;
   resolutionStatus: CartResolutionStatus;
   hasUnavailableLines: boolean;
+  /** How one booking of these products is handed over: a conflict or a delivery the store cannot make blocks it. */
+  deliveryPolicy: CartDeliveryPolicy<CartDeliveryProduct>;
   summary: CartSummary;
   storeSlug: string | null;
   period: CartPeriod | null;
@@ -209,7 +223,7 @@ const buildGetters = (state: CartState): CartGetters => {
  * key is migrated once and removed.
  */
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const { storeSlug, timezone } = useStore();
+  const { storeSlug, timezone, deliveryAvailability = NO_DELIVERY } = useStore();
   const now = usePricingNow();
   const maxDiscountPercent = useStoreMaxDiscountPercent();
 
@@ -271,6 +285,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     [items, period, maxDiscountPercent, now],
   );
 
+  const deliveryPolicy = useMemo(
+    () => resolveCartDeliveryPolicy(toCartDeliveryProducts(items), deliveryAvailability),
+    [items, deliveryAvailability],
+  );
+
   const resolutionStatus = useMemo((): CartResolutionStatus => {
     if (lines.length === 0) {
       return "idle";
@@ -288,6 +307,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       isResolving: isFetching,
       resolutionStatus,
       hasUnavailableLines: hasUnavailableCartLines(items),
+      deliveryPolicy,
       summary,
       storeSlug,
       period,
@@ -295,7 +315,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       globalEndDate: period?.endDate ?? null,
       pricingMode,
     }),
-    [isHydrated, items, isFetching, resolutionStatus, summary, storeSlug, period, pricingMode],
+    [
+      isHydrated,
+      items,
+      isFetching,
+      resolutionStatus,
+      deliveryPolicy,
+      summary,
+      storeSlug,
+      period,
+      pricingMode,
+    ],
   );
 
   const setPeriod = useCallback((startDate: string, endDate: string) => {

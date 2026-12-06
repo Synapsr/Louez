@@ -8232,6 +8232,10 @@
         "payment": "온라인 결제 후 확인",
         "request": "렌트 업체의 확인을 거쳐 요청"
       },
+      "deliveryBadge": {
+        "pickupOnly": "픽업 전용",
+        "deliveryOnly": "배송 필수"
+      },
       "booking": {
         "availableForDates": "해당 날짜에 {count} 이용 가능",
         "dates": "날짜",
@@ -8457,6 +8461,8 @@
       "removed": "{name}가 카트에서 제거되었습니다.",
       "undo": "실행 취소",
       "resolveError": "가용성을 확인할 수 없습니다. 잠시 후에 다시 시도해 보세요.",
+      "deliveryConflict": "픽업 상품과 배송 상품: 예약을 두 건으로 나누어 주세요",
+      "deliveryUnavailable": "현재 일부 상품은 배송할 수 없습니다",
       "unavailableTitle": "{count,plural,one{# 항목을 더 이상 사용할 수 없습니다.} other{# 항목을 더 이상 사용할 수 없습니다}}",
       "adjustTo": "{count}로 축소",
       "maxReached": "최대 수량에 도달했습니다.",
@@ -8482,6 +8488,7 @@
       "deliveryDescription": "장비 수령 및 반납 방법을 선택하세요.",
       "deliveryRequiredDescription": "이 주문에는 배송이 필요합니다.",
       "deliveryIncludedDescription": "주문에 배송이 포함되어 있습니다.",
+      "pickupRequiredDescription": "픽업 전용: {products}. 이 주문은 배송이 제공되지 않습니다.",
       "deliveryRequiredBanner": "배달 필요",
       "deliveryIncludedBanner": "배송 포함",
       "deliveryRequiredNote": "배송이 필요한 상품입니다",

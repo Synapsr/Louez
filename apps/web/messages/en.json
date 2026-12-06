@@ -8232,6 +8232,10 @@
         "payment": "Confirmation after online payment",
         "request": "Request subject to confirmation by the rental provider"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Pickup only",
+        "deliveryOnly": "Delivery required"
+      },
       "booking": {
         "availableForDates": "{count} available for your dates",
         "dates": "Dates",
@@ -8457,6 +8461,8 @@
       "removed": "{name} removed from the cart",
       "undo": "Undo",
       "resolveError": "Availability could not be checked. Try again in a moment.",
+      "deliveryConflict": "Pickup-only and delivery-only products: make two reservations",
+      "deliveryUnavailable": "Some products cannot be delivered at the moment",
       "unavailableTitle": "{count, plural, one {# item is no longer available} other {# items are no longer available}}",
       "adjustTo": "Reduce to {count}",
       "maxReached": "Maximum quantity reached",
@@ -8482,6 +8488,7 @@
       "deliveryDescription": "Choose how to receive and return your equipment",
       "deliveryRequiredDescription": "Delivery is required for this order",
       "deliveryIncludedDescription": "Delivery is included with your order",
+      "pickupRequiredDescription": "Pickup only: {products}. Delivery is not offered for this order.",
       "deliveryRequiredBanner": "Delivery required",
       "deliveryIncludedBanner": "Delivery included",
       "deliveryRequiredNote": "This product requires delivery",

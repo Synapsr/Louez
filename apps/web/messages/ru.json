@@ -8232,6 +8232,10 @@
         "payment": "Подтверждение после онлайн-оплаты",
         "request": "Запрос подлежит подтверждению со стороны арендодателя."
       },
+      "deliveryBadge": {
+        "pickupOnly": "Только самовывоз",
+        "deliveryOnly": "Обязательна доставка"
+      },
       "booking": {
         "availableForDates": "{count} доступен на ваши даты",
         "dates": "Даты",
@@ -8457,6 +8461,8 @@
       "removed": "{name} удален из корзины.",
       "undo": "Отменить",
       "resolveError": "Наличие проверить не удалось. Повторите попытку через минуту.",
+      "deliveryConflict": "Товары для самовывоза и для доставки: оформите два бронирования",
+      "deliveryUnavailable": "Некоторые товары сейчас нельзя доставить",
       "unavailableTitle": "{count,plural,one{# товар больше не доступен} few{# товара больше нет в наличии} many{# товаров больше нет в наличии} other{# товара больше нет в наличии}}",
       "adjustTo": "Уменьшить до {count}",
       "maxReached": "Достигнуто максимальное количество",
@@ -8482,6 +8488,7 @@
       "deliveryDescription": "Выберите способ получения и возврата вашего оборудования",
       "deliveryRequiredDescription": "Для этого заказа необходима доставка",
       "deliveryIncludedDescription": "Доставка включена в ваш заказ",
+      "pickupRequiredDescription": "Только самовывоз: {products}. Доставка для этого заказа недоступна.",
       "deliveryRequiredBanner": "Требуется доставка",
       "deliveryIncludedBanner": "Доставка включена",
       "deliveryRequiredNote": "Этот товар требует доставки",

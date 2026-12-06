@@ -1,7 +1,12 @@
 "use client";
 
 import { createContext, useCallback, useContext, type ReactNode } from "react";
-import { hasPermission, type MemberRole, type Permission } from "@louez/utils";
+import {
+  hasPermission,
+  type DeliveryAvailability,
+  type MemberRole,
+  type Permission,
+} from "@louez/utils";
 
 import { setStorefrontSlug } from "@/lib/orpc/client";
 import { isDiscountDisplayable } from "@/lib/utils/util.discount-visibility";
@@ -24,6 +29,8 @@ interface StoreContextValue {
   basePath?: string;
   /** What every period picker validates against; absent outside the storefront. */
   periodRules?: RentalPeriodRules;
+  /** How the store hands rentals over (`getDeliveryAvailability`); absent outside the storefront. */
+  deliveryAvailability?: DeliveryAvailability;
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
@@ -39,6 +46,7 @@ interface StoreProviderProps {
   maxDiscountPercent?: number | null;
   basePath?: string;
   periodRules?: RentalPeriodRules;
+  deliveryAvailability?: DeliveryAvailability;
 }
 
 export const StoreProvider = ({
@@ -52,6 +60,7 @@ export const StoreProvider = ({
   maxDiscountPercent,
   basePath,
   periodRules,
+  deliveryAvailability,
 }: StoreProviderProps) => {
   // Set the store slug for the ORPC client synchronously during render,
   // so it's available before any child component makes API calls.
@@ -69,6 +78,7 @@ export const StoreProvider = ({
         maxDiscountPercent,
         basePath,
         periodRules,
+        deliveryAvailability,
       }}
     >
       {children}

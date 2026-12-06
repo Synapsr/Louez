@@ -8232,6 +8232,10 @@
         "payment": "Potwierdzenie po płatności online",
         "request": "Zgłoszenie wymaga potwierdzenia przez wypożyczalnię"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Tylko odbiór osobisty",
+        "deliveryOnly": "Wymagana dostawa"
+      },
       "booking": {
         "availableForDates": "{count} dostępnych w wybranym terminie",
         "dates": "Daty",
@@ -8457,6 +8461,8 @@
       "removed": "Usunięto {name} z koszyka",
       "undo": "Cofnij",
       "resolveError": "Nie udało się sprawdzić dostępności. Spróbuj ponownie za chwilę.",
+      "deliveryConflict": "Produkty do odbioru i do dostawy: złóż dwie rezerwacje",
+      "deliveryUnavailable": "Niektórych produktów nie można obecnie dostarczyć",
       "unavailableTitle": "{count, plural, one {# produkt nie jest już dostępny} few {# produkty nie są już dostępne} many {# produktów nie jest już dostępnych} other {# produktów nie jest już dostępnych}}",
       "adjustTo": "Zmniejsz do {count}",
       "maxReached": "Osiągnięto maksymalną ilość",
@@ -8482,6 +8488,7 @@
       "deliveryDescription": "Wybierz, jak chcesz odebrać i zwrócić sprzęt",
       "deliveryRequiredDescription": "Dostawa jest wymagana dla tego zamówienia",
       "deliveryIncludedDescription": "Dostawa jest wliczona w zamówienie",
+      "pickupRequiredDescription": "Tylko odbiór osobisty: {products}. Dostawa nie jest dostępna dla tego zamówienia.",
       "deliveryRequiredBanner": "Dostawa wymagana",
       "deliveryIncludedBanner": "Dostawa wliczona",
       "deliveryRequiredNote": "Ten produkt wymaga dostawy",

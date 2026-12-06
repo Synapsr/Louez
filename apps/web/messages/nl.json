@@ -8232,6 +8232,10 @@
         "payment": "Bevestiging na online betaling",
         "request": "Aanvraag onder voorbehoud van bevestiging door de verhuurder"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Alleen ophalen",
+        "deliveryOnly": "Bezorging verplicht"
+      },
       "booking": {
         "availableForDates": "{count} beschikbaar voor je datums",
         "dates": "Datums",
@@ -8457,6 +8461,8 @@
       "removed": "{name} uit de winkelwagen verwijderd",
       "undo": "Ongedaan maken",
       "resolveError": "De beschikbaarheid kon niet worden gecontroleerd. Probeer het zo meteen opnieuw.",
+      "deliveryConflict": "Producten om op te halen en te bezorgen: maak twee reserveringen",
+      "deliveryUnavailable": "Sommige producten kunnen op dit moment niet worden bezorgd",
       "unavailableTitle": "{count, plural, one {# artikel is niet meer beschikbaar} other {# artikelen zijn niet meer beschikbaar}}",
       "adjustTo": "Verlagen naar {count}",
       "maxReached": "Maximale hoeveelheid bereikt",
@@ -8482,6 +8488,7 @@
       "deliveryDescription": "Kies hoe u uw apparatuur wilt ontvangen en retourneren",
       "deliveryRequiredDescription": "Bezorging is verplicht voor deze bestelling",
       "deliveryIncludedDescription": "Bezorging is inbegrepen bij uw bestelling",
+      "pickupRequiredDescription": "Alleen ophalen: {products}. Bezorging is niet mogelijk voor deze bestelling.",
       "deliveryRequiredBanner": "Bezorging verplicht",
       "deliveryIncludedBanner": "Bezorging inbegrepen",
       "deliveryRequiredNote": "Dit product vereist bezorging",

@@ -26,6 +26,7 @@ export type CartLineProduct = Pick<
   | "promotion"
   | "deposit"
   | "stockKind"
+  | "deliveryMode"
   | "pricingKind"
   | "pricingMode"
   | "basePeriodMinutes"
@@ -90,6 +91,7 @@ export const toCartLineInput = (
     maxQuantity,
     pricingKind: product.pricingKind ?? "duration",
     stockKind: product.stockKind ?? undefined,
+    deliveryMode: product.deliveryMode ?? undefined,
     pricingMode: getStorefrontPricingMode(product),
     productPricingMode: product.pricingMode ?? null,
     basePeriodMinutes: product.basePeriodMinutes ?? null,

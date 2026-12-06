@@ -12,6 +12,7 @@ import type {
   CombinationResolutionResult,
   PricingKind,
   PricingMode,
+  ProductDeliveryMode,
   StockKind,
   UnitAttributes,
 } from "@louez/types";
@@ -61,6 +62,7 @@ type CartLineResolution =
       quantity: number;
       pricingKind: PricingKind;
       stockKind: StockKind;
+      deliveryMode: ProductDeliveryMode;
       parentLineId?: string;
       required: boolean;
       requiredQuantity: number | null;
@@ -357,6 +359,7 @@ export async function resolveStorefrontCart(
       quantity: line.quantity,
       pricingKind: product.pricingKind,
       stockKind: product.stockKind,
+      deliveryMode: product.deliveryMode,
       parentLineId: line.parentLineId,
       required: Boolean(requiredLink),
       requiredQuantity: requiredLink ? Math.max(1, requiredLink.quantity) : null,

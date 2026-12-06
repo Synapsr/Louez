@@ -192,7 +192,9 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
               product={product}
               booking={booking}
               accessories={accessories}
-              information={<ProductRentalInformation store={store} />}
+              information={
+                <ProductRentalInformation store={store} deliveryMode={product.deliveryMode} />
+              }
             />
           ) : (
             <div className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">

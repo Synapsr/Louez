@@ -8232,6 +8232,10 @@
         "payment": "Confirmation après paiement en ligne",
         "request": "Demande soumise à la confirmation du loueur"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Retrait uniquement",
+        "deliveryOnly": "Livraison obligatoire"
+      },
       "booking": {
         "availableForDates": "{count, plural, one {# disponible pour vos dates} other {# disponibles pour vos dates}}",
         "dates": "Dates",
@@ -8457,6 +8461,8 @@
       "removed": "{name} retiré du panier",
       "undo": "Annuler",
       "resolveError": "La disponibilité n'a pas pu être vérifiée. Réessayez dans un instant.",
+      "deliveryConflict": "Produits à retirer et produits à livrer : faites deux réservations",
+      "deliveryUnavailable": "Certains produits ne peuvent pas être livrés en ce moment",
       "unavailableTitle": "{count, plural, one {# article n'est plus disponible} other {# articles ne sont plus disponibles}}",
       "adjustTo": "Ramener à {count}",
       "maxReached": "Quantité maximale atteinte",
@@ -8497,6 +8503,7 @@
       "totalDeliveryFee": "Frais de livraison total",
       "deliveryRequiredDescription": "La livraison est requise pour cette commande",
       "deliveryIncludedDescription": "La livraison est incluse avec votre commande",
+      "pickupRequiredDescription": "Retrait uniquement : {products}. La livraison n'est pas proposée pour cette commande.",
       "deliveryRequiredBanner": "Livraison obligatoire",
       "deliveryIncludedBanner": "Livraison incluse",
       "deliveryRequiredNote": "Ce produit nécessite une livraison",

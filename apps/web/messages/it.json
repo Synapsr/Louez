@@ -8232,6 +8232,10 @@
         "payment": "Conferma dopo il pagamento online",
         "request": "Richiesta soggetta a conferma del noleggiatore"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Solo ritiro",
+        "deliveryOnly": "Consegna obbligatoria"
+      },
       "booking": {
         "availableForDates": "{count} disponibili per le tue date",
         "dates": "Date",
@@ -8457,6 +8461,8 @@
       "removed": "{name} rimosso dal carrello",
       "undo": "Annulla",
       "resolveError": "Non è stato possibile verificare la disponibilità. Riprova tra poco.",
+      "deliveryConflict": "Prodotti da ritirare e da consegnare: effettua due prenotazioni",
+      "deliveryUnavailable": "Alcuni prodotti al momento non possono essere consegnati",
       "unavailableTitle": "{count, plural, one {# articolo non è più disponibile} other {# articoli non sono più disponibili}}",
       "adjustTo": "Riduci a {count}",
       "maxReached": "Quantità massima raggiunta",
@@ -8482,6 +8488,7 @@
       "deliveryDescription": "Scegli come ricevere e restituire la tua attrezzatura",
       "deliveryRequiredDescription": "La consegna è obbligatoria per questo ordine",
       "deliveryIncludedDescription": "La consegna è inclusa nel tuo ordine",
+      "pickupRequiredDescription": "Solo ritiro: {products}. La consegna non è disponibile per questo ordine.",
       "deliveryRequiredBanner": "Consegna obbligatoria",
       "deliveryIncludedBanner": "Consegna inclusa",
       "deliveryRequiredNote": "Questo prodotto richiede la consegna",
