@@ -88,7 +88,7 @@ afterEach(() => {
   mock.timers.reset();
 });
 
-test("a restored cart says nothing of its delivery until the catalog gives its lines' modes", async () => {
+const renderCart = () => {
   const calls = controlledRpc();
   const view = mount(
     <QueryClientProvider
@@ -110,22 +110,49 @@ test("a restored cart says nothing of its delivery until the catalog gives its l
     </QueryClientProvider>,
   );
   unmount = view.unmount;
+  return {
+    calls,
+    policy: () => view.container.querySelector("[data-policy]")?.getAttribute("data-policy"),
+    alert: () => view.container.querySelector("[role=alert]"),
+  };
+};
+
+/** The resolution's answer reaches its observers on the next turn of the clock. */
+const answered = async () => {
+  await settle();
+  await tick(10);
+  await settle();
+};
+
+test("a restored cart says nothing of its delivery until the catalog gives its lines' modes", async () => {
+  const cart = renderCart();
   await settle();
   await tick(RESOLVE_DEBOUNCE_MS);
   await settle();
 
-  const probe = () => view.container.querySelector("[data-policy]");
-  assert.equal(probe()?.getAttribute("data-policy"), "pending");
-  assert.equal(view.container.querySelector("[role=alert]"), null, "no guess is said");
+  assert.equal(cart.policy(), "pending");
+  assert.equal(cart.alert(), null, "no guess is said");
 
-  const resolve = calls.find((call) => call.endpoint === "resolve");
+  const resolve = cart.calls.find((call) => call.endpoint === "resolve");
   assert.ok(resolve, "the catalog is asked");
   resolve.answer.resolve({ lines: [{ ...resolvedTent, deliveryMode: "pickup_only" }] });
-  // The query's answer reaches its observers on the next turn of the clock.
+  await answered();
+
+  assert.equal(cart.policy(), "pickup_only");
+  assert.equal(cart.alert(), null);
+});
+
+test("a catalog that cannot be read leaves the delivery unknown, never guessed", async () => {
+  const cart = renderCart();
   await settle();
-  await tick(10);
+  await tick(RESOLVE_DEBOUNCE_MS);
   await settle();
 
-  assert.equal(probe()?.getAttribute("data-policy"), "pickup_only");
-  assert.equal(view.container.querySelector("[role=alert]"), null);
+  const resolve = cart.calls.find((call) => call.endpoint === "resolve");
+  assert.ok(resolve);
+  resolve.answer.reject(new Error("the catalog is unreachable"));
+  await answered();
+
+  assert.equal(cart.policy(), "pending");
+  assert.equal(cart.alert(), null);
 });

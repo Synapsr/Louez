@@ -312,14 +312,16 @@ export const CheckoutForm = ({
     ],
   );
   const submitLabel = getCheckoutSubmitLabel(totals, reservationMode);
+  // What the products' modes refuse, once the cart knows each of them (`useCart`).
+  const deliveryRefusal = cartDeliveryPolicy ? delivery.deliveryPolicy.kind : null;
 
   const blockedReason: CheckoutBlockedReason | null = hasInvalidLines
     ? "lineNeedsUpdate"
     : hasUnresolvedLines || isResolving
       ? "resolving"
-      : delivery.deliveryPolicy.kind === "conflict"
+      : deliveryRefusal === "conflict"
         ? "deliveryConflict"
-        : delivery.deliveryPolicy.kind === "delivery_unavailable"
+        : deliveryRefusal === "delivery_unavailable"
           ? "deliveryUnavailable"
           : tulipQuote.isLoading
             ? "quoteLoading"
@@ -488,8 +490,8 @@ export const CheckoutForm = ({
       stepRef={stepRef}
       error={
         <>
-          {/* Not while the catalog is still asked a line's mode (`useCart`). */}
-          {cartDeliveryPolicy ? (
+          {/* Not while a line's mode is still unknown (`useCart`). */}
+          {deliveryRefusal ? (
             <CartDeliveryPolicyAlert policy={delivery.deliveryPolicy} className="mb-4" />
           ) : null}
           {serverError &&
