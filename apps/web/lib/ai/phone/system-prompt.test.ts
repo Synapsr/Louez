@@ -13,7 +13,10 @@ import { buildPhoneSystemPrompt, type PhonePromptParams } from "./system-prompt"
 // nor books one a product refuses.
 
 const BREST = { latitude: "48.3904000", longitude: "-4.4861000" };
-const delivering = (mode: DeliverySettings["mode"]) =>
+const delivering = (
+  mode: DeliverySettings["mode"],
+  place: { latitude: string | null; longitude: string | null } = BREST,
+) =>
   getDeliveryAvailability(
     {
       enabled: true,
@@ -23,11 +26,14 @@ const delivering = (mode: DeliverySettings["mode"]) =>
       maximumDistance: null,
       freeDeliveryThreshold: null,
     },
-    BREST,
+    place,
   );
 
 /** The catalog of a store: a trailer picked up only, a stage delivered only, chairs left to the caller, a tent that follows the store. */
-const catalogOf = (mode: DeliverySettings["mode"]) =>
+const catalogOf = (
+  mode: DeliverySettings["mode"],
+  place: { latitude: string | null; longitude: string | null } = BREST,
+) =>
   [
     {
       id: "trailer",
@@ -39,7 +45,7 @@ const catalogOf = (mode: DeliverySettings["mode"]) =>
     { id: "chairs", name: "Chairs", description: null, deliveryMode: "optional" as const },
     { id: "tent", name: "Tent", description: null, deliveryMode: "inherit" as const },
   ]
-    .map((row) => formatCatalogLine(row, delivering(mode)))
+    .map((row) => formatCatalogLine(row, delivering(mode, place)))
     .join("\n");
 const catalog = catalogOf("optional");
 
@@ -95,4 +101,20 @@ test("in a store that delivers on demand, a product that must be delivered is ne
   const text = prompt({ deliveryMode: "optional" });
   assert.match(text, /never book a product marked \[delivery required\]\./);
   assert.doesNotMatch(text, /book only products marked \[pickup only\]/);
+});
+
+test("a product left to the caller in a store that cannot deliver is marked picked up only", () => {
+  const noCoordinates = catalogOf("required", { latitude: null, longitude: null });
+  assert.equal(noCoordinates.split("\n")[2], '- "Chairs" (id: chairs) [pickup only]');
+  assert.match(
+    prompt({ deliveryMode: "required", catalog: noCoordinates }),
+    /book only products marked \[pickup only\]/,
+  );
+});
+
+test("a product found with list_products is read with the catalog's marks", () => {
+  assert.match(
+    prompt({}),
+    /list_products.*"handover" field gives the same marks: "pickup only", "delivery required" or "pickup or delivery"/,
+  );
 });

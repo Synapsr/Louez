@@ -294,7 +294,7 @@ ${params.catalog}
 
 A product marked [pickup only] is picked up and returned at the store, never delivered; one marked [delivery required] is delivered and collected, never picked up; one marked [pickup or delivery] is either, as the caller prefers; the others follow the store's delivery. One reservation cannot hold a product picked up only with one that must be delivered.
 
-If the caller asks about a product that is not listed here, use list_products to search for it before saying the store doesn't have it.`);
+If the caller asks about a product that is not listed here, use list_products to search for it before saying the store doesn't have it. Its "handover" field gives the same marks: "pickup only", "delivery required" or "pickup or delivery", and null for a product that follows the store's delivery; read a product found there as if it carried that mark.`);
   }
 
   if (canTakeReservations) {
