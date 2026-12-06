@@ -112,6 +112,7 @@ import {
   buildCombinationKey,
   billingFromCustomer,
   canonicalizeAttributes,
+  getDeliveryAvailability,
   hasCompleteAttributes,
   matchesSelectedAttributes,
   resolveReservationBilling,
@@ -173,6 +174,7 @@ import {
 import { dispatchApiEffects } from "@/lib/api/effects";
 import { paymentRecordsPort } from "@/lib/api/payment-records-port";
 import { paymentRefundsPort } from "@/lib/api/payment-refunds-port";
+import { checkDeliveryPolicy } from "@/lib/reservations/util.delivery-policy";
 import { paymentErrorKey } from "@/lib/reservations/util.payment-error-key";
 import { typedAmount } from "@/lib/reservations/util.typed-amount";
 import {
@@ -993,6 +995,19 @@ export async function createManualReservation(data: CreateReservationData) {
       store.id,
       productDetails.map((detail) => detail.product.id),
     );
+    // The products' delivery modes, as their locks read them, allow these legs.
+    const deliveryPolicy = checkDeliveryPolicy({
+      availability: getDeliveryAvailability(storeDeliverySettings, store),
+      products: [...lockedProductsById.values()],
+      delivery: data.delivery,
+    });
+    if (!deliveryPolicy.ok) {
+      return {
+        ok: false as const,
+        error: "errors.deliveryNotAllowedForProducts",
+        shortfalls: [],
+      };
+    }
     // A customer the store has is locked by its id, through the primary key
     // (`lockCustomerRow`), and read again: one deleted meanwhile books nothing.
     if (!pendingCustomer) {

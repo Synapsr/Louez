@@ -113,11 +113,11 @@ import {
 } from "@louez/api/services/reservation-inventory";
 import { bookedChoiceOf, openChoiceOf, toInventoryLine } from "./util.booked-choice";
 import {
-  checkDeliveryPolicy,
   resolveDelivery,
   validateDeliveryMinimumOrder,
   type ResolvedDelivery,
 } from "./resolve-delivery";
+import { checkDeliveryPolicy } from "./util.delivery-policy";
 import { resolveTulipInsurance, type TulipInsuranceResolution } from "./resolve-tulip-insurance";
 import { resumeCheckoutPayment } from "./resume-checkout-payment";
 import { startCheckoutPayment } from "./start-checkout-payment";

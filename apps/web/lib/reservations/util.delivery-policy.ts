@@ -1,0 +1,91 @@
+import type { LegMethod, ProductDeliveryMode } from "@louez/types";
+import { resolveCartDeliveryPolicy, type DeliveryAvailability } from "@louez/utils";
+import type { ReservationFailure } from "@louez/api/services/reservation-failure";
+
+/** A product of the booking: its delivery mode decides the legs, its name says which one. */
+export interface DeliveryCartProduct {
+  id: string;
+  name: string;
+  deliveryMode?: ProductDeliveryMode | null;
+}
+
+/** What a booking may do once its products are allowed together. */
+export type BookableDeliveryPolicy = "optional" | "pickup_only" | "delivery_only";
+
+/** The legs of a booking, by method only: a missing leg is at the store. */
+export type DeliveryLegMethods =
+  | { outbound?: { method: LegMethod }; return?: { method: LegMethod } }
+  | undefined;
+
+const namesOf = (products: readonly DeliveryCartProduct[]): string =>
+  products.map((product) => product.name).join(", ");
+
+/**
+ * Whether the booking's products allow its legs, as checkout shows them:
+ * products to pick up and products to deliver never share a booking, a
+ * product the store cannot deliver is never picked up instead, and a leg goes
+ * where the policy sends it. A store that does not deliver refuses an address
+ * leg with the checks of the leg itself (`resolveDelivery`). Pure: the
+ * dashboard's forms show the same refusal before a save.
+ */
+export const checkDeliveryPolicy = ({
+  availability,
+  products,
+  delivery,
+}: {
+  availability: DeliveryAvailability;
+  products: readonly DeliveryCartProduct[];
+  delivery: DeliveryLegMethods;
+}): { ok: true; policy: BookableDeliveryPolicy } | ReservationFailure => {
+  const policy = resolveCartDeliveryPolicy(products, availability);
+  const hasOutboundDelivery = delivery?.outbound?.method === "address";
+  const hasReturnDelivery = delivery?.return?.method === "address";
+
+  switch (policy.kind) {
+    case "conflict":
+      return {
+        ok: false,
+        error: "errors.deliveryModeConflict",
+        params: {
+          pickupOnly: namesOf(policy.pickupOnly),
+          deliveryOnly: namesOf(policy.deliveryOnly),
+        },
+        details: {
+          code: "delivery_mode_conflict",
+          pickupOnlyProductIds: policy.pickupOnly.map((product) => product.id),
+          deliveryOnlyProductIds: policy.deliveryOnly.map((product) => product.id),
+        },
+      };
+    case "delivery_unavailable":
+      // Without products (custom lines only), it is the store's own mode.
+      return policy.deliveryOnly.length > 0
+        ? {
+            ok: false,
+            error: "errors.deliveryUnavailableForProducts",
+            params: { products: namesOf(policy.deliveryOnly) },
+          }
+        : { ok: false, error: "errors.deliveryRequired" };
+    case "delivery_only":
+      // Delivered and collected: neither leg at the store or a pickup point.
+      if (hasOutboundDelivery && hasReturnDelivery) break;
+      return availability.deliveryOnly
+        ? { ok: false, error: "errors.deliveryRequired" }
+        : {
+            ok: false,
+            error: "errors.deliveryRequiredForProducts",
+            params: { products: namesOf(policy.deliveryOnly) },
+          };
+    case "pickup_only":
+      if ((hasOutboundDelivery || hasReturnDelivery) && availability.addressDelivery) {
+        return {
+          ok: false,
+          error: "errors.deliveryRefusedForProducts",
+          params: { products: namesOf(policy.pickupOnly) },
+        };
+      }
+      break;
+    case "optional":
+      break;
+  }
+  return { ok: true, policy: policy.kind };
+};

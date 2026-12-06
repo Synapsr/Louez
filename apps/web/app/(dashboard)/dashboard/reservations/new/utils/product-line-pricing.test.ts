@@ -154,6 +154,7 @@ const seasonsOf = (rows: Rows) =>
 /** The product as the creation page gives it to the form (`getProductsWithTiers`). */
 const formProductOf = (rows: Rows): Product => ({
   ...rows.product,
+  deliveryMode: "inherit",
   units: [],
   pricingTiers: rows.tiers,
   seasonalPricings: seasonsOf(rows),

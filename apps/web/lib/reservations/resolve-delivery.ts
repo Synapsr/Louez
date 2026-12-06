@@ -1,10 +1,6 @@
 import { getRouteDistance } from "@louez/api/services";
-import type { DeliverySettings, ProductDeliveryMode } from "@louez/types";
-import {
-  getDeliveryAvailability,
-  resolveCartDeliveryPolicy,
-  type DeliveryAvailability,
-} from "@louez/utils";
+import type { DeliverySettings } from "@louez/types";
+import { getDeliveryAvailability } from "@louez/utils";
 import type { CreateReservationDeliveryLegInput } from "@louez/validations";
 
 import { resolveReservationLocationSnapshot } from "@louez/api/services/location-snapshots";
@@ -20,6 +16,12 @@ import {
   type ReservationErrorParams,
   type ReservationFailure,
 } from "@louez/api/services/reservation-failure";
+
+import {
+  checkDeliveryPolicy,
+  type BookableDeliveryPolicy,
+  type DeliveryCartProduct,
+} from "./util.delivery-policy";
 
 type LocationSnapshot = Awaited<ReturnType<typeof resolveReservationLocationSnapshot>>;
 
@@ -40,16 +42,6 @@ const straightLineDistance = async (params: RouteDistanceParams) => ({
   distanceKm: straightLineDistanceKm(params),
   source: "haversine" as const,
 });
-
-/** A product of the booking as the server read it: its mode decides the legs. */
-export interface DeliveryCartProduct {
-  id: string;
-  name: string;
-  deliveryMode: ProductDeliveryMode;
-}
-
-/** What a booking may do once its products are allowed together. */
-export type BookableDeliveryPolicy = "optional" | "pickup_only" | "delivery_only";
 
 type DeliveryLegs =
   | { outbound: CreateReservationDeliveryLegInput; return: CreateReservationDeliveryLegInput }
@@ -102,65 +94,6 @@ const toErrorParams = (
       typeof entry[1] === "string" || typeof entry[1] === "number",
   );
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
-};
-
-const namesOf = (products: readonly DeliveryCartProduct[]): string =>
-  products.map((product) => product.name).join(", ");
-
-/**
- * Whether the booking's products allow its legs, as the checkout shows them:
- * products to pick up and products to deliver never share a booking, a
- * product the store cannot deliver is never picked up instead, and a leg goes
- * where the policy sends it. A store that does not deliver refuses an address
- * leg with the checks `resolveDelivery` runs on it.
- */
-export const checkDeliveryPolicy = ({
-  availability,
-  products,
-  delivery,
-}: {
-  availability: DeliveryAvailability;
-  products: readonly DeliveryCartProduct[];
-  delivery: DeliveryLegs;
-}): { ok: true; policy: BookableDeliveryPolicy } | ReservationFailure => {
-  const policy = resolveCartDeliveryPolicy(products, availability);
-  const hasOutboundDelivery = delivery?.outbound.method === "address";
-  const hasReturnDelivery = delivery?.return.method === "address";
-
-  switch (policy.kind) {
-    case "conflict":
-      return failReservation(
-        "errors.deliveryModeConflict",
-        { pickupOnly: namesOf(policy.pickupOnly), deliveryOnly: namesOf(policy.deliveryOnly) },
-        {
-          code: "delivery_mode_conflict",
-          pickupOnlyProductIds: policy.pickupOnly.map((product) => product.id),
-          deliveryOnlyProductIds: policy.deliveryOnly.map((product) => product.id),
-        },
-      );
-    case "delivery_unavailable":
-      return failReservation("errors.deliveryUnavailableForProducts", {
-        products: namesOf(policy.deliveryOnly),
-      });
-    case "delivery_only":
-      // Delivered and collected: neither leg at the store or a pickup point.
-      if (hasOutboundDelivery && hasReturnDelivery) break;
-      return availability.deliveryOnly
-        ? failReservation("errors.deliveryRequired")
-        : failReservation("errors.deliveryRequiredForProducts", {
-            products: namesOf(policy.deliveryOnly),
-          });
-    case "pickup_only":
-      if ((hasOutboundDelivery || hasReturnDelivery) && availability.addressDelivery) {
-        return failReservation("errors.deliveryRefusedForProducts", {
-          products: namesOf(policy.pickupOnly),
-        });
-      }
-      break;
-    case "optional":
-      break;
-  }
-  return { ok: true, policy: policy.kind };
 };
 
 /**
