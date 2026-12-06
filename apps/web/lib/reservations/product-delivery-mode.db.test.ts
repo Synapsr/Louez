@@ -7,6 +7,8 @@ import { eq } from "drizzle-orm";
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 import type { DeliverySettings, ProductDeliveryMode } from "@louez/types";
 
+import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
+
 // The checkout reads each product's delivery mode from the database, whatever
 // the client sends: products to pick up and products to deliver never share a
 // booking, and a pickup-only product is picked up in a store that delivers
@@ -186,12 +188,12 @@ describe(
         outbound: { method: "address" as const },
         return: { method: "address" as const },
       };
-      const setStore = (delivery: DeliverySettings) =>
+      const NANTES = { latitude: "47.2120000", longitude: "-1.6500000" };
+      const setStore = (delivery: DeliverySettings, place = NANTES) =>
         louezDb.db
           .update(louezDb.stores)
           .set({
-            latitude: "47.2120000",
-            longitude: "-1.6500000",
+            ...place,
             settings: {
               reservationMode: "request",
               currency: "EUR",
@@ -201,6 +203,15 @@ describe(
             },
           })
           .where(eq(louezDb.stores.id, STORE));
+      const onDemand: DeliverySettings = { ...DELIVERY, mode: "optional", maximumDistance: 30 };
+      // Both legs measured 20 km from the store, priced before the locks.
+      const resolved = {
+        hasAnyDelivery: true,
+        origin: { latitude: 47.212, longitude: -1.65 },
+        outboundDistanceKm: 20,
+        returnDistanceKm: 20,
+        fee: calculateTotalDeliveryFee(20, 20, onDemand, 500).totalFee,
+      };
       const recheck = (
         products: Array<{ id: string; name: string; deliveryMode: ProductDeliveryMode }>,
         eligibleSubtotal = 500,
@@ -210,27 +221,52 @@ describe(
             storeId: STORE,
             products,
             delivery: atAddress,
-            hasAnyDelivery: true,
+            resolved,
+            subtotal: 500,
             eligibleSubtotal,
           }),
         );
       const delivered = { id: stage, name: "Stage", deliveryMode: "delivery_only" as const };
+      const errorOf = async (...args: Parameters<typeof recheck>) => {
+        const result = await recheck(...args);
+        return result.ok ? null : { error: result.error, params: result.params };
+      };
 
-      await setStore({ ...DELIVERY, mode: "optional" });
+      await setStore(onDemand);
       assert.deepEqual(await recheck([delivered]), { ok: true });
 
       // The store turned its delivery off after the checkout was priced.
-      await setStore({ ...DELIVERY, mode: "optional", enabled: false });
-      const off = await recheck([delivered]);
-      assert.ok(!off.ok);
-      assert.equal(off.error, "errors.deliveryUnavailableForProducts");
+      await setStore({ ...onDemand, enabled: false });
+      assert.equal((await errorOf([delivered]))?.error, "errors.deliveryUnavailableForProducts");
 
       // Its minimum order, read then too, applies to a delivery the customer chooses.
-      await setStore({ ...DELIVERY, mode: "optional", minimumOrderAmountForDelivery: 100 });
-      const below = await recheck([{ id: chairs, name: "Chairs", deliveryMode: "optional" }], 50);
-      assert.ok(!below.ok);
-      assert.equal(below.error, "errors.deliveryMinimumOrderAmountNotMet");
+      await setStore({ ...onDemand, minimumOrderAmountForDelivery: 100 });
+      assert.equal(
+        (await errorOf([{ id: chairs, name: "Chairs", deliveryMode: "optional" }], 50))?.error,
+        "errors.deliveryMinimumOrderAmountNotMet",
+      );
       assert.deepEqual(await recheck([delivered], 50), { ok: true });
+
+      // Its radius narrowed below the 20 km measured.
+      await setStore({ ...onDemand, maximumDistance: 5 });
+      assert.deepEqual(await errorOf([delivered]), {
+        error: "errors.deliveryTooFar",
+        params: { maxDistance: 5 },
+      });
+
+      // The store moved: the routes were measured from elsewhere.
+      await setStore(onDemand, { latitude: "47.3000000", longitude: "-1.6500000" });
+      assert.deepEqual(await errorOf([delivered]), {
+        error: "errors.deliveryTermsChanged",
+        params: undefined,
+      });
+
+      // Its tariff changed: the fee priced before the locks is no longer its own.
+      await setStore({ ...onDemand, pricePerKm: onDemand.pricePerKm + 1 });
+      assert.deepEqual(await errorOf([delivered]), {
+        error: "errors.deliveryTermsChanged",
+        params: undefined,
+      });
     });
   },
 );

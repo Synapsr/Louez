@@ -10259,6 +10259,7 @@
     "deliveryModeConflict": "Tych produktów nie można zarezerwować razem. Tylko odbiór osobisty: {pickupOnly}. Wymagana dostawa: {deliveryOnly}. Złóż dwie osobne rezerwacje.",
     "deliveryUnavailableForProducts": "Wymagana dostawa: {products}. Sklep obecnie nie realizuje dostaw, więc tych produktów nie można zarezerwować.",
     "deliveryNotAllowedForProducts": "Odbiór i dostawa dozwolone dla tych produktów nie pasują do tej rezerwacji: sprawdź dostawę i spróbuj ponownie.",
+    "deliveryTermsChanged": "Warunki dostawy sklepu właśnie się zmieniły: sprawdź dostawę i potwierdź ponownie.",
     "promoCodeInvalid": "Ten kod promocyjny jest nieprawidłowy lub nie istnieje",
     "promoCodeExpired": "Ten kod promocyjny wygasł",
     "promoCodeExhausted": "Ten kod promocyjny osiągnął limit użyć",

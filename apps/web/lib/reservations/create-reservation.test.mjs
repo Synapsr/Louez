@@ -430,6 +430,7 @@ const writeFixture = ({ supersede, source: requestSource = "online" }) => {
         {
           store: { id: "store", settings: null, stripeAccountId: "acct" },
           delivery: { hasAnyDelivery: false },
+          cart: { subtotal: 0 },
           promo: null,
           window: {},
           insurance: { appliedOptIn: false, amount: 0 },

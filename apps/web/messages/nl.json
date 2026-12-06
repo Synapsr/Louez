@@ -10259,6 +10259,7 @@
     "deliveryModeConflict": "Deze producten kunnen niet samen worden gereserveerd. Alleen ophalen: {pickupOnly}. Bezorging verplicht: {deliveryOnly}. Maak twee aparte reserveringen.",
     "deliveryUnavailableForProducts": "Bezorging verplicht: {products}. De winkel bezorgt op dit moment niet, dus deze producten kunnen niet worden gereserveerd.",
     "deliveryNotAllowedForProducts": "Het ophalen en bezorgen dat deze producten toestaan, past niet bij deze reservering: controleer de bezorging en probeer het opnieuw.",
+    "deliveryTermsChanged": "De bezorgvoorwaarden van de winkel zijn net gewijzigd: controleer de bezorging en bevestig opnieuw.",
     "promoCodeInvalid": "Deze actiecode is ongeldig of bestaat niet",
     "promoCodeExpired": "Deze actiecode is verlopen",
     "promoCodeExhausted": "Deze actiecode heeft de gebruikslimiet bereikt",

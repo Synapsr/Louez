@@ -251,3 +251,90 @@ test("the minimum follows the cart's policy, not the store's mode", async () => 
   }
   assert.equal(await minimumOf([stage], "optional", 50), true, "delivered only: no minimum");
 });
+
+// Under the locks, the delivery resolved before them is confirmed against
+// the store's row as it is then, without measuring a route again.
+
+test("a delivery confirmed under the locks: the same store, radius and tariff, or a refusal", async () => {
+  const { resolveDelivery, confirmDelivery } = await loadModule();
+  const withRadius: DeliverySettings = { ...settings, maximumDistance: 30 };
+  const resolved = await resolveDelivery({
+    store: store(null),
+    settings: withRadius,
+    delivery: { outbound: leg, return: leg },
+    products: [stage],
+    subtotal: 600,
+  });
+  assert.ok(resolved.ok);
+  if (!resolved.ok) return;
+  // Both legs routed 12 km away: the fee of the store's tariff for them.
+  assert.equal(resolved.delivery.outboundDistanceKm, 12);
+  const row = (delivery: DeliverySettings, place = store(null)) => ({
+    settings: { reservationMode: "request" as const, advanceNoticeMinutes: 0, delivery },
+    latitude: place.latitude,
+    longitude: place.longitude,
+  });
+  const confirm = (delivery: DeliverySettings, place = store(null)) =>
+    confirmDelivery({
+      store: row(delivery, place),
+      products: [stage],
+      delivery: { outbound: leg, return: leg },
+      resolved: resolved.delivery,
+      subtotal: 600,
+      eligibleSubtotal: 600,
+    });
+
+  assert.deepEqual(confirm(withRadius), { ok: true });
+  // The radius narrowed below the distance measured: the outbound leg first.
+  assert.deepEqual(confirm({ ...withRadius, maximumDistance: 5 }), {
+    ok: false,
+    error: "errors.deliveryTooFar",
+    params: { maxDistance: 5 },
+  });
+  // The store moved: its legs were measured from elsewhere.
+  assert.deepEqual(confirm(withRadius, { ...store(null), latitude: "47.3000000" }), {
+    ok: false,
+    error: "errors.deliveryTermsChanged",
+  });
+  // Its tariff changed, or its delivery became included: another fee.
+  assert.deepEqual(confirm({ ...withRadius, pricePerKm: 3 }), {
+    ok: false,
+    error: "errors.deliveryTermsChanged",
+  });
+  assert.deepEqual(confirm({ ...withRadius, mode: "included" }), {
+    ok: false,
+    error: "errors.deliveryTermsChanged",
+  });
+});
+
+test("a delivery confirmed under the locks: a return leg beyond the new radius says so", async () => {
+  const { resolveDelivery, confirmDelivery } = await loadModule();
+  const withRadius: DeliverySettings = { ...settings, maximumDistance: 30 };
+  const outboundAtStore = { outbound: { method: "store" as const }, return: leg };
+  const resolved = await resolveDelivery({
+    store: store(null),
+    settings: withRadius,
+    delivery: outboundAtStore,
+    products: [chairs],
+    subtotal: 600,
+  });
+  assert.ok(resolved.ok);
+  if (!resolved.ok) return;
+  const confirmed = confirmDelivery({
+    store: {
+      settings: {
+        reservationMode: "request",
+        advanceNoticeMinutes: 0,
+        delivery: { ...withRadius, maximumDistance: 5 },
+      },
+      latitude: store(null).latitude,
+      longitude: store(null).longitude,
+    },
+    products: [chairs],
+    delivery: outboundAtStore,
+    resolved: resolved.delivery,
+    subtotal: 600,
+    eligibleSubtotal: 600,
+  });
+  assert.equal(!confirmed.ok && confirmed.error, "errors.returnAddressTooFar");
+});

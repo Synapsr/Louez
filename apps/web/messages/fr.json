@@ -10259,6 +10259,7 @@
     "deliveryModeConflict": "Ces produits ne peuvent pas être réservés ensemble. Retrait uniquement : {pickupOnly}. Livraison obligatoire : {deliveryOnly}. Faites deux réservations séparées.",
     "deliveryUnavailableForProducts": "Livraison obligatoire : {products}. La boutique ne livre pas en ce moment : ces produits ne peuvent pas être réservés.",
     "deliveryNotAllowedForProducts": "Le retrait et la livraison permis par ces produits ne correspondent pas à cette réservation : vérifiez sa livraison et réessayez.",
+    "deliveryTermsChanged": "Les conditions de livraison de la boutique viennent de changer : vérifiez la livraison et confirmez à nouveau.",
     "deliveryAddressInvalid": "L'adresse de livraison est invalide",
     "locationInvalid": "Lieu invalide",
     "locationNotFound": "Lieu introuvable",

@@ -10259,6 +10259,7 @@
     "deliveryModeConflict": "这些商品无法一起预订。仅限自取：{pickupOnly}。必须配送：{deliveryOnly}。请分两次单独预订。",
     "deliveryUnavailableForProducts": "必须配送：{products}。本店目前不提供配送，因此无法预订这些商品。",
     "deliveryNotAllowedForProducts": "这些商品允许的自取和配送方式与此预订不符：请检查配送设置后重试。",
+    "deliveryTermsChanged": "店铺的配送条件刚刚发生变化：请检查配送信息后重新确认。",
     "promoCodeInvalid": "该促销代码无效或不存在",
     "promoCodeExpired": "该促销代码已过期",
     "promoCodeExhausted": "此促销代码已达到其使用限制",

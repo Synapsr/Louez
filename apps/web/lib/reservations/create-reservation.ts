@@ -49,7 +49,6 @@ import {
 } from "@louez/validations";
 import {
   advisorValidationCovers,
-  getDeliveryAvailability,
   normalizeCurrency,
   validateStripePaymentAmount,
   type LineChoice,
@@ -113,15 +112,11 @@ import {
 } from "@louez/api/services/reservation-inventory";
 import { bookedChoiceOf, openChoiceOf, toInventoryLine } from "./util.booked-choice";
 import {
+  confirmDelivery,
   resolveDelivery,
   validateDeliveryMinimumOrder,
   type ResolvedDelivery,
 } from "./resolve-delivery";
-import {
-  checkDeliveryPolicy,
-  type DeliveryCartProduct,
-  type DeliveryLegMethods,
-} from "./util.delivery-policy";
 import { resolveTulipInsurance, type TulipInsuranceResolution } from "./resolve-tulip-insurance";
 import { resumeCheckoutPayment } from "./resume-checkout-payment";
 import { startCheckoutPayment } from "./start-checkout-payment";
@@ -844,39 +839,27 @@ const buildReservationItemValues = (
 };
 
 /**
- * The checkout's legs checked again under the locks, never from what the
- * checkout read before them: each product's delivery mode as its lock reads
- * it, and the store's delivery settings and coordinates read again while its
- * row is held, so a product switched to pickup or delivery, or a store that
- * turned its delivery off or moved, since the checkout was priced counts, the
- * minimum order for delivery included. Exported for its database test.
+ * The checkout's legs checked again under the locks (`confirmDelivery`),
+ * never from what the checkout read before them: each product's delivery mode
+ * as its lock reads it, and the store's delivery settings and coordinates read
+ * again while its row is held. A product switched to pickup or delivery, or a
+ * store that turned its delivery off, moved, narrowed its radius or changed
+ * its tariff or minimum order since the checkout was priced, counts; no route
+ * is measured again in the transaction. Exported for its database test.
  */
 export const recheckDeliveryUnderLocks = async (
   tx: Transaction,
-  params: {
-    storeId: string;
-    products: readonly DeliveryCartProduct[];
-    delivery: DeliveryLegMethods;
-    hasAnyDelivery: boolean;
-    eligibleSubtotal: number;
-  },
+  {
+    storeId,
+    ...params
+  }: { storeId: string } & Omit<Parameters<typeof confirmDelivery>[0], "store">,
 ): Promise<{ ok: true } | ReservationFailure> => {
   const [store] = await tx
     .select({ settings: stores.settings, latitude: stores.latitude, longitude: stores.longitude })
     .from(stores)
-    .where(eq(stores.id, params.storeId));
+    .where(eq(stores.id, storeId));
   if (!store) return failReservation("errors.storeNotFound");
-  const settings = store.settings?.delivery;
-  const policy = checkDeliveryPolicy({
-    availability: getDeliveryAvailability(settings, store),
-    products: params.products,
-    delivery: params.delivery,
-  });
-  if (!policy.ok) return policy;
-  return validateDeliveryMinimumOrder(
-    { policy: policy.policy, hasAnyDelivery: params.hasAnyDelivery, settings },
-    params.eligibleSubtotal,
-  );
+  return confirmDelivery({ store, ...params });
 };
 
 /**
@@ -1077,7 +1060,8 @@ const writeReservation = async (
       storeId: store.id,
       products: [...lockedProductsById.values()],
       delivery: request.delivery,
-      hasAnyDelivery: prepared.delivery.hasAnyDelivery,
+      resolved: prepared.delivery,
+      subtotal: prepared.cart.subtotal,
       eligibleSubtotal: deliveryEligibleSubtotal(prepared.cart, promo),
     });
     if (!lockedDelivery.ok) return lockedDelivery;

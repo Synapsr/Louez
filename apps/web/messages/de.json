@@ -10259,6 +10259,7 @@
     "deliveryModeConflict": "Diese Produkte können nicht zusammen gebucht werden. Nur Abholung: {pickupOnly}. Lieferung erforderlich: {deliveryOnly}. Erstellen Sie zwei separate Reservierungen.",
     "deliveryUnavailableForProducts": "Lieferung erforderlich: {products}. Der Shop liefert derzeit nicht, daher können diese Produkte nicht gebucht werden.",
     "deliveryNotAllowedForProducts": "Abholung und Lieferung, die diese Produkte erlauben, passen nicht zu dieser Reservierung: Prüfen Sie die Lieferung und versuchen Sie es erneut.",
+    "deliveryTermsChanged": "Die Lieferbedingungen des Shops haben sich gerade geändert: Prüfen Sie die Lieferung und bestätigen Sie erneut.",
     "promoCodeInvalid": "Dieser Aktionscode ist ungültig oder existiert nicht",
     "promoCodeExpired": "Dieser Aktionscode ist abgelaufen",
     "promoCodeExhausted": "Dieser Aktionscode hat sein Nutzungslimit erreicht",
