@@ -138,3 +138,19 @@ test("a product the store cannot deliver is said unavailable, and never sent to 
   );
   assert.match(text, /"handover" field gives the same marks: .*"delivery unavailable"/);
 });
+
+test("only a product that must be delivered, and can be, is sent to the website", () => {
+  const onDemand = prompt({ deliveryMode: "optional" });
+  assert.match(
+    onDemand,
+    /Only a product marked \[delivery required\] is booked on the store's website instead/,
+  );
+  assert.doesNotMatch(onDemand, /book any other on the store's website/);
+  assert.match(onDemand, /Never send a product marked \[delivery unavailable\] to the website/);
+
+  // Where the store delivers every booking, its own products are delivered too.
+  assert.match(
+    prompt({ deliveryMode: "required", catalog: catalogOf("required") }),
+    /Only a product marked \[delivery required\], or one without a mark, which this store delivers, is booked on the store's website instead/,
+  );
+});

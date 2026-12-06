@@ -312,7 +312,9 @@ If the caller asks about a product that is not listed here, use list_products to
       isDeliveryOnlyStore
         ? ", and, as this store delivers every booking, book only products marked [pickup only] or [pickup or delivery]"
         : ""
-    }. Invite the caller to book any other on the store's website, or take a message (take_message); a product marked [delivery unavailable] is never sent to the website (see the catalog).
+    }. Only a product marked [delivery required]${
+      isDeliveryOnlyStore ? ", or one without a mark, which this store delivers," : ""
+    } is booked on the store's website instead: invite the caller to book it there, or take a message (take_message). Never send a product marked [delivery unavailable] to the website (see the catalog).
 - If you catch yourself about to repeat a question or re-confirm something already agreed, STOP and move to the next step instead. The most common failures are looping on the dates or hours, and quoting a price the tool did not return — never do either.
 - If a booking still cannot be made after you have proposed one valid alternative, or the caller cannot proceed, do NOT loop: use take_message to pass the caller's request and the exact reason to the store owner (who will call the caller back), tell the caller that a person will call them back, then wrap up. Never pretend a booking succeeded if create_reservation_hold returned a reason instead.`);
   } else {
