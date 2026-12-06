@@ -1968,6 +1968,31 @@
           "scheduled": "Programmée",
           "expired": "Terminée",
           "none": "Non configurée"
+        },
+        "deliveryMode": {
+          "title": "Retrait et livraison",
+          "description": "Comment vos clients récupèrent ce produit et le rendent. Une même réservation ne peut pas contenir un produit en retrait uniquement et un produit en livraison obligatoire.",
+          "options": {
+            "inherit": {
+              "label": "Réglage de la boutique",
+              "description": "Selon vos paramètres de livraison."
+            },
+            "pickupOnly": {
+              "label": "Retrait uniquement",
+              "description": "Retiré et rendu en boutique ou dans un point de retrait, jamais livré."
+            },
+            "deliveryOnly": {
+              "label": "Livraison obligatoire",
+              "description": "Livré à l'adresse du client et récupéré sur place, jamais retiré en boutique."
+            },
+            "optional": {
+              "label": "Au choix du client",
+              "description": "Retrait ou livraison, selon la préférence du client."
+            }
+          },
+          "needsDelivery": "Nécessite la livraison activée dans Paramètres > Livraison, avec votre adresse sur la carte.",
+          "settingsLink": "Paramètres de livraison",
+          "unavailableWarning": "Vos clients ne peuvent pas réserver ce produit : il doit être livré, et votre boutique ne livre pas en ce moment. Activez la livraison dans Paramètres > Livraison, ou choisissez un autre mode."
         }
       },
       "deleteConfirm": {

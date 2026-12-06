@@ -1968,6 +1968,31 @@
           "scheduled": "预定",
           "expired": "已过期",
           "none": "未配置"
+        },
+        "deliveryMode": {
+          "title": "自取与配送",
+          "description": "客户如何获取并归还此商品。同一预订不能同时包含仅限自取的商品和必须配送的商品。",
+          "options": {
+            "inherit": {
+              "label": "店铺设置",
+              "description": "按照您的配送设置。"
+            },
+            "pickupOnly": {
+              "label": "仅限自取",
+              "description": "在店铺或自取点取货和归还，不提供配送。"
+            },
+            "deliveryOnly": {
+              "label": "必须配送",
+              "description": "配送到客户地址并从该地址取回，不能到店自取。"
+            },
+            "optional": {
+              "label": "由客户选择",
+              "description": "自取或配送，由客户决定。"
+            }
+          },
+          "needsDelivery": "需要在 设置 > 发货 中开启配送，并在地图上设置您的地址。",
+          "settingsLink": "配送设置",
+          "unavailableWarning": "客户无法预订此商品：它必须配送，而您的店铺目前不提供配送。请在 设置 > 发货 中开启配送，或选择其他方式。"
         }
       },
       "deleteConfirm": {

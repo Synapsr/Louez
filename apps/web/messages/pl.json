@@ -1929,6 +1929,31 @@
           "scheduled": "Zaplanowana",
           "expired": "Zakończona",
           "none": "Nieskonfigurowana"
+        },
+        "deliveryMode": {
+          "title": "Odbiór i dostawa",
+          "description": "Jak klienci otrzymują ten produkt i go zwracają. Jedna rezerwacja nie może zawierać produktu tylko do odbioru osobistego i produktu tylko z dostawą.",
+          "options": {
+            "inherit": {
+              "label": "Ustawienie sklepu",
+              "description": "Zgodnie z ustawieniami dostawy."
+            },
+            "pickupOnly": {
+              "label": "Tylko odbiór osobisty",
+              "description": "Odbierany i zwracany w sklepie lub w punkcie odbioru, nigdy nie dostarczany."
+            },
+            "deliveryOnly": {
+              "label": "Wymagana dostawa",
+              "description": "Dostarczany pod adres klienta i stamtąd odbierany, nigdy nie odbierany w sklepie."
+            },
+            "optional": {
+              "label": "Wybór klienta",
+              "description": "Odbiór lub dostawa, zgodnie z preferencją klienta."
+            }
+          },
+          "needsDelivery": "Wymaga włączonej dostawy w Ustawienia > Dostawa, z Twoim adresem na mapie.",
+          "settingsLink": "Ustawienia dostawy",
+          "unavailableWarning": "Klienci nie mogą zarezerwować tego produktu: musi zostać dostarczony, a Twój sklep obecnie nie realizuje dostaw. Włącz dostawę w Ustawienia > Dostawa lub wybierz inny tryb."
         }
       },
       "deleteConfirm": {

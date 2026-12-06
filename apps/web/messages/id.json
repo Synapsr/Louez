@@ -1968,6 +1968,31 @@
           "scheduled": "Dijadwalkan",
           "expired": "Kedaluwarsa",
           "none": "Tidak dikonfigurasi"
+        },
+        "deliveryMode": {
+          "title": "Pengambilan dan pengiriman",
+          "description": "Cara pelanggan mendapatkan produk ini dan mengembalikannya. Satu reservasi tidak dapat berisi produk yang hanya diambil sendiri dan produk yang wajib diantar.",
+          "options": {
+            "inherit": {
+              "label": "Pengaturan toko",
+              "description": "Sesuai pengaturan pengiriman Anda."
+            },
+            "pickupOnly": {
+              "label": "Hanya ambil sendiri",
+              "description": "Diambil dan dikembalikan di toko atau titik pengambilan, tidak pernah diantar."
+            },
+            "deliveryOnly": {
+              "label": "Wajib diantar",
+              "description": "Diantar ke alamat pelanggan dan dijemput dari sana, tidak pernah diambil di toko."
+            },
+            "optional": {
+              "label": "Pilihan pelanggan",
+              "description": "Diambil sendiri atau diantar, sesuai keinginan pelanggan."
+            }
+          },
+          "needsDelivery": "Memerlukan pengiriman yang diaktifkan di Pengaturan > Pengiriman, dengan alamat Anda di peta.",
+          "settingsLink": "Pengaturan pengiriman",
+          "unavailableWarning": "Pelanggan tidak dapat memesan produk ini: produk harus diantar, dan toko Anda sedang tidak melayani pengiriman. Aktifkan pengiriman di Pengaturan > Pengiriman, atau pilih mode lain."
         }
       },
       "deleteConfirm": {

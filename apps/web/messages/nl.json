@@ -1929,6 +1929,31 @@
           "scheduled": "Gepland",
           "expired": "Afgelopen",
           "none": "Niet ingesteld"
+        },
+        "deliveryMode": {
+          "title": "Ophalen en bezorgen",
+          "description": "Hoe klanten dit product krijgen en terugbrengen. Eén reservering kan geen product dat alleen wordt opgehaald en een product dat alleen wordt bezorgd samen bevatten.",
+          "options": {
+            "inherit": {
+              "label": "Winkelinstelling",
+              "description": "Zoals je bezorginstellingen aangeven."
+            },
+            "pickupOnly": {
+              "label": "Alleen ophalen",
+              "description": "Opgehaald en teruggebracht in je winkel of op een ophaalpunt, nooit bezorgd."
+            },
+            "deliveryOnly": {
+              "label": "Bezorging verplicht",
+              "description": "Bezorgd op het adres van de klant en daar opgehaald, nooit in de winkel opgehaald."
+            },
+            "optional": {
+              "label": "Keuze van de klant",
+              "description": "Ophalen of bezorgen, zoals de klant wil."
+            }
+          },
+          "needsDelivery": "Vereist bezorging ingeschakeld in Instellingen > Bezorging, met je adres op de kaart.",
+          "settingsLink": "Bezorginstellingen",
+          "unavailableWarning": "Klanten kunnen dit product niet reserveren: het moet worden bezorgd en je winkel bezorgt op dit moment niet. Schakel bezorging in via Instellingen > Bezorging of kies een andere modus."
         }
       },
       "deleteConfirm": {

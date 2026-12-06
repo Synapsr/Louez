@@ -1968,6 +1968,31 @@
           "scheduled": "Scheduled",
           "expired": "Expired",
           "none": "Not configured"
+        },
+        "deliveryMode": {
+          "title": "Pickup and delivery",
+          "description": "How customers get this product and bring it back. One reservation cannot hold a pickup-only product and a delivery-only one.",
+          "options": {
+            "inherit": {
+              "label": "Store setting",
+              "description": "As your delivery settings say."
+            },
+            "pickupOnly": {
+              "label": "Pickup only",
+              "description": "Collected and returned at your store or a pickup point, never delivered."
+            },
+            "deliveryOnly": {
+              "label": "Delivery required",
+              "description": "Delivered to the customer's address and collected from it, never picked up."
+            },
+            "optional": {
+              "label": "Customer's choice",
+              "description": "Picked up or delivered, as the customer prefers."
+            }
+          },
+          "needsDelivery": "Needs delivery turned on in Settings > Delivery, with your address on the map.",
+          "settingsLink": "Delivery settings",
+          "unavailableWarning": "Customers cannot book this product: it must be delivered, and your store does not deliver right now. Turn delivery on in Settings > Delivery, or choose another mode."
         }
       },
       "deleteConfirm": {

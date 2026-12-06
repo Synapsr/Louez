@@ -1968,6 +1968,31 @@
           "scheduled": "Programada",
           "expired": "Finalizada",
           "none": "Sin configurar"
+        },
+        "deliveryMode": {
+          "title": "Recogida y entrega",
+          "description": "Cómo obtienen tus clientes este producto y cómo lo devuelven. Una misma reserva no puede incluir un producto solo de recogida y otro solo de entrega.",
+          "options": {
+            "inherit": {
+              "label": "Ajuste de la tienda",
+              "description": "Según tus ajustes de entrega."
+            },
+            "pickupOnly": {
+              "label": "Solo recogida",
+              "description": "Se recoge y se devuelve en la tienda o en un punto de recogida, nunca se entrega."
+            },
+            "deliveryOnly": {
+              "label": "Entrega obligatoria",
+              "description": "Se entrega en la dirección del cliente y se recoge allí, nunca se recoge en la tienda."
+            },
+            "optional": {
+              "label": "A elección del cliente",
+              "description": "Recogida o entrega, según prefiera el cliente."
+            }
+          },
+          "needsDelivery": "Requiere la entrega activada en Configuración > Entrega, con tu dirección en el mapa.",
+          "settingsLink": "Ajustes de entrega",
+          "unavailableWarning": "Tus clientes no pueden reservar este producto: debe entregarse y tu tienda no hace entregas en este momento. Activa la entrega en Configuración > Entrega o elige otro modo."
         }
       },
       "deleteConfirm": {

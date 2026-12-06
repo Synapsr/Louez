@@ -45,6 +45,7 @@ import { ProductAssuranceSection } from "./components/product-assurance-section"
 import { ProductFormEditToc } from "./components/product-form-edit-toc";
 import { ProductFormSectionAccessories } from "./components/product-form-section-accessories";
 import { ProductFormSectionProduct } from "./components/product-form-section-product";
+import { ProductFormSectionDelivery } from "./components/product-form-section-delivery";
 import { ProductFormSectionStock } from "./components/product-form-section-stock";
 import { ProductFormStepPricing } from "./components/product-form-step-pricing";
 import { ProductFormSummaryPanel } from "./components/product-form-summary-panel";
@@ -149,6 +150,7 @@ export function ProductForm({
   imageBackgroundRemovalEnabled = false,
   canDelete = false,
   isFirstProduct = false,
+  storeDelivery,
 }: ProductFormProps) {
   const router = useRouter();
   const t = useTranslations("dashboard.products.form");
@@ -317,6 +319,7 @@ export function ProductForm({
         ["basePriceDuration", t("baseRate")],
         ["bookingAttributeAxes", t("stock")],
         ["categoryIds", t("category")],
+        ["deliveryMode", t("deliveryMode.title")],
         ["deposit", t("deposit")],
         ["description", t("description")],
         ["images", t("photos")],
@@ -387,6 +390,7 @@ export function ProductForm({
         product?.imageHistory ?? [],
       ),
       stockKind: initialStockKind,
+      deliveryMode: product?.deliveryMode ?? "inherit",
       pricingKind: initialPricingKind,
       pricingMode: (product?.pricingMode ?? "day") as PricingMode,
       pricingTiers: initialPricingTiers,
@@ -774,6 +778,14 @@ export function ProductForm({
                   />
                 </div>
 
+                <div id="section-delivery" className="scroll-mt-8">
+                  <ProductFormSectionDelivery
+                    form={form as unknown as ProductFormComponentApi}
+                    storeDelivery={storeDelivery}
+                    disabled={isSaving}
+                  />
+                </div>
+
                 {accessoriesSection}
 
                 {product?.id ? <ProductAssuranceSection productId={product.id} /> : null}
@@ -885,6 +897,14 @@ export function ProductForm({
                   showAccessories={false}
                   showValidationErrors={submissionAttempts > 0}
                   showUnitValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
+                />
+              </div>
+
+              <div id="section-delivery" className="scroll-mt-8">
+                <ProductFormSectionDelivery
+                  form={form as unknown as ProductFormComponentApi}
+                  storeDelivery={storeDelivery}
+                  disabled={isSaving}
                 />
               </div>
 

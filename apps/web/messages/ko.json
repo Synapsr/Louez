@@ -1968,6 +1968,31 @@
           "scheduled": "예정됨",
           "expired": "만료됨",
           "none": "구성되지 않음"
+        },
+        "deliveryMode": {
+          "title": "픽업 및 배송",
+          "description": "고객이 이 상품을 받고 반납하는 방법입니다. 하나의 예약에 픽업 전용 상품과 배송 필수 상품을 함께 담을 수 없습니다.",
+          "options": {
+            "inherit": {
+              "label": "매장 설정",
+              "description": "배송 설정에 따릅니다."
+            },
+            "pickupOnly": {
+              "label": "픽업 전용",
+              "description": "매장이나 픽업 장소에서 받고 반납하며, 배송하지 않습니다."
+            },
+            "deliveryOnly": {
+              "label": "배송 필수",
+              "description": "고객 주소로 배송하고 그곳에서 회수하며, 매장 픽업은 불가합니다."
+            },
+            "optional": {
+              "label": "고객 선택",
+              "description": "픽업 또는 배송, 고객이 원하는 방식으로."
+            }
+          },
+          "needsDelivery": "설정 > 배송에서 배송을 켜고 지도에 주소를 설정해야 합니다.",
+          "settingsLink": "배송 설정",
+          "unavailableWarning": "고객이 이 상품을 예약할 수 없습니다: 배송이 필요하지만 현재 매장에서 배송을 하지 않습니다. 설정 > 배송에서 배송을 켜거나 다른 방식을 선택하세요."
         }
       },
       "deleteConfirm": {

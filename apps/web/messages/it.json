@@ -1929,6 +1929,31 @@
           "scheduled": "Programmata",
           "expired": "Terminata",
           "none": "Non configurata"
+        },
+        "deliveryMode": {
+          "title": "Ritiro e consegna",
+          "description": "Come i clienti ricevono questo prodotto e lo restituiscono. Una stessa prenotazione non può contenere un prodotto solo da ritirare e uno solo da consegnare.",
+          "options": {
+            "inherit": {
+              "label": "Impostazione del negozio",
+              "description": "Secondo le tue impostazioni di consegna."
+            },
+            "pickupOnly": {
+              "label": "Solo ritiro",
+              "description": "Ritirato e restituito in negozio o in un punto di ritiro, mai consegnato."
+            },
+            "deliveryOnly": {
+              "label": "Consegna obbligatoria",
+              "description": "Consegnato all'indirizzo del cliente e ritirato lì, mai ritirato in negozio."
+            },
+            "optional": {
+              "label": "A scelta del cliente",
+              "description": "Ritiro o consegna, come preferisce il cliente."
+            }
+          },
+          "needsDelivery": "Richiede la consegna attivata in Impostazioni > Consegna, con il tuo indirizzo sulla mappa.",
+          "settingsLink": "Impostazioni di consegna",
+          "unavailableWarning": "I clienti non possono prenotare questo prodotto: deve essere consegnato e il tuo negozio al momento non effettua consegne. Attiva la consegna in Impostazioni > Consegna o scegli un'altra modalità."
         }
       },
       "deleteConfirm": {

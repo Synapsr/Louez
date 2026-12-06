@@ -1929,6 +1929,31 @@
           "scheduled": "Agendada",
           "expired": "Terminada",
           "none": "Não configurada"
+        },
+        "deliveryMode": {
+          "title": "Retirada e entrega",
+          "description": "Como os clientes recebem este produto e o devolvem. Uma mesma reserva não pode conter um produto somente para retirada e outro somente para entrega.",
+          "options": {
+            "inherit": {
+              "label": "Configuração da loja",
+              "description": "Conforme as suas definições de entrega."
+            },
+            "pickupOnly": {
+              "label": "Somente retirada",
+              "description": "Retirado e devolvido na loja ou num ponto de retirada, nunca entregue."
+            },
+            "deliveryOnly": {
+              "label": "Entrega obrigatória",
+              "description": "Entregue no endereço do cliente e recolhido lá, nunca retirado na loja."
+            },
+            "optional": {
+              "label": "À escolha do cliente",
+              "description": "Retirada ou entrega, como o cliente preferir."
+            }
+          },
+          "needsDelivery": "Requer a entrega ativada em Definições > Entrega, com o seu endereço no mapa.",
+          "settingsLink": "Definições de entrega",
+          "unavailableWarning": "Os clientes não podem reservar este produto: ele deve ser entregue e a sua loja não está fazendo entregas no momento. Ative a entrega em Definições > Entrega ou escolha outro modo."
         }
       },
       "deleteConfirm": {

@@ -1968,6 +1968,31 @@
           "scheduled": "Geplant",
           "expired": "Abgelaufen",
           "none": "Nicht eingerichtet"
+        },
+        "deliveryMode": {
+          "title": "Abholung und Lieferung",
+          "description": "Wie Kunden dieses Produkt erhalten und zurückgeben. Eine Reservierung kann kein Produkt nur zur Abholung und keines nur zur Lieferung zusammen enthalten.",
+          "options": {
+            "inherit": {
+              "label": "Shop-Einstellung",
+              "description": "Wie in Ihren Liefereinstellungen festgelegt."
+            },
+            "pickupOnly": {
+              "label": "Nur Abholung",
+              "description": "Im Shop oder an einem Abholort abgeholt und zurückgegeben, nie geliefert."
+            },
+            "deliveryOnly": {
+              "label": "Lieferung erforderlich",
+              "description": "An die Adresse des Kunden geliefert und dort abgeholt, nie im Shop abgeholt."
+            },
+            "optional": {
+              "label": "Wahl des Kunden",
+              "description": "Abholung oder Lieferung, wie der Kunde möchte."
+            }
+          },
+          "needsDelivery": "Erfordert aktivierte Lieferung unter Einstellungen > Lieferung, mit Ihrer Adresse auf der Karte.",
+          "settingsLink": "Liefereinstellungen",
+          "unavailableWarning": "Kunden können dieses Produkt nicht buchen: Es muss geliefert werden, und Ihr Shop liefert derzeit nicht. Aktivieren Sie die Lieferung unter Einstellungen > Lieferung oder wählen Sie einen anderen Modus."
         }
       },
       "deleteConfirm": {
