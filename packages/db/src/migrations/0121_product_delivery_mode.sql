@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD `delivery_mode` enum('inherit','pickup_only','delivery_only','optional') DEFAULT 'inherit' NOT NULL;

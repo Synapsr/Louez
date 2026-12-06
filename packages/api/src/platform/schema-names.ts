@@ -336,6 +336,7 @@ export const SCHEMA_NAMES = {
     "delivery_fee",
     "delivery_latitude",
     "delivery_longitude",
+    "delivery_mode",
     "delivery_option",
     "delivery_postal_code",
     "demo_claimed_at",

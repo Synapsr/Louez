@@ -114,6 +114,22 @@ export interface BillingAddress {
 export type DeliveryMode = "optional" | "required" | "included";
 
 /**
+ * How one product is handed over, whatever the store does for the others:
+ * - 'inherit': the store's delivery settings decide (default)
+ * - 'pickup_only': collected and returned at the store or a pickup point, never delivered
+ * - 'delivery_only': delivered to an address and collected from one, never picked up
+ * - 'optional': the customer chooses, when the store delivers; picked up otherwise
+ */
+export const PRODUCT_DELIVERY_MODES = [
+  "inherit",
+  "pickup_only",
+  "delivery_only",
+  "optional",
+] as const;
+
+export type ProductDeliveryMode = (typeof PRODUCT_DELIVERY_MODES)[number];
+
+/**
  * Method for a single delivery leg (outbound or return).
  * - 'store': Equipment is handled at the store (pickup/return in person)
  * - 'address': Equipment is delivered to/collected from a custom address
