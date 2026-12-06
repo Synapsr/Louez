@@ -4,6 +4,8 @@ import { test } from "node:test";
 import type { DeliverySettings } from "@louez/types";
 import { getDeliveryAvailability } from "@louez/utils";
 
+import { linesAtFault } from "@louez/api/services/reservation-failure";
+
 import { checkDeliveryPolicy, deliveryRefusalKey } from "./util.delivery-policy";
 
 // The refusal a booking's products give its legs: the server's checks and the
@@ -62,6 +64,7 @@ test("each refusal names its products", () => {
     ok: false,
     error: "errors.deliveryRequiredForProducts",
     params: { products: "Stage" },
+    details: { code: "delivery_mode_refused", productIds: ["stage"] },
   });
   assert.deepEqual(
     checkDeliveryPolicy({
@@ -73,6 +76,7 @@ test("each refusal names its products", () => {
       ok: false,
       error: "errors.deliveryRefusedForProducts",
       params: { products: "Bike" },
+      details: { code: "delivery_mode_refused", productIds: ["bike"] },
     },
   );
   const conflict = checkDeliveryPolicy({
@@ -92,6 +96,7 @@ test("each refusal names its products", () => {
       ok: false,
       error: "errors.deliveryUnavailableForProducts",
       params: { products: "Stage" },
+      details: { code: "delivery_mode_refused", productIds: ["stage"] },
     },
   );
 });
@@ -106,6 +111,7 @@ test("a store that delivers every booking keeps its own refusal; one that does n
     {
       ok: false,
       error: "errors.deliveryRequired",
+      details: { code: "delivery_mode_refused", productIds: ["tent", "stage"] },
     },
   );
   // A booking picked up only never takes an address leg, whatever the reason.
@@ -163,5 +169,31 @@ test("without products, a delivery the store cannot make is the store's own refu
       delivery: atStore,
     }),
     { ok: false, error: "errors.deliveryRequired" },
+  );
+});
+
+test("each refusal names the products it is due to, so a booking by line blames those only", () => {
+  const chairs = { id: "chairs", name: "Chairs", deliveryMode: "optional" as const };
+  const lines = [bike, stage, chairs].map((product) => ({ productId: product.id }));
+  const conflict = checkDeliveryPolicy({
+    availability: delivers,
+    products: [bike, stage, chairs],
+    delivery: atStore,
+  });
+  assert.ok(!conflict.ok);
+  assert.deepEqual(
+    linesAtFault(lines, conflict.details).map((line) => line.productId),
+    ["bike", "stage"],
+  );
+
+  const pickedUp = checkDeliveryPolicy({
+    availability: delivers,
+    products: [stage, chairs],
+    delivery: atStore,
+  });
+  assert.ok(!pickedUp.ok);
+  assert.deepEqual(
+    linesAtFault(lines, pickedUp.details).map((line) => line.productId),
+    ["stage"],
   );
 });

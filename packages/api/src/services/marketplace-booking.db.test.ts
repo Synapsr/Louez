@@ -33,7 +33,23 @@ const FUTURE = () => new Date(Date.now() + 60 * 60_000);
 const QUOTE_SECRET = "quote-secret";
 
 /** A quote token signed as `createQuoteToken` signs it, already expired unless told. */
-function signQuoteToken(storeId: string, expiresAt: Date = PAST()): string {
+/** A quote line as the token carries it. */
+interface QuoteLine {
+  productId: string;
+  name: string;
+  imageUrl: string | null;
+  quantity: number;
+  attributes: Record<string, string>;
+  unitPrice: number;
+  lineTotal: number;
+  depositPerUnit: number;
+}
+
+function signQuoteToken(
+  storeId: string,
+  expiresAt: Date = PAST(),
+  lines: QuoteLine[] = [],
+): string {
   const payload = {
     version: 1,
     storeId,
@@ -42,7 +58,7 @@ function signQuoteToken(storeId: string, expiresAt: Date = PAST()): string {
     locale: "en",
     expiresAt: expiresAt.toISOString(),
     currency: "EUR",
-    lines: [],
+    lines,
     subtotal: 10,
     deposit: 0,
     total: 10,
@@ -902,6 +918,62 @@ describe(
         .from(louezDb.marketplaceBookingAttempts)
         .where(eq(louezDb.marketplaceBookingAttempts.bookingAttemptId, bookingAttemptId));
       assert.deepEqual(attempt, { status: "creating_hold" });
+    });
+
+    test("a hold its products' delivery modes refuse names only the lines they are due to", async () => {
+      const store = await createStore();
+      const line = (productId: string, name: string): QuoteLine => ({
+        productId,
+        name,
+        imageUrl: null,
+        quantity: 1,
+        attributes: {},
+        unitPrice: 5,
+        lineTotal: 10,
+        depositPerUnit: 0,
+      });
+      // Ids of 21 characters, as the quote token requires.
+      const bike = "bike_pickup_only_0001";
+      const stage = "stage_delivery_000001";
+      const chairs = "chairs_optional_00001";
+      const quoteToken = signQuoteToken(store.storeId, FUTURE(), [
+        line(bike, "Cargo bike"),
+        line(stage, "Stage"),
+        line(chairs, "Chairs"),
+      ]);
+
+      await assert.rejects(
+        booking.holdMarketplaceBooking({
+          adapter: {
+            createReservation: async () => ({
+              success: false,
+              error: "errors.deliveryModeConflict",
+              errorParams: { pickupOnly: "Cargo bike", deliveryOnly: "Stage" },
+              details: {
+                code: "delivery_mode_conflict",
+                pickupOnlyProductIds: [bike],
+                deliveryOnlyProductIds: [stage],
+              },
+            }),
+          },
+          input: {
+            quoteToken,
+            bookingAttemptId: nextId("attempt"),
+            customer: { email: "ada@example.com", firstName: "Ada", lastName: "Lovelace" },
+          },
+          runReservationEffects: recordingRunner().run,
+          secret: QUOTE_SECRET,
+        }),
+        (error) => {
+          assert.ok(error instanceof ApiServiceError);
+          assert.equal(error.key, "unavailable");
+          assert.deepEqual(error.details, [
+            { productId: bike, code: "reservation_failed" },
+            { productId: stage, code: "reservation_failed" },
+          ]);
+          return true;
+        },
+      );
     });
 
     test("an unpaid checkout's expiry cancels its pending marketplace booking, and nothing else", async () => {

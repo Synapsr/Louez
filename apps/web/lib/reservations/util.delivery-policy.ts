@@ -24,6 +24,12 @@ export const toLegMethod = (value: string): LegMethod =>
 const namesOf = (products: readonly DeliveryCartProduct[]): string =>
   products.map((product) => product.name).join(", ");
 
+/** The products a refusal is due to, for a caller that answers line by line. */
+const refusedProducts = (products: readonly DeliveryCartProduct[]) => ({
+  code: "delivery_mode_refused" as const,
+  productIds: products.map((product) => product.id),
+});
+
 /**
  * Whether the booking's products allow its legs, as checkout shows them:
  * products to pick up and products to deliver never share a booking, a
@@ -67,17 +73,23 @@ export const checkDeliveryPolicy = ({
             ok: false,
             error: "errors.deliveryUnavailableForProducts",
             params: { products: namesOf(policy.deliveryOnly) },
+            details: refusedProducts(policy.deliveryOnly),
           }
         : { ok: false, error: "errors.deliveryRequired" };
     case "delivery_only":
       // Delivered and collected: neither leg at the store or a pickup point.
       if (hasOutboundDelivery && hasReturnDelivery) break;
       return availability.deliveryOnly
-        ? { ok: false, error: "errors.deliveryRequired" }
+        ? {
+            ok: false,
+            error: "errors.deliveryRequired",
+            details: refusedProducts(policy.deliveryOnly),
+          }
         : {
             ok: false,
             error: "errors.deliveryRequiredForProducts",
             params: { products: namesOf(policy.deliveryOnly) },
+            details: refusedProducts(policy.deliveryOnly),
           };
     case "pickup_only":
       if (!hasOutboundDelivery && !hasReturnDelivery) break;
@@ -87,6 +99,7 @@ export const checkDeliveryPolicy = ({
           ok: false,
           error: "errors.deliveryRefusedForProducts",
           params: { products: namesOf(policy.pickupOnly) },
+          details: refusedProducts(policy.pickupOnly),
         };
       }
       return {
