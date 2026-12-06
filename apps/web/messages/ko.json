@@ -10259,7 +10259,6 @@
     "deliveryModeConflict": "이 상품들은 함께 예약할 수 없습니다. 픽업 전용: {pickupOnly}. 배송 필수: {deliveryOnly}. 예약을 두 건으로 나누어 진행해 주세요.",
     "deliveryUnavailableForProducts": "배송 필수: {products}. 현재 매장에서 배송을 하지 않아 이 상품들은 예약할 수 없습니다.",
     "deliveryNotAllowedForProducts": "이 상품들이 허용하는 픽업 및 배송 방식이 이 예약과 맞지 않습니다: 배송을 확인한 후 다시 시도해 주세요.",
-    "storeCoordinatesInvalid": "매장 좌표가 잘못되었습니다.",
     "promoCodeInvalid": "이 프로모션 코드는 유효하지 않거나 존재하지 않습니다.",
     "promoCodeExpired": "이 프로모션 코드는 만료되었습니다",
     "promoCodeExhausted": "이 프로모션 코드는 사용 한도에 도달했습니다.",

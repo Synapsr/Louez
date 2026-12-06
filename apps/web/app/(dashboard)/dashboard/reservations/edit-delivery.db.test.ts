@@ -432,6 +432,25 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
     }
   });
 
+  test("in a store that does not deliver, a leg moved to an address is refused", async () => {
+    const booking = await reservation({ outbound: atStore, deliveryFee: 0 });
+    const session = Reflect.get(globalThis, STORE_KEY) as { settings: Record<string, unknown> };
+    const settings = session.settings;
+    session.settings = { ...settings, delivery: { ...DELIVERY, enabled: false } };
+    try {
+      const before = await rowOf(booking.id);
+      const result = await actions.updateReservation(booking.id, {
+        startDate: START,
+        endDate: TWO_DAYS,
+        delivery: { outbound: sent(atStore), return: sent(at(CARQUEFOU)) },
+      });
+      assert.equal(result.error, "errors.deliveryNotEnabled");
+      assert.deepEqual(await rowOf(booking.id), before, "nothing is written");
+    } finally {
+      session.settings = settings;
+    }
+  });
+
   test("a reservation with one leg located and one stored without its place refuses any edit", async () => {
     const booking = await reservation({
       outbound: typed("Le Moulin"),

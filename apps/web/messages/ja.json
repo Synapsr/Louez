@@ -10259,7 +10259,6 @@
     "deliveryModeConflict": "これらの商品は一緒に予約できません。店頭受け取りのみ：{pickupOnly}。配送必須：{deliveryOnly}。予約を2つに分けてください。",
     "deliveryUnavailableForProducts": "配送必須：{products}。現在このストアは配送を行っていないため、これらの商品は予約できません。",
     "deliveryNotAllowedForProducts": "これらの商品で可能な受け取り・配送方法がこの予約と一致しません：配送を確認して、もう一度お試しください。",
-    "storeCoordinatesInvalid": "店舗座標が無効です",
     "promoCodeInvalid": "このプロモーション コードは無効であるか、存在しません",
     "promoCodeExpired": "このプロモーション コードは有効期限が切れています",
     "promoCodeExhausted": "このプロモーション コードは使用制限に達しました",

@@ -10259,7 +10259,6 @@
     "deliveryModeConflict": "Produk-produk ini tidak dapat dipesan bersama. Hanya ambil sendiri: {pickupOnly}. Wajib diantar: {deliveryOnly}. Buat dua reservasi terpisah.",
     "deliveryUnavailableForProducts": "Wajib diantar: {products}. Toko sedang tidak melayani pengiriman, jadi produk ini tidak dapat dipesan.",
     "deliveryNotAllowedForProducts": "Pengambilan dan pengiriman yang diizinkan produk ini tidak sesuai dengan reservasi ini: periksa pengirimannya lalu coba lagi.",
-    "storeCoordinatesInvalid": "Koordinat toko tidak valid",
     "promoCodeInvalid": "Kode promo ini tidak valid atau tidak ada",
     "promoCodeExpired": "Kode promo ini telah kedaluwarsa",
     "promoCodeExhausted": "Kode promo ini telah mencapai batas penggunaannya",

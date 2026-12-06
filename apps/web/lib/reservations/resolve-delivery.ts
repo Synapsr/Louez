@@ -161,23 +161,11 @@ export const resolveDelivery = async ({
   let outboundDistanceKm: number | null = null;
   let returnDistanceKm: number | null = null;
 
-  if (hasAnyDelivery) {
-    if (!settings?.enabled) {
-      return failReservation("errors.deliveryNotEnabled");
-    }
-    if (!store.latitude || !store.longitude) {
-      return failReservation("errors.storeCoordinatesNotConfigured");
-    }
-
-    const storeLatitude = parseFloat(store.latitude);
-    const storeLongitude = parseFloat(store.longitude);
-    if (
-      !Number.isFinite(storeLatitude) ||
-      !Number.isFinite(storeLongitude) ||
-      !isCoordinateInRange(storeLatitude, storeLongitude)
-    ) {
-      return failReservation("errors.storeCoordinatesInvalid");
-    }
+  // The policy lets an address leg through only while the store delivers:
+  // delivery on, and its coordinates set and on the map.
+  if (hasAnyDelivery && settings) {
+    const storeLatitude = Number(store.latitude);
+    const storeLongitude = Number(store.longitude);
 
     const outboundAddress = getAddressLegCoordinates(outboundLeg);
     if (outboundAddress && !outboundAddress.ok) {

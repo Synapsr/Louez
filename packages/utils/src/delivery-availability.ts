@@ -23,6 +23,8 @@ export function hasUsableStoreCoordinates(latitude: Coordinate, longitude: Coord
 }
 
 export interface DeliveryAvailability {
+  /** Delivery is on in the store's settings, coordinates or not. */
+  enabled: boolean;
   /** Delivery to an address can be booked: delivery is on and the store has usable coordinates. */
   addressDelivery: boolean;
   /**
@@ -41,11 +43,11 @@ export function getDeliveryAvailability(
   store: { latitude: Coordinate; longitude: Coordinate },
 ): DeliveryAvailability {
   const mode = settings?.mode ?? "optional";
+  const enabled = Boolean(settings?.enabled);
   return {
-    addressDelivery: Boolean(
-      settings?.enabled && hasUsableStoreCoordinates(store.latitude, store.longitude),
-    ),
-    deliveryOnly: Boolean(settings?.enabled) && (mode === "required" || mode === "included"),
+    enabled,
+    addressDelivery: enabled && hasUsableStoreCoordinates(store.latitude, store.longitude),
+    deliveryOnly: enabled && (mode === "required" || mode === "included"),
     deliveryIncluded: mode === "included",
     multiLocation: Boolean(settings?.multiLocationEnabled),
   };

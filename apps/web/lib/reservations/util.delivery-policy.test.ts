@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { DeliverySettings } from "@louez/types";
 import { getDeliveryAvailability } from "@louez/utils";
 
-import { checkDeliveryPolicy } from "./util.delivery-policy";
+import { checkDeliveryPolicy, deliveryRefusalKey } from "./util.delivery-policy";
 
 // The refusal a booking's products give its legs: the server's checks and the
 // dashboard's forms read the same one.
@@ -69,7 +69,11 @@ test("each refusal names its products", () => {
       products: [bike],
       delivery: { outbound: { method: "store" }, return: { method: "address" } },
     }),
-    { ok: false, error: "errors.deliveryRefusedForProducts", params: { products: "Bike" } },
+    {
+      ok: false,
+      error: "errors.deliveryRefusedForProducts",
+      params: { products: "Bike" },
+    },
   );
   const conflict = checkDeliveryPolicy({
     availability: delivers,
@@ -84,27 +88,68 @@ test("each refusal names its products", () => {
       products: [stage],
       delivery: atAddress,
     }),
-    { ok: false, error: "errors.deliveryUnavailableForProducts", params: { products: "Stage" } },
+    {
+      ok: false,
+      error: "errors.deliveryUnavailableForProducts",
+      params: { products: "Stage" },
+    },
   );
 });
 
-test("a store that delivers every booking keeps its own refusal; one that does not deliver lets the leg say why", () => {
+test("a store that delivers every booking keeps its own refusal; one that does not deliver says why", () => {
   assert.deepEqual(
     checkDeliveryPolicy({
       availability: getDeliveryAvailability(settings({ mode: "required" }), BREST),
       products: [tent, stage],
       delivery: atStore,
     }),
-    { ok: false, error: "errors.deliveryRequired" },
+    {
+      ok: false,
+      error: "errors.deliveryRequired",
+    },
+  );
+  // A booking picked up only never takes an address leg, whatever the reason.
+  assert.deepEqual(
+    checkDeliveryPolicy({
+      availability: getDeliveryAvailability(settings({ enabled: false }), BREST),
+      products: [tent],
+      delivery: { outbound: { method: "store" }, return: { method: "address" } },
+    }),
+    { ok: false, error: "errors.deliveryNotEnabled" },
+  );
+  assert.deepEqual(
+    checkDeliveryPolicy({
+      availability: getDeliveryAvailability(settings(), { latitude: null, longitude: null }),
+      products: [tent, bike],
+      delivery: atAddress,
+    }),
+    { ok: false, error: "errors.storeCoordinatesNotConfigured" },
   );
   assert.deepEqual(
     checkDeliveryPolicy({
       availability: getDeliveryAvailability(undefined, BREST),
       products: [tent],
-      delivery: atAddress,
+      delivery: atStore,
     }),
     { ok: true, policy: "pickup_only" },
   );
+});
+
+test("a refusal keeps its own key where no params travel, a general one where it names products", () => {
+  const named = checkDeliveryPolicy({
+    availability: delivers,
+    products: [stage],
+    delivery: atStore,
+  });
+  assert.ok(!named.ok);
+  assert.equal(deliveryRefusalKey(named), "errors.deliveryNotAllowedForProducts");
+  const storeWide = checkDeliveryPolicy({
+    availability: getDeliveryAvailability(settings({ enabled: false }), BREST),
+    products: [tent],
+    delivery: atAddress,
+  });
+  assert.ok(!storeWide.ok);
+  assert.equal(deliveryRefusalKey(storeWide), "errors.deliveryNotEnabled");
 });
 
 test("without products, a delivery the store cannot make is the store's own refusal", () => {

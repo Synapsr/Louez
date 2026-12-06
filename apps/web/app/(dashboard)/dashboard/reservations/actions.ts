@@ -174,7 +174,11 @@ import {
 import { dispatchApiEffects } from "@/lib/api/effects";
 import { paymentRecordsPort } from "@/lib/api/payment-records-port";
 import { paymentRefundsPort } from "@/lib/api/payment-refunds-port";
-import { checkDeliveryPolicy, toLegMethod } from "@/lib/reservations/util.delivery-policy";
+import {
+  checkDeliveryPolicy,
+  deliveryRefusalKey,
+  toLegMethod,
+} from "@/lib/reservations/util.delivery-policy";
 import { paymentErrorKey } from "@/lib/reservations/util.payment-error-key";
 import { typedAmount } from "@/lib/reservations/util.typed-amount";
 import {
@@ -1004,7 +1008,7 @@ export async function createManualReservation(data: CreateReservationData) {
     if (!deliveryPolicy.ok) {
       return {
         ok: false as const,
-        error: "errors.deliveryNotAllowedForProducts",
+        error: deliveryRefusalKey(deliveryPolicy),
         shortfalls: [],
       };
     }
@@ -3280,7 +3284,7 @@ export async function updateReservation(
             delivery: legs,
           });
           if (!policy.ok) {
-            return { error: "errors.deliveryNotAllowedForProducts" };
+            return { error: deliveryRefusalKey(policy) };
           }
         }
 

@@ -10259,7 +10259,6 @@
     "deliveryModeConflict": "Estos productos no se pueden reservar juntos. Solo recogida: {pickupOnly}. Entrega obligatoria: {deliveryOnly}. Haz dos reservas separadas.",
     "deliveryUnavailableForProducts": "Entrega obligatoria: {products}. La tienda no hace entregas en este momento, así que estos productos no se pueden reservar.",
     "deliveryNotAllowedForProducts": "La recogida y la entrega que permiten estos productos no coinciden con esta reserva: revisa su entrega e inténtalo de nuevo.",
-    "storeCoordinatesInvalid": "Las coordenadas de la tienda no son válidas",
     "promoCodeInvalid": "Este código promocional es inválido o no existe",
     "promoCodeExpired": "Este código promocional ha expirado",
     "promoCodeExhausted": "Este código promocional ha alcanzado su límite de uso",

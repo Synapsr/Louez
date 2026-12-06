@@ -28,8 +28,8 @@ const namesOf = (products: readonly DeliveryCartProduct[]): string =>
  * Whether the booking's products allow its legs, as checkout shows them:
  * products to pick up and products to deliver never share a booking, a
  * product the store cannot deliver is never picked up instead, and a leg goes
- * where the policy sends it. A store that does not deliver refuses an address
- * leg with the checks of the leg itself (`resolveDelivery`). Pure: the
+ * where the policy sends it: never to an address for a booking picked up only,
+ * the store's delivery off or without coordinates included. Pure: the
  * dashboard's forms show the same refusal before a save.
  */
 export const checkDeliveryPolicy = ({
@@ -80,16 +80,31 @@ export const checkDeliveryPolicy = ({
             params: { products: namesOf(policy.deliveryOnly) },
           };
     case "pickup_only":
-      if ((hasOutboundDelivery || hasReturnDelivery) && availability.addressDelivery) {
+      if (!hasOutboundDelivery && !hasReturnDelivery) break;
+      // Products picked up only, in a store that delivers; else the store's own reason.
+      if (availability.addressDelivery) {
         return {
           ok: false,
           error: "errors.deliveryRefusedForProducts",
           params: { products: namesOf(policy.pickupOnly) },
         };
       }
-      break;
+      return {
+        ok: false,
+        error: availability.enabled
+          ? "errors.storeCoordinatesNotConfigured"
+          : "errors.deliveryNotEnabled",
+      };
     case "optional":
       break;
   }
   return { ok: true, policy: policy.kind };
 };
+
+/**
+ * The key a refusal keeps where an answer carries no params (the dashboard's
+ * actions): its own when it names nothing, a general one when it names
+ * products, which the dashboard's forms showed before the save.
+ */
+export const deliveryRefusalKey = (failure: ReservationFailure): string =>
+  failure.params ? "errors.deliveryNotAllowedForProducts" : failure.error;

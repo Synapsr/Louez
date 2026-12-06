@@ -35,6 +35,12 @@ test("address delivery needs delivery on and coordinates on the map", () => {
   );
 });
 
+test("delivery is on as the settings say, coordinates or not", () => {
+  assert.equal(getDeliveryAvailability(settings(), NOWHERE).enabled, true);
+  assert.equal(getDeliveryAvailability(settings({ enabled: false }), BREST).enabled, false);
+  assert.equal(getDeliveryAvailability(undefined, BREST).enabled, false);
+});
+
 test("a delivery-only mode refuses a pickup while delivery is on, coordinates or not", () => {
   for (const mode of ["required", "included"] as const) {
     assert.equal(getDeliveryAvailability(settings({ mode }), NOWHERE).deliveryOnly, true);
