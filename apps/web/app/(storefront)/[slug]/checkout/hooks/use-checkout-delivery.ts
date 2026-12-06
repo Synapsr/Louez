@@ -79,9 +79,12 @@ export const useCheckoutDelivery = ({
   const isDeliveryIncluded = availability.deliveryIncluded;
   // Only a delivery the customer chooses has a minimum order.
   const isDeliveryAmountEligible =
-    deliveryPolicy.kind !== "optional" ||
     !deliverySettings ||
-    isDeliveryOrderAmountEligible(deliveryEligibilitySubtotal, deliverySettings);
+    isDeliveryOrderAmountEligible(
+      deliveryEligibilitySubtotal,
+      deliverySettings,
+      deliveryPolicy.kind,
+    );
   const canDeliverToAddress = isAddressDeliveryEnabled && isDeliveryAmountEligible;
   /** Products that keep the order at a pickup in a store that otherwise delivers. */
   const pickupOnlyProducts =

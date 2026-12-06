@@ -256,10 +256,9 @@ export const validateDeliveryMinimumOrder = (
   eligibleSubtotal: number,
 ): { ok: true } | ReservationFailure => {
   if (
-    delivery.policy === "optional" &&
     delivery.hasAnyDelivery &&
     delivery.settings &&
-    !isDeliveryOrderAmountEligible(eligibleSubtotal, delivery.settings)
+    !isDeliveryOrderAmountEligible(eligibleSubtotal, delivery.settings, delivery.policy)
   ) {
     return failReservation("errors.deliveryMinimumOrderAmountNotMet", {
       amount: (delivery.settings.minimumOrderAmountForDelivery ?? 0).toFixed(2),

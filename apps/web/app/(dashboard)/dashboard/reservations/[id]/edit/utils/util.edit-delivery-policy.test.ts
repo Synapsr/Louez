@@ -34,7 +34,7 @@ test("an edit that changes nothing of its legs or products is never refused for 
     legs: atStore,
     initialLegs: atStore,
   });
-  assert.deepEqual(read, { isOptional: false, refusal: null });
+  assert.deepEqual(read, { policy: "delivery_only", refusal: null });
 });
 
 test("adding a product, or moving a leg, checks the reservation against its products", () => {
@@ -70,7 +70,7 @@ test("adding a product, or moving a leg, checks the reservation against its prod
   assert.equal(mixed.refusal?.error, "errors.deliveryModeConflict");
 });
 
-test("only a delivery the customer could choose has a minimum order", () => {
+test("the policy of the lines, which says whether a minimum order applies", () => {
   const optional = readEditDeliveryPolicy({
     ...storeDelivery,
     products,
@@ -79,7 +79,7 @@ test("only a delivery the customer could choose has a minimum order", () => {
     legs: delivered,
     initialLegs: delivered,
   });
-  assert.equal(optional.isOptional, true);
+  assert.equal(optional.policy, "optional");
   const required = readEditDeliveryPolicy({
     ...storeDelivery,
     products,
@@ -88,7 +88,7 @@ test("only a delivery the customer could choose has a minimum order", () => {
     legs: delivered,
     initialLegs: delivered,
   });
-  assert.deepEqual(required, { isOptional: false, refusal: null });
+  assert.deepEqual(required, { policy: "delivery_only", refusal: null });
 });
 
 test("a store without delivery refuses a product delivered only, even with no delivery section", () => {

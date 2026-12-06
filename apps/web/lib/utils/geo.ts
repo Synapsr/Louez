@@ -1,4 +1,5 @@
 import type { DeliverySettings } from '@louez/types'
+import type { CartDeliveryPolicyKind } from '@louez/utils'
 
 /**
  * Convert degrees to radians
@@ -143,12 +144,19 @@ export function isFreeDelivery(
   )
 }
 
+/**
+ * Whether an order meets the minimum for delivery. Only a delivery the
+ * customer chooses has one: the cart's policy is optional
+ * (`resolveCartDeliveryPolicy`), whatever the store's own mode. A delivery the
+ * order must take, by the store's mode or its products, has none.
+ */
 export function isDeliveryOrderAmountEligible(
   orderSubtotal: number,
-  settings: DeliverySettings
+  settings: DeliverySettings,
+  policy: CartDeliveryPolicyKind
 ): boolean {
   return (
-    settings.mode !== 'optional' ||
+    policy !== 'optional' ||
     settings.minimumOrderAmountForDelivery == null ||
     orderSubtotal >= settings.minimumOrderAmountForDelivery
   )

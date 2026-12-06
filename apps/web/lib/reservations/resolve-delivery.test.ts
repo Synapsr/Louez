@@ -226,3 +226,28 @@ test("the minimum order for delivery applies to an optional delivery only", asyn
   assert.deepEqual(await resolve([tent], { mode: "required" }), { ok: true });
   assert.deepEqual(await resolve([tent], { mode: "included" }), { ok: true });
 });
+
+test("the minimum follows the cart's policy, not the store's mode", async () => {
+  const { resolveDelivery, validateDeliveryMinimumOrder } = await loadModule();
+  const minimumOf = async (
+    products: Array<typeof stage | typeof chairs>,
+    mode: DeliverySettings["mode"],
+    subtotal: number,
+  ) => {
+    const result = await resolveDelivery({
+      store: store(null),
+      settings: { ...settings, mode, minimumOrderAmountForDelivery: 100 },
+      delivery: { outbound: leg, return: leg },
+      products,
+      subtotal,
+    });
+    if (!result.ok) throw new Error(result.error);
+    return validateDeliveryMinimumOrder(result.delivery, subtotal).ok;
+  };
+  // A product the customer may have delivered, in a store that delivers every booking.
+  for (const mode of ["required", "included"] as const) {
+    assert.equal(await minimumOf([chairs], mode, 50), false, `${mode}: below the minimum`);
+    assert.equal(await minimumOf([chairs], mode, 120), true, `${mode}: above it`);
+  }
+  assert.equal(await minimumOf([stage], "optional", 50), true, "delivered only: no minimum");
+});

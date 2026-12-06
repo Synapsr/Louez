@@ -1,5 +1,9 @@
 import type { DeliverySettings, LegMethod } from "@louez/types";
-import { getDeliveryAvailability } from "@louez/utils";
+import {
+  getDeliveryAvailability,
+  resolveCartDeliveryPolicy,
+  type CartDeliveryPolicyKind,
+} from "@louez/utils";
 import type { ReservationFailure } from "@louez/api/services/reservation-failure";
 
 import {
@@ -34,9 +38,8 @@ const sameIds = (left: readonly string[], right: readonly string[]): boolean => 
 /**
  * What the edited reservation's products allow, as the server checks it: the
  * refusal its legs get once the edit changes its legs or its products (a
- * reservation keeps the legs it was booked with until then), and whether its
- * delivery is one the customer could choose, the only one a minimum order
- * applies to.
+ * reservation keeps the legs it was booked with until then), and the policy
+ * of its lines, which says whether a minimum order applies.
  */
 export const readEditDeliveryPolicy = ({
   deliverySettings,
@@ -46,13 +49,17 @@ export const readEditDeliveryPolicy = ({
   initialProductIds,
   legs,
   initialLegs,
-}: EditDeliveryPolicyInput): { isOptional: boolean; refusal: ReservationFailure | null } => {
+}: EditDeliveryPolicyInput): {
+  policy: CartDeliveryPolicyKind;
+  refusal: ReservationFailure | null;
+} => {
   const lineProducts = [...new Set(productIds)].flatMap((id) => {
     const product = products.find((candidate) => candidate.id === id);
     return product ? [product] : [];
   });
+  const availability = getDeliveryAvailability(deliverySettings, store);
   const check = checkDeliveryPolicy({
-    availability: getDeliveryAvailability(deliverySettings, store),
+    availability,
     products: lineProducts,
     delivery: { outbound: { method: legs.outbound }, return: { method: legs.return } },
   });
@@ -61,7 +68,7 @@ export const readEditDeliveryPolicy = ({
     legs.return !== initialLegs.return ||
     !sameIds(productIds, initialProductIds);
   return {
-    isOptional: check.ok && check.policy === "optional",
+    policy: resolveCartDeliveryPolicy(lineProducts, availability).kind,
     refusal: changed && !check.ok ? check : null,
   };
 };

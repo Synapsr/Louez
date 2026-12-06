@@ -1014,10 +1014,13 @@ export function EditReservationForm({
   // As the checkout and the server apply it: a delivery the customer could choose only.
   const deliveryMinimumAmount = storeDelivery?.settings.minimumOrderAmountForDelivery ?? null;
   const deliveryMinimumWarning =
-    editDeliveryPolicy.isOptional &&
     storeDelivery &&
     deliveryMinimumAmount !== null &&
-    !isDeliveryOrderAmountEligible(calculations.subtotal, storeDelivery.settings) &&
+    !isDeliveryOrderAmountEligible(
+      calculations.subtotal,
+      storeDelivery.settings,
+      editDeliveryPolicy.policy,
+    ) &&
     (delivery.outbound.method === "address" || delivery.inbound.method === "address")
       ? tForm("deliveryMinimumOverrideWarning", {
           amount: formatCurrency(deliveryMinimumAmount, currency),

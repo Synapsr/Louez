@@ -350,10 +350,9 @@ export function NewReservationStepDelivery({
   // Only a delivery the customer could have chosen has a minimum order, as
   // the checkout and the server apply it.
   const isBelowDeliveryMinimum =
-    deliveryPolicy.kind === 'optional' &&
     deliverySettings !== undefined &&
     deliveryMinimumAmount !== null &&
-    !isDeliveryOrderAmountEligible(subtotal, deliverySettings)
+    !isDeliveryOrderAmountEligible(subtotal, deliverySettings, deliveryPolicy.kind)
   const pickupOnlyNotice =
     pickupOnlyProducts.length > 0 ? (
       <p className="text-sm text-muted-foreground">
