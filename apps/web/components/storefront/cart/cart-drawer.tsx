@@ -12,7 +12,7 @@ import { CartDrawerView, type CartBlockedReasonKey } from "./cart-drawer-view";
 const getBlockedReasonKey = (
   status: CartResolutionStatus,
   hasUnavailableLines: boolean,
-  deliveryPolicy: CartDeliveryPolicyKind,
+  deliveryPolicy: CartDeliveryPolicyKind | null,
 ): CartBlockedReasonKey | null => {
   if (hasUnavailableLines) {
     return "checkoutBlocked";
@@ -42,7 +42,7 @@ export const CartDrawer = () => {
   const blockedReasonKey = getBlockedReasonKey(
     resolutionStatus,
     hasUnavailableLines,
-    deliveryPolicy.kind,
+    deliveryPolicy?.kind ?? null,
   );
 
   return (

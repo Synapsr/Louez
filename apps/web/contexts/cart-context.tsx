@@ -84,8 +84,12 @@ export interface CartState {
   isResolving: boolean;
   resolutionStatus: CartResolutionStatus;
   hasUnavailableLines: boolean;
-  /** How one booking of these products is handed over: a conflict or a delivery the store cannot make blocks it. */
-  deliveryPolicy: CartDeliveryPolicy<CartDeliveryProduct>;
+  /**
+   * How one booking of these products is handed over: a conflict or a
+   * delivery the store cannot make blocks it. Null while the catalog is still
+   * asked the mode of a line that has none yet.
+   */
+  deliveryPolicy: CartDeliveryPolicy<CartDeliveryProduct> | null;
   summary: CartSummary;
   storeSlug: string | null;
   period: CartPeriod | null;
@@ -285,11 +289,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     [items, period, maxDiscountPercent, now],
   );
 
-  const deliveryPolicy = useMemo(
-    () => resolveCartDeliveryPolicy(toCartDeliveryProducts(items), deliveryAvailability),
-    [items, deliveryAvailability],
-  );
-
   const resolutionStatus = useMemo((): CartResolutionStatus => {
     if (lines.length === 0) {
       return "idle";
@@ -299,6 +298,19 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
     return resolution ? "ready" : "loading";
   }, [lines.length, isError, resolution]);
+
+  // A line restored from storage, or an accessory just added, has no mode
+  // until the catalog answers: nothing is refused on a guess meanwhile.
+  const isDeliveryPolicyPending =
+    (resolutionStatus === "loading" || isFetching) &&
+    items.some((item) => item.deliveryMode === undefined);
+  const deliveryPolicy = useMemo(
+    () =>
+      isDeliveryPolicyPending
+        ? null
+        : resolveCartDeliveryPolicy(toCartDeliveryProducts(items), deliveryAvailability),
+    [isDeliveryPolicyPending, items, deliveryAvailability],
+  );
 
   const state = useMemo(
     (): CartState => ({

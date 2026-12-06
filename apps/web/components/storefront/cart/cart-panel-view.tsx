@@ -22,8 +22,11 @@ export interface CartPanelViewProps {
   items: CartItem[];
   period: CartPeriod | null;
   resolutionStatus: CartResolutionStatus;
-  /** The cart's delivery policy; a conflict or a delivery the store cannot make is shown. */
-  deliveryPolicy?: CartDeliveryPolicy<CartDeliveryProduct>;
+  /**
+   * The cart's delivery policy: a conflict or a delivery the store cannot make
+   * is shown; nothing while it is still read.
+   */
+  deliveryPolicy?: CartDeliveryPolicy<CartDeliveryProduct> | null;
   onRemove: (lineId: string) => void;
   onQuantityChange: (lineId: string, quantity: number) => void;
   onNavigate?: MouseEventHandler<HTMLAnchorElement>;

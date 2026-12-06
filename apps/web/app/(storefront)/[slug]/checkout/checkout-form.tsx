@@ -149,6 +149,7 @@ export const CheckoutForm = ({
     globalStartDate,
     globalEndDate,
     getDisplayableSavings,
+    deliveryPolicy: cartDeliveryPolicy,
   } = useCart();
   const searchParams = useSearchParams();
   const returnHref = getCheckoutReturnHref(searchParams.get("returnTo"));
@@ -487,7 +488,10 @@ export const CheckoutForm = ({
       stepRef={stepRef}
       error={
         <>
-          <CartDeliveryPolicyAlert policy={delivery.deliveryPolicy} className="mb-4" />
+          {/* Not while the catalog is still asked a line's mode (`useCart`). */}
+          {cartDeliveryPolicy ? (
+            <CartDeliveryPolicyAlert policy={delivery.deliveryPolicy} className="mb-4" />
+          ) : null}
           {serverError &&
             serverErrorMessage &&
             serverError.message !== STORE_NOT_ACCEPTING_RESERVATIONS_ERROR && (
