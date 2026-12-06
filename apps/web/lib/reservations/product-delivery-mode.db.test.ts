@@ -179,5 +179,58 @@ describe(
       assert.ok(!undeliverable.ok);
       assert.equal(undeliverable.error, "errors.deliveryUnavailableForProducts");
     });
+    test("the legs are checked again under the locks against the store's row as it is then", async () => {
+      const stage = await product("Stage", "delivery_only");
+      const chairs = await product("Chairs", "optional");
+      const atAddress = {
+        outbound: { method: "address" as const },
+        return: { method: "address" as const },
+      };
+      const setStore = (delivery: DeliverySettings) =>
+        louezDb.db
+          .update(louezDb.stores)
+          .set({
+            latitude: "47.2120000",
+            longitude: "-1.6500000",
+            settings: {
+              reservationMode: "request",
+              currency: "EUR",
+              advanceNoticeMinutes: 0,
+              pendingBlocksAvailability: false,
+              delivery,
+            },
+          })
+          .where(eq(louezDb.stores.id, STORE));
+      const recheck = (
+        products: Array<{ id: string; name: string; deliveryMode: ProductDeliveryMode }>,
+        eligibleSubtotal = 500,
+      ) =>
+        louezDb.db.transaction((tx) =>
+          creation.recheckDeliveryUnderLocks(tx, {
+            storeId: STORE,
+            products,
+            delivery: atAddress,
+            hasAnyDelivery: true,
+            eligibleSubtotal,
+          }),
+        );
+      const delivered = { id: stage, name: "Stage", deliveryMode: "delivery_only" as const };
+
+      await setStore({ ...DELIVERY, mode: "optional" });
+      assert.deepEqual(await recheck([delivered]), { ok: true });
+
+      // The store turned its delivery off after the checkout was priced.
+      await setStore({ ...DELIVERY, mode: "optional", enabled: false });
+      const off = await recheck([delivered]);
+      assert.ok(!off.ok);
+      assert.equal(off.error, "errors.deliveryUnavailableForProducts");
+
+      // Its minimum order, read then too, applies to a delivery the customer chooses.
+      await setStore({ ...DELIVERY, mode: "optional", minimumOrderAmountForDelivery: 100 });
+      const below = await recheck([{ id: chairs, name: "Chairs", deliveryMode: "optional" }], 50);
+      assert.ok(!below.ok);
+      assert.equal(below.error, "errors.deliveryMinimumOrderAmountNotMet");
+      assert.deepEqual(await recheck([delivered], 50), { ok: true });
+    });
   },
 );

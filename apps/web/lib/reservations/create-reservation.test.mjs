@@ -382,9 +382,7 @@ const writeFixture = ({ supersede, source: requestSource = "online" }) => {
       locks.push("products");
       return new Map();
     },
-    getDeliveryAvailability: () => ({}),
-    checkDeliveryPolicy: () => ({ ok: true, policy: "pickup_only" }),
-    validateDeliveryMinimumOrder: () => ({ ok: true }),
+    recheckDeliveryUnderLocks: async () => ({ ok: true }),
     deliveryEligibleSubtotal: () => 0,
     lockResumableCheckout: async (_tx, _owner, _storeId, resumable) => resumable,
     reserveInventory: async () => ({
@@ -431,6 +429,7 @@ const writeFixture = ({ supersede, source: requestSource = "online" }) => {
         },
         {
           store: { id: "store", settings: null, stripeAccountId: "acct" },
+          delivery: { hasAnyDelivery: false },
           promo: null,
           window: {},
           insurance: { appliedOptIn: false, amount: 0 },
