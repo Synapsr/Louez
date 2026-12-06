@@ -1,6 +1,7 @@
 import { createProductPromotionSchema, productPromotionSchema } from './product-promotion';
 import { z } from 'zod';
 
+import { PRODUCT_DELIVERY_MODES } from '@louez/types';
 import { getVariantAxisIdentity } from '@louez/utils';
 
 import { AI_ADVISOR_PRODUCT_CONTEXT_MAX_LENGTH } from './ai-advisor';
@@ -52,6 +53,9 @@ export const pricingTierSchema = z.object({
 });
 
 export const durationUnitSchema = z.enum(['minute', 'hour', 'day', 'week']);
+
+/** How a product is handed over: the store's settings, pickup only, delivery only or the customer's choice. */
+export const productDeliveryModeSchema = z.enum(PRODUCT_DELIVERY_MODES);
 
 export const priceDurationSchema = z.object({
   price: z
@@ -301,6 +305,7 @@ export const createProductSchema = (
       // The dashboard form always carries a stock kind; only the server-side
       // schema below defaults it, for callers that omit it.
       stockKind: z.enum(['returnable', 'consumable', 'untracked']),
+      deliveryMode: productDeliveryModeSchema,
       pricingKind: z.enum(['duration', 'fixed']),
       pricingMode: z.enum(['hour', 'day', 'week']),
       // Kept structurally required so the form can hold on to a base period
@@ -597,6 +602,8 @@ export const productFieldsSchema = z.object({
     stockKind: z
       .enum(['returnable', 'consumable', 'untracked'])
       .default('returnable'),
+    // Left out, a new product follows the store and an update keeps its mode.
+    deliveryMode: productDeliveryModeSchema.optional(),
     pricingKind: z.enum(['duration', 'fixed']).default('duration'),
     pricingMode: z.enum(['hour', 'day', 'week']),
     basePriceDuration: priceDurationSchema.optional(),

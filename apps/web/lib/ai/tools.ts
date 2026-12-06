@@ -240,6 +240,7 @@ export function createAITools(ctx: AIChatContext) {
             pricingKind: product.pricingKind,
             pricingMode: product.pricingMode,
             stockKind: product.stockKind,
+            deliveryMode: product.deliveryMode,
             quantity: product.stockKind === "untracked" ? null : product.quantity,
             status: product.status,
             categoryName: product.category?.name ?? null,

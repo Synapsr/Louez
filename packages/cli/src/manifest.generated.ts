@@ -457,7 +457,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/products",
       "summary": "Create Product",
-      "description": "Creates a product, with everything the dashboard's product form holds. Only `name` and a price are required: by default a product is active, priced by duration, returnable, with a stock of 1. A duration product has a base rate (`basePriceDuration`, such as `{ \"price\": \"30\", \"duration\": 1, \"unit\": \"day\" }`) and optional `rateTiers`: each tier is the total price of a rental of exactly its duration, such as `{ \"duration\": 7, \"unit\": \"day\", \"price\": \"150\" }` for a week. A fixed product (`pricingKind: fixed`) has one price per item. Seasons are set with `POST /products/{productId}/seasonal-pricings`. `images` takes the `url` a finished image upload returns (`POST /products/images`, or `POST /products/image-uploads` then `POST /products/image-uploads/complete`); any other image answers `PRODUCT_IMAGE_INVALID`. A product the form would refuse answers `PRODUCT_INVALID`, with each issue in `details.issues`. Returns the product as `GET /products/{id}` does. The product comes with `links.dashboard`, its page in the Louez dashboard, and, while it is active and the store is online, `links.storefront`, its page on the online store.",
+      "description": "Creates a product, with everything the dashboard's product form holds. Only `name` and a price are required: by default a product is active, priced by duration, returnable, handed over as the store's delivery settings say (`deliveryMode` `inherit`), with a stock of 1. A duration product has a base rate (`basePriceDuration`, such as `{ \"price\": \"30\", \"duration\": 1, \"unit\": \"day\" }`) and optional `rateTiers`: each tier is the total price of a rental of exactly its duration, such as `{ \"duration\": 7, \"unit\": \"day\", \"price\": \"150\" }` for a week. A fixed product (`pricingKind: fixed`) has one price per item. Seasons are set with `POST /products/{productId}/seasonal-pricings`. `images` takes the `url` a finished image upload returns (`POST /products/images`, or `POST /products/image-uploads` then `POST /products/image-uploads/complete`); any other image answers `PRODUCT_IMAGE_INVALID`. A product the form would refuse answers `PRODUCT_INVALID`, with each issue in `details.issues`. Returns the product as `GET /products/{id}` does. The product comes with `links.dashboard`, its page in the Louez dashboard, and, while it is active and the store is online, `links.storefront`, its page on the online store.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -527,6 +527,18 @@ export const manifest: Manifest = {
               "untracked"
             ],
             "description": "returnable: comes back after the rental (the default); consumable: used up, sold with fixed pricing; untracked: no quantity limit."
+          },
+          {
+            "name": "deliveryMode",
+            "flag": "delivery-mode",
+            "kind": "string",
+            "enum": [
+              "inherit",
+              "pickup_only",
+              "delivery_only",
+              "optional"
+            ],
+            "description": "How the product is handed over. inherit: as the store's delivery settings say (the default); pickup_only: collected and returned at the store or a pickup point, never delivered; delivery_only: delivered to an address and collected from it, never picked up (the store's delivery must be on, with its address on the map); optional: the customer chooses when the store delivers, else picked up. A booking cannot hold a pickup_only and a delivery_only product together."
           },
           {
             "name": "price",
@@ -749,6 +761,18 @@ export const manifest: Manifest = {
               "untracked"
             ],
             "description": "returnable: comes back after the rental (the default); consumable: used up, sold with fixed pricing; untracked: no quantity limit."
+          },
+          {
+            "name": "deliveryMode",
+            "flag": "delivery-mode",
+            "kind": "string",
+            "enum": [
+              "inherit",
+              "pickup_only",
+              "delivery_only",
+              "optional"
+            ],
+            "description": "How the product is handed over. inherit: as the store's delivery settings say (the default); pickup_only: collected and returned at the store or a pickup point, never delivered; delivery_only: delivered to an address and collected from it, never picked up (the store's delivery must be on, with its address on the map); optional: the customer chooses when the store delivers, else picked up. A booking cannot hold a pickup_only and a delivery_only product together."
           },
           {
             "name": "price",
@@ -974,7 +998,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/products/{id}/duplicate",
       "summary": "Duplicate Product",
-      "description": "Copies a product as a draft named \"<name> (copy)\", with its pricing, tiers, deposit, taxes, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).",
+      "description": "Copies a product as a draft named \"<name> (copy)\", with its pricing, tiers, deposit, taxes, delivery mode, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).",
       "pathParams": [
         {
           "name": "id",
