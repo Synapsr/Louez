@@ -6,7 +6,11 @@ import { getDeliveryAvailability } from "@louez/utils";
 
 import { formatCatalogLine } from "@/lib/ai/product-guidance";
 
-import { buildPhoneSystemPrompt, type PhonePromptParams } from "./system-prompt";
+import {
+  buildLivePhoneInstructions,
+  buildPhoneSystemPrompt,
+  type PhonePromptParams,
+} from "./system-prompt";
 
 // The phone assistant books a pickup at the store. It reads each product's
 // own handover in the catalog, so it never refuses a pickup a product allows,
@@ -152,5 +156,24 @@ test("only a product that must be delivered, and can be, is sent to the website"
   assert.match(
     prompt({ deliveryMode: "required", catalog: catalogOf("required") }),
     /Only a product marked \[delivery required\], or one without a mark, which this store delivers, is booked on the store's website instead/,
+  );
+});
+
+test("with phone bookings off, a product the store cannot deliver is still never sent to the website", () => {
+  const text = prompt({ canTakeReservations: false });
+  assert.match(text, /This store did not enable phone bookings/);
+  assert.match(
+    text,
+    /A product marked \[delivery unavailable\] is never sent to the website: say that its delivery is not available at the moment/,
+  );
+  assert.match(
+    buildLivePhoneInstructions({
+      storeName: "Atelier",
+      language: "en",
+      answerMode: "always",
+      canTakeReservations: false,
+      storeContext: null,
+    }),
+    /explain how to book online, for the products the backend says can be booked there/,
   );
 });

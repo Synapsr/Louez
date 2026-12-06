@@ -140,7 +140,7 @@ export function buildLivePhoneInstructions(
 Backend tools:
 - Store knowledge: the current catalog, product recommendations, store facts, owner policies and online booking guidance.
 - Rental checks: verified prices, deposits and availability for exact dates.
-- Bookings: ${params.canTakeReservations ? "create a pending rental request only after the caller explicitly confirms its details" : "explain how to book online; phone bookings are disabled"}.
+- Bookings: ${params.canTakeReservations ? "create a pending rental request only after the caller explicitly confirms its details" : "explain how to book online, for the products the backend says can be booked there; phone bookings are disabled"}.
 - Call actions: record a message, transfer to a human when available, and end the call.
 Delegate to the backend when:
 - A question needs store knowledge, a recommendation, a price, availability or an action. Include the caller's requested channel and intent accurately.
@@ -320,7 +320,7 @@ If the caller asks about a product that is not listed here, use list_products to
   } else {
     sections.push(`## Reservations
 
-- This store did not enable phone bookings. Answer questions about products, prices and availability, but do NOT try to take a reservation. If the caller wants to book, invite them to do it on the store's website, offer to have the store call them back (take_message), or transfer them to a human (transfer_to_human) when available.`);
+- This store did not enable phone bookings. Answer questions about products, prices and availability, but do NOT try to take a reservation. If the caller wants to book, invite them to do it on the store's website, offer to have the store call them back (take_message), or transfer them to a human (transfer_to_human) when available. A product marked [delivery unavailable] is never sent to the website: say that its delivery is not available at the moment, and offer to pass a message to the store (take_message).`);
   }
 
   if (facts) {
