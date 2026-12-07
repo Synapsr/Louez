@@ -22,7 +22,8 @@ import { resolveProductDeliveryMode, type DeliveryAvailability } from "@louez/ut
 
 import type { ProductFormComponentApi } from "../types";
 
-const DELIVERY_SETTINGS_HREF = "/dashboard/settings/delivery";
+/** Where the store's address and its place on the map are set: deliveries are measured from it. */
+const STORE_ADDRESS_HREF = "/online-store/contact";
 
 const OPTION_KEYS = {
   inherit: "inherit",
@@ -36,12 +37,19 @@ const isProductDeliveryMode = (value: unknown): value is ProductDeliveryMode =>
 
 interface ProductFormSectionDeliveryProps {
   form: ProductFormComponentApi;
-  /** How the store delivers today (`getDeliveryAvailability`). */
+  /**
+   * How the store delivers today (`getDeliveryAvailability`): on, and letting
+   * products set their own mode, since the form shows this section only then.
+   */
   storeDelivery: DeliveryAvailability;
   disabled?: boolean;
 }
 
-/** How customers get this product: the store's setting, pickup only, delivery only or their choice. */
+/**
+ * How customers get this product: the store's setting, pickup only, delivery
+ * only or their choice. Delivery is on; without the store's address on the
+ * map, it cannot be made, which the section says.
+ */
 export function ProductFormSectionDelivery({
   form,
   storeDelivery,
@@ -73,7 +81,7 @@ export function ProductFormSectionDelivery({
                   className="gap-2 sm:grid-cols-2"
                 >
                   {PRODUCT_DELIVERY_MODES.map((mode) => {
-                    const needsDelivery =
+                    const needsAddress =
                       !storeDelivery.addressDelivery &&
                       (mode === "delivery_only" || mode === "optional");
                     return (
@@ -89,9 +97,9 @@ export function ProductFormSectionDelivery({
                           <p className="mt-1 text-xs text-muted-foreground">
                             {t(`options.${OPTION_KEYS[mode]}.description`)}
                           </p>
-                          {needsDelivery ? (
+                          {needsAddress ? (
                             <p className="mt-1 text-xs text-muted-foreground">
-                              {t("needsDelivery")}
+                              {t("needsAddress")}
                             </p>
                           ) : null}
                         </div>
@@ -113,8 +121,8 @@ export function ProductFormSectionDelivery({
 
         {storeDelivery.addressDelivery ? null : (
           <div>
-            <Button variant="outline" size="sm" render={<Link href={DELIVERY_SETTINGS_HREF} />}>
-              {t("settingsLink")}
+            <Button variant="outline" size="sm" render={<Link href={STORE_ADDRESS_HREF} />}>
+              {t("addressLink")}
             </Button>
           </div>
         )}

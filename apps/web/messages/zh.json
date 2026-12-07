@@ -1990,9 +1990,9 @@
               "description": "自取或配送，由客户决定。"
             }
           },
-          "needsDelivery": "需要在 设置 > 发货 中开启配送，并在地图上设置您的地址。",
-          "settingsLink": "配送设置",
-          "unavailableWarning": "客户无法预订此商品：它必须配送，而您的店铺目前不提供配送。请在 设置 > 发货 中开启配送，或选择其他方式。"
+          "needsAddress": "需要在地图上设置您店铺的地址：配送距离从该地址计算。",
+          "addressLink": "输入地址",
+          "unavailableWarning": "客户无法预订此商品：它必须配送，而在店铺地址设置到地图上之前，您的店铺无法配送。请输入地址，或选择其他方式。"
         }
       },
       "deleteConfirm": {

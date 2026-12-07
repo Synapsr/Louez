@@ -1951,9 +1951,9 @@
               "description": "Odbiór lub dostawa, zgodnie z preferencją klienta."
             }
           },
-          "needsDelivery": "Wymaga włączonej dostawy w Ustawienia > Dostawa, z Twoim adresem na mapie.",
-          "settingsLink": "Ustawienia dostawy",
-          "unavailableWarning": "Klienci nie mogą zarezerwować tego produktu: musi zostać dostarczony, a Twój sklep obecnie nie realizuje dostaw. Włącz dostawę w Ustawienia > Dostawa lub wybierz inny tryb."
+          "needsAddress": "Wymaga adresu Twojego sklepu na mapie: od niego liczone są dostawy.",
+          "addressLink": "Podaj adres",
+          "unavailableWarning": "Klienci nie mogą zarezerwować tego produktu: musi zostać dostarczony, a Twój sklep nie może realizować dostaw, dopóki jego adresu nie ma na mapie. Podaj adres lub wybierz inny tryb."
         }
       },
       "deleteConfirm": {

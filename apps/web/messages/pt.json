@@ -1951,9 +1951,9 @@
               "description": "Retirada ou entrega, como o cliente preferir."
             }
           },
-          "needsDelivery": "Requer a entrega ativada em Definições > Entrega, com o seu endereço no mapa.",
-          "settingsLink": "Definições de entrega",
-          "unavailableWarning": "Os clientes não podem reservar este produto: ele deve ser entregue e a sua loja não está fazendo entregas no momento. Ative a entrega em Definições > Entrega ou escolha outro modo."
+          "needsAddress": "Requer o endereço da sua loja no mapa: as entregas são calculadas a partir dele.",
+          "addressLink": "Indicar o endereço",
+          "unavailableWarning": "Os clientes não podem reservar este produto: ele deve ser entregue e a sua loja não pode fazer entregas enquanto o endereço não estiver no mapa. Indique o endereço ou escolha outro modo."
         }
       },
       "deleteConfirm": {

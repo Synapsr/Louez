@@ -1990,9 +1990,9 @@
               "description": "Picked up or delivered, as the customer prefers."
             }
           },
-          "needsDelivery": "Needs delivery turned on in Settings > Delivery, with your address on the map.",
-          "settingsLink": "Delivery settings",
-          "unavailableWarning": "Customers cannot book this product: it must be delivered, and your store does not deliver right now. Turn delivery on in Settings > Delivery, or choose another mode."
+          "needsAddress": "Needs your store's address on the map: deliveries are measured from it.",
+          "addressLink": "Enter the address",
+          "unavailableWarning": "Customers cannot book this product: it must be delivered, and your store cannot deliver until its address is on the map. Enter the address, or choose another mode."
         }
       },
       "deleteConfirm": {

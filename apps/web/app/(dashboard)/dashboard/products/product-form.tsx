@@ -695,6 +695,19 @@ export function ProductForm({
     </div>
   );
 
+  // Only where the store lets products set their own: otherwise the product
+  // keeps its saved mode (`inherit` for a new one), and no section or table
+  // of contents entry says anything of it.
+  const deliverySection = storeDelivery.perProductMode ? (
+    <div id="section-delivery" className="scroll-mt-8">
+      <ProductFormSectionDelivery
+        form={form as unknown as ProductFormComponentApi}
+        storeDelivery={storeDelivery}
+        disabled={isSaving}
+      />
+    </div>
+  ) : null;
+
   // Edit mode: single column with sticky TOC on desktop
   if (isEditMode) {
     return (
@@ -778,13 +791,7 @@ export function ProductForm({
                   />
                 </div>
 
-                <div id="section-delivery" className="scroll-mt-8">
-                  <ProductFormSectionDelivery
-                    form={form as unknown as ProductFormComponentApi}
-                    storeDelivery={storeDelivery}
-                    disabled={isSaving}
-                  />
-                </div>
+                {deliverySection}
 
                 {accessoriesSection}
 
@@ -900,13 +907,7 @@ export function ProductForm({
                 />
               </div>
 
-              <div id="section-delivery" className="scroll-mt-8">
-                <ProductFormSectionDelivery
-                  form={form as unknown as ProductFormComponentApi}
-                  storeDelivery={storeDelivery}
-                  disabled={isSaving}
-                />
-              </div>
+              {deliverySection}
 
               {accessoriesSection}
             </div>

@@ -156,7 +156,10 @@ export interface ProductFormProps {
   canDelete?: boolean;
   /** The store has no active product yet: its creation offers the test reservation. */
   isFirstProduct?: boolean;
-  /** How the store delivers today (`getDeliveryAvailability`), for the product's delivery mode. */
+  /**
+   * How the store delivers today (`getDeliveryAvailability`): the product's
+   * delivery mode is shown only while the store lets products set their own.
+   */
   storeDelivery: DeliveryAvailability;
 }
 

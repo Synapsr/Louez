@@ -1990,9 +1990,9 @@
               "description": "Recogida o entrega, según prefiera el cliente."
             }
           },
-          "needsDelivery": "Requiere la entrega activada en Configuración > Entrega, con tu dirección en el mapa.",
-          "settingsLink": "Ajustes de entrega",
-          "unavailableWarning": "Tus clientes no pueden reservar este producto: debe entregarse y tu tienda no hace entregas en este momento. Activa la entrega en Configuración > Entrega o elige otro modo."
+          "needsAddress": "Requiere la dirección de tu tienda en el mapa: las entregas se calculan desde ella.",
+          "addressLink": "Indicar la dirección",
+          "unavailableWarning": "Tus clientes no pueden reservar este producto: debe entregarse y tu tienda no puede hacer entregas mientras su dirección no esté en el mapa. Indica la dirección o elige otro modo."
         }
       },
       "deleteConfirm": {

@@ -1990,9 +1990,9 @@
               "description": "Abholung oder Lieferung, wie der Kunde möchte."
             }
           },
-          "needsDelivery": "Erfordert aktivierte Lieferung unter Einstellungen > Lieferung, mit Ihrer Adresse auf der Karte.",
-          "settingsLink": "Liefereinstellungen",
-          "unavailableWarning": "Kunden können dieses Produkt nicht buchen: Es muss geliefert werden, und Ihr Shop liefert derzeit nicht. Aktivieren Sie die Lieferung unter Einstellungen > Lieferung oder wählen Sie einen anderen Modus."
+          "needsAddress": "Erfordert die Adresse Ihres Shops auf der Karte: Lieferungen werden von dort aus berechnet.",
+          "addressLink": "Adresse eingeben",
+          "unavailableWarning": "Kunden können dieses Produkt nicht buchen: Es muss geliefert werden, und Ihr Shop kann nicht liefern, solange seine Adresse nicht auf der Karte ist. Geben Sie die Adresse ein oder wählen Sie einen anderen Modus."
         }
       },
       "deleteConfirm": {

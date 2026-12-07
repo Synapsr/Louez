@@ -1990,9 +1990,9 @@
               "description": "Retrait ou livraison, selon la préférence du client."
             }
           },
-          "needsDelivery": "Nécessite la livraison activée dans Paramètres > Livraison, avec votre adresse sur la carte.",
-          "settingsLink": "Paramètres de livraison",
-          "unavailableWarning": "Vos clients ne peuvent pas réserver ce produit : il doit être livré, et votre boutique ne livre pas en ce moment. Activez la livraison dans Paramètres > Livraison, ou choisissez un autre mode."
+          "needsAddress": "Nécessite l'adresse de votre boutique sur la carte : les livraisons sont calculées depuis celle-ci.",
+          "addressLink": "Renseigner l'adresse",
+          "unavailableWarning": "Vos clients ne peuvent pas réserver ce produit : il doit être livré, et votre boutique ne peut pas livrer tant que son adresse n'est pas sur la carte. Renseignez l'adresse, ou choisissez un autre mode."
         }
       },
       "deleteConfirm": {

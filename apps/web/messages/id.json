@@ -1990,9 +1990,9 @@
               "description": "Diambil sendiri atau diantar, sesuai keinginan pelanggan."
             }
           },
-          "needsDelivery": "Memerlukan pengiriman yang diaktifkan di Pengaturan > Pengiriman, dengan alamat Anda di peta.",
-          "settingsLink": "Pengaturan pengiriman",
-          "unavailableWarning": "Pelanggan tidak dapat memesan produk ini: produk harus diantar, dan toko Anda sedang tidak melayani pengiriman. Aktifkan pengiriman di Pengaturan > Pengiriman, atau pilih mode lain."
+          "needsAddress": "Memerlukan alamat toko Anda di peta: pengiriman dihitung dari sana.",
+          "addressLink": "Masukkan alamatnya",
+          "unavailableWarning": "Pelanggan tidak dapat memesan produk ini: produk harus diantar, dan toko Anda tidak dapat mengantar selama alamatnya belum ada di peta. Masukkan alamatnya, atau pilih mode lain."
         }
       },
       "deleteConfirm": {

@@ -1951,9 +1951,9 @@
               "description": "Ophalen of bezorgen, zoals de klant wil."
             }
           },
-          "needsDelivery": "Vereist bezorging ingeschakeld in Instellingen > Bezorging, met je adres op de kaart.",
-          "settingsLink": "Bezorginstellingen",
-          "unavailableWarning": "Klanten kunnen dit product niet reserveren: het moet worden bezorgd en je winkel bezorgt op dit moment niet. Schakel bezorging in via Instellingen > Bezorging of kies een andere modus."
+          "needsAddress": "Vereist het adres van je winkel op de kaart: bezorgingen worden vanaf daar berekend.",
+          "addressLink": "Adres invullen",
+          "unavailableWarning": "Klanten kunnen dit product niet reserveren: het moet worden bezorgd en je winkel kan niet bezorgen zolang het adres niet op de kaart staat. Vul het adres in of kies een andere modus."
         }
       },
       "deleteConfirm": {

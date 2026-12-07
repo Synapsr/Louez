@@ -14,11 +14,12 @@ import messages from "@/messages/en.json";
 
 import { ProductFormSectionDelivery } from "./product-form-section-delivery";
 
-// The product form's delivery mode: the four modes, what each one needs from
-// the store, and a product that must be delivered by a store that does not
-// deliver, which the form names without changing it.
+// The product form's delivery mode, shown while the store delivers and lets
+// its products set their own: the four modes, what each one needs from the
+// store, and a product that must be delivered by a store whose address is not
+// on the map, which the form names without changing it.
 
-// The settings link is a `next/link`, which schedules its prefetch on `self`.
+// The address link is a `next/link`, which schedules its prefetch on `self`.
 Object.assign(globalThis, { self: window });
 
 const copy = messages.dashboard.products.form.deliveryMode;
@@ -67,8 +68,9 @@ test("the four modes, the store's setting first, and a choice the form keeps", a
     assert.ok(text.includes(option.label), option.label);
   }
   assert.ok(text.indexOf(copy.options.inherit.label) < text.indexOf(copy.options.pickupOnly.label));
-  assert.ok(!text.includes(copy.needsDelivery), "a store that delivers needs nothing more");
-  assert.equal(section.container.querySelector('a[href="/dashboard/settings/delivery"]'), null);
+  assert.ok(!text.includes(copy.needsAddress), "a store that delivers needs nothing more");
+  assert.ok(!text.includes(copy.addressLink));
+  assert.equal(section.container.querySelector("a"), null);
 
   const radios = [...section.container.querySelectorAll('[role="radio"]')];
   assert.equal(radios.length, 4);
@@ -77,13 +79,16 @@ test("the four modes, the store's setting first, and a choice the form keeps", a
   assert.equal(section.value.current, "pickup_only");
 });
 
-test("a store that cannot deliver: what delivery needs, and a warning that changes nothing", async () => {
+test("a store without its address on the map: what delivery needs, and a warning that changes nothing", async () => {
   const kept = renderSection("delivery_only", UNDELIVERABLE);
   await settle();
   const text = kept.container.textContent ?? "";
-  assert.equal(text.split(copy.needsDelivery).length - 1, 2, "on delivery only and the choice");
+  assert.equal(text.split(copy.needsAddress).length - 1, 2, "on delivery only and the choice");
   assert.ok(text.includes(copy.unavailableWarning));
-  assert.ok(kept.container.querySelector('a[href="/dashboard/settings/delivery"]'));
+  assert.equal(
+    kept.container.querySelector('a[href="/online-store/contact"]')?.textContent,
+    copy.addressLink,
+  );
   assert.equal(kept.value.current, "delivery_only", "the mode is kept as saved");
   kept.unmount();
 
