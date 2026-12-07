@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { CancellationPolicy, TaxSettings } from "@louez/types";
@@ -8,6 +8,7 @@ import { Button, Separator } from "@louez/ui";
 import { cn, isFixedPriceProduct } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
+import { PaymentMethodBadges } from "@/components/storefront/product/payment-method-badges";
 import { CancellationPolicyNotice } from "@/components/storefront/ui/cancellation-policy-notice";
 import { InsuredProductShield } from "@/components/storefront/ui/insured-product-shield";
 import { SeasonalPriceBreakdown } from "@/components/storefront/product/seasonal-price-breakdown";
@@ -24,6 +25,7 @@ import { getDetailedDuration } from "@/lib/utils/duration";
 import { getEffectiveDiscountPercent } from "@/lib/utils/util.discount-visibility";
 
 import type {
+  CheckoutGoogleRating,
   CheckoutPromo,
   CheckoutTulipInsurance,
   LineResolutionState,
@@ -33,12 +35,14 @@ import type {
 import { CheckoutDeposit } from "./checkout-deposit";
 import type { CheckoutTotals } from "../util.checkout-totals";
 import { getCheckoutInsuranceState } from "../util.checkout-insurance";
+import { shouldShowCheckoutPaymentBadges } from "../util.checkout-reassurance";
 
 interface CheckoutOrderSummaryProps {
   items: CartItem[];
   reservationMode: ReservationMode;
   taxSettings?: TaxSettings;
   cancellationPolicy?: CancellationPolicy;
+  googleRating?: CheckoutGoogleRating | null;
   globalStartDate: string | null;
   globalEndDate: string | null;
   subtotal: number;
@@ -94,6 +98,7 @@ export const CheckoutOrderSummary = ({
   reservationMode,
   taxSettings,
   cancellationPolicy,
+  googleRating,
   globalStartDate,
   globalEndDate,
   subtotal,
@@ -349,6 +354,35 @@ export const CheckoutOrderSummary = ({
           variant="row"
           className="mt-1 border-t pt-3"
         />
+
+        {shouldShowCheckoutPaymentBadges(reservationMode, totals.total) ? (
+          <PaymentMethodBadges showSecureLabel className="mt-1 border-t pt-3" />
+        ) : null}
+
+        {googleRating ? (
+          <p className="mt-1 flex items-center justify-center gap-1.5 border-t pt-3 text-xs text-muted-foreground">
+            <Star
+              aria-hidden="true"
+              className="size-3.5 shrink-0 fill-amber-500 text-amber-500"
+            />
+            <span>
+              {googleRating.reviewCount !== null
+                ? t("googleRatingWithCount", {
+                    rating: new Intl.NumberFormat(formatLocale, {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    }).format(googleRating.rating),
+                    count: googleRating.reviewCount,
+                  })
+                : t("googleRating", {
+                    rating: new Intl.NumberFormat(formatLocale, {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    }).format(googleRating.rating),
+                  })}
+            </span>
+          </p>
+        ) : null}
       </div>
     </div>
   );

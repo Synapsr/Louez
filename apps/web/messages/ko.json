@@ -8295,7 +8295,8 @@
         "selected": "선택됨",
         "selectedCount": "액세서리 {count}개 선택됨",
         "edit": "수정"
-      }
+      },
+      "securePaymentLabel": "안전한 결제"
     },
     "quickAdd": {
       "chooseDates": "날짜를 선택하세요",
@@ -8819,7 +8820,9 @@
         "credited": "{partner} 추천",
         "remove": "파트너 제거",
         "rateLimited": "시도 횟수가 너무 많습니다. 몇 분 후에 다시 시도해 주세요. 예약은 바로 하실 수 있습니다."
-      }
+      },
+      "googleRating": "Google 평점 {rating}/5",
+      "googleRatingWithCount": "Google 평점 {rating}/5 · 리뷰 {count}개"
     },
     "confirmation": {
       "title": "예약이 확인되었습니다!",

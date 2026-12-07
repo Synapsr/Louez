@@ -8295,7 +8295,8 @@
         "selected": "選択済み",
         "selectedCount": "{count}点のアクセサリーを選択中",
         "edit": "変更"
-      }
+      },
+      "securePaymentLabel": "安全な決済"
     },
     "quickAdd": {
       "chooseDates": "日付を選択してください",
@@ -8819,7 +8820,9 @@
         "credited": "{partner} のご紹介",
         "remove": "パートナーを外す",
         "rateLimited": "試行回数が多すぎます。数分後にもう一度お試しください。予約はすぐにできます。"
-      }
+      },
+      "googleRating": "Google評価 {rating}/5",
+      "googleRatingWithCount": "Google評価 {rating}/5 · {count}件のレビュー"
     },
     "confirmation": {
       "title": "予約確定しました！",

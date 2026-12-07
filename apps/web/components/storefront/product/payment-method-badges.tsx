@@ -1,10 +1,13 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@louez/utils";
 
 interface PaymentMethodBadgesProps {
+  /** Show a quiet "Secure payment" micro-caption with lock icon above the badges. */
+  showSecureLabel?: boolean;
   className?: string;
 }
 
@@ -15,13 +18,19 @@ const BADGE_CLASS_NAME =
  * Lightweight vector badges for the online payment methods Stripe accepts on
  * the storefront (Visa, Mastercard, Apple Pay, Google Pay).
  */
-export const PaymentMethodBadges = ({ className }: PaymentMethodBadgesProps) => {
+export const PaymentMethodBadges = ({
+  showSecureLabel = false,
+  className,
+}: PaymentMethodBadgesProps) => {
   const t = useTranslations("storefront.product");
 
-  return (
+  const badges = (
     <ul
       aria-label={t("acceptedPaymentMethods")}
-      className={cn("flex flex-wrap items-center justify-center gap-1.5", className)}
+      className={cn(
+        "flex flex-wrap items-center justify-center gap-1.5",
+        !showSecureLabel && className,
+      )}
       data-slot="payment-method-badges"
     >
       <li className={BADGE_CLASS_NAME}>
@@ -32,7 +41,7 @@ export const PaymentMethodBadges = ({ className }: PaymentMethodBadgesProps) => 
           fill="none"
           role="img"
           aria-label="Visa"
-          className="h-3 w-auto"
+          className="h-3 w-auto text-[#1434CB] dark:text-[#6B8CFF]"
         >
           <path
             d="M19.9 1.6L16.2 14.4H13.1L16.8 1.6H19.9ZM33.5 9.9L35.1 5.4L36 9.9H33.5ZM37 14.4H39.9L37.4 1.6H34.7C34.1 1.6 33.5 2 33.3 2.6L28.4 14.4H31.7L32.4 12.5H36.5L37 14.4ZM28.7 10.2C28.7 6.8 24 6.6 24 5.1C24 4.6 24.5 4.1 25.5 4C26 3.9 27.4 3.9 28.9 4.6L29.5 1.9C28.7 1.6 27.6 1.3 26.3 1.3C23.1 1.3 20.9 3 20.9 5.4C20.9 7.2 22.5 8.2 23.7 8.8C24.9 9.4 25.3 9.8 25.3 10.3C25.3 11.1 24.3 11.5 23.4 11.5C21.8 11.5 20.9 11.1 20.1 10.7L19.5 13.5C20.3 13.9 21.8 14.2 23.3 14.2C26.7 14.2 28.7 12.6 28.7 10.2ZM14.6 1.6L9.5 14.4H6.2L3.7 4.2C3.5 3.5 3.4 3.3 2.9 3C2 2.5 0.6 2.1 0 1.9L0.1 1.6H5.4C6.1 1.6 6.7 2.1 6.9 2.9L8.2 9.8L11.4 1.6H14.6Z"
@@ -125,5 +134,19 @@ export const PaymentMethodBadges = ({ className }: PaymentMethodBadgesProps) => 
         </svg>
       </li>
     </ul>
+  );
+
+  if (!showSecureLabel) {
+    return badges;
+  }
+
+  return (
+    <div className={cn("flex flex-col items-center gap-1.5", className)}>
+      <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+        <Lock aria-hidden="true" className="size-3 shrink-0" />
+        <span>{t("securePaymentLabel")}</span>
+      </p>
+      {badges}
+    </div>
   );
 };

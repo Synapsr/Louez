@@ -8295,7 +8295,8 @@
         "selected": "Выбрано",
         "selectedCount": "{count, plural, one {Выбран # аксессуар} few {Выбрано # аксессуара} other {Выбрано # аксессуаров}}",
         "edit": "Изменить"
-      }
+      },
+      "securePaymentLabel": "Безопасная оплата"
     },
     "quickAdd": {
       "chooseDates": "Выберите даты",
@@ -8819,7 +8820,9 @@
         "credited": "Рекомендует {partner}",
         "remove": "Убрать партнёра",
         "rateLimited": "Слишком много попыток: повторите через несколько минут. Забронировать можно сразу."
-      }
+      },
+      "googleRating": "{rating}/5 в Google",
+      "googleRatingWithCount": "{rating}/5 в Google · {count} отзывов"
     },
     "confirmation": {
       "title": "Бронирование подтверждено!",

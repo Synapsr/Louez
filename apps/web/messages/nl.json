@@ -8295,7 +8295,8 @@
         "selected": "Geselecteerd",
         "selectedCount": "{count, plural, one {# accessoire geselecteerd} other {# accessoires geselecteerd}}",
         "edit": "Wijzigen"
-      }
+      },
+      "securePaymentLabel": "Veilig betalen"
     },
     "quickAdd": {
       "chooseDates": "Kies je data",
@@ -8819,7 +8820,9 @@
         "credited": "Aanbevolen door {partner}",
         "remove": "Partner verwijderen",
         "rateLimited": "Te veel pogingen: probeer het over een paar minuten opnieuw. U kunt meteen reserveren."
-      }
+      },
+      "googleRating": "{rating}/5 op Google",
+      "googleRatingWithCount": "{rating}/5 op Google · {count} beoordelingen"
     },
     "confirmation": {
       "title": "Reservering bevestigd!",

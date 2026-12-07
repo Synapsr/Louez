@@ -8295,7 +8295,8 @@
         "selected": "已选择",
         "selectedCount": "已选择 {count} 件配件",
         "edit": "修改"
-      }
+      },
+      "securePaymentLabel": "安全支付"
     },
     "quickAdd": {
       "chooseDates": "选择您的日期",
@@ -8819,7 +8820,9 @@
         "credited": "由 {partner} 推荐",
         "remove": "移除合作伙伴",
         "rateLimited": "尝试次数过多：请几分钟后再试。您可以立即预订。"
-      }
+      },
+      "googleRating": "Google 评分 {rating}/5",
+      "googleRatingWithCount": "Google 评分 {rating}/5 · {count} 条评价"
     },
     "confirmation": {
       "title": "预订已确认！",

@@ -8295,7 +8295,8 @@
         "selected": "Seleccionado",
         "selectedCount": "{count, plural, one {# accesorio seleccionado} other {# accesorios seleccionados}}",
         "edit": "Modificar"
-      }
+      },
+      "securePaymentLabel": "Pago seguro"
     },
     "quickAdd": {
       "chooseDates": "Elige tus fechas",
@@ -8819,7 +8820,9 @@
         "credited": "Recomendado por {partner}",
         "remove": "Quitar el socio",
         "rateLimited": "Demasiados intentos: vuelva a intentarlo en unos minutos. Puede reservar sin esperar."
-      }
+      },
+      "googleRating": "{rating}/5 en Google",
+      "googleRatingWithCount": "{rating}/5 en Google · {count} reseñas"
     },
     "confirmation": {
       "title": "¡Reserva confirmada!",

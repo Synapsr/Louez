@@ -8295,7 +8295,8 @@
         "selected": "Dipilih",
         "selectedCount": "{count} aksesori dipilih",
         "edit": "Ubah"
-      }
+      },
+      "securePaymentLabel": "Pembayaran aman"
     },
     "quickAdd": {
       "chooseDates": "Pilih tanggal Anda",
@@ -8819,7 +8820,9 @@
         "credited": "Direkomendasikan oleh {partner}",
         "remove": "Hapus mitra",
         "rateLimited": "Terlalu banyak percobaan: coba lagi dalam beberapa menit. Anda bisa langsung memesan."
-      }
+      },
+      "googleRating": "{rating}/5 di Google",
+      "googleRatingWithCount": "{rating}/5 di Google · {count} ulasan"
     },
     "confirmation": {
       "title": "Reservasi dikonfirmasi!",
