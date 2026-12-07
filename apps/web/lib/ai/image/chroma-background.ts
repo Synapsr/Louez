@@ -9,8 +9,22 @@ const MAX_BACKGROUND_RATIO = 0.98;
 const MIN_KEY_DISTANCE = 18;
 const MAX_KEY_DISTANCE = 72;
 const MIN_GLOBAL_KEY_DISTANCE = 36;
-const EDGE_FEATHER_DISTANCE = 32;
 const MIN_SPILL_CHANNEL_DELTA = 32;
+/**
+ * Width, in pixels, of the band around the removed backdrop where alpha is
+ * estimated instead of being fully opaque. It covers anti-aliased edges and
+ * whole thin parts such as wheel spokes or cables.
+ */
+const SOFT_EDGE_BAND = 6;
+/**
+ * Levels applied to the raw coverage estimate: noise in GPT's backdrop below
+ * the low point becomes fully transparent, and near-solid pixels above the high
+ * point become fully opaque.
+ */
+const ALPHA_LOW = 0.12;
+const ALPHA_HIGH = 0.88;
+/** Nearly-solid pixels dominate the color given to translucent edge pixels. */
+const FOREGROUND_CONFIDENCE_EXPONENT = 4;
 
 export interface ChromaKeyColor {
   id: "green" | "magenta" | "cyan" | "blue";
@@ -128,41 +142,135 @@ const createChromaSpillModel = (
   };
 };
 
+const hasSpillModel = (model: ChromaSpillModel) =>
+  model.spillChannels.length > 0 && model.referenceChannels.length > 0;
+
 /**
- * Reconstruct a neutral foreground pixel blended with the chroma backdrop.
- * Subtract only the chromatic component shared by every saturated key channel,
- * so a red product remains red against a magenta key, for example.
+ * Reconstruct a neutral foreground pixel blended with the chroma backdrop, in
+ * place. Subtract only the chromatic component shared by every saturated key
+ * channel, so a red product remains red against a magenta key, for example.
  */
-const suppressChromaSpill = (output: Buffer, offset: number, model: ChromaSpillModel) => {
-  if (model.spillChannels.length === 0 || model.referenceChannels.length === 0) return;
+const suppressChromaSpill = (color: Float32Array, model: ChromaSpillModel) => {
+  if (!hasSpillModel(model)) return;
 
   let reference = 0;
   for (const channel of model.referenceChannels) {
-    reference = Math.max(reference, output[offset + channel]);
+    reference = Math.max(reference, color[channel]);
   }
   let spillFactor = Number.POSITIVE_INFINITY;
 
   for (const channel of model.spillChannels) {
     const backgroundDelta = model.deltas[channel];
-    const pixelDelta = output[offset + channel] - reference;
+    const pixelDelta = color[channel] - reference;
     spillFactor = Math.min(spillFactor, pixelDelta / backgroundDelta);
   }
 
   if (!Number.isFinite(spillFactor) || spillFactor <= 0) return;
 
   for (const channel of model.spillChannels) {
-    const backgroundDelta = model.deltas[channel];
-    output[offset + channel] = Math.max(
-      0,
-      Math.round(output[offset + channel] - spillFactor * backgroundDelta),
-    );
+    color[channel] = Math.max(0, color[channel] - spillFactor * model.deltas[channel]);
   }
+};
+
+/**
+ * How strongly a color leans toward the key: the smallest excess of a key
+ * channel over the strongest other channel. The backdrop scores high, a
+ * neutral or off-key product color scores zero or below.
+ */
+const keyExcess = (red: number, green: number, blue: number, model: ChromaSpillModel) => {
+  const color = [red, green, blue];
+  let reference = 0;
+  for (const channel of model.referenceChannels) reference = Math.max(reference, color[channel]);
+  let excess = Number.POSITIVE_INFINITY;
+  for (const channel of model.spillChannels) excess = Math.min(excess, color[channel] - reference);
+  return excess;
+};
+
+/**
+ * Fill every pixel of a 3-channel field from weighted samples (pull-push):
+ * average the samples down a pyramid, then blend coarser estimates back into
+ * pixels that carry little or no weight. Samples with weight 1 keep their value.
+ * Fills `values` (and saturates `weights`) in place, and returns `values`.
+ */
+const pullPushFill = (
+  values: Float32Array,
+  weights: Float32Array,
+  width: number,
+  height: number,
+): Float32Array => {
+  const levels = [{ values, weights, width, height }];
+  while (levels[levels.length - 1].width > 1 || levels[levels.length - 1].height > 1) {
+    const fine = levels[levels.length - 1];
+    const coarseWidth = Math.ceil(fine.width / 2);
+    const coarseHeight = Math.ceil(fine.height / 2);
+    const coarseValues = new Float32Array(coarseWidth * coarseHeight * 3);
+    const coarseWeights = new Float32Array(coarseWidth * coarseHeight);
+    for (let y = 0; y < fine.height; y += 1) {
+      for (let x = 0; x < fine.width; x += 1) {
+        const fineIndex = y * fine.width + x;
+        const weight = fine.weights[fineIndex];
+        if (weight <= 0) continue;
+        const coarseIndex = (y >> 1) * coarseWidth + (x >> 1);
+        coarseWeights[coarseIndex] += weight;
+        for (let channel = 0; channel < 3; channel += 1) {
+          coarseValues[coarseIndex * 3 + channel] += weight * fine.values[fineIndex * 3 + channel];
+        }
+      }
+    }
+    for (let index = 0; index < coarseWeights.length; index += 1) {
+      const weight = coarseWeights[index];
+      if (weight <= 0) continue;
+      for (let channel = 0; channel < 3; channel += 1) coarseValues[index * 3 + channel] /= weight;
+      coarseWeights[index] = Math.min(1, weight);
+    }
+    levels.push({
+      values: coarseValues,
+      weights: coarseWeights,
+      width: coarseWidth,
+      height: coarseHeight,
+    });
+  }
+
+  for (let level = levels.length - 2; level >= 0; level -= 1) {
+    const fine = levels[level];
+    const coarse = levels[level + 1];
+    for (let y = 0; y < fine.height; y += 1) {
+      const coarseY = Math.min(coarse.height - 1, Math.max(0, (y + 0.5) / 2 - 0.5));
+      const y0 = Math.floor(coarseY);
+      const y1 = Math.min(coarse.height - 1, y0 + 1);
+      const fy = coarseY - y0;
+      for (let x = 0; x < fine.width; x += 1) {
+        const index = y * fine.width + x;
+        const weight = Math.min(1, fine.weights[index]);
+        if (weight >= 1) continue;
+        const coarseX = Math.min(coarse.width - 1, Math.max(0, (x + 0.5) / 2 - 0.5));
+        const x0 = Math.floor(coarseX);
+        const x1 = Math.min(coarse.width - 1, x0 + 1);
+        const fx = coarseX - x0;
+        for (let channel = 0; channel < 3; channel += 1) {
+          const sample =
+            (1 - fx) * (1 - fy) * coarse.values[(y0 * coarse.width + x0) * 3 + channel] +
+            fx * (1 - fy) * coarse.values[(y0 * coarse.width + x1) * 3 + channel] +
+            (1 - fx) * fy * coarse.values[(y1 * coarse.width + x0) * 3 + channel] +
+            fx * fy * coarse.values[(y1 * coarse.width + x1) * 3 + channel];
+          fine.values[index * 3 + channel] =
+            weight * fine.values[index * 3 + channel] + (1 - weight) * sample;
+        }
+        fine.weights[index] = 1;
+      }
+    }
+  }
+
+  return levels[0].values;
 };
 
 /**
  * Remove the backdrop connected to the canvas edges, plus only the strongest
  * chroma matches elsewhere. The latter catches enclosed background pockets
  * (for example below a handle) without globally keying softer product colors.
+ * Pixels near that backdrop get a partial alpha and a color borrowed from the
+ * solid product next to them, so thin parts keep their real width without a
+ * colored outline.
  */
 export const removeChromaBackground = async (
   input: Buffer,
@@ -274,40 +382,110 @@ export const removeChromaBackground = async (
     throw new ChromaBackgroundError("implausible_mask");
   }
 
-  const output = Buffer.from(data);
   const spillModel = createChromaSpillModel(actualBackground);
-  const featherLimit = keyDistance + EDGE_FEATHER_DISTANCE;
+
+  // GPT's backdrop is not perfectly flat (its key channel drifts by tens of
+  // levels), so estimate, under every pixel, the backdrop color around it.
+  const backgroundSamples = new Float32Array(pixelCount * 3);
+  const backgroundWeights = new Float32Array(pixelCount);
   for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex += 1) {
+    if (backgroundMask[pixelIndex] !== 1) continue;
     const offset = pixelIndex * channels;
-    if (backgroundMask[pixelIndex] === 1) {
-      output[offset + 3] = 0;
-      continue;
+    backgroundWeights[pixelIndex] = 1;
+    for (let channel = 0; channel < 3; channel += 1) {
+      backgroundSamples[pixelIndex * 3 + channel] = data[offset + channel];
     }
+  }
+  const localBackground = pullPushFill(backgroundSamples, backgroundWeights, width, height);
 
-    // The key color is selected because it is absent from the source product.
-    // GPT can nevertheless cast it onto reflective internal details, so remove
-    // that directional color spill across the complete foreground, not merely
-    // along the alpha edge.
-    suppressChromaSpill(output, offset, spillModel);
-
+  // Distance in pixels from the removed backdrop, up to the soft edge band.
+  const edgeDistance = new Uint8Array(pixelCount).fill(SOFT_EDGE_BAND + 1);
+  queueStart = 0;
+  queueEnd = 0;
+  for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex += 1) {
+    if (backgroundMask[pixelIndex] !== 1) continue;
+    edgeDistance[pixelIndex] = 0;
+    queue[queueEnd] = pixelIndex;
+    queueEnd += 1;
+  }
+  const visitEdge = (pixelIndex: number, distance: number) => {
+    if (edgeDistance[pixelIndex] <= distance) return;
+    edgeDistance[pixelIndex] = distance;
+    queue[queueEnd] = pixelIndex;
+    queueEnd += 1;
+  };
+  while (queueStart < queueEnd) {
+    const pixelIndex = queue[queueStart];
+    queueStart += 1;
+    const distance = edgeDistance[pixelIndex] + 1;
+    if (distance > SOFT_EDGE_BAND) continue;
     const x = pixelIndex % width;
     const y = Math.floor(pixelIndex / width);
-    const touchesBackground =
-      (x > 0 && backgroundMask[pixelIndex - 1] === 1) ||
-      (x < width - 1 && backgroundMask[pixelIndex + 1] === 1) ||
-      (y > 0 && backgroundMask[pixelIndex - width] === 1) ||
-      (y < height - 1 && backgroundMask[pixelIndex + width] === 1);
-    if (!touchesBackground) continue;
-
-    const distance = Math.sqrt(
-      colorDistanceSquared(data[offset], data[offset + 1], data[offset + 2], actualBackground),
-    );
-    if (distance >= featherLimit) continue;
-    output[offset + 3] = Math.min(
-      output[offset + 3],
-      Math.round(((distance - keyDistance) / EDGE_FEATHER_DISTANCE) * 255),
-    );
+    if (x > 0) visitEdge(pixelIndex - 1, distance);
+    if (x < width - 1) visitEdge(pixelIndex + 1, distance);
+    if (y > 0) visitEdge(pixelIndex - width, distance);
+    if (y < height - 1) visitEdge(pixelIndex + width, distance);
   }
 
-  return sharp(output, { raw: { width, height, channels } }).png().toBuffer();
+  // Coverage of each edge pixel, read from how far it leans toward its local
+  // backdrop (color-difference keying). Thin parts such as spokes are mostly
+  // mixed pixels: a binary mask would keep them opaque, thick and outlined.
+  const alpha = new Float32Array(pixelCount);
+  for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex += 1) {
+    if (backgroundMask[pixelIndex] === 1) continue;
+    if (edgeDistance[pixelIndex] > SOFT_EDGE_BAND || !hasSpillModel(spillModel)) {
+      alpha[pixelIndex] = 1;
+      continue;
+    }
+    const offset = pixelIndex * channels;
+    const pixelExcess = keyExcess(data[offset], data[offset + 1], data[offset + 2], spillModel);
+    const backgroundExcess = keyExcess(
+      localBackground[pixelIndex * 3],
+      localBackground[pixelIndex * 3 + 1],
+      localBackground[pixelIndex * 3 + 2],
+      spillModel,
+    );
+    const coverage = 1 - Math.max(0, pixelExcess) / Math.max(1, backgroundExcess);
+    alpha[pixelIndex] = Math.min(1, Math.max(0, (coverage - ALPHA_LOW) / (ALPHA_HIGH - ALPHA_LOW)));
+  }
+
+  // The key color is selected because it is absent from the source product.
+  // GPT can nevertheless cast it onto reflective internal details, so remove
+  // that directional color spill across the complete foreground. Edge pixels
+  // then take their color from the nearly-solid product pixels around them:
+  // GPT's anti-aliasing is not a physical blend with the backdrop, so
+  // unmixing it would invent yellow, cyan or purple fringes.
+  const foregroundSamples = new Float32Array(pixelCount * 3);
+  const foregroundWeights = new Float32Array(pixelCount);
+  const color = new Float32Array(3);
+  for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex += 1) {
+    if (alpha[pixelIndex] <= 0) continue;
+    const offset = pixelIndex * channels;
+    color[0] = data[offset];
+    color[1] = data[offset + 1];
+    color[2] = data[offset + 2];
+    suppressChromaSpill(color, spillModel);
+    foregroundSamples.set(color, pixelIndex * 3);
+    foregroundWeights[pixelIndex] = alpha[pixelIndex] ** FOREGROUND_CONFIDENCE_EXPONENT;
+  }
+  const despilled = Float32Array.from(foregroundSamples);
+  const foreground = pullPushFill(foregroundSamples, foregroundWeights, width, height);
+
+  const output = Buffer.alloc(pixelCount * 4);
+  for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex += 1) {
+    const coverage = alpha[pixelIndex];
+    if (coverage <= 0) continue;
+    const source = edgeDistance[pixelIndex] > SOFT_EDGE_BAND ? despilled : foreground;
+    const offset = pixelIndex * 4;
+    for (let channel = 0; channel < 3; channel += 1) {
+      output[offset + channel] = Math.round(
+        Math.min(255, Math.max(0, source[pixelIndex * 3 + channel])),
+      );
+    }
+    output[offset + 3] = Math.round(coverage * 255);
+  }
+
+  return sharp(output, { raw: { width, height, channels: 4 } })
+    .png()
+    .toBuffer();
 };
