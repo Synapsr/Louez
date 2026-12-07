@@ -1,5 +1,11 @@
 import type { ProductPromotion } from "@louez/types";
-import type { BookingAttributeAxis, PricingKind, PricingMode, StockKind } from "@louez/types";
+import type {
+  BookingAttributeAxis,
+  PricingKind,
+  PricingMode,
+  ProductDeliveryMode,
+  StockKind,
+} from "@louez/types";
 import type { SeasonalPricingConfig } from "@louez/utils";
 
 import type { AccessoryLink } from "@/lib/utils/cart-required-accessories";
@@ -59,6 +65,8 @@ export interface StorefrontCatalogProduct extends StorefrontProductPricing {
   /** Bookable quantity; `null` when stock is not tracked. */
   quantity: number | null;
   stockKind?: StockKind | null;
+  /** How the product is handed over; absent where a page does not read it. */
+  deliveryMode?: ProductDeliveryMode | null;
   displayQuantity?: number;
   category?: { id?: string; name: string; slug?: string | null; order?: number | null } | null;
   videoUrl?: string | null;

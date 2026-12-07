@@ -6,12 +6,13 @@ import type { StockKindChangeBlocker } from "@louez/db";
 import type {
   PricingKind,
   PricingMode,
+  ProductDeliveryMode,
   ProductImageHistory,
   ProductTaxSettings,
   StockKind,
   TaxSettings,
 } from "@louez/types";
-import type { DurationUnit } from "@louez/utils";
+import type { DeliveryAvailability, DurationUnit } from "@louez/utils";
 import type { ProductAccessoryLinkInput, ProductInput } from "@louez/validations";
 
 import type { orpcClient } from "@/lib/orpc/client";
@@ -115,6 +116,7 @@ export interface Product {
   deposit: string | null;
   pricingKind?: PricingKind | null;
   stockKind?: StockKind | null;
+  deliveryMode?: ProductDeliveryMode | null;
   pricingMode?: PricingMode | null;
   basePeriodMinutes?: number | null;
   pricingTiers?: PricingTierData[];
@@ -154,6 +156,11 @@ export interface ProductFormProps {
   canDelete?: boolean;
   /** The store has no active product yet: its creation offers the test reservation. */
   isFirstProduct?: boolean;
+  /**
+   * How the store delivers today (`getDeliveryAvailability`): the product's
+   * delivery mode is shown only while the store lets products set their own.
+   */
+  storeDelivery: DeliveryAvailability;
 }
 
 export type ProductFormValues = Omit<ProductInput, "taxSettings"> & {

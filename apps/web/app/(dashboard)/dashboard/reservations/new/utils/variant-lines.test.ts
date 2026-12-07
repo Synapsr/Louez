@@ -11,6 +11,7 @@ const untrackedProduct: Product = {
   deposit: null,
   quantity: 1,
   stockKind: "untracked",
+  deliveryMode: "inherit",
   pricingKind: "fixed",
   pricingMode: "day",
   images: null,

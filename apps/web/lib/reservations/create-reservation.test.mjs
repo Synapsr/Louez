@@ -382,6 +382,8 @@ const writeFixture = ({ supersede, source: requestSource = "online" }) => {
       locks.push("products");
       return new Map();
     },
+    recheckDeliveryUnderLocks: async () => ({ ok: true }),
+    deliveryEligibleSubtotal: () => 0,
     lockResumableCheckout: async (_tx, _owner, _storeId, resumable) => resumable,
     reserveInventory: async () => ({
       ok: true,
@@ -427,6 +429,8 @@ const writeFixture = ({ supersede, source: requestSource = "online" }) => {
         },
         {
           store: { id: "store", settings: null, stripeAccountId: "acct" },
+          delivery: { hasAnyDelivery: false },
+          cart: { subtotal: 0 },
           promo: null,
           window: {},
           insurance: { appliedOptIn: false, amount: 0 },

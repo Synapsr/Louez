@@ -1929,6 +1929,31 @@
           "scheduled": "Agendada",
           "expired": "Terminada",
           "none": "Não configurada"
+        },
+        "deliveryMode": {
+          "title": "Retirada e entrega",
+          "description": "Como os clientes recebem este produto e o devolvem. Uma mesma reserva não pode conter um produto somente para retirada e outro somente para entrega.",
+          "options": {
+            "inherit": {
+              "label": "Configuração da loja",
+              "description": "Conforme as suas definições de entrega."
+            },
+            "pickupOnly": {
+              "label": "Somente retirada",
+              "description": "Retirado e devolvido na loja ou num ponto de retirada, nunca entregue."
+            },
+            "deliveryOnly": {
+              "label": "Entrega obrigatória",
+              "description": "Entregue no endereço do cliente e recolhido lá, nunca retirado na loja."
+            },
+            "optional": {
+              "label": "À escolha do cliente",
+              "description": "Retirada ou entrega, como o cliente preferir."
+            }
+          },
+          "needsAddress": "Requer o endereço da sua loja no mapa: as entregas são calculadas a partir dele.",
+          "addressLink": "Indicar o endereço",
+          "unavailableWarning": "Os clientes não podem reservar este produto: ele deve ser entregue e a sua loja não pode fazer entregas enquanto o endereço não estiver no mapa. Indique o endereço ou escolha outro modo."
         }
       },
       "deleteConfirm": {
@@ -2689,6 +2714,7 @@
         "deliveryHasError": "Corrija o erro do endereço de entrega",
         "returnAddressRequired": "Insira um endereço de devolução válido",
         "deliveryIncludedBanner": "A entrega está incluída no preço",
+        "pickupRequiredBanner": "Somente retirada: {products}. A reserva é retirada e devolvida num local.",
         "deliveryRequiredBanner": "A entrega é obrigatória",
         "deliveryIncludedNote": "A taxa de entrega está incluída sem custo adicional",
         "deliveryRequiredNote": "A taxa de entrega será calculada com base na distância",
@@ -5552,6 +5578,9 @@
         "allowDifferentReturnAddressDescription": "Permitir que os clientes especifiquem um endereço diferente para a recolha do material",
         "multiLocationEnabled": "Ativar locais de retirada e devolução",
         "multiLocationEnabledDescription": "Permita que os clientes escolham um local configurado para a retirada e a devolução do equipamento. O estoque continua compartilhado em toda a loja.",
+        "perProductDeliveryModeEnabled": "Personalizar por produto",
+        "perProductDeliveryModeEnabledDescription": "Exija somente retirada ou entrega obrigatória em alguns produtos, na página de cada um.",
+        "perProductDeliveryModeKeptNote": "As configurações de retirada e entrega já escolhidas nos seus produtos são mantidas, mas não se aplicam enquanto esta opção estiver desativada.",
         "locationsTitle": "Locais de retirada e devolução",
         "locationsDescription": "O local principal vem do endereço da loja. Adicione apenas os outros locais disponíveis.",
         "locationsPrimary": "Local principal",
@@ -8232,6 +8261,10 @@
         "payment": "Confirmação após pagamento online",
         "request": "Pedido sujeito a confirmação do locador"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Somente retirada",
+        "deliveryOnly": "Entrega obrigatória"
+      },
       "booking": {
         "availableForDates": "{count} disponíveis para as suas datas",
         "dates": "Datas",
@@ -8457,6 +8490,8 @@
       "removed": "{name} removido do carrinho",
       "undo": "Anular",
       "resolveError": "Não foi possível verificar a disponibilidade. Tente novamente daqui a instantes.",
+      "deliveryConflict": "Produtos para retirada e para entrega: faça duas reservas",
+      "deliveryUnavailable": "Alguns produtos não podem ser entregues no momento",
       "unavailableTitle": "{count, plural, one {# artigo já não está disponível} other {# artigos já não estão disponíveis}}",
       "adjustTo": "Reduzir para {count}",
       "maxReached": "Quantidade máxima atingida",
@@ -8482,6 +8517,7 @@
       "deliveryDescription": "Escolha como receber e devolver o seu equipamento",
       "deliveryRequiredDescription": "A entrega é obrigatória para este pedido",
       "deliveryIncludedDescription": "A entrega está incluída no seu pedido",
+      "pickupRequiredDescription": "Somente retirada: {products}. A entrega não está disponível para este pedido.",
       "deliveryRequiredBanner": "Entrega obrigatória",
       "deliveryIncludedBanner": "Entrega incluída",
       "deliveryRequiredNote": "Este produto requer entrega",
@@ -10221,7 +10257,12 @@
     "storeCoordinatesNotConfigured": "As coordenadas da loja não estão configuradas",
     "deliveryTooFar": "O endereço de entrega está muito longe (máximo {maxDistance} km)",
     "deliveryRequired": "A entrega é obrigatória para esta loja",
-    "storeCoordinatesInvalid": "As coordenadas da loja são inválidas",
+    "deliveryRequiredForProducts": "Entrega obrigatória: {products}. Escolha um endereço para a entrega e a coleta.",
+    "deliveryRefusedForProducts": "Somente retirada: {products}. Escolha um local para a retirada e a devolução.",
+    "deliveryModeConflict": "Estes produtos não podem ser reservados juntos. Somente retirada: {pickupOnly}. Entrega obrigatória: {deliveryOnly}. Faça duas reservas separadas.",
+    "deliveryUnavailableForProducts": "Entrega obrigatória: {products}. A loja não está fazendo entregas no momento, então estes produtos não podem ser reservados.",
+    "deliveryNotAllowedForProducts": "A retirada e a entrega permitidas por estes produtos não correspondem a esta reserva: verifique a entrega e tente novamente.",
+    "deliveryTermsChanged": "As condições de entrega da loja acabaram de mudar: verifique a entrega e confirme novamente.",
     "promoCodeInvalid": "Este código promocional é inválido ou não existe",
     "promoCodeExpired": "Este código promocional expirou",
     "promoCodeExhausted": "Este código promocional atingiu o limite de utilização",

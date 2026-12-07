@@ -1,5 +1,5 @@
 import { getRouteDistance } from "@louez/api/services";
-import type { DeliverySettings } from "@louez/types";
+import type { DeliverySettings, StoreSettings } from "@louez/types";
 import { getDeliveryAvailability } from "@louez/utils";
 import type { CreateReservationDeliveryLegInput } from "@louez/validations";
 
@@ -17,7 +17,21 @@ import {
   type ReservationFailure,
 } from "@louez/api/services/reservation-failure";
 
+import {
+  checkDeliveryPolicy,
+  type BookableDeliveryPolicy,
+  type DeliveryCartProduct,
+  type DeliveryLegMethods,
+} from "./util.delivery-policy";
+
 type LocationSnapshot = Awaited<ReturnType<typeof resolveReservationLocationSnapshot>>;
+
+/** The store's delivery as its row holds it: its settings and coordinates. */
+interface DeliveryStoreRow {
+  settings: StoreSettings | null;
+  latitude: string | null;
+  longitude: string | null;
+}
 
 interface DeliveryStore {
   id: string;
@@ -37,7 +51,13 @@ const straightLineDistance = async (params: RouteDistanceParams) => ({
   source: "haversine" as const,
 });
 
+type DeliveryLegs =
+  | { outbound: CreateReservationDeliveryLegInput; return: CreateReservationDeliveryLegInput }
+  | undefined;
+
 export interface ResolvedDelivery {
+  /** Only an optional delivery has a minimum order: one the booking must take has none. */
+  policy: BookableDeliveryPolicy;
   settings: DeliverySettings | undefined;
   outboundLeg: CreateReservationDeliveryLegInput | undefined;
   returnLeg: CreateReservationDeliveryLegInput | undefined;
@@ -45,6 +65,8 @@ export interface ResolvedDelivery {
   hasReturnDelivery: boolean;
   hasAnyDelivery: boolean;
   fee: number;
+  /** The store's coordinates the address legs were measured from; null without one. */
+  origin: { latitude: number; longitude: number } | null;
   outboundDistanceKm: number | null;
   returnDistanceKm: number | null;
   pickupLocation: LocationSnapshot | null;
@@ -84,26 +106,66 @@ const toErrorParams = (
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 };
 
+/** A measured address leg beyond the store's radius, refused as checkout says it; null within it. */
+const refuseLegDistance = (
+  leg: "outbound" | "return",
+  distanceKm: number,
+  settings: DeliverySettings,
+): ReservationFailure | null => {
+  const validation = validateDelivery(distanceKm, settings);
+  if (validation.valid) return null;
+  return leg === "outbound"
+    ? failReservation(
+        validation.errorKey || "errors.deliveryTooFar",
+        toErrorParams(validation.errorParams),
+      )
+    : failReservation("errors.returnAddressTooFar", toErrorParams(validation.errorParams));
+};
+
+/** The fee of the measured legs: none when the store includes delivery, else its tariff's. */
+const feeOfLegs = ({
+  outboundDistanceKm,
+  returnDistanceKm,
+  settings,
+  isIncluded,
+  subtotal,
+}: {
+  outboundDistanceKm: number | null;
+  returnDistanceKm: number | null;
+  settings: DeliverySettings;
+  isIncluded: boolean;
+  subtotal: number;
+}): number =>
+  isIncluded
+    ? 0
+    : calculateTotalDeliveryFee(outboundDistanceKm, returnDistanceKm, settings, subtotal).totalFee;
+
+const toCents = (amount: number): number => Math.round(amount * 100);
+
 /**
- * Pickup/return legs: store locations are snapshotted, address legs are
- * validated (coordinates, radius) and priced from the routed distance. The
- * fee is server-computed and free above the store threshold.
+ * Pickup/return legs: the products' policy first, then store locations are
+ * snapshotted, address legs are validated (coordinates, radius) and priced
+ * from the routed distance. The fee is server-computed and free above the
+ * store threshold.
  */
 export const resolveDelivery = async ({
   store,
   settings,
   delivery,
+  products,
   subtotal,
 }: {
   store: DeliveryStore;
   settings: DeliverySettings | undefined;
-  delivery:
-    | { outbound: CreateReservationDeliveryLegInput; return: CreateReservationDeliveryLegInput }
-    | undefined;
+  delivery: DeliveryLegs;
+  /** Every product of the booking, its required accessories included, as read in the database. */
+  products: readonly DeliveryCartProduct[];
   subtotal: number;
 }): Promise<{ ok: true; delivery: ResolvedDelivery } | ReservationFailure> => {
   // The same reading as checkout and the store's launch checklist.
   const availability = getDeliveryAvailability(settings, store);
+  const policyCheck = checkDeliveryPolicy({ availability, products, delivery });
+  if (!policyCheck.ok) return policyCheck;
   const routeDistance = store.demoVertical ? straightLineDistance : getRouteDistance;
   const isDeliveryIncluded = availability.deliveryIncluded;
   const isMultiLocationEnabled = availability.multiLocation;
@@ -141,32 +203,17 @@ export const resolveDelivery = async ({
   const pickupLocation = pickupResult.value;
   const returnLocation = returnResult.value;
 
-  // A delivery-only store neither hands over nor takes back at a location.
-  if (availability.deliveryOnly && (!hasOutboundDelivery || !hasReturnDelivery)) {
-    return failReservation("errors.deliveryRequired");
-  }
-
   let fee = 0;
+  let origin: ResolvedDelivery["origin"] = null;
   let outboundDistanceKm: number | null = null;
   let returnDistanceKm: number | null = null;
 
-  if (hasAnyDelivery) {
-    if (!settings?.enabled) {
-      return failReservation("errors.deliveryNotEnabled");
-    }
-    if (!store.latitude || !store.longitude) {
-      return failReservation("errors.storeCoordinatesNotConfigured");
-    }
-
-    const storeLatitude = parseFloat(store.latitude);
-    const storeLongitude = parseFloat(store.longitude);
-    if (
-      !Number.isFinite(storeLatitude) ||
-      !Number.isFinite(storeLongitude) ||
-      !isCoordinateInRange(storeLatitude, storeLongitude)
-    ) {
-      return failReservation("errors.storeCoordinatesInvalid");
-    }
+  // The policy lets an address leg through only while the store delivers:
+  // delivery on, and its coordinates set and on the map.
+  if (hasAnyDelivery && settings) {
+    const storeLatitude = Number(store.latitude);
+    const storeLongitude = Number(store.longitude);
+    origin = { latitude: storeLatitude, longitude: storeLongitude };
 
     const outboundAddress = getAddressLegCoordinates(outboundLeg);
     if (outboundAddress && !outboundAddress.ok) {
@@ -195,13 +242,8 @@ export const resolveDelivery = async ({
         destinationLongitude: outboundAddress.longitude,
       });
       outboundDistanceKm = outbound.distanceKm;
-      const validation = validateDelivery(outboundDistanceKm, settings);
-      if (!validation.valid) {
-        return failReservation(
-          validation.errorKey || "errors.deliveryTooFar",
-          toErrorParams(validation.errorParams),
-        );
-      }
+      const tooFar = refuseLegDistance("outbound", outboundDistanceKm, settings);
+      if (tooFar) return tooFar;
     }
 
     if (returnAddress) {
@@ -212,25 +254,23 @@ export const resolveDelivery = async ({
         destinationLongitude: returnAddress.longitude,
       });
       returnDistanceKm = inbound.distanceKm;
-      const validation = validateDelivery(returnDistanceKm, settings);
-      if (!validation.valid) {
-        return failReservation("errors.returnAddressTooFar", toErrorParams(validation.errorParams));
-      }
+      const tooFar = refuseLegDistance("return", returnDistanceKm, settings);
+      if (tooFar) return tooFar;
     }
 
-    if (!isDeliveryIncluded) {
-      fee = calculateTotalDeliveryFee(
-        outboundDistanceKm,
-        returnDistanceKm,
-        settings,
-        subtotal,
-      ).totalFee;
-    }
+    fee = feeOfLegs({
+      outboundDistanceKm,
+      returnDistanceKm,
+      settings,
+      isIncluded: isDeliveryIncluded,
+      subtotal,
+    });
   }
 
   return {
     ok: true,
     delivery: {
+      policy: policyCheck.policy,
       settings,
       outboundLeg,
       returnLeg,
@@ -238,6 +278,7 @@ export const resolveDelivery = async ({
       hasReturnDelivery,
       hasAnyDelivery,
       fee,
+      origin,
       outboundDistanceKm,
       returnDistanceKm,
       pickupLocation,
@@ -248,20 +289,88 @@ export const resolveDelivery = async ({
 
 /**
  * Optional delivery may require a minimum order; checked on the subtotal net
- * of the promo discount, after the promo has been evaluated.
+ * of the promo discount, after the promo has been evaluated. A delivery the
+ * booking must take (the store's mode or its products) has none.
  */
 export const validateDeliveryMinimumOrder = (
-  delivery: ResolvedDelivery,
+  delivery: Pick<ResolvedDelivery, "policy" | "hasAnyDelivery" | "settings">,
   eligibleSubtotal: number,
 ): { ok: true } | ReservationFailure => {
   if (
     delivery.hasAnyDelivery &&
     delivery.settings &&
-    !isDeliveryOrderAmountEligible(eligibleSubtotal, delivery.settings)
+    !isDeliveryOrderAmountEligible(eligibleSubtotal, delivery.settings, delivery.policy)
   ) {
     return failReservation("errors.deliveryMinimumOrderAmountNotMet", {
       amount: (delivery.settings.minimumOrderAmountForDelivery ?? 0).toFixed(2),
     });
   }
   return { ok: true };
+};
+
+/**
+ * A resolved delivery checked again against the store's row as its lock
+ * reads it, with nothing measured again: the products' policy and the minimum
+ * order, then, for address legs, the routes measured before the lock, from
+ * the same coordinates, within the store's radius now, at the fee its tariff
+ * gives now. A store moved or a tariff changed since asks to confirm again.
+ */
+export const confirmDelivery = ({
+  store,
+  products,
+  delivery,
+  resolved,
+  subtotal,
+  eligibleSubtotal,
+}: {
+  store: DeliveryStoreRow;
+  products: readonly DeliveryCartProduct[];
+  delivery: DeliveryLegMethods;
+  resolved: Pick<
+    ResolvedDelivery,
+    "hasAnyDelivery" | "fee" | "origin" | "outboundDistanceKm" | "returnDistanceKm"
+  >;
+  /** The rental subtotal the fee was computed from (free delivery above a threshold). */
+  subtotal: number;
+  /** The subtotal net of the promo discount, which the minimum order reads. */
+  eligibleSubtotal: number;
+}): { ok: true } | ReservationFailure => {
+  const settings = store.settings?.delivery;
+  const availability = getDeliveryAvailability(settings, store);
+  const policy = checkDeliveryPolicy({ availability, products, delivery });
+  if (!policy.ok) return policy;
+  const minimumOrder = validateDeliveryMinimumOrder(
+    { policy: policy.policy, hasAnyDelivery: resolved.hasAnyDelivery, settings },
+    eligibleSubtotal,
+  );
+  if (!minimumOrder.ok || !resolved.hasAnyDelivery || !settings) return minimumOrder;
+
+  if (
+    resolved.origin === null ||
+    Number(store.latitude) !== resolved.origin.latitude ||
+    Number(store.longitude) !== resolved.origin.longitude
+  ) {
+    return failReservation("errors.deliveryTermsChanged");
+  }
+  const outboundTooFar =
+    resolved.outboundDistanceKm === null
+      ? null
+      : refuseLegDistance("outbound", resolved.outboundDistanceKm, settings);
+  if (outboundTooFar) return outboundTooFar;
+  const returnTooFar =
+    resolved.returnDistanceKm === null
+      ? null
+      : refuseLegDistance("return", resolved.returnDistanceKm, settings);
+  if (returnTooFar) return returnTooFar;
+
+  const fee = feeOfLegs({
+    outboundDistanceKm: resolved.outboundDistanceKm,
+    returnDistanceKm: resolved.returnDistanceKm,
+    settings,
+    isIncluded: availability.deliveryIncluded,
+    subtotal,
+  });
+  return toCents(fee) === toCents(resolved.fee)
+    ? { ok: true }
+    : failReservation("errors.deliveryTermsChanged");
 };

@@ -1968,6 +1968,31 @@
           "scheduled": "Dijadwalkan",
           "expired": "Kedaluwarsa",
           "none": "Tidak dikonfigurasi"
+        },
+        "deliveryMode": {
+          "title": "Pengambilan dan pengiriman",
+          "description": "Cara pelanggan mendapatkan produk ini dan mengembalikannya. Satu reservasi tidak dapat berisi produk yang hanya diambil sendiri dan produk yang wajib diantar.",
+          "options": {
+            "inherit": {
+              "label": "Pengaturan toko",
+              "description": "Sesuai pengaturan pengiriman Anda."
+            },
+            "pickupOnly": {
+              "label": "Hanya ambil sendiri",
+              "description": "Diambil dan dikembalikan di toko atau titik pengambilan, tidak pernah diantar."
+            },
+            "deliveryOnly": {
+              "label": "Wajib diantar",
+              "description": "Diantar ke alamat pelanggan dan dijemput dari sana, tidak pernah diambil di toko."
+            },
+            "optional": {
+              "label": "Pilihan pelanggan",
+              "description": "Diambil sendiri atau diantar, sesuai keinginan pelanggan."
+            }
+          },
+          "needsAddress": "Memerlukan alamat toko Anda di peta: pengiriman dihitung dari sana.",
+          "addressLink": "Masukkan alamatnya",
+          "unavailableWarning": "Pelanggan tidak dapat memesan produk ini: produk harus diantar, dan toko Anda tidak dapat mengantar selama alamatnya belum ada di peta. Masukkan alamatnya, atau pilih mode lain."
         }
       },
       "deleteConfirm": {
@@ -2728,6 +2753,7 @@
         "deliveryHasError": "Harap perbaiki kesalahan alamat pengiriman",
         "returnAddressRequired": "Silakan masukkan alamat pengirim yang valid",
         "deliveryIncludedBanner": "Pengiriman sudah termasuk dalam harga",
+        "pickupRequiredBanner": "Hanya ambil sendiri: {products}. Reservasi ini diambil dan dikembalikan di suatu lokasi.",
         "deliveryRequiredBanner": "Pengiriman diperlukan",
         "deliveryIncludedNote": "Biaya pengiriman sudah termasuk tanpa biaya tambahan",
         "deliveryRequiredNote": "Biaya pengiriman akan dihitung berdasarkan jarak",
@@ -5688,6 +5714,9 @@
         "allowDifferentReturnAddressDescription": "Izinkan pelanggan menentukan alamat berbeda untuk pengembalian peralatan",
         "multiLocationEnabled": "Aktifkan lokasi penjemputan dan pengembalian",
         "multiLocationEnabledDescription": "Biarkan pelanggan memilih lokasi yang dikonfigurasi untuk pengambilan dan pengembalian peralatan. Stok tetap dibagikan ke seluruh toko.",
+        "perProductDeliveryModeEnabled": "Sesuaikan per produk",
+        "perProductDeliveryModeEnabledDescription": "Wajibkan hanya ambil sendiri atau wajib diantar untuk produk tertentu, dari halaman produknya.",
+        "perProductDeliveryModeKeptNote": "Pengaturan pengambilan dan pengiriman yang sudah dipilih pada produk Anda tetap disimpan, tetapi tidak berlaku selama opsi ini nonaktif.",
         "locationsTitle": "Lokasi penjemputan dan pengembalian",
         "locationsDescription": "Lokasi utama berasal dari alamat toko. Tambahkan hanya lokasi lain yang tersedia.",
         "locationsPrimary": "Lokasi utama",
@@ -8232,6 +8261,10 @@
         "payment": "Konfirmasi setelah pembayaran online",
         "request": "Permintaan harus mendapat konfirmasi dari penyedia persewaan"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Hanya ambil sendiri",
+        "deliveryOnly": "Wajib diantar"
+      },
       "booking": {
         "availableForDates": "{count} tersedia untuk tanggal Anda",
         "dates": "Tanggal",
@@ -8457,6 +8490,8 @@
       "removed": "{name} dikeluarkan dari troli",
       "undo": "Membatalkan",
       "resolveError": "Ketersediaan tidak dapat diperiksa. Coba lagi sebentar lagi.",
+      "deliveryConflict": "Produk ambil sendiri dan produk antar: buat dua reservasi",
+      "deliveryUnavailable": "Beberapa produk tidak dapat diantar saat ini",
       "unavailableTitle": "{count,plural,one{# barang sudah tidak tersedia lagi} other{# barang sudah tidak tersedia lagi}}",
       "adjustTo": "Kurangi menjadi {count}",
       "maxReached": "Kuantitas maksimum tercapai",
@@ -8482,6 +8517,7 @@
       "deliveryDescription": "Pilih cara menerima dan mengembalikan peralatan Anda",
       "deliveryRequiredDescription": "Pengiriman diperlukan untuk pesanan ini",
       "deliveryIncludedDescription": "Pengiriman disertakan dengan pesanan Anda",
+      "pickupRequiredDescription": "Hanya ambil sendiri: {products}. Pengiriman tidak tersedia untuk pesanan ini.",
       "deliveryRequiredBanner": "Pengiriman diperlukan",
       "deliveryIncludedBanner": "Termasuk pengiriman",
       "deliveryRequiredNote": "Produk ini memerlukan pengiriman",
@@ -10221,7 +10257,12 @@
     "storeCoordinatesNotConfigured": "Koordinat toko tidak dikonfigurasi",
     "deliveryTooFar": "Alamat pengiriman terlalu jauh (maksimum {maxDistance} km)",
     "deliveryRequired": "Pengiriman diperlukan untuk toko ini",
-    "storeCoordinatesInvalid": "Koordinat toko tidak valid",
+    "deliveryRequiredForProducts": "Wajib diantar: {products}. Pilih alamat untuk pengantaran dan penjemputan.",
+    "deliveryRefusedForProducts": "Hanya ambil sendiri: {products}. Pilih lokasi untuk pengambilan dan pengembalian.",
+    "deliveryModeConflict": "Produk-produk ini tidak dapat dipesan bersama. Hanya ambil sendiri: {pickupOnly}. Wajib diantar: {deliveryOnly}. Buat dua reservasi terpisah.",
+    "deliveryUnavailableForProducts": "Wajib diantar: {products}. Toko sedang tidak melayani pengiriman, jadi produk ini tidak dapat dipesan.",
+    "deliveryNotAllowedForProducts": "Pengambilan dan pengiriman yang diizinkan produk ini tidak sesuai dengan reservasi ini: periksa pengirimannya lalu coba lagi.",
+    "deliveryTermsChanged": "Ketentuan pengiriman toko baru saja berubah: periksa pengirimannya lalu konfirmasi lagi.",
     "promoCodeInvalid": "Kode promo ini tidak valid atau tidak ada",
     "promoCodeExpired": "Kode promo ini telah kedaluwarsa",
     "promoCodeExhausted": "Kode promo ini telah mencapai batas penggunaannya",

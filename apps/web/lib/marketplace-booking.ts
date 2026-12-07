@@ -53,7 +53,12 @@ export const marketplaceHoldAdapter: MarketplaceHoldAdapter = {
     });
 
     if (!result.ok) {
-      return { success: false, error: result.error, errorParams: result.params };
+      return {
+        success: false,
+        error: result.error,
+        errorParams: result.params,
+        details: result.details,
+      };
     }
 
     return {

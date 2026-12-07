@@ -1968,6 +1968,31 @@
           "scheduled": "Geplant",
           "expired": "Abgelaufen",
           "none": "Nicht eingerichtet"
+        },
+        "deliveryMode": {
+          "title": "Abholung und Lieferung",
+          "description": "Wie Kunden dieses Produkt erhalten und zurückgeben. Eine Reservierung kann kein Produkt nur zur Abholung und keines nur zur Lieferung zusammen enthalten.",
+          "options": {
+            "inherit": {
+              "label": "Shop-Einstellung",
+              "description": "Wie in Ihren Liefereinstellungen festgelegt."
+            },
+            "pickupOnly": {
+              "label": "Nur Abholung",
+              "description": "Im Shop oder an einem Abholort abgeholt und zurückgegeben, nie geliefert."
+            },
+            "deliveryOnly": {
+              "label": "Lieferung erforderlich",
+              "description": "An die Adresse des Kunden geliefert und dort abgeholt, nie im Shop abgeholt."
+            },
+            "optional": {
+              "label": "Wahl des Kunden",
+              "description": "Abholung oder Lieferung, wie der Kunde möchte."
+            }
+          },
+          "needsAddress": "Erfordert die Adresse Ihres Shops auf der Karte: Lieferungen werden von dort aus berechnet.",
+          "addressLink": "Adresse eingeben",
+          "unavailableWarning": "Kunden können dieses Produkt nicht buchen: Es muss geliefert werden, und Ihr Shop kann nicht liefern, solange seine Adresse nicht auf der Karte ist. Geben Sie die Adresse ein oder wählen Sie einen anderen Modus."
         }
       },
       "deleteConfirm": {
@@ -2728,6 +2753,7 @@
         "deliveryHasError": "Bitte beheben Sie den Fehler der Lieferadresse",
         "returnAddressRequired": "Bitte geben Sie eine gültige Rückgabeadresse ein",
         "deliveryIncludedBanner": "Die Lieferung ist im Preis enthalten",
+        "pickupRequiredBanner": "Nur Abholung: {products}. Die Reservierung wird an einem Standort abgeholt und zurückgegeben.",
         "deliveryRequiredBanner": "Lieferung ist erforderlich",
         "deliveryIncludedNote": "Die Liefergebühr ist ohne Aufpreis enthalten",
         "deliveryRequiredNote": "Die Liefergebühr wird anhand der Entfernung berechnet",
@@ -5552,6 +5578,9 @@
         "allowDifferentReturnAddressDescription": "Kunden können eine andere Adresse für die Abholung des Materials angeben",
         "multiLocationEnabled": "Abhol- und Rückgabestandorte aktivieren",
         "multiLocationEnabledDescription": "Lassen Sie Kunden für Abholung und Rückgabe der Ausrüstung einen konfigurierten Standort wählen. Der Bestand bleibt für den gesamten Shop gemeinsam.",
+        "perProductDeliveryModeEnabled": "Pro Produkt anpassen",
+        "perProductDeliveryModeEnabledDescription": "Für bestimmte Produkte nur Abholung oder Lieferung vorschreiben, direkt auf ihrer Produktseite.",
+        "perProductDeliveryModeKeptNote": "Die bereits für Ihre Produkte gewählten Abhol- und Lieferoptionen bleiben erhalten, gelten aber nicht, solange diese Option deaktiviert ist.",
         "locationsTitle": "Abhol- und Rückgabestandorte",
         "locationsDescription": "Der Hauptstandort stammt aus der Shop-Adresse. Fügen Sie nur die weiteren verfügbaren Standorte hinzu.",
         "locationsPrimary": "Hauptstandort",
@@ -8232,6 +8261,10 @@
         "payment": "Bestätigung nach Online-Zahlung",
         "request": "Anfrage muss vom Vermieter bestätigt werden"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Nur Abholung",
+        "deliveryOnly": "Lieferung erforderlich"
+      },
       "booking": {
         "availableForDates": "{count} für Ihren Zeitraum verfügbar",
         "dates": "Zeitraum",
@@ -8457,6 +8490,8 @@
       "removed": "{name} aus dem Warenkorb entfernt",
       "undo": "Rückgängig",
       "resolveError": "Die Verfügbarkeit konnte nicht geprüft werden. Versuchen Sie es gleich noch einmal.",
+      "deliveryConflict": "Abhol- und Lieferprodukte: Erstellen Sie zwei Reservierungen",
+      "deliveryUnavailable": "Einige Produkte können derzeit nicht geliefert werden",
       "unavailableTitle": "{count, plural, one {# Artikel ist nicht mehr verfügbar} other {# Artikel sind nicht mehr verfügbar}}",
       "adjustTo": "Auf {count} reduzieren",
       "maxReached": "Maximale Menge erreicht",
@@ -8482,6 +8517,7 @@
       "deliveryDescription": "Wählen Sie, wie Sie Ihre Ausrüstung erhalten und zurückgeben",
       "deliveryRequiredDescription": "Lieferung ist für diese Bestellung erforderlich",
       "deliveryIncludedDescription": "Lieferung ist in Ihrer Bestellung enthalten",
+      "pickupRequiredDescription": "Nur Abholung: {products}. Für diese Bestellung wird keine Lieferung angeboten.",
       "deliveryRequiredBanner": "Lieferung erforderlich",
       "deliveryIncludedBanner": "Lieferung inklusive",
       "deliveryRequiredNote": "Dieses Produkt erfordert eine Lieferung",
@@ -10221,7 +10257,12 @@
     "storeCoordinatesNotConfigured": "Shop-Koordinaten sind nicht konfiguriert",
     "deliveryTooFar": "Die Lieferadresse ist zu weit entfernt (maximal {maxDistance} km)",
     "deliveryRequired": "Lieferung ist für diesen Shop erforderlich",
-    "storeCoordinatesInvalid": "Die Koordinaten des Geschäfts sind ungültig",
+    "deliveryRequiredForProducts": "Lieferung erforderlich: {products}. Wählen Sie eine Adresse für die Lieferung und die Rückholung.",
+    "deliveryRefusedForProducts": "Nur Abholung: {products}. Wählen Sie einen Standort für die Abholung und die Rückgabe.",
+    "deliveryModeConflict": "Diese Produkte können nicht zusammen gebucht werden. Nur Abholung: {pickupOnly}. Lieferung erforderlich: {deliveryOnly}. Erstellen Sie zwei separate Reservierungen.",
+    "deliveryUnavailableForProducts": "Lieferung erforderlich: {products}. Der Shop liefert derzeit nicht, daher können diese Produkte nicht gebucht werden.",
+    "deliveryNotAllowedForProducts": "Abholung und Lieferung, die diese Produkte erlauben, passen nicht zu dieser Reservierung: Prüfen Sie die Lieferung und versuchen Sie es erneut.",
+    "deliveryTermsChanged": "Die Lieferbedingungen des Shops haben sich gerade geändert: Prüfen Sie die Lieferung und bestätigen Sie erneut.",
     "promoCodeInvalid": "Dieser Aktionscode ist ungültig oder existiert nicht",
     "promoCodeExpired": "Dieser Aktionscode ist abgelaufen",
     "promoCodeExhausted": "Dieser Aktionscode hat sein Nutzungslimit erreicht",

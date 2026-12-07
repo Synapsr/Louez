@@ -1929,6 +1929,31 @@
           "scheduled": "Gepland",
           "expired": "Afgelopen",
           "none": "Niet ingesteld"
+        },
+        "deliveryMode": {
+          "title": "Ophalen en bezorgen",
+          "description": "Hoe klanten dit product krijgen en terugbrengen. Eén reservering kan geen product dat alleen wordt opgehaald en een product dat alleen wordt bezorgd samen bevatten.",
+          "options": {
+            "inherit": {
+              "label": "Winkelinstelling",
+              "description": "Zoals je bezorginstellingen aangeven."
+            },
+            "pickupOnly": {
+              "label": "Alleen ophalen",
+              "description": "Opgehaald en teruggebracht in je winkel of op een ophaalpunt, nooit bezorgd."
+            },
+            "deliveryOnly": {
+              "label": "Bezorging verplicht",
+              "description": "Bezorgd op het adres van de klant en daar opgehaald, nooit in de winkel opgehaald."
+            },
+            "optional": {
+              "label": "Keuze van de klant",
+              "description": "Ophalen of bezorgen, zoals de klant wil."
+            }
+          },
+          "needsAddress": "Vereist het adres van je winkel op de kaart: bezorgingen worden vanaf daar berekend.",
+          "addressLink": "Adres invullen",
+          "unavailableWarning": "Klanten kunnen dit product niet reserveren: het moet worden bezorgd en je winkel kan niet bezorgen zolang het adres niet op de kaart staat. Vul het adres in of kies een andere modus."
         }
       },
       "deleteConfirm": {
@@ -2689,6 +2714,7 @@
         "deliveryHasError": "Corrigeer de fout in het bezorgadres",
         "returnAddressRequired": "Voer een geldig retouradres in",
         "deliveryIncludedBanner": "Bezorging is inbegrepen in de prijs",
+        "pickupRequiredBanner": "Alleen ophalen: {products}. De reservering wordt op een locatie opgehaald en teruggebracht.",
         "deliveryRequiredBanner": "Bezorging is verplicht",
         "deliveryIncludedNote": "Bezorgkosten zijn inbegrepen zonder extra kosten",
         "deliveryRequiredNote": "Bezorgkosten worden berekend op basis van de afstand",
@@ -5552,6 +5578,9 @@
         "allowDifferentReturnAddressDescription": "Klanten kunnen een ander adres opgeven voor het ophalen van het materiaal",
         "multiLocationEnabled": "Ophaal- en retourlocaties inschakelen",
         "multiLocationEnabledDescription": "Laat klanten een geconfigureerde locatie kiezen voor het ophalen en retourneren van het materiaal. De voorraad blijft gedeeld binnen de winkel.",
+        "perProductDeliveryModeEnabled": "Per product aanpassen",
+        "perProductDeliveryModeEnabledDescription": "Stel voor bepaalde producten alleen ophalen of verplichte bezorging in, vanaf hun productpagina.",
+        "perProductDeliveryModeKeptNote": "De ophaal- en bezorginstellingen die al op je producten zijn gekozen, blijven bewaard, maar gelden niet zolang deze optie uit staat.",
         "locationsTitle": "Ophaal- en retourlocaties",
         "locationsDescription": "De hoofdlocatie komt van het winkeladres. Voeg alleen de andere beschikbare locaties toe.",
         "locationsPrimary": "Hoofdlocatie",
@@ -8232,6 +8261,10 @@
         "payment": "Bevestiging na online betaling",
         "request": "Aanvraag onder voorbehoud van bevestiging door de verhuurder"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Alleen ophalen",
+        "deliveryOnly": "Bezorging verplicht"
+      },
       "booking": {
         "availableForDates": "{count} beschikbaar voor je datums",
         "dates": "Datums",
@@ -8457,6 +8490,8 @@
       "removed": "{name} uit de winkelwagen verwijderd",
       "undo": "Ongedaan maken",
       "resolveError": "De beschikbaarheid kon niet worden gecontroleerd. Probeer het zo meteen opnieuw.",
+      "deliveryConflict": "Producten om op te halen en te bezorgen: maak twee reserveringen",
+      "deliveryUnavailable": "Sommige producten kunnen op dit moment niet worden bezorgd",
       "unavailableTitle": "{count, plural, one {# artikel is niet meer beschikbaar} other {# artikelen zijn niet meer beschikbaar}}",
       "adjustTo": "Verlagen naar {count}",
       "maxReached": "Maximale hoeveelheid bereikt",
@@ -8482,6 +8517,7 @@
       "deliveryDescription": "Kies hoe u uw apparatuur wilt ontvangen en retourneren",
       "deliveryRequiredDescription": "Bezorging is verplicht voor deze bestelling",
       "deliveryIncludedDescription": "Bezorging is inbegrepen bij uw bestelling",
+      "pickupRequiredDescription": "Alleen ophalen: {products}. Bezorging is niet mogelijk voor deze bestelling.",
       "deliveryRequiredBanner": "Bezorging verplicht",
       "deliveryIncludedBanner": "Bezorging inbegrepen",
       "deliveryRequiredNote": "Dit product vereist bezorging",
@@ -10221,7 +10257,12 @@
     "storeCoordinatesNotConfigured": "Winkelcoördinaten zijn niet geconfigureerd",
     "deliveryTooFar": "Het afleveradres is te ver weg (maximaal {maxDistance} km)",
     "deliveryRequired": "Bezorging is verplicht voor deze winkel",
-    "storeCoordinatesInvalid": "De winkelcoördinaten zijn ongeldig",
+    "deliveryRequiredForProducts": "Bezorging verplicht: {products}. Kies een adres voor de bezorging en de ophaling.",
+    "deliveryRefusedForProducts": "Alleen ophalen: {products}. Kies een locatie voor het ophalen en het retourneren.",
+    "deliveryModeConflict": "Deze producten kunnen niet samen worden gereserveerd. Alleen ophalen: {pickupOnly}. Bezorging verplicht: {deliveryOnly}. Maak twee aparte reserveringen.",
+    "deliveryUnavailableForProducts": "Bezorging verplicht: {products}. De winkel bezorgt op dit moment niet, dus deze producten kunnen niet worden gereserveerd.",
+    "deliveryNotAllowedForProducts": "Het ophalen en bezorgen dat deze producten toestaan, past niet bij deze reservering: controleer de bezorging en probeer het opnieuw.",
+    "deliveryTermsChanged": "De bezorgvoorwaarden van de winkel zijn net gewijzigd: controleer de bezorging en bevestig opnieuw.",
     "promoCodeInvalid": "Deze actiecode is ongeldig of bestaat niet",
     "promoCodeExpired": "Deze actiecode is verlopen",
     "promoCodeExhausted": "Deze actiecode heeft de gebruikslimiet bereikt",

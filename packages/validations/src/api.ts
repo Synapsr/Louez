@@ -2,6 +2,7 @@ import { productPromotionSchema } from "./product-promotion";
 import { z } from "zod";
 
 import { isValidImageUrl } from "./image";
+import { productDeliveryModeSchema } from "./product";
 
 const dateTimeOrDateSchema = z
   .string()
@@ -165,6 +166,7 @@ export const storefrontCartLineResolutionSchema = z.discriminatedUnion("status",
     quantity: z.number(),
     pricingKind: z.enum(["duration", "fixed"]),
     stockKind: stockKindSchema,
+    deliveryMode: productDeliveryModeSchema,
     required: z.boolean(),
     requiredQuantity: z.number().nullable(),
     requiredAccessories: z.array(

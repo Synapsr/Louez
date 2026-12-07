@@ -5,18 +5,24 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@louez/ui";
 import {
   applyProductPromotion,
+  getProductDeliveryBadge,
   isFixedPriceProduct,
   pricingModeToMinutes,
   type PricingSegment,
 } from "@louez/utils";
 
+import { ProductDeliveryBadge } from "@/components/storefront/product/product-delivery-badge";
 import { CategoryPill } from "@/components/storefront/ui/category-pill";
 import { Price } from "@/components/storefront/ui/price";
 
 import type { ProductPageBooking, ProductPageProduct } from "@/lib/storefront/product-page.loader";
 import { getSeasonalHeadline } from "@/lib/utils/util.storefront-seasonal-pricing";
 import { usePricingNow } from "@/hooks/use-pricing-now";
-import { useDiscountVisibility, useStoreTimezone } from "@/contexts/store-context";
+import {
+  useDiscountVisibility,
+  useStoreDeliveryAvailability,
+  useStoreTimezone,
+} from "@/contexts/store-context";
 
 import { usePeriodLabel } from "@/hooks/use-period-label";
 import {
@@ -49,6 +55,7 @@ export const ProductSummary = ({
   const timezone = useStoreTimezone();
   const now = usePricingNow();
   const isDiscountVisible = useDiscountVisibility();
+  const deliveryAvailability = useStoreDeliveryAvailability();
   const headline = getSeasonalHeadline(product, seasonalSegments, rentalPrice, {
     timezone,
     rentalMinutes,
@@ -99,6 +106,11 @@ export const ProductSummary = ({
         <p className="text-sm text-muted-foreground">{headline.seasonName ?? ts("baseSeason")}</p>
       ) : headline.mode === "period" ? (
         <p className="text-sm text-muted-foreground">{ts("averageRate")}</p>
+      ) : null}
+      {getProductDeliveryBadge(product.deliveryMode, deliveryAvailability) ? (
+        <div>
+          <ProductDeliveryBadge deliveryMode={product.deliveryMode} />
+        </div>
       ) : null}
       {!booking.isAvailable ? (
         <div>

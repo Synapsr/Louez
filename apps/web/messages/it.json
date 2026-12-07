@@ -1929,6 +1929,31 @@
           "scheduled": "Programmata",
           "expired": "Terminata",
           "none": "Non configurata"
+        },
+        "deliveryMode": {
+          "title": "Ritiro e consegna",
+          "description": "Come i clienti ricevono questo prodotto e lo restituiscono. Una stessa prenotazione non può contenere un prodotto solo da ritirare e uno solo da consegnare.",
+          "options": {
+            "inherit": {
+              "label": "Impostazione del negozio",
+              "description": "Secondo le tue impostazioni di consegna."
+            },
+            "pickupOnly": {
+              "label": "Solo ritiro",
+              "description": "Ritirato e restituito in negozio o in un punto di ritiro, mai consegnato."
+            },
+            "deliveryOnly": {
+              "label": "Consegna obbligatoria",
+              "description": "Consegnato all'indirizzo del cliente e ritirato lì, mai ritirato in negozio."
+            },
+            "optional": {
+              "label": "A scelta del cliente",
+              "description": "Ritiro o consegna, come preferisce il cliente."
+            }
+          },
+          "needsAddress": "Richiede l'indirizzo del tuo negozio sulla mappa: le consegne vengono calcolate da lì.",
+          "addressLink": "Inserire l'indirizzo",
+          "unavailableWarning": "I clienti non possono prenotare questo prodotto: deve essere consegnato e il tuo negozio non può effettuare consegne finché il suo indirizzo non è sulla mappa. Inserisci l'indirizzo o scegli un'altra modalità."
         }
       },
       "deleteConfirm": {
@@ -2689,6 +2714,7 @@
         "deliveryHasError": "Correggi l'errore dell'indirizzo di consegna",
         "returnAddressRequired": "Inserisci un indirizzo di reso valido",
         "deliveryIncludedBanner": "La consegna è inclusa nel prezzo",
+        "pickupRequiredBanner": "Solo ritiro: {products}. La prenotazione viene ritirata e restituita presso un luogo.",
         "deliveryRequiredBanner": "La consegna è obbligatoria",
         "deliveryIncludedNote": "Le spese di consegna sono incluse senza costi aggiuntivi",
         "deliveryRequiredNote": "Le spese di consegna verranno calcolate in base alla distanza",
@@ -5552,6 +5578,9 @@
         "allowDifferentReturnAddressDescription": "Permettere ai clienti di specificare un indirizzo diverso per il ritiro del materiale",
         "multiLocationEnabled": "Attiva i luoghi di ritiro e restituzione",
         "multiLocationEnabledDescription": "Consenti ai clienti di scegliere un luogo configurato per il ritiro e la restituzione dell'attrezzatura. Lo stock resta condiviso in tutto il negozio.",
+        "perProductDeliveryModeEnabled": "Personalizza per prodotto",
+        "perProductDeliveryModeEnabledDescription": "Imponi solo ritiro o consegna obbligatoria su alcuni prodotti, dalla loro scheda.",
+        "perProductDeliveryModeKeptNote": "Le impostazioni di ritiro e consegna già scelte sui tuoi prodotti vengono conservate, ma non si applicano finché questa opzione è disattivata.",
         "locationsTitle": "Luoghi di ritiro e restituzione",
         "locationsDescription": "Il luogo principale deriva dall'indirizzo del negozio. Aggiungi solo gli altri luoghi disponibili.",
         "locationsPrimary": "Luogo principale",
@@ -8232,6 +8261,10 @@
         "payment": "Conferma dopo il pagamento online",
         "request": "Richiesta soggetta a conferma del noleggiatore"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Solo ritiro",
+        "deliveryOnly": "Consegna obbligatoria"
+      },
       "booking": {
         "availableForDates": "{count} disponibili per le tue date",
         "dates": "Date",
@@ -8457,6 +8490,8 @@
       "removed": "{name} rimosso dal carrello",
       "undo": "Annulla",
       "resolveError": "Non è stato possibile verificare la disponibilità. Riprova tra poco.",
+      "deliveryConflict": "Prodotti da ritirare e da consegnare: effettua due prenotazioni",
+      "deliveryUnavailable": "Alcuni prodotti al momento non possono essere consegnati",
       "unavailableTitle": "{count, plural, one {# articolo non è più disponibile} other {# articoli non sono più disponibili}}",
       "adjustTo": "Riduci a {count}",
       "maxReached": "Quantità massima raggiunta",
@@ -8482,6 +8517,7 @@
       "deliveryDescription": "Scegli come ricevere e restituire la tua attrezzatura",
       "deliveryRequiredDescription": "La consegna è obbligatoria per questo ordine",
       "deliveryIncludedDescription": "La consegna è inclusa nel tuo ordine",
+      "pickupRequiredDescription": "Solo ritiro: {products}. La consegna non è disponibile per questo ordine.",
       "deliveryRequiredBanner": "Consegna obbligatoria",
       "deliveryIncludedBanner": "Consegna inclusa",
       "deliveryRequiredNote": "Questo prodotto richiede la consegna",
@@ -10221,7 +10257,12 @@
     "storeCoordinatesNotConfigured": "Le coordinate del negozio non sono configurate",
     "deliveryTooFar": "L'indirizzo di consegna è troppo lontano (massimo {maxDistance} km)",
     "deliveryRequired": "La consegna è obbligatoria per questo negozio",
-    "storeCoordinatesInvalid": "Le coordinate del negozio non sono valide",
+    "deliveryRequiredForProducts": "Consegna obbligatoria: {products}. Scegli un indirizzo per la consegna e il ritiro.",
+    "deliveryRefusedForProducts": "Solo ritiro: {products}. Scegli un luogo per il ritiro e la restituzione.",
+    "deliveryModeConflict": "Questi prodotti non possono essere prenotati insieme. Solo ritiro: {pickupOnly}. Consegna obbligatoria: {deliveryOnly}. Effettua due prenotazioni separate.",
+    "deliveryUnavailableForProducts": "Consegna obbligatoria: {products}. Il negozio al momento non effettua consegne, quindi questi prodotti non possono essere prenotati.",
+    "deliveryNotAllowedForProducts": "Il ritiro e la consegna consentiti da questi prodotti non corrispondono a questa prenotazione: controlla la consegna e riprova.",
+    "deliveryTermsChanged": "Le condizioni di consegna del negozio sono appena cambiate: controlla la consegna e conferma di nuovo.",
     "promoCodeInvalid": "Questo codice promozionale non è valido o non esiste",
     "promoCodeExpired": "Questo codice promozionale è scaduto",
     "promoCodeExhausted": "Questo codice promozionale ha raggiunto il limite di utilizzo",

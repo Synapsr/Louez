@@ -64,6 +64,7 @@ export const getDemoProductPage = (
     enforceStrictTiers: false,
     seasonalPricings: [],
     stockKind: "returnable",
+    deliveryMode: "inherit",
     trackUnits: false,
     pricingTiers:
       source.id === "demo-city-bike"
@@ -108,6 +109,8 @@ export const getDemoProductPage = (
     slug: "maison-du-velo",
     currency: "EUR",
     address: "12 rue des Cyclistes, 44000 Nantes",
+    latitude: null,
+    longitude: null,
     reservationMode: "payment",
     settings: {
       timezone: DEMO_RULES.timezone,

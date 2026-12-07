@@ -764,6 +764,41 @@ describe("products procedures (database)", { skip: skipWithoutTestDatabase() }, 
     assert.deepEqual(await tiersOf(copy.id), [{ period: 3 * 1440, price: "120.00" }]);
   });
 
+  test("a product's delivery mode: the store's by default, kept by a partial update, copied by a duplicate", async () => {
+    const created = await run("create", { name: "Marquee", price: "200" }, session());
+    assert.equal(created.deliveryMode, "inherit");
+
+    const deliveredOnly = await run(
+      "update",
+      { id: created.id, deliveryMode: "delivery_only" },
+      await apiKey().then((key) => key()),
+    );
+    assert.equal(deliveredOnly.deliveryMode, "delivery_only");
+    const repriced = await run("update", { id: created.id, price: "220" }, session());
+    assert.equal(repriced.deliveryMode, "delivery_only", "kept when the update leaves it out");
+
+    const listed = await run("list", {}, session());
+    assert.equal(
+      listed.items.find((item: { id: string }) => item.id === created.id)?.deliveryMode,
+      "delivery_only",
+    );
+
+    const copy = await run("duplicate", { id: created.id }, session());
+    assert.equal(copy.deliveryMode, "delivery_only");
+
+    const pickupOnly = await run(
+      "create",
+      { name: "Trailer", price: "50", deliveryMode: "pickup_only" },
+      session(),
+    );
+    assert.equal(pickupOnly.deliveryMode, "pickup_only");
+    await rejects(
+      // @ts-expect-error: a mode the schema does not know
+      run("create", { name: "Van", price: "90", deliveryMode: "courier" }, session()),
+      "BAD_REQUEST",
+    );
+  });
+
   test("reordering part of the catalog leaves the other products in their places", async () => {
     const ids: string[] = [];
     for (const name of ["Aa", "Bb", "Cc", "Dd"])
@@ -1007,6 +1042,7 @@ describe("products procedures (database)", { skip: skipWithoutTestDatabase() }, 
         images: [],
         imageHistory: [],
         stockKind: "returnable",
+        deliveryMode: "inherit",
         pricingKind: "fixed",
         pricingMode: "day",
         pricingTiers: [],

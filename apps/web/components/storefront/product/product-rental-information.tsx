@@ -1,16 +1,32 @@
 import { MapPin, Truck, CircleCheck, Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import type { ProductDeliveryMode } from "@louez/types";
+import { getDeliveryAvailability, resolveProductDeliveryMode } from "@louez/utils";
+
 import type { ProductPageStore } from "@/lib/storefront/product-page.loader";
 
 interface ProductRentalInformationProps {
   store: ProductPageStore;
+  deliveryMode: ProductDeliveryMode;
 }
 
-export const ProductRentalInformation = ({ store }: ProductRentalInformationProps) => {
+/** How this product is handed over, as checkout will offer it, and how a booking is confirmed. */
+export const ProductRentalInformation = ({
+  store,
+  deliveryMode,
+}: ProductRentalInformationProps) => {
   const t = useTranslations("storefront.product.rentalInformation");
   const delivery = store.settings.delivery;
-  const allowsPickup = !delivery?.enabled || delivery.mode === "optional";
+  const availability = getDeliveryAvailability(delivery, store);
+  const { mode } = resolveProductDeliveryMode(deliveryMode, availability);
+  const allowsPickup = mode !== "delivery_only";
+  const allowsDelivery = mode !== "pickup_only" && availability.addressDelivery;
+  const deliveryLabel = availability.deliveryIncluded
+    ? "included"
+    : mode === "delivery_only"
+      ? "required"
+      : "optional";
   const ConfirmationIcon = store.reservationMode === "payment" ? CircleCheck : Clock;
 
   return (
@@ -21,15 +37,15 @@ export const ProductRentalInformation = ({ store }: ProductRentalInformationProp
           <div>
             <p className="font-medium text-foreground">{t("pickup")}</p>
             <p>{store.address || store.name}</p>
-            {delivery?.multiLocationEnabled ? <p className="text-xs">{t("locations")}</p> : null}
+            {availability.multiLocation ? <p className="text-xs">{t("locations")}</p> : null}
           </div>
         </li>
       ) : null}
-      {delivery?.enabled ? (
+      {allowsDelivery ? (
         <li className="flex items-start gap-2.5">
           <Truck aria-hidden className="mt-0.5 size-4 shrink-0" />
           <div>
-            <p className="font-medium text-foreground">{t(delivery.mode)}</p>
+            <p className="font-medium text-foreground">{t(deliveryLabel)}</p>
             <p className="text-xs">{t("deliveryDetails")}</p>
           </div>
         </li>

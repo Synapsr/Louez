@@ -27,6 +27,7 @@ const STORE_POSITION = { latitude: 47.2125, longitude: -1.5592 };
 /** Free from 125.00 of rental: two days of five bikes (100.00) pay, three (150.00) do not. */
 const DELIVERY = {
   enabled: true,
+  perProductDeliveryModeEnabled: true,
   mode: "optional",
   pricePerKm: 1.5,
   minimumFee: 0,
@@ -349,6 +350,124 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
     assert.equal(row?.deliveryAddress, null);
     assert.equal(row?.deliveryFee, "0.00");
     assert.equal(row?.totalAmount, "150.00");
+  });
+
+  test("a pickup-only product keeps the legs it was booked with, and refuses a leg moved to an address", async () => {
+    const booking = await reservation({ outbound: at(CARQUEFOU), deliveryFee: 18 });
+    const setMode = (deliveryMode: "inherit" | "pickup_only") =>
+      louezDb.db
+        .update(louezDb.products)
+        .set({ deliveryMode })
+        .where(eq(louezDb.products.id, productId));
+    await setMode("pickup_only");
+    try {
+      // The dates move; the legs stay as booked.
+      const kept = await actions.updateReservation(booking.id, {
+        startDate: START,
+        endDate: THREE_DAYS,
+        delivery: { outbound: sent(at(CARQUEFOU)), return: sent(atStore) },
+      });
+      assert.equal(kept.error, undefined);
+
+      const before = await rowOf(booking.id);
+      const moved = await actions.updateReservation(booking.id, {
+        startDate: START,
+        endDate: THREE_DAYS,
+        delivery: { outbound: sent(at(CARQUEFOU)), return: sent(at(REZE)) },
+      });
+      assert.equal(moved.error, "errors.deliveryNotAllowedForProducts");
+      assert.deepEqual(await rowOf(booking.id), before, "nothing is written");
+
+      const pickedUp = await actions.updateReservation(booking.id, {
+        startDate: START,
+        endDate: THREE_DAYS,
+        delivery: { outbound: sent(atStore), return: sent(atStore) },
+      });
+      assert.equal(pickedUp.error, undefined);
+
+      // Products not allowed their own mode: the leg goes to an address, as the store's own do.
+      const session = Reflect.get(globalThis, STORE_KEY) as { settings: Record<string, unknown> };
+      const settings = session.settings;
+      session.settings = {
+        ...settings,
+        delivery: { ...DELIVERY, perProductDeliveryModeEnabled: false },
+      };
+      try {
+        const delivered = await actions.updateReservation(booking.id, {
+          startDate: START,
+          endDate: THREE_DAYS,
+          delivery: { outbound: sent(at(CARQUEFOU)), return: sent(atStore) },
+        });
+        assert.equal(delivered.error, undefined);
+      } finally {
+        session.settings = settings;
+      }
+    } finally {
+      await setMode("inherit");
+    }
+  });
+
+  test("in a store that does not deliver, a line added with a product kept delivered only is picked up", async () => {
+    const booking = await reservation({ outbound: atStore, deliveryFee: 0 });
+    const stage = nextId("prd");
+    await louezDb.db.insert(louezDb.products).values({
+      id: stage,
+      storeId: STORE,
+      name: "Stage",
+      price: "10.00",
+      pricingMode: "day",
+      quantity: 10,
+      deliveryMode: "delivery_only",
+    });
+    const session = Reflect.get(globalThis, STORE_KEY) as { settings: Record<string, unknown> };
+    const settings = session.settings;
+    // No delivery and no pickup points: the form sends no delivery section.
+    session.settings = { ...settings, delivery: { ...DELIVERY, enabled: false } };
+    try {
+      const before = await rowOf(booking.id);
+      const result = await actions.updateReservation(booking.id, {
+        items: [
+          {
+            id: booking.itemId,
+            productId,
+            quantity: 5,
+            unitPrice: 10,
+            depositPerUnit: 0,
+            productSnapshot: { name: "Bike" },
+          },
+          {
+            productId: stage,
+            quantity: 1,
+            unitPrice: 10,
+            depositPerUnit: 0,
+            productSnapshot: { name: "Stage" },
+          },
+        ],
+      });
+      assert.equal(result.error, undefined, JSON.stringify(result));
+      assert.notDeepEqual(await rowOf(booking.id), before, "the line is added");
+    } finally {
+      session.settings = settings;
+    }
+  });
+
+  test("in a store that does not deliver, a leg moved to an address is refused", async () => {
+    const booking = await reservation({ outbound: atStore, deliveryFee: 0 });
+    const session = Reflect.get(globalThis, STORE_KEY) as { settings: Record<string, unknown> };
+    const settings = session.settings;
+    session.settings = { ...settings, delivery: { ...DELIVERY, enabled: false } };
+    try {
+      const before = await rowOf(booking.id);
+      const result = await actions.updateReservation(booking.id, {
+        startDate: START,
+        endDate: TWO_DAYS,
+        delivery: { outbound: sent(atStore), return: sent(at(CARQUEFOU)) },
+      });
+      assert.equal(result.error, "errors.deliveryNotEnabled");
+      assert.deepEqual(await rowOf(booking.id), before, "nothing is written");
+    } finally {
+      session.settings = settings;
+    }
   });
 
   test("a reservation with one leg located and one stored without its place refuses any edit", async () => {

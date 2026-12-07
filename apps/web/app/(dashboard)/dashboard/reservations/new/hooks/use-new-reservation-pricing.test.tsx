@@ -22,6 +22,7 @@ const paddle: Product = {
   deposit: "0.00",
   quantity: 10,
   stockKind: "returnable",
+  deliveryMode: "inherit",
   pricingKind: "duration",
   pricingMode: "day",
   images: [],

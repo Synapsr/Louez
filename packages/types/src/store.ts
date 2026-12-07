@@ -108,10 +108,27 @@ export interface BillingAddress {
 /**
  * Delivery mode determines how delivery is offered to customers:
  * - 'optional': Customer chooses between pickup and delivery (default)
- * - 'required': Outbound delivery is mandatory, return remains selectable
- * - 'included': Outbound delivery is mandatory and free (included in price)
+ * - 'required': Delivered and collected at an address, never picked up at the store
+ * - 'included': Delivered and collected, free (included in the price)
  */
 export type DeliveryMode = "optional" | "required" | "included";
+
+/**
+ * How one product is handed over, whatever the store does for the others,
+ * while the store lets products set their own (`perProductDeliveryModeEnabled`):
+ * - 'inherit': the store's delivery settings decide (default)
+ * - 'pickup_only': collected and returned at the store or a pickup point, never delivered
+ * - 'delivery_only': delivered to an address and collected from one, never picked up
+ * - 'optional': the customer chooses, when the store delivers; picked up otherwise
+ */
+export const PRODUCT_DELIVERY_MODES = [
+  "inherit",
+  "pickup_only",
+  "delivery_only",
+  "optional",
+] as const;
+
+export type ProductDeliveryMode = (typeof PRODUCT_DELIVERY_MODES)[number];
 
 /**
  * Method for a single delivery leg (outbound or return).
@@ -125,6 +142,12 @@ export interface DeliverySettings {
   enabled: boolean;
   /** Whether customers can choose configured pickup/return locations */
   multiLocationEnabled?: boolean;
+  /**
+   * Whether products may set their own pickup or delivery (`ProductDeliveryMode`),
+   * while delivery is enabled. Off by default: every product follows these
+   * settings, and the modes products keep apply again once it is on.
+   */
+  perProductDeliveryModeEnabled?: boolean;
   /** How delivery is offered to customers */
   mode: DeliveryMode;
   /** Price per kilometer in store currency */

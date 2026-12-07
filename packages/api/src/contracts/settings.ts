@@ -147,6 +147,7 @@ export const deliveryView = z.object({
   enabled: z.boolean(),
   mode: z.enum(["optional", "required", "included"]),
   multiLocationEnabled: z.boolean(),
+  perProductDeliveryModeEnabled: z.boolean(),
   pricePerKm: z.string(),
   minimumFee: z.string(),
   maximumDistanceKm: z.number().nullable(),
@@ -499,6 +500,12 @@ export const updateDeliveryInput = z.object({
     .boolean()
     .optional()
     .describe("Let customers pick one of the store's active pickup points."),
+  perProductDeliveryModeEnabled: z
+    .boolean()
+    .optional()
+    .describe(
+      "Let each product set its own pickup or delivery (its deliveryMode), while delivery is on. Off: every product follows these settings, and the modes products keep apply again once it is on.",
+    ),
   pricePerKm: moneyField(100).optional().describe("Fee per kilometre, in the store's currency."),
   minimumFee: moneyField(1000)
     .optional()

@@ -16,6 +16,7 @@ import {
   restoreCartLines,
   setCartLineQuantity,
   summarizeCart,
+  toCartDeliveryProducts,
 } from "./util.cart-lines";
 
 const period = {
@@ -199,6 +200,7 @@ const resolvedLine = (
   quantity: line.quantity,
   pricingKind: "duration",
   stockKind: "returnable",
+  deliveryMode: "inherit",
   required: Boolean(line.parentLineId),
   requiredQuantity: line.requiredQuantity ?? null,
   requiredAccessories: [],
@@ -302,4 +304,32 @@ test("getDefaultCartPeriod runs from tomorrow to the day after", () => {
   assert.equal(new Date(result.startDate).getDate(), 8);
   assert.equal(new Date(result.endDate).getDate(), 9);
   assert.equal(new Date(result.startDate).getHours(), 0);
+});
+
+test("a line stored before delivery modes follows the store until the resolution gives its mode", () => {
+  const lines = addCartLine([], kayakInput({ requiredAccessories: [] }));
+  // A cart saved by an earlier version: no mode on its lines.
+  const stored = lines.map(({ deliveryMode: _mode, ...line }) => line);
+
+  const unresolved = deriveCartItems({
+    lines: stored,
+    resolution: undefined,
+    period,
+    pricingMode: "day",
+  });
+  assert.equal(unresolved[0].deliveryMode, undefined);
+  assert.deepEqual(toCartDeliveryProducts(unresolved), [
+    { id: "kayak", name: "Kayak", deliveryMode: undefined },
+  ]);
+
+  const resolved = deriveCartItems({
+    lines: stored,
+    resolution: { lines: [resolvedLine(stored[0], { deliveryMode: "pickup_only" })] },
+    period,
+    pricingMode: "day",
+  });
+  assert.equal(resolved[0].deliveryMode, "pickup_only");
+  assert.deepEqual(toCartDeliveryProducts(resolved), [
+    { id: "kayak", name: "Kayak (server)", deliveryMode: "pickup_only" },
+  ]);
 });
