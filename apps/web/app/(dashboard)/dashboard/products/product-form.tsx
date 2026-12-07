@@ -54,6 +54,7 @@ import { ProductImageEnhanceDialog } from "./components/product-image-enhance-di
 import { ProductImageEnhancePromoDialog } from "./components/product-image-enhance-promo-dialog";
 import { useProductFormMedia } from "./hooks/use-product-form-media";
 import { useProductFormMutations } from "./hooks/use-product-form-mutations";
+import { toProductSaveInput } from "./utils/util.product-save-input";
 import type {
   BookingAttributeAxisData,
   Category,
@@ -160,6 +161,8 @@ export function ProductForm({
   const currencySymbol = getCurrencySymbol(currency);
 
   const isEditMode = !!product;
+  // The product's delivery mode, only where the store lets products set their own.
+  const showsDeliveryMode = storeDelivery.perProductMode;
   const showFirstProductToast = useFirstProductToast();
   const queryClient = useQueryClient();
   const {
@@ -441,7 +444,7 @@ export function ProductForm({
       }
 
       try {
-        await submitProduct(value);
+        await submitProduct(toProductSaveInput(value, showsDeliveryMode));
         markMediaUploadsPersistedRef.current();
         setDuplicateRateTierIndexes([]);
         setPendingDuplicateRateTierIndexes(null);
@@ -695,10 +698,9 @@ export function ProductForm({
     </div>
   );
 
-  // Only where the store lets products set their own: otherwise the product
-  // keeps its saved mode (`inherit` for a new one), and no section or table
-  // of contents entry says anything of it.
-  const deliverySection = storeDelivery.perProductMode ? (
+  // Hidden, no section or table of contents entry says anything of it, and
+  // the save leaves the mode to the server (`toProductSaveInput`).
+  const deliverySection = showsDeliveryMode ? (
     <div id="section-delivery" className="scroll-mt-8">
       <ProductFormSectionDelivery
         form={form as unknown as ProductFormComponentApi}
