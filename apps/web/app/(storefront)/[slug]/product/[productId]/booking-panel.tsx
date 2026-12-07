@@ -7,7 +7,6 @@ import { useTranslations } from "next-intl";
 import { toastManager } from "@louez/ui";
 
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
-import { useQuickAdd } from "@/components/storefront/product/quick-add-provider";
 import { useProductAvailability } from "@/components/storefront/product/use-product-availability";
 import {
   clampBookingQuantity,
@@ -19,6 +18,7 @@ import type { AccessoryLink } from "@/lib/storefront/storefront.types";
 import {
   findBlockingRequiredAccessories,
   getRequiredAccessoryUnitQuantity,
+  selectOptionalAccessories,
   selectRequiredAccessories,
 } from "@/lib/utils/cart-required-accessories";
 import { formatDurationFromMinutes, validateMinRentalDurationMinutes } from "@louez/utils";
@@ -57,9 +57,9 @@ export const BookingPanel = ({ product, booking, accessories, information }: Boo
   const [isPeriodOpen, setIsPeriodOpen] = useState(false);
   const [requestedQuantity, setRequestedQuantity] = useState(1);
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
-  const quickAdd = useQuickAdd();
+  const [selectedExtraIds, setSelectedExtraIds] = useState<ReadonlySet<string>>(() => new Set());
   const requiredAccessories = useMemo(() => selectRequiredAccessories(accessories), [accessories]);
-  const extraIds = useMemo<ReadonlySet<string>>(() => new Set(), []);
+  const optionalAccessories = useMemo(() => selectOptionalAccessories(accessories), [accessories]);
 
   // The cart's period is the default until the visitor edits the dates here.
   const period = useMemo(
@@ -100,21 +100,46 @@ export const BookingPanel = ({ product, booking, accessories, information }: Boo
     () => new Set(cartItems.map((item) => item.productId)),
     [cartItems],
   );
-  // Required accessories ride along at their own price, so the panel's total
-  // must carry them at the quantity the cart will hold.
-  const requiredExtras = useMemo(
-    () =>
-      requiredAccessories.map((accessory) => ({
+  // Drop optional extras already sitting in the cart so the price preview and
+  // add-to-cart action never double-count them.
+  const activeExtraIds = useMemo<ReadonlySet<string>>(() => {
+    const next = new Set<string>();
+    for (const id of selectedExtraIds) {
+      if (!cartProductIds.has(id)) next.add(id);
+    }
+    return next;
+  }, [cartProductIds, selectedExtraIds]);
+
+  const toggleExtra = (id: string) => {
+    setSelectedExtraIds((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  };
+
+  // Required accessories and ticked optional extras ride along at their own
+  // price, so the panel's total reflects everything the cart will hold.
+  const pricedExtras = useMemo(
+    () => [
+      ...requiredAccessories.map((accessory) => ({
         accessory,
         quantity: getRequiredAccessoryUnitQuantity(accessory) * quantity,
       })),
-    [quantity, requiredAccessories],
+      ...optionalAccessories
+        .filter((accessory) => activeExtraIds.has(accessory.id))
+        .map((accessory) => ({
+          accessory,
+          quantity: 1,
+        })),
+    ],
+    [activeExtraIds, optionalAccessories, quantity, requiredAccessories],
   );
-  const price = useBookingPrice({ product, period, quantity, extras: requiredExtras });
+  const price = useBookingPrice({ product, period, quantity, extras: pricedExtras });
   const addToCart = useAddToCart({
     product,
     accessories,
-    openDrawer: false,
+    openDrawer: true,
   });
 
   const isFirstCheck =
@@ -162,13 +187,9 @@ export const BookingPanel = ({ product, booking, accessories, information }: Boo
       quantity,
       maxQuantity: capacity.maxQuantity,
       selectedAttributes,
-      extraIds,
+      extraIds: activeExtraIds,
     });
-    quickAdd.offerExtras(
-      { ...product, accessories, quantity: capacity.maxQuantity },
-      { startDate: period.start.toISOString(), endDate: period.end.toISOString() },
-      quantity,
-    );
+    setSelectedExtraIds(new Set());
   };
 
   const selectionHint = hasAxes
@@ -198,8 +219,9 @@ export const BookingPanel = ({ product, booking, accessories, information }: Boo
       selectedAttributes={selectedAttributes}
       setSelectedAttributes={setSelectedAttributes}
       selectionHint={selectionHint}
-      requiredAccessories={requiredAccessories}
-      extraIds={extraIds}
+      accessories={accessories}
+      extraIds={activeExtraIds}
+      onToggleExtra={toggleExtra}
       cartProductIds={cartProductIds}
       price={price}
       isFirstCheck={isFirstCheck}

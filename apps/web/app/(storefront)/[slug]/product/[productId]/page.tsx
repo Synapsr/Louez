@@ -120,8 +120,8 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   const { store, product, booking, accessories, relatedProducts } = page;
 
   // A link written before slugs existed (or by id from the dashboard) lands
-  // here; the readable URL is the one search engines should keep. The layout
-  // already answered 308 on proxied hosts; this is the fallback.
+  // here; redirect to the canonical slug URL from the leaf segment so the
+  // shared `[slug]` layout never traps a streaming redirect in a loop.
   if (product.slug && productId !== product.slug) {
     permanentRedirect(
       getStorefrontUrl(

@@ -146,8 +146,8 @@ export const ProductCard = ({
         </div>
       </div>
 
-      <div className="flex flex-col gap-1 px-2 pb-2">
-        <h3 className="line-clamp-1 text-sm font-medium sm:text-base">
+      <div className="flex flex-1 flex-col justify-between gap-1 px-2 pb-2">
+        <h3 className="line-clamp-2 text-sm leading-snug font-medium sm:text-base">
           {href === undefined ? (
             product.name
           ) : (

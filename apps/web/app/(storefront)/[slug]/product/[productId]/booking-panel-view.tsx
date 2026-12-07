@@ -42,8 +42,10 @@ export interface BookingPanelViewProps {
   selectedAttributes: Record<string, string>;
   setSelectedAttributes: (attributes: Record<string, string>) => void;
   selectionHint?: string;
-  requiredAccessories: AccessoryLink[];
+  /** Required and optional accessories shown inline in the booking panel. */
+  accessories: AccessoryLink[];
   extraIds: ReadonlySet<string>;
+  onToggleExtra: (id: string) => void;
   cartProductIds: ReadonlySet<string>;
   price: BookingPrice;
   isFirstCheck?: boolean;
@@ -73,8 +75,9 @@ export const BookingPanelView = ({
   selectedAttributes,
   setSelectedAttributes,
   selectionHint,
-  requiredAccessories,
+  accessories,
   extraIds,
+  onToggleExtra,
   cartProductIds,
   price,
   isFirstCheck,
@@ -161,10 +164,10 @@ export const BookingPanelView = ({
           />
 
           <ExtrasList
-            accessories={requiredAccessories}
+            accessories={accessories}
             quantity={quantity}
             selectedIds={extraIds}
-            onToggle={() => {}}
+            onToggle={onToggleExtra}
             cartProductIds={cartProductIds}
           />
 

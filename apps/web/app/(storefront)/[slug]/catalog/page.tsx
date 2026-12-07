@@ -132,7 +132,6 @@ export default async function CatalogPage({ params, searchParams }: CatalogPageP
   const category = findRealCategory(urlFilters.category, summary.categories);
 
   // A category reached by id keeps its readable URL: one address per page.
-  // The layout already answered 308 on proxied hosts; this is the fallback.
   if (category?.slug && urlFilters.category !== category.slug) {
     permanentRedirect(
       getStorefrontUrl(slug, buildCategorySlugPath(category, toSearchParams(rawSearchParams))),

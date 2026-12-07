@@ -11,6 +11,7 @@ import {
   getBlockingReservationStatuses,
   getEffectiveProductQuantities,
   loadConsumableReservedQuantities,
+  productAccessories,
   productSeasonalPricing,
   productSeasonalPricingTiers,
   products,
@@ -33,6 +34,11 @@ import {
 
 import { loadCatalogProducts } from "@/lib/storefront/catalog.queries";
 import { getStoreBySlug, type StorefrontStore } from "@/lib/storefront/get-store-by-slug";
+import {
+  MIN_RELATED_PRODUCTS,
+  RELATED_PRODUCTS_LIMIT,
+  mergeRelatedProducts,
+} from "@/lib/storefront/util.related-products";
 import type {
   AccessoryLink,
   StorefrontCatalogProduct,
@@ -49,8 +55,6 @@ import {
   inferAttributeAxesFromUnits,
   isBookableUnit,
 } from "@/lib/utils/util.variant-combinations";
-
-const RELATED_PRODUCTS_LIMIT = 12;
 
 /** Why the product cannot be booked right now. */
 export type ProductUnavailableReason =
@@ -245,21 +249,60 @@ const loadSeasonalPricings = async (productId: string): Promise<SeasonalPricingC
   });
 };
 
+const loadStoreAccessoryIds = async (storeId: string): Promise<Set<string>> => {
+  const rows = await db
+    .selectDistinct({ accessoryId: productAccessories.accessoryId })
+    .from(productAccessories)
+    .innerJoin(products, eq(productAccessories.productId, products.id))
+    .where(eq(products.storeId, storeId));
+
+  return new Set(rows.map((row) => row.accessoryId));
+};
+
 const loadRelatedProducts = async (
   storeId: string,
   product: ProductRow,
+  linkedAccessoryIds: ReadonlySet<string>,
 ): Promise<StorefrontCatalogProduct[]> => {
-  if (!product.categoryId) return [];
+  const excludeIds = new Set<string>([product.id, ...linkedAccessoryIds]);
 
-  const page = await loadCatalogProducts({
-    storeId,
-    category: product.categoryId,
-    search: "",
-    availableOnly: false,
-    excludeProductId: product.id,
+  const sameCategory = product.categoryId
+    ? (
+        await loadCatalogProducts({
+          storeId,
+          category: product.categoryId,
+          search: "",
+          availableOnly: false,
+          excludeProductId: product.id,
+          limit: RELATED_PRODUCTS_LIMIT,
+        })
+      ).products
+    : [];
+
+  const filteredSameCategory = sameCategory.filter((item) => !excludeIds.has(item.id));
+  if (filteredSameCategory.length >= MIN_RELATED_PRODUCTS) {
+    return filteredSameCategory.slice(0, RELATED_PRODUCTS_LIMIT);
+  }
+
+  const [fallbackPage, storeAccessoryIds] = await Promise.all([
+    loadCatalogProducts({
+      storeId,
+      category: null,
+      search: "",
+      availableOnly: false,
+      excludeProductId: product.id,
+      limit: RELATED_PRODUCTS_LIMIT + excludeIds.size + 8,
+    }),
+    loadStoreAccessoryIds(storeId),
+  ]);
+
+  return mergeRelatedProducts({
+    sameCategory: filteredSameCategory,
+    fallback: fallbackPage.products,
+    excludeIds,
+    deprioritizedIds: storeAccessoryIds,
     limit: RELATED_PRODUCTS_LIMIT,
   });
-  return page.products;
 };
 
 const readStoredAxes = (product: ProductRow): BookingAttributeAxis[] =>
@@ -296,6 +339,7 @@ export const loadProductPage = cache(
       (link): link is AccessoryRow => Boolean(link.accessory) && link.accessory.status === "active",
     );
     const accessoryProducts = accessoryRows.map((link) => link.accessory);
+    const linkedAccessoryIds = new Set(accessoryProducts.map((accessory) => accessory.id));
     const consumableIds = [product, ...accessoryProducts]
       .filter((item) => item.stockKind === "consumable")
       .map((item) => item.id);
@@ -324,7 +368,7 @@ export const loadProductPage = cache(
         store.id,
       ),
       loadSeasonalPricings(product.id),
-      loadRelatedProducts(store.id, product),
+      loadRelatedProducts(store.id, product, linkedAccessoryIds),
       getStorefrontPathPrefix(slug),
     ]);
 
