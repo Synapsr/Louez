@@ -4,7 +4,7 @@ import { controlledRpc } from "@/lib/testing/fake-fetch";
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
-import { act } from "react";
+import { act, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -48,6 +48,27 @@ afterEach(() => {
 const render = async (delivery: DeliverySettings) => {
   const requests = controlledRpc({ updateDelivery: { delivery: {}, links: {} } });
   const { DeliverySettingsForm } = await import("./delivery-settings-form");
+  // The page's settings, as the server renders them again on `router.refresh()`.
+  let serve: (next: DeliverySettings) => void = () => {};
+  const Page = () => {
+    const [served, setServed] = useState(delivery);
+    serve = setServed;
+    return (
+      <DeliverySettingsForm
+        store={{
+          id: "store",
+          name: "Atelier",
+          address: "12 quai de la Douane, Brest",
+          settings: { reservationMode: "request", advanceNoticeMinutes: 0, delivery: served },
+          latitude: "48.3904000",
+          longitude: "-4.4861000",
+        }}
+        hasCoordinates
+        locations={[]}
+        addressTestingEnabled={false}
+      />
+    );
+  };
   const view = mount(
     <PublicEnvProvider
       config={publicEnvSchema.parse({
@@ -61,19 +82,7 @@ const render = async (delivery: DeliverySettings) => {
       >
         <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
           <KeyboardShortcutsProvider initialShortcuts={{}}>
-            <DeliverySettingsForm
-              store={{
-                id: "store",
-                name: "Atelier",
-                address: "12 quai de la Douane, Brest",
-                settings: { reservationMode: "request", advanceNoticeMinutes: 0, delivery },
-                latitude: "48.3904000",
-                longitude: "-4.4861000",
-              }}
-              hasCoordinates
-              locations={[]}
-              addressTestingEnabled={false}
-            />
+            <Page />
           </KeyboardShortcutsProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
@@ -87,6 +96,11 @@ const render = async (delivery: DeliverySettings) => {
     view.container.querySelector<HTMLElement>(`[role="switch"][aria-labelledby="${id}-label"]`);
   return {
     text: () => view.container.textContent ?? "",
+    /** The page refreshed with the store's settings as they are now. */
+    refresh: async (next: DeliverySettings) => {
+      act(() => serve(next));
+      await settle();
+    },
     perProductSwitch: () => switchOf("perProductDeliveryModeEnabled"),
     typePricePerKm: async (text: string) => {
       const input = view.container.querySelector<HTMLInputElement>("#pricePerKm");
@@ -139,6 +153,23 @@ test("a save of another field leaves it out: the store keeps what it holds then"
   const sent = await form.save();
   assert.equal(sent.pricePerKm, "2.5");
   assert.ok(!("perProductDeliveryModeEnabled" in sent), JSON.stringify(sent));
+});
+
+test("a page refreshed with another member's choice, before or while a fee is edited, leaves it out", async () => {
+  for (const loaded of [true, false]) {
+    for (const order of ["refreshed first", "edited first"] as const) {
+      const form = await render({ ...DELIVERY, perProductDeliveryModeEnabled: loaded });
+      // Another member switched it meanwhile; a pickup point saved here refreshes the page.
+      const refresh = () => form.refresh({ ...DELIVERY, perProductDeliveryModeEnabled: !loaded });
+      if (order === "refreshed first") await refresh();
+      await form.typePricePerKm("2.5");
+      if (order === "edited first") await refresh();
+      const sent = await form.save();
+      assert.equal(sent.pricePerKm, "2.5", order);
+      assert.ok(!("perProductDeliveryModeEnabled" in sent), `${order}: ${JSON.stringify(sent)}`);
+      unmount();
+    }
+  }
 });
 
 test("hidden while delivery is off, and left as the store holds it", async () => {

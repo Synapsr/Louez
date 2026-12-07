@@ -171,11 +171,12 @@ export const DeliverySettingsForm = ({
     onSubmit: async ({ value }) => {
       if (readOnly) return;
       setRootError(null);
-      // Sent only once switched here: a save of other fields keeps what the
-      // store holds then, though another member changed it since this page loaded.
-      const switchesProductModes =
-        value.perProductDeliveryModeEnabled !==
-        form.options.defaultValues?.perProductDeliveryModeEnabled;
+      // Sent only once switched in this edit (its field marked dirty until the
+      // form resets after a save): a save of other fields keeps what the store
+      // holds then, though another member changed it and the page refreshed.
+      const switchesProductModes = Boolean(
+        form.getFieldMeta("perProductDeliveryModeEnabled")?.isDirty,
+      );
       try {
         await updateDelivery.mutateAsync({
           enabled: value.enabled,
