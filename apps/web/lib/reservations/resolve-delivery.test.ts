@@ -24,6 +24,7 @@ const loadModule = async () => import("./resolve-delivery");
 
 const settings = {
   enabled: true,
+  perProductDeliveryModeEnabled: true,
   mode: "optional" as const,
   pricePerKm: 1.2,
   minimumFee: 25,
@@ -126,17 +127,6 @@ test("a product that must be delivered is never picked up instead", async () => 
   assert.equal(!atStore.ok && atStore.error, "errors.deliveryRequiredForProducts");
   assert.deepEqual(!atStore.ok && atStore.params, { products: "Scène 6x4" });
 
-  for (const offSettings of [{ ...settings, enabled: false }, undefined]) {
-    const noDelivery = await resolveDelivery({
-      store: store(null),
-      settings: offSettings,
-      delivery: { outbound: pickupLeg, return: pickupLeg },
-      products: [stage, bike],
-      subtotal: 600,
-    });
-    assert.equal(!noDelivery.ok && noDelivery.error, "errors.deliveryUnavailableForProducts");
-    assert.deepEqual(!noDelivery.ok && noDelivery.params, { products: "Scène 6x4" });
-  }
   const noCoordinates = await resolveDelivery({
     store: { ...store(null), latitude: null, longitude: null },
     settings,
@@ -145,6 +135,48 @@ test("a product that must be delivered is never picked up instead", async () => 
     subtotal: 600,
   });
   assert.equal(!noCoordinates.ok && noCoordinates.error, "errors.deliveryUnavailableForProducts");
+});
+
+test("a store that does not let its products set their own mode hands each over as its own", async () => {
+  const { resolveDelivery } = await loadModule();
+  const storeOnly = { ...settings, perProductDeliveryModeEnabled: false };
+  const delivered = await resolveDelivery({
+    store: store(null),
+    settings: storeOnly,
+    delivery: { outbound: leg, return: leg },
+    products: [bike, stage, tent],
+    subtotal: 600,
+  });
+  assert.equal(delivered.ok && delivered.delivery.policy, "optional");
+  const pickedUp = await resolveDelivery({
+    store: store(null),
+    settings: storeOnly,
+    delivery: { outbound: pickupLeg, return: pickupLeg },
+    products: [bike, stage, tent],
+    subtotal: 600,
+  });
+  assert.equal(pickedUp.ok && pickedUp.delivery.policy, "optional");
+
+  const required = await resolveDelivery({
+    store: store(null),
+    settings: { ...storeOnly, mode: "required" },
+    delivery: { outbound: pickupLeg, return: pickupLeg },
+    products: [bike],
+    subtotal: 600,
+  });
+  assert.equal(!required.ok && required.error, "errors.deliveryRequired");
+
+  // Delivery off: a product kept delivered only is picked up, never refused.
+  for (const offSettings of [{ ...settings, enabled: false }, undefined]) {
+    const noDelivery = await resolveDelivery({
+      store: store(null),
+      settings: offSettings,
+      delivery: { outbound: pickupLeg, return: pickupLeg },
+      products: [stage, bike],
+      subtotal: 600,
+    });
+    assert.equal(noDelivery.ok && noDelivery.delivery.policy, "pickup_only");
+  }
 });
 
 test("a delivery-only store keeps its own refusal, and lets a pickup-only product be picked up", async () => {

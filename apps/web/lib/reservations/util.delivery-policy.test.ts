@@ -11,8 +11,10 @@ import { checkDeliveryPolicy, deliveryRefusalKey } from "./util.delivery-policy"
 // The refusal a booking's products give its legs: the server's checks and the
 // dashboard's forms read the same one.
 
+/** A store that delivers on demand and lets its products set their own mode. */
 const settings = (overrides: Partial<DeliverySettings> = {}): DeliverySettings => ({
   enabled: true,
+  perProductDeliveryModeEnabled: true,
   mode: "optional",
   pricePerKm: 1,
   minimumFee: 5,
@@ -88,7 +90,7 @@ test("each refusal names its products", () => {
   assert.deepEqual(!conflict.ok && conflict.params, { pickupOnly: "Bike", deliveryOnly: "Stage" });
   assert.deepEqual(
     checkDeliveryPolicy({
-      availability: getDeliveryAvailability(settings({ enabled: false }), BREST),
+      availability: getDeliveryAvailability(settings(), { latitude: null, longitude: null }),
       products: [stage],
       delivery: atAddress,
     }),
@@ -138,6 +140,38 @@ test("a store that delivers every booking keeps its own refusal; one that does n
       delivery: atStore,
     }),
     { ok: true, policy: "pickup_only" },
+  );
+});
+
+test("a store that does not let its products set their own mode: only its own refusals", () => {
+  const onDemand = getDeliveryAvailability(
+    settings({ perProductDeliveryModeEnabled: false }),
+    BREST,
+  );
+  for (const delivery of [atStore, atAddress]) {
+    assert.deepEqual(
+      checkDeliveryPolicy({ availability: onDemand, products: [bike, stage, tent], delivery }),
+      { ok: true, policy: "optional" },
+    );
+  }
+  // Delivery off: a product kept delivered only is picked up, as the store's own are.
+  const off = getDeliveryAvailability(settings({ enabled: false }), BREST);
+  assert.deepEqual(
+    checkDeliveryPolicy({ availability: off, products: [stage], delivery: atStore }),
+    { ok: true, policy: "pickup_only" },
+  );
+  assert.deepEqual(
+    checkDeliveryPolicy({ availability: off, products: [stage], delivery: atAddress }),
+    { ok: false, error: "errors.deliveryNotEnabled" },
+  );
+  // A store that delivers every booking: a product kept picked up only is delivered.
+  const required = getDeliveryAvailability(
+    settings({ mode: "required", perProductDeliveryModeEnabled: false }),
+    BREST,
+  );
+  assert.deepEqual(
+    checkDeliveryPolicy({ availability: required, products: [bike], delivery: atAddress }),
+    { ok: true, policy: "delivery_only" },
   );
 });
 

@@ -27,6 +27,7 @@ const STORE_POSITION = { latitude: 47.2125, longitude: -1.5592 };
 /** Free from 125.00 of rental: two days of five bikes (100.00) pay, three (150.00) do not. */
 const DELIVERY = {
   enabled: true,
+  perProductDeliveryModeEnabled: true,
   mode: "optional",
   pricePerKm: 1.5,
   minimumFee: 0,
@@ -383,12 +384,30 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
         delivery: { outbound: sent(atStore), return: sent(atStore) },
       });
       assert.equal(pickedUp.error, undefined);
+
+      // Products not allowed their own mode: the leg goes to an address, as the store's own do.
+      const session = Reflect.get(globalThis, STORE_KEY) as { settings: Record<string, unknown> };
+      const settings = session.settings;
+      session.settings = {
+        ...settings,
+        delivery: { ...DELIVERY, perProductDeliveryModeEnabled: false },
+      };
+      try {
+        const delivered = await actions.updateReservation(booking.id, {
+          startDate: START,
+          endDate: THREE_DAYS,
+          delivery: { outbound: sent(at(CARQUEFOU)), return: sent(atStore) },
+        });
+        assert.equal(delivered.error, undefined);
+      } finally {
+        session.settings = settings;
+      }
     } finally {
       await setMode("inherit");
     }
   });
 
-  test("in a store that does not deliver, a line added with a product delivered only is refused", async () => {
+  test("in a store that does not deliver, a line added with a product kept delivered only is picked up", async () => {
     const booking = await reservation({ outbound: atStore, deliveryFee: 0 });
     const stage = nextId("prd");
     await louezDb.db.insert(louezDb.products).values({
@@ -425,8 +444,8 @@ describe("the delivery legs of an edit (database)", { skip: skipWithoutTestDatab
           },
         ],
       });
-      assert.equal(result.error, "errors.deliveryNotAllowedForProducts");
-      assert.deepEqual(await rowOf(booking.id), before, "nothing is written");
+      assert.equal(result.error, undefined, JSON.stringify(result));
+      assert.notDeepEqual(await rowOf(booking.id), before, "the line is added");
     } finally {
       session.settings = settings;
     }

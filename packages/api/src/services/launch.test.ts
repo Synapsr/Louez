@@ -29,8 +29,10 @@ const urls = {
   storefront: (slug: string, path: string) => `https://${slug}.example.test${path}`,
 };
 
+// A store that delivers every booking and lets its products set their own mode.
 const DELIVERY: DeliverySettings = {
   enabled: true,
+  perProductDeliveryModeEnabled: true,
   mode: "required",
   pricePerKm: 1,
   minimumFee: 5,
@@ -129,4 +131,58 @@ test("in a store that delivers, products picked up only still need a place to co
   // Products that may be delivered are handed over by delivery alone.
   assert.equal(pickupIn(null, ["inherit", "optional"])?.status, "done");
   assert.equal(pickupIn("12 quai de la Douane, Brest", ["pickup_only"])?.status, "done");
+});
+
+test("a store that does not let its products set their own mode hands each over as its own", () => {
+  const storeOnly =
+    (
+      delivery: DeliverySettings,
+      place: { latitude: string | null; longitude: string | null },
+      address: string | null,
+    ) =>
+    (activeDeliveryModes: ProductDeliveryMode[]) => {
+      const state = stateOf(activeDeliveryModes);
+      return buildLaunchChecklist(
+        {
+          ...state,
+          store: {
+            ...state.store,
+            ...place,
+            address,
+            settings: { ...REQUIRED_WITHOUT_COORDINATES, delivery },
+          },
+        },
+        urls,
+      ).items.find((item) => item.key === "pickup");
+    };
+
+  // Delivering every booking without coordinates: a pickup-only product kept is not collected.
+  const required = storeOnly(
+    { ...DELIVERY, perProductDeliveryModeEnabled: false },
+    {
+      latitude: null,
+      longitude: null,
+    },
+    "12 quai de la Douane, Brest",
+  );
+  const kept = required(["pickup_only"]);
+  assert.equal(kept?.status, "missing");
+  assert.match(kept?.why ?? "", /only way to get a rental/);
+  assert.ok(!kept?.tools.includes("products_update"));
+
+  // Delivering on demand, with no place to collect: a pickup-only product kept is delivered.
+  const onDemand = storeOnly(
+    { ...DELIVERY, mode: "optional", perProductDeliveryModeEnabled: false },
+    { latitude: "48.3904000", longitude: "-4.4861000" },
+    null,
+  );
+  assert.equal(onDemand(["pickup_only", "delivery_only"])?.status, "done");
+
+  // Delivery off: a delivery-only product kept is collected at the store's address.
+  const off = storeOnly(
+    { ...DELIVERY, enabled: false },
+    { latitude: null, longitude: null },
+    "12 quai de la Douane, Brest",
+  );
+  assert.equal(off(["delivery_only"])?.status, "done");
 });

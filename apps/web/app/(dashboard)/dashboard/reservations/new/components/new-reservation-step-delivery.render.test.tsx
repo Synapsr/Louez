@@ -220,12 +220,14 @@ test("a picked delivery address is priced from the pick and stays when the field
   assert.equal(step.hint(), null);
 });
 
-// Each selected product's delivery mode, in a store that delivers on demand.
+// Each selected product's delivery mode, in a store that delivers on demand
+// and lets its products set their own.
 
 const ON_DEMAND: DeliverySettings = {
   ...DELIVERY,
   mode: "optional",
   multiLocationEnabled: true,
+  perProductDeliveryModeEnabled: true,
   // Above the 100 selected: a delivery the store's customer chooses is not offered.
   minimumOrderAmountForDelivery: 500,
 };
@@ -283,4 +285,23 @@ test("products to pick up and products to deliver block the reservation, each na
       "Pickup only: Cargo bike. Delivery required: Stage. Make two separate reservations.",
     ),
   );
+});
+
+test("a store that does not let its products set their own mode: each one follows the store", async () => {
+  const step = renderStep({
+    settings: { ...ON_DEMAND, perProductDeliveryModeEnabled: false },
+    products: [
+      { id: "bike", name: "Cargo bike", deliveryMode: "pickup_only" },
+      { id: "stage", name: "Stage", deliveryMode: "delivery_only" },
+    ],
+  });
+  unmount = step.unmount;
+  await settle();
+
+  assert.equal(step.delivery.current?.isDeliveryBlocked, false);
+  assert.equal(step.delivery.current?.isAddressDeliveryEnabled, true);
+  assert.equal(step.delivery.current?.outboundMethod, "store");
+  const text = step.container.textContent ?? "";
+  assert.ok(!text.includes("Pickup only"), text);
+  assert.ok(!text.includes("Delivery required"), text);
 });

@@ -12,7 +12,7 @@ import { calculateTotalDeliveryFee } from "@/lib/utils/geo";
 // The checkout reads each product's delivery mode from the database, whatever
 // the client sends: products to pick up and products to deliver never share a
 // booking, and a pickup-only product is picked up in a store that delivers
-// every booking.
+// every booking, while the store lets its products set their own mode.
 
 // The checkout modules import Next.js-only guards and the file storage SDK.
 // Plain Node is already a server, and these tests store no file.
@@ -36,6 +36,7 @@ const START = new Date("2030-06-01T09:00:00Z");
 const END = new Date("2030-06-03T09:00:00Z");
 const DELIVERY: DeliverySettings = {
   enabled: true,
+  perProductDeliveryModeEnabled: true,
   mode: "required",
   pricePerKm: 1.5,
   minimumFee: 10,
@@ -235,9 +236,10 @@ describe(
       await setStore(onDemand);
       assert.deepEqual(await recheck([delivered]), { ok: true });
 
-      // The store turned its delivery off after the checkout was priced.
+      // The store turned its delivery off after the checkout was priced: the
+      // stage follows it, picked up only.
       await setStore({ ...onDemand, enabled: false });
-      assert.equal((await errorOf([delivered]))?.error, "errors.deliveryUnavailableForProducts");
+      assert.equal((await errorOf([delivered]))?.error, "errors.deliveryNotEnabled");
 
       // Its minimum order, read then too, applies to a delivery the customer chooses.
       await setStore({ ...onDemand, minimumOrderAmountForDelivery: 100 });
@@ -267,6 +269,96 @@ describe(
         error: "errors.deliveryTermsChanged",
         params: undefined,
       });
+    });
+
+    test("products allowed their own mode or not, as the store's row reads under the locks", async () => {
+      const trailer = await product("Trailer", "pickup_only");
+      const atStore = {
+        outbound: { method: "store" as const },
+        return: { method: "store" as const },
+      };
+      const pickedUp = {
+        hasAnyDelivery: false,
+        origin: null,
+        outboundDistanceKm: null,
+        returnDistanceKm: null,
+        fee: 0,
+      };
+      const setDelivery = (delivery: DeliverySettings) =>
+        louezDb.db
+          .update(louezDb.stores)
+          .set({
+            latitude: "47.2120000",
+            longitude: "-1.6500000",
+            settings: {
+              reservationMode: "request",
+              currency: "EUR",
+              advanceNoticeMinutes: 0,
+              pendingBlocksAvailability: false,
+              delivery,
+            },
+          })
+          .where(eq(louezDb.stores.id, STORE));
+      const recheck = () =>
+        louezDb.db.transaction((tx) =>
+          creation.recheckDeliveryUnderLocks(tx, {
+            storeId: STORE,
+            products: [{ id: trailer, name: "Trailer", deliveryMode: "pickup_only" }],
+            delivery: atStore,
+            resolved: pickedUp,
+            subtotal: 20,
+            eligibleSubtotal: 20,
+          }),
+        );
+
+      // Priced as a pickup in a store that delivers every booking.
+      await setDelivery(DELIVERY);
+      assert.deepEqual(await recheck(), { ok: true });
+
+      // The store stopped letting its products set their own mode since: the
+      // trailer is delivered as its own products are.
+      await setDelivery({ ...DELIVERY, perProductDeliveryModeEnabled: false });
+      const refused = await recheck();
+      assert.equal(!refused.ok && refused.error, "errors.deliveryRequired");
+
+      // Allowed again, the mode the trailer kept applies as it was.
+      await setDelivery(DELIVERY);
+      assert.deepEqual(await recheck(), { ok: true });
+    });
+
+    test("a checkout of products not allowed their own mode is the store's own", async () => {
+      const store = (delivery: DeliverySettings) =>
+        louezDb.db
+          .update(louezDb.stores)
+          .set({
+            latitude: "47.2120000",
+            longitude: "-1.6500000",
+            settings: {
+              reservationMode: "request",
+              currency: "EUR",
+              advanceNoticeMinutes: 0,
+              pendingBlocksAvailability: false,
+              delivery,
+            },
+          })
+          .where(eq(louezDb.stores.id, STORE));
+      const trailer = await product("Trailer", "pickup_only");
+      const stage = await product("Stage", "delivery_only");
+
+      // Delivering every booking: the trailer is not picked up.
+      await store({ ...DELIVERY, perProductDeliveryModeEnabled: false });
+      const delivered = await checkout([trailer]);
+      assert.equal(!delivered.ok && delivered.error, "errors.deliveryRequired");
+
+      // Delivering on demand: both picked up together, nothing in conflict.
+      await store({ ...DELIVERY, mode: "optional", perProductDeliveryModeEnabled: false });
+      const together = await checkout([trailer, stage]);
+      assert.equal(together.ok, true, JSON.stringify(together));
+
+      // Not delivering: the stage kept delivered only is picked up.
+      await store({ ...DELIVERY, enabled: false });
+      const off = await checkout([stage]);
+      assert.equal(off.ok, true, JSON.stringify(off));
     });
   },
 );

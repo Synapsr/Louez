@@ -114,7 +114,8 @@ export interface BillingAddress {
 export type DeliveryMode = "optional" | "required" | "included";
 
 /**
- * How one product is handed over, whatever the store does for the others:
+ * How one product is handed over, whatever the store does for the others,
+ * while the store lets products set their own (`perProductDeliveryModeEnabled`):
  * - 'inherit': the store's delivery settings decide (default)
  * - 'pickup_only': collected and returned at the store or a pickup point, never delivered
  * - 'delivery_only': delivered to an address and collected from one, never picked up
@@ -141,6 +142,12 @@ export interface DeliverySettings {
   enabled: boolean;
   /** Whether customers can choose configured pickup/return locations */
   multiLocationEnabled?: boolean;
+  /**
+   * Whether products may set their own pickup or delivery (`ProductDeliveryMode`),
+   * while delivery is enabled. Off by default: every product follows these
+   * settings, and the modes products keep apply again once it is on.
+   */
+  perProductDeliveryModeEnabled?: boolean;
   /** How delivery is offered to customers */
   mode: DeliveryMode;
   /** Price per kilometer in store currency */

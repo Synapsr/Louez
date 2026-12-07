@@ -26,9 +26,11 @@ import { CartDeliveryPolicyAlert } from "./cart-delivery-policy-alert";
 const STORE = "store";
 const RESOLVE_DEBOUNCE_MS = 250;
 // A store delivering every booking, with no coordinates: it cannot deliver.
+// It lets its products set their own mode.
 const UNDELIVERABLE = getDeliveryAvailability(
   {
     enabled: true,
+    perProductDeliveryModeEnabled: true,
     mode: "required",
     pricePerKm: 1,
     minimumFee: 5,

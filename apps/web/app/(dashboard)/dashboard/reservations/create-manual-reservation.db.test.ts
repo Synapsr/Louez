@@ -2656,9 +2656,11 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
     assert.deepEqual(holding, [{ quantity: 1 }], "the bike is booked once");
   });
   describe("the delivery modes of its products, read under their locks", () => {
-    const delivery = (mode: "optional" | "required") => ({
+    // The store's delivery, its products allowed their own mode unless told otherwise.
+    const delivery = (mode: "optional" | "required", perProductDeliveryModeEnabled = true) => ({
       delivery: {
         enabled: true,
+        perProductDeliveryModeEnabled,
         mode,
         pricePerKm: 1,
         minimumFee: 5,
@@ -2710,6 +2712,24 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
           "errors.deliveryNotAllowedForProducts",
         );
         assert.deepEqual(await storeCounts(), before);
+      });
+    });
+
+    test("products not allowed their own mode are handed over as the store's own", async () => {
+      const stage = await withMode("Stage", "delivery_only");
+      const trailer = await withMode("Trailer", "pickup_only");
+      await withSettings(delivery("required", false), async () => {
+        const before = await storeCounts();
+        assert.equal(
+          (await createAtStore([trailer])).error,
+          "errors.deliveryNotAllowedForProducts",
+        );
+        assert.deepEqual(await storeCounts(), before);
+      });
+      await withSettings(delivery("optional", false), async () => {
+        const written = await createAtStore([trailer, stage]);
+        assert.equal(written.error, undefined, JSON.stringify(written));
+        assert.ok(written.reservationId);
       });
     });
   });

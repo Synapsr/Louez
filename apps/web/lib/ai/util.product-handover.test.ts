@@ -11,8 +11,10 @@ import { productHandoverOf } from "./util.product-handover";
 
 const BREST = { latitude: "48.3904000", longitude: "-4.4861000" };
 const NOWHERE = { latitude: null, longitude: null };
+/** A store that delivers and lets its products set their own mode. */
 const delivery = (mode: DeliverySettings["mode"]): DeliverySettings => ({
   enabled: true,
+  perProductDeliveryModeEnabled: true,
   mode,
   pricePerKm: 1,
   minimumFee: 5,
@@ -59,14 +61,36 @@ test("a store that delivers every booking but cannot: its own products are unava
   }
 });
 
-test("a store that does not deliver: a product delivered only is unavailable, nothing on the others", () => {
-  const offDelivery = { ...delivery("optional"), enabled: false };
-  for (const settings of [undefined, offDelivery]) {
-    assert.deepEqual(handoversIn(settings, BREST), {
-      inherit: null,
-      pickup_only: "pickup only",
-      delivery_only: "delivery unavailable",
-      optional: null,
-    });
+test("a store that delivers without coordinates: a product delivered only is unavailable", () => {
+  assert.deepEqual(handoversIn(delivery("optional"), NOWHERE), {
+    inherit: null,
+    pickup_only: "pickup only",
+    delivery_only: "delivery unavailable",
+    optional: null,
+  });
+});
+
+test("a store that does not let its products set their own mode, or does not deliver: no product is marked", () => {
+  const followsStore = { inherit: null, pickup_only: null, delivery_only: null, optional: null };
+  for (const mode of ["optional", "required", "included"] as const) {
+    for (const perProductDeliveryModeEnabled of [false, undefined]) {
+      assert.deepEqual(
+        handoversIn({ ...delivery(mode), perProductDeliveryModeEnabled }, BREST),
+        followsStore,
+      );
+    }
   }
+  for (const settings of [undefined, { ...delivery("optional"), enabled: false }]) {
+    assert.deepEqual(handoversIn(settings, BREST), followsStore);
+  }
+  // A store that delivers every booking but cannot: unavailable as the store's own products.
+  assert.deepEqual(
+    handoversIn({ ...delivery("required"), perProductDeliveryModeEnabled: false }, NOWHERE),
+    {
+      inherit: "delivery unavailable",
+      pickup_only: "delivery unavailable",
+      delivery_only: "delivery unavailable",
+      optional: "delivery unavailable",
+    },
+  );
 });

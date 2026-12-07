@@ -6,9 +6,11 @@ import { readEditDeliveryPolicy } from "./util.edit-delivery-policy";
 // An edit is checked against its products' delivery modes once it changes
 // its legs or its products; a reservation keeps the legs it was booked with.
 
+// A store that delivers on demand and lets its products set their own mode.
 const storeDelivery = {
   deliverySettings: {
     enabled: true,
+    perProductDeliveryModeEnabled: true,
     mode: "optional" as const,
     pricePerKm: 1,
     minimumFee: 5,
@@ -91,9 +93,9 @@ test("the policy of the lines, which says whether a minimum order applies", () =
   assert.deepEqual(required, { policy: "delivery_only", refusal: null });
 });
 
-test("a store without delivery refuses a product delivered only, even with no delivery section", () => {
+test("a store that delivers without coordinates refuses a product delivered only", () => {
   const read = readEditDeliveryPolicy({
-    deliverySettings: undefined,
+    ...storeDelivery,
     store: { latitude: null, longitude: null },
     products,
     productIds: ["tent", "stage"],
@@ -103,4 +105,24 @@ test("a store without delivery refuses a product delivered only, even with no de
   });
   assert.equal(read.refusal?.error, "errors.deliveryUnavailableForProducts");
   assert.deepEqual(read.refusal?.params, { products: "Stage" });
+});
+
+test("a store that does not let its products set their own mode, or does not deliver, refuses none of them", () => {
+  for (const deliverySettings of [
+    { ...storeDelivery.deliverySettings, perProductDeliveryModeEnabled: false },
+    { ...storeDelivery.deliverySettings, enabled: false },
+    undefined,
+  ]) {
+    const read = readEditDeliveryPolicy({
+      ...storeDelivery,
+      deliverySettings,
+      products,
+      productIds: ["tent", "bike", "stage"],
+      initialProductIds: ["tent"],
+      legs: atStore,
+      initialLegs: atStore,
+    });
+    assert.equal(read.refusal, null);
+    assert.equal(read.policy, deliverySettings?.enabled ? "optional" : "pickup_only");
+  }
 });

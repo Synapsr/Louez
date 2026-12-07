@@ -399,11 +399,13 @@ test("the customer's picked address starts the delivery address with its coordin
   assert.equal(step.delivery.current?.outboundAddress.latitude, carquefou.latitude);
 });
 
-// Each product's delivery mode, in a store that delivers on demand.
+// Each product's delivery mode, in a store that delivers on demand and lets
+// its products set their own.
 
 const ON_DEMAND: DeliverySettings = {
   ...DELIVERY,
   mode: "optional",
+  perProductDeliveryModeEnabled: true,
   // Above the cart's 100: an optional delivery is not offered.
   minimumOrderAmountForDelivery: 500,
 };
@@ -476,4 +478,38 @@ test("without pickup points, a pickup-only order has no delivery step; a conflic
   const policy = conflict.delivery.current?.deliveryPolicy;
   assert.equal(policy?.kind, "conflict");
   assert.equal(conflict.delivery.current?.isDeliveryEnabled, false);
+});
+
+test("a store that does not let its products set their own mode offers its own delivery to each", async () => {
+  const step = renderStep({
+    settings: {
+      ...ON_DEMAND,
+      minimumOrderAmountForDelivery: null,
+      perProductDeliveryModeEnabled: false,
+    },
+    products: [
+      product("bike", "Cargo bike", "pickup_only"),
+      product("stage", "Stage", "delivery_only"),
+    ],
+  });
+  unmount = step.unmount;
+  await settle();
+
+  const delivery = step.delivery.current;
+  assert.equal(delivery?.deliveryPolicy.kind, "optional");
+  assert.equal(delivery?.isAddressDeliveryEnabled, true);
+  assert.equal(delivery?.outboundMethod, "store");
+  const labels = optionLabels(step.container);
+  for (const option of [
+    messages.storefront.checkout.deliverToAddress,
+    messages.storefront.checkout.pickupAtLocation,
+  ]) {
+    assert.ok(
+      labels.some((label) => label.includes(option)),
+      option,
+    );
+  }
+  const text = step.container.textContent ?? "";
+  assert.ok(!text.includes("Pickup only"), text);
+  assert.ok(!text.includes("Delivery required"), text);
 });

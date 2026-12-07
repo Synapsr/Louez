@@ -290,10 +290,11 @@ export function buildLaunchChecklist(
   );
   const hasContact = Boolean(store.email?.trim() || store.phone?.trim());
   // Read as checkout and the booking check read it: address delivery needs the
-  // store's coordinates, and each active product is handed over as its mode
-  // and the store's settings say (`resolveProductDeliveryMode`): one picked up
-  // only is collected even where the store delivers every booking, and one
-  // that must be delivered cannot be booked while the store cannot deliver.
+  // store's coordinates, and each active product is handed over as the store's
+  // settings and, while they let it, its own mode say
+  // (`resolveProductDeliveryMode`): one picked up only is collected even where
+  // the store delivers every booking, and one that must be delivered cannot be
+  // booked while the store cannot deliver.
   const delivery = getDeliveryAvailability(settings?.delivery, store);
   const productHandovers = (
     state.activeDeliveryModes.length > 0 ? state.activeDeliveryModes : ["inherit" as const]
@@ -319,7 +320,10 @@ export function buildLaunchChecklist(
   );
   const uncollectableGap =
     "Active products are picked up only, but the store has no address and no active pickup point: customers do not know where to collect them. Set the store's address (settings_update_store_info) or a pickup point (settings_create_location), or change their delivery mode (products_update).";
-  const undeliverableGap = `Active products must be delivered (by their delivery mode or the store's delivery settings), but the store cannot deliver${deliveryWithoutCoordinates ? ": its delivery needs the store's coordinates, which it lacks" : ": its delivery is off"}. Customers cannot book them. Turn delivery on with the store's coordinates (settings_update_delivery, settings_update_store_info), or change their delivery mode (products_update).`;
+  // A product must be delivered only while the store's delivery is on: what
+  // the store then lacks is its coordinates.
+  const undeliverableGap =
+    "Active products must be delivered (by their delivery mode or the store's delivery settings), but the store cannot deliver: its delivery needs the store's coordinates, which it lacks. Customers cannot book them. Set the store's coordinates (settings_update_store_info), or change their delivery mode (products_update).";
 
   const termsWritten = hasRichTextContent(store.cgv);
   const legalNoticeWritten = hasRichTextContent(store.legalNotice);
@@ -413,7 +417,8 @@ export function buildLaunchChecklist(
               .filter((gap): gap is string => gap !== null)
               .join(" ")
           : pickupGap,
-        ...(uncollectableProducts || undeliverableProducts
+        // A product's own mode helps only in a store that lets products set one.
+        ...((uncollectableProducts || undeliverableProducts) && delivery.perProductMode
           ? {
               tools: [
                 "settings_update_store_info",

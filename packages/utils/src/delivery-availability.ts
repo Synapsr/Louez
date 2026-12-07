@@ -36,6 +36,12 @@ export interface DeliveryAvailability {
   deliveryIncluded: boolean;
   /** Customers may choose among the store's pickup points. */
   multiLocation: boolean;
+  /**
+   * Products may set their own pickup or delivery: delivery is on and the
+   * store lets them (`perProductDeliveryModeEnabled`). Otherwise every product
+   * follows the store, whatever mode it keeps for when they may again.
+   */
+  perProductMode: boolean;
 }
 
 export function getDeliveryAvailability(
@@ -50,7 +56,20 @@ export function getDeliveryAvailability(
     deliveryOnly: enabled && (mode === "required" || mode === "included"),
     deliveryIncluded: mode === "included",
     multiLocation: Boolean(settings?.multiLocationEnabled),
+    perProductMode: enabled && Boolean(settings?.perProductDeliveryModeEnabled),
   };
+}
+
+/**
+ * The mode a product sets for itself, as far as its store lets it: `inherit`
+ * while products may not set one (`perProductMode`), and for a row or a cart
+ * line without one.
+ */
+export function getProductOwnDeliveryMode(
+  deliveryMode: ProductDeliveryMode | null | undefined,
+  availability: Pick<DeliveryAvailability, "perProductMode">,
+): ProductDeliveryMode {
+  return availability.perProductMode ? (deliveryMode ?? "inherit") : "inherit";
 }
 
 /** How one product is handed over once the store's settings are applied. */
@@ -60,19 +79,19 @@ export interface ProductDeliveryResolution {
   mode: EffectiveProductDeliveryMode;
   /**
    * The product must be delivered and the store cannot deliver it (delivery
-   * off, or no usable coordinates): it cannot be booked, and is never
+   * on, without usable coordinates): it cannot be booked, and is never
    * switched to a pickup instead.
    */
   deliveryUnavailable: boolean;
 }
 
-/** A product's delivery mode; a row or a cart line without one follows the store. */
+/** A product's delivery mode, as its store lets it set one (`getProductOwnDeliveryMode`). */
 export function resolveProductDeliveryMode(
   deliveryMode: ProductDeliveryMode | null | undefined,
   availability: DeliveryAvailability,
 ): ProductDeliveryResolution {
   const mode = ((): EffectiveProductDeliveryMode => {
-    switch (deliveryMode ?? "inherit") {
+    switch (getProductOwnDeliveryMode(deliveryMode, availability)) {
       case "pickup_only":
         return "pickup_only";
       case "delivery_only":
@@ -146,12 +165,14 @@ export function resolveCartDeliveryPolicy<Product extends DeliveryModeProduct>(
 
 /**
  * The badge the storefront shows on a product: only on one that sets its own
- * pickup or delivery. A product that follows the store, or leaves the choice
- * to the customer, shows none, so a store's catalog looks the same until a
- * product sets one.
+ * pickup or delivery (`getProductOwnDeliveryMode`). A product that follows the
+ * store, or leaves the choice to the customer, shows none, so a store's
+ * catalog looks the same until it lets a product set one and a product does.
  */
 export function getProductDeliveryBadge(
   deliveryMode: ProductDeliveryMode | null | undefined,
+  availability: Pick<DeliveryAvailability, "perProductMode">,
 ): "pickup_only" | "delivery_only" | null {
-  return deliveryMode === "pickup_only" || deliveryMode === "delivery_only" ? deliveryMode : null;
+  const own = getProductOwnDeliveryMode(deliveryMode, availability);
+  return own === "pickup_only" || own === "delivery_only" ? own : null;
 }

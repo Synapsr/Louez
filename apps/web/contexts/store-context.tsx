@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, type ReactNode } from "react";
 import {
+  getDeliveryAvailability,
   hasPermission,
   type DeliveryAvailability,
   type MemberRole,
@@ -34,6 +35,9 @@ interface StoreContextValue {
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
+
+/** Outside a storefront, nothing says the store delivers. */
+const NO_DELIVERY = getDeliveryAvailability(undefined, { latitude: null, longitude: null });
 
 interface StoreProviderProps {
   role?: MemberRole;
@@ -114,6 +118,16 @@ export const useStoreTimezone = (): string | undefined => {
 export const useStoreMaxDiscountPercent = (): number | null | undefined => {
   const context = useContext(StoreContext);
   return context?.maxDiscountPercent;
+};
+
+/**
+ * How the store hands rentals over (`getDeliveryAvailability`). Safe outside
+ * the storefront (dashboard tree, landing demos, tests), where nothing says
+ * the store delivers or lets its products set their own mode.
+ */
+export const useStoreDeliveryAvailability = (): DeliveryAvailability => {
+  const context = useContext(StoreContext);
+  return context?.deliveryAvailability ?? NO_DELIVERY;
 };
 
 /**

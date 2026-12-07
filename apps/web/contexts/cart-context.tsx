@@ -13,13 +13,13 @@ import {
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import {
-  getDeliveryAvailability,
-  resolveCartDeliveryPolicy,
-  type CartDeliveryPolicy,
-} from "@louez/utils";
+import { resolveCartDeliveryPolicy, type CartDeliveryPolicy } from "@louez/utils";
 
-import { useStore, useStoreMaxDiscountPercent } from "@/contexts/store-context";
+import {
+  useStore,
+  useStoreDeliveryAvailability,
+  useStoreMaxDiscountPercent,
+} from "@/contexts/store-context";
 import { useDebounce } from "@/hooks/use-debounce";
 import { cartQueries } from "@/lib/queries/cart.queries";
 import { type PricingMode, calculateDuration } from "@/lib/utils/duration";
@@ -55,9 +55,6 @@ export type {
   CartPeriod,
   CartSummary,
 } from "@/lib/utils/util.cart-lines";
-
-/** Outside a storefront, nothing says the store delivers. */
-const NO_DELIVERY = getDeliveryAvailability(undefined, { latitude: null, longitude: null });
 
 /** Typing after the last intent change before the cart is resolved. */
 const RESOLVE_DEBOUNCE_MS = 250;
@@ -227,7 +224,8 @@ const buildGetters = (state: CartState): CartGetters => {
  * key is migrated once and removed.
  */
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const { storeSlug, timezone, deliveryAvailability = NO_DELIVERY } = useStore();
+  const { storeSlug, timezone } = useStore();
+  const deliveryAvailability = useStoreDeliveryAvailability();
   const now = usePricingNow();
   const maxDiscountPercent = useStoreMaxDiscountPercent();
 

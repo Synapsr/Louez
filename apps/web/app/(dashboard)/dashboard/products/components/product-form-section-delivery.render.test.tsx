@@ -23,18 +23,17 @@ Object.assign(globalThis, { self: window });
 
 const copy = messages.dashboard.products.form.deliveryMode;
 const BREST = { latitude: "48.3904000", longitude: "-4.4861000" };
-const DELIVERS = getDeliveryAvailability(
-  {
-    enabled: true,
-    mode: "optional",
-    pricePerKm: 1,
-    minimumFee: 5,
-    maximumDistance: null,
-    freeDeliveryThreshold: null,
-  },
-  BREST,
-);
-const NO_DELIVERY = getDeliveryAvailability(undefined, BREST);
+const DELIVERY = {
+  enabled: true,
+  perProductDeliveryModeEnabled: true,
+  mode: "optional" as const,
+  pricePerKm: 1,
+  minimumFee: 5,
+  maximumDistance: null,
+  freeDeliveryThreshold: null,
+};
+const DELIVERS = getDeliveryAvailability(DELIVERY, BREST);
+const UNDELIVERABLE = getDeliveryAvailability(DELIVERY, { latitude: null, longitude: null });
 
 let unmount = () => {};
 afterEach(() => unmount());
@@ -78,8 +77,8 @@ test("the four modes, the store's setting first, and a choice the form keeps", a
   assert.equal(section.value.current, "pickup_only");
 });
 
-test("a store that does not deliver: what delivery needs, and a warning that changes nothing", async () => {
-  const kept = renderSection("delivery_only", NO_DELIVERY);
+test("a store that cannot deliver: what delivery needs, and a warning that changes nothing", async () => {
+  const kept = renderSection("delivery_only", UNDELIVERABLE);
   await settle();
   const text = kept.container.textContent ?? "";
   assert.equal(text.split(copy.needsDelivery).length - 1, 2, "on delivery only and the choice");
@@ -88,6 +87,6 @@ test("a store that does not deliver: what delivery needs, and a warning that cha
   assert.equal(kept.value.current, "delivery_only", "the mode is kept as saved");
   kept.unmount();
 
-  const pickup = renderSection("pickup_only", NO_DELIVERY);
+  const pickup = renderSection("pickup_only", UNDELIVERABLE);
   assert.ok(!(pickup.container.textContent ?? "").includes(copy.unavailableWarning));
 });

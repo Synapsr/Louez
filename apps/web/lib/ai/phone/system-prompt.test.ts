@@ -19,11 +19,13 @@ import {
 const BREST = { latitude: "48.3904000", longitude: "-4.4861000" };
 const delivering = (
   mode: DeliverySettings["mode"],
-  place: { latitude: string | null; longitude: string | null } = BREST,
+  place: { latitude: string | null; longitude: string | null },
+  perProductDeliveryModeEnabled: boolean,
 ) =>
   getDeliveryAvailability(
     {
       enabled: true,
+      perProductDeliveryModeEnabled,
       mode,
       pricePerKm: 1,
       minimumFee: 5,
@@ -33,10 +35,15 @@ const delivering = (
     place,
   );
 
-/** The catalog of a store: a trailer picked up only, a stage delivered only, chairs left to the caller, a tent that follows the store. */
+/**
+ * The catalog of a store: a trailer picked up only, a stage delivered only,
+ * chairs left to the caller, a tent that follows the store; the store lets
+ * its products set their own mode unless told otherwise.
+ */
 const catalogOf = (
   mode: DeliverySettings["mode"],
   place: { latitude: string | null; longitude: string | null } = BREST,
+  perProductDeliveryModeEnabled = true,
 ) =>
   [
     {
@@ -49,7 +56,7 @@ const catalogOf = (
     { id: "chairs", name: "Chairs", description: null, deliveryMode: "optional" as const },
     { id: "tent", name: "Tent", description: null, deliveryMode: "inherit" as const },
   ]
-    .map((row) => formatCatalogLine(row, delivering(mode, place)))
+    .map((row) => formatCatalogLine(row, delivering(mode, place, perProductDeliveryModeEnabled)))
     .join("\n");
 const catalog = catalogOf("optional");
 
@@ -89,6 +96,17 @@ test("the catalog marks a product's own handover, and nothing on one handed over
     catalogOf("required").split("\n")[2],
     '- "Chairs" (id: chairs) [pickup or delivery]',
   );
+});
+
+test("a store that does not let its products set their own mode marks none of them", () => {
+  for (const mode of ["optional", "required", "included"] as const) {
+    assert.deepEqual(catalogOf(mode, BREST, false).split("\n"), [
+      '- "Trailer" (id: trailer): Two axles',
+      '- "Stage" (id: stage)',
+      '- "Chairs" (id: chairs)',
+      '- "Tent" (id: tent)',
+    ]);
+  }
 });
 
 test("in a store that delivers every booking, its pickup-only products are still picked up", () => {
