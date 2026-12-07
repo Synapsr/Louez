@@ -8326,7 +8326,7 @@
         "description": "ワンクリックでレンタルにオプションを追加できます。",
         "add": "追加",
         "selected": "選択済み",
-        "selectedCount": "{count}点のアクセサリーを選択中",
+        "selectedCount": "{count, plural, other {#点のアクセサリーを選択中}}",
         "edit": "変更"
       },
       "securePaymentLabel": "安全な決済"

@@ -8326,7 +8326,7 @@
         "description": "一键为您的租赁添加可选配件，无需离开当前页面。",
         "add": "添加",
         "selected": "已选择",
-        "selectedCount": "已选择 {count} 件配件",
+        "selectedCount": "{count, plural, other {已选择 # 件配件}}",
         "edit": "修改"
       },
       "securePaymentLabel": "安全支付"

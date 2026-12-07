@@ -290,7 +290,7 @@ const loadStoreAccessoryIds = async (storeId: string): Promise<Set<string>> => {
 const loadRelatedProducts = async (
   storeId: string,
   product: ProductRow,
-  linkedAccessoryIds: ReadonlySet<string>,
+  linkedAccessoryIds: ReadonlySet<string> = new Set(),
 ): Promise<StorefrontCatalogProduct[]> => {
   const excludeIds = new Set<string>([product.id, ...linkedAccessoryIds]);
 

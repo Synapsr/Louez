@@ -8326,7 +8326,7 @@
         "description": "Tambahkan aksesori opsional ke sewa Anda dalam satu klik.",
         "add": "Tambah",
         "selected": "Dipilih",
-        "selectedCount": "{count} aksesori dipilih",
+        "selectedCount": "{count, plural, other {# aksesori dipilih}}",
         "edit": "Ubah"
       },
       "securePaymentLabel": "Pembayaran aman"

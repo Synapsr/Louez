@@ -8326,7 +8326,7 @@
         "description": "한 번의 클릭으로 대여에 옵션을 추가하세요.",
         "add": "추가",
         "selected": "선택됨",
-        "selectedCount": "액세서리 {count}개 선택됨",
+        "selectedCount": "{count, plural, other {액세서리 #개 선택됨}}",
         "edit": "수정"
       },
       "securePaymentLabel": "안전한 결제"
