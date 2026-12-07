@@ -59,6 +59,7 @@ const createDeliverySettingsSchema = (
   z.object({
     enabled: z.boolean(),
     multiLocationEnabled: z.boolean(),
+    perProductDeliveryModeEnabled: z.boolean(),
     mode: z.enum(DELIVERY_MODES),
     pricePerKm: z
       .number()
@@ -158,6 +159,7 @@ export const DeliverySettingsForm = ({
     defaultValues: {
       enabled: currentDelivery.enabled,
       multiLocationEnabled: currentDelivery.multiLocationEnabled ?? false,
+      perProductDeliveryModeEnabled: currentDelivery.perProductDeliveryModeEnabled ?? false,
       mode: currentDelivery.mode || "optional",
       pricePerKm: currentDelivery.pricePerKm,
       minimumFee: currentDelivery.minimumFee,
@@ -173,6 +175,8 @@ export const DeliverySettingsForm = ({
         await updateDelivery.mutateAsync({
           enabled: value.enabled,
           multiLocationEnabled: value.multiLocationEnabled,
+          // Kept while delivery is off, which hides it: it applies again once delivery is on.
+          perProductDeliveryModeEnabled: value.perProductDeliveryModeEnabled,
           mode: value.mode,
           pricePerKm: String(value.pricePerKm),
           minimumFee: String(value.minimumFee),
@@ -204,6 +208,13 @@ export const DeliverySettingsForm = ({
 
   const isEnabled = useStore(form.store, (s) => s.values.enabled);
   const multiLocationEnabled = useStore(form.store, (s) => s.values.multiLocationEnabled);
+  const perProductDeliveryModeEnabled = useStore(
+    form.store,
+    (s) => s.values.perProductDeliveryModeEnabled,
+  );
+  // Turned off from the saved settings: the modes products keep stop applying.
+  const turnsOffProductModes =
+    Boolean(currentDelivery.perProductDeliveryModeEnabled) && !perProductDeliveryModeEnabled;
   const mode = useStore(form.store, (s) => s.values.mode);
   const pricePerKm = useStore(form.store, (s) => s.values.pricePerKm);
   const minimumFee = useStore(form.store, (s) => s.values.minimumFee);
@@ -579,6 +590,23 @@ export const DeliverySettingsForm = ({
                   ? t("customerAddressNoteOptional")
                   : t("customerAddressNoteRequired")}
               </InfoCallout>
+            )}
+
+            {/* Each product's own pickup or delivery, set on its page */}
+            {isEnabled && (
+              <div className="space-y-3">
+                <form.AppField name="perProductDeliveryModeEnabled">
+                  {(field) => (
+                    <field.Switch
+                      label={t("perProductDeliveryModeEnabled")}
+                      description={t("perProductDeliveryModeEnabledDescription")}
+                    />
+                  )}
+                </form.AppField>
+                {turnsOffProductModes && (
+                  <InfoCallout>{t("perProductDeliveryModeKeptNote")}</InfoCallout>
+                )}
+              </div>
             )}
 
             {/* Configuration - Only when enabled and pricing is relevant */}
