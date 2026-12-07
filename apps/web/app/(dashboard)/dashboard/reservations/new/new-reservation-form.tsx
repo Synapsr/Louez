@@ -193,11 +193,6 @@ export function NewReservationForm({
   });
   const pendingSubmitValuesRef = useRef<NewReservationFormValues | null>(null);
 
-  const isDeliveryEnabled = Boolean(
-    (deliverySettings?.enabled && storeLatitude != null && storeLongitude != null) ||
-    deliverySettings?.multiLocationEnabled,
-  );
-
   // Price override dialog state. The admin can express the new price as a
   // unit price, a total for the period, or a discount percentage — all three
   // resolve to the same stored unit price.
@@ -303,7 +298,7 @@ export function NewReservationForm({
       failures.push({ section: "products", failedFields: ["items"] });
     }
 
-    if (isDeliveryEnabled && !delivery.canContinue) {
+    if (delivery.isDeliveryEnabled && !delivery.canContinue) {
       failures.push({ section: "delivery", failedFields: ["delivery"] });
     }
 
@@ -726,11 +721,23 @@ export function NewReservationForm({
   const tulipInsuranceQuoteErrorMessage = tulipInsuranceQuoteErrorKey
     ? tErrors(tulipInsuranceQuoteErrorKey.replace("errors.", ""))
     : null;
+  // Every selected product, its delivery mode as the catalog read it.
+  const deliveryProducts = useMemo(
+    () =>
+      selectedProducts.flatMap((line) => {
+        const product = products.find((item) => item.id === line.productId);
+        return product
+          ? [{ id: product.id, name: product.name, deliveryMode: product.deliveryMode }]
+          : [];
+      }),
+    [products, selectedProducts],
+  );
   const delivery = useNewReservationDelivery({
     deliverySettings,
     storeLatitude,
     storeLongitude,
     subtotal: subtotal + tulipInsuranceAmount,
+    products: deliveryProducts,
   });
 
   // Commercial discount resolved in currency units; the % mode applies to the
@@ -1210,7 +1217,7 @@ export function NewReservationForm({
     [customItems, getCustomItemTotal, getProductPricingDetails, products, selectedProducts],
   );
 
-  const recapOutboundLeg = isDeliveryEnabled
+  const recapOutboundLeg = delivery.isDeliveryEnabled
     ? buildRecapDeliveryLeg({
         method: delivery.outboundMethod,
         locationId: delivery.pickupLocationId,
@@ -1219,7 +1226,7 @@ export function NewReservationForm({
         locations: storeLocations,
       })
     : null;
-  const recapReturnLeg = isDeliveryEnabled
+  const recapReturnLeg = delivery.isDeliveryEnabled
     ? buildRecapDeliveryLeg({
         method: delivery.returnMethod,
         locationId: delivery.returnLocationId,
@@ -1472,10 +1479,13 @@ export function NewReservationForm({
                 />
               </div>
 
-              {isDeliveryEnabled && deliverySettings && (
+              {delivery.isDeliveryEnabled && (
                 <div id="section-delivery" className="scroll-mt-8">
                   <NewReservationStepDelivery
                     deliverySettings={deliverySettings}
+                    deliveryPolicy={delivery.deliveryPolicy}
+                    isAddressDeliveryEnabled={delivery.isAddressDeliveryEnabled}
+                    pickupOnlyProducts={delivery.pickupOnlyProducts}
                     subtotal={subtotal + tulipInsuranceAmount}
                     currency="EUR"
                     storeAddress={storeAddress}
@@ -1537,7 +1547,7 @@ export function NewReservationForm({
                 detailedDuration={detailedDuration}
                 timezone={timezone}
                 itemCount={selectedProducts.length + customItems.length}
-                isDeliveryEnabled={isDeliveryEnabled}
+                isDeliveryEnabled={delivery.isDeliveryEnabled}
                 isDeliveryReady={delivery.canContinue}
                 subtotal={subtotal}
                 tulipInsuranceAmount={tulipInsuranceAmount}

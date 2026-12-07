@@ -1968,6 +1968,31 @@
           "scheduled": "예정됨",
           "expired": "만료됨",
           "none": "구성되지 않음"
+        },
+        "deliveryMode": {
+          "title": "픽업 및 배송",
+          "description": "고객이 이 상품을 받고 반납하는 방법입니다. 하나의 예약에 픽업 전용 상품과 배송 필수 상품을 함께 담을 수 없습니다.",
+          "options": {
+            "inherit": {
+              "label": "매장 설정",
+              "description": "배송 설정에 따릅니다."
+            },
+            "pickupOnly": {
+              "label": "픽업 전용",
+              "description": "매장이나 픽업 장소에서 받고 반납하며, 배송하지 않습니다."
+            },
+            "deliveryOnly": {
+              "label": "배송 필수",
+              "description": "고객 주소로 배송하고 그곳에서 회수하며, 매장 픽업은 불가합니다."
+            },
+            "optional": {
+              "label": "고객 선택",
+              "description": "픽업 또는 배송, 고객이 원하는 방식으로."
+            }
+          },
+          "needsAddress": "지도에 매장 주소가 있어야 합니다. 배송 거리는 그곳에서 계산됩니다.",
+          "addressLink": "주소 입력",
+          "unavailableWarning": "고객이 이 상품을 예약할 수 없습니다: 배송이 필요하지만 매장 주소가 지도에 설정되기 전에는 배송할 수 없습니다. 주소를 입력하거나 다른 방식을 선택하세요."
         }
       },
       "deleteConfirm": {
@@ -2728,6 +2753,7 @@
         "deliveryHasError": "배송지 오류 수정해주세요",
         "returnAddressRequired": "올바른 반품 주소를 입력하세요.",
         "deliveryIncludedBanner": "배송비는 가격에 포함되어 있습니다",
+        "pickupRequiredBanner": "픽업 전용: {products}. 이 예약은 지정된 장소에서 받고 반납합니다.",
         "deliveryRequiredBanner": "배달이 필요합니다",
         "deliveryIncludedNote": "추가 비용 없이 배송비가 포함되어 있습니다",
         "deliveryRequiredNote": "배송비는 거리에 따라 계산됩니다.",
@@ -5712,6 +5738,9 @@
         "allowDifferentReturnAddressDescription": "고객이 장비 반품을 위해 다른 주소를 지정할 수 있도록 합니다.",
         "multiLocationEnabled": "픽업 및 반납 위치 활성화",
         "multiLocationEnabledDescription": "고객이 장비 픽업 및 반납을 위해 구성된 위치를 선택할 수 있습니다. 재고는 매장 전체에서 공유됩니다.",
+        "perProductDeliveryModeEnabled": "상품별 설정",
+        "perProductDeliveryModeEnabledDescription": "일부 상품에 픽업 전용 또는 배송 필수를 지정합니다. 각 상품 페이지에서 설정하세요.",
+        "perProductDeliveryModeKeptNote": "상품에 이미 선택한 픽업 및 배송 설정은 유지되지만, 이 옵션이 꺼져 있는 동안에는 적용되지 않습니다.",
         "locationsTitle": "픽업 및 반납 위치",
         "locationsDescription": "기본 위치는 매장 주소에서 가져옵니다. 사용 가능한 다른 위치만 추가하세요.",
         "locationsPrimary": "기본 위치",
@@ -8267,6 +8296,10 @@
         "payment": "온라인 결제 후 확인",
         "request": "렌트 업체의 확인을 거쳐 요청"
       },
+      "deliveryBadge": {
+        "pickupOnly": "픽업 전용",
+        "deliveryOnly": "배송 필수"
+      },
       "booking": {
         "availableForDates": "해당 날짜에 {count} 이용 가능",
         "dates": "날짜",
@@ -8505,6 +8538,8 @@
       "removed": "{name}가 카트에서 제거되었습니다.",
       "undo": "실행 취소",
       "resolveError": "가용성을 확인할 수 없습니다. 잠시 후에 다시 시도해 보세요.",
+      "deliveryConflict": "픽업 상품과 배송 상품: 예약을 두 건으로 나누어 주세요",
+      "deliveryUnavailable": "현재 일부 상품은 배송할 수 없습니다",
       "unavailableTitle": "{count,plural,one{# 항목을 더 이상 사용할 수 없습니다.} other{# 항목을 더 이상 사용할 수 없습니다}}",
       "adjustTo": "{count}로 축소",
       "maxReached": "최대 수량에 도달했습니다.",
@@ -8531,6 +8566,7 @@
       "deliveryDescription": "장비 수령 및 반납 방법을 선택하세요.",
       "deliveryRequiredDescription": "이 주문에는 배송이 필요합니다.",
       "deliveryIncludedDescription": "주문에 배송이 포함되어 있습니다.",
+      "pickupRequiredDescription": "픽업 전용: {products}. 이 주문은 배송이 제공되지 않습니다.",
       "deliveryRequiredBanner": "배달 필요",
       "deliveryIncludedBanner": "배송 포함",
       "deliveryRequiredNote": "배송이 필요한 상품입니다",
@@ -10286,7 +10322,12 @@
     "storeCoordinatesNotConfigured": "매장 좌표가 구성되지 않았습니다.",
     "deliveryTooFar": "배송 주소가 너무 멀습니다(최대 {maxDistance}km).",
     "deliveryRequired": "이 매장은 배달이 필요합니다.",
-    "storeCoordinatesInvalid": "매장 좌표가 잘못되었습니다.",
+    "deliveryRequiredForProducts": "배송 필수: {products}. 배송 및 회수 주소를 선택해 주세요.",
+    "deliveryRefusedForProducts": "픽업 전용: {products}. 픽업 및 반납 장소를 선택해 주세요.",
+    "deliveryModeConflict": "이 상품들은 함께 예약할 수 없습니다. 픽업 전용: {pickupOnly}. 배송 필수: {deliveryOnly}. 예약을 두 건으로 나누어 진행해 주세요.",
+    "deliveryUnavailableForProducts": "배송 필수: {products}. 현재 매장에서 배송을 하지 않아 이 상품들은 예약할 수 없습니다.",
+    "deliveryNotAllowedForProducts": "이 상품들이 허용하는 픽업 및 배송 방식이 이 예약과 맞지 않습니다: 배송을 확인한 후 다시 시도해 주세요.",
+    "deliveryTermsChanged": "매장의 배송 조건이 방금 변경되었습니다: 배송 정보를 확인하고 다시 확인해 주세요.",
     "promoCodeInvalid": "이 프로모션 코드는 유효하지 않거나 존재하지 않습니다.",
     "promoCodeExpired": "이 프로모션 코드는 만료되었습니다",
     "promoCodeExhausted": "이 프로모션 코드는 사용 한도에 도달했습니다.",

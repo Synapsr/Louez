@@ -64,6 +64,7 @@ export const getDemoProductPage = (
     enforceStrictTiers: false,
     seasonalPricings: [],
     stockKind: "returnable",
+    deliveryMode: "inherit",
     trackUnits: false,
     pricingTiers:
       source.id === "demo-city-bike"

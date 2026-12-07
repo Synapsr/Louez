@@ -22,6 +22,7 @@ import type {
   CombinationAvailability,
   PricingKind,
   PricingMode,
+  ProductDeliveryMode,
   StockKind,
   StoreHomeSections,
   StoreSettings,
@@ -72,6 +73,7 @@ export type ProductUnavailableReason =
 
 export interface ProductPageStore {
   address: string | null;
+  /** Where address delivery is measured from; null until the store sets them. */
   latitude: string | null;
   longitude: string | null;
   reservationMode: "payment" | "request";
@@ -111,6 +113,7 @@ export interface ProductPageProduct {
   pricingTiers: StorefrontPricingTier[];
   seasonalPricings: SeasonalPricingConfig[];
   stockKind: StockKind;
+  deliveryMode: ProductDeliveryMode;
   trackUnits: boolean;
   category: { id: string; name: string; slug: string | null } | null;
 }
@@ -477,6 +480,7 @@ export const loadProductPage = cache(
         pricingTiers: product.pricingTiers,
         seasonalPricings,
         stockKind: product.stockKind,
+        deliveryMode: product.deliveryMode,
         trackUnits: Boolean(product.trackUnits),
         category: product.category
           ? { id: product.category.id, name: product.category.name, slug: product.category.slug }

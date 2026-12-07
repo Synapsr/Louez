@@ -45,6 +45,7 @@ import { ProductAssuranceSection } from "./components/product-assurance-section"
 import { ProductFormEditToc } from "./components/product-form-edit-toc";
 import { ProductFormSectionAccessories } from "./components/product-form-section-accessories";
 import { ProductFormSectionProduct } from "./components/product-form-section-product";
+import { ProductFormSectionDelivery } from "./components/product-form-section-delivery";
 import { ProductFormSectionStock } from "./components/product-form-section-stock";
 import { ProductFormStepPricing } from "./components/product-form-step-pricing";
 import { ProductFormSummaryPanel } from "./components/product-form-summary-panel";
@@ -53,6 +54,7 @@ import { ProductImageEnhanceDialog } from "./components/product-image-enhance-di
 import { ProductImageEnhancePromoDialog } from "./components/product-image-enhance-promo-dialog";
 import { useProductFormMedia } from "./hooks/use-product-form-media";
 import { useProductFormMutations } from "./hooks/use-product-form-mutations";
+import { toProductSaveInput } from "./utils/util.product-save-input";
 import type {
   BookingAttributeAxisData,
   Category,
@@ -149,6 +151,7 @@ export function ProductForm({
   imageBackgroundRemovalEnabled = false,
   canDelete = false,
   isFirstProduct = false,
+  storeDelivery,
 }: ProductFormProps) {
   const router = useRouter();
   const t = useTranslations("dashboard.products.form");
@@ -158,6 +161,8 @@ export function ProductForm({
   const currencySymbol = getCurrencySymbol(currency);
 
   const isEditMode = !!product;
+  // The product's delivery mode, only where the store lets products set their own.
+  const showsDeliveryMode = storeDelivery.perProductMode;
   const showFirstProductToast = useFirstProductToast();
   const queryClient = useQueryClient();
   const {
@@ -317,6 +322,7 @@ export function ProductForm({
         ["basePriceDuration", t("baseRate")],
         ["bookingAttributeAxes", t("stock")],
         ["categoryIds", t("category")],
+        ["deliveryMode", t("deliveryMode.title")],
         ["deposit", t("deposit")],
         ["description", t("description")],
         ["images", t("photos")],
@@ -387,6 +393,7 @@ export function ProductForm({
         product?.imageHistory ?? [],
       ),
       stockKind: initialStockKind,
+      deliveryMode: product?.deliveryMode ?? "inherit",
       pricingKind: initialPricingKind,
       pricingMode: (product?.pricingMode ?? "day") as PricingMode,
       pricingTiers: initialPricingTiers,
@@ -437,7 +444,7 @@ export function ProductForm({
       }
 
       try {
-        await submitProduct(value);
+        await submitProduct(toProductSaveInput(value, showsDeliveryMode));
         markMediaUploadsPersistedRef.current();
         setDuplicateRateTierIndexes([]);
         setPendingDuplicateRateTierIndexes(null);
@@ -691,6 +698,18 @@ export function ProductForm({
     </div>
   );
 
+  // Hidden, no section or table of contents entry says anything of it, and
+  // the save leaves the mode to the server (`toProductSaveInput`).
+  const deliverySection = showsDeliveryMode ? (
+    <div id="section-delivery" className="scroll-mt-8">
+      <ProductFormSectionDelivery
+        form={form as unknown as ProductFormComponentApi}
+        storeDelivery={storeDelivery}
+        disabled={isSaving}
+      />
+    </div>
+  ) : null;
+
   // Edit mode: single column with sticky TOC on desktop
   if (isEditMode) {
     return (
@@ -773,6 +792,8 @@ export function ProductForm({
                     showValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
                   />
                 </div>
+
+                {deliverySection}
 
                 {accessoriesSection}
 
@@ -887,6 +908,8 @@ export function ProductForm({
                   showUnitValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
                 />
               </div>
+
+              {deliverySection}
 
               {accessoriesSection}
             </div>

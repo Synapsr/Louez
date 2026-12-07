@@ -1543,6 +1543,12 @@ export const productStatus = mysqlEnum("product_status", ["draft", "active", "ar
 export const pricingModeEnum = mysqlEnum("pricing_mode", ["hour", "day", "week"]);
 export const pricingKindEnum = mysqlEnum("pricing_kind", ["duration", "fixed"]);
 export const stockKindEnum = mysqlEnum("stock_kind", ["returnable", "consumable", "untracked"]);
+export const productDeliveryModeEnum = mysqlEnum("delivery_mode", [
+  "inherit",
+  "pickup_only",
+  "delivery_only",
+  "optional",
+]);
 
 export const products = mysqlTable(
   "products",
@@ -1582,6 +1588,10 @@ export const products = mysqlTable(
     pricingMode: pricingModeEnum.notNull(),
     pricingKind: pricingKindEnum.notNull().default("duration"),
     stockKind: stockKindEnum.notNull().default("returnable"),
+
+    // How this product is handed over; "inherit" follows the store's delivery
+    // settings (@louez/utils delivery-availability.ts reads it).
+    deliveryMode: productDeliveryModeEnum.notNull().default("inherit"),
 
     // Video URL (YouTube)
     videoUrl: text("video_url"),

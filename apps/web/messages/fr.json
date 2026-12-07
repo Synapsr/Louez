@@ -1968,6 +1968,31 @@
           "scheduled": "Programmée",
           "expired": "Terminée",
           "none": "Non configurée"
+        },
+        "deliveryMode": {
+          "title": "Retrait et livraison",
+          "description": "Comment vos clients récupèrent ce produit et le rendent. Une même réservation ne peut pas contenir un produit en retrait uniquement et un produit en livraison obligatoire.",
+          "options": {
+            "inherit": {
+              "label": "Réglage de la boutique",
+              "description": "Selon vos paramètres de livraison."
+            },
+            "pickupOnly": {
+              "label": "Retrait uniquement",
+              "description": "Retiré et rendu en boutique ou dans un point de retrait, jamais livré."
+            },
+            "deliveryOnly": {
+              "label": "Livraison obligatoire",
+              "description": "Livré à l'adresse du client et récupéré sur place, jamais retiré en boutique."
+            },
+            "optional": {
+              "label": "Au choix du client",
+              "description": "Retrait ou livraison, selon la préférence du client."
+            }
+          },
+          "needsAddress": "Nécessite l'adresse de votre boutique sur la carte : les livraisons sont calculées depuis celle-ci.",
+          "addressLink": "Renseigner l'adresse",
+          "unavailableWarning": "Vos clients ne peuvent pas réserver ce produit : il doit être livré, et votre boutique ne peut pas livrer tant que son adresse n'est pas sur la carte. Renseignez l'adresse, ou choisissez un autre mode."
         }
       },
       "deleteConfirm": {
@@ -2737,6 +2762,7 @@
         "deliveryHasError": "Veuillez corriger l'erreur de l'adresse de livraison",
         "returnAddressRequired": "Veuillez saisir une adresse de retour valide",
         "deliveryIncludedBanner": "La livraison est incluse dans le prix",
+        "pickupRequiredBanner": "Retrait uniquement : {products}. La réservation est retirée et rendue dans un lieu de retrait.",
         "deliveryRequiredBanner": "La livraison est obligatoire",
         "deliveryIncludedNote": "Les frais de livraison sont inclus sans surcoût",
         "deliveryRequiredNote": "Les frais de livraison seront calculés en fonction de la distance",
@@ -5713,6 +5739,9 @@
         "allowDifferentReturnAddressDescription": "Permettre aux clients de spécifier une adresse différente pour la récupération du matériel",
         "multiLocationEnabled": "Activer les lieux de retrait et de retour",
         "multiLocationEnabledDescription": "Permettre aux clients de choisir un lieu configuré pour le retrait et le retour du matériel. Le stock reste commun à la boutique.",
+        "perProductDeliveryModeEnabled": "Personnaliser par produit",
+        "perProductDeliveryModeEnabledDescription": "Imposer le retrait uniquement ou la livraison obligatoire sur certains produits, depuis leur fiche.",
+        "perProductDeliveryModeKeptNote": "Les réglages de retrait et de livraison déjà choisis sur vos produits sont conservés, mais inactifs tant que cette option est désactivée.",
         "locationsTitle": "Lieux de retrait et de retour",
         "locationsDescription": "Le lieu principal vient de l'adresse de la boutique. Ajoutez seulement les autres lieux disponibles.",
         "locationsPrimary": "Lieu principal",
@@ -8267,6 +8296,10 @@
         "payment": "Confirmation après paiement en ligne",
         "request": "Demande soumise à la confirmation du loueur"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Retrait uniquement",
+        "deliveryOnly": "Livraison obligatoire"
+      },
       "booking": {
         "availableForDates": "{count, plural, one {# disponible pour vos dates} other {# disponibles pour vos dates}}",
         "dates": "Dates",
@@ -8505,6 +8538,8 @@
       "removed": "{name} retiré du panier",
       "undo": "Annuler",
       "resolveError": "La disponibilité n'a pas pu être vérifiée. Réessayez dans un instant.",
+      "deliveryConflict": "Produits à retirer et produits à livrer : faites deux réservations",
+      "deliveryUnavailable": "Certains produits ne peuvent pas être livrés en ce moment",
       "unavailableTitle": "{count, plural, one {# article n'est plus disponible} other {# articles ne sont plus disponibles}}",
       "adjustTo": "Ramener à {count}",
       "maxReached": "Quantité maximale atteinte",
@@ -8546,6 +8581,7 @@
       "totalDeliveryFee": "Frais de livraison total",
       "deliveryRequiredDescription": "La livraison est requise pour cette commande",
       "deliveryIncludedDescription": "La livraison est incluse avec votre commande",
+      "pickupRequiredDescription": "Retrait uniquement : {products}. La livraison n'est pas proposée pour cette commande.",
       "deliveryRequiredBanner": "Livraison obligatoire",
       "deliveryIncludedBanner": "Livraison incluse",
       "deliveryRequiredNote": "Ce produit nécessite une livraison",
@@ -10286,7 +10322,12 @@
     "storeCoordinatesNotConfigured": "Les coordonnées de la boutique ne sont pas configurées",
     "deliveryTooFar": "L'adresse de livraison est trop éloignée (maximum {maxDistance} km)",
     "deliveryRequired": "La livraison est obligatoire pour cette boutique",
-    "storeCoordinatesInvalid": "Les coordonnées du magasin sont invalides",
+    "deliveryRequiredForProducts": "Livraison obligatoire : {products}. Choisissez une adresse pour la livraison et la récupération.",
+    "deliveryRefusedForProducts": "Retrait uniquement : {products}. Choisissez un lieu pour le retrait et le retour.",
+    "deliveryModeConflict": "Ces produits ne peuvent pas être réservés ensemble. Retrait uniquement : {pickupOnly}. Livraison obligatoire : {deliveryOnly}. Faites deux réservations séparées.",
+    "deliveryUnavailableForProducts": "Livraison obligatoire : {products}. La boutique ne livre pas en ce moment : ces produits ne peuvent pas être réservés.",
+    "deliveryNotAllowedForProducts": "Le retrait et la livraison permis par ces produits ne correspondent pas à cette réservation : vérifiez sa livraison et réessayez.",
+    "deliveryTermsChanged": "Les conditions de livraison de la boutique viennent de changer : vérifiez la livraison et confirmez à nouveau.",
     "deliveryAddressInvalid": "L'adresse de livraison est invalide",
     "locationInvalid": "Lieu invalide",
     "locationNotFound": "Lieu introuvable",

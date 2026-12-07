@@ -112,6 +112,7 @@ import {
   buildCombinationKey,
   billingFromCustomer,
   canonicalizeAttributes,
+  getDeliveryAvailability,
   hasCompleteAttributes,
   matchesSelectedAttributes,
   resolveReservationBilling,
@@ -173,6 +174,11 @@ import {
 import { dispatchApiEffects } from "@/lib/api/effects";
 import { paymentRecordsPort } from "@/lib/api/payment-records-port";
 import { paymentRefundsPort } from "@/lib/api/payment-refunds-port";
+import {
+  checkDeliveryPolicy,
+  deliveryRefusalKey,
+  toLegMethod,
+} from "@/lib/reservations/util.delivery-policy";
 import { paymentErrorKey } from "@/lib/reservations/util.payment-error-key";
 import { typedAmount } from "@/lib/reservations/util.typed-amount";
 import {
@@ -993,6 +999,19 @@ export async function createManualReservation(data: CreateReservationData) {
       store.id,
       productDetails.map((detail) => detail.product.id),
     );
+    // The products' delivery modes, as their locks read them, allow these legs.
+    const deliveryPolicy = checkDeliveryPolicy({
+      availability: getDeliveryAvailability(storeDeliverySettings, store),
+      products: [...lockedProductsById.values()],
+      delivery: data.delivery,
+    });
+    if (!deliveryPolicy.ok) {
+      return {
+        ok: false as const,
+        error: deliveryRefusalKey(deliveryPolicy),
+        shortfalls: [],
+      };
+    }
     // A customer the store has is locked by its id, through the primary key
     // (`lockCustomerRow`), and read again: one deleted meanwhile books nothing.
     if (!pendingCustomer) {
@@ -3231,6 +3250,42 @@ export async function updateReservation(
         }
         if (data.delivery && lacksChosenPlace(data.delivery.return)) {
           return { error: "errors.returnAddressNotChosen" };
+        }
+        // The products' delivery modes, as their locks read them, allow the
+        // legs the reservation keeps once the edit changes its legs or its
+        // products, with or without a delivery section: a reservation keeps
+        // the legs it was booked with until then.
+        const bookedProductIds = lockedItems.flatMap((item) =>
+          item.productId ? [item.productId] : [],
+        );
+        const productIds =
+          data.items && data.items.length > 0
+            ? data.items.flatMap((item) => (item.productId ? [item.productId] : []))
+            : bookedProductIds;
+        const bookedLegs = {
+          outbound: { method: toLegMethod(lockedReservation.outboundMethod) },
+          return: { method: toLegMethod(lockedReservation.returnMethod) },
+        };
+        const legs = data.delivery ?? bookedLegs;
+        const booked = new Set(bookedProductIds);
+        const edited = new Set(productIds);
+        const isDeliveryChanged =
+          legs.outbound.method !== bookedLegs.outbound.method ||
+          legs.return.method !== bookedLegs.return.method ||
+          booked.size !== edited.size ||
+          [...edited].some((productId) => !booked.has(productId));
+        if (isDeliveryChanged) {
+          const policy = checkDeliveryPolicy({
+            availability: getDeliveryAvailability(store.settings?.delivery, store),
+            products: [...edited].flatMap((productId) => {
+              const product = lockedProductsById.get(productId);
+              return product ? [product] : [];
+            }),
+            delivery: legs,
+          });
+          if (!policy.ok) {
+            return { error: deliveryRefusalKey(policy) };
+          }
         }
 
         for (const itemWrite of itemWrites) {

@@ -1968,6 +1968,31 @@
           "scheduled": "予定されている",
           "expired": "期限切れ",
           "none": "未設定"
+        },
+        "deliveryMode": {
+          "title": "受け取りと配送",
+          "description": "お客様がこの商品を受け取り、返却する方法です。1つの予約に、店頭受け取りのみの商品と配送必須の商品を一緒に含めることはできません。",
+          "options": {
+            "inherit": {
+              "label": "ストアの設定",
+              "description": "配送設定のとおりです。"
+            },
+            "pickupOnly": {
+              "label": "店頭受け取りのみ",
+              "description": "店舗または受け取り場所で受け取り・返却します。配送はしません。"
+            },
+            "deliveryOnly": {
+              "label": "配送必須",
+              "description": "お客様の住所に配送し、そこで回収します。店頭受け取りはできません。"
+            },
+            "optional": {
+              "label": "お客様が選択",
+              "description": "店頭受け取りか配送か、お客様の希望に合わせます。"
+            }
+          },
+          "needsAddress": "ストアの住所を地図上に設定する必要があります。配送距離はそこから計算されます。",
+          "addressLink": "住所を入力",
+          "unavailableWarning": "お客様はこの商品を予約できません：配送が必要ですが、ストアの住所が地図上に設定されるまで配送できません。住所を入力するか、別のモードを選択してください。"
         }
       },
       "deleteConfirm": {
@@ -2728,6 +2753,7 @@
         "deliveryHasError": "配送先住所のエラーを修正してください",
         "returnAddressRequired": "有効な返送先住所を入力してください",
         "deliveryIncludedBanner": "送料は価格に含まれております",
+        "pickupRequiredBanner": "店頭受け取りのみ：{products}。この予約は指定の場所で受け取り・返却します。",
         "deliveryRequiredBanner": "配送が必要です",
         "deliveryIncludedNote": "配送料は追加料金なしで含まれています",
         "deliveryRequiredNote": "配達料金は距離に応じて計算されます",
@@ -5712,6 +5738,9 @@
         "allowDifferentReturnAddressDescription": "顧客が機器の返却に別の住所を指定できるようにする",
         "multiLocationEnabled": "受け取り場所と返却場所を有効にする",
         "multiLocationEnabledDescription": "顧客が機器の受け取りと返却のために設定された場所を選択できるようにします。在庫は全店舗で共有しております。",
+        "perProductDeliveryModeEnabled": "商品ごとに設定",
+        "perProductDeliveryModeEnabledDescription": "一部の商品で「店頭受け取りのみ」または「配送必須」を指定できます。各商品のページで設定します。",
+        "perProductDeliveryModeKeptNote": "商品ですでに選択した受け取りと配送の設定は保持されますが、このオプションがオフの間は適用されません。",
         "locationsTitle": "受取・返却場所",
         "locationsDescription": "主要な場所は店舗の住所から取得されます。他の利用可能な場所のみを追加します。",
         "locationsPrimary": "主な場所",
@@ -8267,6 +8296,10 @@
         "payment": "オンライン決済後の確認",
         "request": "リクエストにはレンタルプロバイダーによる確認が必要です"
       },
+      "deliveryBadge": {
+        "pickupOnly": "店頭受け取りのみ",
+        "deliveryOnly": "配送必須"
+      },
       "booking": {
         "availableForDates": "{count}はあなたの日付で利用可能です",
         "dates": "日付",
@@ -8505,6 +8538,8 @@
       "removed": "{name} がカートから削除されました",
       "undo": "元に戻す",
       "resolveError": "在庫状況は確認できませんでした。しばらくしてからもう一度試してください。",
+      "deliveryConflict": "店頭受け取りの商品と配送の商品：予約を2つに分けてください",
+      "deliveryUnavailable": "現在配送できない商品があります",
       "unavailableTitle": "{count,plural,one{# アイテムはもう入手できません} other{# アイテムはもう入手できません}}",
       "adjustTo": "{count}に減らす",
       "maxReached": "最大数量に達しました",
@@ -8531,6 +8566,7 @@
       "deliveryDescription": "機器の受け取りと返却方法を選択してください",
       "deliveryRequiredDescription": "この注文には配送が必要です",
       "deliveryIncludedDescription": "配送はご注文に含まれています",
+      "pickupRequiredDescription": "店頭受け取りのみ：{products}。このご注文では配送をご利用いただけません。",
       "deliveryRequiredBanner": "配送が必要です",
       "deliveryIncludedBanner": "送料込み",
       "deliveryRequiredNote": "この商品は配送が必要です",
@@ -10286,7 +10322,12 @@
     "storeCoordinatesNotConfigured": "店舗座標が設定されていません",
     "deliveryTooFar": "配送先住所が遠すぎます (最大 {maxDistance} km)",
     "deliveryRequired": "この店舗には配達が必要です",
-    "storeCoordinatesInvalid": "店舗座標が無効です",
+    "deliveryRequiredForProducts": "配送必須：{products}。配送と回収の住所を選択してください。",
+    "deliveryRefusedForProducts": "店頭受け取りのみ：{products}。受け取りと返却の場所を選択してください。",
+    "deliveryModeConflict": "これらの商品は一緒に予約できません。店頭受け取りのみ：{pickupOnly}。配送必須：{deliveryOnly}。予約を2つに分けてください。",
+    "deliveryUnavailableForProducts": "配送必須：{products}。現在このストアは配送を行っていないため、これらの商品は予約できません。",
+    "deliveryNotAllowedForProducts": "これらの商品で可能な受け取り・配送方法がこの予約と一致しません：配送を確認して、もう一度お試しください。",
+    "deliveryTermsChanged": "ストアの配送条件が変更されました：配送内容を確認して、もう一度確定してください。",
     "promoCodeInvalid": "このプロモーション コードは無効であるか、存在しません",
     "promoCodeExpired": "このプロモーション コードは有効期限が切れています",
     "promoCodeExhausted": "このプロモーション コードは使用制限に達しました",

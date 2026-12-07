@@ -1968,6 +1968,31 @@
           "scheduled": "Programada",
           "expired": "Finalizada",
           "none": "Sin configurar"
+        },
+        "deliveryMode": {
+          "title": "Recogida y entrega",
+          "description": "Cómo obtienen tus clientes este producto y cómo lo devuelven. Una misma reserva no puede incluir un producto solo de recogida y otro solo de entrega.",
+          "options": {
+            "inherit": {
+              "label": "Ajuste de la tienda",
+              "description": "Según tus ajustes de entrega."
+            },
+            "pickupOnly": {
+              "label": "Solo recogida",
+              "description": "Se recoge y se devuelve en la tienda o en un punto de recogida, nunca se entrega."
+            },
+            "deliveryOnly": {
+              "label": "Entrega obligatoria",
+              "description": "Se entrega en la dirección del cliente y se recoge allí, nunca se recoge en la tienda."
+            },
+            "optional": {
+              "label": "A elección del cliente",
+              "description": "Recogida o entrega, según prefiera el cliente."
+            }
+          },
+          "needsAddress": "Requiere la dirección de tu tienda en el mapa: las entregas se calculan desde ella.",
+          "addressLink": "Indicar la dirección",
+          "unavailableWarning": "Tus clientes no pueden reservar este producto: debe entregarse y tu tienda no puede hacer entregas mientras su dirección no esté en el mapa. Indica la dirección o elige otro modo."
         }
       },
       "deleteConfirm": {
@@ -2728,6 +2753,7 @@
         "deliveryHasError": "Corrija el error de la dirección de entrega",
         "returnAddressRequired": "Introduzca una dirección de devolución válida",
         "deliveryIncludedBanner": "La entrega está incluida en el precio",
+        "pickupRequiredBanner": "Solo recogida: {products}. La reserva se recoge y se devuelve en un lugar.",
         "deliveryRequiredBanner": "La entrega es obligatoria",
         "deliveryIncludedNote": "Los gastos de envío están incluidos sin coste adicional",
         "deliveryRequiredNote": "Los gastos de envío se calcularán en función de la distancia",
@@ -5576,6 +5602,9 @@
         "allowDifferentReturnAddressDescription": "Permitir a los clientes especificar una dirección diferente para la recogida del material",
         "multiLocationEnabled": "Activar lugares de recogida y devolución",
         "multiLocationEnabledDescription": "Permita que los clientes elijan un lugar configurado para la recogida y la devolución del equipo. El stock sigue siendo común a toda la tienda.",
+        "perProductDeliveryModeEnabled": "Personalizar por producto",
+        "perProductDeliveryModeEnabledDescription": "Exige solo recogida o entrega obligatoria en algunos productos, desde su ficha.",
+        "perProductDeliveryModeKeptNote": "Los ajustes de recogida y entrega ya elegidos en tus productos se conservan, pero no se aplican mientras esta opción esté desactivada.",
         "locationsTitle": "Lugares de recogida y devolución",
         "locationsDescription": "El lugar principal proviene de la dirección de la tienda. Añada solo los demás lugares disponibles.",
         "locationsPrimary": "Lugar principal",
@@ -8267,6 +8296,10 @@
         "payment": "Confirmación tras el pago en línea",
         "request": "Solicitud sujeta a confirmación del arrendador"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Solo recogida",
+        "deliveryOnly": "Entrega obligatoria"
+      },
       "booking": {
         "availableForDates": "{count} disponibles para tus fechas",
         "dates": "Fechas",
@@ -8505,6 +8538,8 @@
       "removed": "{name} se ha quitado del carrito",
       "undo": "Deshacer",
       "resolveError": "No se ha podido comprobar la disponibilidad. Inténtelo de nuevo en unos instantes.",
+      "deliveryConflict": "Productos de recogida y de entrega: haz dos reservas",
+      "deliveryUnavailable": "Algunos productos no se pueden entregar en este momento",
       "unavailableTitle": "{count, plural, one {# artículo ya no está disponible} other {# artículos ya no están disponibles}}",
       "adjustTo": "Reducir a {count}",
       "maxReached": "Cantidad máxima alcanzada",
@@ -8531,6 +8566,7 @@
       "deliveryDescription": "Elija cómo recibir y devolver su equipo",
       "deliveryRequiredDescription": "La entrega es obligatoria para este pedido",
       "deliveryIncludedDescription": "La entrega está incluida con su pedido",
+      "pickupRequiredDescription": "Solo recogida: {products}. La entrega no está disponible para este pedido.",
       "deliveryRequiredBanner": "Entrega obligatoria",
       "deliveryIncludedBanner": "Entrega incluida",
       "deliveryRequiredNote": "Este producto requiere entrega",
@@ -10286,7 +10322,12 @@
     "storeCoordinatesNotConfigured": "Las coordenadas de la tienda no están configuradas",
     "deliveryTooFar": "La dirección de entrega está demasiado lejos (máximo {maxDistance} km)",
     "deliveryRequired": "La entrega es obligatoria para esta tienda",
-    "storeCoordinatesInvalid": "Las coordenadas de la tienda no son válidas",
+    "deliveryRequiredForProducts": "Entrega obligatoria: {products}. Elige una dirección para la entrega y la recogida.",
+    "deliveryRefusedForProducts": "Solo recogida: {products}. Elige un lugar para la recogida y la devolución.",
+    "deliveryModeConflict": "Estos productos no se pueden reservar juntos. Solo recogida: {pickupOnly}. Entrega obligatoria: {deliveryOnly}. Haz dos reservas separadas.",
+    "deliveryUnavailableForProducts": "Entrega obligatoria: {products}. La tienda no hace entregas en este momento, así que estos productos no se pueden reservar.",
+    "deliveryNotAllowedForProducts": "La recogida y la entrega que permiten estos productos no coinciden con esta reserva: revisa su entrega e inténtalo de nuevo.",
+    "deliveryTermsChanged": "Las condiciones de entrega de la tienda acaban de cambiar: revisa la entrega y vuelve a confirmar.",
     "promoCodeInvalid": "Este código promocional es inválido o no existe",
     "promoCodeExpired": "Este código promocional ha expirado",
     "promoCodeExhausted": "Este código promocional ha alcanzado su límite de uso",

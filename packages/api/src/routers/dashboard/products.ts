@@ -258,7 +258,7 @@ const create = storeProcedure
     mcp: {
       name: "products_create",
       title: "Create Product",
-      description: `Create a product, with everything the dashboard's product form holds. Only name and a price are required: a product is active, priced by duration, returnable and stocked 1 by default. ${TIERS_HELP} \`images\` takes the urls finished image uploads return (products_upload_image, or products_complete_image_upload). Returns the product as products_get does, with its \`links\`, the URLs to give the user to see it. An idempotency key makes a retry safe.`,
+      description: `Create a product, with everything the dashboard's product form holds. Only name and a price are required: a product is active, priced by duration, returnable, handed over as the store's delivery settings say and stocked 1 by default. ${TIERS_HELP} \`images\` takes the urls finished image uploads return (products_upload_image, or products_complete_image_upload). Returns the product as products_get does, with its \`links\`, the URLs to give the user to see it. An idempotency key makes a retry safe.`,
       bundle: "catalog",
       answer: pageProductUnits,
       effect: "additive",
@@ -270,7 +270,7 @@ const create = storeProcedure
   .route({
     method: "POST",
     path: "/products",
-    description: `Creates a product, with everything the dashboard's product form holds. Only \`name\` and a price are required: by default a product is active, priced by duration, returnable, with a stock of 1. ${REST_TIERS_NOTE} \`images\` takes the \`url\` a finished image upload returns (\`POST /products/images\`, or \`POST /products/image-uploads\` then \`POST /products/image-uploads/complete\`); any other image answers \`PRODUCT_IMAGE_INVALID\`. A product the form would refuse answers \`PRODUCT_INVALID\`, with each issue in \`details.issues\`. Returns the product as \`GET /products/{id}\` does. ${REST_LINKS_NOTE}`,
+    description: `Creates a product, with everything the dashboard's product form holds. Only \`name\` and a price are required: by default a product is active, priced by duration, returnable, handed over as the store's delivery settings say (\`deliveryMode\` \`inherit\`), with a stock of 1. ${REST_TIERS_NOTE} \`images\` takes the \`url\` a finished image upload returns (\`POST /products/images\`, or \`POST /products/image-uploads\` then \`POST /products/image-uploads/complete\`); any other image answers \`PRODUCT_IMAGE_INVALID\`. A product the form would refuse answers \`PRODUCT_INVALID\`, with each issue in \`details.issues\`. Returns the product as \`GET /products/{id}\` does. ${REST_LINKS_NOTE}`,
   })
   .input(createProductInput)
   .output(productOutput)
@@ -446,7 +446,7 @@ const duplicate = storeProcedure
       name: "products_duplicate",
       title: "Duplicate Product",
       description:
-        'Copy a product as a draft named "<name> (copy)", with its pricing, tiers, deposit, taxes, images and categories. Units are not copied: the copy counts the same stock without tracking units. Returns the new product, with its `links` (a draft has its dashboard page only).',
+        'Copy a product as a draft named "<name> (copy)", with its pricing, tiers, deposit, taxes, delivery mode, images and categories. Units are not copied: the copy counts the same stock without tracking units. Returns the new product, with its `links` (a draft has its dashboard page only).',
       bundle: "catalog",
       answer: pageProductUnits,
       effect: "additive",
@@ -456,7 +456,7 @@ const duplicate = storeProcedure
     method: "POST",
     path: "/products/{id}/duplicate",
     description:
-      'Copies a product as a draft named "<name> (copy)", with its pricing, tiers, deposit, taxes, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).',
+      'Copies a product as a draft named "<name> (copy)", with its pricing, tiers, deposit, taxes, delivery mode, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).',
   })
   .input(duplicateProductInput)
   .output(productOutput)

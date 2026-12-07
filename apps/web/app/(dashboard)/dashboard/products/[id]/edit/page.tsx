@@ -17,7 +17,7 @@ import {
   reservations,
   variantDefinitions,
 } from "@louez/db";
-import { findMatchingVariant, getVariantAxisIdentity } from "@louez/utils";
+import { findMatchingVariant, getDeliveryAvailability, getVariantAxisIdentity } from "@louez/utils";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
 
@@ -204,6 +204,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
         storeTaxSettings={store.settings?.tax}
         currency={store.settings?.currency ?? "EUR"}
         storeTimezone={store.settings?.timezone}
+        storeDelivery={getDeliveryAvailability(store.settings?.delivery, store)}
         availableAccessories={availableAccessories}
         showAiContext={showAiContext}
         imageEnhanceEnabled={isAiImageEnhanceEnabled()}

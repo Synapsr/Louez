@@ -2,7 +2,13 @@
 
 import { createContext, useCallback, useContext, type ReactNode } from "react";
 import type { DurationRoundingMode } from "@louez/types";
-import { hasPermission, type MemberRole, type Permission } from "@louez/utils";
+import {
+  getDeliveryAvailability,
+  hasPermission,
+  type DeliveryAvailability,
+  type MemberRole,
+  type Permission,
+} from "@louez/utils";
 
 import { setStorefrontSlug } from "@/lib/orpc/client";
 import { isDiscountDisplayable } from "@/lib/utils/util.discount-visibility";
@@ -26,9 +32,14 @@ interface StoreContextValue {
   basePath?: string;
   /** What every period picker validates against; absent outside the storefront. */
   periodRules?: RentalPeriodRules;
+  /** How the store hands rentals over (`getDeliveryAvailability`); absent outside the storefront. */
+  deliveryAvailability?: DeliveryAvailability;
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
+
+/** Outside a storefront, nothing says the store delivers. */
+const NO_DELIVERY = getDeliveryAvailability(undefined, { latitude: null, longitude: null });
 
 interface StoreProviderProps {
   role?: MemberRole;
@@ -42,6 +53,7 @@ interface StoreProviderProps {
   maxDiscountPercent?: number | null;
   basePath?: string;
   periodRules?: RentalPeriodRules;
+  deliveryAvailability?: DeliveryAvailability;
 }
 
 export const StoreProvider = ({
@@ -56,6 +68,7 @@ export const StoreProvider = ({
   maxDiscountPercent,
   basePath,
   periodRules,
+  deliveryAvailability,
 }: StoreProviderProps) => {
   // Set the store slug for the ORPC client synchronously during render,
   // so it's available before any child component makes API calls.
@@ -74,6 +87,7 @@ export const StoreProvider = ({
         maxDiscountPercent,
         basePath,
         periodRules,
+        deliveryAvailability,
       }}
     >
       {children}
@@ -114,6 +128,16 @@ export const useStoreDurationRounding = (): DurationRoundingMode | undefined => 
 export const useStoreMaxDiscountPercent = (): number | null | undefined => {
   const context = useContext(StoreContext);
   return context?.maxDiscountPercent;
+};
+
+/**
+ * How the store hands rentals over (`getDeliveryAvailability`). Safe outside
+ * the storefront (dashboard tree, landing demos, tests), where nothing says
+ * the store delivers or lets its products set their own mode.
+ */
+export const useStoreDeliveryAvailability = (): DeliveryAvailability => {
+  const context = useContext(StoreContext);
+  return context?.deliveryAvailability ?? NO_DELIVERY;
 };
 
 /**

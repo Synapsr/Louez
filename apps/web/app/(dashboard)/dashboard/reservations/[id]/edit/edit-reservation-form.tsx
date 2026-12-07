@@ -57,6 +57,7 @@ import { linePricingKind } from "@louez/api/services/pricing-facts";
 import type { PricingMode } from "@louez/types";
 import { EditReservationItemsSection } from "./components/edit-reservation-items-section";
 import { EditReservationSummarySection } from "./components/edit-reservation-summary-section";
+import { EditReservationDeliveryPolicyAlert } from "./components/edit-reservation-delivery-policy-alert";
 import { EditReservationDeliverySection } from "./components/edit-reservation-delivery-section";
 import { useEditReservationAvailability } from "./hooks/use-edit-reservation-availability";
 import {
@@ -65,6 +66,8 @@ import {
   useEditReservationPricing,
 } from "./hooks/use-edit-reservation-pricing";
 import { useEditReservationDelivery } from "./hooks/use-edit-reservation-delivery";
+import { isDeliveryOrderAmountEligible } from "@/lib/utils/geo";
+import { readEditDeliveryPolicy } from "./utils/util.edit-delivery-policy";
 import type { EditReservationFormProps, EditableItem } from "./types";
 import {
   toEditableItem,
@@ -916,6 +919,10 @@ export function EditReservationForm({
     if (delivery.hasErrors) {
       return;
     }
+    if (deliveryPolicyError) {
+      toastManager.add({ title: deliveryPolicyError, type: "error" });
+      return;
+    }
 
     const warnings = getRuleWarnings();
     if (warnings.length > 0) {
@@ -980,11 +987,40 @@ export function EditReservationForm({
         delivery.inbound.address.longitude !==
           parseCoordinate(reservation.delivery.returnLongitude)));
 
+  // What the lines' products allow, once the edit changes its legs or its
+  // products: also in a store that shows no delivery section.
+  const editDeliveryPolicy = readEditDeliveryPolicy({
+    deliverySettings: storeDelivery?.settings ?? storeSettings?.delivery,
+    store: storeDelivery ?? { latitude: null, longitude: null },
+    products: [
+      ...availableProducts,
+      ...items.flatMap((item) => (item.product ? [item.product] : [])),
+    ],
+    productIds: items.flatMap((item) => (item.productId ? [item.productId] : [])),
+    initialProductIds: initialEditableItems.flatMap((item) =>
+      item.productId ? [item.productId] : [],
+    ),
+    legs: { outbound: delivery.outbound.method, return: delivery.inbound.method },
+    initialLegs: {
+      outbound: reservation.delivery.outboundMethod,
+      return: reservation.delivery.returnMethod,
+    },
+  });
+  const deliveryPolicyRefusal = editDeliveryPolicy.refusal;
+  const deliveryPolicyError = deliveryPolicyRefusal
+    ? tErrors(deliveryPolicyRefusal.error.replace("errors.", ""), deliveryPolicyRefusal.params)
+    : null;
+
+  // As the checkout and the server apply it: a delivery the customer could choose only.
   const deliveryMinimumAmount = storeDelivery?.settings.minimumOrderAmountForDelivery ?? null;
   const deliveryMinimumWarning =
-    storeDelivery?.settings.mode === "optional" &&
+    storeDelivery &&
     deliveryMinimumAmount !== null &&
-    calculations.subtotal < deliveryMinimumAmount &&
+    !isDeliveryOrderAmountEligible(
+      calculations.subtotal,
+      storeDelivery.settings,
+      editDeliveryPolicy.policy,
+    ) &&
     (delivery.outbound.method === "address" || delivery.inbound.method === "address")
       ? tForm("deliveryMinimumOverrideWarning", {
           amount: formatCurrency(deliveryMinimumAmount, currency),
@@ -1253,6 +1289,13 @@ export function EditReservationForm({
               />
 
               {/* Delivery Card */}
+              {!storeDelivery && deliveryPolicyError && (
+                <Card>
+                  <CardContent className="p-4 sm:p-6">
+                    <EditReservationDeliveryPolicyAlert message={deliveryPolicyError} />
+                  </CardContent>
+                </Card>
+              )}
               {storeDelivery && (
                 <EditReservationDeliverySection
                   outbound={delivery.outbound}
@@ -1260,6 +1303,7 @@ export function EditReservationForm({
                   totalFee={delivery.totalFee}
                   isDeliveryIncluded={delivery.isDeliveryIncluded}
                   deliveryMinimumWarning={deliveryMinimumWarning}
+                  deliveryPolicyError={deliveryPolicyError}
                   storeAddress={storeDelivery.address}
                   locations={storeDelivery.locations}
                   currency={currency}

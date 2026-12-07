@@ -883,6 +883,13 @@
       "when": 1796201327158,
       "tag": "0120_user_must_change_password",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "5",
+      "when": 1796590413130,
+      "tag": "0121_product_delivery_mode",
+      "breakpoints": true
     }
   ]
 }

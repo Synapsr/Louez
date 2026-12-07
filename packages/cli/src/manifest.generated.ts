@@ -457,7 +457,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/products",
       "summary": "Create Product",
-      "description": "Creates a product, with everything the dashboard's product form holds. Only `name` and a price are required: by default a product is active, priced by duration, returnable, with a stock of 1. A duration product has a base rate (`basePriceDuration`, such as `{ \"price\": \"30\", \"duration\": 1, \"unit\": \"day\" }`) and optional `rateTiers`: each tier is the total price of a rental of exactly its duration, such as `{ \"duration\": 7, \"unit\": \"day\", \"price\": \"150\" }` for a week. A fixed product (`pricingKind: fixed`) has one price per item. Seasons are set with `POST /products/{productId}/seasonal-pricings`. `images` takes the `url` a finished image upload returns (`POST /products/images`, or `POST /products/image-uploads` then `POST /products/image-uploads/complete`); any other image answers `PRODUCT_IMAGE_INVALID`. A product the form would refuse answers `PRODUCT_INVALID`, with each issue in `details.issues`. Returns the product as `GET /products/{id}` does. The product comes with `links.dashboard`, its page in the Louez dashboard, and, while it is active and the store is online, `links.storefront`, its page on the online store.",
+      "description": "Creates a product, with everything the dashboard's product form holds. Only `name` and a price are required: by default a product is active, priced by duration, returnable, handed over as the store's delivery settings say (`deliveryMode` `inherit`), with a stock of 1. A duration product has a base rate (`basePriceDuration`, such as `{ \"price\": \"30\", \"duration\": 1, \"unit\": \"day\" }`) and optional `rateTiers`: each tier is the total price of a rental of exactly its duration, such as `{ \"duration\": 7, \"unit\": \"day\", \"price\": \"150\" }` for a week. A fixed product (`pricingKind: fixed`) has one price per item. Seasons are set with `POST /products/{productId}/seasonal-pricings`. `images` takes the `url` a finished image upload returns (`POST /products/images`, or `POST /products/image-uploads` then `POST /products/image-uploads/complete`); any other image answers `PRODUCT_IMAGE_INVALID`. A product the form would refuse answers `PRODUCT_INVALID`, with each issue in `details.issues`. Returns the product as `GET /products/{id}` does. The product comes with `links.dashboard`, its page in the Louez dashboard, and, while it is active and the store is online, `links.storefront`, its page on the online store.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -527,6 +527,18 @@ export const manifest: Manifest = {
               "untracked"
             ],
             "description": "returnable: comes back after the rental (the default); consumable: used up, sold with fixed pricing; untracked: no quantity limit."
+          },
+          {
+            "name": "deliveryMode",
+            "flag": "delivery-mode",
+            "kind": "string",
+            "enum": [
+              "inherit",
+              "pickup_only",
+              "delivery_only",
+              "optional"
+            ],
+            "description": "How the product is handed over, once the store lets products set their own (perProductDeliveryModeEnabled, settings_update_delivery); until then every product follows the store's delivery settings and keeps this mode for later. inherit: as the store's delivery settings say (the default); pickup_only: collected and returned at the store or a pickup point, never delivered; delivery_only: delivered to an address and collected from it, never picked up (the store's address must be on the map); optional: the customer chooses when the store delivers, else picked up. A booking cannot hold a pickup_only and a delivery_only product together."
           },
           {
             "name": "price",
@@ -749,6 +761,18 @@ export const manifest: Manifest = {
               "untracked"
             ],
             "description": "returnable: comes back after the rental (the default); consumable: used up, sold with fixed pricing; untracked: no quantity limit."
+          },
+          {
+            "name": "deliveryMode",
+            "flag": "delivery-mode",
+            "kind": "string",
+            "enum": [
+              "inherit",
+              "pickup_only",
+              "delivery_only",
+              "optional"
+            ],
+            "description": "How the product is handed over, once the store lets products set their own (perProductDeliveryModeEnabled, settings_update_delivery); until then every product follows the store's delivery settings and keeps this mode for later. inherit: as the store's delivery settings say (the default); pickup_only: collected and returned at the store or a pickup point, never delivered; delivery_only: delivered to an address and collected from it, never picked up (the store's address must be on the map); optional: the customer chooses when the store delivers, else picked up. A booking cannot hold a pickup_only and a delivery_only product together."
           },
           {
             "name": "price",
@@ -974,7 +998,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/products/{id}/duplicate",
       "summary": "Duplicate Product",
-      "description": "Copies a product as a draft named \"<name> (copy)\", with its pricing, tiers, deposit, taxes, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).",
+      "description": "Copies a product as a draft named \"<name> (copy)\", with its pricing, tiers, deposit, taxes, delivery mode, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).",
       "pathParams": [
         {
           "name": "id",
@@ -3483,6 +3507,22 @@ export const manifest: Manifest = {
               "required"
             ],
             "description": "Marking a rental picked up while the customer has not signed the contract. optional: allowed. recommended: allowed, after a warning. required: refused until they sign."
+          },
+          {
+            "name": "cancellationPolicy",
+            "flag": "cancellation-policy",
+            "kind": "json",
+            "description": "Structured cancellation policy shown on the storefront product page, home reassurance, and checkout."
+          },
+          {
+            "name": "durationRounding",
+            "flag": "duration-rounding",
+            "kind": "string",
+            "enum": [
+              "exact",
+              "ceil_day"
+            ],
+            "description": "How mixed durations are billed: \"exact\" (linear proration) or \"ceil_day\" (round mixed multi-day or daily-base durations up to whole days)."
           }
         ]
       },
@@ -3519,6 +3559,12 @@ export const manifest: Manifest = {
             "flag": "closure-periods",
             "kind": "json",
             "description": "Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, with startTime and endTime (HH:mm) for part of a day. Send the current list with your change to keep the others."
+          },
+          {
+            "name": "seasonalSchedules",
+            "flag": "seasonal-schedules",
+            "kind": "json",
+            "description": "Replaces every seasonal opening-hours schedule: { name, startDate, endDate, schedule }. Each overrides the default weekly schedule within [startDate, endDate] inclusive."
           }
         ]
       },
@@ -3532,7 +3578,7 @@ export const manifest: Manifest = {
       "method": "PATCH",
       "path": "/settings/delivery",
       "summary": "Update Delivery Settings",
-      "description": "Changes delivery to the customer's address: on or off (`enabled`), its `mode` (`optional`: the customer chooses pickup or delivery; `required`: outbound delivery is mandatory; `included`: mandatory and free), the fee per kilometre, the lowest fee per leg, the farthest distance (`maximumDistanceKm`, 1 to 500, null for no limit), the order amount from which it is free, the smallest order delivered, and whether customers may choose one of the store's active pickup points (`multiLocationEnabled`). Amounts are decimal strings in the store's currency, such as `\"1.50\"`. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Distances are measured from the store: while delivery is on, a store without coordinates is refused with `STORE_COORDINATES_REQUIRED` (`PATCH /settings/store-info` sets them). Any change asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the delivery settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
+      "description": "Changes delivery to the customer's address: on or off (`enabled`), its `mode` (`optional`: the customer chooses pickup or delivery; `required`: outbound delivery is mandatory; `included`: mandatory and free), the fee per kilometre, the lowest fee per leg, the farthest distance (`maximumDistanceKm`, 1 to 500, null for no limit), the order amount from which it is free, the smallest order delivered, whether customers may choose one of the store's active pickup points (`multiLocationEnabled`), and whether each product may set its own pickup or delivery while delivery is on (`perProductDeliveryModeEnabled`, off by default: every product then follows these settings, and the `deliveryMode` products keep applies again once it is on). Amounts are decimal strings in the store's currency, such as `\"1.50\"`. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Distances are measured from the store: while delivery is on, a store without coordinates is refused with `STORE_COORDINATES_REQUIRED` (`PATCH /settings/store-info` sets them). Any change asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the delivery settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -3560,6 +3606,12 @@ export const manifest: Manifest = {
             "flag": "multi-location-enabled",
             "kind": "boolean",
             "description": "Let customers pick one of the store's active pickup points."
+          },
+          {
+            "name": "perProductDeliveryModeEnabled",
+            "flag": "per-product-delivery-mode-enabled",
+            "kind": "boolean",
+            "description": "Let each product set its own pickup or delivery (its deliveryMode), while delivery is on. Off: every product follows these settings, and the modes products keep apply again once it is on."
           },
           {
             "name": "pricePerKm",

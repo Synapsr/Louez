@@ -89,7 +89,9 @@ export const StorefrontProductPage = ({
           <BookingPanelView
             product={product}
             booking={booking}
-            information={<ProductRentalInformation store={store} />}
+            information={
+              <ProductRentalInformation store={store} deliveryMode={product.deliveryMode} />
+            }
             period={period}
             periodRules={DEMO_RULES}
             isPeriodOpen={isPeriodOpen}

@@ -212,7 +212,9 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
                 product={product}
                 booking={booking}
                 accessories={accessories}
-                information={<ProductRentalInformation store={store} />}
+                information={
+                  <ProductRentalInformation store={store} deliveryMode={product.deliveryMode} />
+                }
                 ratingSummary={ratingSummary}
                 cancellationPolicy={store.settings.cancellationPolicy}
                 canRequestQuote={store.hasContact}

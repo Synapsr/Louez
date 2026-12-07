@@ -12,6 +12,7 @@ import { Price } from "@/components/storefront/ui/price";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import type { StorefrontCatalogProduct } from "@/lib/storefront/storefront.types";
 
+import { ProductDeliveryBadge } from "./product-delivery-badge";
 import { QuickAddButton } from "./quick-add-button";
 import { useProductCardPricing } from "./use-product-card-pricing";
 import {
@@ -129,6 +130,7 @@ export const ProductCard = ({
                 className="shadow-card"
               />
             ) : null}
+            <ProductDeliveryBadge deliveryMode={product.deliveryMode} className="shadow-card" />
           </div>
           {selection ? (
             <span
@@ -189,7 +191,11 @@ export const ProductCard = ({
   );
 
   return (
-    <article className={cn("group relative", className)} data-slot="product-card" data-product-id={product.id}>
+    <article
+      className={cn("group relative", className)}
+      data-slot="product-card"
+      data-product-id={product.id}
+    >
       {href !== undefined ? (
         <div className={shellClassName}>{content}</div>
       ) : (

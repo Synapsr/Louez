@@ -11,7 +11,7 @@ import {
   reservations,
   stores,
 } from "@louez/db";
-import type { LegMethod } from "@louez/types";
+import type { LegMethod, ProductDeliveryMode } from "@louez/types";
 import { getRentalPaid, normalizeCurrency, type SeasonalPricingConfig } from "@louez/utils";
 
 import {
@@ -39,6 +39,7 @@ type RawSeasonalPricing = SeasonalPricingRow & { tiers: SeasonalPricingTierRow[]
 
 /** A product row as the edit reads it, with its tiers and its seasons. */
 type RawProduct = PricingProductRow & {
+  deliveryMode: ProductDeliveryMode;
   pricingTiers: RawTier[];
   seasonalPricings: RawSeasonalPricing[];
   tulipMapping?: { productId: string } | null;
@@ -101,6 +102,7 @@ function mapProduct(p: RawProduct) {
     images: p.images ?? [],
     quantity: p.quantity,
     stockKind: p.stockKind,
+    deliveryMode: p.deliveryMode,
     pricingKind: p.pricingKind,
     pricingMode: p.pricingMode,
     basePeriodMinutes: p.basePeriodMinutes,

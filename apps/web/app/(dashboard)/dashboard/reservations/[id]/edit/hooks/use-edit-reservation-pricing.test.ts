@@ -75,6 +75,7 @@ const fixedProductItem: EditableItem = {
     tulipInsurable: false,
     quantity: 10,
     stockKind: 'consumable',
+    deliveryMode: 'inherit',
     pricingKind: 'fixed',
     pricingMode: 'day',
     basePeriodMinutes: null,

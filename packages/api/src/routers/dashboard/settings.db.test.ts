@@ -727,6 +727,7 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
       enabled: true,
       mode: "optional",
       multiLocationEnabled: false,
+      perProductDeliveryModeEnabled: false,
       pricePerKm: "0.80",
       minimumFee: "5.00",
       maximumDistanceKm: null,
@@ -736,6 +737,38 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     });
     assert.equal((await storedSettings())?.delivery?.pricePerKm, 0.8);
     await rejects(run("updateDelivery", { pricePerKm: "1,5" }, key()), "BAD_REQUEST");
+  });
+
+  test("delivery: products set their own mode once the store turns it on, and keep it through other changes", async () => {
+    const turnedOn = await run(
+      "updateDelivery",
+      { enabled: true, perProductDeliveryModeEnabled: true },
+      session(),
+    );
+    assert.equal(turnedOn.delivery.perProductDeliveryModeEnabled, true);
+    assert.equal((await storedSettings())?.delivery?.perProductDeliveryModeEnabled, true);
+
+    // Another field changed, delivery turned off and on again: the choice stays.
+    await run("updateDelivery", { pricePerKm: "2.00" }, session());
+    await run("updateDelivery", { enabled: false }, session());
+    assert.equal((await run("get", {}, session())).delivery.perProductDeliveryModeEnabled, true);
+    await run("updateDelivery", { enabled: true }, session());
+    assert.equal((await storedSettings())?.delivery?.perProductDeliveryModeEnabled, true);
+
+    // An agent confirms the change, with the value before and after.
+    const key = await apiKey();
+    const refusal = await rejects(
+      run("updateDelivery", { perProductDeliveryModeEnabled: false }, key()),
+      "CONFIRMATION_REQUIRED",
+    );
+    assert.match(JSON.stringify(refusal.data), /perProductDeliveryModeEnabled/);
+    const turnedOff = await run(
+      "updateDelivery",
+      { perProductDeliveryModeEnabled: false },
+      key({ "louez-confirmation": tokenOf(refusal) }),
+    );
+    assert.equal(turnedOff.delivery.perProductDeliveryModeEnabled, false);
+    assert.equal((await storedSettings())?.delivery?.perProductDeliveryModeEnabled, false);
   });
 
   test("locations: create, update, hide; another store's point is not found; 50 at most", async () => {

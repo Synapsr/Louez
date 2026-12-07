@@ -1968,6 +1968,31 @@
           "scheduled": "预定",
           "expired": "已过期",
           "none": "未配置"
+        },
+        "deliveryMode": {
+          "title": "自取与配送",
+          "description": "客户如何获取并归还此商品。同一预订不能同时包含仅限自取的商品和必须配送的商品。",
+          "options": {
+            "inherit": {
+              "label": "店铺设置",
+              "description": "按照您的配送设置。"
+            },
+            "pickupOnly": {
+              "label": "仅限自取",
+              "description": "在店铺或自取点取货和归还，不提供配送。"
+            },
+            "deliveryOnly": {
+              "label": "必须配送",
+              "description": "配送到客户地址并从该地址取回，不能到店自取。"
+            },
+            "optional": {
+              "label": "由客户选择",
+              "description": "自取或配送，由客户决定。"
+            }
+          },
+          "needsAddress": "需要在地图上设置您店铺的地址：配送距离从该地址计算。",
+          "addressLink": "输入地址",
+          "unavailableWarning": "客户无法预订此商品：它必须配送，而在店铺地址设置到地图上之前，您的店铺无法配送。请输入地址，或选择其他方式。"
         }
       },
       "deleteConfirm": {
@@ -2728,6 +2753,7 @@
         "deliveryHasError": "请修正送货地址错误",
         "returnAddressRequired": "请输入有效的退货地址",
         "deliveryIncludedBanner": "交货已包含在价格中",
+        "pickupRequiredBanner": "仅限自取：{products}。此预订在指定地点取货和归还。",
         "deliveryRequiredBanner": "需要送货",
         "deliveryIncludedNote": "运费已包含在内，无需额外费用",
         "deliveryRequiredNote": "送货费用将根据距离计算",
@@ -5712,6 +5738,9 @@
         "allowDifferentReturnAddressDescription": "让客户指定不同的设备退回地址",
         "multiLocationEnabled": "启用取货和还车地点",
         "multiLocationEnabledDescription": "让客户选择配置的设备取货和归还地点。库存仍然在整个商店共享。",
+        "perProductDeliveryModeEnabled": "按商品自定义",
+        "perProductDeliveryModeEnabledDescription": "在商品页面中为部分商品指定仅限自取或必须配送。",
+        "perProductDeliveryModeKeptNote": "商品上已选择的自取和配送设置会被保留，但在此选项关闭期间不生效。",
         "locationsTitle": "取车和还车地点",
         "locationsDescription": "主要位置来自商店地址。仅添加其他可用位置。",
         "locationsPrimary": "主要地点",
@@ -8267,6 +8296,10 @@
         "payment": "网上支付后确认",
         "request": "请求须经租赁提供商确认"
       },
+      "deliveryBadge": {
+        "pickupOnly": "仅限自取",
+        "deliveryOnly": "必须配送"
+      },
       "booking": {
         "availableForDates": "{count} 适合您的日期",
         "dates": "枣子",
@@ -8505,6 +8538,8 @@
       "removed": "{name} 从购物车中移除",
       "undo": "撤消",
       "resolveError": "无法检查可用性。稍后再试一次。",
+      "deliveryConflict": "自取商品和配送商品：请分两次预订",
+      "deliveryUnavailable": "部分商品目前无法配送",
       "unavailableTitle": "{count,plural,one{# 商品不再可用} other{# 物品不再可用}}",
       "adjustTo": "减少为 {count}",
       "maxReached": "已达到最大数量",
@@ -8531,6 +8566,7 @@
       "deliveryDescription": "选择如何接收和退回您的设备",
       "deliveryRequiredDescription": "此订单需要送货",
       "deliveryIncludedDescription": "您的订单包含送货服务",
+      "pickupRequiredDescription": "仅限自取：{products}。此订单不提供配送。",
       "deliveryRequiredBanner": "需要送货",
       "deliveryIncludedBanner": "包括送货",
       "deliveryRequiredNote": "该产品需要送货",
@@ -10286,7 +10322,12 @@
     "storeCoordinatesNotConfigured": "商店坐标未配置",
     "deliveryTooFar": "送货地址太远（最大{maxDistance}公里）",
     "deliveryRequired": "本店需要送货上门",
-    "storeCoordinatesInvalid": "商店坐标无效",
+    "deliveryRequiredForProducts": "必须配送：{products}。请选择配送和取回的地址。",
+    "deliveryRefusedForProducts": "仅限自取：{products}。请选择取货和归还的地点。",
+    "deliveryModeConflict": "这些商品无法一起预订。仅限自取：{pickupOnly}。必须配送：{deliveryOnly}。请分两次单独预订。",
+    "deliveryUnavailableForProducts": "必须配送：{products}。本店目前不提供配送，因此无法预订这些商品。",
+    "deliveryNotAllowedForProducts": "这些商品允许的自取和配送方式与此预订不符：请检查配送设置后重试。",
+    "deliveryTermsChanged": "店铺的配送条件刚刚发生变化：请检查配送信息后重新确认。",
     "promoCodeInvalid": "该促销代码无效或不存在",
     "promoCodeExpired": "该促销代码已过期",
     "promoCodeExhausted": "此促销代码已达到其使用限制",

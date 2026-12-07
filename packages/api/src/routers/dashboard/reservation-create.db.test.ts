@@ -283,6 +283,7 @@ describe(
       options: {
         quantity?: number;
         stockKind?: "returnable" | "consumable" | "untracked";
+        deliveryMode?: "inherit" | "pickup_only" | "delivery_only" | "optional";
         status?: "active" | "draft" | "archived";
         store?: string;
         price?: string;
@@ -297,6 +298,7 @@ describe(
         deposit: "50.00",
         pricingMode: "day",
         stockKind: options.stockKind ?? "returnable",
+        deliveryMode: options.deliveryMode ?? "inherit",
         quantity: options.quantity ?? 1,
         status: options.status ?? "active",
       });
@@ -535,6 +537,105 @@ describe(
       } finally {
         await louezDb.db.delete(louezDb.storeTulipIntegrations);
         await louezDb.db.delete(louezDb.storeIntegrations);
+      }
+    });
+
+    test("picked up at the store as the products' delivery modes allow, read under their locks", async () => {
+      const delivery = (mode: "optional" | "required", perProductDeliveryModeEnabled: boolean) => ({
+        enabled: true,
+        perProductDeliveryModeEnabled,
+        mode,
+        pricePerKm: 1,
+        minimumFee: 5,
+        maximumDistance: null,
+        freeDeliveryThreshold: null,
+      });
+      // The store's delivery, its products allowed their own mode unless told otherwise.
+      const setDelivery = async (
+        mode: "optional" | "required" | null,
+        perProductDeliveryModeEnabled = true,
+      ) =>
+        louezDb.db
+          .update(louezDb.stores)
+          .set({
+            settings: mode
+              ? { ...settings, delivery: delivery(mode, perProductDeliveryModeEnabled) }
+              : settings,
+            latitude: "48.3904000",
+            longitude: "-4.4861000",
+          })
+          .where(orm.eq(louezDb.stores.id, STORE));
+      try {
+        // A store that delivers every booking: refused, but a pickup-only product is picked up.
+        await setDelivery("required");
+        const tent = await product();
+        const storeWide = await rejects(
+          create(base(tent), session()),
+          "RESERVATION_OPTION_NOT_AVAILABLE",
+        );
+        assert.equal(storeWide.data.details?.option, "delivery");
+        assert.match((storeWide as unknown as Error).message, /delivers every booking/);
+        const trailer = await product({ deliveryMode: "pickup_only" });
+        const pickedUp = await create(base(trailer), session());
+        assert.equal(pickedUp.reservation.status, "quote");
+
+        // A store that delivers on demand: a delivered-only product is refused by name.
+        await setDelivery("optional");
+        const stage = await product({ deliveryMode: "delivery_only" });
+        const delivered = await rejects(
+          create(base(stage), session()),
+          "RESERVATION_OPTION_NOT_AVAILABLE",
+        );
+        assert.deepEqual(delivered.data.details, { option: "delivery", productIds: [stage] });
+
+        // Products to pick up and to deliver cannot share one booking.
+        const mixed = await rejects(
+          create(
+            base(trailer, {
+              lines: [
+                { productId: trailer, quantity: 1 },
+                { productId: stage, quantity: 1 },
+              ],
+            }),
+            session(),
+          ),
+          "RESERVATION_DELIVERY_MODE_CONFLICT",
+        );
+        assert.deepEqual(mixed.data.details, {
+          pickupOnlyProductIds: [trailer],
+          deliveryOnlyProductIds: [stage],
+        });
+
+        assert.equal((await created()).length, 1, "only the pickup was created");
+
+        // Products not allowed their own mode follow the store: in a store that
+        // delivers every booking, the trailer is refused as the store's own are;
+        // in one that delivers on demand, the stage and the trailer are picked up together.
+        await setDelivery("required", false);
+        const trailerDelivered = await rejects(
+          create(base(trailer), session()),
+          "RESERVATION_OPTION_NOT_AVAILABLE",
+        );
+        assert.match((trailerDelivered as unknown as Error).message, /delivers every booking/);
+        await setDelivery("optional", false);
+        const together = await create(
+          base(trailer, {
+            lines: [
+              { productId: trailer, quantity: 1 },
+              { productId: stage, quantity: 1 },
+            ],
+          }),
+          session(),
+        );
+        assert.equal(together.reservation.status, "quote");
+
+        // A store that does not deliver picks up a product kept delivered only.
+        await setDelivery(null);
+        const pickedUpStage = await create(base(stage), session());
+        assert.equal(pickedUpStage.reservation.status, "quote");
+        assert.equal((await created()).length, 3);
+      } finally {
+        await setDelivery(null);
       }
     });
 

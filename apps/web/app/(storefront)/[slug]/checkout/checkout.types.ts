@@ -230,7 +230,11 @@ export type CheckoutBlockedReason =
   | "advisorRequired"
   | "insuranceRequiredFailed"
   | "advanceNotice"
-  | "quoteLoading";
+  | "quoteLoading"
+  /** Products to pick up and products to deliver: two reservations. */
+  | "deliveryConflict"
+  /** Products to deliver that the store cannot deliver. */
+  | "deliveryUnavailable";
 
 export interface CheckoutSubmitError {
   /** Message key (`errors.*`) or a plain message. */

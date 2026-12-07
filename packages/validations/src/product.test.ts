@@ -38,6 +38,7 @@ const validProduct = {
     },
   ],
   stockKind: "returnable",
+  deliveryMode: "inherit" as const,
   pricingKind: "duration" as const,
   pricingMode: "day" as const,
   basePriceDuration: { price: "10", duration: 1, unit: "day" as const },
@@ -309,13 +310,18 @@ test("rejects an accessory link with a quantity below one", () => {
 test("a product with more photos than the form adds saves, with one history per photo", () => {
   // An agent or the API may give a product up to 20 photos; the dashboard form
   // then holds a history for each one.
-  const images = Array.from({ length: 20 }, (_, index) => `/files/store-id/products/p${index}.webp`);
+  const images = Array.from(
+    { length: 20 },
+    (_, index) => `/files/store-id/products/p${index}.webp`,
+  );
   const product = {
     ...validProduct,
     images,
     imageHistory: images.map((url, index) => ({
       id: `product-image-history-initial-${index + 1}`,
-      versions: [{ id: `product-image-version-initial-${index + 1}`, url, kind: "original" as const }],
+      versions: [
+        { id: `product-image-version-initial-${index + 1}`, url, kind: "original" as const },
+      ],
     })),
   };
   for (const schema of [createProductSchema(translate), productSchema]) {
@@ -324,9 +330,29 @@ test("a product with more photos than the form adds saves, with one history per 
       ...product,
       imageHistory: [
         ...product.imageHistory,
-        { id: "extra", versions: [{ id: "extra-v", url: "/files/x.webp", kind: "original" as const }] },
+        {
+          id: "extra",
+          versions: [{ id: "extra-v", url: "/files/x.webp", kind: "original" as const }],
+        },
       ],
     };
     assert.equal(schema.safeParse(tooMany).success, false);
   }
+});
+
+test("a product's delivery mode is one of the four; a server write may leave it out", () => {
+  for (const deliveryMode of ["inherit", "pickup_only", "delivery_only", "optional"]) {
+    const product = { ...validProduct, deliveryMode };
+    assert.equal(createProductSchema(translate).safeParse(product).success, true);
+    assert.equal(productSchema.safeParse(product).success, true);
+  }
+  const unknownMode = { ...validProduct, deliveryMode: "courier" };
+  assert.equal(createProductSchema(translate).safeParse(unknownMode).success, false);
+  assert.equal(productSchema.safeParse(unknownMode).success, false);
+
+  const { deliveryMode: _omitted, ...withoutMode } = validProduct;
+  assert.equal(createProductSchema(translate).safeParse(withoutMode).success, false);
+  const parsed = productSchema.safeParse(withoutMode);
+  assert.equal(parsed.success, true);
+  assert.equal(parsed.data?.deliveryMode, undefined);
 });

@@ -1968,6 +1968,31 @@
           "scheduled": "Scheduled",
           "expired": "Expired",
           "none": "Not configured"
+        },
+        "deliveryMode": {
+          "title": "Pickup and delivery",
+          "description": "How customers get this product and bring it back. One reservation cannot hold a pickup-only product and a delivery-only one.",
+          "options": {
+            "inherit": {
+              "label": "Store setting",
+              "description": "As your delivery settings say."
+            },
+            "pickupOnly": {
+              "label": "Pickup only",
+              "description": "Collected and returned at your store or a pickup point, never delivered."
+            },
+            "deliveryOnly": {
+              "label": "Delivery required",
+              "description": "Delivered to the customer's address and collected from it, never picked up."
+            },
+            "optional": {
+              "label": "Customer's choice",
+              "description": "Picked up or delivered, as the customer prefers."
+            }
+          },
+          "needsAddress": "Needs your store's address on the map: deliveries are measured from it.",
+          "addressLink": "Enter the address",
+          "unavailableWarning": "Customers cannot book this product: it must be delivered, and your store cannot deliver until its address is on the map. Enter the address, or choose another mode."
         }
       },
       "deleteConfirm": {
@@ -2728,6 +2753,7 @@
         "deliveryHasError": "Please fix the delivery address error",
         "returnAddressRequired": "Please enter a valid return address",
         "deliveryIncludedBanner": "Delivery is included in the price",
+        "pickupRequiredBanner": "Pickup only: {products}. The reservation is picked up and returned at a location.",
         "deliveryRequiredBanner": "Delivery is required",
         "deliveryIncludedNote": "Delivery fee is included at no additional cost",
         "deliveryRequiredNote": "Delivery fee will be calculated based on distance",
@@ -5713,6 +5739,9 @@
         "allowDifferentReturnAddressDescription": "Let customers specify a different address for equipment return",
         "multiLocationEnabled": "Enable pickup and return locations",
         "multiLocationEnabledDescription": "Let customers choose a configured location for equipment pickup and return. Stock remains shared across the store.",
+        "perProductDeliveryModeEnabled": "Customize per product",
+        "perProductDeliveryModeEnabledDescription": "Require pickup only or delivery on some products, from each product's page.",
+        "perProductDeliveryModeKeptNote": "The pickup and delivery already set on your products are kept, but do not apply while this option is off.",
         "locationsTitle": "Pickup and return locations",
         "locationsDescription": "The primary location comes from the store address. Add only the other available locations.",
         "locationsPrimary": "Primary location",
@@ -8267,6 +8296,10 @@
         "payment": "Confirmation after online payment",
         "request": "Request subject to confirmation by the rental provider"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Pickup only",
+        "deliveryOnly": "Delivery required"
+      },
       "booking": {
         "availableForDates": "{count} available for your dates",
         "dates": "Dates",
@@ -8505,6 +8538,8 @@
       "removed": "{name} removed from the cart",
       "undo": "Undo",
       "resolveError": "Availability could not be checked. Try again in a moment.",
+      "deliveryConflict": "Pickup-only and delivery-only products: make two reservations",
+      "deliveryUnavailable": "Some products cannot be delivered at the moment",
       "unavailableTitle": "{count, plural, one {# item is no longer available} other {# items are no longer available}}",
       "adjustTo": "Reduce to {count}",
       "maxReached": "Maximum quantity reached",
@@ -8531,6 +8566,7 @@
       "deliveryDescription": "Choose how to receive and return your equipment",
       "deliveryRequiredDescription": "Delivery is required for this order",
       "deliveryIncludedDescription": "Delivery is included with your order",
+      "pickupRequiredDescription": "Pickup only: {products}. Delivery is not offered for this order.",
       "deliveryRequiredBanner": "Delivery required",
       "deliveryIncludedBanner": "Delivery included",
       "deliveryRequiredNote": "This product requires delivery",
@@ -10286,7 +10322,12 @@
     "storeCoordinatesNotConfigured": "Store coordinates are not configured",
     "deliveryTooFar": "The delivery address is too far (maximum {maxDistance} km)",
     "deliveryRequired": "Delivery is required for this store",
-    "storeCoordinatesInvalid": "Store coordinates are invalid",
+    "deliveryRequiredForProducts": "Delivery required: {products}. Choose an address for the delivery and the collection.",
+    "deliveryRefusedForProducts": "Pickup only: {products}. Choose a location for the pickup and the return.",
+    "deliveryModeConflict": "These products cannot be booked together. Pickup only: {pickupOnly}. Delivery required: {deliveryOnly}. Make two separate reservations.",
+    "deliveryUnavailableForProducts": "Delivery required: {products}. The store is not delivering at the moment, so these products cannot be booked.",
+    "deliveryNotAllowedForProducts": "The pickup and delivery these products allow do not match this reservation: check its delivery and try again.",
+    "deliveryTermsChanged": "The store's delivery terms have just changed: check the delivery and confirm again.",
     "promoCodeInvalid": "This promo code is invalid or does not exist",
     "promoCodeExpired": "This promo code has expired",
     "promoCodeExhausted": "This promo code has reached its usage limit",

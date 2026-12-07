@@ -98,6 +98,7 @@ export const CheckoutConfirmStep = withForm({
     termsPrefetch,
   }) => {
     const t = useTranslations("storefront.checkout");
+    const tCart = useTranslations("storefront.cart");
     const formatMoney = useFormatMoney();
     const values = useStore(form.store, (state) => state.values);
     const submissionAttempts = useStore(form.store, (state) => state.submissionAttempts);
@@ -123,6 +124,10 @@ export const CheckoutConfirmStep = withForm({
           return t("blocked.insuranceRequired");
         case "advanceNotice":
           return t("advanceNotice.title");
+        case "deliveryConflict":
+          return tCart("deliveryConflict");
+        case "deliveryUnavailable":
+          return tCart("deliveryUnavailable");
         default:
           return null;
       }

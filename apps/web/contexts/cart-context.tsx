@@ -13,12 +13,19 @@ import {
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import { useStore, useStoreMaxDiscountPercent } from "@/contexts/store-context";
+import { resolveCartDeliveryPolicy, type CartDeliveryPolicy } from "@louez/utils";
+
+import {
+  useStore,
+  useStoreDeliveryAvailability,
+  useStoreMaxDiscountPercent,
+} from "@/contexts/store-context";
 import { useDebounce } from "@/hooks/use-debounce";
 import { cartQueries } from "@/lib/queries/cart.queries";
 import { type PricingMode, calculateDuration } from "@/lib/utils/duration";
 import {
   type AddCartLineInput,
+  type CartDeliveryProduct,
   type CartItem,
   type CartLineIntent,
   type CartPeriod,
@@ -33,6 +40,7 @@ import {
   restoreCartLines,
   setCartLineQuantity,
   summarizeCart,
+  toCartDeliveryProducts,
 } from "@/lib/utils/util.cart-lines";
 import { readCartFromStorage, writeCartToStorage } from "@/lib/utils/util.cart-storage";
 import { usePricingNow } from "@/hooks/use-pricing-now";
@@ -40,6 +48,7 @@ import { usePricingNow } from "@/hooks/use-pricing-now";
 import type { DisplayableSavings } from "@/lib/utils/util.discount-visibility";
 
 export type {
+  CartDeliveryProduct,
   CartItem,
   CartLineIntent,
   CartLineUnavailableReason,
@@ -72,6 +81,12 @@ export interface CartState {
   isResolving: boolean;
   resolutionStatus: CartResolutionStatus;
   hasUnavailableLines: boolean;
+  /**
+   * How one booking of these products is handed over: a conflict or a
+   * delivery the store cannot make blocks it. Null while a line's mode is
+   * unknown: not given by the catalog yet, or the catalog could not be read.
+   */
+  deliveryPolicy: CartDeliveryPolicy<CartDeliveryProduct> | null;
   summary: CartSummary;
   storeSlug: string | null;
   period: CartPeriod | null;
@@ -210,6 +225,7 @@ const buildGetters = (state: CartState): CartGetters => {
  */
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { storeSlug, timezone, durationRounding } = useStore();
+  const deliveryAvailability = useStoreDeliveryAvailability();
   const now = usePricingNow();
   const maxDiscountPercent = useStoreMaxDiscountPercent();
 
@@ -281,6 +297,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     return resolution ? "ready" : "loading";
   }, [lines.length, isError, resolution]);
 
+  // A line restored from storage, or an accessory just added, has no mode
+  // until the catalog gives it, and none when the catalog could not be read:
+  // nothing is refused on a guess.
+  const deliveryPolicy = useMemo(
+    () =>
+      items.some((item) => item.deliveryMode === undefined)
+        ? null
+        : resolveCartDeliveryPolicy(toCartDeliveryProducts(items), deliveryAvailability),
+    [items, deliveryAvailability],
+  );
+
   const state = useMemo(
     (): CartState => ({
       isHydrated,
@@ -288,6 +315,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       isResolving: isFetching,
       resolutionStatus,
       hasUnavailableLines: hasUnavailableCartLines(items),
+      deliveryPolicy,
       summary,
       storeSlug,
       period,
@@ -295,7 +323,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       globalEndDate: period?.endDate ?? null,
       pricingMode,
     }),
-    [isHydrated, items, isFetching, resolutionStatus, summary, storeSlug, period, pricingMode],
+    [
+      isHydrated,
+      items,
+      isFetching,
+      resolutionStatus,
+      deliveryPolicy,
+      summary,
+      storeSlug,
+      period,
+      pricingMode,
+    ],
   );
 
   const setPeriod = useCallback((startDate: string, endDate: string) => {

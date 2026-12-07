@@ -297,6 +297,7 @@ export const toDeliveryView = (settings: StoreSettings) => {
     enabled: delivery.enabled,
     mode: delivery.mode ?? "optional",
     multiLocationEnabled: delivery.multiLocationEnabled ?? false,
+    perProductDeliveryModeEnabled: delivery.perProductDeliveryModeEnabled ?? false,
     pricePerKm: toDecimal(delivery.pricePerKm),
     minimumFee: toDecimal(delivery.minimumFee),
     maximumDistanceKm: delivery.maximumDistance,
@@ -720,6 +721,7 @@ const DELIVERY_KEYS = [
   "enabled",
   "mode",
   "multiLocationEnabled",
+  "perProductDeliveryModeEnabled",
   "pricePerKm",
   "minimumFee",
   "maximumDistance",
@@ -747,11 +749,14 @@ export async function updateDelivery(
       ...stored,
       mode: stored.mode ?? "optional",
       multiLocationEnabled: stored.multiLocationEnabled ?? false,
+      perProductDeliveryModeEnabled: stored.perProductDeliveryModeEnabled ?? false,
       minimumOrderAmountForDelivery: stored.minimumOrderAmountForDelivery ?? null,
     };
     const next: DeliverySettings = {
       enabled: input.enabled ?? current.enabled,
       multiLocationEnabled: input.multiLocationEnabled ?? current.multiLocationEnabled,
+      perProductDeliveryModeEnabled:
+        input.perProductDeliveryModeEnabled ?? current.perProductDeliveryModeEnabled,
       mode: input.mode ?? current.mode,
       pricePerKm: input.pricePerKm !== undefined ? Number(input.pricePerKm) : current.pricePerKm,
       minimumFee: input.minimumFee !== undefined ? Number(input.minimumFee) : current.minimumFee,

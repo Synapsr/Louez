@@ -1929,6 +1929,31 @@
           "scheduled": "Zaplanowana",
           "expired": "Zakończona",
           "none": "Nieskonfigurowana"
+        },
+        "deliveryMode": {
+          "title": "Odbiór i dostawa",
+          "description": "Jak klienci otrzymują ten produkt i go zwracają. Jedna rezerwacja nie może zawierać produktu tylko do odbioru osobistego i produktu tylko z dostawą.",
+          "options": {
+            "inherit": {
+              "label": "Ustawienie sklepu",
+              "description": "Zgodnie z ustawieniami dostawy."
+            },
+            "pickupOnly": {
+              "label": "Tylko odbiór osobisty",
+              "description": "Odbierany i zwracany w sklepie lub w punkcie odbioru, nigdy nie dostarczany."
+            },
+            "deliveryOnly": {
+              "label": "Wymagana dostawa",
+              "description": "Dostarczany pod adres klienta i stamtąd odbierany, nigdy nie odbierany w sklepie."
+            },
+            "optional": {
+              "label": "Wybór klienta",
+              "description": "Odbiór lub dostawa, zgodnie z preferencją klienta."
+            }
+          },
+          "needsAddress": "Wymaga adresu Twojego sklepu na mapie: od niego liczone są dostawy.",
+          "addressLink": "Podaj adres",
+          "unavailableWarning": "Klienci nie mogą zarezerwować tego produktu: musi zostać dostarczony, a Twój sklep nie może realizować dostaw, dopóki jego adresu nie ma na mapie. Podaj adres lub wybierz inny tryb."
         }
       },
       "deleteConfirm": {
@@ -2689,6 +2714,7 @@
         "deliveryHasError": "Popraw błąd adresu dostawy",
         "returnAddressRequired": "Wprowadź prawidłowy adres zwrotu",
         "deliveryIncludedBanner": "Dostawa jest wliczona w cenę",
+        "pickupRequiredBanner": "Tylko odbiór osobisty: {products}. Rezerwacja jest odbierana i zwracana w wybranym miejscu.",
         "deliveryRequiredBanner": "Dostawa jest wymagana",
         "deliveryIncludedNote": "Koszt dostawy jest wliczony bez dodatkowych opłat",
         "deliveryRequiredNote": "Koszt dostawy zostanie obliczony na podstawie odległości",
@@ -5576,6 +5602,9 @@
         "allowDifferentReturnAddressDescription": "Pozwól klientom podać inny adres odbioru sprzętu",
         "multiLocationEnabled": "Włącz miejsca odbioru i zwrotu",
         "multiLocationEnabledDescription": "Pozwól klientom wybrać skonfigurowane miejsce odbioru i zwrotu sprzętu. Stan magazynowy pozostaje wspólny dla całego sklepu.",
+        "perProductDeliveryModeEnabled": "Dostosuj dla każdego produktu",
+        "perProductDeliveryModeEnabledDescription": "Wymagaj tylko odbioru osobistego lub obowiązkowej dostawy dla wybranych produktów, na ich stronie.",
+        "perProductDeliveryModeKeptNote": "Ustawienia odbioru i dostawy wybrane już dla Twoich produktów zostają zachowane, ale nie obowiązują, dopóki ta opcja jest wyłączona.",
         "locationsTitle": "Miejsca odbioru i zwrotu",
         "locationsDescription": "Miejsce główne pochodzi z adresu sklepu. Dodaj tylko pozostałe dostępne miejsca.",
         "locationsPrimary": "Miejsce główne",
@@ -8267,6 +8296,10 @@
         "payment": "Potwierdzenie po płatności online",
         "request": "Zgłoszenie wymaga potwierdzenia przez wypożyczalnię"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Tylko odbiór osobisty",
+        "deliveryOnly": "Wymagana dostawa"
+      },
       "booking": {
         "availableForDates": "{count} dostępnych w wybranym terminie",
         "dates": "Daty",
@@ -8505,6 +8538,8 @@
       "removed": "Usunięto {name} z koszyka",
       "undo": "Cofnij",
       "resolveError": "Nie udało się sprawdzić dostępności. Spróbuj ponownie za chwilę.",
+      "deliveryConflict": "Produkty do odbioru i do dostawy: złóż dwie rezerwacje",
+      "deliveryUnavailable": "Niektórych produktów nie można obecnie dostarczyć",
       "unavailableTitle": "{count, plural, one {# produkt nie jest już dostępny} few {# produkty nie są już dostępne} many {# produktów nie jest już dostępnych} other {# produktów nie jest już dostępnych}}",
       "adjustTo": "Zmniejsz do {count}",
       "maxReached": "Osiągnięto maksymalną ilość",
@@ -8531,6 +8566,7 @@
       "deliveryDescription": "Wybierz, jak chcesz odebrać i zwrócić sprzęt",
       "deliveryRequiredDescription": "Dostawa jest wymagana dla tego zamówienia",
       "deliveryIncludedDescription": "Dostawa jest wliczona w zamówienie",
+      "pickupRequiredDescription": "Tylko odbiór osobisty: {products}. Dostawa nie jest dostępna dla tego zamówienia.",
       "deliveryRequiredBanner": "Dostawa wymagana",
       "deliveryIncludedBanner": "Dostawa wliczona",
       "deliveryRequiredNote": "Ten produkt wymaga dostawy",
@@ -10286,7 +10322,12 @@
     "storeCoordinatesNotConfigured": "Współrzędne sklepu nie są skonfigurowane",
     "deliveryTooFar": "Adres dostawy jest za daleko (maksymalnie {maxDistance} km)",
     "deliveryRequired": "Dostawa jest wymagana dla tego sklepu",
-    "storeCoordinatesInvalid": "Współrzędne sklepu są nieprawidłowe",
+    "deliveryRequiredForProducts": "Wymagana dostawa: {products}. Wybierz adres dostawy i odbioru.",
+    "deliveryRefusedForProducts": "Tylko odbiór osobisty: {products}. Wybierz miejsce odbioru i zwrotu.",
+    "deliveryModeConflict": "Tych produktów nie można zarezerwować razem. Tylko odbiór osobisty: {pickupOnly}. Wymagana dostawa: {deliveryOnly}. Złóż dwie osobne rezerwacje.",
+    "deliveryUnavailableForProducts": "Wymagana dostawa: {products}. Sklep obecnie nie realizuje dostaw, więc tych produktów nie można zarezerwować.",
+    "deliveryNotAllowedForProducts": "Odbiór i dostawa dozwolone dla tych produktów nie pasują do tej rezerwacji: sprawdź dostawę i spróbuj ponownie.",
+    "deliveryTermsChanged": "Warunki dostawy sklepu właśnie się zmieniły: sprawdź dostawę i potwierdź ponownie.",
     "promoCodeInvalid": "Ten kod promocyjny jest nieprawidłowy lub nie istnieje",
     "promoCodeExpired": "Ten kod promocyjny wygasł",
     "promoCodeExhausted": "Ten kod promocyjny osiągnął limit użyć",

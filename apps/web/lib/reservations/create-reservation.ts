@@ -112,6 +112,7 @@ import {
 } from "@louez/api/services/reservation-inventory";
 import { bookedChoiceOf, openChoiceOf, toInventoryLine } from "./util.booked-choice";
 import {
+  confirmDelivery,
   resolveDelivery,
   validateDeliveryMinimumOrder,
   type ResolvedDelivery,
@@ -189,6 +190,10 @@ const describeError = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 const differs = (left: number, right: number): boolean => Math.abs(left - right) > 0.01;
+
+/** The subtotal a minimum order for delivery is checked on: net of the promo discount. */
+const deliveryEligibleSubtotal = (cart: PricedCart, promo: AppliedPromoCode | null): number =>
+  Math.round((cart.subtotal - (promo?.discountAmount ?? 0)) * 100) / 100;
 
 /** Marketplace reservations (and any supplied id) need the shared secret. */
 const checkMarketplaceCapability = async (
@@ -433,10 +438,17 @@ const prepareReservation = async (
       : { ok: true as const, fields: NO_CHECKOUT_CUSTOMER_FIELDS };
   if (!checkoutFields.ok) return checkoutFields;
 
+  // Every product of the cart, required accessories included: each one's
+  // delivery mode as stored, whatever the client says.
+  const deliveryProducts = await db
+    .select({ id: products.id, name: products.name, deliveryMode: products.deliveryMode })
+    .from(products)
+    .where(and(eq(products.storeId, store.id), inArray(products.id, productIds)));
   const deliveryResult = await resolveDelivery({
     store,
     settings: settings?.delivery,
     delivery: input.delivery,
+    products: deliveryProducts,
     subtotal: cart.subtotal,
   });
   if (!deliveryResult.ok) return deliveryResult;
@@ -498,7 +510,7 @@ const prepareReservation = async (
   const discountAmount = promo?.discountAmount ?? 0;
   const minimumOrderCheck = validateDeliveryMinimumOrder(
     delivery,
-    Math.round((cart.subtotal - discountAmount) * 100) / 100,
+    deliveryEligibleSubtotal(cart, promo),
   );
   if (!minimumOrderCheck.ok) return minimumOrderCheck;
 
@@ -828,6 +840,30 @@ const buildReservationItemValues = (
 };
 
 /**
+ * The checkout's legs checked again under the locks (`confirmDelivery`),
+ * never from what the checkout read before them: each product's delivery mode
+ * as its lock reads it, and the store's delivery settings and coordinates read
+ * again while its row is held. A product switched to pickup or delivery, or a
+ * store that turned its delivery off, moved, narrowed its radius or changed
+ * its tariff or minimum order since the checkout was priced, counts; no route
+ * is measured again in the transaction. Exported for its database test.
+ */
+export const recheckDeliveryUnderLocks = async (
+  tx: Transaction,
+  {
+    storeId,
+    ...params
+  }: { storeId: string } & Omit<Parameters<typeof confirmDelivery>[0], "store">,
+): Promise<{ ok: true } | ReservationFailure> => {
+  const [store] = await tx
+    .select({ settings: stores.settings, latitude: stores.latitude, longitude: stores.longitude })
+    .from(stores)
+    .where(eq(stores.id, storeId));
+  if (!store) return failReservation("errors.storeNotFound");
+  return confirmDelivery({ store, ...params });
+};
+
+/**
  * Locks the checkout being resumed and checks it again: still pending, nothing
  * paid. It was read before the transaction, and the webhook may have paid it
  * since. Then this is a fresh booking, and the stock check counts the paid one.
@@ -1020,6 +1056,16 @@ const writeReservation = async (
       if (replay) return replay;
     }
     if (!marketplaceBookable) return failReservation(MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR);
+
+    const lockedDelivery = await recheckDeliveryUnderLocks(tx, {
+      storeId: store.id,
+      products: [...lockedProductsById.values()],
+      delivery: request.delivery,
+      resolved: prepared.delivery,
+      subtotal: prepared.cart.subtotal,
+      eligibleSubtotal: deliveryEligibleSubtotal(prepared.cart, promo),
+    });
+    if (!lockedDelivery.ok) return lockedDelivery;
 
     // Locked before the stock check: the resumed reservation is either reused
     // or replaced below, so its own hold must not count against this checkout.

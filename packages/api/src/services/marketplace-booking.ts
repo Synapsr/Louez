@@ -43,6 +43,7 @@ import {
   loadMarketplaceBookingStore,
   MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR,
 } from "./marketplace-availability";
+import { linesAtFault, type ReservationFailureDetails } from "./reservation-failure";
 
 const QUOTE_TTL_MS = 10 * 60 * 1000;
 const HOLD_TTL_MS = 15 * 60 * 1000;
@@ -113,6 +114,8 @@ type MarketplaceReservationResult =
       success: false;
       error: string;
       errorParams?: Record<string, string | number>;
+      /** The products the failure is due to, when it names them. */
+      details?: ReservationFailureDetails;
     };
 
 export interface MarketplaceHoldAdapter {
@@ -751,7 +754,7 @@ export async function holdMarketplaceBooking(params: {
         .set({ status: "failed", updatedAt: new Date() })
         .where(eq(marketplaceBookingAttempts.id, attempt.id));
       unavailable(
-        quote.lines.map((line) => ({
+        linesAtFault(quote.lines, result.details).map((line) => ({
           productId: line.productId,
           code: reasonFromReservationError(result.error),
         })),

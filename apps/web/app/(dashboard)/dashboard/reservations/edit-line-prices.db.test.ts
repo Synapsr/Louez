@@ -317,6 +317,7 @@ describe(
         deposit: product.deposit ?? "0.00",
         quantity: product.quantity,
         stockKind: product.stockKind,
+        deliveryMode: product.deliveryMode,
         pricingKind: product.pricingKind,
         pricingMode: product.pricingMode,
         basePeriodMinutes: product.basePeriodMinutes,

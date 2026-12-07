@@ -30,6 +30,7 @@ import {
   type DeliveryLegState,
 } from '../hooks/use-edit-reservation-delivery'
 import type { ReservationLocationOption } from '../types'
+import { EditReservationDeliveryPolicyAlert } from './edit-reservation-delivery-policy-alert'
 
 interface DeliveryLegCardProps {
   variant: 'outbound' | 'return'
@@ -240,6 +241,8 @@ interface EditReservationDeliverySectionProps {
   totalFee: number
   isDeliveryIncluded: boolean
   deliveryMinimumWarning: string | null
+  /** Why the products refuse the legs as edited (`readEditDeliveryPolicy`); the edit cannot be saved. */
+  deliveryPolicyError: string | null
   storeAddress: string | null
   locations: ReservationLocationOption[]
   /** The reservation's currency, every fee shown in it. */
@@ -258,6 +261,7 @@ export function EditReservationDeliverySection({
   totalFee,
   isDeliveryIncluded,
   deliveryMinimumWarning,
+  deliveryPolicyError,
   storeAddress,
   locations,
   currency,
@@ -274,7 +278,8 @@ export function EditReservationDeliverySection({
 
   const hasDeliveryLegs =
     outbound.method === 'address' || inbound.method === 'address'
-  const isCollapsed = !isExpanded && !hasDeliveryLegs
+  const isCollapsed = !isExpanded && !hasDeliveryLegs && !deliveryPolicyError
+  const policyError = <EditReservationDeliveryPolicyAlert message={deliveryPolicyError} />
 
   if (isCollapsed) {
     return (
@@ -311,6 +316,8 @@ export function EditReservationDeliverySection({
         </h2>
 
         <div className="space-y-4 sm:space-y-6">
+          {policyError}
+
           {deliveryMinimumWarning && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
               {deliveryMinimumWarning}

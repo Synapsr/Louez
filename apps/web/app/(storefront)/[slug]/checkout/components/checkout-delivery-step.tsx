@@ -274,6 +274,12 @@ export const CheckoutDeliveryStep = withForm({
                   ? t("deliveryIncludedDescription")
                   : t("deliveryRequiredDescription")}
               </p>
+            ) : delivery.pickupOnlyProducts.length > 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {t("pickupRequiredDescription", {
+                  products: delivery.pickupOnlyProducts.map((product) => product.name).join(", "),
+                })}
+              </p>
             ) : null}
 
             <CheckoutFulfillmentLeg

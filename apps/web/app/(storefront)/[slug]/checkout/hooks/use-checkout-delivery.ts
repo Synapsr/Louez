@@ -3,7 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import type { DeliverySettings, LegMethod } from "@louez/types";
-import { getDeliveryAvailability } from "@louez/utils";
+import { getDeliveryAvailability, resolveCartDeliveryPolicy } from "@louez/utils";
+import type { CartDeliveryProduct } from "@/lib/utils/util.cart-lines";
 import {
   calculateTotalDeliveryFee,
   calculateHaversineDistance,
@@ -13,6 +14,8 @@ import {
 import { fetchDeliveryDistanceKm } from "@/lib/utils/delivery-distance";
 
 import type { CheckoutLocationOption, DeliveryAddress } from "../checkout.types";
+
+const NO_PRODUCTS: readonly CartDeliveryProduct[] = [];
 
 const DEFAULT_DELIVERY_ADDRESS: DeliveryAddress = {
   address: "",
@@ -27,6 +30,8 @@ interface UseCheckoutDeliveryParams {
   deliverySettings?: DeliverySettings;
   storeLatitude?: number | null;
   storeLongitude?: number | null;
+  /** The cart's products: their delivery modes decide the legs the order may take. */
+  products: readonly CartDeliveryProduct[];
   subtotal: number;
   deliveryEligibilitySubtotal?: number;
   locations?: CheckoutLocationOption[];
@@ -40,6 +45,7 @@ export const useCheckoutDelivery = ({
   deliverySettings,
   storeLatitude,
   storeLongitude,
+  products,
   subtotal,
   deliveryEligibilitySubtotal = subtotal,
   locations = [],
@@ -48,19 +54,43 @@ export const useCheckoutDelivery = ({
   const t = useTranslations("storefront.checkout");
   const queryClient = useQueryClient();
 
-  // The same reading as the server's check and the store's launch checklist.
-  const availability = getDeliveryAvailability(deliverySettings, {
-    latitude: storeLatitude,
-    longitude: storeLongitude,
-  });
+  // The same reading as the server's check and the store's launch checklist:
+  // the store's settings, then what the cart's products allow.
+  const availability = useMemo(
+    () =>
+      getDeliveryAvailability(deliverySettings, {
+        latitude: storeLatitude,
+        longitude: storeLongitude,
+      }),
+    [deliverySettings, storeLatitude, storeLongitude],
+  );
+  const deliveryPolicy = useMemo(
+    () => resolveCartDeliveryPolicy(products, availability),
+    [availability, products],
+  );
   const isMultiLocationEnabled = availability.multiLocation;
-  const isAddressDeliveryEnabled = availability.addressDelivery;
-  const isDeliveryEnabled = isAddressDeliveryEnabled || isMultiLocationEnabled;
-  const isDeliveryForced = isAddressDeliveryEnabled && availability.deliveryOnly;
+  const isAddressDeliveryEnabled =
+    availability.addressDelivery &&
+    (deliveryPolicy.kind === "optional" || deliveryPolicy.kind === "delivery_only");
+  const isPickupAllowed =
+    deliveryPolicy.kind === "optional" || deliveryPolicy.kind === "pickup_only";
+  const isDeliveryEnabled = isAddressDeliveryEnabled || (isMultiLocationEnabled && isPickupAllowed);
+  const isDeliveryForced = deliveryPolicy.kind === "delivery_only";
   const isDeliveryIncluded = availability.deliveryIncluded;
-  const isDeliveryAmountEligible = deliverySettings
-    ? isDeliveryOrderAmountEligible(deliveryEligibilitySubtotal, deliverySettings)
-    : true;
+  // Only a delivery the customer chooses has a minimum order.
+  const isDeliveryAmountEligible =
+    !deliverySettings ||
+    isDeliveryOrderAmountEligible(
+      deliveryEligibilitySubtotal,
+      deliverySettings,
+      deliveryPolicy.kind,
+    );
+  const canDeliverToAddress = isAddressDeliveryEnabled && isDeliveryAmountEligible;
+  /** Products that keep the order at a pickup in a store that otherwise delivers. */
+  const pickupOnlyProducts =
+    deliveryPolicy.kind === "pickup_only" && availability.addressDelivery
+      ? deliveryPolicy.pickupOnly
+      : NO_PRODUCTS;
 
   // --- Outbound leg state ---
   const [outboundMethod, setOutboundMethod] = useState<LegMethod>(
@@ -107,7 +137,7 @@ export const useCheckoutDelivery = ({
         )
       : { outboundFee: 0, returnFee: 0, totalFee: 0 };
 
-  // A delivery-only store delivers and collects: both legs go to an address.
+  // An order that must be delivered is delivered and collected: both legs go to an address.
   useEffect(() => {
     if (isDeliveryForced) {
       setOutboundMethod("address");
@@ -115,8 +145,10 @@ export const useCheckoutDelivery = ({
     }
   }, [isDeliveryForced]);
 
+  // A leg leaves an address the order no longer allows: below the minimum
+  // order, or with a product picked up only.
   useEffect(() => {
-    if (isDeliveryAmountEligible) {
+    if (canDeliverToAddress) {
       return;
     }
 
@@ -137,7 +169,7 @@ export const useCheckoutDelivery = ({
       setReturnError(null);
       setReturnIsCalculating(false);
     }
-  }, [isDeliveryAmountEligible, outboundMethod, returnMethod]);
+  }, [canDeliverToAddress, outboundMethod, returnMethod]);
 
   // ---------------------------------------------------------------------------
   // Shared address change handler for a single leg
@@ -335,6 +367,10 @@ export const useCheckoutDelivery = ({
 
   return useMemo(
     () => ({
+      // What the cart's products allow
+      deliveryPolicy,
+      pickupOnlyProducts,
+
       // Feature flags
       isDeliveryEnabled,
       isMultiLocationEnabled,
@@ -384,6 +420,8 @@ export const useCheckoutDelivery = ({
       handleReturnMethodChange,
       handleReturnLocationChange,
       handleReturnSameAsPickupChange,
+      deliveryPolicy,
+      pickupOnlyProducts,
       isDeliveryEnabled,
       isReturnSameAsPickup,
       isMultiLocationEnabled,
