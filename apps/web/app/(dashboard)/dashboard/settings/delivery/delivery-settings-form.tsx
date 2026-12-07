@@ -171,12 +171,18 @@ export const DeliverySettingsForm = ({
     onSubmit: async ({ value }) => {
       if (readOnly) return;
       setRootError(null);
+      // Sent only once switched here: a save of other fields keeps what the
+      // store holds then, though another member changed it since this page loaded.
+      const switchesProductModes =
+        value.perProductDeliveryModeEnabled !==
+        form.options.defaultValues?.perProductDeliveryModeEnabled;
       try {
         await updateDelivery.mutateAsync({
           enabled: value.enabled,
           multiLocationEnabled: value.multiLocationEnabled,
-          // Kept while delivery is off, which hides it: it applies again once delivery is on.
-          perProductDeliveryModeEnabled: value.perProductDeliveryModeEnabled,
+          ...(switchesProductModes
+            ? { perProductDeliveryModeEnabled: value.perProductDeliveryModeEnabled }
+            : {}),
           mode: value.mode,
           pricePerKm: String(value.pricePerKm),
           minimumFee: String(value.minimumFee),

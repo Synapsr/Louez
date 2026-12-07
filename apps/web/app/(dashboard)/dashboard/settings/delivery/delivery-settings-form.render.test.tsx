@@ -13,14 +13,14 @@ import { toastManager } from "@louez/ui";
 
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { PublicEnvProvider } from "@/components/shared/public-env-provider";
-import { mount, settle } from "@/lib/testing/dom";
+import { mount, settle, typeInto } from "@/lib/testing/dom";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
 
 // The delivery settings: whether each product may set its own pickup or
-// delivery is offered once delivery is on, saved with the other fields, and
-// kept while delivery is off. Turning it off says the modes products keep
-// stop applying.
+// delivery is offered once delivery is on, and sent only once switched, so a
+// save of other fields keeps what the store holds then. Turning it off says
+// the modes products keep stop applying.
 
 mock.module("next/navigation", {
   namedExports: { useRouter: () => ({ push() {}, replace() {}, refresh() {} }) },
@@ -88,6 +88,12 @@ const render = async (delivery: DeliverySettings) => {
   return {
     text: () => view.container.textContent ?? "",
     perProductSwitch: () => switchOf("perProductDeliveryModeEnabled"),
+    typePricePerKm: async (text: string) => {
+      const input = view.container.querySelector<HTMLInputElement>("#pricePerKm");
+      assert.ok(input, "the price per kilometre is shown");
+      typeInto(input, text);
+      await settle();
+    },
     toggle: async (id: string) => {
       const element = switchOf(id);
       assert.ok(element, `the ${id} switch is shown`);
@@ -113,7 +119,7 @@ const render = async (delivery: DeliverySettings) => {
   };
 };
 
-test("offered once delivery is on, off by default, and saved with the other fields", async () => {
+test("offered once delivery is on, off by default, and sent once switched", async () => {
   const form = await render(DELIVERY);
   assert.ok(form.text().includes(copy.perProductDeliveryModeEnabled));
   assert.ok(form.text().includes(copy.perProductDeliveryModeEnabledDescription));
@@ -127,20 +133,28 @@ test("offered once delivery is on, off by default, and saved with the other fiel
   assert.equal(sent.mode, "optional");
 });
 
-test("hidden while delivery is off, and kept as saved", async () => {
+test("a save of another field leaves it out: the store keeps what it holds then", async () => {
+  const form = await render({ ...DELIVERY, perProductDeliveryModeEnabled: true });
+  await form.typePricePerKm("2.5");
+  const sent = await form.save();
+  assert.equal(sent.pricePerKm, "2.5");
+  assert.ok(!("perProductDeliveryModeEnabled" in sent), JSON.stringify(sent));
+});
+
+test("hidden while delivery is off, and left as the store holds it", async () => {
   const off = await render({ ...DELIVERY, enabled: false, perProductDeliveryModeEnabled: true });
   assert.equal(off.perProductSwitch(), null);
   assert.ok(!off.text().includes(copy.perProductDeliveryModeEnabled));
   unmount();
 
-  // Delivery turned off: the choice is hidden, and saved as it was.
+  // Delivery turned off: the choice is hidden, and not sent.
   const on = await render({ ...DELIVERY, perProductDeliveryModeEnabled: true });
   assert.equal(on.perProductSwitch()?.getAttribute("aria-checked"), "true");
   await on.toggle("enabled");
   assert.equal(on.perProductSwitch(), null);
   const sent = await on.save();
   assert.equal(sent.enabled, false);
-  assert.equal(sent.perProductDeliveryModeEnabled, true);
+  assert.ok(!("perProductDeliveryModeEnabled" in sent), JSON.stringify(sent));
 });
 
 test("turned off, it says the modes products keep no longer apply", async () => {
