@@ -42,6 +42,8 @@ import {
 } from "@louez/api/contracts/payment-records";
 
 import { approvalResultOf, type ApprovalToolResult } from "./payment-approval";
+import { readStoreDeliveryAvailability } from "./store-delivery-availability";
+import { productDeliveryFacts } from "./util.product-handover";
 
 // ---------------------------------------------------------------------------
 // Context & permissions
@@ -203,6 +205,9 @@ const customFieldEntriesSchema = z
     "Custom fields defined by the store (ID numbers, licence, sizes…). An unknown field name returns the list of available fields.",
   );
 
+/** How the product tools say a product is handed over (`productDeliveryFacts`). */
+const PRODUCT_DELIVERY_HELP = `Each product's deliveryMode is the pickup or delivery it keeps; it applies only when deliveryModeApplies is true (delivery on, and "Customize per product" on in the delivery settings), otherwise the product follows the store's delivery settings. handover says how it is handed over now, when it differs from the store's other products: "pickup only", "delivery required", "pickup or delivery" or "delivery unavailable"; null otherwise.`;
+
 // ---------------------------------------------------------------------------
 // Tool factory
 // ---------------------------------------------------------------------------
@@ -215,7 +220,7 @@ export function createAITools(ctx: AIChatContext) {
     // ── Products ──────────────────────────────────────────────────────────
 
     list_products: tool({
-      description: "List products in the store catalog with optional filters",
+      description: `List products in the store catalog with optional filters. ${PRODUCT_DELIVERY_HELP}`,
       inputSchema: z.object({
         status: z
           .enum(["active", "draft", "archived", "all"])
@@ -225,12 +230,15 @@ export function createAITools(ctx: AIChatContext) {
         search: z.string().optional().describe("Search by product name"),
       }),
       execute: async ({ status, categoryId, search }) => {
-        const page = await assistantApi(ctx).products.list({
-          status,
-          categoryIds: categoryId ? [categoryId] : undefined,
-          search,
-          limit: 50,
-        });
+        const [page, availability] = await Promise.all([
+          assistantApi(ctx).products.list({
+            status,
+            categoryIds: categoryId ? [categoryId] : undefined,
+            search,
+            limit: 50,
+          }),
+          readStoreDeliveryAvailability(ctx.storeId),
+        ]);
         return {
           products: page.items.map((product) => ({
             id: product.id,
@@ -240,7 +248,7 @@ export function createAITools(ctx: AIChatContext) {
             pricingKind: product.pricingKind,
             pricingMode: product.pricingMode,
             stockKind: product.stockKind,
-            deliveryMode: product.deliveryMode,
+            ...productDeliveryFacts(product.deliveryMode, availability),
             quantity: product.stockKind === "untracked" ? null : product.quantity,
             status: product.status,
             categoryName: product.category?.name ?? null,
@@ -253,16 +261,19 @@ export function createAITools(ctx: AIChatContext) {
     }),
 
     get_product: tool({
-      description:
-        "Get detailed information about a specific product: pricing and tiers, stock and units, accessories",
+      description: `Get detailed information about a specific product: pricing and tiers, stock and units, accessories, pickup and delivery. ${PRODUCT_DELIVERY_HELP}`,
       inputSchema: z.object({
         productId: z.string().describe("The product ID"),
       }),
       execute: async ({ productId }) => {
-        const product = await assistantApi(ctx).products.get({ id: productId });
+        const [product, availability] = await Promise.all([
+          assistantApi(ctx).products.get({ id: productId }),
+          readStoreDeliveryAvailability(ctx.storeId),
+        ]);
         return {
           product: {
             ...product,
+            ...productDeliveryFacts(product.deliveryMode, availability),
             quantity: product.stockKind === "untracked" ? null : product.quantity,
           },
         };

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { DeliverySettings, ProductDeliveryMode } from "@louez/types";
 import { getDeliveryAvailability } from "@louez/utils";
 
-import { productHandoverOf } from "./util.product-handover";
+import { productDeliveryFacts, productHandoverOf } from "./util.product-handover";
 
 // The handover the AI assistants read for a product: the phone's catalog
 // marks and the advisor's list_products give the same words.
@@ -93,4 +93,30 @@ test("a store that does not let its products set their own mode, or does not del
       optional: "delivery unavailable",
     },
   );
+});
+
+test("the dashboard assistant reads a kept mode as applied or not, with the handover it gives now", () => {
+  const on = getDeliveryAvailability(delivery("optional"), BREST);
+  assert.deepEqual(productDeliveryFacts("delivery_only", on), {
+    deliveryMode: "delivery_only",
+    deliveryModeApplies: true,
+    handover: "delivery required",
+  });
+
+  for (const settings of [
+    { ...delivery("optional"), perProductDeliveryModeEnabled: false },
+    { ...delivery("optional"), enabled: false },
+  ]) {
+    const off = getDeliveryAvailability(settings, BREST);
+    assert.deepEqual(productDeliveryFacts("delivery_only", off), {
+      deliveryMode: "delivery_only",
+      deliveryModeApplies: false,
+      handover: null,
+    });
+    assert.deepEqual(productDeliveryFacts("pickup_only", off), {
+      deliveryMode: "pickup_only",
+      deliveryModeApplies: false,
+      handover: null,
+    });
+  }
 });

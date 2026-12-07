@@ -15,9 +15,9 @@ import {
   products,
   stores,
 } from '@louez/db'
-import { getDeliveryAvailability } from '@louez/utils'
 import type { AdvisorCartSnapshot } from '@louez/validations'
 
+import { readStoreDeliveryAvailability } from '@/lib/ai/store-delivery-availability'
 import { productHandoverOf } from '@/lib/ai/util.product-handover'
 
 export type AdvisorChatContext = {
@@ -44,23 +44,6 @@ const advisorProductColumns = {
   pricingMode: products.pricingMode,
   stockKind: products.stockKind,
 } as const
-
-/** How the store hands its rentals over, for each product's handover (`productHandoverOf`). */
-async function storeDeliveryAvailability(storeId: string) {
-  const [store] = await db
-    .select({
-      settings: stores.settings,
-      latitude: stores.latitude,
-      longitude: stores.longitude,
-    })
-    .from(stores)
-    .where(eq(stores.id, storeId))
-    .limit(1)
-  return getDeliveryAvailability(store?.settings?.delivery, {
-    latitude: store?.latitude ?? null,
-    longitude: store?.longitude ?? null,
-  })
-}
 
 /**
  * Customer-facing advisor tools. All read-only over PUBLIC catalog data
@@ -98,7 +81,7 @@ export function createAdvisorTools(ctx: AdvisorChatContext) {
             .where(and(...conditions))
             .orderBy(products.displayOrder, products.name)
             .limit(50),
-          storeDeliveryAvailability(ctx.storeId),
+          readStoreDeliveryAvailability(ctx.storeId),
         ])
 
         return {
@@ -141,7 +124,7 @@ export function createAdvisorTools(ctx: AdvisorChatContext) {
         if (!row) return { error: 'Product not found' }
 
         const { deliveryMode, ...product } = row
-        const availability = await storeDeliveryAvailability(ctx.storeId)
+        const availability = await readStoreDeliveryAvailability(ctx.storeId)
         const pricingTiers = await db.query.productPricingTiers.findMany({
           where: eq(productPricingTiers.productId, productId),
           columns: {

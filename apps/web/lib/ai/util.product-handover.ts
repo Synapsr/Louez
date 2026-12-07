@@ -37,3 +37,18 @@ export const productHandoverOf = (
   if (own === "optional" && storeOwn !== "optional") return "pickup or delivery";
   return null;
 };
+
+/**
+ * A product's delivery mode as the dashboard assistant reads it: the mode it
+ * keeps (`deliveryMode`), whether the store applies it (`deliveryModeApplies`:
+ * delivery on and products allowed their own mode), and how it is handed over
+ * now (`handover`). A kept mode the store does not apply changes nothing.
+ */
+export const productDeliveryFacts = (
+  deliveryMode: ProductDeliveryMode,
+  availability: DeliveryAvailability,
+) => ({
+  deliveryMode,
+  deliveryModeApplies: availability.perProductMode,
+  handover: productHandoverOf(deliveryMode, availability),
+});
