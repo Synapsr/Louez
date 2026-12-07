@@ -192,7 +192,7 @@ test("accepts a free fixed-price consumable", () => {
   assert.equal(productSchema.safeParse(product).success, true);
 });
 
-test("keeps rejecting a free fixed-price returnable product", () => {
+test("accepts a free fixed-price returnable product (e.g. complimentary lock)", () => {
   const product = {
     ...validProduct,
     price: "0",
@@ -200,18 +200,36 @@ test("keeps rejecting a free fixed-price returnable product", () => {
     pricingKind: "fixed",
   };
 
-  assert.equal(createProductSchema(translate).safeParse(product).success, false);
-  assert.equal(productSchema.safeParse(product).success, false);
+  assert.equal(createProductSchema(translate).safeParse(product).success, true);
+  assert.equal(productSchema.safeParse(product).success, true);
 });
 
-test("keeps rejecting a zero duration rate", () => {
+test("accepts a zero duration rate for complimentary returnable accessories", () => {
   const product = {
     ...validProduct,
     basePriceDuration: { ...validProduct.basePriceDuration, price: "0" },
   };
 
-  assert.equal(createProductSchema(translate).safeParse(product).success, false);
-  assert.equal(productSchema.safeParse(product).success, false);
+  assert.equal(createProductSchema(translate).safeParse(product).success, true);
+  assert.equal(productSchema.safeParse(product).success, true);
+});
+
+test("keeps rejecting negative prices for fixed and duration returnable products", () => {
+  const negativeFixed = {
+    ...validProduct,
+    price: "-5",
+    stockKind: "returnable",
+    pricingKind: "fixed",
+  };
+  const negativeDuration = {
+    ...validProduct,
+    basePriceDuration: { ...validProduct.basePriceDuration, price: "-1" },
+  };
+
+  assert.equal(createProductSchema(translate).safeParse(negativeFixed).success, false);
+  assert.equal(productSchema.safeParse(negativeFixed).success, false);
+  assert.equal(createProductSchema(translate).safeParse(negativeDuration).success, false);
+  assert.equal(productSchema.safeParse(negativeDuration).success, false);
 });
 
 test("rejects a duration-priced consumable", () => {

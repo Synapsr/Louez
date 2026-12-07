@@ -358,6 +358,7 @@ export const quoteExtension = async (
     storeId: reservation.storeId,
     productIds,
     timezone: settings?.timezone,
+    durationRounding: settings?.durationRounding,
   });
   const price = (date: Date) =>
     priceCart({

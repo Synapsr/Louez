@@ -247,6 +247,7 @@ const CheckoutPage = async ({ params }: CheckoutPageProps) => {
           // Decision 12: Tulip needs the customer identity, so the address stays required.
           requireCustomerAddress
           taxSettings={store.settings?.tax}
+          cancellationPolicy={store.settings?.cancellationPolicy}
           depositPercentage={store.settings?.onlinePaymentDepositPercentage ?? 100}
           deliverySettings={store.settings?.delivery}
           storeAddress={store.address}

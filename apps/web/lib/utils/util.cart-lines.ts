@@ -489,6 +489,7 @@ const applyResolvedLine = (
 
 export interface DeriveCartItemsParams {
   timezone?: string;
+  durationRounding?: "exact" | "ceil_day";
   lines: CartLineIntent[];
   resolution: StorefrontCartResolveOutput | undefined;
   period: CartPeriod | null;
@@ -506,6 +507,7 @@ export const deriveCartItems = ({
   period,
   pricingMode,
   timezone,
+  durationRounding,
 }: DeriveCartItemsParams): CartItem[] => {
   const resolvedByLineId = new Map((resolution?.lines ?? []).map((line) => [line.lineId, line]));
   const effectivePeriod = period ?? getDefaultCartPeriod();
@@ -513,6 +515,7 @@ export const deriveCartItems = ({
   const items = lines.map(
     (line): CartItem => ({
       ...(timezone ? { timezone } : {}),
+      ...(durationRounding ? { durationRounding } : {}),
       ...applyResolvedLine(line, resolvedByLineId.get(line.lineId), lines),
       startDate: effectivePeriod.startDate,
       endDate: effectivePeriod.endDate,

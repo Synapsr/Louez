@@ -4734,7 +4734,12 @@
           "benefits": "설정에는 몇 분 밖에 걸리지 않습니다. 카드 결제가 가능하며 보증금으로 예약을 보장할 수 있습니다.",
           "configureStripe": "Stripe 구성",
           "keepRequest": "요청 모드 유지"
-        }
+        },
+        "durationRounding": "혼합 기간 올림",
+        "durationRoundingExact": "정확히 계산 (비례)",
+        "durationRoundingExactDescription": "1일 8시간 같은 혼합 기간을 정확한 비례 금액으로 계산합니다.",
+        "durationRoundingCeilDay": "일 단위로 올림",
+        "durationRoundingCeilDayDescription": "1일을 초과하는 혼합 기간(예: 1일 8시간)을 다음 온전한 일수로 올림합니다."
       },
       "emailSettings": {
         "title": "이메일",
@@ -5299,6 +5304,25 @@
           "startDateRequired": "시작일은 필수 항목입니다.",
           "endDateRequired": "종료일은 필수 항목입니다.",
           "endAfterStart": "종료일은 시작일 이후여야 합니다."
+        },
+        "seasonal": {
+          "title": "시즌별 영업시간",
+          "description": "특정 시즌 동안 기본 주간 영업시간을 자동으로 대체합니다.",
+          "add": "시즌 추가",
+          "emptyTitle": "시즌별 영업시간 없음",
+          "emptyDescription": "연중 기본 주간 영업시간이 적용됩니다.",
+          "openDaysCount": "주 {count}일 영업",
+          "editTitle": "시즌 영업시간 수정",
+          "addTitle": "시즌 영업시간 추가",
+          "dialogDescription": "기본 일정을 대체할 기간과 영업시간을 설정하세요.",
+          "nameLabel": "시즌 이름",
+          "namePlaceholder": "예: 성수기 (7월 – 8월)",
+          "startDate": "시작일",
+          "endDate": "종료일",
+          "delete": "시즌 삭제",
+          "requiredFields": "이름, 시작일, 종료일을 모두 입력해 주세요.",
+          "invalidRange": "종료일은 시작일과 같거나 이후여야 합니다.",
+          "invalidTimes": "마감 시간은 오픈 시간 이후여야 합니다."
         }
       },
       "slugChange": {
@@ -7134,6 +7158,16 @@
             "applied": "설정이 적용되었습니다"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "취소 정책",
+        "description": "상품 페이지, 홈 화면, 결제 페이지에 취소 조건을 표시합니다.",
+        "enableLabel": "취소 정책 활성화",
+        "freeWindowLabel": "무료 취소 기한",
+        "freeWindowHelp": "전액 환불이 가능한 대여 시작 전 시간 또는 일수(0 = 언제든지).",
+        "customNoteLabel": "추가 안내 (선택)",
+        "customNotePlaceholder": "예: 전액 환불 또는 1년 유효 크레딧 제공…",
+        "customNoteHelp": "스토어의 취소 정책 아래에 표시됩니다."
       }
     },
     "commandPalette": {
@@ -8007,7 +8041,8 @@
       "previousImage": "이전 사진",
       "nextImage": "다음 사진",
       "goToImage": "{count}의 사진 {index}",
-      "seeReviews": "Google 리뷰 보기 · 5점 만점에 {rating}"
+      "seeReviews": "Google 리뷰 보기 · 5점 만점에 {rating}",
+      "freeCancellation": "무료 취소"
     },
     "home": {
       "ourCategories": "우리의 카테고리",
@@ -8250,7 +8285,8 @@
         "depositNotCharged": "카드 보류, 청구되지 않음"
       },
       "askForQuote": "견적 요청",
-      "acceptedPaymentMethods": "지원되는 결제 수단"
+      "acceptedPaymentMethods": "지원되는 결제 수단",
+      "free": "무료"
     },
     "quickAdd": {
       "chooseDates": "날짜를 선택하세요",
@@ -8465,7 +8501,8 @@
       "fixedPrice": "정액요금",
       "depositHold": "보증금이 부과되지 않음",
       "checking": "이용 가능 여부 확인 중…",
-      "checkoutBlocked": "계속하기 전에 사용할 수 없는 항목을 업데이트하세요."
+      "checkoutBlocked": "계속하기 전에 사용할 수 없는 항목을 업데이트하세요.",
+      "free": "무료"
     },
     "checkout": {
       "title": "내 예약을 완료하세요",
@@ -9548,7 +9585,9 @@
       "catalog": "카탈로그 찾아보기",
       "contact": "문의하기",
       "terms": "이용약관",
-      "legal": "법적 고지"
+      "legal": "법적 고지",
+      "standardHours": "기본 영업시간",
+      "currentSeason": "적용 중"
     },
     "seasonalPricing": {
       "title": "계절 요금",
@@ -9618,6 +9657,12 @@
       },
       "fullFile": "모든 상품과 설명",
       "footer": "온라인 매장 데이터, {date} 기준."
+    },
+    "cancellationPolicy": {
+      "title": "취소 정책",
+      "freeAnytime": "언제든지 무료 취소",
+      "freeUntilHours": "시작 {count}시간 전까지 무료 취소",
+      "freeUntilDays": "시작 {count}일 전까지 무료 취소"
     }
   },
   "onboarding": {

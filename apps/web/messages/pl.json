@@ -4386,7 +4386,12 @@
           "benefits": "Konfiguracja zajmuje tylko kilka minut. Będziesz mógł przyjmować płatności kartą i zabezpieczać rezerwacje kaucjami.",
           "configureStripe": "Skonfiguruj Stripe",
           "keepRequest": "Pozostań w trybie zapytania"
-        }
+        },
+        "durationRounding": "Zaokrąglanie mieszanych okresów",
+        "durationRoundingExact": "Dokładne (proporcjonalne)",
+        "durationRoundingExactDescription": "Mieszane okresy (np. 1 dzień 8 godz.) są rozliczane dokładnie proporcjonalnie.",
+        "durationRoundingCeilDay": "Zaokrąglaj do pełnych dni",
+        "durationRoundingCeilDayDescription": "Mieszane okresy dłuższe niż 1 dzień (np. 1 dzień 8 godz.) są zaokrąglane w górę do pełnego dnia."
       },
       "emailSettings": {
         "title": "Emaile",
@@ -5163,6 +5168,25 @@
           "startDateRequired": "Data rozpoczęcia jest wymagana",
           "endDateRequired": "Data zakończenia jest wymagana",
           "endAfterStart": "Data zakończenia musi być po dacie rozpoczęcia"
+        },
+        "seasonal": {
+          "title": "Godziny sezonowe",
+          "description": "Automatycznie zastępuj standardowe godziny otwarcia w wybranych sezonach.",
+          "add": "Dodaj sezon",
+          "emptyTitle": "Brak godzin sezonowych",
+          "emptyDescription": "Standardowy harmonogram obowiązuje przez cały rok.",
+          "openDaysCount": "{count} dni otwarte / tydz.",
+          "editTitle": "Edytuj godziny sezonowe",
+          "addTitle": "Nowe godziny sezonowe",
+          "dialogDescription": "Określ zakres dat i godziny otwarcia dla tego sezonu.",
+          "nameLabel": "Nazwa sezonu",
+          "namePlaceholder": "Np. Sezon letni (lipiec – sierpień)",
+          "startDate": "Data rozpoczęcia",
+          "endDate": "Data zakończenia",
+          "delete": "Usuń sezon",
+          "requiredFields": "Podaj nazwę, datę rozpoczęcia i zakończenia.",
+          "invalidRange": "Data zakończenia musi być równa lub późniejsza niż data rozpoczęcia.",
+          "invalidTimes": "Godzina zamknięcia musi być późniejsza niż godzina otwarcia."
         }
       },
       "slugChange": {
@@ -7134,6 +7158,16 @@
             "applied": "Zastosowano ustawienia"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "Polityka anulowania",
+        "description": "Wyświetlaj zasady anulowania na stronach produktów, stronie głównej i w kasie.",
+        "enableLabel": "Włącz politykę anulowania",
+        "freeWindowLabel": "Czas na bezpłatne anulowanie",
+        "freeWindowHelp": "Godziny lub dni przed rozpoczęciem dla pełnego zwrotu (0 = zawsze).",
+        "customNoteLabel": "Dodatkowa uwaga (opcjonalnie)",
+        "customNotePlaceholder": "Np. Pełny zwrot lub voucher ważny przez rok…",
+        "customNoteHelp": "Wyświetlana pod informacją o anulowaniu w sklepie."
       }
     },
     "commandPalette": {
@@ -8007,7 +8041,8 @@
       "previousImage": "Poprzednie zdjęcie",
       "nextImage": "Następne zdjęcie",
       "goToImage": "Zdjęcie {index} z {count}",
-      "seeReviews": "Zobacz opinie Google · {rating} na 5"
+      "seeReviews": "Zobacz opinie Google · {rating} na 5",
+      "freeCancellation": "Bezpłatne anulowanie"
     },
     "home": {
       "ourCategories": "Nasze kategorie",
@@ -8250,7 +8285,8 @@
         "depositNotCharged": "Blokada na karcie, bez obciążenia"
       },
       "askForQuote": "Poproś o wycenę",
-      "acceptedPaymentMethods": "Akceptowane metody płatności"
+      "acceptedPaymentMethods": "Akceptowane metody płatności",
+      "free": "Gratis"
     },
     "quickAdd": {
       "chooseDates": "Wybierz daty",
@@ -8465,7 +8501,8 @@
       "fixedPrice": "Ryczałt",
       "depositHold": "kaucja bez obciążenia",
       "checking": "Sprawdzanie dostępności…",
-      "checkoutBlocked": "Zmień niedostępne produkty przed kontynuowaniem."
+      "checkoutBlocked": "Zmień niedostępne produkty przed kontynuowaniem.",
+      "free": "Gratis"
     },
     "checkout": {
       "title": "Dokończ rezerwację",
@@ -9548,7 +9585,9 @@
       "catalog": "Browse the catalog",
       "contact": "Skontaktuj się z nami",
       "terms": "Terms and conditions",
-      "legal": "Legal notice"
+      "legal": "Legal notice",
+      "standardHours": "Standardowe godziny",
+      "currentSeason": "Aktywne"
     },
     "seasonalPricing": {
       "title": "Ceny sezonowe",
@@ -9618,6 +9657,12 @@
       },
       "fullFile": "Wszystkie produkty z opisami",
       "footer": "Dane ze sklepu internetowego, aktualne na dzień {date}."
+    },
+    "cancellationPolicy": {
+      "title": "Polityka anulowania",
+      "freeAnytime": "Bezpłatne anulowanie w dowolnym momencie",
+      "freeUntilHours": "Bezpłatne anulowanie do {count} godz. przed",
+      "freeUntilDays": "Bezpłatne anulowanie do {count} dni przed"
     }
   },
   "onboarding": {

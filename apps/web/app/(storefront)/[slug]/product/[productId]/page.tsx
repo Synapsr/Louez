@@ -181,7 +181,12 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
         }
       : null;
   const summary = (
-    <ProductSummary product={product} booking={booking} ratingSummary={ratingSummary} />
+    <ProductSummary
+      product={product}
+      booking={booking}
+      ratingSummary={ratingSummary}
+      cancellationPolicy={store.settings.cancellationPolicy}
+    />
   );
 
   return (
@@ -206,6 +211,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
               accessories={accessories}
               information={<ProductRentalInformation store={store} />}
               ratingSummary={ratingSummary}
+              cancellationPolicy={store.settings.cancellationPolicy}
               canRequestQuote={store.hasContact}
               showPaymentMethods={store.onlinePaymentEnabled}
             />

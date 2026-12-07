@@ -7,6 +7,7 @@ import type {
 import type {
   AppliedProductPromotion,
   BookingAttributeAxis,
+  DurationRoundingMode,
   PricingKind,
   PricingMode,
   ProductPromotion,
@@ -36,6 +37,7 @@ import {
  */
 export interface PricingCatalogProduct {
   timezone?: string;
+  durationRounding?: DurationRoundingMode;
   promotion?: ProductPromotion | null;
   id: string;
   name: string;
@@ -259,6 +261,7 @@ export const priceRegularCatalogLine = (
       pricingKind: product.pricingKind,
       pricingMode: product.pricingMode,
       enforceStrictTiers: product.enforceStrictTiers,
+      durationRounding: product.durationRounding,
       tiers: product.tiers,
       rates: product.rates,
     },

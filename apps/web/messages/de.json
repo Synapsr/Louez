@@ -4386,7 +4386,12 @@
           "benefits": "Die Einrichtung dauert nur wenige Minuten. Sie können Kartenzahlungen akzeptieren und Ihre Reservierungen mit Kautionen absichern.",
           "configureStripe": "Stripe konfigurieren",
           "keepRequest": "Anfragemodus beibehalten"
-        }
+        },
+        "durationRounding": "Rundung bei gemischter Dauer",
+        "durationRoundingExact": "Exakt (anteilig)",
+        "durationRoundingExactDescription": "Gemischte Zeiträume (z. B. 1 Tag 8 Std.) werden exakt anteilig berechnet.",
+        "durationRoundingCeilDay": "Auf volle Tage aufrunden",
+        "durationRoundingCeilDayDescription": "Gemischte Zeiträume über einem Tag (z. B. 1 Tag 8 Std.) werden auf den nächsten vollen Tag aufgerundet."
       },
       "emailSettings": {
         "title": "E-Mails",
@@ -5163,6 +5168,25 @@
           "startDateRequired": "Startdatum ist erforderlich",
           "endDateRequired": "Enddatum ist erforderlich",
           "endAfterStart": "Enddatum muss nach Startdatum liegen"
+        },
+        "seasonal": {
+          "title": "Saisonale Öffnungszeiten",
+          "description": "Überschreiben Sie Ihren regulären Wochenplan automatisch in bestimmten Saisonzeiten.",
+          "add": "Saison hinzufügen",
+          "emptyTitle": "Keine saisonalen Öffnungszeiten",
+          "emptyDescription": "Ihr regulärer Wochenplan gilt das ganze Jahr über.",
+          "openDaysCount": "{count} Tage geöffnet / Wo.",
+          "editTitle": "Saisonzeiten bearbeiten",
+          "addTitle": "Saisonzeiten hinzufügen",
+          "dialogDescription": "Wählen Sie den Zeitraum und die Öffnungszeiten für diese Saison.",
+          "nameLabel": "Saisonname",
+          "namePlaceholder": "z. B. Hauptsaison (Juli – August)",
+          "startDate": "Startdatum",
+          "endDate": "Enddatum",
+          "delete": "Saison löschen",
+          "requiredFields": "Bitte Namen, Start- und Enddatum eingeben.",
+          "invalidRange": "Das Enddatum muss am oder nach dem Startdatum liegen.",
+          "invalidTimes": "Die Schließzeit muss nach der Öffnungszeit liegen."
         }
       },
       "slugChange": {
@@ -7134,6 +7158,16 @@
             "applied": "Einstellungen angewendet"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "Stornierungsbedingungen",
+        "description": "Zeigen Sie Ihre Stornierungsbedingungen auf Produktseiten, der Startseite und im Checkout an.",
+        "enableLabel": "Stornierungsbedingungen aktivieren",
+        "freeWindowLabel": "Kostenlose Stornierungsfrist",
+        "freeWindowHelp": "Stunden oder Tage vor Mietbeginn für eine volle Rückerstattung (0 = jederzeit).",
+        "customNoteLabel": "Zusätzlicher Hinweis (optional)",
+        "customNotePlaceholder": "z. B. Volle Rückerstattung oder Gutschein für 1 Jahr gültig…",
+        "customNoteHelp": "Wird unter den Stornierungsbedingungen im Shop angezeigt."
       }
     },
     "commandPalette": {
@@ -8007,7 +8041,8 @@
       "previousImage": "Vorheriges Foto",
       "nextImage": "Nächstes Foto",
       "goToImage": "Foto {index} von {count}",
-      "seeReviews": "Google-Bewertungen ansehen · {rating} von 5"
+      "seeReviews": "Google-Bewertungen ansehen · {rating} von 5",
+      "freeCancellation": "Kostenlose Stornierung"
     },
     "home": {
       "ourCategories": "Unsere Kategorien",
@@ -8250,7 +8285,8 @@
         "depositNotCharged": "Kartenreservierung, keine Belastung"
       },
       "askForQuote": "Angebot anfordern",
-      "acceptedPaymentMethods": "Akzeptierte Zahlungsmethoden"
+      "acceptedPaymentMethods": "Akzeptierte Zahlungsmethoden",
+      "free": "Kostenlos"
     },
     "quickAdd": {
       "chooseDates": "Wählen Sie Ihre Daten",
@@ -8465,7 +8501,8 @@
       "fixedPrice": "Pauschale",
       "depositHold": "Kaution nicht belastet",
       "checking": "Verfügbarkeit wird geprüft…",
-      "checkoutBlocked": "Ändern Sie nicht verfügbare Artikel, bevor Sie fortfahren."
+      "checkoutBlocked": "Ändern Sie nicht verfügbare Artikel, bevor Sie fortfahren.",
+      "free": "Kostenlos"
     },
     "checkout": {
       "title": "Reservierung abschließen",
@@ -9548,7 +9585,9 @@
       "catalog": "Browse the catalog",
       "contact": "Kontakt aufnehmen",
       "terms": "Terms and conditions",
-      "legal": "Legal notice"
+      "legal": "Legal notice",
+      "standardHours": "Reguläre Öffnungszeiten",
+      "currentSeason": "Aktiv"
     },
     "seasonalPricing": {
       "title": "Saisonpreise",
@@ -9618,6 +9657,12 @@
       },
       "fullFile": "Alle Produkte mit ihrer Beschreibung",
       "footer": "Daten aus dem Online-Shop, Stand {date}."
+    },
+    "cancellationPolicy": {
+      "title": "Stornierungsbedingungen",
+      "freeAnytime": "Jederzeit kostenlos stornierbar",
+      "freeUntilHours": "Kostenlose Stornierung bis {count} Std. vorher",
+      "freeUntilDays": "Kostenlose Stornierung bis {count} Tage vorher"
     }
   },
   "onboarding": {

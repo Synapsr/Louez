@@ -16,6 +16,11 @@ import {
 } from "@louez/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, toastManager } from "@louez/ui";
 import { FileCheckIcon } from "@louez/ui/icons";
+import {
+  DEFAULT_CANCELLATION_POLICY,
+  cancellationPolicySchema,
+  durationRoundingSchema,
+} from "@louez/validations";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
@@ -27,6 +32,7 @@ import { getMaxRentalMinutes, getMinRentalMinutes } from "@louez/utils";
 import { StoreSettingsRentalRulesSection } from "../components/store-settings-rental-rules-section";
 import { StripeRequiredDialog } from "../components/stripe-required-dialog";
 import { useStoreSettingsUnits } from "../hooks/use-store-settings-units";
+import { CancellationPolicyCard } from "./cancellation-policy-card";
 
 const reservationRulesSchema = z.object({
   reservationMode: z.enum(["payment", "request"]),
@@ -40,6 +46,8 @@ const reservationRulesSchema = z.object({
   turnoverBufferMinutes: z.number().int().min(0).max(10080),
   requireCustomerAddress: z.boolean(),
   contractSignatureMode: z.enum(CONTRACT_SIGNATURE_MODES),
+  cancellationPolicy: cancellationPolicySchema,
+  durationRounding: durationRoundingSchema,
 });
 
 interface ReservationRulesFormProps {
@@ -76,6 +84,15 @@ export const ReservationRulesForm = ({
       turnoverBufferMinutes: settings?.turnoverBufferMinutes ?? 0,
       requireCustomerAddress: settings?.requireCustomerAddress ?? false,
       contractSignatureMode: settings?.contractSignatureMode ?? DEFAULT_CONTRACT_SIGNATURE_MODE,
+      cancellationPolicy: settings?.cancellationPolicy
+        ? {
+            enabled: settings.cancellationPolicy.enabled,
+            freeCancellationHours: settings.cancellationPolicy.freeCancellationHours ?? null,
+            tiers: settings.cancellationPolicy.tiers ?? [],
+            customNote: settings.cancellationPolicy.customNote ?? null,
+          }
+        : DEFAULT_CANCELLATION_POLICY,
+      durationRounding: settings?.durationRounding ?? "exact",
     },
     validators: { onSubmit: reservationRulesSchema },
     validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
@@ -110,6 +127,15 @@ export const ReservationRulesForm = ({
             onStripeRequired={() => setIsStripeRequiredDialogOpen(true)}
             units={units}
           />
+
+          <form.Field name="cancellationPolicy">
+            {(field) => (
+              <CancellationPolicyCard
+                value={field.state.value}
+                onChange={(next) => field.handleChange(next)}
+              />
+            )}
+          </form.Field>
 
           <section className="space-y-4 rounded-xl border bg-card p-6">
             <form.AppField name="automaticExtensions">

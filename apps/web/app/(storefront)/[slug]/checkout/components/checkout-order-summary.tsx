@@ -3,11 +3,12 @@
 import { CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import type { TaxSettings } from "@louez/types";
+import type { CancellationPolicy, TaxSettings } from "@louez/types";
 import { Button, Separator } from "@louez/ui";
 import { cn, isFixedPriceProduct } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
+import { CancellationPolicyNotice } from "@/components/storefront/ui/cancellation-policy-notice";
 import { InsuredProductShield } from "@/components/storefront/ui/insured-product-shield";
 import { SeasonalPriceBreakdown } from "@/components/storefront/product/seasonal-price-breakdown";
 import { BillingDetail } from "@/components/storefront/product/billing-detail";
@@ -37,6 +38,7 @@ interface CheckoutOrderSummaryProps {
   items: CartItem[];
   reservationMode: ReservationMode;
   taxSettings?: TaxSettings;
+  cancellationPolicy?: CancellationPolicy;
   globalStartDate: string | null;
   globalEndDate: string | null;
   subtotal: number;
@@ -91,6 +93,7 @@ export const CheckoutOrderSummary = ({
   items,
   reservationMode,
   taxSettings,
+  cancellationPolicy,
   globalStartDate,
   globalEndDate,
   subtotal,
@@ -217,9 +220,11 @@ export const CheckoutOrderSummary = ({
                 <p className="text-xs text-muted-foreground">
                   {parentName && priceResult.subtotal === 0
                     ? t("included")
-                    : `${item.quantity} × ${formatMoney(priceResult.subtotal / Math.max(1, item.quantity))}${
-                        isFixedPriceProduct(item) ? ` · ${t("fixedPrice")}` : ""
-                      }`}
+                    : priceResult.subtotal === 0
+                      ? t("free")
+                      : `${item.quantity} × ${formatMoney(priceResult.subtotal / Math.max(1, item.quantity))}${
+                          isFixedPriceProduct(item) ? ` · ${t("fixedPrice")}` : ""
+                        }`}
                 </p>
                 {resolution?.status === "loading" && (
                   <p className="text-xs text-muted-foreground">{t("lineCheckingAvailability")}</p>
@@ -229,9 +234,12 @@ export const CheckoutOrderSummary = ({
                 )}
               </div>
               <div className="text-right">
-                <p className="text-sm font-medium tabular-nums">
-                  {formatMoney(priceResult.subtotal)}
-                </p>
+                <Price
+                  amount={priceResult.subtotal}
+                  size="sm"
+                  showFreeBadge
+                  freeLabel={parentName ? t("included") : undefined}
+                />
                 {showItemDiscount && priceResult.discountPercent != null && (
                   <p className="text-xs text-success">
                     -{Math.floor(priceResult.discountPercent)}%
@@ -335,6 +343,12 @@ export const CheckoutOrderSummary = ({
               : t("pricesExcludeTax")}
           </p>
         )}
+
+        <CancellationPolicyNotice
+          policy={cancellationPolicy}
+          variant="row"
+          className="mt-1 border-t pt-3"
+        />
       </div>
     </div>
   );

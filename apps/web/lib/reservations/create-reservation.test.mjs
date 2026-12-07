@@ -193,6 +193,15 @@ for (const source of ["online", "marketplace"]) {
   });
 }
 
+test("a zero-total checkout in payment mode succeeds cleanly without starting Stripe", async () => {
+  const fixture = checkoutFixture({ total: 0, mode: "payment" });
+  const result = await fixture.submit();
+  assert.equal(result.ok, true);
+  assert.equal(result.paymentUrl, null);
+  assert.equal(fixture.writes.length, 1);
+  assert.equal(fixture.notifications.length, 1);
+});
+
 test("minimum permits checkout; session failure cancels without a request notification", async () => {
   const valid = checkoutFixture({ total: 0.5 });
   assert.equal((await valid.submit()).ok, true);

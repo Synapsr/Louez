@@ -595,6 +595,7 @@ export async function changeReservationDates(
         storeId,
         productIds: locked.items.flatMap((item) => (item.productId ? [item.productId] : [])),
         timezone: settings?.timezone,
+        durationRounding: settings?.durationRounding,
       });
       if (locked.items.some((item) => !item.productId || !catalog.has(item.productId))) {
         return dashboard("product_unavailable");

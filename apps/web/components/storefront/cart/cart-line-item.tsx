@@ -107,7 +107,13 @@ export const CartLineItem = ({
               </p>
             ) : null}
           </div>
-          <Price amount={subtotal} size="sm" className="shrink-0" />
+          <Price
+            amount={subtotal}
+            size="sm"
+            showFreeBadge
+            freeLabel={isRequiredLine ? t("included") : undefined}
+            className="shrink-0"
+          />
         </div>
 
         <div className="flex items-center justify-between gap-3">
@@ -123,7 +129,9 @@ export const CartLineItem = ({
           <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
             {subtotal === 0 && isRequiredLine
               ? t("included")
-              : `${formatMoney(unitPrice)} × ${item.quantity}`}
+              : subtotal === 0
+                ? t("free")
+                : `${formatMoney(unitPrice)} × ${item.quantity}`}
             {isFixedPriceProduct(item) ? ` · ${t("fixedPrice")}` : null}
           </p>
           {!isRequiredLine ? (

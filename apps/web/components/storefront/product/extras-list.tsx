@@ -136,6 +136,7 @@ export const ExtrasList = ({
                   <Price
                     amount={parseStorefrontDecimal(accessory.price) ?? 0}
                     size="sm"
+                    showFreeBadge
                     {...priceSuffix(accessory)}
                   />
                 </span>

@@ -48,6 +48,7 @@ export const StorefrontProviders = ({
       storeSlug={store.slug}
       storeName={store.name}
       timezone={settings.timezone}
+      durationRounding={settings.durationRounding}
       maxDiscountPercent={store.theme?.maxDiscountPercent}
       basePath={basePath}
       periodRules={getStorePeriodRules(settings)}

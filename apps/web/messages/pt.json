@@ -4386,7 +4386,12 @@
           "benefits": "A configuração leva apenas alguns minutos. Você poderá aceitar pagamentos com cartão e proteger suas reservas com cauções.",
           "configureStripe": "Configurar Stripe",
           "keepRequest": "Manter modo de solicitação"
-        }
+        },
+        "durationRounding": "Arredondamento de durações mistas",
+        "durationRoundingExact": "Exato (proporcional)",
+        "durationRoundingExactDescription": "Durações mistas (ex. 1 dia e 8 h) são cobradas proporcionalmente.",
+        "durationRoundingCeilDay": "Arredondar para dias inteiros",
+        "durationRoundingCeilDayDescription": "Durações mistas acima de um dia (ex. 1 dia e 8 h) são arredondadas para o próximo dia inteiro."
       },
       "emailSettings": {
         "title": "Emails",
@@ -5163,6 +5168,25 @@
           "startDateRequired": "A data de início é obrigatória",
           "endDateRequired": "A data de fim é obrigatória",
           "endAfterStart": "A data de fim deve ser após a data de início"
+        },
+        "seasonal": {
+          "title": "Horários sazonais",
+          "description": "Substitua automaticamente seu horário habitual durante temporadas específicas do ano.",
+          "add": "Adicionar temporada",
+          "emptyTitle": "Sem horários sazonais",
+          "emptyDescription": "Seu horário habitual aplica-se durante todo o ano.",
+          "openDaysCount": "{count} dias abertos / sem.",
+          "editTitle": "Editar horário sazonal",
+          "addTitle": "Novo horário sazonal",
+          "dialogDescription": "Defina o período e os horários que substituem a programação habitual.",
+          "nameLabel": "Nome da temporada",
+          "namePlaceholder": "Ex. Alta temporada (julho – agosto)",
+          "startDate": "Data de início",
+          "endDate": "Data de término",
+          "delete": "Excluir temporada",
+          "requiredFields": "Informe o nome, a data de início e a data de término.",
+          "invalidRange": "A data de término deve ser igual ou posterior à de início.",
+          "invalidTimes": "O horário de fechamento deve ser posterior ao de abertura."
         }
       },
       "slugChange": {
@@ -7134,6 +7158,16 @@
             "applied": "Definições aplicadas"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "Política de cancelamento",
+        "description": "Exiba suas condições de cancelamento nas páginas de produto, início e checkout.",
+        "enableLabel": "Ativar política de cancelamento",
+        "freeWindowLabel": "Prazo de cancelamento gratuito",
+        "freeWindowHelp": "Horas ou dias antes do início para reembolso total (0 = a qualquer momento).",
+        "customNoteLabel": "Nota adicional (opcional)",
+        "customNotePlaceholder": "Ex. Reembolso integral ou crédito válido por 1 ano…",
+        "customNoteHelp": "Exibida abaixo da política de cancelamento na loja."
       }
     },
     "commandPalette": {
@@ -8007,7 +8041,8 @@
       "previousImage": "Foto anterior",
       "nextImage": "Foto seguinte",
       "goToImage": "Foto {index} de {count}",
-      "seeReviews": "Ver as avaliações Google · {rating} em 5"
+      "seeReviews": "Ver as avaliações Google · {rating} em 5",
+      "freeCancellation": "Cancelamento gratuito"
     },
     "home": {
       "ourCategories": "Nossas categorias",
@@ -8250,7 +8285,8 @@
         "depositNotCharged": "Pré-autorização no cartão, sem débito"
       },
       "askForQuote": "Pedir um orçamento",
-      "acceptedPaymentMethods": "Métodos de pagamento aceites"
+      "acceptedPaymentMethods": "Métodos de pagamento aceites",
+      "free": "Grátis"
     },
     "quickAdd": {
       "chooseDates": "Escolha as suas datas",
@@ -8465,7 +8501,8 @@
       "fixedPrice": "Preço fixo",
       "depositHold": "caução sem débito",
       "checking": "A verificar a disponibilidade…",
-      "checkoutBlocked": "Altere os artigos indisponíveis antes de continuar."
+      "checkoutBlocked": "Altere os artigos indisponíveis antes de continuar.",
+      "free": "Grátis"
     },
     "checkout": {
       "title": "Concluir minha reserva",
@@ -9548,7 +9585,9 @@
       "catalog": "Browse the catalog",
       "contact": "Contacte-nos",
       "terms": "Terms and conditions",
-      "legal": "Legal notice"
+      "legal": "Legal notice",
+      "standardHours": "Horário habitual",
+      "currentSeason": "Atual"
     },
     "seasonalPricing": {
       "title": "Tarifas sazonais",
@@ -9618,6 +9657,12 @@
       },
       "fullFile": "Todos os produtos com a sua descrição",
       "footer": "Dados da loja online, atualizados a {date}."
+    },
+    "cancellationPolicy": {
+      "title": "Política de cancelamento",
+      "freeAnytime": "Cancelamento gratuito a qualquer momento",
+      "freeUntilHours": "Cancelamento gratuito até {count}h antes",
+      "freeUntilDays": "Cancelamento gratuito até {count} dias antes"
     }
   },
   "onboarding": {

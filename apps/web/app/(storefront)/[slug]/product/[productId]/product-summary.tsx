@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import type { CancellationPolicy } from "@louez/types";
 import { Badge } from "@louez/ui";
 import {
   applyProductPromotion,
@@ -11,6 +12,7 @@ import {
 } from "@louez/utils";
 
 import { GoogleRatingPill } from "@/components/storefront/home/google-rating-pill";
+import { CancellationPolicyNotice } from "@/components/storefront/ui/cancellation-policy-notice";
 import { CategoryPill } from "@/components/storefront/ui/category-pill";
 import { Price } from "@/components/storefront/ui/price";
 
@@ -35,6 +37,7 @@ interface ProductSummaryProps {
   product: ProductPageProduct;
   getCategoryHref?: (href: string) => string;
   ratingSummary?: ProductRatingSummary | null;
+  cancellationPolicy?: CancellationPolicy | null;
   seasonalSegments?: PricingSegment[];
   rentalPrice?: number;
   /** Length of the selected period, to average a rate across seasons. */
@@ -47,6 +50,7 @@ export const ProductSummary = ({
   product,
   getCategoryHref,
   ratingSummary,
+  cancellationPolicy,
   booking,
   seasonalSegments,
   rentalPrice,
@@ -111,9 +115,11 @@ export const ProductSummary = ({
           per={per}
           label={isFixed ? t("fixedPricingLabel") : null}
           size="xl"
+          showFreeBadge
         />
         {showsOffer && <Badge variant="promo">−{offer.promotion?.percentage}%</Badge>}
       </div>
+      <CancellationPolicyNotice policy={cancellationPolicy} variant="badge" className="w-fit" />
       {headline.mode === "season" ? (
         <p className="text-sm text-muted-foreground">{headline.seasonName ?? ts("baseSeason")}</p>
       ) : headline.mode === "period" ? (

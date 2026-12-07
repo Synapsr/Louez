@@ -1,8 +1,9 @@
-import type { PricingMode } from "@louez/types";
+import type { DurationRoundingMode, PricingMode } from "@louez/types";
 import {
   calculateDurationMinutes,
   calculateRateBasedPrice,
   isFixedPriceProduct,
+  normalizeBilledDurationMinutes,
 } from "@louez/utils";
 
 import type {
@@ -61,6 +62,7 @@ const toIsoString = (value: Date | string | null | undefined): string =>
 export interface StorefrontProductPriceInput {
   now?: Date;
   timezone?: string;
+  durationRounding?: DurationRoundingMode;
   product: StorefrontProductPricing;
   startDate?: Date | string | null;
   endDate?: Date | string | null;
@@ -73,6 +75,7 @@ export const isStorefrontPriceProrated = ({
   product,
   startDate,
   endDate,
+  durationRounding,
 }: StorefrontProductPriceInput): boolean => {
   const basePeriod = product.basePeriodMinutes;
   if (
@@ -86,7 +89,11 @@ export const isStorefrontPriceProrated = ({
   )
     return false;
 
-  const duration = calculateDurationMinutes(startDate, endDate);
+  const duration = normalizeBilledDurationMinutes(
+    calculateDurationMinutes(startDate, endDate),
+    basePeriod,
+    durationRounding,
+  );
   return duration > basePeriod && duration % basePeriod !== 0;
 };
 
@@ -97,11 +104,13 @@ export const toCartItemForPricing = ({
   endDate,
   quantity = 1,
   timezone,
+  durationRounding,
 }: StorefrontProductPriceInput): CartItemForPricing => {
   const seasonalPricings = product.seasonalPricings ?? [];
 
   return {
     ...(timezone ? { timezone } : {}),
+    ...(durationRounding ? { durationRounding } : {}),
     price: parseStorefrontDecimal(product.price) ?? 0,
     ...(product.promotion !== undefined ? { promotion: product.promotion } : {}),
     deposit: parseStorefrontDecimal(product.deposit) ?? 0,
@@ -154,8 +163,13 @@ export const getStorefrontBillingDetail = (
   )
     return null;
 
-  const durationMinutes = calculateDurationMinutes(start, end);
-  if (!Number.isFinite(durationMinutes)) return null;
+  const rawDurationMinutes = calculateDurationMinutes(start, end);
+  if (!Number.isFinite(rawDurationMinutes)) return null;
+  const durationMinutes = normalizeBilledDurationMinutes(
+    Math.max(1, Math.ceil(rawDurationMinutes)),
+    basePeriodMinutes,
+    item.durationRounding,
+  );
   const season = item.seasonalPricings?.find(
     (season) => season.id === priceResult.seasonalSegments?.[0]?.seasonalPricingId,
   );
@@ -176,8 +190,9 @@ export const getStorefrontBillingDetail = (
       deposit: 0,
       rates,
       enforceStrictTiers: item.enforceStrictTiers ?? false,
+      durationRounding: item.durationRounding,
     },
-    durationMinutes,
+    rawDurationMinutes,
     1,
   );
   if (!result.appliedRate) return null;

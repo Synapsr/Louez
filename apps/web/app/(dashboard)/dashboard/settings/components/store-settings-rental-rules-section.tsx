@@ -339,6 +339,48 @@ export function StoreSettingsRentalRulesSection({
           )}
         </form.Field>
 
+        <form.Field name="durationRounding">
+          {(field: any) => (
+            <div className="grid max-w-md gap-2">
+              <Label htmlFor={field.name}>{t("reservationSettings.durationRounding")}</Label>
+              <Select
+                onValueChange={(value) => {
+                  if (value === null) return;
+                  field.handleChange(value);
+                }}
+                value={field.state.value}
+              >
+                <SelectTrigger id={field.name}>
+                  <SelectValue>
+                    {field.state.value === "ceil_day"
+                      ? t("reservationSettings.durationRoundingCeilDay")
+                      : t("reservationSettings.durationRoundingExact")}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    value="exact"
+                    label={t("reservationSettings.durationRoundingExact")}
+                  >
+                    {t("reservationSettings.durationRoundingExact")}
+                  </SelectItem>
+                  <SelectItem
+                    value="ceil_day"
+                    label={t("reservationSettings.durationRoundingCeilDay")}
+                  >
+                    {t("reservationSettings.durationRoundingCeilDay")}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-muted-foreground text-sm">
+                {field.state.value === "ceil_day"
+                  ? t("reservationSettings.durationRoundingCeilDayDescription")
+                  : t("reservationSettings.durationRoundingExactDescription")}
+              </p>
+            </div>
+          )}
+        </form.Field>
+
         <form.AppField name="requireCustomerAddress">
           {(field: any) => (
             <field.Switch

@@ -580,6 +580,7 @@ export async function createStoreReservation(
         storeId,
         productIds: input.lines.map((line) => line.productId),
         timezone: settings?.timezone,
+        durationRounding: settings?.durationRounding,
       });
       const priced = priceCart({
         catalog,

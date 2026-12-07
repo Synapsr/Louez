@@ -1,6 +1,7 @@
 "use client";
 import type { ReactNode, Ref } from "react";
 import { useTranslations } from "next-intl";
+import type { CancellationPolicy } from "@louez/types";
 import { Button } from "@louez/ui";
 import { calculateDurationMinutes, isFixedPriceProduct, pricingModeToMinutes } from "@louez/utils";
 import { useStoreTimezone } from "@/contexts/store-context";
@@ -57,6 +58,7 @@ export interface BookingPanelViewProps {
   handleReserve: () => void;
   getCategoryHref?: (href: string) => string;
   ratingSummary?: ProductRatingSummary | null;
+  cancellationPolicy?: CancellationPolicy | null;
   /** Store-relative `/contact?...` href when quote requests are available. */
   quoteHref?: string | null;
   /** Show Visa/Mastercard/Apple Pay/Google Pay badges when online payment is active. */
@@ -94,6 +96,7 @@ export const BookingPanelView = ({
   handleReserve,
   getCategoryHref,
   ratingSummary,
+  cancellationPolicy,
   quoteHref,
   showPaymentMethods = false,
 }: BookingPanelViewProps) => {
@@ -125,6 +128,7 @@ export const BookingPanelView = ({
           product={product}
           getCategoryHref={getCategoryHref}
           ratingSummary={ratingSummary}
+          cancellationPolicy={cancellationPolicy}
           booking={booking}
           seasonalSegments={price.seasonalSegments}
           rentalPrice={

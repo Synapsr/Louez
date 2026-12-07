@@ -4,6 +4,7 @@ import { type ReactNode, useMemo, useRef, useState } from "react";
 
 import { useTranslations } from "next-intl";
 
+import type { CancellationPolicy } from "@louez/types";
 import { toastManager } from "@louez/ui";
 
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
@@ -40,6 +41,7 @@ interface BookingPanelProps {
   /** Title, price and availability, rendered above the panel in its column. */
   information: ReactNode;
   ratingSummary?: ProductRatingSummary | null;
+  cancellationPolicy?: CancellationPolicy | null;
   canRequestQuote?: boolean;
   showPaymentMethods?: boolean;
 }
@@ -59,6 +61,7 @@ export const BookingPanel = ({
   accessories,
   information,
   ratingSummary,
+  cancellationPolicy,
   canRequestQuote = false,
   showPaymentMethods = false,
 }: BookingPanelProps) => {
@@ -229,6 +232,7 @@ export const BookingPanel = ({
       booking={booking}
       information={information}
       ratingSummary={ratingSummary}
+      cancellationPolicy={cancellationPolicy}
       quoteHref={quoteHref}
       showPaymentMethods={showPaymentMethods}
       period={period}

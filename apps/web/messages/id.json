@@ -4734,7 +4734,12 @@
           "benefits": "Penyiapan hanya membutuhkan waktu beberapa menit. Anda akan dapat menerima pembayaran kartu dan mengamankan reservasi Anda dengan deposit.",
           "configureStripe": "Konfigurasikan Stripe",
           "keepRequest": "Pertahankan mode permintaan"
-        }
+        },
+        "durationRounding": "Pembulatan durasi campuran",
+        "durationRoundingExact": "Tepat (proporsional)",
+        "durationRoundingExactDescription": "Durasi campuran (mis. 1 hari 8 jam) dihitung secara proporsional tepat.",
+        "durationRoundingCeilDay": "Bulatkan ke hari penuh",
+        "durationRoundingCeilDayDescription": "Durasi campuran lebih dari 1 hari (mis. 1 hari 8 jam) dibulatkan ke hari penuh berikutnya."
       },
       "emailSettings": {
         "title": "Email",
@@ -5299,6 +5304,25 @@
           "startDateRequired": "Tanggal mulai wajib diisi",
           "endDateRequired": "Tanggal akhir wajib diisi",
           "endAfterStart": "Tanggal akhir harus setelah tanggal mulai"
+        },
+        "seasonal": {
+          "title": "Jam operasional musiman",
+          "description": "Ganti jadwal mingguan standar secara otomatis selama musim tertentu.",
+          "add": "Tambah musim",
+          "emptyTitle": "Belum ada jam musiman",
+          "emptyDescription": "Jadwal mingguan standar berlaku sepanjang tahun.",
+          "openDaysCount": "{count} hari buka / mgg",
+          "editTitle": "Ubah jam musiman",
+          "addTitle": "Tambah jam musiman",
+          "dialogDescription": "Tentukan rentang tanggal dan jam buka untuk musim ini.",
+          "nameLabel": "Nama musim",
+          "namePlaceholder": "Mis. Musim ramai (Juli – Agustus)",
+          "startDate": "Tanggal mulai",
+          "endDate": "Tanggal selesai",
+          "delete": "Hapus musim",
+          "requiredFields": "Harap isi nama, tanggal mulai, dan tanggal selesai.",
+          "invalidRange": "Tanggal selesai harus sama atau setelah tanggal mulai.",
+          "invalidTimes": "Jam tutup harus setelah jam buka."
         }
       },
       "slugChange": {
@@ -7134,6 +7158,16 @@
             "applied": "Pengaturan diterapkan"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "Kebijakan pembatalan",
+        "description": "Tampilkan syarat pembatalan di halaman produk, beranda, dan checkout.",
+        "enableLabel": "Aktifkan kebijakan pembatalan",
+        "freeWindowLabel": "Batas pembatalan gratis",
+        "freeWindowHelp": "Jam atau hari sebelum mulai sewa untuk pengembalian penuh (0 = kapan saja).",
+        "customNoteLabel": "Catatan tambahan (opsional)",
+        "customNotePlaceholder": "Mis. Pengembalian penuh atau voucher berlaku 1 tahun…",
+        "customNoteHelp": "Ditampilkan di bawah kebijakan pembatalan di toko Anda."
       }
     },
     "commandPalette": {
@@ -8007,7 +8041,8 @@
       "previousImage": "Foto sebelumnya",
       "nextImage": "Foto selanjutnya",
       "goToImage": "Foto {index} dari {count}",
-      "seeReviews": "Lihat ulasan Google · {rating} dari 5"
+      "seeReviews": "Lihat ulasan Google · {rating} dari 5",
+      "freeCancellation": "Pembatalan gratis"
     },
     "home": {
       "ourCategories": "Kategori kami",
@@ -8250,7 +8285,8 @@
         "depositNotCharged": "Penahanan kartu, tidak dikenakan biaya"
       },
       "askForQuote": "Minta penawaran",
-      "acceptedPaymentMethods": "Metode pembayaran yang diterima"
+      "acceptedPaymentMethods": "Metode pembayaran yang diterima",
+      "free": "Gratis"
     },
     "quickAdd": {
       "chooseDates": "Pilih tanggal Anda",
@@ -8465,7 +8501,8 @@
       "fixedPrice": "Tarif tetap",
       "depositHold": "deposit tidak dikenakan biaya",
       "checking": "Memeriksa ketersediaan…",
-      "checkoutBlocked": "Perbarui item yang tidak tersedia sebelum melanjutkan."
+      "checkoutBlocked": "Perbarui item yang tidak tersedia sebelum melanjutkan.",
+      "free": "Gratis"
     },
     "checkout": {
       "title": "Selesaikan reservasi saya",
@@ -9548,7 +9585,9 @@
       "catalog": "Jelajahi katalog",
       "contact": "Hubungi kami",
       "terms": "Syarat dan ketentuan",
-      "legal": "Pemberitahuan hukum"
+      "legal": "Pemberitahuan hukum",
+      "standardHours": "Jam reguler",
+      "currentSeason": "Aktif"
     },
     "seasonalPricing": {
       "title": "Tarif musiman",
@@ -9618,6 +9657,12 @@
       },
       "fullFile": "Semua produk beserta deskripsinya",
       "footer": "Data dari toko online, diperbarui pada {date}."
+    },
+    "cancellationPolicy": {
+      "title": "Kebijakan pembatalan",
+      "freeAnytime": "Pembatalan gratis kapan saja",
+      "freeUntilHours": "Pembatalan gratis hingga {count} jam sebelumnya",
+      "freeUntilDays": "Pembatalan gratis hingga {count} hari sebelumnya"
     }
   },
   "onboarding": {

@@ -168,6 +168,7 @@ export const ProductCard = ({
           per={pricing.per}
           label={pricing.label}
           size="md"
+          showFreeBadge
         />
       </div>
 

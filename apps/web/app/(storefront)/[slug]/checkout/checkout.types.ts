@@ -2,6 +2,7 @@ import type {
   AddressDetails,
   AiAdvisorMode,
   BusinessHours,
+  CancellationPolicy,
   DeliverySettings,
   TaxSettings,
 } from "@louez/types";
@@ -65,6 +66,7 @@ export interface CheckoutFormProps {
   reservationMode: ReservationMode;
   requireCustomerAddress: boolean;
   taxSettings?: TaxSettings;
+  cancellationPolicy?: CancellationPolicy;
   depositPercentage?: number;
   deliverySettings?: DeliverySettings;
   storeAddress?: string | null;

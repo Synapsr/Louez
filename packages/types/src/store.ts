@@ -20,6 +20,16 @@ export interface ClosurePeriod {
   reason?: string;
 }
 
+export interface SeasonalBusinessHours {
+  id: string;
+  name: string;
+  /** Inclusive start date in YYYY-MM-DD (store timezone). */
+  startDate: string;
+  /** Inclusive end date in YYYY-MM-DD (store timezone). */
+  endDate: string;
+  schedule: BusinessHours["schedule"];
+}
+
 export interface BusinessHours {
   enabled: boolean;
   schedule: {
@@ -32,7 +42,33 @@ export interface BusinessHours {
     6: DaySchedule; // Saturday
   };
   closurePeriods: ClosurePeriod[];
+  /** Optional seasonal opening hours overriding `schedule` during their date range. */
+  seasonalSchedules?: SeasonalBusinessHours[];
 }
+
+// ============================================================================
+// Cancellation Policy & Duration Rounding
+// ============================================================================
+
+export interface CancellationTier {
+  /** Minimum hours before rental start for this refund percentage to apply. */
+  hoursBeforeStart: number;
+  /** Refund percentage (0–100). */
+  refundPercent: number;
+}
+
+export interface CancellationPolicy {
+  enabled: boolean;
+  /** Hours before rental start with 100% free cancellation (`null` = none). */
+  freeCancellationHours: number | null;
+  /** Optional progressive refund tiers. */
+  tiers?: CancellationTier[];
+  /** Optional merchant note displayed alongside the policy. */
+  customNote?: string | null;
+}
+
+export const DURATION_ROUNDING_MODES = ["exact", "ceil_day"] as const;
+export type DurationRoundingMode = (typeof DURATION_ROUNDING_MODES)[number];
 
 // ============================================================================
 // Tax Settings
@@ -350,6 +386,14 @@ export interface StoreSettings {
   customerProfile?: CustomerProfileSettings;
   /** Order and width of the Louez fields in the customer form layout. */
   customerFormLayout?: CustomerFormLayout;
+  /** Structured cancellation policy shown on product page, home reassurance, and checkout. */
+  cancellationPolicy?: CancellationPolicy;
+  /**
+   * How mixed rental durations are billed:
+   * - `"exact"` (default): linear interpolation / exact proration between rate tiers
+   * - `"ceil_day"`: round mixed multi-day (or daily-base) durations up to whole days
+   */
+  durationRounding?: DurationRoundingMode;
 }
 
 // ============================================================================
