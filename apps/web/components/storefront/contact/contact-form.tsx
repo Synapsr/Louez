@@ -25,6 +25,8 @@ interface ContactFormProps {
   storeSlug: string;
   storeName: string;
   phoneField: StoreContactPhoneField;
+  /** Optional plain-text draft (e.g. pre-filled from a product quote link). */
+  initialMessage?: string | null;
 }
 
 const EMPTY_VALUES: ContactMessageValues = {
@@ -52,7 +54,12 @@ class SendContactMessageFailure extends Error {
  * sight. Once sent, the form gives way to a confirmation so a double tap
  * cannot send twice.
  */
-export const ContactForm = ({ storeSlug, storeName, phoneField }: ContactFormProps) => {
+export const ContactForm = ({
+  storeSlug,
+  storeName,
+  phoneField,
+  initialMessage,
+}: ContactFormProps) => {
   const t = useTranslations("storefront.contact");
   const tErrors = useTranslations("errors");
   const tCommon = useTranslations("common");
@@ -67,7 +74,7 @@ export const ContactForm = ({ storeSlug, storeName, phoneField }: ContactFormPro
   });
 
   const form = useAppForm({
-    defaultValues: EMPTY_VALUES,
+    defaultValues: initialMessage ? { ...EMPTY_VALUES, message: initialMessage } : EMPTY_VALUES,
     validators: { onSubmit: buildContactMessageSchema(phoneField, (key) => t(`errors.${key}`)) },
     validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
     onSubmit: async ({ value }) => {
@@ -88,7 +95,7 @@ export const ContactForm = ({ storeSlug, storeName, phoneField }: ContactFormPro
           type="button"
           variant="outline"
           onClick={() => {
-            form.reset();
+            form.reset(EMPTY_VALUES);
             send.reset();
             setSent(false);
           }}

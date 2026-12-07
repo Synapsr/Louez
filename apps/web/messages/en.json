@@ -8248,7 +8248,9 @@
         "rateApplied": "Rate applied: {period}",
         "proratedPrice": "Prorated price",
         "depositNotCharged": "Card hold, not charged"
-      }
+      },
+      "askForQuote": "Ask for a quote",
+      "acceptedPaymentMethods": "Accepted payment methods"
     },
     "quickAdd": {
       "chooseDates": "Choose your dates",
@@ -9516,6 +9518,12 @@
         "unavailable": "The contact form is not available right now.",
         "rateLimited": "Too many messages sent. Try again in a few minutes.",
         "generic": "Your message could not be sent. Try again or use another contact channel."
+      },
+      "quotePrefill": {
+        "intro": "Hello, I would like to request a quote for:",
+        "product": "Product",
+        "quantity": "Quantity",
+        "period": "Desired dates"
       }
     },
     "about": {

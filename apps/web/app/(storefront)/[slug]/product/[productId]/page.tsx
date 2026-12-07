@@ -7,6 +7,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Button } from "@louez/ui";
 import { formatCurrency } from "@louez/utils";
 
+import { GoogleReviewsSection } from "@/components/storefront/google-reviews-section";
+import { StoreLocation } from "@/components/storefront/home/store-location";
 import { PageTracker } from "@/components/storefront/page-tracker";
 import { EmptyState } from "@/components/storefront/ui/empty-state";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
@@ -117,7 +119,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
     notFound();
   }
 
-  const { store, product, booking, accessories, relatedProducts } = page;
+  const { store, product, booking, accessories, relatedProducts, place, sections } = page;
 
   // A link written before slugs existed (or by id from the dashboard) lands
   // here; redirect to the canonical slug URL from the leaf segment so the
@@ -170,7 +172,17 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
       : []),
     { name: product.name },
   ];
-  const summary = <ProductSummary product={product} booking={booking} />;
+  const ratingSummary =
+    sections.reviews && place.rating !== null
+      ? {
+          rating: place.rating,
+          reviewCount: place.reviewCount,
+          href: place.showReviews ? "#reviews" : (place.details?.mapsUrl ?? null),
+        }
+      : null;
+  const summary = (
+    <ProductSummary product={product} booking={booking} ratingSummary={ratingSummary} />
+  );
 
   return (
     <>
@@ -193,6 +205,9 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
               booking={booking}
               accessories={accessories}
               information={<ProductRentalInformation store={store} />}
+              ratingSummary={ratingSummary}
+              canRequestQuote={store.hasContact}
+              showPaymentMethods={store.onlinePaymentEnabled}
             />
           ) : (
             <div className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -215,6 +230,21 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
           <RelatedProducts products={relatedProducts} className="min-w-0 border-t pt-8 sm:pt-10" />
         }
       />
+
+      {sections.reviews && place.showReviews && place.details ? (
+        <GoogleReviewsSection details={place.details} />
+      ) : null}
+
+      {sections.map && store.address ? (
+        <StoreLocation
+          id="location"
+          name={store.name}
+          address={store.address}
+          contact={store.contact}
+          latitude={store.latitude}
+          longitude={store.longitude}
+        />
+      ) : null}
     </>
   );
 }

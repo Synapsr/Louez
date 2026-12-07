@@ -8248,7 +8248,9 @@
         "rateApplied": "Tarif appliqué : {period}",
         "proratedPrice": "Tarif calculé au prorata",
         "depositNotCharged": "Empreinte bancaire, non débitée"
-      }
+      },
+      "askForQuote": "Demander un devis",
+      "acceptedPaymentMethods": "Moyens de paiement acceptés"
     },
     "quickAdd": {
       "chooseDates": "Choisissez vos dates",
@@ -9516,6 +9518,12 @@
         "unavailable": "Le formulaire de contact n'est pas disponible pour le moment.",
         "rateLimited": "Trop de messages envoyés. Réessayez dans quelques minutes.",
         "generic": "Votre message n'a pas pu être envoyé. Réessayez ou utilisez un autre moyen de contact."
+      },
+      "quotePrefill": {
+        "intro": "Bonjour, je souhaiterais obtenir un devis pour :",
+        "product": "Produit",
+        "quantity": "Quantité",
+        "period": "Période souhaitée"
       }
     },
     "about": {

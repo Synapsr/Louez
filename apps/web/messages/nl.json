@@ -8248,7 +8248,9 @@
         "rateApplied": "Toegepast tarief: {period}",
         "proratedPrice": "Prijs naar verhouding berekend",
         "depositNotCharged": "Reservering op de kaart, niet afgeschreven"
-      }
+      },
+      "askForQuote": "Offerte aanvragen",
+      "acceptedPaymentMethods": "Geaccepteerde betaalmethoden"
     },
     "quickAdd": {
       "chooseDates": "Kies je data",
@@ -9516,6 +9518,12 @@
         "unavailable": "Het contactformulier is momenteel niet beschikbaar.",
         "rateLimited": "Te veel berichten verstuurd. Probeer het over enkele minuten opnieuw.",
         "generic": "Uw bericht kon niet worden verstuurd. Probeer het opnieuw of gebruik een ander contactkanaal."
+      },
+      "quotePrefill": {
+        "intro": "Hallo, ik wil graag een offerte aanvragen voor:",
+        "product": "Product",
+        "quantity": "Aantal",
+        "period": "Gewenste periode"
       }
     },
     "about": {

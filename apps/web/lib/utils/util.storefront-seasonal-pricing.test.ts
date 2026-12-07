@@ -10,6 +10,7 @@ import {
   getSeasonalPriceShares,
   getSeasonToneMap,
   getVisibleSeasonalPricing,
+  resolveDefaultSeasonalRateId,
 } from "./util.storefront-seasonal-pricing";
 import { getStorefrontProductPrice } from "./util.storefront-product-pricing";
 import {
@@ -227,4 +228,35 @@ test("seasons keep their colour rank whether or not the product is at hand", () 
     ),
     [0, 1],
   );
+});
+
+test("resolveDefaultSeasonalRateId picks the active dated season or falls back to the first rate", () => {
+  const rates = [
+    { id: "base", startDate: null, endDate: null },
+    { id: "summer", startDate: "2026-07-01", endDate: "2026-08-31" },
+    { id: "winter", startDate: "2026-12-01", endDate: "2027-02-28" },
+  ];
+
+  assert.equal(
+    resolveDefaultSeasonalRateId(rates, {
+      timezone: "Europe/Paris",
+      now: new Date("2026-07-15T12:00:00Z"),
+    }),
+    "summer",
+  );
+  assert.equal(
+    resolveDefaultSeasonalRateId(rates, {
+      timezone: "Europe/Paris",
+      now: new Date("2026-12-07T12:00:00Z"),
+    }),
+    "winter",
+  );
+  assert.equal(
+    resolveDefaultSeasonalRateId(rates, {
+      timezone: "Europe/Paris",
+      now: new Date("2026-05-10T12:00:00Z"),
+    }),
+    "base",
+  );
+  assert.equal(resolveDefaultSeasonalRateId([]), null);
 });

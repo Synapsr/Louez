@@ -8248,7 +8248,9 @@
         "rateApplied": "Angewendeter Tarif: {period}",
         "proratedPrice": "Anteilig berechneter Preis",
         "depositNotCharged": "Kartenreservierung, keine Belastung"
-      }
+      },
+      "askForQuote": "Angebot anfordern",
+      "acceptedPaymentMethods": "Akzeptierte Zahlungsmethoden"
     },
     "quickAdd": {
       "chooseDates": "Wählen Sie Ihre Daten",
@@ -9516,6 +9518,12 @@
         "unavailable": "Das Kontaktformular ist derzeit nicht verfügbar.",
         "rateLimited": "Zu viele Nachrichten gesendet. Versuchen Sie es in einigen Minuten erneut.",
         "generic": "Ihre Nachricht konnte nicht gesendet werden. Versuchen Sie es erneut oder nutzen Sie einen anderen Kontaktweg."
+      },
+      "quotePrefill": {
+        "intro": "Hallo, ich möchte gerne ein Angebot anfordern für:",
+        "product": "Produkt",
+        "quantity": "Menge",
+        "period": "Gewünschter Zeitraum"
       }
     },
     "about": {

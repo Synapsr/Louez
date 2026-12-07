@@ -8248,7 +8248,9 @@
         "rateApplied": "適用レート: {period}",
         "proratedPrice": "日割り価格",
         "depositNotCharged": "カード保留、チャージなし"
-      }
+      },
+      "askForQuote": "見積もりを依頼",
+      "acceptedPaymentMethods": "ご利用可能な決済方法"
     },
     "quickAdd": {
       "chooseDates": "日付を選択してください",
@@ -9516,6 +9518,12 @@
         "unavailable": "現在お問い合わせフォームはご利用いただけません。",
         "rateLimited": "送信されたメッセージが多すぎます。数分後にもう一度試してください。",
         "generic": "メッセージを送信できませんでした。もう一度試すか、別の連絡チャネルを使用してください。"
+      },
+      "quotePrefill": {
+        "intro": "以下の内容で見積もりをお願いできますでしょうか：",
+        "product": "商品",
+        "quantity": "数量",
+        "period": "希望期間"
       }
     },
     "about": {

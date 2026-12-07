@@ -8248,7 +8248,9 @@
         "rateApplied": "Tarifa aplicada: {period}",
         "proratedPrice": "Preço calculado proporcionalmente",
         "depositNotCharged": "Pré-autorização no cartão, sem débito"
-      }
+      },
+      "askForQuote": "Pedir um orçamento",
+      "acceptedPaymentMethods": "Métodos de pagamento aceites"
     },
     "quickAdd": {
       "chooseDates": "Escolha as suas datas",
@@ -9516,6 +9518,12 @@
         "unavailable": "O formulário de contacto não está disponível de momento.",
         "rateLimited": "Demasiadas mensagens enviadas. Tente novamente dentro de alguns minutos.",
         "generic": "Não foi possível enviar a sua mensagem. Tente novamente ou use outro meio de contacto."
+      },
+      "quotePrefill": {
+        "intro": "Olá, gostaria de solicitar um orçamento para:",
+        "product": "Produto",
+        "quantity": "Quantidade",
+        "period": "Período pretendido"
       }
     },
     "about": {

@@ -8248,7 +8248,9 @@
         "rateApplied": "适用利率：{period}",
         "proratedPrice": "按比例分配的价格",
         "depositNotCharged": "持卡，未扣费"
-      }
+      },
+      "askForQuote": "申请报价",
+      "acceptedPaymentMethods": "支持的支付方式"
     },
     "quickAdd": {
       "chooseDates": "选择您的日期",
@@ -9516,6 +9518,12 @@
         "unavailable": "目前无法提供联系表格。",
         "rateLimited": "发送的消息太多。几分钟后重试。",
         "generic": "您的消息无法发送。请重试或使用其他联系渠道。"
+      },
+      "quotePrefill": {
+        "intro": "您好，我想咨询以下项目的报价：",
+        "product": "商品",
+        "quantity": "数量",
+        "period": "期望租期"
       }
     },
     "about": {

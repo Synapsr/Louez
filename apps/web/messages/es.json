@@ -8248,7 +8248,9 @@
         "rateApplied": "Tarifa aplicada: {period}",
         "proratedPrice": "Precio calculado proporcionalmente",
         "depositNotCharged": "Retención en la tarjeta, sin cargo"
-      }
+      },
+      "askForQuote": "Solicitar presupuesto",
+      "acceptedPaymentMethods": "Métodos de pago aceptados"
     },
     "quickAdd": {
       "chooseDates": "Elige tus fechas",
@@ -9516,6 +9518,12 @@
         "unavailable": "El formulario de contacto no está disponible en este momento.",
         "rateLimited": "Demasiados mensajes enviados. Inténtalo de nuevo en unos minutos.",
         "generic": "No se pudo enviar tu mensaje. Inténtalo de nuevo o usa otro medio de contacto."
+      },
+      "quotePrefill": {
+        "intro": "Hola, me gustaría solicitar un presupuesto para:",
+        "product": "Producto",
+        "quantity": "Cantidad",
+        "period": "Fechas deseadas"
       }
     },
     "about": {

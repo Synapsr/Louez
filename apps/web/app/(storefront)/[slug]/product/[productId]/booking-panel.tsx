@@ -15,6 +15,7 @@ import {
 
 import type { ProductPageBooking, ProductPageProduct } from "@/lib/storefront/product-page.loader";
 import type { AccessoryLink } from "@/lib/storefront/storefront.types";
+import { buildQuoteRequestHref } from "@/lib/storefront/util.quote-request";
 import {
   findBlockingRequiredAccessories,
   getRequiredAccessoryUnitQuantity,
@@ -28,6 +29,7 @@ import { deriveAttributeValues } from "@/lib/utils/util.variant-combinations";
 import { type CartPeriod, useCartState } from "@/contexts/cart-context";
 
 import { BookingPanelView } from "./booking-panel-view";
+import type { ProductRatingSummary } from "./product-summary";
 import { useAddToCart } from "./use-add-to-cart";
 import { useBookingPrice } from "./use-booking-price";
 
@@ -37,6 +39,9 @@ interface BookingPanelProps {
   accessories: AccessoryLink[];
   /** Title, price and availability, rendered above the panel in its column. */
   information: ReactNode;
+  ratingSummary?: ProductRatingSummary | null;
+  canRequestQuote?: boolean;
+  showPaymentMethods?: boolean;
 }
 
 const toPeriodValue = (period: CartPeriod | null): RentalPeriodValue | null =>
@@ -48,7 +53,15 @@ const toPeriodValue = (period: CartPeriod | null): RentalPeriodValue | null =>
  * visitor who already chose dates never re-enters them. Renders the phone
  * sticky bar as a sibling so it can pin to the bottom of the whole page.
  */
-export const BookingPanel = ({ product, booking, accessories, information }: BookingPanelProps) => {
+export const BookingPanel = ({
+  product,
+  booking,
+  accessories,
+  information,
+  ratingSummary,
+  canRequestQuote = false,
+  showPaymentMethods = false,
+}: BookingPanelProps) => {
   const t = useTranslations();
   const { period: cartPeriod, items: cartItems } = useCartState();
   const periodFieldRef = useRef<HTMLDivElement>(null);
@@ -200,11 +213,24 @@ export const BookingPanel = ({ product, booking, accessories, information }: Boo
       }`
     : undefined;
 
+  const quoteHref = canRequestQuote
+    ? buildQuoteRequestHref({
+        productSlug: product.slug ?? product.id,
+        productName: product.name,
+        startDate: period?.start ?? null,
+        endDate: period?.end ?? null,
+        quantity,
+      })
+    : null;
+
   return (
     <BookingPanelView
       product={product}
       booking={booking}
       information={information}
+      ratingSummary={ratingSummary}
+      quoteHref={quoteHref}
+      showPaymentMethods={showPaymentMethods}
       period={period}
       periodRules={periodRules}
       periodFieldRef={periodFieldRef}

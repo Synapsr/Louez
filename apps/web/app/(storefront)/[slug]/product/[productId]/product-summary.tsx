@@ -10,6 +10,7 @@ import {
   type PricingSegment,
 } from "@louez/utils";
 
+import { GoogleRatingPill } from "@/components/storefront/home/google-rating-pill";
 import { CategoryPill } from "@/components/storefront/ui/category-pill";
 import { Price } from "@/components/storefront/ui/price";
 
@@ -24,9 +25,16 @@ import {
   getCategoryToken,
 } from "@/lib/utils/util.category-browse-entries";
 
+export interface ProductRatingSummary {
+  rating: number;
+  reviewCount: number | null;
+  href: string | null;
+}
+
 interface ProductSummaryProps {
   product: ProductPageProduct;
   getCategoryHref?: (href: string) => string;
+  ratingSummary?: ProductRatingSummary | null;
   seasonalSegments?: PricingSegment[];
   rentalPrice?: number;
   /** Length of the selected period, to average a rate across seasons. */
@@ -38,6 +46,7 @@ interface ProductSummaryProps {
 export const ProductSummary = ({
   product,
   getCategoryHref,
+  ratingSummary,
   booking,
   seasonalSegments,
   rentalPrice,
@@ -66,17 +75,27 @@ export const ProductSummary = ({
 
   return (
     <div className="flex flex-col gap-3">
-      {product.category ? (
-        <div>
-          <CategoryPill
-            size="sm"
-            href={
-              getCategoryHref?.(buildCategoryBrowseHref(getCategoryToken(product.category))) ??
-              buildCategoryBrowseHref(getCategoryToken(product.category))
-            }
-          >
-            {product.category.name}
-          </CategoryPill>
+      {product.category || ratingSummary ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {product.category ? (
+            <CategoryPill
+              size="sm"
+              href={
+                getCategoryHref?.(buildCategoryBrowseHref(getCategoryToken(product.category))) ??
+                buildCategoryBrowseHref(getCategoryToken(product.category))
+              }
+            >
+              {product.category.name}
+            </CategoryPill>
+          ) : null}
+          {ratingSummary ? (
+            <GoogleRatingPill
+              rating={ratingSummary.rating}
+              reviewCount={ratingSummary.reviewCount}
+              href={ratingSummary.href}
+              className="h-7 border bg-card px-2.5 text-xs"
+            />
+          ) : null}
         </div>
       ) : null}
       <h1 className="text-balance text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">

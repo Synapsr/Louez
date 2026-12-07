@@ -8248,7 +8248,9 @@
         "rateApplied": "Tarif yang diterapkan: {period}",
         "proratedPrice": "Harga prorata",
         "depositNotCharged": "Penahanan kartu, tidak dikenakan biaya"
-      }
+      },
+      "askForQuote": "Minta penawaran",
+      "acceptedPaymentMethods": "Metode pembayaran yang diterima"
     },
     "quickAdd": {
       "chooseDates": "Pilih tanggal Anda",
@@ -9516,6 +9518,12 @@
         "unavailable": "Formulir kontak tidak tersedia saat ini.",
         "rateLimited": "Terlalu banyak pesan yang dikirim. Coba lagi dalam beberapa menit.",
         "generic": "Pesan Anda tidak dapat dikirim. Coba lagi atau gunakan saluran kontak lain."
+      },
+      "quotePrefill": {
+        "intro": "Halo, saya ingin meminta penawaran untuk:",
+        "product": "Produk",
+        "quantity": "Jumlah",
+        "period": "Periode yang diinginkan"
       }
     },
     "about": {

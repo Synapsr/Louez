@@ -8248,7 +8248,9 @@
         "rateApplied": "Tariffa applicata: {period}",
         "proratedPrice": "Prezzo calcolato proporzionalmente",
         "depositNotCharged": "Preautorizzazione, non addebitata"
-      }
+      },
+      "askForQuote": "Richiedi un preventivo",
+      "acceptedPaymentMethods": "Metodi di pagamento accettati"
     },
     "quickAdd": {
       "chooseDates": "Scegli le date",
@@ -9516,6 +9518,12 @@
         "unavailable": "Il modulo di contatto non è disponibile al momento.",
         "rateLimited": "Troppi messaggi inviati. Riprova tra qualche minuto.",
         "generic": "Impossibile inviare il messaggio. Riprova o usa un altro canale di contatto."
+      },
+      "quotePrefill": {
+        "intro": "Buongiorno, vorrei richiedere un preventivo per:",
+        "product": "Prodotto",
+        "quantity": "Quantità",
+        "period": "Periodo desiderato"
       }
     },
     "about": {

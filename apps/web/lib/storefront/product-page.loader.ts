@@ -1,5 +1,5 @@
 import type { ProductPromotion } from "@louez/types";
-import { getEffectiveReservationMode } from "@/lib/reservation-mode";
+import { getEffectiveReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import "server-only";
 
 import { cache } from "react";
@@ -23,6 +23,7 @@ import type {
   PricingKind,
   PricingMode,
   StockKind,
+  StoreHomeSections,
   StoreSettings,
   StoreTheme,
 } from "@louez/types";
@@ -34,11 +35,18 @@ import {
 
 import { loadCatalogProducts } from "@/lib/storefront/catalog.queries";
 import { getStoreBySlug, type StorefrontStore } from "@/lib/storefront/get-store-by-slug";
+import { getStorePlaceSummary, type HomePlaceSummary } from "@/lib/storefront/home.queries";
+import {
+  hasStoreContactChannels,
+  resolveStoreContactChannels,
+  type StoreContactChannels,
+} from "@/lib/storefront/util.store-contact";
 import {
   MIN_RELATED_PRODUCTS,
   RELATED_PRODUCTS_LIMIT,
   mergeRelatedProducts,
 } from "@/lib/storefront/util.related-products";
+import { resolveStoreHomeSections } from "@/lib/utils/util.store-home-sections";
 import type {
   AccessoryLink,
   StorefrontCatalogProduct,
@@ -64,7 +72,15 @@ export type ProductUnavailableReason =
 
 export interface ProductPageStore {
   address: string | null;
+  latitude: string | null;
+  longitude: string | null;
   reservationMode: "payment" | "request";
+  /** True when the store accepts online card/wallet payments (Payment mode or active Stripe). */
+  onlinePaymentEnabled: boolean;
+  /** Resolved public contact channels for location details and quote CTA gating. */
+  contact: StoreContactChannels;
+  /** True when at least one contact channel (form, email, phone, WhatsApp) is enabled. */
+  hasContact: boolean;
   id: string;
   name: string;
   slug: string;
@@ -122,6 +138,8 @@ export interface ProductPageViewModel {
   /** Active accessories with stock, plus every required one (a missing one explains the block). */
   accessories: AccessoryLink[];
   relatedProducts: StorefrontCatalogProduct[];
+  place: HomePlaceSummary;
+  sections: StoreHomeSections;
   basePath: string;
 }
 
@@ -171,13 +189,20 @@ const toStoreTheme = (store: StorefrontStore): StoreTheme => store.theme ?? DEFA
 
 const toPageStore = (store: StorefrontStore): ProductPageStore => {
   const settings = toStoreSettings(store);
+  const reservationMode = getEffectiveReservationMode(store);
+  const contact = resolveStoreContactChannels(store);
   return {
     id: store.id,
     name: store.name,
     slug: store.slug,
     currency: settings.currency ?? "EUR",
     address: store.address,
-    reservationMode: getEffectiveReservationMode(store),
+    latitude: store.latitude,
+    longitude: store.longitude,
+    reservationMode,
+    onlinePaymentEnabled: reservationMode === "payment" || isStripeChargeable(store),
+    contact,
+    hasContact: hasStoreContactChannels(contact),
     settings,
     theme: toStoreTheme(store),
     demoVertical: store.demoVertical,
@@ -350,6 +375,7 @@ export const loadProductPage = cache(
       downtimeUnitIds,
       seasonalPricings,
       relatedProducts,
+      place,
       basePath,
     ] = await Promise.all([
       getEffectiveProductQuantities(db, [
@@ -369,6 +395,7 @@ export const loadProductPage = cache(
       ),
       loadSeasonalPricings(product.id),
       loadRelatedProducts(store.id, product, linkedAccessoryIds),
+      getStorePlaceSummary(store.reviewBoosterSettings ?? null),
       getStorefrontPathPrefix(slug),
     ]);
 
@@ -470,6 +497,8 @@ export const loadProductPage = cache(
       },
       accessories,
       relatedProducts,
+      place,
+      sections: resolveStoreHomeSections(toStoreTheme(store)),
       basePath,
     };
   },

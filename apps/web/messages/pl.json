@@ -8248,7 +8248,9 @@
         "rateApplied": "Zastosowana stawka: {period}",
         "proratedPrice": "Cena obliczona proporcjonalnie",
         "depositNotCharged": "Blokada na karcie, bez obciążenia"
-      }
+      },
+      "askForQuote": "Poproś o wycenę",
+      "acceptedPaymentMethods": "Akceptowane metody płatności"
     },
     "quickAdd": {
       "chooseDates": "Wybierz daty",
@@ -9516,6 +9518,12 @@
         "unavailable": "Formularz kontaktowy jest obecnie niedostępny.",
         "rateLimited": "Wysłano zbyt wiele wiadomości. Spróbuj ponownie za kilka minut.",
         "generic": "Nie udało się wysłać wiadomości. Spróbuj ponownie lub użyj innego kanału kontaktu."
+      },
+      "quotePrefill": {
+        "intro": "Dzień dobry, chciałbym poprosić o wycenę dla:",
+        "product": "Produkt",
+        "quantity": "Ilość",
+        "period": "Preferowany termin"
       }
     },
     "about": {
