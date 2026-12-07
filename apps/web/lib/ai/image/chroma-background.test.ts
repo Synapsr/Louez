@@ -137,13 +137,57 @@ test("removes cyan spill from anti-aliased product edges", async () => {
     };
   };
 
+  // The edge pixel is a roughly even blend of product and backdrop: it becomes
+  // translucent, with a neutral color borrowed from the product beside it.
   const edge = pixelAt(45, 50);
-  assert.ok(edge.alpha > 200);
-  assert.equal(edge.red, 10);
-  assert.equal(edge.green, 10);
-  assert.equal(edge.blue, 10);
+  assert.ok(edge.alpha > 120 && edge.alpha < 200, `edge alpha ${edge.alpha}`);
+  assert.ok(edge.red >= 10 && edge.red <= 20, `edge red ${edge.red}`);
+  assert.equal(edge.green, edge.red);
+  assert.equal(edge.blue, edge.red);
   assert.equal(pixelAt(44, 50).alpha, 0);
   assert.deepEqual(pixelAt(50, 50), { red: 20, green: 20, blue: 20, alpha: 255 });
+});
+
+test("keeps a one-pixel line translucent and free of key tint", async () => {
+  // A 1-px gray spoke half-covering a cyan backdrop, next to a solid block so
+  // the backdrop is not the whole image.
+  const source = await sharp({
+    create: { width: 100, height: 100, channels: 3, background: { r: 0, g: 255, b: 255 } },
+  })
+    .composite([
+      {
+        input: {
+          create: { width: 30, height: 30, channels: 3, background: { r: 40, g: 40, b: 40 } },
+        },
+        left: 0,
+        top: 0,
+      },
+      {
+        input: {
+          create: { width: 1, height: 60, channels: 3, background: { r: 64, g: 191, b: 191 } },
+        },
+        left: 70,
+        top: 30,
+      },
+    ])
+    .png()
+    .toBuffer();
+
+  const output = await removeChromaBackground(source, CYAN);
+  const { data, info } = await sharp(output)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const offset = (60 * info.width + 70) * info.channels;
+  const [red, green, blue, alpha] = data.subarray(offset, offset + 4);
+
+  assert.ok(alpha > 90 && alpha < 170, `line alpha ${alpha}`);
+  assert.ok(
+    Math.max(red, green, blue) - Math.min(red, green, blue) <= 2,
+    `line ${red},${green},${blue}`,
+  );
+  assert.equal(data[(60 * info.width + 69) * info.channels + 3], 0);
+  assert.equal(data[(60 * info.width + 71) * info.channels + 3], 0);
 });
 
 test("removes chroma reflected inside a product", async () => {
