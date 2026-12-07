@@ -11,6 +11,7 @@ import { getDeliveryAvailability, resolveCartDeliveryPolicy } from "@louez/utils
 import { CartDeliveryPolicyAlert } from "@/components/storefront/cart/cart-delivery-policy-alert";
 import { StoreProvider } from "@/contexts/store-context";
 import type { ProductPageStore } from "@/lib/storefront/product-page.loader";
+import { resolveStoreContactChannels } from "@/lib/storefront/util.store-contact";
 import { mount } from "@/lib/testing/dom";
 import messages from "@/messages/en.json";
 
@@ -63,6 +64,9 @@ const store = (
   address: "12 quai de la Douane, Brest",
   ...place,
   reservationMode: "request",
+  onlinePaymentEnabled: false,
+  contact: resolveStoreContactChannels({ email: null, phone: null, settings: null }),
+  hasContact: false,
   settings: { reservationMode: "request", advanceNoticeMinutes: 0, delivery },
   theme: { mode: "light", primaryColor: "#10b981" },
   demoVertical: null,

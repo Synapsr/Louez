@@ -20,6 +20,7 @@ export {
   getAvailableDurationMinutes,
   snapToNearestRatePeriod,
   isRateBasedProduct,
+  normalizeBilledDurationMinutes,
   roundCurrency,
   isFixedPriceProduct,
 } from "./calculate";

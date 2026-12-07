@@ -62,7 +62,7 @@ export const priceDurationSchema = z.object({
     .string()
     .regex(/^\d+([.,]\d{1,2})?$/, 'validation.positive')
     .refine(
-      (price) => Number.parseFloat(price.replace(',', '.')) > 0,
+      (price) => Number.parseFloat(price.replace(',', '.')) >= 0,
       'validation.positive',
     ),
   duration: z.number().int().min(1, 'validation.minValue'),
@@ -261,8 +261,8 @@ export function ignoreDurationPricingForFixed(input: unknown): unknown {
 
 const moneyInputRegex = /^\d+([.,]\d{1,2})?$/;
 
-function isPositiveMoneyInput(value: string): boolean {
-  return Number.parseFloat(value.replace(',', '.')) > 0;
+function isNonNegativeMoneyInput(value: string): boolean {
+  return moneyInputRegex.test(value) && Number.parseFloat(value.replace(',', '.')) >= 0;
 }
 
 // Schema factory that accepts translation function
@@ -389,10 +389,7 @@ export const createProductSchema = (
     })
     .superRefine((data, ctx) => {
       if (data.pricingKind === 'fixed') {
-        if (
-          !data.price ||
-          (data.stockKind !== 'consumable' && !isPositiveMoneyInput(data.price))
-        ) {
+        if (!data.price || !isNonNegativeMoneyInput(data.price)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: t('positive'),
@@ -402,10 +399,7 @@ export const createProductSchema = (
       } else {
         const baseRate = data.basePriceDuration;
 
-        if (
-          !moneyInputRegex.test(baseRate.price) ||
-          !isPositiveMoneyInput(baseRate.price)
-        ) {
+        if (!isNonNegativeMoneyInput(baseRate.price)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: t('positive'),
@@ -632,10 +626,7 @@ export const productSchema = z
   .preprocess(ignoreDurationPricingForFixed, productFieldsSchema)
   .superRefine((data, ctx) => {
     if (data.pricingKind === 'fixed') {
-      if (
-        !data.price ||
-        (data.stockKind !== 'consumable' && !isPositiveMoneyInput(data.price))
-      ) {
+      if (!data.price || !isNonNegativeMoneyInput(data.price)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'validation.positive',

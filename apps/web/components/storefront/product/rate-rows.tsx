@@ -10,6 +10,8 @@ import { usePeriodLabel } from "@/hooks/use-period-label";
 
 import { useDiscountVisibility } from "@/contexts/store-context";
 
+import { getRateRowUnitPrice } from "./util.rate-rows";
+
 interface RateRowsProps {
   rows: StorefrontRateRow[];
   className?: string;
@@ -31,8 +33,7 @@ export const RateRows = ({ rows, className, comparisonPeriodMinutes }: RateRowsP
       {rows.map((row) => {
         const comparisonPeriod =
           comparisonPeriodMinutes ?? rows[0]?.periodMinutes ?? row.periodMinutes;
-        const duration = row.periodMinutes / comparisonPeriod;
-        const showsUnitPrice = duration > 1;
+        const unitPrice = getRateRowUnitPrice(row.price, row.periodMinutes, comparisonPeriod);
 
         return (
           <li key={row.id} className="flex items-center justify-between gap-4 py-3 text-sm">
@@ -51,9 +52,10 @@ export const RateRows = ({ rows, className, comparisonPeriodMinutes }: RateRowsP
                 ) : null}
                 <span className="font-semibold tracking-tight">{formatMoney(row.price)}</span>
               </span>
-              {showsUnitPrice ? (
+              {unitPrice ? (
                 <span className="text-xs text-muted-foreground">
-                  {formatMoney(row.price / duration)} / {formatPeriodLabel(comparisonPeriod)}
+                  {formatMoney(unitPrice.amount)} /{" "}
+                  {formatPeriodLabel(unitPrice.unitPeriodMinutes)}
                 </span>
               ) : null}
             </span>

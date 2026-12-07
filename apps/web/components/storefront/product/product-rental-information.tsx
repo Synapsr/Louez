@@ -4,7 +4,9 @@ import { useTranslations } from "next-intl";
 import type { ProductDeliveryMode } from "@louez/types";
 import { getDeliveryAvailability, resolveProductDeliveryMode } from "@louez/utils";
 
+import { CancellationPolicyNotice } from "@/components/storefront/ui/cancellation-policy-notice";
 import type { ProductPageStore } from "@/lib/storefront/product-page.loader";
+import { resolveFreeCancellationWindow } from "@/lib/utils/util.cancellation-policy";
 
 interface ProductRentalInformationProps {
   store: ProductPageStore;
@@ -28,6 +30,9 @@ export const ProductRentalInformation = ({
       ? "required"
       : "optional";
   const ConfirmationIcon = store.reservationMode === "payment" ? CircleCheck : Clock;
+  const hasCancellationNotice =
+    resolveFreeCancellationWindow(store.settings.cancellationPolicy) !== null ||
+    Boolean(store.settings.cancellationPolicy?.enabled && store.settings.cancellationPolicy.customNote?.trim());
 
   return (
     <ul className="flex flex-col gap-3 px-1 text-sm text-muted-foreground">
@@ -54,6 +59,11 @@ export const ProductRentalInformation = ({
         <ConfirmationIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
         <p>{t(store.reservationMode)}</p>
       </li>
+      {hasCancellationNotice ? (
+        <li>
+          <CancellationPolicyNotice policy={store.settings.cancellationPolicy} variant="row" />
+        </li>
+      ) : null}
     </ul>
   );
 };

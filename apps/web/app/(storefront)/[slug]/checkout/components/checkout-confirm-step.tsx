@@ -14,6 +14,7 @@ import {
   StepContent,
 } from "@louez/ui";
 
+import { PaymentMethodBadges } from "@/components/storefront/product/payment-method-badges";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import { withForm } from "@/hooks/form/form";
 import { getFieldError } from "@/hooks/form/form-context";
@@ -313,6 +314,10 @@ export const CheckoutConfirmStep = withForm({
             {blockedMessage && <p className="text-xs text-muted-foreground">{blockedMessage}</p>}
           </div>
         </CheckoutStepActions>
+
+        {submitLabel.kind !== "request" ? (
+          <PaymentMethodBadges showSecureLabel className="mt-3 lg:hidden" />
+        ) : null}
       </>
     );
   },

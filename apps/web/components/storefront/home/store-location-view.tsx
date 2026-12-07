@@ -8,6 +8,7 @@ import { StorefrontSection } from "@/components/storefront/ui/storefront-section
 import type { StoreContactChannels } from "@/lib/storefront/util.store-contact";
 
 interface StoreLocationViewProps {
+  id?: string;
   address: string;
   contact: Pick<StoreContactChannels, "phone" | "sms" | "whatsapp" | "email">;
   map?: ReactNode;
@@ -16,6 +17,7 @@ interface StoreLocationViewProps {
 
 /** The real address/contact section; the server supplies the map separately. */
 export const StoreLocationView = ({
+  id = "contact",
   address,
   contact,
   map,
@@ -24,7 +26,7 @@ export const StoreLocationView = ({
   const t = useTranslations("storefront.home");
 
   return (
-    <StorefrontSection id="contact" aria-labelledby="store-location-title">
+    <StorefrontSection id={id} aria-labelledby="store-location-title">
       <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
         <div>
           <SectionHeader id="store-location-title" title={t("findUs")} />

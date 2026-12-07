@@ -103,6 +103,7 @@ export async function priceReservationEdit(
     storeId: input.storeId,
     productIds: input.lines.flatMap((line) => (line.productId ? [line.productId] : [])),
     timezone: settings?.timezone,
+    durationRounding: settings?.durationRounding,
     includeInactive: true,
   });
 

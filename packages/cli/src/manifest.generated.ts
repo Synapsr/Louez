@@ -3507,6 +3507,22 @@ export const manifest: Manifest = {
               "required"
             ],
             "description": "Marking a rental picked up while the customer has not signed the contract. optional: allowed. recommended: allowed, after a warning. required: refused until they sign."
+          },
+          {
+            "name": "cancellationPolicy",
+            "flag": "cancellation-policy",
+            "kind": "json",
+            "description": "Structured cancellation policy shown on the storefront product page, home reassurance, and checkout."
+          },
+          {
+            "name": "durationRounding",
+            "flag": "duration-rounding",
+            "kind": "string",
+            "enum": [
+              "exact",
+              "ceil_day"
+            ],
+            "description": "How mixed durations are billed: \"exact\" (linear proration) or \"ceil_day\" (round mixed multi-day or daily-base durations up to whole days)."
           }
         ]
       },
@@ -3543,6 +3559,12 @@ export const manifest: Manifest = {
             "flag": "closure-periods",
             "kind": "json",
             "description": "Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, with startTime and endTime (HH:mm) for part of a day. Send the current list with your change to keep the others."
+          },
+          {
+            "name": "seasonalSchedules",
+            "flag": "seasonal-schedules",
+            "kind": "json",
+            "description": "Replaces every seasonal opening-hours schedule: { name, startDate, endDate, schedule }. Each overrides the default weekly schedule within [startDate, endDate] inclusive."
           }
         ]
       },

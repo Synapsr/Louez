@@ -4,6 +4,7 @@ import { type ReactNode, useMemo, useRef, useState } from "react";
 
 import { useTranslations } from "next-intl";
 
+import type { CancellationPolicy } from "@louez/types";
 import { toastManager } from "@louez/ui";
 
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
@@ -13,9 +14,15 @@ import {
   clampBookingQuantity,
   resolveBookingCapacity,
 } from "@/components/storefront/product/util.booking-capacity";
+import {
+  resolveActiveExtraIds,
+  selectComplementaryAccessories,
+  shouldOfferExtrasModal,
+} from "@/components/storefront/product/util.complementary-accessories";
 
 import type { ProductPageBooking, ProductPageProduct } from "@/lib/storefront/product-page.loader";
-import type { AccessoryLink } from "@/lib/storefront/storefront.types";
+import type { AccessoryLink, StorefrontCatalogProduct } from "@/lib/storefront/storefront.types";
+import { buildQuoteRequestHref } from "@/lib/storefront/util.quote-request";
 import {
   findBlockingRequiredAccessories,
   getRequiredAccessoryUnitQuantity,
@@ -28,6 +35,8 @@ import { deriveAttributeValues } from "@/lib/utils/util.variant-combinations";
 import { type CartPeriod, useCartState } from "@/contexts/cart-context";
 
 import { BookingPanelView } from "./booking-panel-view";
+import { useProductExtras } from "./product-extras-context";
+import type { ProductRatingSummary } from "./product-summary";
 import { useAddToCart } from "./use-add-to-cart";
 import { useBookingPrice } from "./use-booking-price";
 
@@ -37,6 +46,10 @@ interface BookingPanelProps {
   accessories: AccessoryLink[];
   /** Title, price and availability, rendered above the panel in its column. */
   information: ReactNode;
+  ratingSummary?: ProductRatingSummary | null;
+  cancellationPolicy?: CancellationPolicy | null;
+  canRequestQuote?: boolean;
+  showPaymentMethods?: boolean;
 }
 
 const toPeriodValue = (period: CartPeriod | null): RentalPeriodValue | null =>
@@ -48,18 +61,27 @@ const toPeriodValue = (period: CartPeriod | null): RentalPeriodValue | null =>
  * visitor who already chose dates never re-enters them. Renders the phone
  * sticky bar as a sibling so it can pin to the bottom of the whole page.
  */
-export const BookingPanel = ({ product, booking, accessories, information }: BookingPanelProps) => {
+export const BookingPanel = ({
+  product,
+  booking,
+  accessories,
+  information,
+  ratingSummary,
+  cancellationPolicy,
+  canRequestQuote = false,
+  showPaymentMethods = false,
+}: BookingPanelProps) => {
   const t = useTranslations();
   const { period: cartPeriod, items: cartItems } = useCartState();
+  const { selectedExtraIds, clearExtras } = useProductExtras();
+  const quickAdd = useQuickAdd();
   const periodFieldRef = useRef<HTMLDivElement>(null);
 
   const [periodOverride, setPeriodOverride] = useState<RentalPeriodValue | null>(null);
   const [isPeriodOpen, setIsPeriodOpen] = useState(false);
   const [requestedQuantity, setRequestedQuantity] = useState(1);
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
-  const quickAdd = useQuickAdd();
   const requiredAccessories = useMemo(() => selectRequiredAccessories(accessories), [accessories]);
-  const extraIds = useMemo<ReadonlySet<string>>(() => new Set(), []);
 
   // The cart's period is the default until the visitor edits the dates here.
   const period = useMemo(
@@ -100,21 +122,41 @@ export const BookingPanel = ({ product, booking, accessories, information }: Boo
     () => new Set(cartItems.map((item) => item.productId)),
     [cartItems],
   );
-  // Required accessories ride along at their own price, so the panel's total
-  // must carry them at the quantity the cart will hold.
-  const requiredExtras = useMemo(
-    () =>
-      requiredAccessories.map((accessory) => ({
+  const offerableOptionalExtras = useMemo(
+    () => selectComplementaryAccessories(accessories, cartProductIds),
+    [accessories, cartProductIds],
+  );
+  // Drop optional extras already sitting in the cart or out of stock so the
+  // price preview and add-to-cart action never double-count them.
+  const activeExtraIds = useMemo(
+    () => resolveActiveExtraIds(selectedExtraIds, offerableOptionalExtras),
+    [offerableOptionalExtras, selectedExtraIds],
+  );
+  const selectedOptionalExtras = useMemo(
+    () => offerableOptionalExtras.filter((accessory) => activeExtraIds.has(accessory.id)),
+    [activeExtraIds, offerableOptionalExtras],
+  );
+
+  // Required accessories and selected optional extras ride along at their own
+  // price, so the panel's total reflects everything the cart will hold.
+  const pricedExtras = useMemo(
+    () => [
+      ...requiredAccessories.map((accessory) => ({
         accessory,
         quantity: getRequiredAccessoryUnitQuantity(accessory) * quantity,
       })),
-    [quantity, requiredAccessories],
+      ...selectedOptionalExtras.map((accessory) => ({
+        accessory,
+        quantity: 1,
+      })),
+    ],
+    [quantity, requiredAccessories, selectedOptionalExtras],
   );
-  const price = useBookingPrice({ product, period, quantity, extras: requiredExtras });
+  const price = useBookingPrice({ product, period, quantity, extras: pricedExtras });
   const addToCart = useAddToCart({
     product,
     accessories,
-    openDrawer: false,
+    openDrawer: true,
   });
 
   const isFirstCheck =
@@ -157,18 +199,34 @@ export const BookingPanel = ({ product, booking, accessories, information }: Boo
       return;
     }
 
+    const offerModal = shouldOfferExtrasModal(activeExtraIds, offerableOptionalExtras);
+
     addToCart({
       period,
       quantity,
       maxQuantity: capacity.maxQuantity,
       selectedAttributes,
-      extraIds,
+      extraIds: activeExtraIds,
+      openDrawer: !offerModal,
     });
-    quickAdd.offerExtras(
-      { ...product, accessories, quantity: capacity.maxQuantity },
-      { startDate: period.start.toISOString(), endDate: period.end.toISOString() },
-      quantity,
-    );
+    clearExtras();
+
+    if (offerModal) {
+      const catalogProduct: StorefrontCatalogProduct = {
+        ...product,
+        quantity: capacity.maxQuantity,
+        bookingAttributeAxes: booking.attributeAxes,
+        accessories,
+      };
+      quickAdd.offerExtras(
+        catalogProduct,
+        {
+          startDate: period.start.toISOString(),
+          endDate: period.end.toISOString(),
+        },
+        quantity,
+      );
+    }
   };
 
   const selectionHint = hasAxes
@@ -179,11 +237,25 @@ export const BookingPanel = ({ product, booking, accessories, information }: Boo
       }`
     : undefined;
 
+  const quoteHref = canRequestQuote
+    ? buildQuoteRequestHref({
+        productSlug: product.slug ?? product.id,
+        productName: product.name,
+        startDate: period?.start ?? null,
+        endDate: period?.end ?? null,
+        quantity,
+      })
+    : null;
+
   return (
     <BookingPanelView
       product={product}
       booking={booking}
       information={information}
+      ratingSummary={ratingSummary}
+      cancellationPolicy={cancellationPolicy}
+      quoteHref={quoteHref}
+      showPaymentMethods={showPaymentMethods}
       period={period}
       periodRules={periodRules}
       periodFieldRef={periodFieldRef}
@@ -198,9 +270,8 @@ export const BookingPanel = ({ product, booking, accessories, information }: Boo
       selectedAttributes={selectedAttributes}
       setSelectedAttributes={setSelectedAttributes}
       selectionHint={selectionHint}
-      requiredAccessories={requiredAccessories}
-      extraIds={extraIds}
-      cartProductIds={cartProductIds}
+      accessories={requiredAccessories}
+      selectedOptionalExtras={selectedOptionalExtras}
       price={price}
       isFirstCheck={isFirstCheck}
       ctaLabel={ctaLabel}

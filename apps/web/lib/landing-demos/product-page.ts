@@ -112,6 +112,18 @@ export const getDemoProductPage = (
     latitude: null,
     longitude: null,
     reservationMode: "payment",
+    onlinePaymentEnabled: true,
+    contact: {
+      layout: "full",
+      primary: null,
+      phone: null,
+      sms: false,
+      whatsapp: null,
+      email: null,
+      form: null,
+      intro: null,
+    },
+    hasContact: false,
     settings: {
       timezone: DEMO_RULES.timezone,
       reservationMode: "payment",

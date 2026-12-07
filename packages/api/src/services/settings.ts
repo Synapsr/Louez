@@ -12,6 +12,7 @@ import {
   type BusinessHours,
   type DaySchedule,
   type DeliverySettings,
+  type SeasonalBusinessHours,
   type StoreSettings,
   type TaxSettings,
 } from "@louez/types";
@@ -26,7 +27,7 @@ import {
   normalizeDaySchedule,
   WEEK_DAYS,
 } from "@louez/utils";
-import { defaultBusinessHours } from "@louez/validations";
+import { DEFAULT_CANCELLATION_POLICY, defaultBusinessHours } from "@louez/validations";
 import { and, asc, count, desc, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
@@ -206,8 +207,46 @@ export const toReservationRulesView = (settings: StoreSettings) => ({
   automaticExtensions: settings.automaticExtensions ?? true,
   maxExtensionDays: settings.maxExtensionDays ?? null,
   contractSignatureMode: settings.contractSignatureMode ?? DEFAULT_CONTRACT_SIGNATURE_MODE,
+  cancellationPolicy: settings.cancellationPolicy
+    ? {
+        enabled: settings.cancellationPolicy.enabled,
+        freeCancellationHours: settings.cancellationPolicy.freeCancellationHours ?? null,
+        tiers: settings.cancellationPolicy.tiers ?? [],
+        customNote: settings.cancellationPolicy.customNote ?? null,
+      }
+    : DEFAULT_CANCELLATION_POLICY,
+  durationRounding: settings.durationRounding ?? "exact",
 });
 type ReservationRules = ReturnType<typeof toReservationRulesView>;
+
+const normalizeWeeklySchedule = (
+  raw: Partial<BusinessHours["schedule"]> | undefined,
+): BusinessHours["schedule"] => {
+  const schedule = {} as BusinessHours["schedule"];
+  for (let day = 0; day < 7; day += 1) {
+    const key = day as keyof BusinessHours["schedule"];
+    const value = raw?.[key] ?? defaultBusinessHours.schedule[key];
+    schedule[key] = normalizeDaySchedule(value as unknown as Record<string, unknown>);
+  }
+  return schedule;
+};
+
+const toNamedSchedule = (
+  schedule: BusinessHours["schedule"],
+): Record<(typeof WEEK_DAYS)[number], DaySchedule> =>
+  Object.fromEntries(
+    WEEK_DAYS.map((name, day) => [name, schedule[day as keyof BusinessHours["schedule"]]]),
+  ) as Record<(typeof WEEK_DAYS)[number], DaySchedule>;
+
+const fromNamedSchedule = (
+  named: Record<(typeof WEEK_DAYS)[number], DaySchedule>,
+): BusinessHours["schedule"] => {
+  const schedule = {} as BusinessHours["schedule"];
+  WEEK_DAYS.forEach((name, day) => {
+    schedule[day as keyof BusinessHours["schedule"]] = named[name];
+  });
+  return schedule;
+};
 
 /**
  * The stored hours with every day in the current format. A store that never
@@ -215,24 +254,37 @@ type ReservationRules = ReturnType<typeof toReservationRulesView>;
  */
 export function storedBusinessHours(settings: StoreSettings): BusinessHours {
   const stored = settings.businessHours;
-  if (!stored) return { ...defaultBusinessHours, enabled: false } as BusinessHours;
-  const schedule = {} as BusinessHours["schedule"];
-  for (let day = 0; day < 7; day += 1) {
-    const key = day as keyof BusinessHours["schedule"];
-    const value = stored.schedule?.[key] ?? defaultBusinessHours.schedule[key];
-    schedule[key] = normalizeDaySchedule(value as unknown as Record<string, unknown>);
+  if (!stored) {
+    return { ...defaultBusinessHours, enabled: false, seasonalSchedules: [] } as BusinessHours;
   }
-  return { enabled: stored.enabled, schedule, closurePeriods: stored.closurePeriods ?? [] };
+  const schedule = normalizeWeeklySchedule(stored.schedule);
+  const seasonalSchedules: SeasonalBusinessHours[] = (stored.seasonalSchedules ?? []).map(
+    (season) => ({
+      ...season,
+      schedule: normalizeWeeklySchedule(season.schedule),
+    }),
+  );
+  return {
+    enabled: stored.enabled,
+    schedule,
+    closurePeriods: stored.closurePeriods ?? [],
+    seasonalSchedules,
+  };
 }
 
 export const toBusinessHoursView = (settings: StoreSettings) => {
   const hours = storedBusinessHours(settings);
   return {
     enabled: hours.enabled,
-    schedule: Object.fromEntries(
-      WEEK_DAYS.map((name, day) => [name, hours.schedule[day as keyof BusinessHours["schedule"]]]),
-    ) as Record<(typeof WEEK_DAYS)[number], DaySchedule>,
+    schedule: toNamedSchedule(hours.schedule),
     closurePeriods: hours.closurePeriods,
+    seasonalSchedules: (hours.seasonalSchedules ?? []).map((season) => ({
+      id: season.id,
+      name: season.name,
+      startDate: season.startDate,
+      endDate: season.endDate,
+      schedule: toNamedSchedule(season.schedule),
+    })),
   };
 };
 
@@ -631,6 +683,7 @@ export async function updateBusinessHours(actor: SettingsActor, input: UpdateBus
       enabled: input.enabled ?? hours.enabled,
       schedule: { ...hours.schedule },
       closurePeriods: hours.closurePeriods,
+      seasonalSchedules: hours.seasonalSchedules ?? [],
     };
     WEEK_DAYS.forEach((name, day) => {
       const value = input.schedule?.[name];
@@ -640,6 +693,15 @@ export async function updateBusinessHours(actor: SettingsActor, input: UpdateBus
       next.closurePeriods = input.closurePeriods.map((period) => ({
         ...period,
         id: period.id ?? nanoid(),
+      }));
+    }
+    if (input.seasonalSchedules !== undefined) {
+      next.seasonalSchedules = input.seasonalSchedules.map((season) => ({
+        id: season.id ?? nanoid(),
+        name: season.name,
+        startDate: season.startDate,
+        endDate: season.endDate,
+        schedule: fromNamedSchedule(season.schedule),
       }));
     }
     return {

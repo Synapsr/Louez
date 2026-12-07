@@ -1,10 +1,6 @@
 /**
  * Store theme → CSS variables, computed on the server so the first paint
  * already carries the tenant's primary colour (no platform-blue flash).
- *
- * The conversion mirrors what `theme-wrapper.tsx` did in a `useEffect`:
- * same OKLCH maths, same rounding, same contrast threshold, so swapping the
- * client effect for an inline `<style>` changes nothing on screen.
  */
 
 export type StoreThemeMode = "light" | "dark";
@@ -39,7 +35,28 @@ interface RgbColor {
   b: number;
 }
 
+interface OklchColor {
+  lightness: number;
+  chroma: number;
+  hue: number;
+}
+
 const HEX_PATTERN = /^#?([\da-f]{3}|[\da-f]{6})$/i;
+
+const DARK_FOREGROUND = "oklch(0.205 0 0)";
+const LIGHT_FOREGROUND = "oklch(0.985 0 0)";
+/** Relative luminance of `oklch(0.985 0 0)` (~#fafafa) in WCAG 2.1 linear sRGB. */
+const LIGHT_FOREGROUND_LUMINANCE = 0.956;
+/**
+ * Below 3.0:1 against white, light text is unreadable on buttons and dark text
+ * achieves >= 5.8:1. At or above 3.0:1 (including mid-tone brand hues such as
+ * #548A68 or #e0559b), white text stays preferred and `getStoreThemeVariables`
+ * gently deepens `--primary` if needed to reach WCAG AA 4.5:1.
+ */
+const MIN_LIGHT_FOREGROUND_CONTRAST = 3.0;
+const TARGET_WCAG_AA_CONTRAST = 4.5;
+const LIGHTNESS_STEP = 0.005;
+const MIN_ADJUSTED_LIGHTNESS = 0.1;
 
 /** Parses `#rgb` / `#rrggbb` (hash optional) into 0–255 channels. */
 export const parseHexColor = (hexColor: string): RgbColor | null => {
@@ -68,17 +85,19 @@ export const parseHexColor = (hexColor: string): RgbColor | null => {
 const srgbToLinear = (channel: number): number =>
   channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
 
-/**
- * sRGB hex → `oklch(L C H)` string for Tailwind v4 tokens.
- * Returns `null` for anything that is not a 3- or 6-digit hex colour.
- */
-export const hexToOklch = (hexColor: string): string | null => {
-  const rgb = parseHexColor(hexColor);
+const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
-  if (!rgb) {
-    return null;
-  }
+/** WCAG 2.1 relative luminance in `[0, 1]`. */
+export const getRelativeLuminance = (rgb: RgbColor): number =>
+  0.2126 * srgbToLinear(rgb.r / 255) +
+  0.7152 * srgbToLinear(rgb.g / 255) +
+  0.0722 * srgbToLinear(rgb.b / 255);
 
+/** WCAG 2.1 contrast ratio between two relative luminances (`1` to `21`). */
+export const getContrastRatio = (l1: number, l2: number): number =>
+  (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+
+const rgbToOklch = (rgb: RgbColor): OklchColor => {
   const lr = srgbToLinear(rgb.r / 255);
   const lg = srgbToLinear(rgb.g / 255);
   const lb = srgbToLinear(rgb.b / 255);
@@ -106,16 +125,55 @@ export const hexToOklch = (hexColor: string): string | null => {
   const hueRaw = Math.atan2(b, a) * (180 / Math.PI);
   const hue = hueRaw < 0 ? hueRaw + 360 : hueRaw;
 
-  return `oklch(${lightness.toFixed(3)} ${chroma.toFixed(3)} ${hue.toFixed(1)})`;
+  return { lightness, chroma, hue };
 };
 
-const DARK_FOREGROUND = "oklch(0.205 0 0)";
-const LIGHT_FOREGROUND = "oklch(0.985 0 0)";
+const oklchToRelativeLuminance = ({ lightness, chroma, hue }: OklchColor): number => {
+  const rad = (hue * Math.PI) / 180;
+  const a = chroma * Math.cos(rad);
+  const b = chroma * Math.sin(rad);
+
+  const l_ = lightness + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = lightness - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = lightness - 0.0894841775 * a - 1.291485548 * b;
+
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+
+  const x = 1.2270138511 * l - 0.5577999807 * m + 0.281256149 * s;
+  const y = -0.0405801784 * l + 1.1122568696 * m - 0.0716766787 * s;
+  const z = -0.0763812845 * l - 0.4214819784 * m + 1.5861632204 * s;
+
+  const lr = clamp01(3.2404542 * x - 1.5371385 * y - 0.4985314 * z);
+  const lg = clamp01(-0.969266 * x + 1.8760108 * y + 0.041556 * z);
+  const lb = clamp01(0.0556434 * x - 0.2040259 * y + 1.0572252 * z);
+
+  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+};
+
+const formatOklch = ({ lightness, chroma, hue }: OklchColor): string =>
+  `oklch(${lightness.toFixed(3)} ${chroma.toFixed(3)} ${hue.toFixed(1)})`;
 
 /**
- * Text colour that reads on the given background: near-black above the
- * 0.55 luma threshold, near-white below it. The threshold favours white on
- * medium tones (pink, purple, teal) where 0.5 would flip to black too soon.
+ * sRGB hex → `oklch(L C H)` string for Tailwind v4 tokens.
+ * Returns `null` for anything that is not a 3- or 6-digit hex colour.
+ */
+export const hexToOklch = (hexColor: string): string | null => {
+  const rgb = parseHexColor(hexColor);
+
+  if (!rgb) {
+    return null;
+  }
+
+  return formatOklch(rgbToOklch(rgb));
+};
+
+/**
+ * Text colour that reads on the given background, based on WCAG 2.1 relative
+ * luminance: near-white when contrast against white is at least 3.0:1
+ * (keeping mid-tone brand hues like #548A68 or #e0559b on crisp white text),
+ * near-black on bright backgrounds where white becomes unreadable.
  */
 export const getContrastForeground = (hexColor: string): string | null => {
   const rgb = parseHexColor(hexColor);
@@ -124,9 +182,28 @@ export const getContrastForeground = (hexColor: string): string | null => {
     return null;
   }
 
-  const luminance = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+  const whiteContrast = getContrastRatio(getRelativeLuminance(rgb), LIGHT_FOREGROUND_LUMINANCE);
+  return whiteContrast >= MIN_LIGHT_FOREGROUND_CONTRAST ? LIGHT_FOREGROUND : DARK_FOREGROUND;
+};
 
-  return luminance > 0.55 ? DARK_FOREGROUND : LIGHT_FOREGROUND;
+/**
+ * Deepens a mid-tone brand colour's OKLCH lightness just enough for white
+ * button text to meet WCAG AA (4.5:1) while preserving its hue and chroma.
+ */
+const ensureWhiteTextContrast = (oklch: OklchColor): OklchColor => {
+  let lightness = oklch.lightness;
+
+  while (
+    lightness > MIN_ADJUSTED_LIGHTNESS &&
+    getContrastRatio(
+      oklchToRelativeLuminance({ ...oklch, lightness }),
+      LIGHT_FOREGROUND_LUMINANCE,
+    ) < TARGET_WCAG_AA_CONTRAST
+  ) {
+    lightness = Math.max(MIN_ADJUSTED_LIGHTNESS, lightness - LIGHTNESS_STEP);
+  }
+
+  return { ...oklch, lightness };
 };
 
 /**
@@ -135,12 +212,17 @@ export const getContrastForeground = (hexColor: string): string | null => {
  * emitting `oklch(NaN …)`.
  */
 export const getStoreThemeVariables = (theme: StoreThemeInput): StoreThemeVariables | null => {
-  const primary = hexToOklch(theme.primaryColor);
+  const rgb = parseHexColor(theme.primaryColor);
   const primaryForeground = getContrastForeground(theme.primaryColor);
 
-  if (!primary || !primaryForeground) {
+  if (!rgb || !primaryForeground) {
     return null;
   }
+
+  const rawOklch = rgbToOklch(rgb);
+  const primaryOklch =
+    primaryForeground === LIGHT_FOREGROUND ? ensureWhiteTextContrast(rawOklch) : rawOklch;
+  const primary = formatOklch(primaryOklch);
 
   return {
     "--primary": primary,

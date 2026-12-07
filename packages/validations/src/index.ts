@@ -3,6 +3,7 @@ export * from "./ai-phone";
 export * from "./api";
 export * from "./booking";
 export * from "./business-hours";
+export * from "./cancellation-policy";
 export * from "./catalog";
 export * from "./customer";
 export * from "./customer-fields";

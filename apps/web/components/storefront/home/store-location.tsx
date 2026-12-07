@@ -3,6 +3,7 @@ import { StoreMapPanel } from "@/components/storefront/home/store-map-panel";
 import type { StoreContactChannels } from "@/lib/storefront/util.store-contact";
 
 interface StoreLocationProps {
+  id?: string;
   name: string;
   address: string;
   /** Channels already resolved against the store's contact settings. */
@@ -13,6 +14,7 @@ interface StoreLocationProps {
 
 /** Where to pick up: address and the offered contact channels as tappable rows, the map next to them. */
 export const StoreLocation = async ({
+  id,
   name,
   address,
   contact,
@@ -21,6 +23,7 @@ export const StoreLocation = async ({
 }: StoreLocationProps) => {
   return (
     <StoreLocationView
+      id={id}
       address={address}
       contact={contact}
       map={

@@ -4412,7 +4412,12 @@
           "benefits": "De instelling duurt slechts enkele minuten. U kunt kaartbetalingen accepteren en uw reserveringen beveiligen met borgsommen.",
           "configureStripe": "Stripe configureren",
           "keepRequest": "Aanvraagmodus behouden"
-        }
+        },
+        "durationRounding": "Afronding gemengde duur",
+        "durationRoundingExact": "Exact (naar rato)",
+        "durationRoundingExactDescription": "Gemengde duren (bijv. 1 dag 8 uur) worden exact naar rato berekend.",
+        "durationRoundingCeilDay": "Naar hele dagen afronden",
+        "durationRoundingCeilDayDescription": "Gemengde duren langer dan een dag (bijv. 1 dag 8 uur) worden afgerond naar de eerstvolgende hele dag."
       },
       "emailSettings": {
         "title": "E-mails",
@@ -5189,6 +5194,25 @@
           "startDateRequired": "Startdatum is vereist",
           "endDateRequired": "Einddatum is vereist",
           "endAfterStart": "Einddatum moet na startdatum zijn"
+        },
+        "seasonal": {
+          "title": "Seizoensopeningstijden",
+          "description": "Vervang automatisch uw standaard weekrooster tijdens bepaalde seizoenen.",
+          "add": "Seizoen toevoegen",
+          "emptyTitle": "Geen seizoensopeningstijden",
+          "emptyDescription": "Uw standaard openingstijden gelden het hele jaar door.",
+          "openDaysCount": "{count} dagen open / wk",
+          "editTitle": "Seizoensrooster bewerken",
+          "addTitle": "Seizoensrooster toevoegen",
+          "dialogDescription": "Stel de periode en openingstijden in die uw standaardrooster vervangen.",
+          "nameLabel": "Seizoensnaam",
+          "namePlaceholder": "Bijv. Hoogseizoen (juli – augustus)",
+          "startDate": "Startdatum",
+          "endDate": "Einddatum",
+          "delete": "Seizoen verwijderen",
+          "requiredFields": "Vul een naam, startdatum en einddatum in.",
+          "invalidRange": "De einddatum moet op of na de startdatum liggen.",
+          "invalidTimes": "De sluitingstijd moet na de openingstijd liggen."
         }
       },
       "slugChange": {
@@ -7163,6 +7187,16 @@
             "applied": "Instellingen toegepast"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "Annuleringsbeleid",
+        "description": "Toon uw annuleringsvoorwaarden op productpagina's, de startpagina en bij het afrekenen.",
+        "enableLabel": "Annuleringsbeleid inschakelen",
+        "freeWindowLabel": "Gratis annuleringstermijn",
+        "freeWindowHelp": "Uren of dagen vóór aanvang voor volledige terugbetaling (0 = altijd).",
+        "customNoteLabel": "Aanvullende toelichting (optioneel)",
+        "customNotePlaceholder": "Bijv. Volledige terugbetaling of tegoedbon 1 jaar geldig…",
+        "customNoteHelp": "Wordt onder het annuleringsbeleid op uw winkel getoond."
       }
     },
     "commandPalette": {
@@ -8036,7 +8070,8 @@
       "previousImage": "Vorige foto",
       "nextImage": "Volgende foto",
       "goToImage": "Foto {index} van {count}",
-      "seeReviews": "Google-reviews bekijken · {rating} van 5"
+      "seeReviews": "Google-reviews bekijken · {rating} van 5",
+      "freeCancellation": "Gratis annuleren"
     },
     "home": {
       "ourCategories": "Onze categorieën",
@@ -8280,8 +8315,21 @@
         "packagesApplied": "{count} × pakket van {period}",
         "rateApplied": "Toegepast tarief: {period}",
         "proratedPrice": "Prijs naar verhouding berekend",
-        "depositNotCharged": "Reservering op de kaart, niet afgeschreven"
-      }
+        "depositNotCharged": "Reservering op de kaart, niet afgeschreven",
+        "includedWithRental": "Inbegrepen bij deze huur"
+      },
+      "askForQuote": "Offerte aanvragen",
+      "acceptedPaymentMethods": "Geaccepteerde betaalmethoden",
+      "free": "Gratis",
+      "complementaryAccessories": {
+        "title": "Aanvullende accessoires",
+        "description": "Voeg optionele accessoires met één klik toe aan je huur.",
+        "add": "Toevoegen",
+        "selected": "Geselecteerd",
+        "selectedCount": "{count, plural, one {# accessoire geselecteerd} other {# accessoires geselecteerd}}",
+        "edit": "Wijzigen"
+      },
+      "securePaymentLabel": "Veilig betalen"
     },
     "quickAdd": {
       "chooseDates": "Kies je data",
@@ -8498,7 +8546,8 @@
       "fixedPrice": "Vast tarief",
       "depositHold": "borg niet afgeschreven",
       "checking": "Beschikbaarheid controleren…",
-      "checkoutBlocked": "Pas niet-beschikbare artikelen aan voordat je doorgaat."
+      "checkoutBlocked": "Pas niet-beschikbare artikelen aan voordat je doorgaat.",
+      "free": "Gratis"
     },
     "checkout": {
       "title": "Mijn reservering voltooien",
@@ -8807,7 +8856,9 @@
         "credited": "Aanbevolen door {partner}",
         "remove": "Partner verwijderen",
         "rateLimited": "Te veel pogingen: probeer het over een paar minuten opnieuw. U kunt meteen reserveren."
-      }
+      },
+      "googleRating": "{rating}/5 op Google",
+      "googleRatingWithCount": "{rating}/5 op Google · {count} beoordelingen"
     },
     "confirmation": {
       "title": "Reservering bevestigd!",
@@ -9552,6 +9603,12 @@
         "unavailable": "Het contactformulier is momenteel niet beschikbaar.",
         "rateLimited": "Te veel berichten verstuurd. Probeer het over enkele minuten opnieuw.",
         "generic": "Uw bericht kon niet worden verstuurd. Probeer het opnieuw of gebruik een ander contactkanaal."
+      },
+      "quotePrefill": {
+        "intro": "Hallo, ik wil graag een offerte aanvragen voor:",
+        "product": "Product",
+        "quantity": "Aantal",
+        "period": "Gewenste periode"
       }
     },
     "about": {
@@ -9576,7 +9633,9 @@
       "catalog": "Browse the catalog",
       "contact": "Contact opnemen",
       "terms": "Terms and conditions",
-      "legal": "Legal notice"
+      "legal": "Legal notice",
+      "standardHours": "Standaard openingstijden",
+      "currentSeason": "Actief"
     },
     "seasonalPricing": {
       "title": "Seizoenstarieven",
@@ -9646,6 +9705,12 @@
       },
       "fullFile": "Alle producten met hun beschrijving",
       "footer": "Gegevens van de webwinkel, bijgewerkt op {date}."
+    },
+    "cancellationPolicy": {
+      "title": "Annuleringsbeleid",
+      "freeAnytime": "Altijd gratis annuleren",
+      "freeUntilHours": "Gratis annuleren tot {count} uur vooraf",
+      "freeUntilDays": "Gratis annuleren tot {count} dagen vooraf"
     }
   },
   "onboarding": {

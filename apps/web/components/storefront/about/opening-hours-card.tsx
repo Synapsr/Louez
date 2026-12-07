@@ -6,18 +6,25 @@ import { cn } from "@louez/utils";
 import { StoreStatusBadge } from "@/components/storefront/store-status-badge";
 import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { formatStoreDate } from "@/lib/utils/store-date";
-import { buildOpeningHoursRows, getUpcomingClosures } from "@/lib/utils/util.opening-hours";
+import {
+  buildOpeningHoursRows,
+  buildOpeningHoursTabs,
+  getUpcomingClosures,
+} from "@/lib/utils/util.opening-hours";
 import { getStoreStatus } from "@/lib/utils/util.store-status";
+
+import { OpeningHoursTabs } from "./opening-hours-tabs";
 
 interface OpeningHoursCardProps {
   businessHours: BusinessHours | undefined;
   timezone: string | undefined;
 }
 
-/** Opening hours as a Monday-first table, today's status on top, exceptional closures below. */
+/** Opening hours as a Monday-first table (or seasonal tabs), today's status on top, exceptional closures below. */
 export const OpeningHoursCard = async ({ businessHours, timezone }: OpeningHoursCardProps) => {
   const [t, locale] = await Promise.all([getTranslations("storefront.about"), getLocale()]);
-  const rows = buildOpeningHoursRows(businessHours, locale);
+  const seasonalTabs = buildOpeningHoursTabs(businessHours, locale, timezone);
+  const rows = seasonalTabs ? [] : buildOpeningHoursRows(businessHours, locale);
   const closures = getUpcomingClosures(businessHours?.closurePeriods);
 
   return (
@@ -35,7 +42,9 @@ export const OpeningHoursCard = async ({ businessHours, timezone }: OpeningHours
         }
         className="mb-0"
       />
-      {rows.length === 0 ? (
+      {seasonalTabs ? (
+        <OpeningHoursTabs defaultTabId={seasonalTabs.defaultTabId} tabs={seasonalTabs.tabs} />
+      ) : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("noHours")}</p>
       ) : (
         <dl className="divide-y divide-border rounded-2xl bg-muted px-4 sm:px-6">

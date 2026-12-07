@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, type ReactNode } from "react";
+import type { DurationRoundingMode } from "@louez/types";
 import {
   getDeliveryAvailability,
   hasPermission,
@@ -20,6 +21,7 @@ interface StoreContextValue {
   storeSlug: string;
   storeName: string;
   timezone?: string;
+  durationRounding?: DurationRoundingMode;
   maxDiscountPercent?: number | null;
   /**
    * Prefix of every storefront link on the current host, computed on the
@@ -47,6 +49,7 @@ interface StoreProviderProps {
   storeSlug: string;
   storeName: string;
   timezone?: string;
+  durationRounding?: DurationRoundingMode;
   maxDiscountPercent?: number | null;
   basePath?: string;
   periodRules?: RentalPeriodRules;
@@ -61,6 +64,7 @@ export const StoreProvider = ({
   storeSlug,
   storeName,
   timezone,
+  durationRounding,
   maxDiscountPercent,
   basePath,
   periodRules,
@@ -79,6 +83,7 @@ export const StoreProvider = ({
         storeSlug,
         storeName,
         timezone,
+        durationRounding,
         maxDiscountPercent,
         basePath,
         periodRules,
@@ -113,6 +118,11 @@ export const useStoreCurrency = (): string => {
 export const useStoreTimezone = (): string | undefined => {
   const context = useContext(StoreContext);
   return context?.timezone;
+};
+
+export const useStoreDurationRounding = (): DurationRoundingMode | undefined => {
+  const context = useContext(StoreContext);
+  return context?.durationRounding;
 };
 
 export const useStoreMaxDiscountPercent = (): number | null | undefined => {

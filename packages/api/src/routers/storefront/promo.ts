@@ -44,6 +44,7 @@ const validate = storefrontProcedure
       return await validateStorefrontPromoCode(db, {
         storeId: context.store.id,
         timezone: context.store.settings?.timezone,
+        durationRounding: context.store.settings?.durationRounding,
         code: input.code,
         lines: input.lines,
       });

@@ -1,6 +1,8 @@
 "use client";
 import type { ReactNode, Ref } from "react";
+import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { CancellationPolicy } from "@louez/types";
 import { Button } from "@louez/ui";
 import { calculateDurationMinutes, isFixedPriceProduct, pricingModeToMinutes } from "@louez/utils";
 import { useStoreTimezone } from "@/contexts/store-context";
@@ -9,7 +11,9 @@ import { usePeriodLabel } from "@/hooks/use-period-label";
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
 import { BookingAttributeSelects } from "@/components/storefront/product/booking-attribute-selects";
 import { ExtrasList } from "@/components/storefront/product/extras-list";
+import { PaymentMethodBadges } from "@/components/storefront/product/payment-method-badges";
 import { QuantityStepper } from "@/components/storefront/product/quantity-stepper";
+import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import type { ProductPageBooking, ProductPageProduct } from "@/lib/storefront/product-page.loader";
 import type { AccessoryLink } from "@/lib/storefront/storefront.types";
 import type { RentalPeriodRules } from "@/lib/utils/util.rental-period";
@@ -19,7 +23,7 @@ import {
   getSeasonalDurationParts,
 } from "@/lib/utils/util.storefront-seasonal-pricing";
 import { BookingPeriodField } from "./booking-period-field";
-import { ProductSummary } from "./product-summary";
+import { ProductSummary, type ProductRatingSummary } from "./product-summary";
 import { PriceSummary } from "./price-summary";
 import { StickyBookingBar } from "./sticky-booking-bar";
 import type { BookingPrice } from "./use-booking-price";
@@ -42,9 +46,10 @@ export interface BookingPanelViewProps {
   selectedAttributes: Record<string, string>;
   setSelectedAttributes: (attributes: Record<string, string>) => void;
   selectionHint?: string;
-  requiredAccessories: AccessoryLink[];
-  extraIds: ReadonlySet<string>;
-  cartProductIds: ReadonlySet<string>;
+  /** Required accessories shown read-only inside the booking card. */
+  accessories: AccessoryLink[];
+  /** Optional accessories selected in the complementary section below. */
+  selectedOptionalExtras?: AccessoryLink[];
   price: BookingPrice;
   isFirstCheck?: boolean;
   ctaLabel: string;
@@ -52,6 +57,12 @@ export interface BookingPanelViewProps {
   blockedReason?: string | null;
   handleReserve: () => void;
   getCategoryHref?: (href: string) => string;
+  ratingSummary?: ProductRatingSummary | null;
+  cancellationPolicy?: CancellationPolicy | null;
+  /** Store-relative `/contact?...` href when quote requests are available. */
+  quoteHref?: string | null;
+  /** Show Visa/Mastercard/Apple Pay/Google Pay badges when online payment is active. */
+  showPaymentMethods?: boolean;
 }
 
 /** Shared booking column; availability, cart writes and analytics stay in its container. */
@@ -73,9 +84,8 @@ export const BookingPanelView = ({
   selectedAttributes,
   setSelectedAttributes,
   selectionHint,
-  requiredAccessories,
-  extraIds,
-  cartProductIds,
+  accessories,
+  selectedOptionalExtras = [],
   price,
   isFirstCheck,
   ctaLabel,
@@ -83,6 +93,10 @@ export const BookingPanelView = ({
   blockedReason,
   handleReserve,
   getCategoryHref,
+  ratingSummary,
+  cancellationPolicy,
+  quoteHref,
+  showPaymentMethods = false,
 }: BookingPanelViewProps) => {
   const t = useTranslations();
   const formatPeriodLabel = usePeriodLabel();
@@ -111,6 +125,8 @@ export const BookingPanelView = ({
         <ProductSummary
           product={product}
           getCategoryHref={getCategoryHref}
+          ratingSummary={ratingSummary}
+          cancellationPolicy={cancellationPolicy}
           booking={booking}
           seasonalSegments={price.seasonalSegments}
           rentalPrice={
@@ -160,13 +176,26 @@ export const BookingPanelView = ({
             }
           />
 
-          <ExtrasList
-            accessories={requiredAccessories}
-            quantity={quantity}
-            selectedIds={extraIds}
-            onToggle={() => {}}
-            cartProductIds={cartProductIds}
-          />
+          <ExtrasList accessories={accessories} quantity={quantity} />
+
+          {selectedOptionalExtras.length > 0 ? (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
+              <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+                <Check aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+                <span className="truncate">
+                  {t("storefront.product.complementaryAccessories.selectedCount", {
+                    count: selectedOptionalExtras.length,
+                  })}
+                </span>
+              </span>
+              <a
+                href="#complementary-accessories"
+                className="shrink-0 font-medium text-primary hover:underline focus-visible:underline focus-visible:outline-none"
+              >
+                {t("storefront.product.complementaryAccessories.edit")}
+              </a>
+            </div>
+          ) : null}
 
           <PriceSummary
             price={price}
@@ -174,19 +203,32 @@ export const BookingPanelView = ({
             durationLabel={durationLabel}
           />
 
-          <div className="hidden flex-col gap-1.5 lg:flex">
-            <Button
-              data-demo-target="product-reserve"
-              size="lg"
-              className="w-full"
-              onClick={handleReserve}
-              disabled={isCtaDisabled}
-            >
-              {ctaLabel}
-            </Button>
-            {blockedReason ? (
-              <p className="text-xs text-muted-foreground">{blockedReason}</p>
+          <div className="flex flex-col gap-2">
+            <div className="hidden flex-col gap-1.5 lg:flex">
+              <Button
+                data-demo-target="product-reserve"
+                size="lg"
+                className="w-full"
+                onClick={handleReserve}
+                disabled={isCtaDisabled}
+              >
+                {ctaLabel}
+              </Button>
+              {blockedReason ? (
+                <p className="text-xs text-muted-foreground">{blockedReason}</p>
+              ) : null}
+            </div>
+            {quoteHref ? (
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full"
+                render={<StorefrontLink href={quoteHref} />}
+              >
+                {t("storefront.product.askForQuote")}
+              </Button>
             ) : null}
+            {showPaymentMethods ? <PaymentMethodBadges className="pt-1" /> : null}
           </div>
         </div>
         {information}

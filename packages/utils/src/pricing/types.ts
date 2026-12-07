@@ -1,4 +1,5 @@
 import type {
+  DurationRoundingMode,
   PricingKind,
   PricingMode,
   PricingTier,
@@ -7,7 +8,7 @@ import type {
 } from '@louez/types'
 
 // Re-export core types for convenience
-export type { PricingKind, PricingMode, PricingTier, PricingBreakdown }
+export type { DurationRoundingMode, PricingKind, PricingMode, PricingTier, PricingBreakdown }
 
 /**
  * Product pricing configuration
@@ -27,6 +28,7 @@ export interface RateBasedPricing {
   pricingKind?: PricingKind
   rates: Rate[]
   enforceStrictTiers?: boolean
+  durationRounding?: DurationRoundingMode
 }
 
 export interface RatePlanEntry {

@@ -374,6 +374,7 @@ const prepareReservation = async (
     storeId: store.id,
     productIds,
     timezone: settings?.timezone,
+    durationRounding: settings?.durationRounding,
   });
   if (catalog.size !== productIds.length) {
     return failReservation("errors.productNotFound");
@@ -1323,8 +1324,12 @@ export const createReservation = async (
       );
     }
 
+    // A 0 € reservation (complimentary items or 100% discount) requires no
+    // Stripe Checkout session and completes cleanly as a non-payment request.
     const effectiveReservationMode =
-      request.source === "phone" ? "request" : getEffectiveReservationMode(store);
+      request.source === "phone" || totals.total <= 0
+        ? "request"
+        : getEffectiveReservationMode(store);
     if (effectiveReservationMode === "payment") {
       const currency = store.settings?.currency ?? "EUR";
       const { finalChargeAmount } = getCheckoutChargeAmount({

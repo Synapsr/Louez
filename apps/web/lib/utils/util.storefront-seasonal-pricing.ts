@@ -103,6 +103,32 @@ export const formatSeasonDateRange = (start: string, end: string, locale: string
     .replace(/\s+/g, " ");
 };
 
+/**
+ * Picks the tab open by default in `SeasonalRatesDisplay`: the dated season
+ * covering today when one matches, otherwise the first rate (standard rate
+ * outside seasons, or the first configured season).
+ */
+export const resolveDefaultSeasonalRateId = (
+  rates: readonly Pick<StorefrontSeasonalRate, "id" | "startDate" | "endDate">[],
+  options: { timezone?: string; now?: Date } = {},
+): string | null => {
+  if (rates.length === 0) return null;
+  const now = options.now ?? new Date();
+  const today = options.timezone
+    ? formatInTimeZone(now, options.timezone, "yyyy-MM-dd")
+    : format(now, "yyyy-MM-dd");
+
+  const activeSeason = rates.find(
+    (rate) =>
+      rate.startDate !== null &&
+      rate.endDate !== null &&
+      rate.startDate <= today &&
+      today <= rate.endDate,
+  );
+
+  return activeSeason?.id ?? rates[0]?.id ?? null;
+};
+
 export const getSeasonalDurationParts = (minutes: number): number[] => {
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);

@@ -1,7 +1,9 @@
-import { CONTRACT_SIGNATURE_MODES } from "@louez/types";
+import { CONTRACT_SIGNATURE_MODES, DURATION_ROUNDING_MODES } from "@louez/types";
 import {
+  cancellationPolicySchema,
   closurePeriodSchema,
   dayScheduleSchema,
+  durationRoundingSchema,
   isPossiblePhoneNumberInput,
 } from "@louez/validations";
 import {
@@ -37,6 +39,8 @@ export const SETTINGS_LIMITS = {
   locations: 50,
   /** Closure periods in the business hours. */
   closurePeriods: 200,
+  /** Seasonal opening-hours schedules. */
+  seasonalSchedules: 12,
   /** Opening ranges in one day. */
   rangesPerDay: 4,
   /** Characters of an editor HTML text (description, terms, legal notice). */
@@ -82,6 +86,14 @@ const closurePeriodView = z.object({
   startTime: z.string().optional(),
   endTime: z.string().optional(),
   reason: z.string().optional(),
+});
+
+const seasonalScheduleView = z.object({
+  id: z.string(),
+  name: z.string(),
+  startDate: z.string(),
+  endDate: z.string(),
+  schedule: weekScheduleView,
 });
 
 export const storeInfoView = z.object({
@@ -135,12 +147,15 @@ export const reservationRulesView = z.object({
   automaticExtensions: z.boolean(),
   maxExtensionDays: z.number().int().nullable(),
   contractSignatureMode: z.enum(CONTRACT_SIGNATURE_MODES),
+  cancellationPolicy: cancellationPolicySchema,
+  durationRounding: z.enum(DURATION_ROUNDING_MODES),
 });
 
 export const businessHoursView = z.object({
   enabled: z.boolean(),
   schedule: weekScheduleView,
   closurePeriods: z.array(closurePeriodView),
+  seasonalSchedules: z.array(seasonalScheduleView),
 });
 
 export const deliveryView = z.object({
@@ -420,6 +435,16 @@ export const updateReservationRulesInput = z.object({
     .describe(
       "Marking a rental picked up while the customer has not signed the contract. optional: allowed. recommended: allowed, after a warning. required: refused until they sign.",
     ),
+  cancellationPolicy: cancellationPolicySchema
+    .optional()
+    .describe(
+      "Structured cancellation policy shown on the storefront product page, home reassurance, and checkout.",
+    ),
+  durationRounding: durationRoundingSchema
+    .optional()
+    .describe(
+      'How mixed durations are billed: "exact" (linear proration) or "ceil_day" (round mixed multi-day or daily-base durations up to whole days).',
+    ),
 });
 export type UpdateReservationRulesInput = z.infer<typeof updateReservationRulesInput>;
 
@@ -452,6 +477,30 @@ const closurePeriodInput = z
     }
   });
 
+const isoDateField = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD");
+
+const weekScheduleInput = z.object(
+  Object.fromEntries(WEEK_DAYS.map((day) => [day, dayScheduleInput])) as Record<
+    WeekDay,
+    typeof dayScheduleInput
+  >,
+);
+
+const seasonalScheduleInput = z
+  .object({
+    id: z.string().min(1).max(64).optional().describe("Keep the id of a season you send back."),
+    name: z.string().trim().min(1).max(80),
+    startDate: isoDateField.describe("YYYY-MM-DD, included."),
+    endDate: isoDateField.describe("YYYY-MM-DD, included."),
+    schedule: weekScheduleInput,
+  })
+  .refine((value) => value.startDate <= value.endDate, {
+    message: "End date must be after or equal to start date",
+    path: ["endDate"],
+  });
+
 export const updateBusinessHoursInput = z.object({
   enabled: z
     .boolean()
@@ -474,6 +523,13 @@ export const updateBusinessHoursInput = z.object({
     .optional()
     .describe(
       "Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, with startTime and endTime (HH:mm) for part of a day. Send the current list with your change to keep the others.",
+    ),
+  seasonalSchedules: z
+    .array(seasonalScheduleInput)
+    .max(SETTINGS_LIMITS.seasonalSchedules)
+    .optional()
+    .describe(
+      "Replaces every seasonal opening-hours schedule: { name, startDate, endDate, schedule }. Each overrides the default weekly schedule within [startDate, endDate] inclusive.",
     ),
 });
 export type UpdateBusinessHoursInput = z.infer<typeof updateBusinessHoursInput>;

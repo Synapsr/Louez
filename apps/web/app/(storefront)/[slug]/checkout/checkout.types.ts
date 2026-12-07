@@ -2,6 +2,7 @@ import type {
   AddressDetails,
   AiAdvisorMode,
   BusinessHours,
+  CancellationPolicy,
   DeliverySettings,
   TaxSettings,
 } from "@louez/types";
@@ -19,8 +20,10 @@ import type {
 } from "@/components/storefront/customer-fields/customer-fields.types";
 
 import type { getTulipQuotePreview } from "./actions";
+import type { CheckoutGoogleRating } from "./util.checkout-reassurance";
 
 export type { LegMethod } from "@louez/types";
+export type { CheckoutGoogleRating };
 
 export type ReservationMode = "payment" | "request";
 export type TulipInsuranceMode = "required" | "optional" | "no_public";
@@ -65,6 +68,8 @@ export interface CheckoutFormProps {
   reservationMode: ReservationMode;
   requireCustomerAddress: boolean;
   taxSettings?: TaxSettings;
+  cancellationPolicy?: CancellationPolicy;
+  googleRating?: CheckoutGoogleRating | null;
   depositPercentage?: number;
   deliverySettings?: DeliverySettings;
   storeAddress?: string | null;

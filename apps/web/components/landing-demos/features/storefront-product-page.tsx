@@ -103,9 +103,7 @@ export const StorefrontProductPage = ({
             attributeValues={{}}
             selectedAttributes={{}}
             setSelectedAttributes={() => {}}
-            requiredAccessories={[]}
-            extraIds={new Set()}
-            cartProductIds={new Set()}
+            accessories={[]}
             price={price}
             ctaLabel={t("addToCart")}
             handleReserve={() => onReserve(quantity)}

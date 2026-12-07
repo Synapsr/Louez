@@ -1,5 +1,5 @@
 import type { ProductPromotion } from "@louez/types";
-import { getEffectiveReservationMode } from "@/lib/reservation-mode";
+import { getEffectiveReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import "server-only";
 
 import { cache } from "react";
@@ -11,6 +11,7 @@ import {
   getBlockingReservationStatuses,
   getEffectiveProductQuantities,
   loadConsumableReservedQuantities,
+  productAccessories,
   productSeasonalPricing,
   productSeasonalPricingTiers,
   products,
@@ -23,6 +24,7 @@ import type {
   PricingMode,
   ProductDeliveryMode,
   StockKind,
+  StoreHomeSections,
   StoreSettings,
   StoreTheme,
 } from "@louez/types";
@@ -34,6 +36,18 @@ import {
 
 import { loadCatalogProducts } from "@/lib/storefront/catalog.queries";
 import { getStoreBySlug, type StorefrontStore } from "@/lib/storefront/get-store-by-slug";
+import { getStorePlaceSummary, type HomePlaceSummary } from "@/lib/storefront/home.queries";
+import {
+  hasStoreContactChannels,
+  resolveStoreContactChannels,
+  type StoreContactChannels,
+} from "@/lib/storefront/util.store-contact";
+import {
+  MIN_RELATED_PRODUCTS,
+  RELATED_PRODUCTS_LIMIT,
+  mergeRelatedProducts,
+} from "@/lib/storefront/util.related-products";
+import { resolveStoreHomeSections } from "@/lib/utils/util.store-home-sections";
 import type {
   AccessoryLink,
   StorefrontCatalogProduct,
@@ -51,8 +65,6 @@ import {
   isBookableUnit,
 } from "@/lib/utils/util.variant-combinations";
 
-const RELATED_PRODUCTS_LIMIT = 12;
-
 /** Why the product cannot be booked right now. */
 export type ProductUnavailableReason =
   | "consumable_out_of_stock"
@@ -65,6 +77,12 @@ export interface ProductPageStore {
   latitude: string | null;
   longitude: string | null;
   reservationMode: "payment" | "request";
+  /** True when the store accepts online card/wallet payments (Payment mode or active Stripe). */
+  onlinePaymentEnabled: boolean;
+  /** Resolved public contact channels for location details and quote CTA gating. */
+  contact: StoreContactChannels;
+  /** True when at least one contact channel (form, email, phone, WhatsApp) is enabled. */
+  hasContact: boolean;
   id: string;
   name: string;
   slug: string;
@@ -123,6 +141,8 @@ export interface ProductPageViewModel {
   /** Active accessories with stock, plus every required one (a missing one explains the block). */
   accessories: AccessoryLink[];
   relatedProducts: StorefrontCatalogProduct[];
+  place: HomePlaceSummary;
+  sections: StoreHomeSections;
   basePath: string;
 }
 
@@ -172,6 +192,8 @@ const toStoreTheme = (store: StorefrontStore): StoreTheme => store.theme ?? DEFA
 
 const toPageStore = (store: StorefrontStore): ProductPageStore => {
   const settings = toStoreSettings(store);
+  const reservationMode = getEffectiveReservationMode(store);
+  const contact = resolveStoreContactChannels(store);
   return {
     id: store.id,
     name: store.name,
@@ -180,7 +202,10 @@ const toPageStore = (store: StorefrontStore): ProductPageStore => {
     address: store.address,
     latitude: store.latitude,
     longitude: store.longitude,
-    reservationMode: getEffectiveReservationMode(store),
+    reservationMode,
+    onlinePaymentEnabled: reservationMode === "payment" || isStripeChargeable(store),
+    contact,
+    hasContact: hasStoreContactChannels(contact),
     settings,
     theme: toStoreTheme(store),
     demoVertical: store.demoVertical,
@@ -252,21 +277,60 @@ const loadSeasonalPricings = async (productId: string): Promise<SeasonalPricingC
   });
 };
 
+const loadStoreAccessoryIds = async (storeId: string): Promise<Set<string>> => {
+  const rows = await db
+    .selectDistinct({ accessoryId: productAccessories.accessoryId })
+    .from(productAccessories)
+    .innerJoin(products, eq(productAccessories.productId, products.id))
+    .where(eq(products.storeId, storeId));
+
+  return new Set(rows.map((row) => row.accessoryId));
+};
+
 const loadRelatedProducts = async (
   storeId: string,
   product: ProductRow,
+  linkedAccessoryIds: ReadonlySet<string> = new Set(),
 ): Promise<StorefrontCatalogProduct[]> => {
-  if (!product.categoryId) return [];
+  const excludeIds = new Set<string>([product.id, ...linkedAccessoryIds]);
 
-  const page = await loadCatalogProducts({
-    storeId,
-    category: product.categoryId,
-    search: "",
-    availableOnly: false,
-    excludeProductId: product.id,
+  const sameCategory = product.categoryId
+    ? (
+        await loadCatalogProducts({
+          storeId,
+          category: product.categoryId,
+          search: "",
+          availableOnly: false,
+          excludeProductId: product.id,
+          limit: RELATED_PRODUCTS_LIMIT,
+        })
+      ).products
+    : [];
+
+  const filteredSameCategory = sameCategory.filter((item) => !excludeIds.has(item.id));
+  if (filteredSameCategory.length >= MIN_RELATED_PRODUCTS) {
+    return filteredSameCategory.slice(0, RELATED_PRODUCTS_LIMIT);
+  }
+
+  const [fallbackPage, storeAccessoryIds] = await Promise.all([
+    loadCatalogProducts({
+      storeId,
+      category: null,
+      search: "",
+      availableOnly: false,
+      excludeProductId: product.id,
+      limit: RELATED_PRODUCTS_LIMIT + excludeIds.size + 8,
+    }),
+    loadStoreAccessoryIds(storeId),
+  ]);
+
+  return mergeRelatedProducts({
+    sameCategory: filteredSameCategory,
+    fallback: fallbackPage.products,
+    excludeIds,
+    deprioritizedIds: storeAccessoryIds,
     limit: RELATED_PRODUCTS_LIMIT,
   });
-  return page.products;
 };
 
 const readStoredAxes = (product: ProductRow): BookingAttributeAxis[] =>
@@ -303,6 +367,7 @@ export const loadProductPage = cache(
       (link): link is AccessoryRow => Boolean(link.accessory) && link.accessory.status === "active",
     );
     const accessoryProducts = accessoryRows.map((link) => link.accessory);
+    const linkedAccessoryIds = new Set(accessoryProducts.map((accessory) => accessory.id));
     const consumableIds = [product, ...accessoryProducts]
       .filter((item) => item.stockKind === "consumable")
       .map((item) => item.id);
@@ -313,6 +378,7 @@ export const loadProductPage = cache(
       downtimeUnitIds,
       seasonalPricings,
       relatedProducts,
+      place,
       basePath,
     ] = await Promise.all([
       getEffectiveProductQuantities(db, [
@@ -331,7 +397,8 @@ export const loadProductPage = cache(
         store.id,
       ),
       loadSeasonalPricings(product.id),
-      loadRelatedProducts(store.id, product),
+      loadRelatedProducts(store.id, product, linkedAccessoryIds),
+      getStorePlaceSummary(store.reviewBoosterSettings ?? null),
       getStorefrontPathPrefix(slug),
     ]);
 
@@ -356,6 +423,7 @@ export const loadProductPage = cache(
       .map(({ link, quantity }) => ({
         id: link.accessory.id,
         name: link.accessory.name,
+        slug: link.accessory.slug,
         price: link.accessory.price,
         promotion: link.accessory.promotion,
         deposit: link.accessory.deposit ?? "0",
@@ -434,6 +502,8 @@ export const loadProductPage = cache(
       },
       accessories,
       relatedProducts,
+      place,
+      sections: resolveStoreHomeSections(toStoreTheme(store)),
       basePath,
     };
   },

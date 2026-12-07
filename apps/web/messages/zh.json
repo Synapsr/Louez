@@ -4760,7 +4760,12 @@
           "benefits": "设置仅需几分钟。您将能够接受银行卡付款并通过押金确保预订。",
           "configureStripe": "配置Stripe",
           "keepRequest": "保持请求模式"
-        }
+        },
+        "durationRounding": "混合时长取整",
+        "durationRoundingExact": "精确计算（按比例）",
+        "durationRoundingExactDescription": "混合时长（如 1 天 8 小时）按精确比例计费。",
+        "durationRoundingCeilDay": "向上取整至整天",
+        "durationRoundingCeilDayDescription": "超过 1 天的混合时长（如 1 天 8 小时）向上取整至下一个整天。"
       },
       "emailSettings": {
         "title": "电子邮件",
@@ -5325,6 +5330,25 @@
           "startDateRequired": "开始日期为必填项",
           "endDateRequired": "结束日期为必填项",
           "endAfterStart": "结束日期必须晚于开始日期"
+        },
+        "seasonal": {
+          "title": "季节性营业时间",
+          "description": "在特定季节自动覆盖常规每周营业时间（旺季、夏季、冬季等）。",
+          "add": "添加季节",
+          "emptyTitle": "暂无季节性营业时间",
+          "emptyDescription": "全年适用常规每周营业时间。",
+          "openDaysCount": "每周营业 {count} 天",
+          "editTitle": "编辑季节性营业时间",
+          "addTitle": "新增季节性营业时间",
+          "dialogDescription": "设置覆盖常规营业时间的日期范围和每日营业时段。",
+          "nameLabel": "季节名称",
+          "namePlaceholder": "例如：旺季（7月 – 8月）",
+          "startDate": "开始日期",
+          "endDate": "结束日期",
+          "delete": "删除季节",
+          "requiredFields": "请填写季节名称、开始日期和结束日期。",
+          "invalidRange": "结束日期必须晚于或等于开始日期。",
+          "invalidTimes": "打烊时间必须晚于开门时间。"
         }
       },
       "slugChange": {
@@ -7163,6 +7187,16 @@
             "applied": "设置已应用"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "取消政策",
+        "description": "在商品详情页、首页和结账页展示您的取消条款。",
+        "enableLabel": "启用取消政策",
+        "freeWindowLabel": "免费取消期限",
+        "freeWindowHelp": "租期开始前可全额退款的小时或天数（0 = 随时可退）。",
+        "customNoteLabel": "补充说明（可选）",
+        "customNotePlaceholder": "例如：全额退款或提供有效期 1 年的抵用券…",
+        "customNoteHelp": "显示在商店取消政策说明下方。"
       }
     },
     "commandPalette": {
@@ -8036,7 +8070,8 @@
       "previousImage": "上一张照片",
       "nextImage": "下一张照片",
       "goToImage": "{count} 的照片 {index}",
-      "seeReviews": "查看 Google 评论 · {rating}（满分 5 分）"
+      "seeReviews": "查看 Google 评论 · {rating}（满分 5 分）",
+      "freeCancellation": "免费取消"
     },
     "home": {
       "ourCategories": "我们的类别",
@@ -8280,8 +8315,21 @@
         "packagesApplied": "{count} × {period} 封装",
         "rateApplied": "适用利率：{period}",
         "proratedPrice": "按比例分配的价格",
-        "depositNotCharged": "持卡，未扣费"
-      }
+        "depositNotCharged": "持卡，未扣费",
+        "includedWithRental": "包含在本次租赁中"
+      },
+      "askForQuote": "申请报价",
+      "acceptedPaymentMethods": "支持的支付方式",
+      "free": "免费",
+      "complementaryAccessories": {
+        "title": "配套配件",
+        "description": "一键为您的租赁添加可选配件，无需离开当前页面。",
+        "add": "添加",
+        "selected": "已选择",
+        "selectedCount": "{count, plural, other {已选择 # 件配件}}",
+        "edit": "修改"
+      },
+      "securePaymentLabel": "安全支付"
     },
     "quickAdd": {
       "chooseDates": "选择您的日期",
@@ -8498,7 +8546,8 @@
       "fixedPrice": "统一费率",
       "depositHold": "未收取押金",
       "checking": "正在检查可用性...",
-      "checkoutBlocked": "在继续之前更新不可用的项目。"
+      "checkoutBlocked": "在继续之前更新不可用的项目。",
+      "free": "免费"
     },
     "checkout": {
       "title": "完成我的预订",
@@ -8807,7 +8856,9 @@
         "credited": "由 {partner} 推荐",
         "remove": "移除合作伙伴",
         "rateLimited": "尝试次数过多：请几分钟后再试。您可以立即预订。"
-      }
+      },
+      "googleRating": "Google 评分 {rating}/5",
+      "googleRatingWithCount": "Google 评分 {rating}/5 · {count} 条评价"
     },
     "confirmation": {
       "title": "预订已确认！",
@@ -9552,6 +9603,12 @@
         "unavailable": "目前无法提供联系表格。",
         "rateLimited": "发送的消息太多。几分钟后重试。",
         "generic": "您的消息无法发送。请重试或使用其他联系渠道。"
+      },
+      "quotePrefill": {
+        "intro": "您好，我想咨询以下项目的报价：",
+        "product": "商品",
+        "quantity": "数量",
+        "period": "期望租期"
       }
     },
     "about": {
@@ -9576,7 +9633,9 @@
       "catalog": "浏览目录",
       "contact": "联系我们",
       "terms": "条款和条件",
-      "legal": "法律声明"
+      "legal": "法律声明",
+      "standardHours": "常规营业时间",
+      "currentSeason": "当前生效"
     },
     "seasonalPricing": {
       "title": "季节性价格",
@@ -9646,6 +9705,12 @@
       },
       "fullFile": "所有商品及其描述",
       "footer": "数据来自在线店铺，更新于 {date}。"
+    },
+    "cancellationPolicy": {
+      "title": "取消政策",
+      "freeAnytime": "随时免费取消",
+      "freeUntilHours": "取件前 {count} 小时内可免费取消",
+      "freeUntilDays": "取件前 {count} 天内可免费取消"
     }
   },
   "onboarding": {

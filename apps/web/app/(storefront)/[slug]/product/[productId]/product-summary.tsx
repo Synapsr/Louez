@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import type { CancellationPolicy } from "@louez/types";
 import { Badge } from "@louez/ui";
 import {
   applyProductPromotion,
@@ -11,7 +12,9 @@ import {
   type PricingSegment,
 } from "@louez/utils";
 
+import { GoogleRatingPill } from "@/components/storefront/home/google-rating-pill";
 import { ProductDeliveryBadge } from "@/components/storefront/product/product-delivery-badge";
+import { CancellationPolicyNotice } from "@/components/storefront/ui/cancellation-policy-notice";
 import { CategoryPill } from "@/components/storefront/ui/category-pill";
 import { Price } from "@/components/storefront/ui/price";
 
@@ -30,9 +33,17 @@ import {
   getCategoryToken,
 } from "@/lib/utils/util.category-browse-entries";
 
+export interface ProductRatingSummary {
+  rating: number;
+  reviewCount: number | null;
+  href: string | null;
+}
+
 interface ProductSummaryProps {
   product: ProductPageProduct;
   getCategoryHref?: (href: string) => string;
+  ratingSummary?: ProductRatingSummary | null;
+  cancellationPolicy?: CancellationPolicy | null;
   seasonalSegments?: PricingSegment[];
   rentalPrice?: number;
   /** Length of the selected period, to average a rate across seasons. */
@@ -44,6 +55,8 @@ interface ProductSummaryProps {
 export const ProductSummary = ({
   product,
   getCategoryHref,
+  ratingSummary,
+  cancellationPolicy,
   booking,
   seasonalSegments,
   rentalPrice,
@@ -73,17 +86,27 @@ export const ProductSummary = ({
 
   return (
     <div className="flex flex-col gap-3">
-      {product.category ? (
-        <div>
-          <CategoryPill
-            size="sm"
-            href={
-              getCategoryHref?.(buildCategoryBrowseHref(getCategoryToken(product.category))) ??
-              buildCategoryBrowseHref(getCategoryToken(product.category))
-            }
-          >
-            {product.category.name}
-          </CategoryPill>
+      {product.category || ratingSummary ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {product.category ? (
+            <CategoryPill
+              size="sm"
+              href={
+                getCategoryHref?.(buildCategoryBrowseHref(getCategoryToken(product.category))) ??
+                buildCategoryBrowseHref(getCategoryToken(product.category))
+              }
+            >
+              {product.category.name}
+            </CategoryPill>
+          ) : null}
+          {ratingSummary ? (
+            <GoogleRatingPill
+              rating={ratingSummary.rating}
+              reviewCount={ratingSummary.reviewCount}
+              href={ratingSummary.href}
+              className="h-7 border bg-card px-2.5 text-xs"
+            />
+          ) : null}
         </div>
       ) : null}
       <h1 className="text-balance text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
@@ -99,9 +122,11 @@ export const ProductSummary = ({
           per={per}
           label={isFixed ? t("fixedPricingLabel") : null}
           size="xl"
+          showFreeBadge
         />
         {showsOffer && <Badge variant="promo">−{offer.promotion?.percentage}%</Badge>}
       </div>
+      <CancellationPolicyNotice policy={cancellationPolicy} variant="badge" className="w-fit" />
       {headline.mode === "season" ? (
         <p className="text-sm text-muted-foreground">{headline.seasonName ?? ts("baseSeason")}</p>
       ) : headline.mode === "period" ? (

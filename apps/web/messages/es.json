@@ -4412,7 +4412,12 @@
           "benefits": "La configuración solo toma unos minutos. Podrá aceptar pagos con tarjeta y asegurar sus reservas con depósitos.",
           "configureStripe": "Configurar Stripe",
           "keepRequest": "Mantener modo solicitud"
-        }
+        },
+        "durationRounding": "Redondeo en duraciones mixtas",
+        "durationRoundingExact": "Exacto (prorrateo lineal)",
+        "durationRoundingExactDescription": "Las duraciones mixtas (ej. 1 día y 8 h) se calculan de forma prorrateada exacta.",
+        "durationRoundingCeilDay": "Redondear al día completo",
+        "durationRoundingCeilDayDescription": "Las duraciones mixtas superiores a un día (ej. 1 día y 8 h) se redondean al día completo superior."
       },
       "emailSettings": {
         "title": "Correos",
@@ -5189,6 +5194,25 @@
           "startDateRequired": "Se requiere fecha de inicio",
           "endDateRequired": "Se requiere fecha de fin",
           "endAfterStart": "La fecha de fin debe ser posterior a la de inicio"
+        },
+        "seasonal": {
+          "title": "Horarios estacionales",
+          "description": "Sustituye automáticamente tu horario habitual durante determinadas temporadas del año.",
+          "add": "Añadir temporada",
+          "emptyTitle": "Sin horarios estacionales",
+          "emptyDescription": "Tu horario habitual se aplica todo el año.",
+          "openDaysCount": "{count} días abiertos / sem.",
+          "editTitle": "Editar horario estacional",
+          "addTitle": "Nuevo horario estacional",
+          "dialogDescription": "Define las fechas y el horario que sustituyen la programación habitual.",
+          "nameLabel": "Nombre de la temporada",
+          "namePlaceholder": "Ej. Temporada alta (julio – agosto)",
+          "startDate": "Fecha de inicio",
+          "endDate": "Fecha de fin",
+          "delete": "Eliminar temporada",
+          "requiredFields": "Introduce el nombre, la fecha de inicio y la de fin.",
+          "invalidRange": "La fecha de fin debe ser posterior o igual a la de inicio.",
+          "invalidTimes": "La hora de cierre debe ser posterior a la de apertura."
         }
       },
       "slugChange": {
@@ -7163,6 +7187,16 @@
             "applied": "Ajustes aplicados"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "Política de cancelación",
+        "description": "Muestra tus condiciones de cancelación en fichas de producto, inicio y pago.",
+        "enableLabel": "Activar la política de cancelación",
+        "freeWindowLabel": "Plazo de cancelación gratuita",
+        "freeWindowHelp": "Horas o días antes del inicio para reembolso total (0 = en cualquier momento).",
+        "customNoteLabel": "Nota adicional (opcional)",
+        "customNotePlaceholder": "Ej. Reembolso íntegro o vale válido 1 año…",
+        "customNoteHelp": "Se muestra debajo de la política de cancelación en tu tienda."
       }
     },
     "commandPalette": {
@@ -8036,7 +8070,8 @@
       "previousImage": "Foto anterior",
       "nextImage": "Foto siguiente",
       "goToImage": "Foto {index} de {count}",
-      "seeReviews": "Ver las opiniones de Google · {rating} sobre 5"
+      "seeReviews": "Ver las opiniones de Google · {rating} sobre 5",
+      "freeCancellation": "Cancelación gratuita"
     },
     "home": {
       "ourCategories": "Nuestras categorías",
@@ -8280,8 +8315,21 @@
         "packagesApplied": "{count} × paquete de {period}",
         "rateApplied": "Tarifa aplicada: {period}",
         "proratedPrice": "Precio calculado proporcionalmente",
-        "depositNotCharged": "Retención en la tarjeta, sin cargo"
-      }
+        "depositNotCharged": "Retención en la tarjeta, sin cargo",
+        "includedWithRental": "Incluido con este alquiler"
+      },
+      "askForQuote": "Solicitar presupuesto",
+      "acceptedPaymentMethods": "Métodos de pago aceptados",
+      "free": "Gratis",
+      "complementaryAccessories": {
+        "title": "Accesorios complementarios",
+        "description": "Añade extras opcionales a tu alquiler en un clic.",
+        "add": "Añadir",
+        "selected": "Seleccionado",
+        "selectedCount": "{count, plural, one {# accesorio seleccionado} other {# accesorios seleccionados}}",
+        "edit": "Modificar"
+      },
+      "securePaymentLabel": "Pago seguro"
     },
     "quickAdd": {
       "chooseDates": "Elige tus fechas",
@@ -8498,7 +8546,8 @@
       "fixedPrice": "Tarifa fija",
       "depositHold": "fianza sin cargo",
       "checking": "Comprobando disponibilidad…",
-      "checkoutBlocked": "Modifica los artículos no disponibles antes de continuar."
+      "checkoutBlocked": "Modifica los artículos no disponibles antes de continuar.",
+      "free": "Gratis"
     },
     "checkout": {
       "title": "Completar mi reserva",
@@ -8807,7 +8856,9 @@
         "credited": "Recomendado por {partner}",
         "remove": "Quitar el socio",
         "rateLimited": "Demasiados intentos: vuelva a intentarlo en unos minutos. Puede reservar sin esperar."
-      }
+      },
+      "googleRating": "{rating}/5 en Google",
+      "googleRatingWithCount": "{rating}/5 en Google · {count} reseñas"
     },
     "confirmation": {
       "title": "¡Reserva confirmada!",
@@ -9552,6 +9603,12 @@
         "unavailable": "El formulario de contacto no está disponible en este momento.",
         "rateLimited": "Demasiados mensajes enviados. Inténtalo de nuevo en unos minutos.",
         "generic": "No se pudo enviar tu mensaje. Inténtalo de nuevo o usa otro medio de contacto."
+      },
+      "quotePrefill": {
+        "intro": "Hola, me gustaría solicitar un presupuesto para:",
+        "product": "Producto",
+        "quantity": "Cantidad",
+        "period": "Fechas deseadas"
       }
     },
     "about": {
@@ -9576,7 +9633,9 @@
       "catalog": "Browse the catalog",
       "contact": "Contactarnos",
       "terms": "Terms and conditions",
-      "legal": "Legal notice"
+      "legal": "Legal notice",
+      "standardHours": "Horario habitual",
+      "currentSeason": "Actual"
     },
     "seasonalPricing": {
       "title": "Tarifas por temporada",
@@ -9646,6 +9705,12 @@
       },
       "fullFile": "Todos los productos con su descripción",
       "footer": "Datos de la tienda en línea, actualizados el {date}."
+    },
+    "cancellationPolicy": {
+      "title": "Política de cancelación",
+      "freeAnytime": "Cancelación gratuita en cualquier momento",
+      "freeUntilHours": "Cancelación gratuita hasta {count} h antes",
+      "freeUntilDays": "Cancelación gratuita hasta {count} días antes"
     }
   },
   "onboarding": {

@@ -4760,7 +4760,12 @@
           "benefits": "セットアップには数分しかかかりません。カード支払いを受け入れ、デポジットで予約を確保することができます。",
           "configureStripe": "Stripeを構成する",
           "keepRequest": "リクエストモードを維持する"
-        }
+        },
+        "durationRounding": "端数期間の切り上げ",
+        "durationRoundingExact": "正確（日割り計算）",
+        "durationRoundingExactDescription": "1日8時間などの端数期間は正確な日割りで計算されます。",
+        "durationRoundingCeilDay": "1日単位で切り上げ",
+        "durationRoundingCeilDayDescription": "1日を超える端数期間（例：1日8時間）は次の1日単位に切り上げられます。"
       },
       "emailSettings": {
         "title": "メール",
@@ -5325,6 +5330,25 @@
           "startDateRequired": "開始日は必須です",
           "endDateRequired": "終了日は必須です",
           "endAfterStart": "終了日は開始日より後である必要があります"
+        },
+        "seasonal": {
+          "title": "シーズン別営業時間",
+          "description": "特定のシーズン期間中、通常の週間営業時間を自動で切り替えます。",
+          "add": "シーズンを追加",
+          "emptyTitle": "シーズン別営業時間はありません",
+          "emptyDescription": "通年で通常の週間営業時間が適用されます。",
+          "openDaysCount": "週{count}日営業",
+          "editTitle": "シーズン営業時間を編集",
+          "addTitle": "シーズン営業時間を追加",
+          "dialogDescription": "通常スケジュールに代わる期間と営業時間を設定します。",
+          "nameLabel": "シーズン名",
+          "namePlaceholder": "例：夏季ハイシーズン（7月〜8月）",
+          "startDate": "開始日",
+          "endDate": "終了日",
+          "delete": "シーズンを削除",
+          "requiredFields": "シーズン名、開始日、終了日を入力してください。",
+          "invalidRange": "終了日は開始日以降である必要があります。",
+          "invalidTimes": "閉店時間は開店時間より後である必要があります。"
         }
       },
       "slugChange": {
@@ -7163,6 +7187,16 @@
             "applied": "設定を適用しました"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "キャンセルポリシー",
+        "description": "商品ページ、トップページ、チェックアウト画面にキャンセル条件を表示します。",
+        "enableLabel": "キャンセルポリシーを有効にする",
+        "freeWindowLabel": "無料キャンセル期限",
+        "freeWindowHelp": "全額返金となるレンタル開始前の時間または日数（0＝いつでも可）。",
+        "customNoteLabel": "補足メモ（任意）",
+        "customNotePlaceholder": "例：全額返金、または1年間有効のクレジット発行…",
+        "customNoteHelp": "ストアのキャンセルポリシーの下に表示されます。"
       }
     },
     "commandPalette": {
@@ -8036,7 +8070,8 @@
       "previousImage": "前の写真",
       "nextImage": "次の写真",
       "goToImage": "写真 {index} の {count}",
-      "seeReviews": "Google レビューを見る · {rating} (5 点中)"
+      "seeReviews": "Google レビューを見る · {rating} (5 点中)",
+      "freeCancellation": "キャンセル無料"
     },
     "home": {
       "ourCategories": "私たちのカテゴリー",
@@ -8280,8 +8315,21 @@
         "packagesApplied": "{count} × {period} パッケージ",
         "rateApplied": "適用レート: {period}",
         "proratedPrice": "日割り価格",
-        "depositNotCharged": "カード保留、チャージなし"
-      }
+        "depositNotCharged": "カード保留、チャージなし",
+        "includedWithRental": "このレンタルに含まれています"
+      },
+      "askForQuote": "見積もりを依頼",
+      "acceptedPaymentMethods": "ご利用可能な決済方法",
+      "free": "無料",
+      "complementaryAccessories": {
+        "title": "おすすめアクセサリー",
+        "description": "ワンクリックでレンタルにオプションを追加できます。",
+        "add": "追加",
+        "selected": "選択済み",
+        "selectedCount": "{count, plural, other {#点のアクセサリーを選択中}}",
+        "edit": "変更"
+      },
+      "securePaymentLabel": "安全な決済"
     },
     "quickAdd": {
       "chooseDates": "日付を選択してください",
@@ -8498,7 +8546,8 @@
       "fixedPrice": "定額料金",
       "depositHold": "デポジットが請求されない",
       "checking": "空き状況を確認中…",
-      "checkoutBlocked": "続行する前に、使用できないアイテムを更新してください。"
+      "checkoutBlocked": "続行する前に、使用できないアイテムを更新してください。",
+      "free": "無料"
     },
     "checkout": {
       "title": "予約を完了してください",
@@ -8807,7 +8856,9 @@
         "credited": "{partner} のご紹介",
         "remove": "パートナーを外す",
         "rateLimited": "試行回数が多すぎます。数分後にもう一度お試しください。予約はすぐにできます。"
-      }
+      },
+      "googleRating": "Google評価 {rating}/5",
+      "googleRatingWithCount": "Google評価 {rating}/5 · {count}件のレビュー"
     },
     "confirmation": {
       "title": "予約確定しました！",
@@ -9552,6 +9603,12 @@
         "unavailable": "現在お問い合わせフォームはご利用いただけません。",
         "rateLimited": "送信されたメッセージが多すぎます。数分後にもう一度試してください。",
         "generic": "メッセージを送信できませんでした。もう一度試すか、別の連絡チャネルを使用してください。"
+      },
+      "quotePrefill": {
+        "intro": "以下の内容で見積もりをお願いできますでしょうか：",
+        "product": "商品",
+        "quantity": "数量",
+        "period": "希望期間"
       }
     },
     "about": {
@@ -9576,7 +9633,9 @@
       "catalog": "カタログを閲覧する",
       "contact": "お問い合わせ",
       "terms": "利用規約",
-      "legal": "法的通知"
+      "legal": "法的通知",
+      "standardHours": "通常営業時間",
+      "currentSeason": "適用中"
     },
     "seasonalPricing": {
       "title": "季節料金",
@@ -9646,6 +9705,12 @@
       },
       "fullFile": "すべての商品とその説明",
       "footer": "オンラインショップのデータ、{date} 時点。"
+    },
+    "cancellationPolicy": {
+      "title": "キャンセルポリシー",
+      "freeAnytime": "いつでもキャンセル無料",
+      "freeUntilHours": "開始{count}時間前までキャンセル無料",
+      "freeUntilDays": "開始{count}日前までキャンセル無料"
     }
   },
   "onboarding": {

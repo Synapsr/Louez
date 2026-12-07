@@ -4761,7 +4761,12 @@
           "benefits": "Setup only takes a few minutes. You'll be able to accept card payments and secure your reservations with deposits.",
           "configureStripe": "Configure Stripe",
           "keepRequest": "Keep request mode"
-        }
+        },
+        "durationRounding": "Mixed-duration rounding",
+        "durationRoundingExact": "Exact (linear proration)",
+        "durationRoundingExactDescription": "Mixed durations (e.g. 1 day 8 hours) are billed at the exact prorated amount.",
+        "durationRoundingCeilDay": "Round up to full days",
+        "durationRoundingCeilDayDescription": "Mixed multi-day durations (e.g. 1 day 8 hours) are rounded up to the next full day."
       },
       "emailSettings": {
         "title": "Emails",
@@ -5326,6 +5331,25 @@
           "startDateRequired": "Start date is required",
           "endDateRequired": "End date is required",
           "endAfterStart": "End date must be after start date"
+        },
+        "seasonal": {
+          "title": "Seasonal hours",
+          "description": "Automatically override your standard weekly schedule during specific seasons (summer, peak season, winter…).",
+          "add": "Add season",
+          "emptyTitle": "No seasonal hours",
+          "emptyDescription": "Your standard weekly schedule applies year-round.",
+          "openDaysCount": "{count} open days / wk",
+          "editTitle": "Edit seasonal hours",
+          "addTitle": "Add seasonal hours",
+          "dialogDescription": "Choose the date range and weekly hours that override your standard schedule.",
+          "nameLabel": "Season name",
+          "namePlaceholder": "e.g. Peak season (July – August)",
+          "startDate": "Start date",
+          "endDate": "End date",
+          "delete": "Delete season",
+          "requiredFields": "Please enter a name, start date, and end date.",
+          "invalidRange": "End date must be on or after start date.",
+          "invalidTimes": "Close time must be after open time."
         }
       },
       "slugChange": {
@@ -7163,6 +7187,16 @@
             "applied": "Settings applied"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "Cancellation policy",
+        "description": "Display your cancellation terms on product pages, the homepage, and checkout.",
+        "enableLabel": "Enable cancellation policy",
+        "freeWindowLabel": "Free cancellation window",
+        "freeWindowHelp": "Hours or days before pickup for a full refund (0 = anytime).",
+        "customNoteLabel": "Additional note (optional)",
+        "customNotePlaceholder": "e.g. Full refund or store credit valid for 1 year…",
+        "customNoteHelp": "Shown beneath the cancellation badge on your storefront."
       }
     },
     "commandPalette": {
@@ -8036,7 +8070,8 @@
       "previousImage": "Previous photo",
       "nextImage": "Next photo",
       "goToImage": "Photo {index} of {count}",
-      "seeReviews": "See Google reviews · {rating} out of 5"
+      "seeReviews": "See Google reviews · {rating} out of 5",
+      "freeCancellation": "Free cancellation"
     },
     "home": {
       "ourCategories": "Our categories",
@@ -8280,8 +8315,21 @@
         "packagesApplied": "{count} × {period} package",
         "rateApplied": "Rate applied: {period}",
         "proratedPrice": "Prorated price",
-        "depositNotCharged": "Card hold, not charged"
-      }
+        "depositNotCharged": "Card hold, not charged",
+        "includedWithRental": "Included with this rental"
+      },
+      "askForQuote": "Ask for a quote",
+      "acceptedPaymentMethods": "Accepted payment methods",
+      "free": "Free",
+      "complementaryAccessories": {
+        "title": "Complementary accessories",
+        "description": "Add optional extras to your rental in one click.",
+        "add": "Add",
+        "selected": "Selected",
+        "selectedCount": "{count, plural, one {# accessory selected} other {# accessories selected}}",
+        "edit": "Edit"
+      },
+      "securePaymentLabel": "Secure payment"
     },
     "quickAdd": {
       "chooseDates": "Choose your dates",
@@ -8498,7 +8546,8 @@
       "fixedPrice": "Flat rate",
       "depositHold": "deposit not charged",
       "checking": "Checking availability…",
-      "checkoutBlocked": "Update unavailable items before continuing."
+      "checkoutBlocked": "Update unavailable items before continuing.",
+      "free": "Free"
     },
     "checkout": {
       "title": "Complete my reservation",
@@ -8807,7 +8856,9 @@
         "credited": "Recommended by {partner}",
         "remove": "Remove the partner",
         "rateLimited": "Too many tries: try again in a few minutes. You can book right away."
-      }
+      },
+      "googleRating": "{rating}/5 on Google",
+      "googleRatingWithCount": "{rating}/5 on Google · {count} reviews"
     },
     "confirmation": {
       "title": "Reservation confirmed!",
@@ -9552,6 +9603,12 @@
         "unavailable": "The contact form is not available right now.",
         "rateLimited": "Too many messages sent. Try again in a few minutes.",
         "generic": "Your message could not be sent. Try again or use another contact channel."
+      },
+      "quotePrefill": {
+        "intro": "Hello, I would like to request a quote for:",
+        "product": "Product",
+        "quantity": "Quantity",
+        "period": "Desired dates"
       }
     },
     "about": {
@@ -9576,7 +9633,9 @@
       "catalog": "Browse the catalog",
       "contact": "Contact us",
       "terms": "Terms and conditions",
-      "legal": "Legal notice"
+      "legal": "Legal notice",
+      "standardHours": "Standard hours",
+      "currentSeason": "Current"
     },
     "seasonalPricing": {
       "title": "Seasonal rates",
@@ -9646,6 +9705,12 @@
       },
       "fullFile": "Every product with its description",
       "footer": "Data from the online store, up to date on {date}."
+    },
+    "cancellationPolicy": {
+      "title": "Cancellation policy",
+      "freeAnytime": "Free cancellation anytime",
+      "freeUntilHours": "Free cancellation up to {count}h before",
+      "freeUntilDays": "Free cancellation up to {count} days before"
     }
   },
   "onboarding": {

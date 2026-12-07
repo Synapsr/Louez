@@ -7,6 +7,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Button } from "@louez/ui";
 import { formatCurrency } from "@louez/utils";
 
+import { GoogleReviewsSection } from "@/components/storefront/google-reviews-section";
+import { StoreLocation } from "@/components/storefront/home/store-location";
 import { PageTracker } from "@/components/storefront/page-tracker";
 import { EmptyState } from "@/components/storefront/ui/empty-state";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
@@ -34,6 +36,8 @@ import {
 
 import { ProductRentalInformation } from "@/components/storefront/product/product-rental-information";
 import { BookingPanel } from "./booking-panel";
+import { ComplementaryAccessories } from "./complementary-accessories";
+import { ProductExtrasProvider } from "./product-extras-context";
 
 import { ProductSummary } from "./product-summary";
 import { sanitizeRichTextHtml } from "@/lib/util.rich-text";
@@ -117,11 +121,11 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
     notFound();
   }
 
-  const { store, product, booking, accessories, relatedProducts } = page;
+  const { store, product, booking, accessories, relatedProducts, place, sections } = page;
 
   // A link written before slugs existed (or by id from the dashboard) lands
-  // here; the readable URL is the one search engines should keep. The layout
-  // already answered 308 on proxied hosts; this is the fallback.
+  // here; redirect to the canonical slug URL from the leaf segment so the
+  // shared `[slug]` layout never traps a streaming redirect in a loop.
   if (product.slug && productId !== product.slug) {
     permanentRedirect(
       getStorefrontUrl(
@@ -170,7 +174,22 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
       : []),
     { name: product.name },
   ];
-  const summary = <ProductSummary product={product} booking={booking} />;
+  const ratingSummary =
+    sections.reviews && place.rating !== null
+      ? {
+          rating: place.rating,
+          reviewCount: place.reviewCount,
+          href: place.showReviews ? "#reviews" : (place.details?.mapsUrl ?? null),
+        }
+      : null;
+  const summary = (
+    <ProductSummary
+      product={product}
+      booking={booking}
+      ratingSummary={ratingSummary}
+      cancellationPolicy={store.settings.cancellationPolicy}
+    />
+  );
 
   return (
     <>
@@ -183,40 +202,69 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
         ]}
       />
 
-      <ProductPageContent
-        // The description renders in a client component: sanitised here, on the server.
-        product={{ ...product, description: sanitizeRichTextHtml(product.description) || null }}
-        bookingColumn={
-          booking.isAvailable ? (
-            <BookingPanel
-              product={product}
-              booking={booking}
-              accessories={accessories}
-              information={
-                <ProductRentalInformation store={store} deliveryMode={product.deliveryMode} />
-              }
-            />
-          ) : (
-            <div className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              {summary}
-              <EmptyState
-                icon={<PackageIcon />}
-                title={t(`unavailableReason.${booking.unavailableReason ?? "unavailable"}`)}
-                description={t("unavailableHelp")}
-                action={
-                  <Button variant="outline" render={<StorefrontLink href="/catalog" />}>
-                    {t("backToCatalog")}
-                  </Button>
+      <ProductExtrasProvider>
+        <ProductPageContent
+          // The description renders in a client component: sanitised here, on the server.
+          product={{ ...product, description: sanitizeRichTextHtml(product.description) || null }}
+          bookingColumn={
+            booking.isAvailable ? (
+              <BookingPanel
+                product={product}
+                booking={booking}
+                accessories={accessories}
+                information={
+                  <ProductRentalInformation store={store} deliveryMode={product.deliveryMode} />
                 }
-                tone="card"
+                ratingSummary={ratingSummary}
+                cancellationPolicy={store.settings.cancellationPolicy}
+                canRequestQuote={store.hasContact}
+                showPaymentMethods={store.onlinePaymentEnabled}
               />
-            </div>
-          )
-        }
-        relatedProducts={
-          <RelatedProducts products={relatedProducts} className="min-w-0 border-t pt-8 sm:pt-10" />
-        }
-      />
+            ) : (
+              <div className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                {summary}
+                <EmptyState
+                  icon={<PackageIcon />}
+                  title={t(`unavailableReason.${booking.unavailableReason ?? "unavailable"}`)}
+                  description={t("unavailableHelp")}
+                  action={
+                    <Button variant="outline" render={<StorefrontLink href="/catalog" />}>
+                      {t("backToCatalog")}
+                    </Button>
+                  }
+                  tone="card"
+                />
+              </div>
+            )
+          }
+          complementaryAccessories={
+            booking.isAvailable ? (
+              <ComplementaryAccessories
+                accessories={accessories}
+                className="min-w-0 border-t pt-8 sm:pt-10"
+              />
+            ) : null
+          }
+          relatedProducts={
+            <RelatedProducts products={relatedProducts} className="min-w-0 border-t pt-8 sm:pt-10" />
+          }
+        />
+      </ProductExtrasProvider>
+
+      {sections.reviews && place.showReviews && place.details ? (
+        <GoogleReviewsSection details={place.details} />
+      ) : null}
+
+      {sections.map && store.address ? (
+        <StoreLocation
+          id="location"
+          name={store.name}
+          address={store.address}
+          contact={store.contact}
+          latitude={store.latitude}
+          longitude={store.longitude}
+        />
+      ) : null}
     </>
   );
 }

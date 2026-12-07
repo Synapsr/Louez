@@ -326,6 +326,33 @@ export function calculateFixedPrice(
  * Example: tiers at base(4h,20€),1j(50€) — rental of 12h → 20+(50-20)×(720-240)/(1440-240) = 32€
  * Beyond the last tier, extrapolate at the last tier's per-minute rate.
  */
+const MINUTES_PER_DAY = 1440;
+
+/**
+ * Normalize a rental's billed duration in minutes according to the store's
+ * duration rounding rule:
+ * - `"exact"` (or omitted): returns `durationMinutes` unchanged.
+ * - `"ceil_day"`: rounds mixed multi-day durations (> 1 day) or daily-or-longer
+ *   base products up to whole 24h days so e.g. "1 day 8 hours" bills as 2 full
+ *   days instead of fractional cents, while sub-daily rentals on sub-daily
+ *   products (e.g. a 4-hour half-day bike rental) stay exact.
+ */
+export function normalizeBilledDurationMinutes(
+  durationMinutes: number,
+  basePeriodMinutes: number,
+  durationRounding?: "exact" | "ceil_day",
+): number {
+  if (durationRounding !== "ceil_day" || durationMinutes <= 0) {
+    return durationMinutes;
+  }
+
+  if (durationMinutes > MINUTES_PER_DAY || basePeriodMinutes >= MINUTES_PER_DAY) {
+    return Math.ceil(durationMinutes / MINUTES_PER_DAY) * MINUTES_PER_DAY;
+  }
+
+  return durationMinutes;
+}
+
 export function calculateRateBasedPrice(
   pricing: RateBasedPricing,
   durationMinutes: number,
@@ -368,7 +395,12 @@ export function calculateRateBasedPrice(
     .filter((r) => r.period > 0 && r.price >= 0)
     .sort((a, b) => a.period - b.period);
 
-  const targetMinutes = Math.max(1, Math.ceil(durationMinutes));
+  const rawTargetMinutes = Math.max(1, Math.ceil(durationMinutes));
+  const targetMinutes = normalizeBilledDurationMinutes(
+    rawTargetMinutes,
+    pricing.basePeriodMinutes,
+    pricing.durationRounding,
+  );
 
   if (allRates.length === 0) {
     const basePeriods = Math.ceil(targetMinutes / pricing.basePeriodMinutes);

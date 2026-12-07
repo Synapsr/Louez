@@ -10,8 +10,13 @@ import { StoreContactDetails } from "@/components/storefront/home/store-contact-
 import { BackLink } from "@/components/storefront/ui/back-link";
 import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { StorefrontSection } from "@/components/storefront/ui/storefront-section";
+import { getConfiguredFormatLocale } from "@/lib/i18n/configured-format-locale";
 import { generateLocalBusinessSchema, generateStoreMetadata, JsonLd } from "@/lib/seo";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
+import {
+  formatQuoteRequestMessage,
+  parseQuoteRequestParams,
+} from "@/lib/storefront/util.quote-request";
 import {
   hasStoreContactChannels,
   resolveStoreContactChannels,
@@ -19,6 +24,7 @@ import {
 
 interface ContactPageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export const unstable_dynamicStaleTime = 300;
@@ -62,11 +68,12 @@ export const generateMetadata = async ({ params }: ContactPageProps): Promise<Me
  * keeps the email as a footnote; `single` makes one channel the page's one
  * big action. The map and opening hours close every shape.
  */
-const ContactPage = async ({ params }: ContactPageProps) => {
-  const { slug } = await params;
-  const [store, t] = await Promise.all([
+const ContactPage = async ({ params, searchParams }: ContactPageProps) => {
+  const [{ slug }, rawSearchParams] = await Promise.all([params, searchParams]);
+  const [store, t, locale] = await Promise.all([
     getStoreBySlug(slug),
     getTranslations("storefront.contact"),
+    getLocale(),
   ]);
 
   if (!store) {
@@ -75,6 +82,20 @@ const ContactPage = async ({ params }: ContactPageProps) => {
 
   const channels = resolveStoreContactChannels(store);
   const hasRows = store.address !== null || hasStoreContactChannels(channels);
+  const quoteRequest = parseQuoteRequestParams(rawSearchParams);
+  const { intl: formatLocale } = getConfiguredFormatLocale(locale);
+  const initialMessage = quoteRequest
+    ? formatQuoteRequestMessage(
+        quoteRequest,
+        {
+          intro: t("quotePrefill.intro"),
+          product: t("quotePrefill.product"),
+          quantity: t("quotePrefill.quantity"),
+          period: t("quotePrefill.period"),
+        },
+        { locale: formatLocale, timezone: store.settings?.timezone },
+      )
+    : null;
   const asideProps = {
     name: store.name,
     address: store.address,
@@ -109,6 +130,7 @@ const ContactPage = async ({ params }: ContactPageProps) => {
         storeSlug={store.slug}
         storeName={store.name}
         phoneField={channels.form.phoneField}
+        initialMessage={initialMessage}
       />
     </section>
   ) : null;
