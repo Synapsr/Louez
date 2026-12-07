@@ -8282,11 +8282,20 @@
         "packagesApplied": "{count} × pacote de {period}",
         "rateApplied": "Tarifa aplicada: {period}",
         "proratedPrice": "Preço calculado proporcionalmente",
-        "depositNotCharged": "Pré-autorização no cartão, sem débito"
+        "depositNotCharged": "Pré-autorização no cartão, sem débito",
+        "includedWithRental": "Incluído neste aluguer"
       },
       "askForQuote": "Pedir um orçamento",
       "acceptedPaymentMethods": "Métodos de pagamento aceites",
-      "free": "Grátis"
+      "free": "Grátis",
+      "complementaryAccessories": {
+        "title": "Acessórios complementares",
+        "description": "Adicione extras opcionais ao seu aluguer com um clique.",
+        "add": "Adicionar",
+        "selected": "Selecionado",
+        "selectedCount": "{count, plural, one {# acessório selecionado} other {# acessórios selecionados}}",
+        "edit": "Editar"
+      }
     },
     "quickAdd": {
       "chooseDates": "Escolha as suas datas",

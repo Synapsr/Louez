@@ -14,6 +14,7 @@ import {
 export interface AccessoryLink {
   id: string;
   name: string;
+  slug?: string | null;
   price: string;
   promotion?: ProductPromotion | null;
   deposit: string;

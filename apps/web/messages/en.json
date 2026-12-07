@@ -8282,11 +8282,20 @@
         "packagesApplied": "{count} × {period} package",
         "rateApplied": "Rate applied: {period}",
         "proratedPrice": "Prorated price",
-        "depositNotCharged": "Card hold, not charged"
+        "depositNotCharged": "Card hold, not charged",
+        "includedWithRental": "Included with this rental"
       },
       "askForQuote": "Ask for a quote",
       "acceptedPaymentMethods": "Accepted payment methods",
-      "free": "Free"
+      "free": "Free",
+      "complementaryAccessories": {
+        "title": "Complementary accessories",
+        "description": "Add optional extras to your rental in one click.",
+        "add": "Add",
+        "selected": "Selected",
+        "selectedCount": "{count, plural, one {# accessory selected} other {# accessories selected}}",
+        "edit": "Edit"
+      }
     },
     "quickAdd": {
       "chooseDates": "Choose your dates",

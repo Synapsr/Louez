@@ -8282,11 +8282,20 @@
         "packagesApplied": "{count} × {period} 封装",
         "rateApplied": "适用利率：{period}",
         "proratedPrice": "按比例分配的价格",
-        "depositNotCharged": "持卡，未扣费"
+        "depositNotCharged": "持卡，未扣费",
+        "includedWithRental": "包含在本次租赁中"
       },
       "askForQuote": "申请报价",
       "acceptedPaymentMethods": "支持的支付方式",
-      "free": "免费"
+      "free": "免费",
+      "complementaryAccessories": {
+        "title": "配套配件",
+        "description": "一键为您的租赁添加可选配件，无需离开当前页面。",
+        "add": "添加",
+        "selected": "已选择",
+        "selectedCount": "已选择 {count} 件配件",
+        "edit": "修改"
+      }
     },
     "quickAdd": {
       "chooseDates": "选择您的日期",

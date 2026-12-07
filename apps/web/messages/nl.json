@@ -8282,11 +8282,20 @@
         "packagesApplied": "{count} × pakket van {period}",
         "rateApplied": "Toegepast tarief: {period}",
         "proratedPrice": "Prijs naar verhouding berekend",
-        "depositNotCharged": "Reservering op de kaart, niet afgeschreven"
+        "depositNotCharged": "Reservering op de kaart, niet afgeschreven",
+        "includedWithRental": "Inbegrepen bij deze huur"
       },
       "askForQuote": "Offerte aanvragen",
       "acceptedPaymentMethods": "Geaccepteerde betaalmethoden",
-      "free": "Gratis"
+      "free": "Gratis",
+      "complementaryAccessories": {
+        "title": "Aanvullende accessoires",
+        "description": "Voeg optionele accessoires met één klik toe aan je huur.",
+        "add": "Toevoegen",
+        "selected": "Geselecteerd",
+        "selectedCount": "{count, plural, one {# accessoire geselecteerd} other {# accessoires geselecteerd}}",
+        "edit": "Wijzigen"
+      }
     },
     "quickAdd": {
       "chooseDates": "Kies je data",

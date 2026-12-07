@@ -36,6 +36,8 @@ import {
 
 import { ProductRentalInformation } from "@/components/storefront/product/product-rental-information";
 import { BookingPanel } from "./booking-panel";
+import { ComplementaryAccessories } from "./complementary-accessories";
+import { ProductExtrasProvider } from "./product-extras-context";
 
 import { ProductSummary } from "./product-summary";
 import { sanitizeRichTextHtml } from "@/lib/util.rich-text";
@@ -200,42 +202,52 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
         ]}
       />
 
-      <ProductPageContent
-        // The description renders in a client component: sanitised here, on the server.
-        product={{ ...product, description: sanitizeRichTextHtml(product.description) || null }}
-        bookingColumn={
-          booking.isAvailable ? (
-            <BookingPanel
-              product={product}
-              booking={booking}
-              accessories={accessories}
-              information={<ProductRentalInformation store={store} />}
-              ratingSummary={ratingSummary}
-              cancellationPolicy={store.settings.cancellationPolicy}
-              canRequestQuote={store.hasContact}
-              showPaymentMethods={store.onlinePaymentEnabled}
-            />
-          ) : (
-            <div className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              {summary}
-              <EmptyState
-                icon={<PackageIcon />}
-                title={t(`unavailableReason.${booking.unavailableReason ?? "unavailable"}`)}
-                description={t("unavailableHelp")}
-                action={
-                  <Button variant="outline" render={<StorefrontLink href="/catalog" />}>
-                    {t("backToCatalog")}
-                  </Button>
-                }
-                tone="card"
+      <ProductExtrasProvider>
+        <ProductPageContent
+          // The description renders in a client component: sanitised here, on the server.
+          product={{ ...product, description: sanitizeRichTextHtml(product.description) || null }}
+          bookingColumn={
+            booking.isAvailable ? (
+              <BookingPanel
+                product={product}
+                booking={booking}
+                accessories={accessories}
+                information={<ProductRentalInformation store={store} />}
+                ratingSummary={ratingSummary}
+                cancellationPolicy={store.settings.cancellationPolicy}
+                canRequestQuote={store.hasContact}
+                showPaymentMethods={store.onlinePaymentEnabled}
               />
-            </div>
-          )
-        }
-        relatedProducts={
-          <RelatedProducts products={relatedProducts} className="min-w-0 border-t pt-8 sm:pt-10" />
-        }
-      />
+            ) : (
+              <div className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                {summary}
+                <EmptyState
+                  icon={<PackageIcon />}
+                  title={t(`unavailableReason.${booking.unavailableReason ?? "unavailable"}`)}
+                  description={t("unavailableHelp")}
+                  action={
+                    <Button variant="outline" render={<StorefrontLink href="/catalog" />}>
+                      {t("backToCatalog")}
+                    </Button>
+                  }
+                  tone="card"
+                />
+              </div>
+            )
+          }
+          complementaryAccessories={
+            booking.isAvailable ? (
+              <ComplementaryAccessories
+                accessories={accessories}
+                className="min-w-0 border-t pt-8 sm:pt-10"
+              />
+            ) : null
+          }
+          relatedProducts={
+            <RelatedProducts products={relatedProducts} className="min-w-0 border-t pt-8 sm:pt-10" />
+          }
+        />
+      </ProductExtrasProvider>
 
       {sections.reviews && place.showReviews && place.details ? (
         <GoogleReviewsSection details={place.details} />

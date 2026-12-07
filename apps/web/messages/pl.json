@@ -8282,11 +8282,20 @@
         "packagesApplied": "{count} × pakiet na {period}",
         "rateApplied": "Zastosowana stawka: {period}",
         "proratedPrice": "Cena obliczona proporcjonalnie",
-        "depositNotCharged": "Blokada na karcie, bez obciążenia"
+        "depositNotCharged": "Blokada na karcie, bez obciążenia",
+        "includedWithRental": "W cenie tego wynajmu"
       },
       "askForQuote": "Poproś o wycenę",
       "acceptedPaymentMethods": "Akceptowane metody płatności",
-      "free": "Gratis"
+      "free": "Gratis",
+      "complementaryAccessories": {
+        "title": "Akcesoria dodatkowe",
+        "description": "Dodaj wybrane akcesoria do wynajmu jednym kliknięciem.",
+        "add": "Dodaj",
+        "selected": "Wybrano",
+        "selectedCount": "{count, plural, one {# wybrane akcesorium} other {# wybranych akcesoriów}}",
+        "edit": "Zmień"
+      }
     },
     "quickAdd": {
       "chooseDates": "Wybierz daty",

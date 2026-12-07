@@ -8282,11 +8282,20 @@
         "packagesApplied": "{count} × {period} パッケージ",
         "rateApplied": "適用レート: {period}",
         "proratedPrice": "日割り価格",
-        "depositNotCharged": "カード保留、チャージなし"
+        "depositNotCharged": "カード保留、チャージなし",
+        "includedWithRental": "このレンタルに含まれています"
       },
       "askForQuote": "見積もりを依頼",
       "acceptedPaymentMethods": "ご利用可能な決済方法",
-      "free": "無料"
+      "free": "無料",
+      "complementaryAccessories": {
+        "title": "おすすめアクセサリー",
+        "description": "ワンクリックでレンタルにオプションを追加できます。",
+        "add": "追加",
+        "selected": "選択済み",
+        "selectedCount": "{count}点のアクセサリーを選択中",
+        "edit": "変更"
+      }
     },
     "quickAdd": {
       "chooseDates": "日付を選択してください",

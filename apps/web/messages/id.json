@@ -8282,11 +8282,20 @@
         "packagesApplied": "Paket {count} × {period}",
         "rateApplied": "Tarif yang diterapkan: {period}",
         "proratedPrice": "Harga prorata",
-        "depositNotCharged": "Penahanan kartu, tidak dikenakan biaya"
+        "depositNotCharged": "Penahanan kartu, tidak dikenakan biaya",
+        "includedWithRental": "Termasuk dalam sewa ini"
       },
       "askForQuote": "Minta penawaran",
       "acceptedPaymentMethods": "Metode pembayaran yang diterima",
-      "free": "Gratis"
+      "free": "Gratis",
+      "complementaryAccessories": {
+        "title": "Aksesori pelengkap",
+        "description": "Tambahkan aksesori opsional ke sewa Anda dalam satu klik.",
+        "add": "Tambah",
+        "selected": "Dipilih",
+        "selectedCount": "{count} aksesori dipilih",
+        "edit": "Ubah"
+      }
     },
     "quickAdd": {
       "chooseDates": "Pilih tanggal Anda",

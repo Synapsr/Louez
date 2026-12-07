@@ -420,6 +420,7 @@ export const loadProductPage = cache(
       .map(({ link, quantity }) => ({
         id: link.accessory.id,
         name: link.accessory.name,
+        slug: link.accessory.slug,
         price: link.accessory.price,
         promotion: link.accessory.promotion,
         deposit: link.accessory.deposit ?? "0",

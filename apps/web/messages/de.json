@@ -8282,11 +8282,20 @@
         "packagesApplied": "{count} × Pauschale für {period}",
         "rateApplied": "Angewendeter Tarif: {period}",
         "proratedPrice": "Anteilig berechneter Preis",
-        "depositNotCharged": "Kartenreservierung, keine Belastung"
+        "depositNotCharged": "Kartenreservierung, keine Belastung",
+        "includedWithRental": "In dieser Miete enthalten"
       },
       "askForQuote": "Angebot anfordern",
       "acceptedPaymentMethods": "Akzeptierte Zahlungsmethoden",
-      "free": "Kostenlos"
+      "free": "Kostenlos",
+      "complementaryAccessories": {
+        "title": "Passendes Zubehör",
+        "description": "Fügen Sie optionales Zubehör mit einem Klick zu Ihrer Miete hinzu.",
+        "add": "Hinzufügen",
+        "selected": "Ausgewählt",
+        "selectedCount": "{count, plural, one {# Zubehör ausgewählt} other {# Zubehöre ausgewählt}}",
+        "edit": "Ändern"
+      }
     },
     "quickAdd": {
       "chooseDates": "Wählen Sie Ihre Daten",

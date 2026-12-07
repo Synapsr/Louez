@@ -8282,11 +8282,20 @@
         "packagesApplied": "{count} × {period} 패키지",
         "rateApplied": "적용요금 : {period}",
         "proratedPrice": "일할 계산된 가격",
-        "depositNotCharged": "카드 보류, 청구되지 않음"
+        "depositNotCharged": "카드 보류, 청구되지 않음",
+        "includedWithRental": "이 대여에 포함됨"
       },
       "askForQuote": "견적 요청",
       "acceptedPaymentMethods": "지원되는 결제 수단",
-      "free": "무료"
+      "free": "무료",
+      "complementaryAccessories": {
+        "title": "추가 액세서리",
+        "description": "한 번의 클릭으로 대여에 옵션을 추가하세요.",
+        "add": "추가",
+        "selected": "선택됨",
+        "selectedCount": "액세서리 {count}개 선택됨",
+        "edit": "수정"
+      }
     },
     "quickAdd": {
       "chooseDates": "날짜를 선택하세요",

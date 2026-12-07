@@ -8282,11 +8282,20 @@
         "packagesApplied": "{count} × paquete de {period}",
         "rateApplied": "Tarifa aplicada: {period}",
         "proratedPrice": "Precio calculado proporcionalmente",
-        "depositNotCharged": "Retención en la tarjeta, sin cargo"
+        "depositNotCharged": "Retención en la tarjeta, sin cargo",
+        "includedWithRental": "Incluido con este alquiler"
       },
       "askForQuote": "Solicitar presupuesto",
       "acceptedPaymentMethods": "Métodos de pago aceptados",
-      "free": "Gratis"
+      "free": "Gratis",
+      "complementaryAccessories": {
+        "title": "Accesorios complementarios",
+        "description": "Añade extras opcionales a tu alquiler en un clic.",
+        "add": "Añadir",
+        "selected": "Seleccionado",
+        "selectedCount": "{count, plural, one {# accesorio seleccionado} other {# accesorios seleccionados}}",
+        "edit": "Modificar"
+      }
     },
     "quickAdd": {
       "chooseDates": "Elige tus fechas",

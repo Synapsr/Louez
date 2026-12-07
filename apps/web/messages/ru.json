@@ -8282,11 +8282,20 @@
         "packagesApplied": "Пакет {count} × {period}",
         "rateApplied": "Применяемая ставка: {period}",
         "proratedPrice": "Пропорциональная цена",
-        "depositNotCharged": "Карта заблокирована, оплата не взимается"
+        "depositNotCharged": "Карта заблокирована, оплата не взимается",
+        "includedWithRental": "Включено в аренду"
       },
       "askForQuote": "Запросить расчёт",
       "acceptedPaymentMethods": "Принимаемые способы оплаты",
-      "free": "Бесплатно"
+      "free": "Бесплатно",
+      "complementaryAccessories": {
+        "title": "Дополнительные аксессуары",
+        "description": "Добавьте нужные аксессуары к аренде в один клик.",
+        "add": "Добавить",
+        "selected": "Выбрано",
+        "selectedCount": "{count, plural, one {Выбран # аксессуар} few {Выбрано # аксессуара} other {Выбрано # аксессуаров}}",
+        "edit": "Изменить"
+      }
     },
     "quickAdd": {
       "chooseDates": "Выберите даты",

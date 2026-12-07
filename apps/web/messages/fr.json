@@ -8282,11 +8282,20 @@
         "packagesApplied": "{count} × forfait de {period}",
         "rateApplied": "Tarif appliqué : {period}",
         "proratedPrice": "Tarif calculé au prorata",
-        "depositNotCharged": "Empreinte bancaire, non débitée"
+        "depositNotCharged": "Empreinte bancaire, non débitée",
+        "includedWithRental": "Inclus avec cette location"
       },
       "askForQuote": "Demander un devis",
       "acceptedPaymentMethods": "Moyens de paiement acceptés",
-      "free": "Gratuit"
+      "free": "Gratuit",
+      "complementaryAccessories": {
+        "title": "Accessoires complémentaires",
+        "description": "Complétez votre location en un clic, sans quitter cette page.",
+        "add": "Ajouter",
+        "selected": "Sélectionné",
+        "selectedCount": "{count, plural, one {# accessoire sélectionné} other {# accessoires sélectionnés}}",
+        "edit": "Modifier"
+      }
     },
     "quickAdd": {
       "chooseDates": "Choisissez vos dates",

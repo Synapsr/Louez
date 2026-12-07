@@ -70,10 +70,8 @@ export const QuickAddExtrasStepView = ({
           <div className="flex flex-col gap-2">
             <ExtrasList
               accessories={required}
-              cartProductIds={cartProductIds}
-              onToggle={toggle}
               quantity={quantity}
-              selectedIds={selectedIds}
+              showHeading={false}
             />
             <p className="text-muted-foreground text-xs">{t("requiredIncluded")}</p>
           </div>

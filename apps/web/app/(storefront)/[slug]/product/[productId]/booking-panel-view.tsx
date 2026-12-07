@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode, Ref } from "react";
+import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { CancellationPolicy } from "@louez/types";
 import { Button } from "@louez/ui";
@@ -45,11 +46,10 @@ export interface BookingPanelViewProps {
   selectedAttributes: Record<string, string>;
   setSelectedAttributes: (attributes: Record<string, string>) => void;
   selectionHint?: string;
-  /** Required and optional accessories shown inline in the booking panel. */
+  /** Required accessories shown read-only inside the booking card. */
   accessories: AccessoryLink[];
-  extraIds: ReadonlySet<string>;
-  onToggleExtra: (id: string) => void;
-  cartProductIds: ReadonlySet<string>;
+  /** Optional accessories selected in the complementary section below. */
+  selectedOptionalExtras?: AccessoryLink[];
   price: BookingPrice;
   isFirstCheck?: boolean;
   ctaLabel: string;
@@ -85,9 +85,7 @@ export const BookingPanelView = ({
   setSelectedAttributes,
   selectionHint,
   accessories,
-  extraIds,
-  onToggleExtra,
-  cartProductIds,
+  selectedOptionalExtras = [],
   price,
   isFirstCheck,
   ctaLabel,
@@ -178,13 +176,26 @@ export const BookingPanelView = ({
             }
           />
 
-          <ExtrasList
-            accessories={accessories}
-            quantity={quantity}
-            selectedIds={extraIds}
-            onToggle={onToggleExtra}
-            cartProductIds={cartProductIds}
-          />
+          <ExtrasList accessories={accessories} quantity={quantity} />
+
+          {selectedOptionalExtras.length > 0 ? (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
+              <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+                <Check aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+                <span className="truncate">
+                  {t("storefront.product.complementaryAccessories.selectedCount", {
+                    count: selectedOptionalExtras.length,
+                  })}
+                </span>
+              </span>
+              <a
+                href="#complementary-accessories"
+                className="shrink-0 font-medium text-primary hover:underline focus-visible:underline focus-visible:outline-none"
+              >
+                {t("storefront.product.complementaryAccessories.edit")}
+              </a>
+            </div>
+          ) : null}
 
           <PriceSummary
             price={price}

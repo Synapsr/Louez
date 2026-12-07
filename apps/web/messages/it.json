@@ -8282,11 +8282,20 @@
         "packagesApplied": "{count} × pacchetto da {period}",
         "rateApplied": "Tariffa applicata: {period}",
         "proratedPrice": "Prezzo calcolato proporzionalmente",
-        "depositNotCharged": "Preautorizzazione, non addebitata"
+        "depositNotCharged": "Preautorizzazione, non addebitata",
+        "includedWithRental": "Incluso con questo noleggio"
       },
       "askForQuote": "Richiedi un preventivo",
       "acceptedPaymentMethods": "Metodi di pagamento accettati",
-      "free": "Gratuito"
+      "free": "Gratuito",
+      "complementaryAccessories": {
+        "title": "Accessori complementari",
+        "description": "Aggiungi accessori opzionali al tuo noleggio con un clic.",
+        "add": "Aggiungi",
+        "selected": "Selezionato",
+        "selectedCount": "{count, plural, one {# accessorio selezionato} other {# accessori selezionati}}",
+        "edit": "Modifica"
+      }
     },
     "quickAdd": {
       "chooseDates": "Scegli le date",
