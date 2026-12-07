@@ -538,7 +538,7 @@ export const manifest: Manifest = {
               "delivery_only",
               "optional"
             ],
-            "description": "How the product is handed over. inherit: as the store's delivery settings say (the default); pickup_only: collected and returned at the store or a pickup point, never delivered; delivery_only: delivered to an address and collected from it, never picked up (the store's delivery must be on, with its address on the map); optional: the customer chooses when the store delivers, else picked up. A booking cannot hold a pickup_only and a delivery_only product together."
+            "description": "How the product is handed over, once the store lets products set their own (perProductDeliveryModeEnabled, settings_update_delivery); until then every product follows the store's delivery settings and keeps this mode for later. inherit: as the store's delivery settings say (the default); pickup_only: collected and returned at the store or a pickup point, never delivered; delivery_only: delivered to an address and collected from it, never picked up (the store's address must be on the map); optional: the customer chooses when the store delivers, else picked up. A booking cannot hold a pickup_only and a delivery_only product together."
           },
           {
             "name": "price",
@@ -772,7 +772,7 @@ export const manifest: Manifest = {
               "delivery_only",
               "optional"
             ],
-            "description": "How the product is handed over. inherit: as the store's delivery settings say (the default); pickup_only: collected and returned at the store or a pickup point, never delivered; delivery_only: delivered to an address and collected from it, never picked up (the store's delivery must be on, with its address on the map); optional: the customer chooses when the store delivers, else picked up. A booking cannot hold a pickup_only and a delivery_only product together."
+            "description": "How the product is handed over, once the store lets products set their own (perProductDeliveryModeEnabled, settings_update_delivery); until then every product follows the store's delivery settings and keeps this mode for later. inherit: as the store's delivery settings say (the default); pickup_only: collected and returned at the store or a pickup point, never delivered; delivery_only: delivered to an address and collected from it, never picked up (the store's address must be on the map); optional: the customer chooses when the store delivers, else picked up. A booking cannot hold a pickup_only and a delivery_only product together."
           },
           {
             "name": "price",
@@ -3556,7 +3556,7 @@ export const manifest: Manifest = {
       "method": "PATCH",
       "path": "/settings/delivery",
       "summary": "Update Delivery Settings",
-      "description": "Changes delivery to the customer's address: on or off (`enabled`), its `mode` (`optional`: the customer chooses pickup or delivery; `required`: outbound delivery is mandatory; `included`: mandatory and free), the fee per kilometre, the lowest fee per leg, the farthest distance (`maximumDistanceKm`, 1 to 500, null for no limit), the order amount from which it is free, the smallest order delivered, and whether customers may choose one of the store's active pickup points (`multiLocationEnabled`). Amounts are decimal strings in the store's currency, such as `\"1.50\"`. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Distances are measured from the store: while delivery is on, a store without coordinates is refused with `STORE_COORDINATES_REQUIRED` (`PATCH /settings/store-info` sets them). Any change asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the delivery settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
+      "description": "Changes delivery to the customer's address: on or off (`enabled`), its `mode` (`optional`: the customer chooses pickup or delivery; `required`: outbound delivery is mandatory; `included`: mandatory and free), the fee per kilometre, the lowest fee per leg, the farthest distance (`maximumDistanceKm`, 1 to 500, null for no limit), the order amount from which it is free, the smallest order delivered, whether customers may choose one of the store's active pickup points (`multiLocationEnabled`), and whether each product may set its own pickup or delivery while delivery is on (`perProductDeliveryModeEnabled`, off by default: every product then follows these settings, and the `deliveryMode` products keep applies again once it is on). Amounts are decimal strings in the store's currency, such as `\"1.50\"`. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Distances are measured from the store: while delivery is on, a store without coordinates is refused with `STORE_COORDINATES_REQUIRED` (`PATCH /settings/store-info` sets them). Any change asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the delivery settings. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -3584,6 +3584,12 @@ export const manifest: Manifest = {
             "flag": "multi-location-enabled",
             "kind": "boolean",
             "description": "Let customers pick one of the store's active pickup points."
+          },
+          {
+            "name": "perProductDeliveryModeEnabled",
+            "flag": "per-product-delivery-mode-enabled",
+            "kind": "boolean",
+            "description": "Let each product set its own pickup or delivery (its deliveryMode), while delivery is on. Off: every product follows these settings, and the modes products keep apply again once it is on."
           },
           {
             "name": "pricePerKm",

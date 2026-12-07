@@ -130,7 +130,7 @@ const productWriteShape = {
   deliveryMode: productDeliveryModeSchema
     .optional()
     .describe(
-      "How the product is handed over. inherit: as the store's delivery settings say (the default); pickup_only: collected and returned at the store or a pickup point, never delivered; delivery_only: delivered to an address and collected from it, never picked up (the store's delivery must be on, with its address on the map); optional: the customer chooses when the store delivers, else picked up. A booking cannot hold a pickup_only and a delivery_only product together.",
+      "How the product is handed over, once the store lets products set their own (perProductDeliveryModeEnabled, settings_update_delivery); until then every product follows the store's delivery settings and keeps this mode for later. inherit: as the store's delivery settings say (the default); pickup_only: collected and returned at the store or a pickup point, never delivered; delivery_only: delivered to an address and collected from it, never picked up (the store's address must be on the map); optional: the customer chooses when the store delivers, else picked up. A booking cannot hold a pickup_only and a delivery_only product together.",
     ),
   price: fields.price
     .optional()
@@ -304,6 +304,7 @@ export const productSchema = z.object({
   enforceStrictTiers: z.boolean(),
   deposit: z.string(),
   stockKind: stockKindSchema,
+  /** As saved: it applies only while the store lets products set their own (perProductDeliveryModeEnabled). */
   deliveryMode: productDeliveryModeSchema,
   /** Items in stock: the active units when trackUnits is true. */
   quantity: z.number().int(),
@@ -413,6 +414,7 @@ export const productListItemSchema = z.object({
   pricingMode: pricingModeSchema,
   deposit: z.string().nullable(),
   stockKind: stockKindSchema,
+  /** As saved: it applies only while the store lets products set their own (perProductDeliveryModeEnabled). */
   deliveryMode: productDeliveryModeSchema,
   quantity: z.number(),
   /** The main category. */

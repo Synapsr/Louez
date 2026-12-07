@@ -290,7 +290,7 @@ const updateDeliveryProcedure = storeProcedure
     mcp: {
       name: "settings_update_delivery",
       title: "Update Delivery Settings",
-      description: `Change delivery to the customer's address: on or off, its mode, the fee per kilometre and the lowest fee (decimal strings in the store's currency), the farthest distance, the order amount from which it is free, and whether customers may pick one of the store's pickup points. Send only the fields to change. Delivery needs the store's coordinates (STORE_COORDINATES_REQUIRED otherwise). ${CONFIRM_HELP} Returns the delivery settings. ${LINKS_HELP}`,
+      description: `Change delivery to the customer's address: on or off, its mode, the fee per kilometre and the lowest fee (decimal strings in the store's currency), the farthest distance, the order amount from which it is free, whether customers may pick one of the store's pickup points, and whether each product may set its own pickup or delivery (perProductDeliveryModeEnabled, off by default: products then follow these settings, whatever deliveryMode they keep). Send only the fields to change. Delivery needs the store's coordinates (STORE_COORDINATES_REQUIRED otherwise). ${CONFIRM_HELP} Returns the delivery settings. ${LINKS_HELP}`,
       bundle: "settings",
       effect: "overwrite",
       reach: "public",
@@ -300,7 +300,7 @@ const updateDeliveryProcedure = storeProcedure
   .route({
     method: "PATCH",
     path: "/settings/delivery",
-    description: `Changes delivery to the customer's address: on or off (\`enabled\`), its \`mode\` (\`optional\`: the customer chooses pickup or delivery; \`required\`: outbound delivery is mandatory; \`included\`: mandatory and free), the fee per kilometre, the lowest fee per leg, the farthest distance (\`maximumDistanceKm\`, 1 to 500, null for no limit), the order amount from which it is free, the smallest order delivered, and whether customers may choose one of the store's active pickup points (\`multiLocationEnabled\`). Amounts are decimal strings in the store's currency, such as \`"1.50"\`. ${REST_SEND_ONLY} Distances are measured from the store: while delivery is on, a store without coordinates is refused with \`STORE_COORDINATES_REQUIRED\` (\`PATCH /settings/store-info\` sets them). Any change ${REST_CONFIRMS}. Returns the delivery settings. ${REST_LINKS_NOTE}`,
+    description: `Changes delivery to the customer's address: on or off (\`enabled\`), its \`mode\` (\`optional\`: the customer chooses pickup or delivery; \`required\`: outbound delivery is mandatory; \`included\`: mandatory and free), the fee per kilometre, the lowest fee per leg, the farthest distance (\`maximumDistanceKm\`, 1 to 500, null for no limit), the order amount from which it is free, the smallest order delivered, whether customers may choose one of the store's active pickup points (\`multiLocationEnabled\`), and whether each product may set its own pickup or delivery while delivery is on (\`perProductDeliveryModeEnabled\`, off by default: every product then follows these settings, and the \`deliveryMode\` products keep applies again once it is on). Amounts are decimal strings in the store's currency, such as \`"1.50"\`. ${REST_SEND_ONLY} Distances are measured from the store: while delivery is on, a store without coordinates is refused with \`STORE_COORDINATES_REQUIRED\` (\`PATCH /settings/store-info\` sets them). Any change ${REST_CONFIRMS}. Returns the delivery settings. ${REST_LINKS_NOTE}`,
   })
   .input(updateDeliveryInput)
   .output(updateDeliveryOutput)
