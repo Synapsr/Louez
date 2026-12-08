@@ -13,7 +13,11 @@
  * - A new database runs every migration.
  * - Tables without any tracking (a `db:push` database) get a baseline.
  * - A pending migration whose table or column already exists is marked applied
- *   without running.
+ *   without running. One whose table exists and that writes rows (INSERT,
+ *   UPDATE) runs those statements first, and is marked applied once they
+ *   succeed: a run stopped between a migration's CREATE TABLE and its backfills
+ *   completes them. A migration's data statements are written to run again
+ *   without harm.
  */
 
 import mysql from "mysql2/promise";
@@ -24,6 +28,15 @@ import { isBillingServiceTable } from "./billing-service-tables.mjs";
 export const MIGRATIONS_TABLE = "__drizzle_migrations";
 
 /** @typedef {ReturnType<typeof readMigrationFiles>} MigrationFiles */
+
+/** A statement that writes rows, whatever comments come before it. */
+const DATA_STATEMENT = /^(?:\s+|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*(?:INSERT|UPDATE)\b/i;
+
+/**
+ * @param {string} sql
+ * @returns {boolean}
+ */
+const isDataStatement = (sql) => DATA_STATEMENT.test(sql);
 
 /**
  * @param {mysql.Connection} connection
@@ -148,6 +161,11 @@ export async function runMigrations({ databaseUrl, migrationsFolder }) {
 
     // A pending migration that creates a table or adds a column that exists
     // already (db:push after some migrations were recorded) is marked applied.
+    // One whose table exists and that writes rows runs only those statements, in
+    // order with the others, below: a run stopped after its CREATE TABLE left its
+    // backfills undone.
+    /** @type {Set<string>} */
+    const dataOnly = new Set();
     if (pendingMigrations.length > 0) {
       const existingTableNames = userTables.map((t) => String(t.TABLE_NAME).toLowerCase());
 
@@ -170,10 +188,17 @@ export async function runMigrations({ databaseUrl, migrationsFolder }) {
 
         for (const match of sqlStatements.matchAll(/CREATE TABLE [`"]?(\w+)[`"]?/gi)) {
           if (existingTableNames.includes(match[1].toLowerCase())) {
-            migrationsToSkip.push(migration);
-            console.log(
-              `⚠️  Skipping migration (table '${match[1]}' already exists): ${migration.hash.substring(0, 8)}...`,
-            );
+            if (migration.sql.some(isDataStatement)) {
+              dataOnly.add(migration.hash);
+              console.log(
+                `⚠️  Running only the data statements of a migration (table '${match[1]}' already exists): ${migration.hash.substring(0, 8)}...`,
+              );
+            } else {
+              migrationsToSkip.push(migration);
+              console.log(
+                `⚠️  Skipping migration (table '${match[1]}' already exists): ${migration.hash.substring(0, 8)}...`,
+              );
+            }
             shouldSkip = true;
             break;
           }
@@ -231,7 +256,10 @@ export async function runMigrations({ databaseUrl, migrationsFolder }) {
     await ensureMigrationsTable(connection);
     const now = Date.now();
     for (const migration of trulyPending) {
-      for (const sql of migration.sql) {
+      const statements = dataOnly.has(migration.hash)
+        ? migration.sql.filter(isDataStatement)
+        : migration.sql;
+      for (const sql of statements) {
         const trimmed = sql.trim();
         if (trimmed.length === 0) continue;
         try {

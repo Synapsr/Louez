@@ -10,6 +10,7 @@ import { promisify } from "node:util";
 
 import type { Connection, RowDataPacket } from "mysql2/promise";
 
+import { MIGRATIONS_FOLDER as MIGRATIONS, migrationsUpTo } from "./testing/migrations-folder";
 import {
   createTestDatabase,
   skipWithoutTestDatabase,
@@ -21,7 +22,6 @@ import {
 // than the journal's `when` of the migrations that follow: a runner going by
 // `created_at` (drizzle's migrate()) reported them pending, then applied none.
 
-const MIGRATIONS = fileURLToPath(new URL("./migrations", import.meta.url));
 const DOCKER_MIGRATOR = fileURLToPath(new URL("../../../docker/migrate.mjs", import.meta.url));
 const execFileAsync = promisify(execFile);
 
@@ -63,21 +63,6 @@ const RELEASE = [
 
 interface Journal {
   entries: Array<{ tag: string }>;
-}
-
-/** The repo's migrations, its journal cut after `lastTag`. */
-async function migrationsUpTo(lastTag: string): Promise<string> {
-  const folder = await mkdtemp(path.join(tmpdir(), "louez-migrations-"));
-  await cp(MIGRATIONS, folder, { recursive: true });
-  const journalPath = path.join(folder, "meta", "_journal.json");
-  const journal: Journal = JSON.parse(await readFile(journalPath, "utf8"));
-  const last = journal.entries.findIndex((entry) => entry.tag === lastTag);
-  assert.ok(last >= 0, `${lastTag} is in the journal`);
-  await writeFile(
-    journalPath,
-    JSON.stringify({ ...journal, entries: journal.entries.slice(0, last + 1) }),
-  );
-  return folder;
 }
 
 const hashOf = async (tag: string) =>
