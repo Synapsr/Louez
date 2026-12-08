@@ -77,7 +77,10 @@ export const AdvisorStatusCard = ({
   );
 
   return (
-    <Card className={cn("min-w-0", className)}>
+    // Its layout follows its own width, not the screen's: beside the form
+    // column (and with the assistant panel open) the card is phone-narrow on
+    // a wide screen, and the buttons beside the mascot ran under the switch.
+    <Card className={cn("@container/status min-w-0", className)}>
       <CardPanel className="divide-border/70 divide-y p-0">
         <div className="space-y-3 p-4 sm:p-5">
           <div className="flex items-center gap-3">
@@ -106,13 +109,21 @@ export const AdvisorStatusCard = ({
                   )}
                 </div>
               )}
-              {/* Beside the mascot from sm up, right under the state line. */}
-              {status === "live" && <div className="hidden flex-wrap gap-2 sm:flex">{links}</div>}
+              {/* Beside the mascot when the card has room, right under the state line. */}
+              {status === "live" && (
+                <div className="hidden flex-wrap gap-2 @sm/status:flex">{links}</div>
+              )}
             </div>
             {toggle}
           </div>
-          {/* Phones: the two buttons share the card's width under the state. */}
-          {status === "live" && <div className="grid grid-cols-2 gap-2 sm:hidden">{links}</div>}
+          {/* A narrow card (a phone, or a column): the two buttons share its
+              width under the state, and stack when a label would not fit its
+              half (never cut). */}
+          {status === "live" && (
+            <div className="flex flex-wrap gap-2 @sm/status:hidden [&>*]:min-w-fit [&>*]:flex-1">
+              {links}
+            </div>
+          )}
         </div>
 
         {level && (

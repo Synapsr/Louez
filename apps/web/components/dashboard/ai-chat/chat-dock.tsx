@@ -5,6 +5,8 @@ import type { KeyboardEvent } from "react";
 
 import { usePathname } from "next/navigation";
 
+import { useSidebar } from "@louez/ui";
+
 import { useInstanceConfig } from "@/components/instance-provider";
 
 import { CHAT_DOCK_TRIGGER_ATTRIBUTE, useChatDock } from "./chat-dock-context";
@@ -19,6 +21,12 @@ import type { ChatAccess } from "./util.chat-access";
  * squeezed under the width its own layout expects (headers overflowing).
  */
 const SIDE_PANEL_QUERY = "(min-width: 1024px)";
+/**
+ * Between `lg` and `xl` the column only fits beside the folded sidebar: with
+ * the sidebar open too, the page kept about 370px at 1024 (its two columns
+ * overlapped, the header lost its breadcrumb and buttons). There, the dialog.
+ */
+const SIDE_PANEL_WITH_SIDEBAR_QUERY = "(min-width: 1280px)";
 
 /** The page that already is the full chat: the panel would only repeat it. */
 const FULL_CHAT_PATH = "/dashboard/ai-assistant";
@@ -43,7 +51,10 @@ export const ChatDock = ({ planSlug }: { planSlug: string }) => {
   const access = chatAccessOf({ planSlug, billingEnabled });
   const chat = useDashboardChat();
   const pathname = usePathname();
-  const [beside, setBeside] = useState(false);
+  const [wide, setWide] = useState(false);
+  const [veryWide, setVeryWide] = useState(false);
+  const { state: sidebarState } = useSidebar();
+  const beside = wide && (sidebarState === "collapsed" || veryWide);
 
   useEffect(() => {
     setThinking(chat.isLoading);
@@ -51,10 +62,18 @@ export const ChatDock = ({ planSlug }: { planSlug: string }) => {
 
   useEffect(() => {
     const query = window.matchMedia(SIDE_PANEL_QUERY);
-    const sync = () => setBeside(query.matches);
+    const withSidebar = window.matchMedia(SIDE_PANEL_WITH_SIDEBAR_QUERY);
+    const sync = () => {
+      setWide(query.matches);
+      setVeryWide(withSidebar.matches);
+    };
     sync();
     query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
+    withSidebar.addEventListener("change", sync);
+    return () => {
+      query.removeEventListener("change", sync);
+      withSidebar.removeEventListener("change", sync);
+    };
   }, []);
 
   // Arriving on the full chat closes the panel: the page is the chat.

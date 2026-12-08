@@ -204,13 +204,16 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
         <TrafficStatsSection storeId={store.id} period={period} />
       </Suspense>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* Three columns once the page is 50rem wide (`lg` with the sidebar
+          folded); beside the assistant panel they stack, the funnel's labels
+          no longer cut to « V. ». */}
+      <div className="grid gap-4 @[50rem]/analytics:grid-cols-3">
         <DashboardSectionCard
           title={t("trafficTrend")}
           description={t("trafficTrendDescription")}
           icon={ChartColumnIcon}
           accent="progress"
-          className="lg:col-span-2"
+          className="@[50rem]/analytics:col-span-2"
         >
           <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl sm:h-80" />}>
             <TrendChartSection storeId={store.id} period={period} />
@@ -229,13 +232,13 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
         </DashboardSectionCard>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 @[50rem]/analytics:grid-cols-3">
         <DashboardSectionCard
           title={t("topProducts")}
           description={t("topProductsDescription")}
           icon={ProductSolidIcon}
           accent="success"
-          className="lg:col-span-2"
+          className="@[50rem]/analytics:col-span-2"
         >
           <Suspense fallback={<TopProductsSkeleton />}>
             <TopProductsByViewsSection storeId={store.id} period={period} />

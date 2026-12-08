@@ -52,7 +52,7 @@ interface PartnerStatementCardProps {
  * A month's statement, as two cards: what is left to pay (and how it adds
  * up: due, paid, upcoming, the payments marked), with marking it paid; then
  * the reservations behind it, their export and the rules. The parent lays
- * them out in its grid (`lg:` columns), with `aside` between them.
+ * them out in its grid (`@3xl/partner:` columns), with `aside` between them.
  */
 export const PartnerStatementCard = ({
   statement,
@@ -165,7 +165,7 @@ export const PartnerStatementCard = ({
   return (
     <>
       {/* What the store owes this month, first: the figure to settle, then how it adds up. */}
-      <Card className="gap-0 p-4 sm:p-5 lg:col-start-1 lg:row-start-1">
+      <Card className="gap-0 p-4 sm:p-5 @3xl/partner:col-start-1 @3xl/partner:row-start-1">
         <div className="flex items-center justify-between gap-3">
           <h2 id={titleId} className="font-semibold">
             {t("title")}
@@ -299,7 +299,7 @@ export const PartnerStatementCard = ({
       {aside}
 
       {/* The reservations behind the figure, then the rules they follow. */}
-      <Card className="gap-0 overflow-hidden p-0 lg:col-start-1 lg:row-start-2">
+      <Card className="gap-0 overflow-hidden p-0 @3xl/partner:col-start-1 @3xl/partner:row-start-2">
         <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2 sm:px-5">
           <h2 className="font-semibold">{tPartners("bookings", { count: totals.bookings })}</h2>
           <Button

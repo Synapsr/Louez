@@ -65,7 +65,7 @@ export default async function AiTrafficPage({ searchParams }: AiTrafficPageProps
   const share = shareOf(view.visits.total, view.visits.all);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="@container/ai-traffic space-y-4 sm:space-y-6">
       <AiTrafficViewed
         storeId={store.id}
         aiVisits={view.visits.total}
@@ -110,13 +110,17 @@ export default async function AiTrafficPage({ searchParams }: AiTrafficPageProps
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* Side by side once the page itself is 64rem wide (the sidebar and the
+          assistant panel take their share of the screen): narrower, the
+          assistants' table ran its headings together and its button out of
+          the card. */}
+      <div className="grid gap-4 @5xl/ai-traffic:grid-cols-3">
         <DashboardSectionCard
           title={t("trend.title")}
           description={t("trend.description")}
           icon={ChartColumnIcon}
           accent="progress"
-          className="lg:col-span-2"
+          className="@5xl/ai-traffic:col-span-2"
         >
           <TrendChart
             data={toAiTrendPoints(view, intl)}

@@ -58,7 +58,10 @@ export const FunnelChart = ({ steps, className }: FunnelChartProps) => {
                   "absolute inset-y-0 left-0 rounded-lg transition-all duration-500",
                   STEP_FILLS[index] || "bg-primary/30",
                 )}
-                style={{ width: `${percentage}%` }}
+                // A later step can outnumber the first (more product views
+                // than visits): the bar stops at its track, the figure above
+                // still says how much.
+                style={{ width: `${Math.min(percentage, 100)}%` }}
               />
               {index > 0 && conversionRate < 100 && (
                 <span className="text-muted-foreground absolute inset-y-0 right-2 flex items-center text-xs tabular-nums">

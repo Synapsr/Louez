@@ -11,8 +11,12 @@ export const createAnalyticsNumberFormat = (locale: string, options?: Intl.Numbe
   return (value: number) => numberFormat.format(value).replace(/\u202f/g, "\u00a0");
 };
 
-/** Same rhythm as the home KPIs: two columns on phones, four from `lg`. */
-export const STATS_GRID_CLASS_NAME = "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4";
+/**
+ * Same rhythm as the home KPIs: two columns on phones, four once the page is
+ * 48rem wide (`lg` with the sidebar folded). By the page's width, not the
+ * screen's: with the assistant panel open four cards cut their titles.
+ */
+export const STATS_GRID_CLASS_NAME = "grid grid-cols-2 gap-3 sm:gap-4 @3xl/analytics:grid-cols-4";
 
 function StatCardSkeleton() {
   return (

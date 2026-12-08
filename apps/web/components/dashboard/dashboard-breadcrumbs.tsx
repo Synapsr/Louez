@@ -18,34 +18,52 @@ export const DashboardBreadcrumbs = ({ inert = false }: { inert?: boolean }) => 
   const { labels, pathname: providedPathname } = useDashboardBreadcrumbs();
   const pathname = providedPathname ?? currentPathname;
   const breadcrumbItems = getDashboardBreadcrumbItems(pathname, labels);
+  const homeLabel = t('home');
+
+  // Short of room, the sections in between give way first, down to a letter
+  // and its ellipsis; « Accueil » and the current page keep their width (a
+  // flex shrink shared by weight still shaved a fraction of a pixel off them,
+  // enough for an ellipsis). The current page is capped instead, to what is
+  // left once « Accueil » (estimated at 1ch a letter, 2ch for a CJK one: a
+  // little generous), the chevrons with their gaps and the folded sections
+  // have their room: it truncates cleanly rather than pushing the trail out
+  // of the header.
+  const crumbCount = breadcrumbItems.length;
+  const homeWidth = Array.from(homeLabel).reduce(
+    (width, char) => width + (char.charCodeAt(0) >= 0x2e80 ? 2 : 1),
+    0,
+  );
+  const currentPageMaxWidth = `calc(100% - ${homeWidth}ch - ${crumbCount} * (0.875rem + 2 * var(--crumb-gap)) - ${Math.max(crumbCount - 1, 0)} * 1.375rem)`;
 
   return (
     <nav
       aria-label={t('label')}
       className="ml-1 min-w-0 flex-1 overflow-hidden"
     >
-      <ol className="text-muted-foreground flex min-w-0 items-center gap-1.5 overflow-hidden text-sm">
-        <li className="shrink-0">
+      {/* The gaps tighten on phones, where the monogram and three buttons share the header. */}
+      <ol className="text-muted-foreground flex min-w-0 items-center gap-(--crumb-gap) overflow-hidden text-sm [--crumb-gap:--spacing(1)] sm:[--crumb-gap:--spacing(1.5)]">
+        <li className="max-w-full shrink-0">
           {pathname !== '/dashboard' && !inert ? (
             <Link
               href="/dashboard"
-              className="hover:text-foreground transition-colors"
+              className="hover:text-foreground block truncate transition-colors"
             >
-              {t('home')}
+              {homeLabel}
             </Link>
           ) : (
             <span
               className={
                 pathname === '/dashboard'
-                  ? 'text-foreground font-medium'
-                  : undefined
+                  ? 'text-foreground block truncate font-medium'
+                  : 'block truncate'
               }
             >
-              {t('home')}
+              {homeLabel}
             </span>
           )}
         </li>
-        {breadcrumbItems.map((item) => {
+        {breadcrumbItems.map((item, index) => {
+          const isLast = index === crumbCount - 1;
           const isCurrentPage = item.href === pathname;
           const label =
             'translationKey' in item
@@ -57,7 +75,10 @@ export const DashboardBreadcrumbs = ({ inert = false }: { inert?: boolean }) => 
               <li aria-hidden="true" className="shrink-0">
                 <ChevronRight className="h-3.5 w-3.5" />
               </li>
-              <li className="min-w-0">
+              <li
+                className={isLast ? 'min-w-0 shrink-0' : 'min-w-[1.375rem]'}
+                style={isLast ? { maxWidth: currentPageMaxWidth } : undefined}
+              >
                 {isCurrentPage ? (
                   <span
                     aria-current="page"

@@ -246,11 +246,13 @@ export const DashboardNotificationsButton = () => {
             >
               {/* Underlined, like the status filters of Réservations: the tabs
                 narrow the list, they do not switch views. The line runs from
-                edge to edge of the panel, under the title. */}
+                edge to edge of the panel, under the title. On a phone the
+                labels keep the 14px they have from `sm` up: at 16px the
+                third tab's count ran 9px past the sheet's edge. */}
               <TabsList
                 variant="underline"
                 className={cn(
-                  "border-border/70 w-auto justify-start gap-x-4 border-b",
+                  "border-border/70 w-auto justify-start gap-x-4 border-b max-sm:[&>[data-slot=tabs-tab]]:text-sm",
                   surface === "menu" ? "-mx-1.5 px-3.5" : "-mx-2 px-4.5",
                 )}
               >

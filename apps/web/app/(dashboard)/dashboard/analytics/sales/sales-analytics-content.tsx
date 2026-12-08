@@ -35,15 +35,17 @@ export const SalesAnalyticsContent = ({
     // Section descriptions may take two lines here (the shared card clamps them
     // to one from `sm`): they explain what each figure counts.
     <div className="space-y-4 sm:space-y-6 sm:[&_[data-slot=card-description]]:line-clamp-2">
-      {/* Three columns only from `xl`: at `lg` the sidebar leaves the methods
-          card a ~240px column where its amounts cannot fit. */}
-      <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
+      {/* Three columns only once the page is 56rem wide (`xl` with the
+          sidebar open): narrower, the methods card is a ~240px column where
+          its amounts cannot fit. The page's width, not the screen's: the
+          assistant panel takes its share too. */}
+      <div className="grid gap-4 sm:gap-6 @4xl/analytics:grid-cols-3">
         <DashboardSectionCard
           title={t("revenueChart")}
           description={t("revenueChartDescription")}
           icon={ChartColumnIcon}
           accent="success"
-          className="xl:col-span-2"
+          className="@4xl/analytics:col-span-2"
           contentClassName="space-y-4"
         >
           {revenueHero}

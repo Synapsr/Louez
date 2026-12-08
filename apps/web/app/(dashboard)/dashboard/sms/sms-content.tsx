@@ -189,9 +189,10 @@ export function SmsContent({
         </Alert>
       )}
 
-      {/* Header with title and month selector */}
-      <div className="flex items-start justify-between">
-        <div>
+      {/* Header with title and month selector. The selector goes under the
+          title when they do not fit side by side (a phone). */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
           <p className="text-muted-foreground">{t("description")}</p>
         </div>
@@ -233,8 +234,10 @@ export function SmsContent({
         {/* SMS Quota Card */}
         <Card>
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+            {/* The badge and the button go under the title on a phone: side
+                by side they pushed « Recharger » out of the card. */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <div className="p-2 rounded-lg bg-muted">
                   <MessageSquare className="h-5 w-5 text-foreground" />
                 </div>
@@ -251,7 +254,7 @@ export function SmsContent({
                   </CardDescription>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {isAtLimit && (
                   <Badge variant="failed" className="flex items-center gap-1">
                     <ReviewSolidIcon className="h-3 w-3" />
@@ -339,9 +342,11 @@ export function SmsContent({
               </div>
             )}
 
-            {/* At limit CTA - shows topup modal (top up credits or prompt to upgrade) */}
+            {/* At limit CTA - shows topup modal (top up credits or prompt to upgrade).
+                Both notices wrap their button under the text on a phone,
+                instead of squeezing the text into a narrow column. */}
             {isAtLimit && (
-              <div className="flex items-center justify-between rounded-lg border border-warning/30 bg-warning/5 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning/5 p-3">
                 <p className="text-sm text-warning-ink">
                   {quotaStatus.canTopup ? t("quota.topupMessage") : t("quota.upgradeMessage")}
                 </p>
@@ -354,7 +359,7 @@ export function SmsContent({
 
             {/* Near limit warning with top-up option */}
             {isNearLimit && !isAtLimit && (
-              <div className="flex items-center justify-between rounded-lg border border-warning/30 bg-warning/5 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning/5 p-3">
                 <p className="text-sm text-warning-ink">
                   {t("quota.nearLimit", { count: quotaStatus.remaining })}
                 </p>

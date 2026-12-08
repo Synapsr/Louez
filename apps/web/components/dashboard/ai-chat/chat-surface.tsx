@@ -128,8 +128,10 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
               {t("title")}
             </h2>
           )}
-          {/* The open conversation, by its title; a new one keeps the invitation. */}
-          <p className="text-muted-foreground mt-1 truncate text-xs">{title ?? t("subtitle")}</p>
+          {/* The open conversation, by its title; a new one keeps the invitation.
+              Two lines before an ellipsis: in the panel and on a phone the
+              invitation was cut at « sur votre bo… ». */}
+          <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{title ?? t("subtitle")}</p>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">

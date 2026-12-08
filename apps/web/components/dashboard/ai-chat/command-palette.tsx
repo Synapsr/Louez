@@ -560,7 +560,11 @@ export const DashboardCommandPalette = ({
                  pill), so it reads as a field on the white header and never
                  as a hole down to the stone ground. Regular weight: it is a
                  placeholder. */
-              className="bg-background/70 text-muted-foreground hover:bg-background hover:text-foreground hidden h-9 min-w-48 justify-start gap-2 in-[.theme-lagon]:h-10 in-[.theme-lagon]:min-w-64 in-[.theme-lagon]:font-normal lg:flex"
+              /* Shown by the header's own width (`@container/header`), not
+                 the screen's: with the sidebar open on a laptop or the
+                 assistant panel beside the page, its 256px squeezed the
+                 breadcrumb down to « Accueil › ». The icon takes over. */
+              className="bg-background/70 text-muted-foreground hover:bg-background hover:text-foreground hidden h-9 min-w-48 justify-start gap-2 in-[.theme-lagon]:h-10 in-[.theme-lagon]:min-w-64 in-[.theme-lagon]:font-normal @4xl/header:flex"
             />
           }
         >
@@ -582,7 +586,7 @@ export const DashboardCommandPalette = ({
 
         <CommandDialogTrigger
           aria-label={t("commandPalette.title")}
-          render={<Button type="button" variant="outline" size="icon" className="lg:hidden" />}
+          render={<Button type="button" variant="outline" size="icon" className="@4xl/header:hidden" />}
         >
           <Search className="size-4" />
           <NewFeatureBadge

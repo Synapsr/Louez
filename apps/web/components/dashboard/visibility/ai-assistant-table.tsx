@@ -18,9 +18,13 @@ export const AiAssistantTable = ({ rows }: { rows: readonly AiAssistantRow[] }) 
       <thead className="text-muted-foreground text-left text-xs">
         <tr>
           <th className="pb-1 font-normal">{t("table.assistant")}</th>
-          <th className="pb-1 text-right font-normal">{t("table.visits")}</th>
-          {withBookings && <th className="pb-1 text-right font-normal">{t("table.bookings")}</th>}
-          <th className="pb-1 text-right font-normal">{t("table.reads")}</th>
+          {/* A gutter before each figure: the right-aligned headings ran
+              together (« VisitesRéservationsLectures »). */}
+          <th className="pb-1 pl-3 text-right font-normal">{t("table.visits")}</th>
+          {withBookings && (
+            <th className="pb-1 pl-3 text-right font-normal">{t("table.bookings")}</th>
+          )}
+          <th className="pb-1 pl-3 text-right font-normal">{t("table.reads")}</th>
         </tr>
       </thead>
       <tbody>
@@ -29,11 +33,11 @@ export const AiAssistantTable = ({ rows }: { rows: readonly AiAssistantRow[] }) 
             <td className="py-1.5">
               {row.assistant === "other" ? t("assistants.other") : AI_ASSISTANT_NAMES[row.assistant]}
             </td>
-            <td className="py-1.5 text-right tabular-nums">{row.visits}</td>
+            <td className="py-1.5 pl-3 text-right tabular-nums">{row.visits}</td>
             {withBookings && (
-              <td className="py-1.5 text-right tabular-nums">{row.bookings ?? 0}</td>
+              <td className="py-1.5 pl-3 text-right tabular-nums">{row.bookings ?? 0}</td>
             )}
-            <td className="py-1.5 text-right tabular-nums">{row.hits}</td>
+            <td className="py-1.5 pl-3 text-right tabular-nums">{row.hits}</td>
           </tr>
         ))}
       </tbody>

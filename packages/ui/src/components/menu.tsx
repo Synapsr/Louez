@@ -215,9 +215,11 @@ function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
 
 function MenuShortcut({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
+    // Never squeezed: in a narrow menu a two-key shortcut stacked « N »
+    // over « R » and pushed its label onto two lines.
     <kbd
       className={cn(
-        "ms-auto font-medium font-sans text-muted-foreground/85 text-xs tracking-widest",
+        "ms-auto shrink-0 whitespace-nowrap font-medium font-sans text-muted-foreground/85 text-xs tracking-widest",
         className,
       )}
       data-slot="menu-shortcut"

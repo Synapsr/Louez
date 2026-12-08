@@ -127,8 +127,11 @@ export const AdvisorConversationsSection = ({
         {/* Filters wait for the first answer: with no conversation at all they never show. */}
         {!(filter === "all" && (conversationsQuery.isPending || isError)) && (
         <Tabs value={filter} onValueChange={handleFilterChange} className="sm:items-start">
-          {/* Underlined, like every status filter of the dashboard (Réservations, Produits). */}
-          <TabsList variant="underline" className="w-full sm:w-auto">
+          {/* Underlined, like every status filter of the dashboard (Réservations, Produits).
+              Phones: the three labels share the card's width at the 14px they
+              have from `sm` up; at 16px « Non converties » pushed the row out
+              of the card. */}
+          <TabsList variant="underline" className="w-full max-sm:[&>[data-slot=tabs-tab]]:text-sm sm:w-auto">
             <TabsTab value="all" className="flex-1 sm:flex-none">
               {t("filterAll")}
             </TabsTab>
@@ -171,7 +174,10 @@ export const AdvisorConversationsSection = ({
                     <span className="sr-only">{t("columnChannel")}</span>
                   </TableHead>
                   <TableHead>{t("columnDate")}</TableHead>
-                  <TableHead>{t("columnFirstMessage")}</TableHead>
+                  {/* The column that gives way (its messages truncate): its
+                      heading may wrap too, or on a tablet « Premier message »
+                      on one line held the table 9px past its card. */}
+                  <TableHead className="whitespace-normal">{t("columnFirstMessage")}</TableHead>
                   <TableHead>{t("columnExchange")}</TableHead>
                   <TableHead>{t("columnCredits")}</TableHead>
                   <TableHead>{t("columnStatus")}</TableHead>

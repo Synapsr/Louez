@@ -23,7 +23,10 @@ export const WhatsNewFilters = ({ counts, onValueChange, value }: WhatsNewFilter
   const t = useTranslations("dashboard.whatsNew");
 
   return (
-    <div className="-mx-1 max-w-full min-w-0 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    // The row bleeds 4px each side (room for the focus ring), so its cap is
+    // the parent's width plus that bleed: capped at `max-w-full` it came out
+    // 8px short and scrolled by 4px on every screen.
+    <div className="-mx-1 max-w-[calc(100%+0.5rem)] min-w-0 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <Tabs
         onValueChange={(next) => {
           if (isWhatsNewFilter(next)) onValueChange(next);

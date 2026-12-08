@@ -84,10 +84,18 @@ export const DashboardHeaderActions = ({
     isAtReservationLimit ? "focus-visible:ring-ring" : "focus-visible:ring-action-foreground",
   );
   const segmentHover = isAtReservationLimit ? "hover:bg-accent" : "hover:bg-action-hover";
+  // A tablet with the sidebar open leaves the header ~550px: the full label
+  // then took the breadcrumb's room. Under 42rem of header the button says
+  // « Nouvelle » (the calendar's own short label, beside the +) and screen
+  // readers still hear the full one.
   const newReservationLabel = (
     <>
       {isAtReservationLimit ? <Lock className="size-4" /> : <Plus className="size-4" />}
-      <span>{t("sidebar.newReservation")}</span>
+      <span className="hidden @2xl/header:inline">{t("sidebar.newReservation")}</span>
+      <span aria-hidden className="@2xl/header:hidden">
+        {t("calendar.new")}
+      </span>
+      <span className="sr-only @2xl/header:hidden">{t("sidebar.newReservation")}</span>
     </>
   );
   const newReservationButton = isAtReservationLimit ? (
@@ -109,7 +117,9 @@ export const DashboardHeaderActions = ({
 
   // The other things one creates in a hurry, and the store's share sheet.
   const createMenuItems = (
-    <DropdownMenuContent align="end" className="w-56">
+    // As wide as its longest line: at a fixed 14rem « Nouvelle réservation »
+    // broke over two lines and its shortcut stacked « N » over « R ».
+    <DropdownMenuContent align="end" className="w-max min-w-56 max-w-[calc(100vw-2rem)]">
       <DropdownMenuItem onClick={handleCreateReservation}>
         {isAtReservationLimit ? <Lock /> : <Plus />}
         {t("sidebar.newReservation")}

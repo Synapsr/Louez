@@ -129,7 +129,10 @@ export const PartnerDetail = ({
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    // A container: the two columns below follow the page's width, which the
+    // sidebar and the assistant panel take their share of (beside them, the
+    // 20rem column left the month a 180px strip at `lg`).
+    <div className="@container/partner mx-auto max-w-5xl space-y-6">
       <div>
         <Button
           variant="ghost"
@@ -209,14 +212,14 @@ export const PartnerDetail = ({
       {/* Wide: the month on the left (what is left to pay, then its reservations),
           the terms and the link in a narrow column on the right. Phone: what is
           left to pay, the terms and the link, then the reservations. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-5 @3xl/partner:grid-cols-[minmax(0,1fr)_20rem] @3xl/partner:grid-rows-[auto_1fr]">
         <PartnerStatementCard
           statement={view}
           months={view.months}
           onMonthChange={setMonth}
           analytics={analytics}
           aside={
-            <div className="space-y-4 sm:space-y-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <div className="space-y-4 sm:space-y-5 @3xl/partner:col-start-2 @3xl/partner:row-span-2 @3xl/partner:row-start-1">
               <PartnerTermsCard
                 canManage={canManage}
                 onEdit={() => setEditing(true)}
