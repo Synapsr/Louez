@@ -2332,6 +2332,12 @@
           "confirm": "Chiudi la richiesta",
           "closed": "Richiesta chiusa. Puoi creare una nuova autorizzazione.",
           "recorded": "Louez ha trovato l'autorizzazione su Stripe e l'ha registrata."
+        },
+        "authorizationLink": {
+          "emailed": "Non è stato possibile bloccare la carta sull'account Stripe in cui era stata salvata: il cliente ha ricevuto via e-mail un link per autorizzare di nuovo il deposito cauzionale.",
+          "title": "Chiedi al cliente di autorizzare il deposito cauzionale",
+          "description": "Non è stato possibile bloccare la carta sull'account Stripe in cui era stata salvata e non è stata inviata alcuna e-mail. Invia questo link al cliente perché autorizzi di nuovo il deposito cauzionale. È valido per 7 giorni.",
+          "copied": "Copiato"
         }
       },
       "subtotal": "Subtotale",

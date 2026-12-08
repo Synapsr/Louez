@@ -2332,6 +2332,12 @@
           "confirm": "Fechar o pedido",
           "closed": "Pedido fechado. Pode criar uma nova autorização.",
           "recorded": "O Louez encontrou a autorização no Stripe e registou-a."
+        },
+        "authorizationLink": {
+          "emailed": "Não foi possível bloquear o cartão na conta Stripe onde foi guardado: o cliente recebeu por e-mail um link para autorizar novamente a caução.",
+          "title": "Pedir ao cliente que autorize a caução",
+          "description": "Não foi possível bloquear o cartão na conta Stripe onde foi guardado e nenhum e-mail foi enviado. Envie este link ao cliente para que autorize novamente a caução. É válido durante 7 dias.",
+          "copied": "Copiado"
         }
       },
       "subtotal": "Subtotal",

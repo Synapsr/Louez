@@ -2332,6 +2332,12 @@
           "confirm": "Verzoek sluiten",
           "closed": "Verzoek gesloten. U kunt een nieuwe autorisatie aanmaken.",
           "recorded": "Louez heeft de autorisatie bij Stripe gevonden en geregistreerd."
+        },
+        "authorizationLink": {
+          "emailed": "De kaart kon niet worden geblokkeerd op het Stripe-account waarop ze was opgeslagen: de klant heeft per e-mail een link ontvangen om de borg opnieuw te autoriseren.",
+          "title": "Vraag de klant de borg te autoriseren",
+          "description": "De kaart kon niet worden geblokkeerd op het Stripe-account waarop ze was opgeslagen en er is geen e-mail verstuurd. Stuur deze link naar de klant zodat die de borg opnieuw kan autoriseren. De link is 7 dagen geldig.",
+          "copied": "Gekopieerd"
         }
       },
       "subtotal": "Subtotaal",

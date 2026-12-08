@@ -2371,6 +2371,12 @@
           "confirm": "Cerrar la solicitud",
           "closed": "Solicitud cerrada. Puede crear una nueva autorización.",
           "recorded": "Louez encontró la autorización en Stripe y la registró."
+        },
+        "authorizationLink": {
+          "emailed": "No se pudo retener la tarjeta en la cuenta de Stripe donde se guardó: el cliente ha recibido por correo un enlace para autorizar de nuevo el depósito.",
+          "title": "Pedir al cliente que autorice el depósito",
+          "description": "No se pudo retener la tarjeta en la cuenta de Stripe donde se guardó y no se envió ningún correo. Envía este enlace al cliente para que autorice de nuevo el depósito. Es válido durante 7 días.",
+          "copied": "Copiado"
         }
       },
       "subtotal": "Subtotal",

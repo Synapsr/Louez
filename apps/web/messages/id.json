@@ -2371,6 +2371,12 @@
           "confirm": "Tutup permintaan",
           "closed": "Permintaan ditutup. Anda dapat membuat otorisasi baru.",
           "recorded": "Louez menemukan otorisasi di Stripe dan mencatatnya."
+        },
+        "authorizationLink": {
+          "emailed": "Kartu tidak dapat ditahan di akun Stripe tempat kartu disimpan: pelanggan telah dikirimi email berisi tautan untuk mengotorisasi ulang setoran.",
+          "title": "Minta pelanggan mengotorisasi setoran",
+          "description": "Kartu tidak dapat ditahan di akun Stripe tempat kartu disimpan, dan tidak ada email yang terkirim. Kirim tautan ini ke pelanggan agar dapat mengotorisasi ulang setoran. Tautan berlaku selama 7 hari.",
+          "copied": "Disalin"
         }
       },
       "subtotal": "Subtotal",
