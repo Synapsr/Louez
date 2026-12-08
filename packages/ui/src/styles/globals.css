@@ -824,15 +824,17 @@
   --radius: 0.5rem;
 
   /* Nucleo Glass, kept for the illustrations (empty states, offer tiles):
-     in the warmth of Éveil (« Mise en route »): a rust ink seen
-     through a dark graphite pane (barely warm, not brown). Warm like the stone ground, quiet
-     enough to leave the bright colour to the Lumières. The navigation draws line icons. */
-  --glass-ink-1: #8f3612;
-  --glass-ink-2: #140805;
+     one hue, like the original Outremer set (an ink seen through a pane of
+     its own colour), here the terracotta of Éveil (« Mise en route »): a
+     terracotta ink under a pale peach pane. One family, so a large ink
+     area (a calendar's top) never fights the pane. The navigation draws
+     line icons. */
+  --glass-ink-1: #d9774a;
+  --glass-ink-2: #8a3415;
   --glass-rest-1: #cfae94;
   --glass-rest-2: #6a4430;
-  --glass-pane-1: #9b948ff2;
-  --glass-pane-2: #34302df0;
+  --glass-pane-1: #f6e9dff2;
+  --glass-pane-2: #e0b89ce6;
   --glass-rim: #ffffff;
   --nc-gradient-1-color-1: var(--glass-ink-1);
   --nc-gradient-1-color-2: var(--glass-ink-2);
@@ -893,10 +895,10 @@
   --shadow-raised: 0 0 0 0.5px oklch(1 0 0 / 12%), 0 10px 28px -10px oklch(0 0 0 / 60%);
   --shadow-overlay: 0 0 0 0.5px oklch(1 0 0 / 10%), 0 28px 70px -24px oklch(0 0 0 / 75%);
   /* At night the ink lifts a step, the pane keeps its frost. */
-  --glass-ink-1: #b9592d;
-  --glass-ink-2: #2e130a;
-  --glass-pane-1: #b2aca7e6;
-  --glass-pane-2: #4d4845e0;
+  --glass-ink-1: #ec8752;
+  --glass-ink-2: #a8461c;
+  --glass-pane-1: #f6e6dae6;
+  --glass-pane-2: #d6a283d9;
   --control: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
 }
 
