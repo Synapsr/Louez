@@ -897,6 +897,13 @@
       "when": 1796745426912,
       "tag": "0122_store_stripe_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "5",
+      "when": 1796762258014,
+      "tag": "0123_stripe_migration_banner",
+      "breakpoints": true
     }
   ]
 }

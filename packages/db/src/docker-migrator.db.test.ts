@@ -59,6 +59,7 @@ const RELEASE = [
   "0120_user_must_change_password",
   "0121_product_delivery_mode",
   "0122_store_stripe_accounts",
+  "0123_stripe_migration_banner",
 ];
 
 interface Journal {

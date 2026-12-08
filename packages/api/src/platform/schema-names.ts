@@ -801,6 +801,7 @@ export const SCHEMA_NAMES = {
     "stripe_customer_id",
     "stripe_invoice_id",
     "stripe_invoice_item_id",
+    "stripe_migration_banner_dismissed_at",
     "stripe_onboarding_complete",
     "stripe_payment_intent_id",
     "stripe_payment_method_id",

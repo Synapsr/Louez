@@ -969,6 +969,13 @@ export const stores = mysqlTable(
     planOfferDismissedAt: timestamp("plan_offer_dismissed_at", { mode: "date" }),
     planOfferNotifiedAt: timestamp("plan_offer_notified_at", { mode: "date" }),
 
+    // When the home's banner offering a store on an account the platform manages its
+    // own Stripe account was last closed (hidden 30 days, apps/web
+    // lib/stripe/account-migration-core.ts). The payment settings keep offering it.
+    stripeMigrationBannerDismissedAt: timestamp("stripe_migration_banner_dismissed_at", {
+      mode: "date",
+    }),
+
     // When the rules that decide what a unit holds last changed (the turnover
     // buffer, whether pending bookings block): a unit conflict they make
     // counts from then in the inbox. Null until the first change.
