@@ -335,7 +335,7 @@ describe(
       assert.deepEqual(await readStock(stock), { stock: 5, consumed: 0 });
       assert.deepEqual(calls, [
         ["runReservationEffects", [voidOf(store.storeId, id)]],
-        ["releasePendingPayments", { reservationId: id, stripeAccountId: null }],
+        ["releasePendingPayments", { reservationId: id, storeStripeAccountId: null }],
         ["runCancellationSideEffects", id],
       ]);
       assert.deepEqual(runs[0]?.committed, ["cancelled"]);
@@ -371,7 +371,7 @@ describe(
       assert.deepEqual(await readStock(stock), { stock: 3, consumed: 2 });
       assert.deepEqual(calls, [
         ["runReservationEffects", [voidOf(store.storeId, id)]],
-        ["releasePendingPayments", { reservationId: id, stripeAccountId: null }],
+        ["releasePendingPayments", { reservationId: id, storeStripeAccountId: null }],
         ["runCancellationSideEffects", id],
       ]);
       assert.deepEqual(runs[0]?.committed, ["cancelled"]);

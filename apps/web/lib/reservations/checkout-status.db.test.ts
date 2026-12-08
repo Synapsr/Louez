@@ -175,6 +175,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
     values: {
       status: "pending" | "completed" | "failed" | "cancelled";
       stripeCheckoutSessionId?: string;
+      stripeAccountId?: string;
       sessionSettledAt?: Date;
     },
   ) {
@@ -352,7 +353,12 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
 
   test("a resubmitted cart cancels the pending checkout and its open payment", async () => {
     const id = await createReservation("pending");
-    const open = await addPayment(id, { status: "pending", stripeCheckoutSessionId: "cs_open" });
+    // Created on the account the store had then.
+    const open = await addPayment(id, {
+      status: "pending",
+      stripeCheckoutSessionId: "cs_open",
+      stripeAccountId: "acct_before_move",
+    });
 
     const result = await louezDb.runReservationOnlyChange(
       { reservationId: id, storeId: STORE },
@@ -360,7 +366,7 @@ describe("checkout status changes (database)", { skip: skipWithoutTestDatabase()
     );
 
     assert.deepEqual(result, {
-      sessionIds: ["cs_open"],
+      sessions: [{ sessionId: "cs_open", stripeAccountId: "acct_before_move" }],
       effects: [
         { type: "legacy_fee.void", storeId: STORE, reservationId: id },
       ] satisfies ReservationBillingEffect[],
