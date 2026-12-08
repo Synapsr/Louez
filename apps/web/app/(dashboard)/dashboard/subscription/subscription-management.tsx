@@ -696,75 +696,78 @@ export function SubscriptionManagement({
             </div>
           )}
 
-          {/* Usage indicators */}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {/* Products */}
-            <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
-              <Package className="text-muted-foreground h-4 w-4 flex-shrink-0" />
-              <div className="min-w-0">
-                <p className="text-muted-foreground truncate text-xs">
-                  {t('usage.products')}
-                </p>
-                <p className="text-sm font-medium">
-                  {usage.products}
-                  <span className="text-muted-foreground font-normal">
-                    /{currentPlan?.features.maxProducts ?? '∞'}
-                  </span>
-                </p>
+          {/* Usage indicators: four across only when the card is wide enough
+              for each label in full (a tablet with the sidebar open is not). */}
+          <div className="@container">
+            <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+              {/* Products */}
+              <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
+                <Package className="text-muted-foreground h-4 w-4 flex-shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-muted-foreground truncate text-xs">
+                    {t('usage.products')}
+                  </p>
+                  <p className="text-sm font-medium">
+                    {usage.products}
+                    <span className="text-muted-foreground font-normal">
+                      /{currentPlan?.features.maxProducts ?? '∞'}
+                    </span>
+                  </p>
+                </div>
               </div>
-            </div>
 
-            {/* Reservations */}
-            <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
-              <CalendarDays className="text-muted-foreground h-4 w-4 flex-shrink-0" />
-              <div className="min-w-0">
-                <p className="text-muted-foreground truncate text-xs">
-                  {t('usage.reservations')}
-                </p>
-                <p className="text-sm font-medium">
-                  {usage.reservations}
-                  <span className="text-muted-foreground font-normal">
-                    /{currentPlan?.features.maxReservationsPerMonth ?? '∞'}
-                  </span>
-                </p>
+              {/* Reservations */}
+              <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
+                <CalendarDays className="text-muted-foreground h-4 w-4 flex-shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-muted-foreground truncate text-xs">
+                    {t('usage.reservations')}
+                  </p>
+                  <p className="text-sm font-medium">
+                    {usage.reservations}
+                    <span className="text-muted-foreground font-normal">
+                      /{currentPlan?.features.maxReservationsPerMonth ?? '∞'}
+                    </span>
+                  </p>
+                </div>
               </div>
-            </div>
 
-            {/* Collaborators */}
-            <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
-              <Users className="text-muted-foreground h-4 w-4 flex-shrink-0" />
-              <div className="min-w-0">
-                <p className="text-muted-foreground truncate text-xs">
-                  {t('usage.collaborators')}
-                </p>
-                <p className="text-sm font-medium">
-                  {usage.collaborators}
-                  <span className="text-muted-foreground font-normal">
-                    /{usage.collaboratorsLimit ?? '∞'}
-                  </span>
-                </p>
+              {/* Collaborators */}
+              <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
+                <Users className="text-muted-foreground h-4 w-4 flex-shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-muted-foreground truncate text-xs">
+                    {t('usage.collaborators')}
+                  </p>
+                  <p className="text-sm font-medium">
+                    {usage.collaborators}
+                    <span className="text-muted-foreground font-normal">
+                      /{usage.collaboratorsLimit ?? '∞'}
+                    </span>
+                  </p>
+                </div>
               </div>
-            </div>
 
-            {/* SMS - with link to SMS page */}
-            <Link
-              href="/dashboard/sms"
-              className="bg-muted/30 hover:bg-muted/50 group flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors"
-            >
-              <MessageSquare className="text-muted-foreground h-4 w-4 flex-shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-muted-foreground truncate text-xs">
-                  {t('usage.sms')}
-                </p>
-                <p className="text-sm font-medium">
-                  {usage.sms}
-                  <span className="text-muted-foreground font-normal">
-                    /{usage.smsLimit ?? '∞'}
-                  </span>
-                </p>
-              </div>
-              <ChevronRight className="text-muted-foreground h-4 w-4 flex-shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
-            </Link>
+              {/* SMS - with link to SMS page */}
+              <Link
+                href="/dashboard/sms"
+                className="bg-muted/30 hover:bg-muted/50 group flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors"
+              >
+                <MessageSquare className="text-muted-foreground h-4 w-4 flex-shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-muted-foreground truncate text-xs">
+                    {t('usage.sms')}
+                  </p>
+                  <p className="text-sm font-medium">
+                    {usage.sms}
+                    <span className="text-muted-foreground font-normal">
+                      /{usage.smsLimit ?? '∞'}
+                    </span>
+                  </p>
+                </div>
+                <ChevronRight className="text-muted-foreground h-4 w-4 flex-shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
+              </Link>
+            </div>
           </div>
 
           <Separator />

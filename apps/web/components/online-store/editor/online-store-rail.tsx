@@ -20,7 +20,8 @@ interface OnlineStoreRailProps {
 /**
  * The five sections, in the order a visitor meets them. A vertical rail
  * beside the panel from `lg`, a horizontal strip above it on narrower
- * screens; the active section is the one whose page the sketch draws.
+ * screens, where the five wrap onto a second line rather than scroll
+ * sideways; the active section is the one whose page the sketch draws.
  */
 export const OnlineStoreRail = ({ section }: OnlineStoreRailProps) => {
   const t = useTranslations("dashboard.onlineStore");
@@ -28,7 +29,7 @@ export const OnlineStoreRail = ({ section }: OnlineStoreRailProps) => {
   return (
     <nav
       aria-label={t("railLabel")}
-      className="flex shrink-0 gap-1 overflow-x-auto border-b px-2 py-2 lg:w-56 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-4"
+      className="flex shrink-0 flex-wrap gap-1 border-b px-2 py-2 lg:w-56 lg:flex-nowrap lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-4"
     >
       {ONLINE_STORE_SECTIONS.map((id) => {
         const Icon = ONLINE_STORE_SECTION_ICONS[id];

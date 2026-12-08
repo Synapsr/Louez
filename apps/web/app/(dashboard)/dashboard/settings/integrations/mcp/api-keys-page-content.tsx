@@ -370,7 +370,10 @@ export function ApiKeysPageContent({
                     className="shrink-0 self-start"
                   />
                 </div>
-                <pre className="bg-well overflow-x-auto rounded-lg p-4 text-xs">{mcpConfig}</pre>
+                {/* Wraps instead of scrolling sideways; the copy button takes the exact text. */}
+                <pre className="bg-well rounded-lg p-4 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {mcpConfig}
+                </pre>
               </div>
             )}
           </li>

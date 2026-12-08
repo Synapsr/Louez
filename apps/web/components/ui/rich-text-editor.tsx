@@ -262,7 +262,7 @@ export const RichTextEditor = ({
     return (
       <div className={containerClassName} aria-hidden="true">
         <ScrollArea scrollFade className="h-auto w-full min-w-0 border-b">
-          <div className="flex w-max min-w-full touch-pan-x flex-nowrap items-center gap-1 p-1 max-sm:w-full max-sm:flex-wrap">
+          <div className="flex w-full flex-wrap items-center gap-1 p-1">
             {inline ? null : (
               <div className="border-border flex shrink-0 items-center border-r pr-2">
                 <div className="bg-muted h-9 w-14 rounded-lg sm:h-8" />
@@ -304,10 +304,11 @@ export const RichTextEditor = ({
 
   return (
     <div className={containerClassName}>
-      {/* Toolbar: on a phone it wraps, so no tool hides past the edge. */}
+      {/* Toolbar: it wraps whenever the column is too narrow (a phone, the
+          online store panel), so no tool hides past the edge or scrolls. */}
       <ScrollArea scrollFade className="h-auto w-full min-w-0 border-b">
         <div
-          className="flex w-max min-w-full touch-pan-x flex-nowrap items-center gap-1 p-1 max-sm:w-full max-sm:flex-wrap"
+          className="flex w-full flex-wrap items-center gap-1 p-1"
           role="toolbar"
         >
           {inline ? null : (

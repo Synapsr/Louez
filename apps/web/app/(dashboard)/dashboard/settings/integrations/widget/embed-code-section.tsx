@@ -75,7 +75,9 @@ export function EmbedCodeSection({ embedUrl, storeName }: EmbedCodeSectionProps)
           />
         }
       >
-        <pre className="bg-well text-muted-foreground overflow-x-auto rounded-lg p-4 text-xs sm:text-sm">
+        {/* The snippet wraps (the long URL breaks where it must) rather than
+            scrolling sideways: it is read here and copied with the button. */}
+        <pre className="bg-well text-muted-foreground rounded-lg p-4 text-xs whitespace-pre-wrap [overflow-wrap:anywhere] sm:text-sm">
           <code>{embedSnippet}</code>
         </pre>
 

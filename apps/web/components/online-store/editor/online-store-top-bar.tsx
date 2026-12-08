@@ -51,7 +51,9 @@ export const OnlineStoreTopBar = ({
   };
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3 sm:gap-3 sm:px-4">
+    // On a phone the actions take a second row of their own (always, so the
+    // bar does not jump when Cancel appears): one row would crush the title.
+    <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b bg-background px-3 py-2 sm:h-14 sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
       <Link
         href="/dashboard"
         onClick={confirmLeave}
@@ -64,7 +66,7 @@ export const OnlineStoreTopBar = ({
       <Separator orientation="vertical" className="h-5 shrink-0" />
 
       <div className="min-w-0">
-        <p className="text-[11px] leading-none text-muted-foreground">{t("title")}</p>
+        <p className="truncate text-[11px] leading-none text-muted-foreground">{t("title")}</p>
         <h1 className="truncate text-sm font-semibold leading-tight">
           {t(`sections.${section}.label`)}
         </h1>
@@ -76,11 +78,13 @@ export const OnlineStoreTopBar = ({
         className="mx-auto hidden lg:flex"
       />
 
-      <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
+      <div className="ml-auto flex shrink-0 items-center gap-2 max-sm:w-full max-sm:justify-end lg:ml-0">
         {isDirty ? (
+          // From lg only: on a tablet the four actions fill the bar, and the
+          // Cancel button already says there is something to save.
           <span
             role="status"
-            className="hidden items-center gap-2 text-xs text-muted-foreground md:flex"
+            className="hidden items-center gap-2 text-xs text-muted-foreground lg:flex"
           >
             <span className="relative flex size-1.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:animate-none" />
