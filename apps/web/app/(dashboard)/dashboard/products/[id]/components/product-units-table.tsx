@@ -59,12 +59,9 @@ export interface InventoryVariantAxis {
   label: string;
 }
 
-/** One colour per variant, as the tags of the stock card. */
-const AXIS_TAG_CLASSES = [
-  'bg-blue-500/10 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
-  'bg-amber-500/10 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
-  'bg-violet-500/10 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
-];
+/** A variant's tag: stone. The colours only told axes apart, a meaning the
+ * order and the label already carry; colour is kept for status and choice. */
+const AXIS_TAG_CLASS = 'bg-muted text-foreground';
 
 function isUnitAttributes(value: unknown): value is UnitAttributes {
   return typeof value === 'object' && value !== null;
@@ -185,7 +182,7 @@ export const ProductUnitsTable = ({
     if (variantAxes.length > 0 && isUnitAttributes(unit.attributes)) {
       return (
         <span className="flex flex-wrap gap-1">
-          {variantAxes.map((axis, axisIndex) => {
+          {variantAxes.map((axis) => {
             const value = (unit.attributes as Record<string, string>)[axis.key]?.trim();
             return value ? (
               <span
@@ -193,7 +190,7 @@ export const ProductUnitsTable = ({
                 title={axis.label}
                 className={cn(
                   'inline-flex h-6 items-center rounded-md px-2 text-xs font-medium',
-                  AXIS_TAG_CLASSES[axisIndex % AXIS_TAG_CLASSES.length],
+                  AXIS_TAG_CLASS,
                 )}
               >
                 <span className="sr-only">{axis.label} : </span>

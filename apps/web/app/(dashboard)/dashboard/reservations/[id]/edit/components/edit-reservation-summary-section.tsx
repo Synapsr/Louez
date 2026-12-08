@@ -61,7 +61,7 @@ const Row = ({
   <div
     className={cn(
       "flex min-h-7 items-center justify-between gap-3",
-      tone === "saving" && "text-green-700 dark:text-green-500",
+      tone === "saving" && "text-success-ink",
     )}
   >
     <span
@@ -227,8 +227,8 @@ export const EditReservationSummarySection = ({
             <span
               className={cn(
                 "font-semibold tabular-nums",
-                difference > 0 && "text-green-700 dark:text-green-500",
-                difference < 0 && "text-red-600 dark:text-red-500",
+                difference > 0 && "text-success-ink",
+                difference < 0 && "text-destructive",
               )}
             >
               {difference > 0 ? "+" : ""}
@@ -259,7 +259,7 @@ export const EditReservationSummarySection = ({
 
         {availabilityWarnings.length > 0 && (
           <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="flex min-w-0 items-center gap-1.5 text-amber-700 dark:text-amber-400">
+            <span className="flex min-w-0 items-center gap-1.5 text-warning-ink">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
                 {t("edit.availabilityConflicts", {

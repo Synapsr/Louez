@@ -346,7 +346,7 @@ export function NewReservationStepProducts({
               </ul>
               {renderAddActions("link")}
               {!hasSelectedPeriod && (
-                <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+                <p role="status" className="text-sm text-warning-ink">
                   {t("customItem.selectPeriodFirst")}
                 </p>
               )}
@@ -370,24 +370,24 @@ export function NewReservationStepProducts({
               {availabilityWarnings.map((warning) => (
                 <Alert
                   key={warning.productId}
-                  className="border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30"
+                  className="border-warning/30 bg-warning/10"
                 >
-                  <PackageX className="h-4 w-4 text-amber-600 dark:text-amber-500" />
+                  <PackageX className="h-4 w-4 text-warning-ink" />
                   <AlertDescription className="ml-2">
                     <div className="flex flex-col gap-0.5">
-                      <span className="font-medium text-amber-800 dark:text-amber-200">
+                      <span className="font-medium text-warning-ink">
                         {t("warnings.productConflict", {
                           name: warning.productName,
                         })}
                       </span>
-                      <span className="text-sm text-amber-700 dark:text-amber-300">
+                      <span className="text-sm text-warning-ink">
                         {t("warnings.productConflictDetails", {
                           requested: warning.requestedQuantity,
                           available: warning.availableQuantity,
                         })}
                       </span>
                       {(warning.turnoverBufferMinutes ?? 0) > 0 && (
-                        <span className="text-sm text-amber-700 dark:text-amber-300">
+                        <span className="text-sm text-warning-ink">
                           {t("warnings.turnoverBufferConflictDetails", {
                             duration: warning.turnoverBufferMinutes ?? 0,
                           })}

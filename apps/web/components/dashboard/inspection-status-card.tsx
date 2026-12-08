@@ -56,38 +56,38 @@ function getStatusConfig(status: InspectionStatus | null, hasDamage?: boolean) {
     case 'draft':
       return {
         icon: ClockSolidIcon,
-        color: 'text-amber-600 dark:text-amber-400',
-        bgColor: 'bg-amber-50 dark:bg-amber-950/30',
+        color: 'text-warning-ink',
+        bgColor: 'bg-warning/10',
         badgeVariant: 'pending' as const,
       }
     case 'completed':
       if (hasDamage) {
         return {
           icon: FailedSolidIcon,
-          color: 'text-red-600 dark:text-red-400',
-          bgColor: 'bg-red-50 dark:bg-red-950/30',
+          color: 'text-destructive',
+          bgColor: 'bg-destructive/10',
           badgeVariant: 'failed' as const,
         }
       }
       return {
         icon: SuccessSolidIcon,
-        color: 'text-success dark:text-emerald-400',
-        bgColor: 'bg-emerald-50 dark:bg-emerald-950/30',
+        color: 'text-success',
+        bgColor: 'bg-success/10',
         badgeVariant: 'success' as const,
       }
     case 'signed':
       if (hasDamage) {
         return {
           icon: FailedSolidIcon,
-          color: 'text-red-600 dark:text-red-400',
-          bgColor: 'bg-red-50 dark:bg-red-950/30',
+          color: 'text-destructive',
+          bgColor: 'bg-destructive/10',
           badgeVariant: 'failed' as const,
         }
       }
       return {
         icon: SubmittedSolidIcon,
-        color: 'text-success dark:text-emerald-400',
-        bgColor: 'bg-emerald-50 dark:bg-emerald-950/30',
+        color: 'text-success',
+        bgColor: 'bg-success/10',
         badgeVariant: 'success' as const,
       }
     default:

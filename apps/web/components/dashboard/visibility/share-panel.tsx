@@ -188,7 +188,7 @@ export const SharePanel = ({
           <button
             key={channel.key}
             type="button"
-            className={cn("share-option", channel.done && "bg-emerald-50 dark:bg-emerald-900/20")}
+            className={cn("share-option", channel.done && "bg-success/10")}
             onClick={channel.onClick}
           >
             <span className={cn("share-option-icon", channel.iconClass)}>
@@ -197,7 +197,7 @@ export const SharePanel = ({
             <span
               className={cn(
                 "min-w-0 text-sm leading-tight font-medium",
-                channel.done && "text-emerald-700 dark:text-emerald-400",
+                channel.done && "text-success-ink",
               )}
             >
               {channel.label}

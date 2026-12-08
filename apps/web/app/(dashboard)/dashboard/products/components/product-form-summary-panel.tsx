@@ -237,7 +237,7 @@ export function ProductFormSummaryPanel({
                   item.done
                     ? "bg-success/10 text-success"
                     : item.required
-                      ? "bg-amber-500/10 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-400"
+                      ? "bg-warning/10 text-warning-ink ring-1 ring-warning/30"
                       : "bg-muted text-muted-foreground",
                 )}
               >

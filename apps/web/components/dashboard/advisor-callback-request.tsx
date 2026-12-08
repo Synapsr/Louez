@@ -34,11 +34,11 @@ export const AdvisorCallbackRequest = ({ message, number }: AdvisorCallbackReque
   return (
     <section
       aria-labelledby="advisor-callback-title"
-      className="space-y-3 rounded-xl bg-amber-50 p-3 sm:p-4 dark:bg-amber-950/30"
+      className="space-y-3 rounded-xl bg-muted p-3 sm:p-4"
     >
       <h3
         id="advisor-callback-title"
-        className="flex items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200"
+        className="flex items-center gap-2 text-sm font-semibold text-foreground"
       >
         <PhoneCall className="h-4 w-4 shrink-0" />
         {t('title')}

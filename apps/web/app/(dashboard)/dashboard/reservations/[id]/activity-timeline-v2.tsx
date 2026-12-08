@@ -163,8 +163,8 @@ const PAYMENT_TONE_VARIANT = {
 
 /** Damages declared: red, as their button. */
 const DAMAGE_ICON = {
-  bgColor: 'bg-red-100 dark:bg-red-950/50',
-  iconColor: 'text-red-600 dark:text-red-400',
+  bgColor: 'bg-destructive/10',
+  iconColor: 'text-destructive',
 }
 
 const NEUTRAL_ICON = {
@@ -204,13 +204,13 @@ const ACTIVITY_CONFIG: Record<
   },
   rejected: {
     icon: XCircle,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   cancelled: {
     icon: Ban,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   picked_up: {
     icon: ArrowUpRight,
@@ -234,8 +234,8 @@ const ACTIVITY_CONFIG: Record<
   },
   payment_updated: {
     icon: CreditCard,
-    bgColor: 'bg-amber-100 dark:bg-amber-950/50',
-    iconColor: 'text-amber-600 dark:text-amber-400',
+    bgColor: 'bg-warning/10',
+    iconColor: 'text-warning-ink',
   },
   payment_received: {
     icon: Wifi,
@@ -249,8 +249,8 @@ const ACTIVITY_CONFIG: Record<
   },
   payment_failed: {
     icon: AlertCircle,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   payment_expired: {
     icon: Clock,
@@ -259,13 +259,13 @@ const ACTIVITY_CONFIG: Record<
   },
   deposit_authorized: {
     icon: ShieldCheck,
-    bgColor: 'bg-amber-100 dark:bg-amber-950/50',
-    iconColor: 'text-amber-600 dark:text-amber-400',
+    bgColor: 'bg-warning/10',
+    iconColor: 'text-warning-ink',
   },
   deposit_captured: {
     icon: Banknote,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   deposit_released: {
     icon: ShieldCheck,
@@ -274,8 +274,8 @@ const ACTIVITY_CONFIG: Record<
   },
   deposit_failed: {
     icon: ShieldX,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   access_link_sent: {
     icon: Link,
@@ -284,8 +284,8 @@ const ACTIVITY_CONFIG: Record<
   },
   modified: {
     icon: Pencil,
-    bgColor: 'bg-amber-100 dark:bg-amber-950/50',
-    iconColor: 'text-amber-600 dark:text-amber-400',
+    bgColor: 'bg-warning/10',
+    iconColor: 'text-warning-ink',
   },
   // Inspection events
   inspection_departure_started: {
@@ -310,8 +310,8 @@ const ACTIVITY_CONFIG: Record<
   },
   inspection_damage_detected: {
     icon: ClipboardX,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   inspection_signed: {
     icon: PenLine,
@@ -325,8 +325,8 @@ const ACTIVITY_CONFIG: Record<
   },
   quote_declined: {
     icon: XCircle,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   contract_signed: {
     icon: FileCheck2,
@@ -806,8 +806,8 @@ export function ActivityTimelineV2({
 
           {/* What was damaged, as typed when declaring it */}
           {damageNotes && (
-            <div className="mt-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 dark:bg-red-950/30">
-              <p className="text-[11px] font-medium text-red-700 dark:text-red-300">
+            <div className="mt-1.5 rounded-lg bg-destructive/10 px-2.5 py-1.5">
+              <p className="text-[11px] font-medium text-destructive">
                 {t('payment.damageDescription')}
               </p>
               <p className="text-xs whitespace-pre-line text-foreground/80">{damageNotes}</p>

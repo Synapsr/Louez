@@ -251,7 +251,7 @@ export function DepositSection({
       case 'pending':
         return {
           icon: PendingSolidIcon,
-          iconClass: 'text-amber-500',
+          iconClass: 'text-warning-ink',
           badgeVariant: 'pending' as const,
           label: t('status.pending'),
         }
@@ -265,14 +265,14 @@ export function DepositSection({
       case 'authorized':
         return {
           icon: SubmittedSolidIcon,
-          iconClass: 'text-amber-500',
+          iconClass: 'text-warning-ink',
           badgeVariant: 'submitted' as const,
           label: t('status.authorized'),
         }
       case 'captured':
         return {
           icon: FailedSolidIcon,
-          iconClass: 'text-red-500',
+          iconClass: 'text-destructive',
           badgeVariant: 'failed' as const,
           label: t('status.captured'),
         }
@@ -286,7 +286,7 @@ export function DepositSection({
       case 'failed':
         return {
           icon: XCircleSolidIcon,
-          iconClass: 'text-red-500',
+          iconClass: 'text-destructive',
           badgeVariant: 'failed' as const,
           label: t('status.failed'),
         }
@@ -353,19 +353,19 @@ export function DepositSection({
             <div className={cn(
               'p-3 rounded-lg border space-y-2',
               authorizationExpired
-                ? 'border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/20'
-                : 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/20'
+                ? 'border-destructive/30 bg-destructive/10'
+                : 'border-warning/30 bg-warning/10'
             )}>
               <div className="flex items-center gap-2">
                 <Clock className={cn(
                   'h-4 w-4',
-                  authorizationExpired ? 'text-red-500' : 'text-amber-500'
+                  authorizationExpired ? 'text-destructive' : 'text-warning-ink'
                 )} />
                 <span className={cn(
                   'text-sm font-medium',
                   authorizationExpired
-                    ? 'text-red-700 dark:text-red-400'
-                    : 'text-amber-700 dark:text-amber-400'
+                    ? 'text-destructive'
+                    : 'text-warning-ink'
                 )}>
                   {authorizationExpired ? t('expired') : t('expiresIn', { time: authorizationTimeRemaining ?? '' })}
                 </span>
@@ -378,14 +378,14 @@ export function DepositSection({
 
           {/* Status-specific messages */}
           {status === 'pending' && (
-            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900">
+            <div className="p-3 rounded-lg bg-warning/10 border border-warning/30">
               <div className="flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
+                <AlertTriangle className="h-4 w-4 text-warning-ink mt-0.5 shrink-0" />
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                  <p className="text-sm font-medium text-warning-ink">
                     {t('pendingTitle')}
                   </p>
-                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                  <p className="text-xs text-warning-ink">
                     {t('pendingDescription')}
                   </p>
                 </div>
@@ -437,10 +437,10 @@ export function DepositSection({
           )}
 
           {status === 'captured' && (
-            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900">
+            <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30">
               <div className="flex items-center gap-2">
-                <Banknote className="h-4 w-4 text-red-500" />
-                <p className="text-sm text-red-700 dark:text-red-400">
+                <Banknote className="h-4 w-4 text-destructive" />
+                <p className="text-sm text-destructive">
                   {t('capturedDescription')}
                 </p>
               </div>
@@ -448,10 +448,10 @@ export function DepositSection({
           )}
 
           {status === 'failed' && (
-            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900">
+            <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-red-500" />
-                <p className="text-sm text-red-700 dark:text-red-400">
+                <AlertTriangle className="h-4 w-4 text-destructive" />
+                <p className="text-sm text-destructive">
                   {t('failedDescription')}
                 </p>
               </div>

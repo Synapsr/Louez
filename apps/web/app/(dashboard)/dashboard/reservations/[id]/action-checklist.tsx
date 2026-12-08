@@ -11,8 +11,8 @@ import { cn } from "@louez/utils";
  * Colour carries one meaning only: green = settled. A point still to do is
  * neutral; urgency belongs to the wording, not to an orange wash.
  *
- * - `list` (the action card, on its tinted mesh): one frosted panel, lines
- *   separated by hairlines, under the step's name.
+ * - `list` (the flat action card): one white panel ringed by a hairline
+ *   (its stone tiles stay visible), lines separated by hairlines.
  * - `blocks` (a dialog): one tinted surface per point.
  */
 type ChecklistVariant = "list" | "blocks";
@@ -38,7 +38,7 @@ export function ActionChecklist({
           className={
             variant === "blocks"
               ? "space-y-2"
-              : "divide-y divide-border/60 rounded-xl bg-white/80 px-3 shadow-xs ring-1 ring-black/5 backdrop-blur-sm dark:bg-white/5 dark:ring-white/10"
+              : "divide-y divide-border/60 rounded-xl bg-card px-3 shadow-hairline"
           }
         >
           {children}

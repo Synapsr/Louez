@@ -236,7 +236,7 @@ export const NewReservationProductLineRow = ({
                   pricing.hasPriceOverride &&
                     (pricing.effectivePrice < pricing.calculatedPrice
                       ? "text-badge-success-foreground"
-                      : "text-orange-700 dark:text-orange-400"),
+                      : "text-warning-ink"),
                 )}
               >
                 {formatCurrency(pricing.lineSubtotal)}

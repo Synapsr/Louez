@@ -538,14 +538,14 @@ export function PricingTiersEditor({
                                 {t("progressive.modal.withoutExample")}
                               </div>
                             </div>
-                            <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900 dark:bg-emerald-950/20">
-                              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                            <div className="rounded-lg border border-success/30 bg-success/10 p-3">
+                              <p className="text-sm font-medium text-success-ink">
                                 {t("progressive.modal.withTitle")}
                               </p>
                               <p className="text-muted-foreground mt-1 text-sm">
                                 {t("progressive.modal.withText")}
                               </p>
-                              <div className="mt-2 rounded-md bg-emerald-100/50 px-3 py-2 text-sm dark:bg-emerald-950/30">
+                              <div className="mt-2 rounded-md bg-success/10 px-3 py-2 text-sm">
                                 {t("progressive.modal.withExample")}
                               </div>
                             </div>
@@ -595,7 +595,7 @@ export function PricingTiersEditor({
                       <TableRow
                         key={preview.duration}
                         className={
-                          preview.discountPercent ? "bg-green-50/50 dark:bg-green-950/20" : ""
+                          preview.discountPercent ? "bg-success/10" : ""
                         }
                       >
                         <TableCell className="font-medium">
@@ -615,7 +615,7 @@ export function PricingTiersEditor({
                         </TableCell>
                         <TableCell className="text-right">
                           {preview.savings > 0 ? (
-                            <span className="text-success dark:text-green-400">
+                            <span className="text-success">
                               -{formatCurrency(preview.savings)}
                             </span>
                           ) : (

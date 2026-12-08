@@ -102,8 +102,8 @@ export function FloatingSaveBar({
           {/* Status indicator with pulsing animation (respects reduced motion) */}
           <div className="flex items-center gap-2 px-1 text-sm text-zinc-200 sm:px-0">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:animate-none" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-500" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-badge-warning-foreground opacity-75 motion-reduce:animate-none" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-badge-warning-foreground" />
             </span>
             <span>{t('unsavedChanges')}</span>
           </div>

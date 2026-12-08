@@ -235,7 +235,7 @@ function StepItems({
                   index === currentItemIndex
                     ? "bg-primary w-6"
                     : hasIssue
-                      ? "w-2 bg-amber-500"
+                      ? "w-2 bg-badge-warning-foreground"
                       : inspection
                         ? "w-2 bg-success"
                         : "bg-muted-foreground/30 w-2",
@@ -355,12 +355,12 @@ function StepSummary({ items, inspections, globalNotes, onGlobalNotesChange }: S
       <div
         className={cn(
           "rounded-2xl p-6",
-          hasDamage ? "bg-red-50 dark:bg-red-950/30" : "bg-success/8",
+          hasDamage ? "bg-destructive/10" : "bg-success/8",
         )}
       >
         <div className="flex items-center gap-4">
           {hasDamage ? (
-            <AlertCircle className="h-10 w-10 text-red-600 dark:text-red-400" />
+            <AlertCircle className="h-10 w-10 text-destructive" />
           ) : (
             <CheckCircle2 className="h-10 w-10 text-success" />
           )}
@@ -382,11 +382,11 @@ function StepSummary({ items, inspections, globalNotes, onGlobalNotesChange }: S
           <p className="text-muted-foreground text-xs">{t("conditions.ok")}</p>
         </div>
         <div className="rounded-xl border p-3 text-center">
-          <p className="text-2xl font-bold text-amber-600">{summary.wear}</p>
+          <p className="text-2xl font-bold text-warning-ink">{summary.wear}</p>
           <p className="text-muted-foreground text-xs">{t("conditions.wear")}</p>
         </div>
         <div className="rounded-xl border p-3 text-center">
-          <p className="text-2xl font-bold text-red-600">{summary.damage}</p>
+          <p className="text-2xl font-bold text-destructive">{summary.damage}</p>
           <p className="text-muted-foreground text-xs">{t("conditions.damage")}</p>
         </div>
       </div>

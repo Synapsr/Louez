@@ -1206,7 +1206,7 @@ export function EditReservationForm({
               <Mail className="h-4 w-4" />
               <AlertDescription className="ml-2">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                  <span className="text-sm font-medium text-warning-ink">
                     {emailRetryWarning}
                   </span>
                   <div className="flex shrink-0 gap-2">
@@ -1378,7 +1378,7 @@ export function EditReservationForm({
                         className={cn(
                           "text-sm font-medium",
                           isTulipInsurancePastDateBlocked
-                            ? "text-amber-700 dark:text-amber-300"
+                            ? "text-warning-ink"
                             : "text-success",
                         )}
                       >
@@ -1680,7 +1680,7 @@ export function EditReservationForm({
               {validationWarningsToConfirm.map((warning, index) => (
                 <div
                   key={`${warning.code}-${index}`}
-                  className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                  className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning-ink"
                 >
                   {getWarningLabel(warning)}
                 </div>

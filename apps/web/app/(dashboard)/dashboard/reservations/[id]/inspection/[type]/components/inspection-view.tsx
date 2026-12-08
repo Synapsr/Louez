@@ -75,7 +75,7 @@ const CONDITION_VARIANTS: Record<ConditionRating, 'success' | 'progress' | 'revi
 }
 
 const statusConfig: Record<InspectionStatus, { icon: typeof CheckCircle2; color: string }> = {
-  draft: { icon: Clock, color: 'text-amber-600' },
+  draft: { icon: Clock, color: 'text-warning-ink' },
   completed: { icon: CheckCircle2, color: 'text-success' },
   signed: { icon: PenLine, color: 'text-success' },
 }
@@ -142,12 +142,12 @@ export function InspectionView({
                     className={cn(
                       'flex h-10 w-10 items-center justify-center rounded-full',
                       inspection.hasDamage
-                        ? 'bg-red-100 dark:bg-red-900/30'
+                        ? 'bg-destructive/10'
                         : 'bg-success/12'
                     )}
                   >
                     {inspection.hasDamage ? (
-                      <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+                      <AlertCircle className="h-5 w-5 text-destructive" />
                     ) : (
                       <StatusIcon
                         className={cn('h-5 w-5', statusConfig[inspection.status].color)}
@@ -190,13 +190,13 @@ export function InspectionView({
             <div
               className={cn(
                 'rounded-xl border p-3 text-center',
-                inspection.hasDamage && 'border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/30'
+                inspection.hasDamage && 'border-destructive/30 bg-destructive/10'
               )}
             >
               <p
                 className={cn(
                   'text-2xl font-bold',
-                  inspection.hasDamage ? 'text-red-600' : 'text-success'
+                  inspection.hasDamage ? 'text-destructive' : 'text-success'
                 )}
               >
                 {inspection.hasDamage ? '!' : '✓'}
@@ -204,7 +204,7 @@ export function InspectionView({
               <p
                 className={cn(
                   'text-xs',
-                  inspection.hasDamage ? 'text-red-600' : 'text-muted-foreground'
+                  inspection.hasDamage ? 'text-destructive' : 'text-muted-foreground'
                 )}
               >
                 {inspection.hasDamage ? t('summary.damageDetected') : t('summary.noDamage')}

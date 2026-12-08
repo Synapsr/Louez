@@ -36,16 +36,16 @@ const CONDITIONS: {
   {
     value: 'fair',
     icon: AlertTriangle,
-    colorClass: 'text-amber-600 dark:text-amber-400',
-    bgClass: 'bg-amber-50 dark:bg-amber-950/50',
-    ringClass: 'ring-amber-500',
+    colorClass: 'text-warning-ink',
+    bgClass: 'bg-warning/10',
+    ringClass: 'ring-warning',
   },
   {
     value: 'damaged',
     icon: X,
-    colorClass: 'text-red-600 dark:text-red-400',
-    bgClass: 'bg-red-50 dark:bg-red-950/50',
-    ringClass: 'ring-red-500',
+    colorClass: 'text-destructive',
+    bgClass: 'bg-destructive/10',
+    ringClass: 'ring-destructive',
   },
 ]
 
@@ -148,17 +148,17 @@ const QUICK_CONDITIONS = [
     value: 'wear' as const,
     icon: AlertTriangle,
     labelKey: 'conditions.wear',
-    colorClass: 'text-amber-600 dark:text-amber-400',
-    bgClass: 'bg-amber-50 dark:bg-amber-950/50',
-    borderClass: 'border-amber-500',
+    colorClass: 'text-warning-ink',
+    bgClass: 'bg-warning/10',
+    borderClass: 'border-warning',
   },
   {
     value: 'damage' as const,
     icon: X,
     labelKey: 'conditions.damage',
-    colorClass: 'text-red-600 dark:text-red-400',
-    bgClass: 'bg-red-50 dark:bg-red-950/50',
-    borderClass: 'border-red-500',
+    colorClass: 'text-destructive',
+    bgClass: 'bg-destructive/10',
+    borderClass: 'border-destructive',
   },
 ]
 

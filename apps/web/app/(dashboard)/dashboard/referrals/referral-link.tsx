@@ -114,9 +114,9 @@ export const ReferralLink = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3">
-          <Crown className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <p className="text-sm font-medium text-amber-700 dark:text-amber-300">
+        <div className="flex items-center gap-3 rounded-lg bg-muted px-4 py-3">
+          <Crown className="h-5 w-5 shrink-0 text-foreground" />
+          <p className="text-sm font-medium text-foreground">
             {rewardKind === 'invoice_credit'
               ? t('rewardInvoiceCredit', { rewardValue })
               : t('reward', { referrer: referrerReward, rewardValue })}

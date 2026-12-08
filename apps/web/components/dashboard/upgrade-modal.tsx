@@ -102,13 +102,13 @@ export function UpgradeModal({
         <DialogPanel>
           {/* Success message */}
           {isOverLimit && (
-            <div className="mb-6 rounded-lg bg-green-500/5 border border-green-500/20 p-4">
+            <div className="mb-6 rounded-lg bg-success/5 border border-success/30 p-4">
               <div className="flex gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-500/10 flex-shrink-0">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-success/10 flex-shrink-0">
                   <Sparkles className="h-4 w-4 text-success" />
                 </div>
                 <div>
-                  <p className="font-medium text-green-700 dark:text-green-400">
+                  <p className="font-medium text-success-ink">
                     {t(`${limitType}.successMessage`)}
                   </p>
                   <p className="text-sm text-muted-foreground mt-1">
@@ -255,7 +255,7 @@ export function LimitBanner({
     <div
       className={cn(
         "rounded-lg border p-4",
-        isAtLimit ? "bg-amber-500/5 border-amber-500/20" : "bg-primary/5 border-primary/20",
+        isAtLimit ? "bg-warning/5 border-warning/30" : "bg-primary/5 border-primary/20",
         className,
       )}
     >
@@ -264,10 +264,10 @@ export function LimitBanner({
           <div
             className={cn(
               "flex h-10 w-10 items-center justify-center rounded-full flex-shrink-0",
-              isAtLimit ? "bg-amber-500/10" : "bg-primary/10",
+              isAtLimit ? "bg-warning/10" : "bg-primary/10",
             )}
           >
-            <TrendingUp className={cn("h-5 w-5", isAtLimit ? "text-amber-600" : "text-primary")} />
+            <TrendingUp className={cn("h-5 w-5", isAtLimit ? "text-warning-ink" : "text-primary")} />
           </div>
           <div>
             <p className="font-medium">
@@ -293,7 +293,7 @@ export function LimitBanner({
         <div
           className={cn(
             "h-full rounded-full transition-all",
-            isAtLimit ? "bg-amber-500" : "bg-primary",
+            isAtLimit ? "bg-warning" : "bg-primary",
           )}
           style={{ width: `${percentUsed}%` }}
         />

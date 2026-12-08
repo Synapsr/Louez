@@ -162,9 +162,9 @@ export const ConflictsPanel = ({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
+    <div className="space-y-3 rounded-lg border border-warning/30 bg-warning/5 p-4">
       <div className="flex gap-2">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-ink" />
         <div className="space-y-1">
           <h4 className="text-sm font-medium">{t('title')}</h4>
           <p className="text-muted-foreground text-sm">

@@ -2,8 +2,9 @@ import { cn } from "@louez/utils";
 
 /**
  * Progress as a small ring. Green, the colour of progress, for the setup
- * list; orange for one thing started and not finished yet (online payment
- * waiting on the owner or on Stripe), open on what is left.
+ * list; warning (its ink, which holds 3:1 as a mark) for one thing started
+ * and not finished yet (online payment waiting on the owner or on Stripe),
+ * open on what is left.
  */
 export const SetupProgressRing = ({
   progress,
@@ -31,7 +32,7 @@ export const SetupProgressRing = ({
         stroke="currentColor"
         strokeWidth="3.5"
         className={
-          tone === "success" ? "text-border" : "text-orange-500/24 dark:text-orange-400/24"
+          tone === "success" ? "text-border" : "text-warning-ink/24"
         }
       />
       <circle
@@ -46,7 +47,7 @@ export const SetupProgressRing = ({
         strokeLinecap="round"
         className={cn(
           "ease-lagon transition-[stroke-dashoffset] duration-500",
-          tone === "success" ? "text-success" : "text-orange-500 dark:text-orange-400",
+          tone === "success" ? "text-success" : "text-warning-ink",
         )}
       />
     </svg>

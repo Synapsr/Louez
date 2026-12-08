@@ -80,13 +80,13 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   },
   rejected: {
     icon: <XCircle className="h-4 w-4" />,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   cancelled: {
     icon: <Ban className="h-4 w-4" />,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   picked_up: {
     icon: <ArrowUpRight className="h-4 w-4" />,
@@ -110,8 +110,8 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   },
   payment_updated: {
     icon: <CreditCard className="h-4 w-4" />,
-    bgColor: 'bg-amber-100 dark:bg-amber-950/50',
-    iconColor: 'text-amber-600 dark:text-amber-400',
+    bgColor: 'bg-warning/10',
+    iconColor: 'text-warning-ink',
   },
   payment_received: {
     icon: <Wifi className="h-4 w-4" />,
@@ -125,8 +125,8 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   },
   payment_failed: {
     icon: <AlertCircle className="h-4 w-4" />,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   payment_expired: {
     icon: <Clock className="h-4 w-4" />,
@@ -135,13 +135,13 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   },
   deposit_authorized: {
     icon: <ShieldCheck className="h-4 w-4" />,
-    bgColor: 'bg-amber-100 dark:bg-amber-950/50',
-    iconColor: 'text-amber-600 dark:text-amber-400',
+    bgColor: 'bg-warning/10',
+    iconColor: 'text-warning-ink',
   },
   deposit_captured: {
     icon: <Banknote className="h-4 w-4" />,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   deposit_released: {
     icon: <ShieldCheck className="h-4 w-4" />,
@@ -150,8 +150,8 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   },
   deposit_failed: {
     icon: <ShieldX className="h-4 w-4" />,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   access_link_sent: {
     icon: <Link className="h-4 w-4" />,
@@ -160,8 +160,8 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   },
   modified: {
     icon: <Pencil className="h-4 w-4" />,
-    bgColor: 'bg-amber-100 dark:bg-amber-950/50',
-    iconColor: 'text-amber-600 dark:text-amber-400',
+    bgColor: 'bg-warning/10',
+    iconColor: 'text-warning-ink',
   },
   // Inspection events
   inspection_departure_started: {
@@ -186,8 +186,8 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
   },
   inspection_damage_detected: {
     icon: <ClipboardX className="h-4 w-4" />,
-    bgColor: 'bg-red-100 dark:bg-red-950/50',
-    iconColor: 'text-red-600 dark:text-red-400',
+    bgColor: 'bg-destructive/10',
+    iconColor: 'text-destructive',
   },
   inspection_signed: {
     icon: <PenLine className="h-4 w-4" />,

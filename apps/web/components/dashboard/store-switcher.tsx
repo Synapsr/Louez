@@ -166,7 +166,7 @@ function StoreMeta({
       <span className="shrink-0">{t(`roles.${store.role}`)}</span>
       {!store.onboardingCompleted && (
         <>
-          <span aria-hidden className="size-1 shrink-0 bg-amber-500 rounded-full" />
+          <span aria-hidden className="bg-badge-warning-foreground size-1 shrink-0 rounded-full" />
           <span className="text-badge-warning-foreground truncate">
             {t("onboardingIncomplete")}
           </span>

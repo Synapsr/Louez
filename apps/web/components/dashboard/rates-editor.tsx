@@ -418,7 +418,7 @@ export function RatesEditor({
                   <div className="hidden items-center gap-2 md:flex">
                     <div className="bg-muted h-1.5 w-16 overflow-hidden rounded-full">
                       <div
-                        className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                        className="h-full rounded-full bg-success transition-all duration-500"
                         style={{
                           width: `${Math.min(100, discountPct)}%`,
                         }}
@@ -611,6 +611,7 @@ export function PricingChart({
       const label = formatDurationLong(point.durationMinutes, tCommon);
       const activePrice = point[activeKey] as number;
       const inactivePrice = point[inactiveKey] as number;
+      // Categorical: the swatches match the chart's two series (#22c55e / #3b82f6).
       const activeBg = isProgressive ? "bg-emerald-500" : "bg-blue-500";
       const inactiveBg = isProgressive ? "bg-blue-500" : "bg-emerald-500";
       const savings = point.strictTotal - point.progressiveTotal;
@@ -638,7 +639,7 @@ export function PricingChart({
               </span>
             </div>
             {savings > 0 && (
-              <p className="mt-1 border-t pt-1.5 text-xs text-success dark:text-emerald-400">
+              <p className="mt-1 border-t pt-1.5 text-xs text-success">
                 {t("pricingTiers.chart.savings")}: −{formatCurrency(savings, currency)}
               </p>
             )}

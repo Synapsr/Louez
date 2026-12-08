@@ -26,7 +26,7 @@ export const IndicatorsCell = ({ row }: IndicatorsCellProps) => {
           <Tooltip>
             <TooltipTrigger
               render={
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-md text-amber-600" />
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-md text-warning-ink" />
               }
             >
               <AlertTriangle className="h-4 w-4" />

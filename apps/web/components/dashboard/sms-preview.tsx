@@ -82,7 +82,7 @@ export function SmsPreview({ message, storeName, className, labels }: SmsPreview
 
       {/* Character count */}
       <div className="mt-4 text-center">
-        <p className={cn('text-sm font-medium', charCount > 160 ? 'text-amber-600' : 'text-muted-foreground')}>
+        <p className={cn('text-sm font-medium', charCount > 160 ? 'text-warning-ink' : 'text-muted-foreground')}>
           {charCount} / 160 {labels?.characters ?? 'caractères'}
         </p>
         {segments > 1 && (
@@ -126,7 +126,7 @@ export function SmsPreviewCompact({ message, storeName, className }: SmsPreviewP
         <span className="text-xs text-muted-foreground">
           {segments > 1 ? `${segments} SMS` : '1 SMS'}
         </span>
-        <span className={cn('text-xs', charCount > 160 ? 'text-amber-600 font-medium' : 'text-muted-foreground')}>
+        <span className={cn('text-xs', charCount > 160 ? 'text-warning-ink font-medium' : 'text-muted-foreground')}>
           {charCount} / 160
         </span>
       </div>

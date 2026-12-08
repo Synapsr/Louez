@@ -133,7 +133,7 @@ export function RequestPaymentModal({
       types.push({
         id: "deposit",
         icon: <Shield className="h-4 w-4" />,
-        iconBg: "bg-amber-100 text-amber-600 dark:bg-amber-900/50 dark:text-amber-400",
+        iconBg: "bg-muted text-foreground",
         available: true,
         amount: depositAmount,
       });
@@ -142,7 +142,7 @@ export function RequestPaymentModal({
     types.push({
       id: "custom",
       icon: <CreditCard className="h-4 w-4" />,
-      iconBg: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
+      iconBg: "bg-muted text-foreground",
       available: true,
     });
 
@@ -361,13 +361,13 @@ export function RequestPaymentModal({
 
         <DialogPanel>
           {!stripeConfigured ? (
-            <div className="flex items-start gap-3 p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
-              <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 p-4 rounded-lg bg-warning/10 border border-warning/30">
+              <AlertCircle className="h-5 w-5 text-warning-ink shrink-0 mt-0.5" />
               <div className="text-sm">
-                <p className="font-medium text-amber-800 dark:text-amber-200">
+                <p className="font-medium text-warning-ink">
                   {t("stripeNotConfigured")}
                 </p>
-                <p className="text-amber-700 dark:text-amber-300 mt-1">
+                <p className="text-warning-ink mt-1">
                   {t("stripeNotConfiguredDescription")}
                 </p>
               </div>

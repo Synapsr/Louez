@@ -91,7 +91,7 @@ export const ReturnConfirmDialog = ({
         {settled ? (
           <SuccessSolidIcon className="size-4 text-success" aria-hidden />
         ) : (
-          <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
+          <TriangleAlert className="size-4 text-warning-ink" aria-hidden />
         )}
       </span>
     </div>

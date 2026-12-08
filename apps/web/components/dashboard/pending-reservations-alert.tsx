@@ -31,18 +31,20 @@ export function PendingReservationsAlert({
       onClick={onNavigate}
       className={cn(
         'group flex items-center gap-3 rounded-xl p-2 transition-all duration-200',
-        'border border-orange-500/20 bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/40 dark:hover:bg-orange-950/60',
+        // A white card like the referral widget: the pending tile and the
+        // count say "waiting", no orange wash.
+        'bg-card shadow-hairline hover:shadow-hairline-hover',
         'animate-in fade-in slide-in-from-bottom-2 duration-300',
         className,
       )}
     >
       {/* Icon with pulse animation */}
       <div className="relative">
-        <DashboardIconTile icon={Clock} accent="pending" className="bg-orange-500 text-white" />
+        <DashboardIconTile icon={Clock} accent="pending" />
         {/* Pulse indicator */}
         <span className="absolute -top-1 -right-1 flex h-4 w-4">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75" />
-          <span className="relative inline-flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-[10px] font-bold text-white">
+          <span className="bg-notification absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 motion-reduce:animate-none" />
+          <span className="bg-notification text-notification-foreground relative inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold">
             {pendingCount > 9 ? '9+' : pendingCount}
           </span>
         </span>
@@ -50,18 +52,18 @@ export function PendingReservationsAlert({
 
       {/* Text */}
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-orange-700 dark:text-orange-300">
+        <p className="text-sm font-medium text-foreground">
           {pendingCount === 1
             ? t('singlePending')
             : t('multiplePending', { count: pendingCount })}
         </p>
-        {/*  <p className="text-xs text-orange-600/80 dark:text-orange-400/80">
+        {/*  <p className="text-xs text-muted-foreground">
           {t('clickToView')}
         </p> */}
       </div>
 
       {/* Arrow */}
-      <ArrowRight className="h-4 w-4 text-orange-500 transition-transform group-hover:translate-x-1" />
+      <ArrowRight className="text-muted-foreground h-4 w-4 transition-transform group-hover:translate-x-1" />
     </Link>
   );
 }

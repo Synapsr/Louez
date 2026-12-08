@@ -251,7 +251,7 @@ export function NewReservationConfirmDrawer({
                       </p>
                     )}
                     {line.hasPriceOverride && (
-                      <p className="text-xs text-orange-700 dark:text-orange-400">{t("priceOverride.modified")}</p>
+                      <p className="text-xs text-warning-ink">{t("priceOverride.modified")}</p>
                     )}
                   </div>
                   <span className="shrink-0 tabular-nums">{formatCurrency(line.total)}</span>

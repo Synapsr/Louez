@@ -106,12 +106,9 @@ interface EnsureDefinitionInput {
   values: Array<{ label: string; colorHex?: string }>;
 }
 
-// One color per variant axis — chips on unit rows, dots in the axes list and popup.
-const AXIS_CHIP_CLASSES = [
-  "bg-blue-500/10 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
-  "bg-amber-500/10 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
-  "bg-violet-500/10 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
-];
+// Variant chips on unit rows and in the popup: stone. The colours only told
+// axes apart (categorical); colour is kept for status and choice.
+const AXIS_CHIP_CLASS = "bg-muted text-foreground";
 
 interface VariantItemData {
   value: string;
@@ -364,7 +361,7 @@ function UnitVariantsField({
                   key={item.value}
                   className={cn(
                     "inline-flex h-6 max-w-full items-center gap-1.5 rounded-md px-2 text-xs font-medium",
-                    AXIS_CHIP_CLASSES[item.axisIndex % AXIS_CHIP_CLASSES.length],
+                    AXIS_CHIP_CLASS,
                   )}
                 >
                   {item.colorHex && <ColorSwatch colorHex={item.colorHex} />}
@@ -407,7 +404,7 @@ function UnitVariantsField({
                   <span
                     className={cn(
                       "inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium",
-                      AXIS_CHIP_CLASSES[group.colorIndex % AXIS_CHIP_CLASSES.length],
+                      AXIS_CHIP_CLASS,
                     )}
                   >
                     {group.label}

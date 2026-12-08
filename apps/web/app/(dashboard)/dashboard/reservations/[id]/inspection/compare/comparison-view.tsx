@@ -199,7 +199,7 @@ export function ComparisonView({
                 key={item.id}
                 className={cn(
                   'p-3 rounded-lg border',
-                  hasConditionChange && 'border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20'
+                  hasConditionChange && 'border-warning/30 bg-warning/10'
                 )}
               >
                 <div className="flex items-center justify-between mb-2">
@@ -210,7 +210,7 @@ export function ComparisonView({
                 </div>
 
                 {hasConditionChange && (
-                  <div className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 mb-2">
+                  <div className="flex items-center gap-1 text-xs text-warning-ink mb-2">
                     <AlertTriangle className="h-3 w-3" />
                     {t('comparison.conditionChanged')}
                   </div>
@@ -288,25 +288,25 @@ export function ComparisonView({
 
       {/* Changes Summary */}
       {hasChanges && (
-        <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20">
+        <Card className="border-warning/30 bg-warning/10">
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              <span className="font-medium text-amber-800 dark:text-amber-300">
+              <AlertTriangle className="h-4 w-4 text-warning-ink" />
+              <span className="font-medium text-warning-ink">
                 {t('comparison.changes')}
               </span>
             </div>
             {conditionChanges.length > 0 && (
               <ul className="mt-2 space-y-1">
                 {conditionChanges.map((change, i) => (
-                  <li key={i} className="text-sm text-amber-700 dark:text-amber-400">
+                  <li key={i} className="text-sm text-warning-ink">
                     {change.productName}: {t(`conditions.${change.departureCondition}`)} → {t(`conditions.${change.returnCondition}`)}
                   </li>
                 ))}
               </ul>
             )}
             {return_?.hasDamage && (
-              <p className="mt-2 text-sm text-red-600 dark:text-red-400">
+              <p className="mt-2 text-sm text-destructive">
                 {t('wizard.damageDetected')}
               </p>
             )}

@@ -306,12 +306,12 @@ export function SmsContent({
                 <div className="flex-1 rounded-lg border bg-muted/30 px-3 py-2">
                   <div className="flex items-center gap-1">
                     <p className="text-xs text-muted-foreground">{t("quota.prepaidCredits")}</p>
-                    {usingPrepaid && <Sparkles className="h-3 w-3 text-amber-500" />}
+                    {usingPrepaid && <Sparkles className="h-3 w-3 text-primary-ink" />}
                   </div>
                   <p className="text-sm font-medium">
                     {prepaidBalance} SMS
                     {usingPrepaid && prepaidUsedThisMonth > 0 && (
-                      <span className="text-xs text-amber-600 ml-1">
+                      <span className="text-xs text-muted-foreground ml-1">
                         (-{prepaidUsedThisMonth} {t("quota.used").toLowerCase()})
                       </span>
                     )}
@@ -327,7 +327,7 @@ export function SmsContent({
                   className={cn(
                     "h-2",
                     isAtLimit && "[&>div]:bg-destructive",
-                    isNearLimit && !isAtLimit && "[&>div]:bg-amber-500",
+                    isNearLimit && !isAtLimit && "[&>div]:bg-warning",
                   )}
                 />
                 <div className="flex justify-between text-xs text-muted-foreground">
@@ -341,8 +341,8 @@ export function SmsContent({
 
             {/* At limit CTA - shows topup modal (top up credits or prompt to upgrade) */}
             {isAtLimit && (
-              <div className="flex items-center justify-between rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
-                <p className="text-sm text-amber-700 dark:text-amber-400">
+              <div className="flex items-center justify-between rounded-lg border border-warning/30 bg-warning/5 p-3">
+                <p className="text-sm text-warning-ink">
                   {quotaStatus.canTopup ? t("quota.topupMessage") : t("quota.upgradeMessage")}
                 </p>
                 <Button variant="outline" onClick={() => setShowTopupModal(true)}>
@@ -354,8 +354,8 @@ export function SmsContent({
 
             {/* Near limit warning with top-up option */}
             {isNearLimit && !isAtLimit && (
-              <div className="flex items-center justify-between rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
-                <p className="text-sm text-amber-700 dark:text-amber-400">
+              <div className="flex items-center justify-between rounded-lg border border-warning/30 bg-warning/5 p-3">
+                <p className="text-sm text-warning-ink">
                   {t("quota.nearLimit", { count: quotaStatus.remaining })}
                 </p>
                 <Button variant="ghost" onClick={() => setShowTopupModal(true)}>

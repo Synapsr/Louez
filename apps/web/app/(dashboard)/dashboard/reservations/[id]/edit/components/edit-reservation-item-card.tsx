@@ -167,7 +167,7 @@ export function EditReservationItemCard({
                 <Tooltip>
                   <TooltipTrigger
                     render={
-                      <span className="mt-1 flex w-fit cursor-help items-center gap-1 text-xs text-amber-700 dark:text-amber-400" />
+                      <span className="mt-1 flex w-fit cursor-help items-center gap-1 text-xs text-warning-ink" />
                     }
                   >
                     <AlertTriangle className="h-3 w-3" />
@@ -183,7 +183,7 @@ export function EditReservationItemCard({
                   </TooltipContent>
                 </Tooltip>
               ) : (
-                <span className="mt-1 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+                <span className="mt-1 flex items-center gap-1 text-xs text-warning-ink">
                   <AlertTriangle className="h-3 w-3" />
                   {t("edit.stockConflictInline", {
                     requested: warning.requestedQuantity,
@@ -323,7 +323,7 @@ export function EditReservationItemCard({
                 suffix={isFixedPrice ? currencySymbol : `${currencySymbol}/${unitLabel}`}
                 ariaLabel={`${t("edit.unitPrice")}, ${item.productSnapshot.name}`}
                 className={cn(
-                  item.isManualPrice && "border-amber-300 bg-amber-50 dark:bg-amber-950/20",
+                  item.isManualPrice && "border-warning/30 bg-warning/10",
                 )}
               />
               {/* A line whose product was deleted can be locked at its price, never unlocked. */}
@@ -350,7 +350,7 @@ export function EditReservationItemCard({
                     }
                   >
                     {item.isManualPrice ? (
-                      <Lock className="h-3.5 w-3.5 text-amber-600" />
+                      <Lock className="h-3.5 w-3.5 text-warning-ink" />
                     ) : (
                       <Unlock className="text-muted-foreground h-3.5 w-3.5" />
                     )}

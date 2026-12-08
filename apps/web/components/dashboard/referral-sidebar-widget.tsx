@@ -34,7 +34,7 @@ export function ReferralSidebarWidget() {
         className="group bg-card shadow-hairline hover:shadow-hairline-hover block rounded-2xl px-3 py-2.5 transition-shadow"
       >
         <div className="flex items-center gap-1.5">
-          <Gift className="h-3.5 w-3.5 text-amber-500" />
+          <Gift className="text-sidebar-foreground/80 h-3.5 w-3.5" />
           <span className="text-sidebar-foreground/80 text-xs font-medium">{t("creditTitle")}</span>
         </div>
         <p className="text-sidebar-foreground/60 group-hover:text-sidebar-foreground/80 mt-1.5 text-[11px] transition-colors">
@@ -51,7 +51,7 @@ export function ReferralSidebarWidget() {
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-sidebar-foreground/80 flex items-center gap-1.5 text-xs font-medium">
-          <Gift className="h-3.5 w-3.5 text-amber-500" />
+          <Gift className="text-sidebar-foreground/80 h-3.5 w-3.5" />
           {t("title")}
         </span>
         <span className="text-sidebar-foreground text-sm font-bold tabular-nums">{remaining}</span>

@@ -838,7 +838,7 @@ export function NotificationTemplateSheet({
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     {/* The hint lists `{placeholders}` literally: formatting it would read them as arguments. */}
                     <span>{t.raw('smsVariables')}</span>
-                    <span className={smsMessage.length > 160 ? 'text-amber-500 font-medium' : ''}>
+                    <span className={smsMessage.length > 160 ? 'text-warning-ink font-medium' : ''}>
                       {smsMessage.length}/160
                     </span>
                   </div>
@@ -855,9 +855,9 @@ export function NotificationTemplateSheet({
                   {/* Email client header */}
                   <div className="bg-muted/50 px-4 py-3 border-b">
                     <div className="flex items-center gap-1.5 mb-2">
-                      <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
-                      <div className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
-                      <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
+                      <div className="w-2.5 h-2.5 rounded-full bg-foreground/15" />
+                      <div className="w-2.5 h-2.5 rounded-full bg-foreground/15" />
+                      <div className="w-2.5 h-2.5 rounded-full bg-foreground/15" />
                     </div>
                     <div className="space-y-1 text-xs">
                       <div className="flex gap-2">
@@ -963,7 +963,7 @@ export function NotificationTemplateSheet({
                   </div>
                   <div className="px-4 py-2 border-t bg-muted/30 flex items-center justify-between text-xs text-muted-foreground">
                     <span>{Math.ceil(smsMessage.length / 160) || 1} SMS</span>
-                    <span className={smsMessage.length > 160 ? "text-amber-500 font-medium" : ""}>
+                    <span className={smsMessage.length > 160 ? "text-warning-ink font-medium" : ""}>
                       {smsMessage.length} caractères
                     </span>
                   </div>

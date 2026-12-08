@@ -218,19 +218,19 @@ function DeliveryLeg({
         <div className={cn(
           'flex items-start gap-3 rounded-lg p-4',
           isDeliveryIncluded
-            ? 'bg-green-50 dark:bg-green-950/30'
+            ? 'bg-success/10'
             : 'bg-muted',
         )}>
           <Truck className={cn(
             'mt-0.5 h-5 w-5 shrink-0',
             isDeliveryIncluded
-              ? 'text-success dark:text-green-400'
+              ? 'text-success'
               : 'text-muted-foreground',
           )} />
           <p className={cn(
             'text-sm font-medium',
             isDeliveryIncluded
-              ? 'text-green-700 dark:text-green-300'
+              ? 'text-success-ink'
               : 'text-foreground',
           )}>
             {isDeliveryIncluded ? t('deliveryIncludedBanner') : t('deliveryRequiredBanner')}

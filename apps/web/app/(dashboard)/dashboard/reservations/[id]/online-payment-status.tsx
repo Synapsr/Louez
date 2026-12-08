@@ -99,11 +99,11 @@ export function OnlinePaymentStatus({
     const paymentAmount = parseFloat(stripePendingPayment.amount)
 
     return (
-      <Card className="border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20">
+      <Card className="border-warning/30 bg-warning/10">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="text-base flex items-center gap-2">
-              <Wifi className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <Wifi className="h-4 w-4 text-warning-ink" />
               {t('title')}
             </CardTitle>
             <Badge variant="pending" className="">
@@ -115,17 +115,17 @@ export function OnlinePaymentStatus({
 
         <CardContent className="space-y-3">
           {/* Payment in progress */}
-          <div className="flex items-center justify-between p-3 rounded-lg bg-white dark:bg-background border border-amber-200 dark:border-amber-800">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-white dark:bg-background border border-warning/30">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-full bg-amber-100 dark:bg-amber-900/30">
-                <Loader2 className="h-4 w-4 text-amber-600 dark:text-amber-400 animate-spin" />
+              <div className="p-2 rounded-full bg-warning/10">
+                <Loader2 className="h-4 w-4 text-warning-ink animate-spin" />
               </div>
               <div>
                 <p className="text-sm font-medium">{t('paymentInProgress')}</p>
                 <p className="text-xs text-muted-foreground">{t('paymentInProgressDescription')}</p>
               </div>
             </div>
-            <p className="text-lg font-semibold text-amber-700 dark:text-amber-400">
+            <p className="text-lg font-semibold text-warning-ink">
               {paymentAmount.toFixed(2)}{currencySymbol}
             </p>
           </div>
@@ -213,9 +213,9 @@ export function OnlinePaymentStatus({
 
           {/* Card not saved warning */}
           {!hasCardSaved && depositStatus === 'pending' && (
-            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
-              <CreditCard className="h-4 w-4 text-amber-500 shrink-0" />
-              <p className="text-xs text-amber-700 dark:text-amber-400">
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-warning/10 border border-warning/30">
+              <CreditCard className="h-4 w-4 text-warning-ink shrink-0" />
+              <p className="text-xs text-warning-ink">
                 {t('cardNotSaved')}
               </p>
             </div>

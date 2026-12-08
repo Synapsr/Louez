@@ -136,7 +136,7 @@ export const CustomerReservationRow = ({
             currency={currency}
           />
           {balance.rentalPaid > 0 && balance.rentalRemaining > 0 && (
-            <p className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+            <p className="flex items-center gap-1.5 text-xs text-warning-ink">
               <CreditCard className="size-3 shrink-0" />
               {tReservations("smartActions.paymentIncomplete", {
                 remaining: formatCurrency(balance.rentalRemaining, currency, formatLocale),

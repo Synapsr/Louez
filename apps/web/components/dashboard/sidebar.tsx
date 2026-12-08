@@ -470,7 +470,8 @@ function PlanBadge({ planSlug }: { planSlug?: string }) {
     },
     ultra: {
       label: "Ultra",
-      className: "bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20",
+      // The top plan as the promo pill (ink), not a gold tint.
+      className: "bg-badge-promo-background text-badge-promo-foreground hover:bg-badge-promo-background/90",
       icon: <CrownIcon className="h-3 w-3" />,
     },
   };

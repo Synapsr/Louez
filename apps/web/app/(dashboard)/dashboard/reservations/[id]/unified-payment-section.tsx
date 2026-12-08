@@ -1258,9 +1258,9 @@ export function UnifiedPaymentSection({
                   className={cn(
                     "p-3 rounded-xl",
                     depositStatusVal === "authorized" && !authorizationExpired
-                      ? "bg-amber-50 dark:bg-amber-950/30"
+                      ? "bg-warning/10"
                       : depositStatusVal === "authorized" && authorizationExpired
-                        ? "bg-red-50 dark:bg-red-950/30"
+                        ? "bg-destructive/10"
                         : "bg-muted",
                   )}
                 >
@@ -1270,9 +1270,9 @@ export function UnifiedPaymentSection({
                         className={cn(
                           "h-4 w-4",
                           depositStatusVal === "authorized" && !authorizationExpired
-                            ? "text-amber-600 dark:text-amber-400"
+                            ? "text-warning-ink"
                             : depositStatusVal === "authorized" && authorizationExpired
-                              ? "text-red-600 dark:text-red-400"
+                              ? "text-destructive"
                               : "text-muted-foreground",
                         )}
                       />
@@ -1296,15 +1296,15 @@ export function UnifiedPaymentSection({
                         <Clock
                           className={cn(
                             "h-3.5 w-3.5",
-                            authorizationExpired ? "text-red-500" : "text-amber-500",
+                            authorizationExpired ? "text-destructive" : "text-warning-ink",
                           )}
                         />
                         <span
                           className={cn(
                             "text-xs",
                             authorizationExpired
-                              ? "text-red-600 dark:text-red-400"
-                              : "text-amber-600 dark:text-amber-400",
+                              ? "text-destructive"
+                              : "text-warning-ink",
                           )}
                         >
                           {authorizationExpired
@@ -1325,7 +1325,7 @@ export function UnifiedPaymentSection({
 
                   {depositStatusVal === "card_saved" && holdUnconfirmed && (
                     <div className="mb-3 space-y-2">
-                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                      <p className="text-xs text-warning-ink">
                         {tErrors("stripe.authorizationUnconfirmed")}
                       </p>
                       <Button
@@ -1397,9 +1397,9 @@ export function UnifiedPaymentSection({
               )}
 
               {depositStatusVal === "captured" && (
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 dark:bg-red-950/30">
-                  <Banknote className="h-4 w-4 text-red-500" />
-                  <span className="text-sm text-red-700 dark:text-red-400">
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-destructive/10">
+                  <Banknote className="h-4 w-4 text-destructive" />
+                  <span className="text-sm text-destructive">
                     {t("deposit.capturedDescription")}
                   </span>
                 </div>
@@ -1864,7 +1864,7 @@ export function UnifiedPaymentSection({
                   </div>
                 )}
                 {damagesPaid > 0 && (
-                  <div className="flex justify-between text-red-600 dark:text-red-400">
+                  <div className="flex justify-between text-destructive">
                     <span>{t("payment.damagesDeducted")}</span>
                     <span>-{money(damagesPaid)}</span>
                   </div>

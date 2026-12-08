@@ -100,12 +100,12 @@ export const ReferralNudge = ({ className }: ReferralNudgeProps) => {
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4 sm:flex-row sm:items-center dark:border-amber-900/40 dark:bg-amber-950/20',
+        'flex flex-col gap-3 rounded-xl border border-border bg-muted p-4 sm:flex-row sm:items-center',
         className,
       )}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+        <div className="bg-card shadow-hairline text-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
           <Gift className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
@@ -133,7 +133,7 @@ export const ReferralNudge = ({ className }: ReferralNudgeProps) => {
               currency: summary.currency,
             });
           }}
-          className="inline-flex flex-1 items-center justify-center gap-1 rounded-md border border-amber-300 px-3 py-1.5 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-100 sm:flex-none dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/40"
+          className="bg-card shadow-hairline hover:shadow-hairline-hover text-foreground inline-flex flex-1 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-shadow sm:flex-none"
         >
           {t('cta')}
           <ArrowRight className="h-3 w-3" />

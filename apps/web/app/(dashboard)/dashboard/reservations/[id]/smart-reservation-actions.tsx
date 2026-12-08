@@ -23,7 +23,6 @@ import {
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import "./next-step-mesh.css";
 import { usePostHog } from "posthog-js/react";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -707,17 +706,18 @@ export function SmartReservationActions({
   const storeDay = getStoreDay(now, timezone);
   const urgency = status === "pending" ? getPendingUrgency(storeDay, startDate) : null;
 
-  // Render based on status
+  // Render based on status. Each card is flat (no Lumière under running
+  // text); the status speaks through its soft-badge icon tile.
   const renderContent = () => {
     switch (status) {
       case "pending":
         if (hasOnlinePaymentPending) {
           return (
-            <Card className="next-step-mesh" data-tone="blue">
+            <Card>
               <CardContent className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
-                    <Loader2 className="h-4 w-4 text-blue-600 dark:text-blue-400 animate-spin" />
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-badge-progress-background text-badge-progress-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   </div>
                   <div>
                     <p className="text-base font-semibold leading-snug">
@@ -735,11 +735,11 @@ export function SmartReservationActions({
         }
 
         return (
-          <Card className="next-step-mesh" data-tone="amber">
+          <Card>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
-                  <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-badge-pending-background text-badge-pending-ink">
+                  <Clock className="h-4 w-4" />
                 </div>
                 <div>
                   <p className="text-base font-semibold leading-snug">{t("pendingCard.title")}</p>
@@ -792,11 +792,11 @@ export function SmartReservationActions({
 
       case "confirmed":
         return (
-          <Card className="next-step-mesh" data-tone="blue">
+          <Card>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
-                  <CheckCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-badge-success-background text-badge-success-foreground">
+                  <CheckCircle className="h-4 w-4" />
                 </div>
                 <div>
                   <p className="text-base font-semibold leading-snug">{t("confirmedCard.title")}</p>
@@ -877,11 +877,11 @@ export function SmartReservationActions({
         const depositOwed = pickup.deposit.shown && !pickup.deposit.done;
         const showChecklist = canSignInStore || rentalRemaining > 0 || depositOwed;
         return (
-          <Card className="next-step-mesh" data-tone="orange">
+          <Card>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
-                  <Package className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-badge-progress-background text-badge-progress-foreground">
+                  <Package className="h-4 w-4" />
                 </div>
                 <div>
                   <p className="text-base font-semibold leading-snug">{t("ongoingCard.title")}</p>
@@ -938,11 +938,11 @@ export function SmartReservationActions({
           depositStillToReturn <= 0 &&
           !canGenerateInvoice;
         return (
-          <Card className="next-step-mesh" data-tone="emerald">
+          <Card>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
-                  <CheckCircle className="h-4 w-4 text-success" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-badge-success-background text-badge-success-foreground">
+                  <CheckCircle className="h-4 w-4" />
                 </div>
                 <div>
                   <p className="text-base font-semibold leading-snug">{t("completedCard.title")}</p>
@@ -1008,7 +1008,7 @@ export function SmartReservationActions({
               </ActionChecklist>
 
               {allSettled && (
-                <p className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                <p className="flex items-center gap-2 text-sm font-medium text-success-ink">
                   <CheckCircle className="size-4 shrink-0" aria-hidden />
                   {t("completedCard.allSettled")}
                 </p>
@@ -1020,11 +1020,11 @@ export function SmartReservationActions({
 
       case "cancelled":
         return (
-          <Card className="next-step-mesh" data-tone="red">
+          <Card>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
-                  <Ban className="h-4 w-4 text-red-600 dark:text-red-400" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-badge-failed-background text-badge-failed-foreground">
+                  <Ban className="h-4 w-4" />
                 </div>
                 <div>
                   <p className="text-base font-semibold leading-snug">{t("cancelledCard.title")}</p>
@@ -1034,7 +1034,7 @@ export function SmartReservationActions({
 
               {/* Money still with the store after the cancellation, and the way back. */}
               {rentalPaid > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-background/70 p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted p-3 text-sm">
                   <span>{t("cancelledCard.collected", { amount: money(rentalPaid) })}</span>
                   <Button
                     size="sm"
@@ -1048,7 +1048,7 @@ export function SmartReservationActions({
                 </div>
               )}
               {depositHeld > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-background/70 p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted p-3 text-sm">
                   <span>
                     {t("payment.depositCollected")} · {money(depositHeld)}
                   </span>
@@ -1069,11 +1069,11 @@ export function SmartReservationActions({
 
       case "rejected":
         return (
-          <Card className="next-step-mesh" data-tone="red">
+          <Card>
             <CardContent>
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
-                  <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-badge-failed-background text-badge-failed-foreground">
+                  <XCircle className="h-4 w-4" />
                 </div>
                 <div>
                   <p className="text-base font-semibold leading-snug">{t("rejectedCard.title")}</p>
@@ -1085,14 +1085,14 @@ export function SmartReservationActions({
         );
 
       case "quote":
-        // The quote waits on the next step: its card stands out, on a mesh
-        // in the quote's own colour.
+        // The quote waits on the next step: a flat card, its status in the
+        // tile (the quote's soft badge colour).
         return (
-          <Card className="next-step-mesh" data-tone="violet">
+          <Card>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
-                  <Clock className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-badge-submitted-background text-badge-submitted-foreground">
+                  <Clock className="h-4 w-4" />
                 </div>
                 <div>
                   <p className="text-base font-semibold leading-snug">{t("quoteCard.title")}</p>
@@ -1120,11 +1120,11 @@ export function SmartReservationActions({
 
       case "declined":
         return (
-          <Card className="next-step-mesh" data-tone="slate">
+          <Card>
             <CardContent>
               <div className="flex items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
-                  <XCircle className="h-4 w-4 text-slate-600 dark:text-slate-400" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-badge-expired-background text-badge-expired-foreground">
+                  <XCircle className="h-4 w-4" />
                 </div>
                 <div>
                   <p className="text-base font-semibold leading-snug">{t("declinedCard.title")}</p>
