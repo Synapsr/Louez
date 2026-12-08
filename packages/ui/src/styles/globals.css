@@ -824,15 +824,15 @@
   --radius: 0.5rem;
 
   /* Nucleo Glass, kept for the illustrations (empty states, offer tiles):
-     in the warmth of Éveil (« Mise en route »): an umber-to-terracotta ink
-     seen through a cream frosted pane. Warm like the stone ground, quiet
+     in the warmth of Éveil (« Mise en route »): a rust-to-deep-brown ink
+     seen through a deep warm stone pane (dark, not sepia). Warm like the stone ground, quiet
      enough to leave the bright colour to the Lumières. The navigation draws line icons. */
-  --glass-ink-1: #b27a52;
-  --glass-ink-2: #3a2114;
+  --glass-ink-1: #9c4a26;
+  --glass-ink-2: #24110a;
   --glass-rest-1: #cfae94;
   --glass-rest-2: #6a4430;
-  --glass-pane-1: #eadbccf2;
-  --glass-pane-2: #c09c80d9;
+  --glass-pane-1: #c9bbb1f2;
+  --glass-pane-2: #6e5347e6;
   --glass-rim: #ffffff;
   --nc-gradient-1-color-1: var(--glass-ink-1);
   --nc-gradient-1-color-2: var(--glass-ink-2);
@@ -893,10 +893,10 @@
   --shadow-raised: 0 0 0 0.5px oklch(1 0 0 / 12%), 0 10px 28px -10px oklch(0 0 0 / 60%);
   --shadow-overlay: 0 0 0 0.5px oklch(1 0 0 / 10%), 0 28px 70px -24px oklch(0 0 0 / 75%);
   /* At night the ink lifts a step, the pane keeps its frost. */
-  --glass-ink-1: #d09d76;
-  --glass-ink-2: #6a3d24;
-  --glass-pane-1: #f6ece1d9;
-  --glass-pane-2: #bf9a7db3;
+  --glass-ink-1: #c8693c;
+  --glass-ink-2: #4a2112;
+  --glass-pane-1: #d9cbc1e0;
+  --glass-pane-2: #7f6052cc;
   --control: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
 }
 
