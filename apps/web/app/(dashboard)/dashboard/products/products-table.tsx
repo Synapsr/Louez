@@ -143,7 +143,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
               <TableHead>{tCommon('status')}</TableHead>
               <TableHead
                 className={cn(
-                  'sticky right-0 z-20 w-[70px] bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-background))]',
+                  'sticky right-0 z-20 w-[70px] bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]',
                   hasHorizontalOverflow && 'border-l',
                   actionsFadeClassName,
                 )}
@@ -197,7 +197,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
                     </TableCell>
                     <TableCell
                       className={cn(
-                        'sticky right-0 z-10 bg-background group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_40%,var(--color-background))]',
+                        'sticky right-0 z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_40%,var(--color-card))]',
                         hasHorizontalOverflow && 'border-l',
                         actionsFadeClassName,
                       )}

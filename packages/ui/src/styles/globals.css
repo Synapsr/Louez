@@ -977,6 +977,13 @@
   --sky-image: url("/images/textures/nacre.webp");
 }
 
+/* Pale nacre under a dark veil turns to mud: in the dark, Minuit holds the
+   same place (a quiet ground under running text). */
+.dark .sky-nacre,
+.dark.sky-nacre {
+  --sky-image: url("/images/textures/minuit.webp");
+}
+
 .sky {
   --sky-veil: transparent;
   --sky-grain: 0.32;
@@ -1234,6 +1241,18 @@
   border-radius: 9999px;
   background-color: var(--card);
   box-shadow: var(--hairline);
+}
+
+/* In the dark the card is darker than the well: the chosen pill rises a step
+   above the well instead, or it would sink into it. */
+:is(.dark .theme-lagon, .dark.theme-lagon) [data-slot="tabs-list"][data-variant][data-orientation] [data-slot="tab-indicator"] {
+  background-color: #34322e;
+}
+
+/* The pill sits under the labels (z-index -1): the list is its own stacking
+   context, so a white scrolling parent (mobile) cannot cover it. */
+.theme-lagon [data-slot="tabs-list"][data-variant="underline"] {
+  isolation: isolate;
 }
 
 /* No preview line under the pill family. */

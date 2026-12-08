@@ -28,7 +28,8 @@ export const DASHBOARD_ACCENT_SURFACE: Record<DashboardAccent, string> = {
   pending: "bg-badge-pending-background text-badge-pending-ink",
   submitted: "bg-badge-submitted-background text-badge-submitted-foreground",
   review: "bg-badge-review-background text-badge-review-ink",
-  neutral: "bg-badge-expired-background text-badge-expired-foreground",
+  // Stone with an ink mark: the plain tile of the back office.
+  neutral: "bg-muted text-foreground",
   primary: "bg-primary/10 text-primary-ink",
   failed: "bg-badge-failed-background text-badge-failed-foreground",
   ai: "bg-primary/10 text-primary-ink",

@@ -34,7 +34,11 @@ export const DashboardSectionCard = ({
 }: DashboardSectionCardProps) => (
   <Card className={cn("flex min-w-0 flex-col", className)}>
     <CardHeader className="flex flex-row items-center gap-3 p-4 pb-3 sm:p-5 sm:pb-3">
-      {icon && <DashboardIconTile icon={icon} accent={accent} />}
+      {/* A section's icon names it, it does not rank it: stone, colour being
+          kept for what is chosen. Only an alarm (failed) keeps its red. */}
+      {icon && (
+        <DashboardIconTile icon={icon} accent={accent === "failed" ? "failed" : "neutral"} />
+      )}
       <div className="min-w-0 flex-1">
         {/* Wraps rather than truncates: section titles get long once translated. */}
         <CardTitle className="line-clamp-2 text-base leading-snug">{title}</CardTitle>
