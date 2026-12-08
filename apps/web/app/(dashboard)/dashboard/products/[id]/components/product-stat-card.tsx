@@ -66,7 +66,7 @@ export function TrendPill({ value, label }: ProductStatCardTrend) {
       <span
         className={cn(
           'flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium',
-          isPositive && 'bg-emerald-50 text-success dark:bg-emerald-950 dark:text-emerald-400',
+          isPositive && 'bg-success/10 text-success',
           isNegative && 'bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400',
           isNeutral && 'bg-muted text-muted-foreground',
         )}

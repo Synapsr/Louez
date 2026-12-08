@@ -37,7 +37,7 @@ export const StripeRequiredDialog = ({ open, onOpenChange }: StripeRequiredDialo
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="border-primary/20 bg-primary/5 rounded-lg border p-4">
+          <div className="bg-muted rounded-xl p-4">
             <p className="text-muted-foreground text-sm">{t("benefits")}</p>
           </div>
         </DialogPanel>

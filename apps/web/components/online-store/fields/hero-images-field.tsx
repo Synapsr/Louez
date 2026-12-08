@@ -92,7 +92,7 @@ export const HeroImagesField = ({ value, savedValue, uploads, onChange }: HeroIm
       {value.length === 0 && !isUploading ? (
         <label
           htmlFor="hero-images-upload"
-          className="flex h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed transition-colors hover:border-primary/50 hover:bg-muted/40"
+          className="flex h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed transition-colors hover:border-foreground/30 hover:bg-muted/40"
         >
           <ImageIcon aria-hidden className="size-5 text-muted-foreground" />
           <span className="font-medium text-sm">{t("addHeroImages")}</span>
@@ -131,7 +131,7 @@ export const HeroImagesField = ({ value, savedValue, uploads, onChange }: HeroIm
           {canAdd ? (
             <label
               htmlFor="hero-images-upload"
-              className="flex aspect-4/3 cursor-pointer items-center justify-center rounded-lg border border-dashed transition-colors hover:border-primary/50 hover:bg-muted/40"
+              className="flex aspect-4/3 cursor-pointer items-center justify-center rounded-lg border border-dashed transition-colors hover:border-foreground/30 hover:bg-muted/40"
             >
               <PlusIcon aria-hidden className="size-4 text-muted-foreground" />
               <span className="sr-only">{t("addHeroImages")}</span>

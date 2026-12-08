@@ -36,7 +36,7 @@ export function Stepper({ steps, currentStep, onStepClick, className }: StepperP
           {/* Track (filled) */}
           <motion.span
             aria-hidden
-            className="bg-primary absolute top-3 right-3 left-3 h-px origin-left"
+            className="bg-primary in-[.theme-lagon]:bg-action absolute top-3 right-3 left-3 h-px origin-left"
             initial={false}
             animate={{ scaleX: progress }}
             transition={SPRING}
@@ -72,10 +72,12 @@ export function Stepper({ steps, currentStep, onStepClick, className }: StepperP
                     className={cn(
                       "bg-background relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] leading-none font-medium tabular-nums",
                       "transition-[background-color,color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                      // Back office: a done step is ink, the current one
+                      // Outremer (chosen), flat.
                       isCompleted
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-primary text-primary-foreground in-[.theme-lagon]:bg-action in-[.theme-lagon]:text-action-foreground"
                         : isCurrent
-                          ? "bg-primary text-primary-foreground shadow-[0_0_0_1.5px_color-mix(in_oklab,var(--color-primary)_15%,transparent)]"
+                          ? "bg-primary text-primary-foreground shadow-[0_0_0_1.5px_color-mix(in_oklab,var(--color-primary)_15%,transparent)] in-[.theme-lagon]:shadow-none"
                           : "bg-background text-muted-foreground border-border border",
                     )}
                   >
@@ -232,7 +234,7 @@ export function StepActions({ children, className, position = "sticky" }: StepAc
         "max-sm:px-4 max-sm:pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(4)),--spacing(5))]",
         // Above the dashboard's mobile tab bar, which already clears the home indicator.
         "max-sm:[:root:has([data-mobile-tabbar])_&]:pb-3",
-        "max-sm:**:data-[slot=button]:h-12 max-sm:**:data-[slot=button]:rounded-xl",
+        "max-sm:**:data-[slot=button]:h-12 max-sm:**:data-[slot=button]:rounded-xl in-[.theme-lagon]:max-sm:**:data-[slot=button]:rounded-full",
         "max-sm:**:data-[slot=button]:text-sm max-sm:**:data-[slot=button]:font-semibold",
         showScrollBorder ? "border-border bg-background/70" : "bg-background/70 border-transparent",
         position === "fixed" ? "fixed inset-x-0" : "sticky -mx-4 sm:-mx-6 lg:-mx-8",

@@ -126,7 +126,7 @@ function DeliveryLeg({
             className={cn(
               'flex items-center gap-3 rounded-lg border-2 p-4 text-left transition-all',
               method === 'address'
-                ? 'border-primary bg-primary/5 shadow-sm'
+                ? 'border-primary bg-primary/5'
                 : 'border-border hover:border-muted-foreground/30 hover:bg-muted/50',
             )}
           >
@@ -148,7 +148,7 @@ function DeliveryLeg({
             className={cn(
               'flex items-center gap-3 rounded-lg border-2 p-4 text-left transition-all',
               method === 'store'
-                ? 'border-primary bg-primary/5 shadow-sm'
+                ? 'border-primary bg-primary/5'
                 : 'border-border hover:border-muted-foreground/30 hover:bg-muted/50',
             )}
           >
@@ -219,19 +219,19 @@ function DeliveryLeg({
           'flex items-start gap-3 rounded-lg p-4',
           isDeliveryIncluded
             ? 'bg-green-50 dark:bg-green-950/30'
-            : 'bg-blue-50 dark:bg-blue-950/30',
+            : 'bg-muted',
         )}>
           <Truck className={cn(
             'mt-0.5 h-5 w-5 shrink-0',
             isDeliveryIncluded
               ? 'text-success dark:text-green-400'
-              : 'text-blue-600 dark:text-blue-400',
+              : 'text-muted-foreground',
           )} />
           <p className={cn(
             'text-sm font-medium',
             isDeliveryIncluded
               ? 'text-green-700 dark:text-green-300'
-              : 'text-blue-700 dark:text-blue-300',
+              : 'text-foreground',
           )}>
             {isDeliveryIncluded ? t('deliveryIncludedBanner') : t('deliveryRequiredBanner')}
           </p>

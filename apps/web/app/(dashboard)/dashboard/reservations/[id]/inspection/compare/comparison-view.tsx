@@ -259,7 +259,7 @@ export function ComparisonView({
           )}
 
           {inspection.hasSignature && (
-            <div className="flex items-center gap-2 text-xs text-success dark:text-emerald-400">
+            <div className="flex items-center gap-2 text-xs text-success">
               <CheckCircle className="h-3.5 w-3.5" />
               {t('wizard.signatureComplete')}
             </div>

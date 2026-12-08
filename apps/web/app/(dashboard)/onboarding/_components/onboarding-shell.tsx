@@ -159,7 +159,7 @@ export function OnboardingShell({
               !hasSideColumn && "grow-0 border-l-transparent",
             )}
           >
-            <OnboardingSceneBackdrop />
+            <OnboardingSceneBackdrop lumiere={!sidePanel && hasSideColumn} />
             {/* Fades only when the panel itself changes: the storefront preview
                 stays put from the store step to the branding step. */}
             <StepTransition

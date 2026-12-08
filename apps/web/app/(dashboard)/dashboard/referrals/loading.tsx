@@ -8,7 +8,7 @@ const ReferralsLoading = () => (
       <Skeleton className="h-4 w-80 max-w-full" />
     </div>
 
-    <div className="border-primary/20 bg-primary/5 space-y-6 rounded-xl border p-6 md:p-8">
+    <div className="bg-muted space-y-6 rounded-2xl p-6 md:p-8">
       <div className="flex items-center gap-4 sm:gap-5">
         <Skeleton className="size-14 shrink-0 rounded-full" />
         <div className="min-w-0 flex-1 space-y-2">

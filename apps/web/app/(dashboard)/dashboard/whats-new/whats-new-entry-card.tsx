@@ -57,13 +57,12 @@ export const WhatsNewEntryCard = ({
   return (
     <article
       className={cn(
-        "group relative isolate grid min-w-0 scroll-mt-24 grid-cols-1 gap-3 overflow-hidden rounded-[20px] border p-2 transition-[background-color,box-shadow] duration-200 sm:items-center sm:gap-6",
+        "group relative isolate grid min-w-0 scroll-mt-24 grid-cols-1 gap-3 overflow-hidden rounded-2xl p-2 transition-[background-color,box-shadow] duration-200 sm:items-center sm:gap-6",
         mediaSide === "start"
           ? "sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
           : "sm:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]",
-        isUnread
-          ? "bg-card border-border/70 shadow-card hover:shadow-raised"
-          : "bg-card border-border/60 hover:shadow-card",
+        // Flat: a hairline at rest, a darker one on hover, never a lift.
+        "bg-card shadow-card hover:shadow-hairline-hover",
         anchorId === announcement.id && "ring-primary/60 ring-2 ring-offset-4",
       )}
       id={announcement.id}

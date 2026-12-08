@@ -354,7 +354,7 @@ export function EditReservationDeliverySection({
           )}
 
           {hasDeliveryLegs && isDeliveryIncluded && (
-            <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-2 dark:bg-emerald-950/20">
+            <div className="flex items-center justify-between rounded-lg bg-success/8 px-3 py-2">
               <span className="text-sm font-medium">{t('totalFee')}</span>
               <Badge variant="success" className="">
                 {t('included')}

@@ -56,9 +56,10 @@ export function PushManageCard() {
 
   return (
     <Card className="gap-0 overflow-hidden sm:flex-row sm:items-stretch">
-      {/* What it looks like: the notification as the phone shows it. */}
+      {/* What it looks like: the notification as the phone shows it, on the
+          Aube (a cover, its corner concentric with the card's). */}
       <div
-        className="sky sky-blue relative isolate m-2 mb-0 flex shrink-0 items-center justify-center overflow-hidden rounded-[14px] p-4 sm:mb-2 sm:w-64"
+        className="sky sky-blue relative isolate m-2 mb-0 flex shrink-0 items-center justify-center overflow-hidden rounded-[8px] p-4 sm:mb-2 sm:w-64"
         data-sky="blue"
       >
         <PushNotificationPreview />

@@ -37,7 +37,7 @@ export const DashboardStatCard = ({
     <Card
       className={cn(
         "h-full transition-colors",
-        href && "group-hover:border-primary/20 group-hover:bg-muted/50",
+        href && "group-hover:border-foreground/15 group-hover:bg-muted/50",
       )}
     >
       {/* Tighter on phones so a two-word title ("Taux de conversion") stays on one line in a half-width tile. */}

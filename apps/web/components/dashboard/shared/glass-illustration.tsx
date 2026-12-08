@@ -26,7 +26,8 @@ const SIZES = {
 
 /**
  * The Lagon illustration: Nucleo Glass icons composed at illustration size,
- * one subject and its companions, over a faint Écume halo.
+ * one subject and its companions, flat on the page (no halo: the art
+ * direction keeps glows out of the interface).
  *
  * It does not move on its own — the composition settles in once with the page
  * and then stays still: a back-office screen is read for minutes, a looping
@@ -48,7 +49,6 @@ export const GlassIllustration = ({
 
   return (
     <div aria-hidden className={cn("relative shrink-0", dims.box, className)}>
-      <div className="from-ecume/30 via-primary/10 absolute inset-[-25%] rounded-full bg-radial to-transparent to-70%" />
       <Main
         uniqueId={`${id}-main`}
         size={dims.main}

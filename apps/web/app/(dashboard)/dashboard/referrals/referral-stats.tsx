@@ -47,9 +47,9 @@ export function ReferralStats({ stats }: ReferralStatsProps) {
   return (
     <div className="space-y-4">
       {/* Remaining balance — the "what do I have right now" headline, for impact. */}
-      <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
+      <div className="rounded-2xl bg-muted p-5 sm:p-6">
         <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-hairline">
             <Wallet className="h-6 w-6" />
           </div>
           <div className="min-w-0">

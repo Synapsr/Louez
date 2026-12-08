@@ -21,6 +21,8 @@ function Card({ className, render, ...props }: useRender.ComponentProps<"div">) 
     className: cn(
       "relative flex flex-col rounded-2xl border bg-card not-dark:bg-clip-padding text-card-foreground",
       "border-none! shadow-[0_0_1px_0px_rgba(0,0,0,0.1),0_0_0px_0.25px_rgba(0,0,0,0.1)]",
+      // Back office: flat, the card is drawn by its hairline alone.
+      "in-[.theme-lagon]:shadow-card",
       className,
     ),
     "data-slot": "card",
@@ -37,6 +39,8 @@ function CardFrame({ className, render, ...props }: useRender.ComponentProps<"di
   const defaultProps = {
     className: cn(
       "flex flex-col relative rounded-2xl border bg-card before:bg-muted/72 not-dark:bg-clip-padding text-card-foreground shadow-xs/5 before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-2xl)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)] *:data-[slot=card]:-m-px *:not-last:data-[slot=card]:rounded-b-xl *:not-last:data-[slot=card]:before:rounded-b-[calc(var(--radius-xl)-1px)] *:not-first:data-[slot=card]:rounded-t-xl *:not-first:data-[slot=card]:before:rounded-t-[calc(var(--radius-xl)-1px)] *:data-[slot=card]:[clip-path:inset(-1rem_1px)] *:data-[slot=card]:first:[clip-path:inset(1px_1px_-1rem_1px_round_calc(var(--radius-2xl)-1px))] *:data-[slot=card]:last:[clip-path:inset(-1rem_1px_1px_1px_round_calc(var(--radius-2xl)-1px))] *:data-[slot=card]:shadow-none *:data-[slot=card]:before:hidden *:data-[slot=card]:bg-clip-padding",
+      // Back office: flat, no lift and no inner highlight.
+      "in-[.theme-lagon]:shadow-none in-[.theme-lagon]:before:shadow-none dark:in-[.theme-lagon]:before:shadow-none",
       className,
     ),
     "data-slot": "card-frame",

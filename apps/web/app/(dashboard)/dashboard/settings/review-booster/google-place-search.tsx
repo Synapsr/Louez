@@ -226,7 +226,7 @@ export function GooglePlaceSearch({
           className={cn(
             "pl-10 pr-10",
             isProminent &&
-              "bg-card dark:bg-card h-14 rounded-[14px] border-[1.5px] border-primary pl-[39px] text-[15.5px] sm:text-[15.5px] before:rounded-[13px] shadow-[0_0_0_4px_color-mix(in_oklch,var(--primary)_16%,transparent),0_10px_24px_-14px_color-mix(in_oklch,var(--primary)_67%,transparent)] *:h-full *:text-ellipsis @min-[40rem]/feature:pr-40",
+              "bg-card dark:bg-card h-14 border-[1.5px] border-primary pl-[39px] text-[15.5px] sm:text-[15.5px] *:h-full *:text-ellipsis @min-[40rem]/feature:pr-40",
           )}
         />
         {isProminent && !query && !isSearching && !isLoadingDetails && (
@@ -260,7 +260,7 @@ export function GooglePlaceSearch({
       {isOpen && results.length > 0 && (
         <div
           ref={dropdownRef}
-          className="absolute z-50 mt-1 w-full min-w-0 rounded-lg border bg-popover shadow-lg"
+          className="absolute z-50 mt-1 w-full min-w-0 rounded-xl border bg-popover shadow-raised"
         >
           <ul className="py-1">
             {results.map((place) => (
@@ -313,7 +313,7 @@ export function GooglePlaceSearch({
       {isOpen && results.length === 0 && query.length >= 2 && !isSearching && (
         <div
           ref={dropdownRef}
-          className="absolute z-50 mt-1 w-full rounded-lg border bg-popover p-4 shadow-lg"
+          className="absolute z-50 mt-1 w-full rounded-xl border bg-popover p-4 shadow-raised"
         >
           <p className="text-sm text-muted-foreground text-center">{t("noResults")}</p>
         </div>

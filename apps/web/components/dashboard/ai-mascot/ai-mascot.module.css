@@ -1,8 +1,8 @@
-/* The AI orb, static layer: an inline SVG (a sphere of sky, three soft
-   streaks, a rim, a highlight) that renders on the server. Its moves are
-   CSS on transform and opacity only, which the compositor runs; no blur
-   filter, no infinite animation at rest. The live shader, when it runs,
-   draws into `.stage` over it (see use-live-orb.ts). */
+/* The AI orb, static layer: an inline SVG (a Prisme sphere, soft lights
+   drifting inside, a pearl rim and highlight) that renders on the server.
+   Its moves are CSS on transform and opacity only, which the compositor
+   runs; no blur filter, no infinite animation at rest. The live shader,
+   when it runs, draws into `.stage` over it (see use-live-orb.ts). */
 
 .root {
   position: relative;
@@ -10,6 +10,26 @@
   flex: none;
   line-height: 0;
   vertical-align: middle;
+  isolation: isolate;
+}
+
+/* Film grain over the sphere (SVG and shader alike): the Lumières' noise
+   tile in overlay, clipped to the sphere (r 17.3 of 48 → 72%). Below 28px
+   the grain is finer than a pixel and only muddies the colour: none. */
+.root::after {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  pointer-events: none;
+  background-image: url("/images/textures/grain.png");
+  background-size: 96px 96px;
+  mix-blend-mode: overlay;
+  opacity: 0.4;
+}
+
+.root[data-small]::after {
+  display: none;
 }
 
 .svg {
@@ -31,8 +51,10 @@
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Flat at rest, like the rest of the back office: the halo only shows
+   while the orb listens. */
 .halo {
-  opacity: 0.14;
+  opacity: 0;
   transition: opacity 0.45s;
 }
 
@@ -74,7 +96,7 @@
 }
 
 .root[data-state="listen"] .halo {
-  opacity: 0.4;
+  opacity: 0.28;
 }
 
 .root[data-state="think"] .streaks {
@@ -114,7 +136,7 @@
   filter: saturate(0.2) brightness(0.8);
 }
 
-/* The still mark an earlier answer keeps: a dot of the assistant's sky. */
+/* The still mark an earlier answer keeps: a dot of the assistant's Prisme. */
 .markSlot {
   display: inline-flex;
   flex: none;
@@ -128,8 +150,8 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 34%, #fff4fb 0, #f2a0c6 45%, #4a3fd6 100%);
-  box-shadow: inset 0 0 0 0.5px rgb(92 225 230 / 0.55);
+  background: radial-gradient(circle at 36% 30%, #fff3f8 0, #a68cff 45%, #1f3fe6 100%);
+  box-shadow: inset 0 0 0 0.5px rgb(185 210 255 / 0.6);
   opacity: 0.75;
 }
 

@@ -86,7 +86,7 @@ export const CallRecordingPlayer = ({
         aria-label={error ? t('retry') : playing ? t('pause') : t('play')}
         className={cn(
           'flex size-11 shrink-0 items-center justify-center rounded-full',
-          'bg-primary text-primary-foreground transition-opacity hover:opacity-90',
+          'bg-action text-action-foreground hover:bg-action-hover transition-colors',
           'focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
         )}
       >

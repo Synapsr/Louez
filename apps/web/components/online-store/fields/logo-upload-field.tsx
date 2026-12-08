@@ -72,7 +72,7 @@ export const LogoUploadField = ({
             ? surface === "white"
               ? "bg-white"
               : "bg-muted/50"
-            : "border-dashed hover:border-primary/50 hover:bg-muted/40",
+            : "border-dashed hover:border-foreground/30 hover:bg-muted/40",
         )}
       >
         {value ? (

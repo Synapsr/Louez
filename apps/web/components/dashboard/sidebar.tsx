@@ -34,11 +34,11 @@ import {
   BellIcon,
   CrownIcon,
   DownloadIcon,
+  HelpLineIcon,
   LogoutIcon,
   OpenInNewIcon,
   UserCircleIcon,
 } from "@louez/ui/icons";
-import { HelpGlassIcon } from "@louez/ui/icons/glass";
 
 // import { ReferralSidebarWidget } from '@/components/dashboard/referral-sidebar-widget';
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
@@ -198,7 +198,10 @@ const StoreHeader = ({
         </SidebarLink>
         <PlanBadge planSlug={planSlug} />
       </div>
-      <div className="bg-sidebar-accent shadow-card relative mx-auto w-fit rounded-lg group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none group-data-[state=expanded]:w-full max-md:w-full">
+      {/* The store card: a white card on the stone ground, edged by a
+          hairline that darkens on hover or while the menu is open. In the
+          rail it dissolves into the logo tile. */}
+      <div className="bg-card shadow-hairline hover:shadow-hairline-hover has-[[aria-expanded=true]]:shadow-hairline-hover ease-lagon relative mx-auto w-fit rounded-2xl transition-shadow duration-150 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:hover:shadow-none group-data-[collapsible=icon]:has-[[aria-expanded=true]]:shadow-none group-data-[state=expanded]:w-full max-md:w-full">
         <StoreSwitcher
           stores={stores}
           currentStoreId={currentStoreId}
@@ -215,7 +218,7 @@ const StoreHeader = ({
                 <SidebarLink
                   href={storefront.primaryHref}
                   target="_blank"
-                  className="text-muted-foreground hover:text-primary hover:bg-accent focus-visible:ring-ring ease-lagon absolute top-1/2 right-8 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg transition-colors duration-150 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2"
+                  className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring ease-lagon absolute top-1/2 right-8 flex size-7 -translate-y-1/2 items-center justify-center rounded-full transition-colors duration-150 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2"
                 />
               }
             >
@@ -261,7 +264,7 @@ const UserMenu = ({
               /* Folded to the rail, the email is hidden: the avatar alone has
                  no name for screen readers without this. */
               aria-label={userEmail}
-              className="hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent aria-expanded:shadow-card min-w-0 *:w-full h-12 w-full justify-start gap-3 px-2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
+              className="hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent min-w-0 *:w-full h-12 w-full justify-start gap-3 px-2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
             />
           }
         >
@@ -299,11 +302,11 @@ const UserMenu = ({
           )}
           {install.visible && (
             // The offer as a card, its own block (no separators around it):
-            // the app's tile, why, and the action — drawn as a button that
-            // lifts and nudges its arrow while the card is hovered or focused;
-            // the whole card is the menu item.
+            // the app's tile, why, and the action drawn as the ink pill. Flat:
+            // highlighted, the card's hairline darkens and its pill lifts a
+            // step of ink; nothing moves. The whole card is the menu item.
             <DropdownMenuItem
-              className="group/install bg-card mx-1 my-2 items-start gap-3.5 rounded-[16px] p-4 shadow-[inset_0_0_0_1px_var(--color-border)] transition-[box-shadow,translate] duration-200 ease-out data-highlighted:-translate-y-px data-highlighted:bg-card data-highlighted:shadow-[inset_0_0_0_1px_var(--color-border),0_10px_24px_-14px_rgb(40_70_200/0.45)] motion-reduce:transition-none motion-reduce:data-highlighted:translate-y-0"
+              className="group/install bg-card shadow-card data-highlighted:bg-card data-highlighted:shadow-hairline-hover mx-1 my-2 items-start gap-3.5 rounded-[16px] p-4 transition-shadow duration-150 ease-lagon"
               onClick={install.open}
             >
               <AppTile size={44} />
@@ -312,8 +315,8 @@ const UserMenu = ({
                 <span className="text-muted-foreground mt-1 text-xs leading-snug">
                   {install.subtitle}
                 </span>
-                <span className="bg-primary text-primary-foreground mt-3.5 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold shadow-[0_1px_2px_rgb(15_23_60/0.12)] transition-[background-color,box-shadow,scale] duration-200 ease-out group-active/install:scale-[0.96] group-data-highlighted/install:shadow-[0_6px_14px_-6px_rgb(40_70_200/0.6)] group-data-highlighted/install:brightness-105">
-                  <DownloadIcon className="text-primary-foreground! size-3.5 opacity-100! transition-transform duration-300 ease-out group-data-highlighted/install:translate-y-0.5 motion-reduce:transition-none" />
+                <span className="bg-action text-action-foreground group-data-highlighted/install:bg-action-hover mt-3.5 inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,scale] duration-150 ease-lagon group-active/install:scale-[0.98]">
+                  <DownloadIcon className="text-action-foreground! size-3.5 opacity-100!" />
                   {install.action}
                 </span>
               </span>
@@ -361,7 +364,7 @@ const HelpButton = () => {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton onClick={() => Gleap.open()} tooltip={t("help")}>
-        <HelpGlassIcon />
+        <HelpLineIcon />
         <span>{t("help")}</span>
       </SidebarMenuButton>
     </SidebarMenuItem>

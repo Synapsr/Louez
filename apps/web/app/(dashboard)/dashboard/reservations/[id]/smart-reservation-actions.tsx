@@ -942,7 +942,7 @@ export function SmartReservationActions({
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 shadow-xs dark:bg-white/10">
-                  <CheckCircle className="h-4 w-4 text-success dark:text-emerald-400" />
+                  <CheckCircle className="h-4 w-4 text-success" />
                 </div>
                 <div>
                   <p className="text-base font-semibold leading-snug">{t("completedCard.title")}</p>
@@ -1278,10 +1278,10 @@ export function SmartReservationActions({
           </DialogHeader>
 
           <DialogPanel>
-            <div className="p-4 rounded-lg border border-primary/20 bg-primary/5 space-y-3">
+            <div className="p-4 rounded-xl bg-muted space-y-3">
               <div className="flex items-start gap-3">
-                <div className="p-1.5 rounded-full bg-primary/10 shrink-0">
-                  <ClipboardCheck className="h-4 w-4 text-primary" />
+                <div className="p-1.5 rounded-full bg-background shrink-0">
+                  <ClipboardCheck className="h-4 w-4 text-foreground" />
                 </div>
                 <div>
                   <p className="text-sm font-medium">

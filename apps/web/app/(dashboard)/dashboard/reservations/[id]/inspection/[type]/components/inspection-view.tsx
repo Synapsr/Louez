@@ -143,7 +143,7 @@ export function InspectionView({
                       'flex h-10 w-10 items-center justify-center rounded-full',
                       inspection.hasDamage
                         ? 'bg-red-100 dark:bg-red-900/30'
-                        : 'bg-emerald-100 dark:bg-emerald-900/30'
+                        : 'bg-success/12'
                     )}
                   >
                     {inspection.hasDamage ? (

@@ -160,7 +160,8 @@ export const AdvisorTranscriptMessages = ({
             <div
               className={cn(
                 'max-w-[85%] rounded-lg px-3 py-2 text-sm break-words whitespace-pre-wrap',
-                isCustomer ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
+                // Two neutral voices: Outremer is kept for what is chosen.
+                isCustomer ? 'bg-card text-foreground shadow-hairline' : 'bg-muted text-foreground',
               )}
             >
               {message.content}

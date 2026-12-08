@@ -83,6 +83,8 @@ function Toasts({ position = "bottom-right" }: { position: ToastPosition }) {
             <Toast.Root
               className={cn(
                 "absolute z-[calc(9999-var(--toast-index))] h-(--toast-calc-height) w-full select-none rounded-lg border bg-popover not-dark:bg-clip-padding text-popover-foreground shadow-lg/5 [transition:transform_.5s_cubic-bezier(.22,1,.36,1),opacity_.5s,height_.15s] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+                // Back office: a white card on its hairline ring, 12px, flat.
+                "in-[.theme-lagon]:rounded-xl in-[.theme-lagon]:border-transparent in-[.theme-lagon]:shadow-raised in-[.theme-lagon]:before:hidden",
                 // Base positioning using data-position
                 "data-[position*=right]:right-0 data-[position*=right]:left-auto",
                 "data-[position*=left]:right-auto data-[position*=left]:left-0",
@@ -216,6 +218,11 @@ function AnchoredToasts() {
                   tooltipStyle
                     ? "rounded-md shadow-md/5 before:rounded-[calc(var(--radius-md)-1px)]"
                     : "rounded-lg shadow-lg/5 before:rounded-[calc(var(--radius-lg)-1px)]",
+                  // Back office: the tooltip-style toast is an ink label like
+                  // the tooltips; the other a white card on its hairline ring.
+                  tooltipStyle
+                    ? "in-[.theme-lagon]:rounded-lg in-[.theme-lagon]:border-transparent in-[.theme-lagon]:bg-action in-[.theme-lagon]:bg-clip-border in-[.theme-lagon]:text-action-foreground in-[.theme-lagon]:shadow-none in-[.theme-lagon]:before:hidden"
+                    : "in-[.theme-lagon]:rounded-xl in-[.theme-lagon]:border-transparent in-[.theme-lagon]:shadow-raised in-[.theme-lagon]:before:hidden",
                 )}
                 data-slot="toast-popup"
                 toast={toast}

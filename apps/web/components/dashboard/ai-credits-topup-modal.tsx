@@ -172,7 +172,7 @@ export function AiCreditsTopupModal({
           {/* The same nudge as the SMS recharge: a plan that includes credits
               every month, before paying for a pack. */}
           {upgrade && (
-            <div className="border-primary/20 from-primary/5 via-primary/8 to-primary/5 mt-2 mb-2 flex items-start gap-3 rounded-xl border bg-gradient-to-r p-3.5">
+            <div className="border-primary/20 bg-primary/5 mt-2 mb-2 flex items-start gap-3 rounded-xl border p-3.5">
               <DashboardIconTile icon={Sparkles} accent="primary" size="sm" className="mt-0.5" />
               <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-primary text-sm font-medium">{tUpsell('didYouKnow')}</p>
@@ -182,7 +182,6 @@ export function AiCreditsTopupModal({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="border-primary/20 hover:bg-primary/5 hover:text-primary"
                   render={<Link href="/dashboard/settings/subscription" />}
                 >
                   {tUpsell('upgrade', { plan: upgrade.name })}
@@ -205,8 +204,8 @@ export function AiCreditsTopupModal({
                     className={cn(
                       'flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-[transform,border-color,background-color,box-shadow] duration-150 ease-out active:scale-[0.98]',
                       isSelected
-                        ? 'border-primary from-primary/5 to-primary/10 shadow-primary/10 bg-gradient-to-br shadow-sm'
-                        : 'border-border bg-card hover:border-primary/30 hover:shadow-sm',
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border bg-card hover:border-foreground/20',
                     )}
                   >
                     <div className="flex items-center gap-3">
@@ -343,7 +342,7 @@ export function AiCreditsTopupModal({
               isPending={loading}
               pendingContent={t('processing')}
               disabled={!selected}
-              className="shadow-primary/20 flex-1 shadow-sm transition-transform duration-150 ease-out active:scale-[0.96]"
+              className="flex-1 transition-transform duration-150 ease-out active:scale-[0.96]"
             >
               <CreditCard data-slot="icon" />
               {selected

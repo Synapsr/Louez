@@ -624,11 +624,11 @@ export function SubscriptionManagement({
           className={cn(
             'h-2',
             currentPlanSlug === 'ultra' &&
-              'bg-gradient-to-r from-amber-400 to-orange-500',
+              'bg-amber-500',
             currentPlanSlug === 'pro' &&
-              'from-primary bg-gradient-to-r to-blue-600',
+              'bg-primary',
             currentPlanSlug === 'pay_as_you_go' &&
-              'bg-gradient-to-r from-emerald-400 to-teal-500',
+              'bg-success',
           )}
         />
         <CardHeader>
@@ -639,7 +639,7 @@ export function SubscriptionManagement({
                   'rounded-lg p-2',
                   currentPlanSlug === 'ultra' && 'bg-amber-500/10',
                   currentPlanSlug === 'pro' && 'bg-primary/10',
-                  currentPlanSlug === 'pay_as_you_go' && 'bg-emerald-500/10',
+                  currentPlanSlug === 'pay_as_you_go' && 'bg-success/10',
                 )}
               >
                 {currentPlanSlug === 'ultra' ? (
@@ -949,13 +949,13 @@ export function SubscriptionManagement({
                   'relative flex flex-col transition-all duration-200',
                   plan.isPopular &&
                     !isCurrent &&
-                    'border-primary scale-[1.02] shadow-lg',
+                    'border-primary scale-[1.02]',
                   isCurrent && 'ring-primary bg-primary/5 ring-2',
                 )}
               >
                 {plan.isPopular && !isCurrent && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge className="flex items-center gap-1 px-3 py-1 shadow-md">
+                    <Badge className="flex items-center gap-1 px-3 py-1">
                       <SparklesSolidIcon className="h-3 w-3" />
                       {t('popular')}
                     </Badge>
@@ -978,7 +978,7 @@ export function SubscriptionManagement({
                       'mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full',
                       plan.slug === 'pro' && 'bg-primary/10',
                       plan.slug === 'ultra' &&
-                        'bg-gradient-to-br from-amber-400/20 to-orange-500/20',
+                        'bg-amber-500/10',
                     )}
                   >
                     {plan.slug === 'pro' && (

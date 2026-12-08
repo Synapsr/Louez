@@ -123,7 +123,7 @@ export function RequestPaymentModal({
       types.push({
         id: "rental",
         icon: <Receipt className="h-4 w-4" />,
-        iconBg: "bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400",
+        iconBg: "bg-muted text-foreground",
         available: true,
         amount: remainingRental,
       });

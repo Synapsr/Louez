@@ -171,3 +171,7 @@ export { Claude as ClaudeIcon } from "./icon.claude";
 export { Cursor as CursorIcon } from "./icon.cursor";
 export { Grok as GrokIcon } from "./icon.grok";
 export { LeChat as LeChatIcon } from "./icon.le-chat";
+
+// The navigation's line icons (Nucleo UI Outline 18), listed in their own
+// barrel so the nav's set stays readable at a glance.
+export * from "./line";

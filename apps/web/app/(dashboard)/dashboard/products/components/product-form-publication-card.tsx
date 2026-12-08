@@ -46,7 +46,7 @@ export const ProductFormPublicationCard = ({ form }: ProductFormPublicationCardP
                     aria-hidden
                     className={cn(
                       "size-2 shrink-0 rounded-full",
-                      isActive ? "bg-emerald-500" : "bg-muted-foreground/40",
+                      isActive ? "bg-success" : "bg-muted-foreground/40",
                     )}
                   />
                   {isActive ? t("statusActiveDescription") : t("statusDraftDescription")}

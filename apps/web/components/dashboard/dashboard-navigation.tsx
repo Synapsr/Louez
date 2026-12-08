@@ -19,16 +19,16 @@ import {
   useSidebar,
 } from "@louez/ui";
 import {
-  AnalyticsGlassIcon,
-  CollaboratorsGlassIcon,
-  CustomersGlassIcon,
-  HomeGlassIcon,
-  ProductGlassIcon,
-  ReservationsGlassIcon,
-  SettingsGlassIcon,
-  VisibilityGlassIcon,
-} from "@louez/ui/icons/glass";
-import { ChevronDownIcon } from "@louez/ui/icons";
+  AnalyticsLineIcon,
+  ChevronDownIcon,
+  CollaboratorsLineIcon,
+  CustomersLineIcon,
+  HomeLineIcon,
+  ProductLineIcon,
+  ReservationsLineIcon,
+  SettingsLineIcon,
+  VisibilityLineIcon,
+} from "@louez/ui/icons";
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
 import { AiAssistantNavIcon } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { useHoverIntent } from "@/hooks/use-hover-intent";
@@ -102,19 +102,21 @@ function NavigationLink({
   );
 }
 const mainNavigation = [
-  { key: "home", href: "/dashboard", icon: HomeGlassIcon },
+  { key: "home", href: "/dashboard", icon: HomeLineIcon },
   {
     key: "reservations",
     href: "/dashboard/reservations",
     // Always the list, whatever view was used last (see RESERVATIONS_NAV_HREF).
     opensHref: RESERVATIONS_NAV_HREF,
-    icon: ReservationsGlassIcon,
+    icon: ReservationsLineIcon,
   },
-  { key: "customers", href: "/dashboard/customers", icon: CustomersGlassIcon },
+  { key: "customers", href: "/dashboard/customers", icon: CustomersLineIcon },
 ];
 
+// The orb sizes itself inline, so the rows' 18px (20px in the rail) is
+// restated with `!` to sit on the line icons' grid.
 const RailSizedAiIcon = () => (
-  <AiAssistantNavIcon className="group-data-[collapsible=icon]:size-6!" />
+  <AiAssistantNavIcon className="size-4.5! group-data-[collapsible=icon]:size-5!" />
 );
 
 /** What the assistant produces first, then what configures it. */
@@ -125,7 +127,7 @@ const aiAssistantSubItems = [
 ];
 
 const catalogNavigation = [
-  { key: "products", href: "/dashboard/products", icon: ProductGlassIcon },
+  { key: "products", href: "/dashboard/products", icon: ProductLineIcon },
 ];
 
 /**
@@ -135,7 +137,7 @@ const catalogNavigation = [
 const visibilityNavigation = {
   key: "visibility",
   href: "/dashboard/visibility",
-  icon: VisibilityGlassIcon,
+  icon: VisibilityLineIcon,
   items: [
     { key: "visibilityFirstCustomers", href: "/dashboard/visibility" },
     { key: "visibilityAi", href: "/dashboard/visibility/ai" },
@@ -148,7 +150,7 @@ const analyticsNavigation = [
   {
     key: "analytics",
     href: "/dashboard/analytics/sales",
-    icon: AnalyticsGlassIcon,
+    icon: AnalyticsLineIcon,
     // The entry has no landing page of its own, so it lights up for the whole
     // section rather than for its own href.
     activeHref: "/dashboard/analytics",
@@ -163,8 +165,8 @@ const analyticsNavigation = [
 const managementNavigation = [
   // A briefcase, not people: two people icons side by side (Clients, Équipe)
   // read as one once the rail shows icons alone.
-  { key: "team", href: "/dashboard/team", icon: CollaboratorsGlassIcon },
-  { key: "settings", href: "/dashboard/settings", icon: SettingsGlassIcon },
+  { key: "team", href: "/dashboard/team", icon: CollaboratorsLineIcon },
+  { key: "settings", href: "/dashboard/settings", icon: SettingsLineIcon },
 ];
 
 interface NavigationSubItem {
@@ -210,8 +212,7 @@ const buildAiAssistantItem = (
   return {
     key: "aiAssistant",
     href: "/dashboard/ai-assistant",
-    // The assistant is the orb, as everywhere else in the dashboard. Its host
-    // sizes itself inline, so the rail's 24px is restated with `!`.
+    // The assistant is the orb, as everywhere else in the dashboard.
     icon: RailSizedAiIcon,
     // The balance warning has to survive the wallet moving into a sub-entry:
     // the rail hides sub-entries, and the expanded tree only reveals them once
@@ -259,17 +260,17 @@ const buildNavigationItems = (
 const TAB_BAR_KEYS = new Set(["home", "reservations", "customers"]);
 
 /**
- * A row of the rail's flyout: the app's menu row (`POPUP_ITEM`), lit on hover
- * or focus since these are links, not menu items. The current page takes the
- * selected ink of a menu, not a second filled row.
+ * A row of the rail's flyout: the app's menu row (`POPUP_ITEM`, 8px), stone
+ * on hover or focus since these are links, not menu items. The current page
+ * takes the menu's chosen ink (Outremer), not a second filled row.
  */
 const FLYOUT_ROW =
-  "ease-lagon hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground data-active:text-primary flex min-h-8 items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-sm font-medium outline-none transition-colors duration-100";
+  "ease-lagon hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground data-active:text-primary flex min-h-8 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium outline-none transition-colors duration-100";
 
 /**
- * Every notification marker of the dashboard shares one raspberry (requests waiting,
- * AI credits running out, the bell): blue and orange side by side read as two
- * meanings, and neither stood out. No ring around it.
+ * Every notification marker of the dashboard shares one colour, `--notification`
+ * (Outremer): requests waiting, AI credits running out, the bell. A small
+ * pill with white figures, no ring around it.
  */
 const MARKER = "bg-notification text-notification-foreground";
 
@@ -301,11 +302,10 @@ const NavSubItemBadge = ({ alert, badgeCount }: { alert?: boolean; badgeCount?: 
           : cn(
               "inline-flex h-5 min-w-5 items-center justify-center px-1.5 text-[11px] leading-none font-semibold tabular-nums",
               alert
-                ? /* A balance, not a count: the marker's raspberry, softened. The
-                     figure is the raspberry drawn toward the text colour: pure
-                     raspberry read 4.2:1 (light) and 2.6:1 (dark) on the nav. */
-                  "bg-notification/10 text-[color-mix(in_oklab,var(--notification)_70%,var(--foreground))] dark:text-[color-mix(in_oklab,var(--notification)_45%,var(--foreground))]"
-                : "bg-sidebar-accent text-sidebar-foreground/70",
+                ? /* A balance, not a count: the marker's colour as a wash, its
+                     figure in the Outremer ink (the lighter step in dark mode). */
+                  "bg-notification/10 text-primary-ink"
+                : "bg-sidebar-accent text-muted-foreground",
             ),
       )}
     >
@@ -424,7 +424,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
           aria-controls={subListId}
           aria-label={tSidebar("sectionPages", { section: t(item.key) })}
           onClick={() => setUnfolded({ value: !expanded, whenActive: active })}
-          className="text-sidebar-primary/70 hover:text-sidebar-accent-foreground hover:bg-sidebar-accent focus-visible:ring-sidebar-ring ease-lagon absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-md transition-colors duration-150 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2"
+          className="text-muted-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent focus-visible:ring-sidebar-ring ease-lagon absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full transition-colors duration-150 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2"
         >
           <ChevronDownIcon
             aria-hidden
@@ -442,7 +442,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
           <SidebarMenuBadge
             className={cn(
               MARKER,
-              "peer-hover/menu-button:text-notification-foreground peer-data-active/menu-button:text-notification-foreground peer-data-[size=default]/menu-button:top-2 rounded-full px-1.5 text-[11px] leading-none font-semibold tabular-nums",
+              "peer-hover/menu-button:text-notification-foreground peer-data-active/menu-button:text-notification-foreground peer-data-[size=default]/menu-button:top-2 rounded-full px-1.5 text-[11px] leading-none font-medium tabular-nums",
             )}
           >
             {item.badgeCount}
@@ -498,10 +498,10 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
           {/* Folded, the entries stay out of the tab order: `inert` keeps
               keyboard focus from landing on links nobody can see. */}
           <div className="overflow-hidden" inert={!expanded || undefined}>
-            {/* The guide line is pulled under the centre of the parent icon (8px
-                of button padding + half a 20px icon) so the sub-entries hang off
-                it, and their labels land on the parent label's baseline column. */}
-            <SidebarMenuSub className="mx-0 mt-0.5 ml-4.5 gap-1 py-1 pr-0 pl-2">
+            {/* The guide line is pulled under the centre of the parent icon (12px
+                of pill padding + half an 18px icon) so the sub-entries hang off
+                it, and their labels land on the parent label's column. */}
+            <SidebarMenuSub className="mx-0 mt-0.5 ml-5 gap-0.5 py-1 pr-0 pl-2">
               {item.items.map((subItem) => {
                 const subActive = isSubItemActive(pathname, subItem, item.items ?? []);
 
@@ -518,10 +518,10 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
                     <SidebarMenuSubButton
                       render={<NavigationLink href={subItem.href} />}
                       isActive={subActive}
-                      /* A smaller copy of the top-level active row rather than
-                         the grey pill, which read heavier than the parent it
-                         sits under and inverted the hierarchy. */
-                      className="text-sidebar-foreground/70 hover:bg-sidebar-accent/70 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground h-8 transition-colors data-[size=md]:text-[13px] data-active:font-medium data-active:shadow-card"
+                      /* A smaller copy of the top-level current row: the white
+                         pill and its hairline, the label in ink. At rest the
+                         sub-entries stay a step quieter than their parent. */
+                      className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent data-active:bg-card data-active:text-foreground data-active:shadow-hairline h-8 transition-[background-color,color,box-shadow] duration-150 data-[size=md]:text-[13px] data-active:font-medium"
                     >
                       <span>{t(subItem.key)}</span>
                       <NavSubItemBadge alert={subItem.alert} badgeCount={subItem.badgeCount} />

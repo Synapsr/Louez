@@ -241,26 +241,26 @@ const ONLINE_TILE = {
   received: {
     label: "onlinePayment.received",
     sign: "+",
-    box: "bg-emerald-50 dark:bg-emerald-950/30",
-    amount: "text-emerald-700 dark:text-emerald-400",
+    box: "bg-success/8",
+    amount: "text-success",
   },
   done: {
     label: "payment.refundBadge",
     sign: "-",
-    box: "bg-emerald-50 dark:bg-emerald-950/30",
-    amount: "text-emerald-700 dark:text-emerald-400",
+    box: "bg-success/8",
+    amount: "text-success",
   },
   issued: {
     label: "payment.refundIssued",
     sign: "-",
-    box: "bg-blue-50 dark:bg-blue-950/30",
-    amount: "text-blue-700 dark:text-blue-400",
+    box: "bg-muted",
+    amount: "text-foreground",
   },
   processing: {
     label: "payment.refundProcessing",
     sign: "-",
-    box: "bg-blue-50 dark:bg-blue-950/30",
-    amount: "text-blue-700 dark:text-blue-400",
+    box: "bg-muted",
+    amount: "text-foreground",
   },
   failed: {
     label: "payment.refundBadge",
@@ -968,11 +968,11 @@ export function UnifiedPaymentSection({
         <CardContent className="space-y-4">
           {/* Stripe Payment Pending */}
           {stripePendingPayment && !onlineTile && (
-            <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30">
+            <div className="p-3 rounded-xl bg-muted">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-full bg-blue-100 dark:bg-blue-900/50">
-                    <Loader2 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 animate-spin" />
+                  <div className="p-1.5 rounded-full bg-background">
+                    <Loader2 className="h-3.5 w-3.5 text-muted-foreground animate-spin" />
                   </div>
                   <div>
                     <p className="text-sm font-medium">{t("onlinePayment.paymentInProgress")}</p>
@@ -981,7 +981,7 @@ export function UnifiedPaymentSection({
                     </p>
                   </div>
                 </div>
-                <span className="text-sm font-semibold text-blue-700 dark:text-blue-400">
+                <span className="text-sm font-semibold text-foreground">
                   {money(stripePendingPayment.amount)}
                 </span>
               </div>
@@ -993,8 +993,8 @@ export function UnifiedPaymentSection({
             <div className={cn("p-3 rounded-xl", ONLINE_TILE[onlineTileState].box)}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50">
-                    <Wifi className="h-3.5 w-3.5 text-success dark:text-emerald-400" />
+                  <div className="p-1.5 rounded-full bg-success/12">
+                    <Wifi className="h-3.5 w-3.5 text-success" />
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -1040,7 +1040,7 @@ export function UnifiedPaymentSection({
                         <span
                           role="img"
                           aria-label={t("payment.paid")}
-                          className="inline-flex text-success dark:text-emerald-400"
+                          className="inline-flex text-success"
                         />
                       }
                     >
@@ -1066,7 +1066,7 @@ export function UnifiedPaymentSection({
                   className="flex-1"
                 >
                   <ProgressTrack className="h-2">
-                    <ProgressIndicator className="bg-emerald-500 dark:bg-emerald-400" />
+                    <ProgressIndicator className="bg-success" />
                   </ProgressTrack>
                 </Progress>
                 {!isRentalFullyPaid && (
@@ -1130,7 +1130,7 @@ export function UnifiedPaymentSection({
                             aria-label={`${t("payment.deposit")} ${
                               isDepositFullyReturned ? t("payment.returned") : t("payment.collected")
                             }`}
-                            className="inline-flex text-success dark:text-emerald-400"
+                            className="inline-flex text-success"
                           />
                         }
                       >
@@ -1159,7 +1159,7 @@ export function UnifiedPaymentSection({
                     className="flex-1"
                   >
                     <ProgressTrack className="h-2">
-                      <ProgressIndicator className="bg-emerald-500 dark:bg-emerald-400" />
+                      <ProgressIndicator className="bg-success" />
                     </ProgressTrack>
                   </Progress>
                   {/* Its action at the gauge's end while owed: collect. */}
@@ -1261,7 +1261,7 @@ export function UnifiedPaymentSection({
                       ? "bg-amber-50 dark:bg-amber-950/30"
                       : depositStatusVal === "authorized" && authorizationExpired
                         ? "bg-red-50 dark:bg-red-950/30"
-                        : "bg-blue-50 dark:bg-blue-950/30",
+                        : "bg-muted",
                   )}
                 >
                   <div className="flex items-center justify-between mb-2">
@@ -1273,7 +1273,7 @@ export function UnifiedPaymentSection({
                             ? "text-amber-600 dark:text-amber-400"
                             : depositStatusVal === "authorized" && authorizationExpired
                               ? "text-red-600 dark:text-red-400"
-                              : "text-blue-600 dark:text-blue-400",
+                              : "text-muted-foreground",
                         )}
                       />
                       <span className="text-sm font-medium">
@@ -1388,9 +1388,9 @@ export function UnifiedPaymentSection({
 
               {/* Released/Captured status */}
               {depositStatusVal === "released" && (
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30">
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-success/8">
                   <Check className="h-4 w-4 text-success" />
-                  <span className="text-sm text-emerald-700 dark:text-emerald-400">
+                  <span className="text-sm text-success">
                     {t("deposit.releasedDescription")}
                   </span>
                 </div>
@@ -1426,7 +1426,7 @@ export function UnifiedPaymentSection({
               <Button
                 disabled={readOnly}
                 variant="outline"
-                className="w-full text-xs border-primary/50 text-primary hover:bg-primary/5"
+                className="w-full text-xs"
                 onClick={() => setRequestPaymentModalOpen(true)}
               >
                 <Send className="h-3.5 w-3.5 mr-1.5" />
@@ -1765,7 +1765,7 @@ export function UnifiedPaymentSection({
                       <ToggleGroupItem
                         key={option.value}
                         value={option.value}
-                        className="data-pressed:border-primary data-pressed:bg-primary/8 data-pressed:text-primary dark:data-pressed:text-lagon-300 h-11 grow basis-[calc(50%-0.25rem)] justify-center gap-2 rounded-lg! border! px-3 text-sm sm:h-10 sm:basis-auto"
+                        className="data-pressed:border-primary data-pressed:bg-primary/8 data-pressed:text-primary dark:data-pressed:text-outremer-300 h-11 grow basis-[calc(50%-0.25rem)] justify-center gap-2 border! px-3 text-sm sm:h-10 sm:basis-auto"
                       >
                         {METHOD_ICONS[option.value]}
                         <span>{option.label}</span>
@@ -2231,7 +2231,6 @@ export function UnifiedPaymentSection({
                 <Button
                   disabled={readOnly}
                   size="xl"
-                  className="bg-emerald-600 text-white hover:bg-emerald-700"
                 />
               }
               onClick={handleRelease}

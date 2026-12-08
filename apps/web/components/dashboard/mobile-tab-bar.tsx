@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ComponentType, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -12,11 +12,11 @@ import { useTranslations } from "next-intl";
 
 import { Sheet, SheetContent, SheetTitle, useSidebar } from "@louez/ui";
 import {
-  CustomersGlassIcon,
-  HomeGlassIcon,
-  MenuGlassIcon,
-  ReservationsGlassIcon,
-} from "@louez/ui/icons/glass";
+  CustomersLineIcon,
+  HomeLineIcon,
+  MenuLineIcon,
+  ReservationsLineIcon,
+} from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { aiCreditsAlert } from "@/components/dashboard/ai-credits/util.ai-credits";
@@ -43,15 +43,15 @@ import type { LimitStatus } from "@/lib/plan-limits";
  */
 
 const TABS = [
-  { key: "home", href: "/dashboard", icon: HomeGlassIcon },
+  { key: "home", href: "/dashboard", icon: HomeLineIcon },
   {
     key: "reservations",
     href: "/dashboard/reservations",
     // Always the list, like the sidebar entry (see RESERVATIONS_NAV_HREF).
     opens: RESERVATIONS_NAV_HREF,
-    icon: ReservationsGlassIcon,
+    icon: ReservationsLineIcon,
   },
-  { key: "customers", href: "/dashboard/customers", icon: CustomersGlassIcon },
+  { key: "customers", href: "/dashboard/customers", icon: CustomersLineIcon },
 ] as const;
 
 /** The address a tab opens: its path, or the view of it the tab stands for. */
@@ -63,41 +63,25 @@ const isActivePath = (pathname: string, href: string) =>
     : pathname === href || pathname.startsWith(`${href}/`);
 
 /**
- * Each tab speaks the desktop sidebar's language: the glass icon sits in its
- * muted tone at rest and lights up when the tab is yours (same `--nav-icon-*`
- * tokens and contact shadow), and the active tab is the sidebar's raised white
- * card — here one card that glides between tabs.
+ * Each tab speaks the desktop sidebar's language: a line icon in stone at
+ * rest, and the tab that is yours draws its icon and label in Outremer over a
+ * stone pill that glides between tabs. Flat: no glow, no tinted shadow.
  */
 const tabClassName = cn(
-  "relative z-10 flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] outline-hidden",
+  "relative z-10 flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-full outline-hidden",
   "focus-visible:ring-sidebar-ring focus-visible:ring-2",
-  "transition-transform duration-200 ease-lagon motion-safe:active:scale-[0.94]",
-  "[--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)] [--nc-gradient-2-color-1:var(--nav-pane-1)] [--nc-gradient-2-color-2:var(--nav-pane-2)]",
-  "aria-[current=page]:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] aria-[current=page]:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] aria-[current=page]:[--nc-gradient-2-color-2:var(--nav-pane-lit-2)]",
-  "data-active:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] data-active:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] data-active:[--nc-gradient-2-color-2:var(--nav-pane-lit-2)]",
-  "[&_svg]:drop-shadow-[0_1px_1.5px_rgb(27_44_122/0.18)]",
+  "text-muted-foreground data-active:text-primary-ink transition-[color,scale] duration-200 ease-lagon motion-safe:active:scale-[0.94]",
 );
 
-/**
- * Nucleo Glass icons name their gradients, masks and filters with fixed ids
- * unless given a `uniqueId`. A second copy of the same icon elsewhere on the
- * page (an empty state, a hidden sidebar) then answers `url(#…)` first, and
- * Safari paints nothing. Each tab icon gets ids of its own.
- */
-const TabIcon = ({
-  icon: Icon,
-}: {
-  icon: ComponentType<{ className?: string; uniqueId?: string }>;
-}) => {
-  const uniqueId = useId().replace(/:/g, "");
-  return <Icon uniqueId={`tab${uniqueId}`} className="size-[22px] shrink-0" />;
-};
+const TabIcon = ({ icon: Icon }: { icon: ComponentType<{ className?: string }> }) => (
+  <Icon className="size-5 shrink-0" />
+);
 
 const TabLabel = ({ active, children }: { active: boolean; children: ReactNode }) => (
   <span
     className={cn(
-      "max-w-full truncate text-[10.5px] leading-none tracking-[-0.01em] transition-colors duration-200",
-      active ? "text-sidebar-accent-foreground font-semibold" : "text-sidebar-primary/75 font-medium",
+      "max-w-full truncate text-[10.5px] leading-none font-medium tracking-[-0.01em] transition-colors duration-200",
+      active ? "text-primary-ink" : "text-muted-foreground",
     )}
   >
     {children}
@@ -149,8 +133,9 @@ export const MobileTabBar = ({
     router.push("/dashboard/reservations/new?source=dashboard_header");
   };
 
+  // The sheet's choices: white pills with the hairline on the stone sheet.
   const createItem =
-    "flex min-h-12 w-full items-center gap-3 rounded-xl bg-background px-3.5 text-left text-sm font-medium shadow-raised outline-hidden transition-colors focus-visible:ring-ring/40 focus-visible:ring-[3px] active:bg-accent [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
+    "flex min-h-12 w-full items-center gap-3 rounded-full bg-card px-4 text-left text-sm font-medium shadow-hairline outline-hidden transition-colors focus-visible:ring-ring focus-visible:ring-2 active:bg-accent [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
 
   return (
     <>
@@ -169,24 +154,25 @@ export const MobileTabBar = ({
           className="from-background via-background/90 absolute inset-x-0 bottom-0 h-full bg-linear-to-t via-55% to-transparent"
         />
         <div className="pointer-events-auto relative h-16 w-full">
-          {/* The island's ground: the sidebar's blue, notched for the +. The
-              shadow is a drop-shadow on a wrapper so it follows the notch. */}
+          {/* The island: a white pill, notched for the +. Its edge is the
+              hairline of the back office's white pills plus the soft neutral
+              lift of what floats, drawn as drop-shadows on a wrapper so they
+              follow the notch (a box-shadow would ignore the mask). */}
           <div
             aria-hidden
-            className="absolute inset-0 [filter:drop-shadow(0_12px_22px_rgb(27_44_122/0.18))_drop-shadow(0_1px_1.5px_rgb(27_44_122/0.12))] dark:[filter:drop-shadow(0_12px_22px_rgb(0_0_0/0.5))_drop-shadow(0_0_0.5px_rgb(255_255_255/0.25))]"
+            className="absolute inset-0 [filter:drop-shadow(0_0_0.5px_oklch(0_0_0/0.32))_drop-shadow(0_8px_20px_oklch(0_0_0/0.08))] dark:[filter:drop-shadow(0_0_0.5px_oklch(1_0_0/0.32))_drop-shadow(0_8px_20px_oklch(0_0_0/0.5))]"
           >
-            <div className="bg-sidebar size-full rounded-[24px] shadow-[inset_0_1px_0_--theme(--color-white/75%)] [mask-image:radial-gradient(circle_34px_at_50%_6px,transparent_33.5px,#000_34px)] [-webkit-mask-image:radial-gradient(circle_34px_at_50%_6px,transparent_33.5px,#000_34px)] dark:shadow-[inset_0_1px_0_--theme(--color-white/8%)]" />
+            <div className="bg-card size-full rounded-full [mask-image:radial-gradient(circle_34px_at_50%_6px,transparent_33.5px,#000_34px)] [-webkit-mask-image:radial-gradient(circle_34px_at_50%_6px,transparent_33.5px,#000_34px)]" />
           </div>
 
           <div className="relative grid h-full grid-cols-5 items-stretch px-1.5 py-1.5">
-            {/* The desktop's active row: one raised white card gliding to the
-                current tab. */}
+            {/* The current tab's stone pill, gliding from tab to tab. */}
             <span aria-hidden className="pointer-events-none absolute inset-1.5">
               <span
                 className="ease-lagon absolute inset-y-0 left-0 w-1/5 px-0.5 transition-transform duration-300 motion-reduce:transition-none"
                 style={{ transform: `translateX(${activeIndex * 100}%)` }}
               >
-                <span className="bg-background shadow-raised block size-full rounded-[18px]" />
+                <span className="bg-muted block size-full rounded-full" />
               </span>
             </span>
 
@@ -203,7 +189,7 @@ export const MobileTabBar = ({
                   <span className="relative">
                     <TabIcon icon={tab.icon} />
                     {tab.key === "reservations" && pendingCount > 0 && (
-                      <span className="bg-notification text-notification-foreground absolute -top-1.5 left-[calc(100%-7px)] flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums">
+                      <span className="bg-notification text-notification-foreground absolute -top-1.5 left-[calc(100%-7px)] flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-medium tabular-nums">
                         {pendingCount}
                         <span className="sr-only">
                           {t("sidebar.pendingRequests", { count: pendingCount })}
@@ -244,7 +230,7 @@ export const MobileTabBar = ({
               className={tabClassName}
             >
               <span className="relative">
-                <TabIcon icon={MenuGlassIcon} />
+                <TabIcon icon={MenuLineIcon} />
                 {creditsAlert && (
                   <span
                     aria-hidden
@@ -264,22 +250,23 @@ export const MobileTabBar = ({
             className="bg-background absolute -top-[27px] left-1/2 size-[68px] -translate-x-1/2 rounded-full"
           />
 
-          {/* The desktop "Nouvelle réservation" button, as a gem resting in
-              the notch: an opaque blue lit from the top, plus a glow. */}
+          {/* The desktop "Nouvelle réservation" button, resting in the notch:
+              the main action's ink disc, flat, with the soft neutral lift of
+              what floats. */}
           <button
             type="button"
             aria-label={t("headerMenu.create")}
             aria-haspopup="dialog"
             aria-expanded={createOpen}
             onClick={() => setCreateOpen(true)}
-            className="bg-primary from-white/16 to-transparent text-primary-foreground focus-visible:ring-ring/40 ease-lagon absolute -top-5 left-1/2 flex size-[54px] -translate-x-1/2 items-center justify-center rounded-full bg-linear-to-b shadow-[inset_0_1px_0_--theme(--color-white/35%),inset_0_-2px_6px_--theme(--color-black/12%),0_10px_22px_-6px_color-mix(in_srgb,var(--color-primary)_70%,transparent),0_2px_4px_--theme(--color-black/12%)] outline-hidden transition-transform duration-200 focus-visible:ring-[3px] motion-safe:active:scale-[0.92]"
+            className="bg-action text-action-foreground hover:bg-action-hover shadow-raised focus-visible:ring-ring focus-visible:ring-offset-background ease-lagon absolute -top-5 left-1/2 flex size-[54px] -translate-x-1/2 items-center justify-center rounded-full outline-hidden transition-[background-color,scale] duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 motion-safe:active:scale-[0.94]"
           >
             <Plus
               className={cn(
-                "ease-lagon size-6 drop-shadow-[0_1px_1px_rgb(0_0_0/0.15)] transition-transform duration-300",
+                "ease-lagon size-6 transition-transform duration-300",
                 createOpen && "rotate-45",
               )}
-              strokeWidth={2.4}
+              strokeWidth={2}
             />
           </button>
         </div>
@@ -291,18 +278,19 @@ export const MobileTabBar = ({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          className="bg-sidebar rounded-t-3xl border-t-0 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))] md:hidden"
+          className="bg-sidebar rounded-t-[20px] border-t-0 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))] md:hidden"
         >
           <span aria-hidden className="bg-border mx-auto mb-2.5 h-1.5 w-9 rounded-full" />
-          <SheetTitle className="px-1.5 pb-2 text-sm font-bold">{t("headerMenu.create")}</SheetTitle>
+          <SheetTitle className="px-1.5 pb-2 text-sm font-semibold">{t("headerMenu.create")}</SheetTitle>
           <div className="grid gap-1">
             <button
               type="button"
               onClick={handleCreateReservation}
               className={cn(
                 createItem,
+                // The main action: the ink pill, as in the desktop header.
                 !isAtReservationLimit &&
-                  "from-primary/90 to-primary text-primary-foreground active:from-primary active:to-primary bg-linear-to-b font-bold [&>svg]:text-primary-foreground",
+                  "bg-action text-action-foreground active:bg-action-hover shadow-none [&>svg]:text-action-foreground",
               )}
             >
               {isAtReservationLimit ? <Lock /> : <Plus />}

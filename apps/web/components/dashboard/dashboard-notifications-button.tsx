@@ -28,6 +28,8 @@ import {
   TabsList,
   TabsTab,
 } from "@louez/ui";
+import { NotificationsLineIcon } from "@louez/ui/icons";
+// The glass bell stays for the empty panel's illustration only.
 import { NotificationsGlassIcon } from "@louez/ui/icons/glass";
 import { POPUP_GROUP_LABEL, POPUP_ITEM, POPUP_SEPARATOR } from "@louez/ui/lib/popup-styles";
 import { cn } from "@louez/utils";
@@ -118,7 +120,7 @@ const sheetParts = (close: () => void): ListParts => ({
 
 /**
  * The count of requests waiting for an answer: the dashboard's notification
- * raspberry (see dashboard-navigation), round like the bell's count, not the
+ * colour (see dashboard-navigation), a pill like the bell's marker, not the
  * orange of the status chip.
  */
 const PENDING_COUNT = "bg-notification text-notification-foreground rounded-full tabular-nums";
@@ -228,7 +230,7 @@ export const DashboardNotificationsButton = () => {
                 className="animate-enter"
               />
               <div className="flex flex-col items-center gap-1">
-                <p className="font-bold tracking-tight text-balance">{t("emptyTitle")}</p>
+                <p className="font-medium tracking-tight text-balance">{t("emptyTitle")}</p>
                 <p className="text-muted-foreground text-sm text-balance">
                   {t("emptyDescription")}
                 </p>
@@ -348,7 +350,7 @@ export const DashboardNotificationsButton = () => {
                           className={cn(ROW_TILE, "shrink-0")}
                         />
                         {/* Who, and when it came in, on the first line (the
-                          raspberry dot: still unanswered); the number and the
+                          marker dot: still unanswered); the number and the
                           pickup below. */}
                         <span className="min-w-0 flex-1 space-y-0.5">
                           <span className="flex min-w-0 items-baseline gap-2">
@@ -471,15 +473,11 @@ export const DashboardNotificationsButton = () => {
     );
   };
 
-  /* The bell is the nav's glass (same pane and ink as the sidebar), like
-     the assistant's orb beside it: the resting tone, lit on hover and while
-     the panel is open. A ghost button:
-     the grey tile behind the glass read as a stain next to the search. */
+  /* The bell is the nav's line icon: stone at rest, ink on hover and while
+     the panel is open, on the ghost button's stone hover. */
   const triggerClassName =
-    "relative [--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)] [--nc-gradient-2-color-1:var(--nav-pane-1)] [--nc-gradient-2-color-2:var(--nav-pane-2)] hover:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] hover:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] hover:[--nc-gradient-2-color-2:var(--nav-pane-lit-2)] aria-expanded:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] aria-expanded:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] aria-expanded:[--nc-gradient-2-color-2:var(--nav-pane-lit-2)] transition-[background-color] duration-200 ease-lagon [&_svg]:drop-shadow-[0_1px_1.5px_rgb(27_44_122/0.18)]";
-  const bellIcon = (surface: string) => (
-    <NotificationsGlassIcon uniqueId={`${illustrationId}-${surface}-bell`} size={24} className="size-6" />
-  );
+    "relative text-muted-foreground hover:text-foreground aria-expanded:text-foreground";
+  const bellIcon = <NotificationsLineIcon aria-hidden className="size-5" />;
 
   return (
     <>
@@ -492,21 +490,22 @@ export const DashboardNotificationsButton = () => {
           render={
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-lg"
               className={cn(triggerClassName, "max-md:hidden")}
               aria-label={t("title")}
             />
           }
         >
-          {bellIcon("menu")}
+          {bellIcon}
           {badge && (
-            /* The dashboard's one marker raspberry (see dashboard-navigation),
+            /* The dashboard's one marker colour (see dashboard-navigation),
                as a dot like on phones: the exact count is in the panel, and a
-               standing "9+" read as an emergency. Screen readers keep it. */
+               standing "9+" read as an emergency. Screen readers keep it. The
+               ring cuts it out of the bell's stroke. */
             <>
               <span
                 aria-hidden
-                className="bg-notification absolute top-2 right-2 size-2 rounded-full"
+                className="bg-notification ring-background absolute top-2.5 right-2.5 size-2 rounded-full ring-2"
               />
               <span className="sr-only">{badge}</span>
             </>
@@ -522,7 +521,7 @@ export const DashboardNotificationsButton = () => {
           requests already sits on the Réservations tab. */}
       <Button
         variant="ghost"
-        size="icon"
+        size="icon-lg"
         className={cn(triggerClassName, "md:hidden")}
         aria-label={t("title")}
         aria-haspopup="dialog"
@@ -532,11 +531,11 @@ export const DashboardNotificationsButton = () => {
           readAgainNow();
         }}
       >
-        {bellIcon("sheet")}
+        {bellIcon}
         {badge && (
           <span
             aria-hidden
-            className="bg-notification absolute top-1.5 right-1.5 size-2 rounded-full"
+            className="bg-notification ring-background absolute top-2.5 right-2.5 size-2 rounded-full ring-2"
           />
         )}
       </Button>
@@ -544,7 +543,7 @@ export const DashboardNotificationsButton = () => {
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          className="max-h-[85svh] rounded-t-3xl border-t-0 px-2 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(3))] md:hidden"
+          className="max-h-[85svh] rounded-t-[20px] border-t-0 px-2 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(3))] md:hidden"
         >
           <span aria-hidden className="bg-border mx-auto mb-1 h-1.5 w-9 shrink-0 rounded-full" />
           <SheetTitle className="px-2.5 pt-1.5 pb-2 font-semibold tracking-tight">

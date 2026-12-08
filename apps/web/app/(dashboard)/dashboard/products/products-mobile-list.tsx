@@ -110,7 +110,7 @@ const SortableItem = ({
       className={cn(
         'has-[a:focus-visible]:bg-well active:bg-well relative flex items-center gap-3 py-2.5 ps-3 pe-1 transition-colors',
         canReorder && 'ps-1',
-        isDragging && 'z-30 bg-background shadow-lg',
+        isDragging && 'z-30 bg-background shadow-raised',
       )}
     >
       {canReorder && (

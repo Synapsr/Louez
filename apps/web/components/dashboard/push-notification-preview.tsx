@@ -15,7 +15,7 @@ export const PushNotificationPreview = () => {
   return (
     <div
       aria-hidden
-      className="flex w-full max-w-[17rem] items-start gap-2.5 rounded-[18px] bg-white/75 p-2.5 text-left shadow-[inset_0_0_0_1px_rgb(255_255_255/0.8),0_12px_30px_-12px_rgb(40_70_200/0.45)] backdrop-blur-md dark:bg-white/10 dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12),0_12px_30px_-12px_rgb(0_0_0/0.5)]"
+      className="flex w-full max-w-[17rem] items-start gap-2.5 rounded-[18px] bg-white/75 p-2.5 text-left shadow-raised backdrop-blur-md dark:bg-white/10"
     >
       <AppTile size={30} />
       <div className="min-w-0 pt-0.5">

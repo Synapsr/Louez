@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { motion, useReducedMotion } from "framer-motion";
@@ -52,9 +53,10 @@ type Phase = "hidden" | "playing" | "exiting" | "complete";
 /**
  * The moment that closes the onboarding: the store's name is the subject
  * ("Maison Pointure est en ligne."), the person is greeted above it, and a thin
- * bar shows the space is opening. Words land one by one over a slow Lagon and
- * Écume mist; a click, Enter, Space or Escape shortens it. With reduced motion
- * the message shows still, then fades.
+ * bar shows the space is opening. Words land one by one over the Aube, drifting
+ * under a pale veil so every line stays readable on it (measured at its worst
+ * pixel); a click, Enter, Space or Escape shortens it. With reduced motion the
+ * message shows still, then fades.
  */
 export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) => {
   const t = useTranslations("welcome");
@@ -155,11 +157,14 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
       }}
       className="theme-lagon bg-background fixed inset-0 z-100 flex cursor-pointer items-center justify-center overflow-hidden"
     >
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="bg-lagon-300 absolute -top-64 -left-40 size-140 rounded-full opacity-50 blur-[80px] motion-safe:animate-[welcome-drift-a_10s_ease-in-out_infinite_alternate] dark:opacity-30" />
-        <div className="bg-ecume absolute -right-44 -bottom-72 size-140 rounded-full opacity-50 blur-[80px] motion-safe:animate-[welcome-drift-b_12s_ease-in-out_infinite_alternate] dark:opacity-30" />
-        <div className="absolute inset-0 bg-[radial-gradient(color-mix(in_oklch,var(--color-primary)_18%,transparent)_1px,transparent_1px)] [mask-image:radial-gradient(50%_50%_at_50%_50%,#000,transparent)] bg-size-[22px_22px]" />
-      </div>
+      {/* The screen's one Lumière, full bleed, under a veil that keeps the
+          muted lines at AA on its darkest pixel: a glow, not a poster. */}
+      <div
+        aria-hidden
+        className="sky sky-blue sky-drift pointer-events-none absolute inset-0 overflow-hidden [--welcome-veil:oklch(1_0_0/62%)] dark:[--welcome-veil:oklch(0.16_0.01_75/74%)]"
+        // Inline: `.sky` sets its own veil outside the utilities layer.
+        style={{ "--sky-veil": "var(--welcome-veil)" } as CSSProperties}
+      />
 
       <motion.div
         animate={
@@ -180,7 +185,7 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
               <motion.span
                 key={`store-${index}-${word}`}
                 {...enter(WORDS_AT + index * WORD_STAGGER, 18)}
-                className="from-lagon-600 to-ecume inline-block bg-linear-to-r bg-clip-text pb-[0.08em] text-transparent"
+                className="text-primary-ink inline-block pb-[0.08em]"
               >
                 {word}&nbsp;
               </motion.span>

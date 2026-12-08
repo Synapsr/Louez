@@ -85,12 +85,13 @@ export const LoginSocialProof = () => {
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-0.5" aria-hidden>
             {Array.from({ length: 5 }).map((_, i) => (
-              <StarSolidIcon key={i} className="fill-louez-yellow text-louez-yellow h-4 w-4" />
+              <StarSolidIcon key={i} className="fill-foreground text-foreground h-4 w-4" />
             ))}
           </div>
           <span className="font-semibold">{t("socialProofRating")}</span>
         </div>
-        {/* Ink, not muted: muted text falls to 3.4:1 on the sky's darkest blue. */}
+        {/* Ink, not muted, straight on the Aube: 9.3:1 at its worst pixel
+            (measured on the rendered panel at both ends of the drift). */}
         <p className="text-foreground mt-2 text-sm">{t("socialProofTrusted")}</p>
       </div>
 
@@ -105,9 +106,9 @@ export const LoginSocialProof = () => {
         <CarouselContent className="-ml-8">
           {reviews.map((review, index) => (
             <CarouselItem key={review.id} className="pl-8" aria-hidden={index !== activeIndex}>
-              {/* Glass over the sky, as the site lays its screens on it. A
-                  tight shadow: the carousel's viewport would clip a long one. */}
-              <figure className="bg-background/70 shadow-card rounded-2xl p-6 ring-1 ring-white/80 backdrop-blur-md dark:ring-white/10">
+              {/* A plain white card on the Lumière, as a cover carries its
+                  pill: flat, no glass, so the quote reads on white. */}
+              <figure className="rounded-2xl bg-white p-6">
                 <blockquote className="text-xl leading-relaxed font-medium">
                   &ldquo;{t(`${review.id}Quote`)}&rdquo;
                 </blockquote>

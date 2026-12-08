@@ -301,7 +301,7 @@ function DiscountChip({
         disabled={disabled}
         className={`h-7 rounded-full px-2.5 text-xs font-medium tabular-nums transition-colors disabled:pointer-events-none disabled:opacity-40 ${
           value > 0
-            ? "bg-emerald-500/12 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
+            ? "bg-success/12 text-success hover:bg-success/20"
             : "text-muted-foreground hover:bg-accent"
         }`}
       >

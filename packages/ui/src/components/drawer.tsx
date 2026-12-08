@@ -231,11 +231,13 @@ function DrawerPopup({
               "col-start-2 w-[calc(100%-(--spacing(12)))] max-w-md border-s data-ending-style:transform-[translateX(calc(100%+var(--inset)))] data-starting-style:transform-[translateX(calc(100%+var(--inset)))] transform-[translateX(var(--drawer-swipe-movement-x))] after:inset-y-0 after:start-full after:w-(--bleed)",
             variant !== "straight" &&
               cn(
-                position === "bottom" && "rounded-t-2xl",
-                position === "top" && "rounded-b-2xl",
-                position === "left" && "rounded-e-2xl",
-                position === "right" && "rounded-s-2xl",
+                position === "bottom" && "rounded-t-2xl in-[.theme-lagon]:rounded-t-[20px]",
+                position === "top" && "rounded-b-2xl in-[.theme-lagon]:rounded-b-[20px]",
+                position === "left" && "rounded-e-2xl in-[.theme-lagon]:rounded-e-[20px]",
+                position === "right" && "rounded-s-2xl in-[.theme-lagon]:rounded-s-[20px]",
               ),
+            // Back office: a sheet's panel is 20px and flat (no inner highlight).
+            "in-[.theme-lagon]:before:hidden",
             variant === "default" &&
               cn(
                 position === "bottom" && "before:rounded-t-[calc(var(--radius-2xl)-1px)]",
@@ -247,7 +249,7 @@ function DrawerPopup({
               // The viewport's gap has to travel with the exit transform, or
               // the popup stops a gap's width short of the edge and the last
               // sliver of it snaps away instead of sliding out.
-              "before:hidden sm:rounded-2xl sm:border sm:[--inset:--spacing(4)] sm:after:bg-transparent sm:before:rounded-[calc(var(--radius-2xl)-1px)]",
+              "before:hidden sm:rounded-2xl sm:border sm:[--inset:--spacing(4)] sm:after:bg-transparent sm:before:rounded-[calc(var(--radius-2xl)-1px)] in-[.theme-lagon]:sm:rounded-[20px] in-[.theme-lagon]:sm:border-transparent in-[.theme-lagon]:sm:shadow-overlay",
             className,
           )}
           data-slot="drawer-popup"
@@ -325,7 +327,7 @@ function DrawerFooter({
         // Scrolling above the keyboard, the safe area is covered anyway — a
         // plain padding keeps the end of the scroll from feeling hollow.
         "max-sm:in-data-virtual-keyboard-open:pb-4!",
-        "max-sm:**:data-[slot=button]:h-12 max-sm:**:data-[slot=button]:w-full max-sm:**:data-[slot=button]:rounded-xl",
+        "max-sm:**:data-[slot=button]:h-12 max-sm:**:data-[slot=button]:w-full max-sm:**:data-[slot=button]:rounded-xl in-[.theme-lagon]:max-sm:**:data-[slot=button]:rounded-full",
         "max-sm:**:data-[slot=button]:text-sm max-sm:**:data-[slot=button]:font-semibold",
         variant === "default" &&
           // The toolbar band is a desktop affordance; on the phone the actions

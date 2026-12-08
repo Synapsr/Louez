@@ -1,7 +1,5 @@
 "use client";
 
-import type { CSSProperties } from "react";
-
 import { DialogIcon } from "@louez/ui";
 import { AccentSparklesIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
@@ -17,15 +15,13 @@ interface WhatsNewEntryWindowProps {
   className?: string;
 }
 
-/** The sky under its own veil, light by day, the night blue in dark mode. */
-const SKY_STYLE = { "--sky-veil": "var(--window-veil)" } as CSSProperties;
-
 /**
  * The picture of a card, the same size on every card: the demos' own ratio
  * over the width it is given. An entry with a demo shows it as it is, edge to
  * edge in the window — the recordings carry their own backdrop, so nothing is
- * laid behind them. Only an entry without a demo falls back on the louez.io
- * sky, with its icon on a glass tile, so no card has a hole.
+ * laid behind them. Only an entry without a demo falls back on a stone
+ * window with its icon on the white key, so no card has a hole. Stone, not a
+ * Lumière: the feed holds many cards and the lead already has the page's one.
  */
 export const WhatsNewEntryWindow = ({
   announcement,
@@ -36,7 +32,7 @@ export const WhatsNewEntryWindow = ({
     return (
       <div
         className={cn(
-          "relative isolate aspect-1734/1080 shrink-0 rounded-[14px]",
+          "relative isolate aspect-1734/1080 shrink-0 rounded-[8px]",
           className,
         )}
       >
@@ -56,21 +52,11 @@ export const WhatsNewEntryWindow = ({
   return (
     <div
       className={cn(
-        "sky sky-blue relative isolate flex aspect-1734/1080 shrink-0 items-center justify-center overflow-hidden rounded-[14px] p-2 sm:p-3 [--window-veil:oklch(1_0_0/14%)] dark:[--window-veil:oklch(0.19_0.08_268/70%)]",
+        "bg-well relative isolate flex aspect-1734/1080 shrink-0 items-center justify-center overflow-hidden rounded-[8px] p-2 sm:p-3",
         className,
       )}
-      data-sky="blue"
-      style={SKY_STYLE}
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.4)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]"
-      />
-      <DialogIcon
-        // On the night sky the tile's own frost and ink are too faint: a
-        // brighter pane and the lighter ink keep the icon legible.
-        className="dark:text-primary-ink mb-0 size-14 rounded-2xl dark:bg-white/16! [&_svg]:size-6"
-      >
+      <DialogIcon className="mb-0 size-14 [&_svg]:size-6">
         <Icon />
       </DialogIcon>
     </div>

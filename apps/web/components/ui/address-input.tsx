@@ -529,7 +529,7 @@ export const AddressInput = ({
                 size="icon-xs"
                 className={cn(
                   hasCoordinates
-                    ? 'text-primary hover:text-primary hover:bg-primary/10'
+                    ? 'text-primary hover:text-primary hover:bg-primary/10 in-[.theme-lagon]:hover:bg-accent'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted',
                 )}
                 onClick={() => setIsModalOpen(true)}

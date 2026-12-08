@@ -114,10 +114,10 @@ function StepOverview({
   return (
     <div className="space-y-6">
       {/* Header info */}
-      <div className="from-primary/10 via-primary/5 rounded-2xl bg-gradient-to-br to-transparent p-6">
+      <div className="rounded-2xl bg-muted p-6">
         <div className="flex items-start gap-4">
-          <div className="bg-primary/20 flex h-12 w-12 items-center justify-center rounded-full">
-            <ClipboardCheck className="text-primary h-6 w-6" />
+          <div className="bg-background flex h-12 w-12 items-center justify-center rounded-full">
+            <ClipboardCheck className="text-foreground h-6 w-6" />
           </div>
           <div className="flex-1 space-y-1">
             <h3 className="font-semibold">{t(`wizard.${type}Inspection`)}</h3>
@@ -133,8 +133,8 @@ function StepOverview({
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardContent className="flex items-center gap-4 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-950">
-              <Package className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+              <Package className="h-5 w-5 text-muted-foreground" />
             </div>
             <div>
               <p className="text-2xl font-bold">{itemCount}</p>
@@ -237,7 +237,7 @@ function StepItems({
                     : hasIssue
                       ? "w-2 bg-amber-500"
                       : inspection
-                        ? "w-2 bg-emerald-500"
+                        ? "w-2 bg-success"
                         : "bg-muted-foreground/30 w-2",
                 )}
                 aria-label={`${item.product.name} ${index + 1}`}
@@ -355,14 +355,14 @@ function StepSummary({ items, inspections, globalNotes, onGlobalNotesChange }: S
       <div
         className={cn(
           "rounded-2xl p-6",
-          hasDamage ? "bg-red-50 dark:bg-red-950/30" : "bg-emerald-50 dark:bg-emerald-950/30",
+          hasDamage ? "bg-red-50 dark:bg-red-950/30" : "bg-success/8",
         )}
       >
         <div className="flex items-center gap-4">
           {hasDamage ? (
             <AlertCircle className="h-10 w-10 text-red-600 dark:text-red-400" />
           ) : (
-            <CheckCircle2 className="h-10 w-10 text-success dark:text-emerald-400" />
+            <CheckCircle2 className="h-10 w-10 text-success" />
           )}
           <div>
             <h3 className="font-semibold">
@@ -464,10 +464,10 @@ function StepSignature({ customerName, signature, onSignatureChange }: StepSigna
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="via-blue-25 rounded-2xl bg-gradient-to-br from-blue-50 to-transparent p-6 dark:from-blue-950/50 dark:via-blue-950/25">
+      <div className="rounded-2xl bg-muted p-6">
         <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900">
-            <PenLine className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-background">
+            <PenLine className="h-6 w-6 text-foreground" />
           </div>
           <div>
             <h3 className="font-semibold">{t("wizard.signatureTitle")}</h3>

@@ -92,7 +92,7 @@ export const RevenueChart = ({ data, currency, initialDimension }: RevenueChartP
             content={({ active, payload, label }: TooltipContentProps<ValueType, NameType>) => {
               if (active && payload && payload.length) {
                 return (
-                  <div className="bg-popover text-popover-foreground space-y-0.5 rounded-xl border px-3 py-2 text-xs shadow-lg">
+                  <div className="bg-popover text-popover-foreground space-y-0.5 rounded-xl border px-3 py-2 text-xs shadow-raised">
                     <p className="text-sm font-medium">{label}</p>
                     <p className="text-muted-foreground">
                       {t("revenueAbbrev")}

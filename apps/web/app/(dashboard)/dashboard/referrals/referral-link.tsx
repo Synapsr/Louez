@@ -100,11 +100,11 @@ export const ReferralLink = ({
   };
 
   return (
-    <div className="border-primary/20 bg-primary/5 rounded-xl border p-6 md:p-8">
+    <div className="bg-muted rounded-2xl p-6 md:p-8">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
-          <div className="bg-primary flex h-14 w-14 shrink-0 items-center justify-center rounded-full shadow-lg">
-            <Gift className="text-primary-foreground h-7 w-7" />
+          <div className="bg-card shadow-hairline flex h-14 w-14 shrink-0 items-center justify-center rounded-full">
+            <Gift className="text-foreground h-7 w-7" />
           </div>
           <div className="space-y-1">
             <h2 className="text-xl font-semibold tracking-tight">
@@ -128,11 +128,11 @@ export const ReferralLink = ({
             value={referralUrl}
             readOnly
             aria-label={t('inputLabel')}
-            className="border-primary/20 bg-background min-w-0 text-sm"
+            className="bg-background min-w-0 text-sm"
           />
           <Button
             onClick={copyToClipboard}
-            className="shadow-primary/20 w-full shrink-0 gap-2 shadow-sm sm:w-auto"
+            className="w-full shrink-0 gap-2 sm:w-auto"
           >
             {copied ? (
               <Check className="h-4 w-4" />

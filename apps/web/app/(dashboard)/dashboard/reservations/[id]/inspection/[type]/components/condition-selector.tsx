@@ -22,16 +22,16 @@ const CONDITIONS: {
   {
     value: 'excellent',
     icon: Sparkles,
-    colorClass: 'text-success dark:text-emerald-400',
-    bgClass: 'bg-emerald-50 dark:bg-emerald-950/50',
-    ringClass: 'ring-emerald-500',
+    colorClass: 'text-success',
+    bgClass: 'bg-success/10',
+    ringClass: 'ring-success',
   },
   {
     value: 'good',
     icon: Check,
-    colorClass: 'text-blue-600 dark:text-blue-400',
-    bgClass: 'bg-blue-50 dark:bg-blue-950/50',
-    ringClass: 'ring-blue-500',
+    colorClass: 'text-primary',
+    bgClass: 'bg-outremer-50 dark:bg-primary/15',
+    ringClass: 'ring-primary',
   },
   {
     value: 'fair',
@@ -84,7 +84,7 @@ export function ConditionSelector({
               compact ? 'p-2' : 'p-3 sm:p-4',
               isSelected
                 ? cn(
-                    'border-transparent shadow-sm',
+                    'border-transparent',
                     condition.bgClass,
                     condition.ringClass,
                     'ring-2'
@@ -140,9 +140,9 @@ const QUICK_CONDITIONS = [
     value: 'ok' as const,
     icon: Check,
     labelKey: 'conditions.ok',
-    colorClass: 'text-success dark:text-emerald-400',
-    bgClass: 'bg-emerald-50 dark:bg-emerald-950/50',
-    borderClass: 'border-emerald-500',
+    colorClass: 'text-success',
+    bgClass: 'bg-success/10',
+    borderClass: 'border-success',
   },
   {
     value: 'wear' as const,
@@ -193,7 +193,7 @@ export function QuickConditionSelector({
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
               'active:scale-95',
               isSelected
-                ? cn('shadow-md', condition.bgClass, condition.borderClass)
+                ? cn(condition.bgClass, condition.borderClass)
                 : 'border-border hover:border-muted-foreground/30 hover:bg-muted/30',
               disabled && 'cursor-not-allowed opacity-50'
             )}

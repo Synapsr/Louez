@@ -278,7 +278,7 @@ export function SignaturePad({
 
       {/* Status indicator */}
       {isValid && (
-        <div className="flex items-center gap-2 text-sm text-success dark:text-emerald-400">
+        <div className="flex items-center gap-2 text-sm text-success">
           <Check className="h-4 w-4" />
           <span>{t('wizard.signatureComplete')}</span>
         </div>

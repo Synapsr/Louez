@@ -136,7 +136,7 @@ export function FormImageUpload({
             "ease-lagon flex items-center gap-3.5 rounded-2xl border-[1.5px] p-4 transition-[border-color,background-color,scale] duration-200",
             displayValue
               ? "bg-card border-border border-solid"
-              : "bg-muted/60 border-input hover:border-primary/60 hover:bg-accent border-dashed",
+              : "bg-muted/60 border-input hover:border-foreground/30 hover:bg-accent border-dashed",
             isDragging && "border-primary bg-accent scale-[1.01]",
           )}
         >

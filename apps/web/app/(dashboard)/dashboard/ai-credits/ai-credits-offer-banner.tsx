@@ -16,13 +16,6 @@ const SUBSCRIPTION_PAGE = "/dashboard/settings/subscription";
  */
 const EYEBROW_INK = "text-[oklch(0.45_0.19_350)] dark:text-[oklch(0.86_0.1_350)]";
 
-/**
- * The one filled button on the sky: the dashboard's ink, so it never competes
- * with the page's primary "Recharge" (white on the dark theme's sky).
- */
-const INK_BUTTON =
-  "bg-foreground text-background shadow-[0_8px_20px_-10px_oklch(0.3_0.12_300/55%)] hover:bg-foreground/90 hover:text-background in-[.theme-lagon]:hover:bg-foreground/90 in-[.theme-lagon]:active:bg-foreground/80 dark:hover:bg-foreground/90";
-
 interface AiCreditsOfferBannerProps {
   offer: AiCreditsOffer;
   /** `inset`: inside the plan's card, under its gauge; `standalone`: on its own on the page. */
@@ -31,7 +24,7 @@ interface AiCreditsOfferBannerProps {
 
 /**
  * "Did you know?": the plan that includes more monthly credits, on the
- * app's pink sky. A veil keeps the type on the left readable (densest under
+ * Prisme (the AI's Lumière). A veil keeps the type on the left readable (densest under
  * it, thinning towards the right, top to bottom once the button wraps under
  * the text); the sky drifts and stops for reduced motion.
  */
@@ -63,9 +56,9 @@ export const AiCreditsOfferBanner = ({ offer, placement }: AiCreditsOfferBannerP
             {t("benefit", { plan: offer.name, count: offer.monthlyCredits })}
           </p>
         </div>
+        {/* The ink pill (Button default), flat: no tinted shadow on the Prisme. */}
         <Button
-          variant="ghost"
-          className={cn("shrink-0 max-sm:h-11 @max-xl/offer:w-full", INK_BUTTON)}
+          className="shrink-0 max-sm:h-11 @max-xl/offer:w-full"
           render={<Link href={SUBSCRIPTION_PAGE} />}
         >
           {t("upgrade", { plan: offer.name })}

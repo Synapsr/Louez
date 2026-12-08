@@ -35,11 +35,13 @@ export interface AiMascotProps {
 }
 
 /**
- * The AI's orb: the louez.io sky held in frosted glass. It renders as a
- * light inline SVG (on the server too) whose few moves are CSS. Above icon
- * size, while it works or is hovered, a WebGL shader loaded on demand takes
- * over for the living version, one orb at a time in the whole app, and it
- * freezes back to the SVG after a few seconds of rest.
+ * The AI's orb: a grainy gradient sphere, the Prisme (outremer → lilac →
+ * pearl) as ElevenLabs draws its voices — soft lights drifting inside, a
+ * pearl highlight, film grain (CSS, over the sphere). It renders as a light
+ * inline SVG (on the server too) whose few moves are CSS. Above icon size,
+ * while it works or is hovered, a WebGL shader loaded on demand takes over
+ * for the living version, one orb at a time in the whole app, and it freezes
+ * back to the SVG after a few seconds of rest.
  */
 const AiOrb = ({
   state = "idle",
@@ -61,19 +63,29 @@ const AiOrb = ({
       style={{ width: size, height: size }}
       data-state={shown}
       data-live={live ? "" : undefined}
+      data-small={size < 28 ? "" : undefined}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
       <svg className={styles.svg} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
         <defs>
-          <radialGradient id={`${id}-b`} cx="40%" cy="36%" r="70%">
+          <radialGradient id={`${id}-b`} cx="34%" cy="28%" r="78%">
             <stop offset="0" stopColor={pal.light} />
-            <stop offset=".5" stopColor={pal.sky} />
+            <stop offset=".42" stopColor={pal.sky} />
             <stop offset="1" stopColor={pal.deep} />
           </radialGradient>
+          {/* The soft lights: each a colour fading to nothing, no blur filter. */}
+          <radialGradient id={`${id}-d`}>
+            <stop offset="0" stopColor={pal.deep} stopOpacity=".95" />
+            <stop offset="1" stopColor={pal.deep} stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={`${id}-p`}>
+            <stop offset="0" stopColor={pal.blush} stopOpacity=".9" />
+            <stop offset="1" stopColor={pal.blush} stopOpacity="0" />
+          </radialGradient>
           <radialGradient id={`${id}-s`}>
-            <stop offset="0" stopColor="#fff" stopOpacity=".9" />
+            <stop offset="0" stopColor="#fff" stopOpacity=".85" />
             <stop offset="1" stopColor="#fff" stopOpacity="0" />
           </radialGradient>
           <clipPath id={`${id}-c`}>
@@ -85,14 +97,14 @@ const AiOrb = ({
           <circle cx="24" cy="24" r="17.3" fill={`url(#${id}-b)`} />
           <g clipPath={`url(#${id}-c)`}>
             <g className={styles.streaks}>
-              <ellipse cx="18" cy="18.5" rx="15" ry="1.9" fill={`url(#${id}-s)`} />
-              <ellipse cx="30" cy="26" rx="16" ry="1.5" fill={`url(#${id}-s)`} />
-              <ellipse cx="14" cy="32" rx="11" ry="1.4" fill={`url(#${id}-s)`} />
+              <ellipse cx="32" cy="33" rx="15" ry="11" fill={`url(#${id}-d)`} />
+              <ellipse cx="13.5" cy="30" rx="10" ry="8" fill={`url(#${id}-p)`} />
+              <ellipse cx="30" cy="15" rx="8" ry="5.5" fill={`url(#${id}-p)`} opacity=".7" />
             </g>
             <circle className={styles.flash} cx="24" cy="24" r="17.3" />
           </g>
-          <circle cx="24" cy="24" r="17" fill="none" stroke={pal.rim} strokeOpacity=".55" strokeWidth=".9" />
-          <ellipse cx="18" cy="16.5" rx="4.2" ry="2.6" fill="#fff" opacity=".55" />
+          <circle cx="24" cy="24" r="17" fill="none" stroke={pal.rim} strokeOpacity=".5" strokeWidth=".7" />
+          <ellipse cx="18" cy="16" rx="6" ry="4.2" fill={`url(#${id}-s)`} />
         </g>
       </svg>
       <span ref={stageRef} className={styles.stage} />
@@ -102,7 +114,7 @@ const AiOrb = ({
 
 /**
  * The still mark an earlier answer keeps once the orb has moved on: a small
- * dot of the same sky in the orb's 28 px slot. Pure CSS, no SVG, no motion.
+ * dot of the same Prisme in the orb's 28 px slot. Pure CSS, no SVG, no motion.
  */
 export const AiOrbMark = ({ className }: { className?: string }) => (
   <span aria-hidden className={cn(styles.markSlot, className)}>

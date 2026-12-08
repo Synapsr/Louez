@@ -89,7 +89,7 @@ export const ReturnConfirmDialog = ({
       <span className="flex items-center gap-1.5 font-medium tabular-nums">
         {value}
         {settled ? (
-          <SuccessSolidIcon className="size-4 text-success dark:text-emerald-400" aria-hidden />
+          <SuccessSolidIcon className="size-4 text-success" aria-hidden />
         ) : (
           <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
         )}

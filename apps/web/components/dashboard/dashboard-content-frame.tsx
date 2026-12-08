@@ -17,7 +17,9 @@ export const DashboardContentFrame = ({
 }) => {
   return (
     <SidebarInset className="min-h-0 min-w-0 overflow-clip">
-      <header className="bg-background/90 supports-backdrop-filter:bg-background/70 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-2.5 backdrop-blur">
+      {/* The sheet's own top: white like the page, a hairline under it, no
+          frosted glass (the page scrolls below it, never under it). */}
+      <header className="bg-background z-30 flex h-14 shrink-0 items-center gap-2 border-b px-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {/* On phones the tab bar's "Menu" opens the sidebar instead. */}
           <div className="hidden shrink-0 items-center gap-2 md:flex">

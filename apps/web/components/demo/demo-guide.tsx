@@ -78,7 +78,7 @@ export function DemoGuide({ storeId, steps }: { storeId: string; steps: DemoGuid
 
   return (
     <aside
-      className="fixed right-4 bottom-4 z-40 w-[calc(100vw-2rem)] max-w-sm rounded-2xl border bg-background shadow-lg"
+      className="fixed right-4 bottom-4 z-40 w-[calc(100vw-2rem)] max-w-sm rounded-2xl border bg-background shadow-raised"
       aria-label={t("title")}
     >
       <button
@@ -106,8 +106,9 @@ export function DemoGuide({ storeId, steps }: { storeId: string; steps: DemoGuid
                 <span
                   className={cn(
                     "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold",
+                    // A done step is ink, as in the steppers.
                     done
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-action bg-action text-action-foreground"
                       : "text-muted-foreground",
                   )}
                   aria-hidden

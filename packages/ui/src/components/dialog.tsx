@@ -239,7 +239,9 @@ const DialogPopup = ({
               className="absolute end-2 top-2"
               render={
                 <Button
-                  className="max-sm:size-11 max-sm:bg-muted max-sm:text-muted-foreground"
+                  // Over a Lumière band the cross rides a white pill, like
+                  // the tile: ink straight on the texture is not readable.
+                  className="max-sm:size-11 max-sm:bg-muted max-sm:text-muted-foreground in-[.theme-lagon]:in-[[data-slot=dialog-popup]:has([data-slot=dialog-header][data-sky])]:bg-white in-[.theme-lagon]:in-[[data-slot=dialog-popup]:has([data-slot=dialog-header][data-sky])]:text-pierre-950 in-[.theme-lagon]:in-[[data-slot=dialog-popup]:has([data-slot=dialog-header][data-sky])]:hover:bg-pierre-100"
                   size="icon"
                   variant="ghost"
                 />
@@ -255,16 +257,16 @@ const DialogPopup = ({
 };
 
 /**
- * The louez.io skies behind a header (globals.css, Ciel), for the dialogs
- * that ask the user to settle a situation or cross a milestone: blue for the
- * shop and its rentals, green for money, pink for the AI. The blue sky keeps
- * a light veil (`sky-soft`) so the muted description stays at AA.
- * `shrink-0`: the sky's `overflow-hidden` drops the header's automatic
- * minimum height, so the panel below (`h-full`) would squash it — the icon
- * tile flattened and the description clipped.
+ * A Lumière (globals.css, Lumières) across the top of a header, for the
+ * dialogs that ask the user to settle a situation or cross a milestone:
+ * Aube (`blue`) for the shop and its rentals, Braise (`green`) for money,
+ * Prisme (`pink`) for the AI. It is a cover, not a backdrop: a band as deep
+ * as the middle of the header's picture (the icon tile, an app tile), so the
+ * picture sits on its edge and the title and description stay on the plain
+ * surface — saturated Lumières never sit under running text.
  */
 const DIALOG_SKY = {
-  blue: "sky-blue sky-soft",
+  blue: "sky-blue",
   green: "sky-green",
   pink: "sky-pink",
 } as const;
@@ -280,24 +282,28 @@ export type DialogSky = keyof typeof DIALOG_SKY;
  * no sky, so they never read as good news.
  */
 const DIALOG_ICON_TONE = {
-  primary: "[--tile-tone:var(--primary)] bg-primary/10 text-primary",
+  primary:
+    "[--tile-tone:var(--primary)] bg-primary/10 text-primary in-[.theme-lagon]:text-foreground",
   success:
     "[--tile-tone:var(--badge-success-foreground)] bg-badge-success-background text-badge-success-foreground",
   warning:
     "[--tile-tone:var(--badge-pending-foreground)] bg-badge-pending-background text-badge-pending-foreground",
-  destructive: "[--tile-tone:var(--destructive)] bg-destructive/10 text-destructive",
-  ai: "[--tile-tone:oklch(0.5_0.2_350)] bg-[oklch(0.6_0.215_355/12%)] text-[oklch(0.5_0.2_350)] dark:bg-[oklch(0.8_0.14_350/16%)] dark:text-[oklch(0.84_0.12_350)]",
+  destructive:
+    "[--tile-tone:var(--destructive)] bg-destructive/10 text-destructive in-[.theme-lagon]:bg-destructive/10 in-[.theme-lagon]:shadow-none dark:in-[.theme-lagon]:bg-destructive/10 dark:in-[.theme-lagon]:shadow-none",
+  ai: "[--tile-tone:oklch(0.5_0.2_350)] bg-[oklch(0.6_0.215_355/12%)] text-[oklch(0.5_0.2_350)] dark:bg-[oklch(0.8_0.14_350/16%)] dark:text-[oklch(0.84_0.12_350)] in-[.theme-lagon]:text-foreground dark:in-[.theme-lagon]:bg-popover dark:in-[.theme-lagon]:text-foreground",
 } as const;
 
-/* Off the sky the tile keeps its tone wash with a hairline of the same tone.
-   On a sky it turns to frosted glass — the sky shows through, the ink keeps
-   the tone — lifted by a soft glow of its tone. `srgb` mixes: a `color-mix`
-   with `transparent` in oklch can swing the hue. */
+/* Storefronts keep the tone wash with a hairline of the same tone (only the
+   back office sets a sky on a header). In the back office the tile is a white key, the
+   way ElevenLabs puts a white pill on a cover: a half-pixel ring and a soft
+   neutral lift, the icon in ink (or its status colour). The same key sits
+   on a Lumière band and on a plain surface (empty states), so dialogs and
+   empty states share one system. A destruction keeps its red wash, flat.
+   `srgb` mixes: a `color-mix` with `transparent` in oklch can swing the hue. */
 const DIALOG_ICON_SURFACE = cn(
   "shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--tile-tone)_14%,transparent)]",
-  "in-data-sky:bg-white/70 in-data-sky:backdrop-blur-md",
-  "in-data-sky:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.75),0_1px_2px_rgb(15_23_60/0.06),0_12px_28px_-12px_color-mix(in_srgb,var(--tile-tone)_55%,transparent)]",
-  "dark:in-data-sky:bg-white/8 dark:in-data-sky:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12),0_12px_28px_-12px_color-mix(in_srgb,var(--tile-tone)_45%,transparent)]",
+  "in-[.theme-lagon]:bg-card in-[.theme-lagon]:shadow-[0_0_0_0.5px_oklch(0_0_0/14%),0_1px_2px_oklch(0_0_0/6%),0_10px_24px_-12px_oklch(0_0_0/22%)]",
+  "dark:in-[.theme-lagon]:bg-popover dark:in-[.theme-lagon]:shadow-[0_0_0_0.5px_oklch(1_0_0/16%),0_10px_24px_-12px_oklch(0_0_0/60%)]",
 );
 
 export type DialogIconTone = keyof typeof DIALOG_ICON_TONE;
@@ -310,12 +316,14 @@ const DialogIcon = ({
   <div
     aria-hidden="true"
     className={cn(
-      "mb-3 flex size-16 shrink-0 items-center justify-center rounded-[18px] [&_svg]:size-7 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
+      "mb-3 flex size-16 shrink-0 items-center justify-center rounded-[18px] in-[.theme-lagon]:rounded-2xl [&_svg]:size-7 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
       // Short screens (small phones, landscape): a smaller tile leaves the
       // scrolling panel the room between the header and the stacked actions.
       "[@media(max-height:700px)]:mb-1 [@media(max-height:700px)]:size-12 [@media(max-height:700px)]:rounded-[14px] [@media(max-height:700px)]:[&_svg]:size-6",
-      DIALOG_ICON_TONE[tone],
+      // Surface first: a tone's own back-office override (the destructive
+      // wash) then replaces it in the merge.
       DIALOG_ICON_SURFACE,
+      DIALOG_ICON_TONE[tone],
       className,
     )}
     data-slot="dialog-icon"
@@ -326,6 +334,7 @@ const DialogIcon = ({
 const DialogHeader = ({
   className,
   sky,
+  children,
   ...props
 }: React.ComponentProps<"div"> & { sky?: DialogSky }) => (
   <div
@@ -333,17 +342,29 @@ const DialogHeader = ({
       "flex flex-col gap-2 p-6 in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pb-3 max-sm:pb-4",
       "has-[>[data-slot=dialog-icon]]:items-center has-[>[data-slot=dialog-icon]]:pt-8 has-[>[data-slot=dialog-icon]]:text-center",
       "[@media(max-height:700px)]:has-[>[data-slot=dialog-icon]]:pt-6",
+      // The band's depth follows the top padding: it ends at the middle of
+      // a 64px tile (48 + 32), or of a 48px one on short screens (32 + 24).
+      // `shrink-0`: `overflow-hidden` drops the header's automatic minimum
+      // height, so the panel below (`h-full`) would squash it.
       sky &&
-        cn(
-          "sky sky-drift sky-fade relative shrink-0 overflow-hidden rounded-t-[calc(var(--radius-2xl)-1px)] pt-8",
-          DIALOG_SKY[sky],
-        ),
+        "relative isolate shrink-0 overflow-hidden rounded-t-[calc(var(--radius-2xl)-1px)] pt-12 [--sky-band:5rem] in-[.theme-lagon]:rounded-t-[19px] has-[>[data-slot=dialog-icon]]:pt-12 [@media(max-height:700px)]:pt-8 [@media(max-height:700px)]:[--sky-band:3.5rem] [@media(max-height:700px)]:has-[>[data-slot=dialog-icon]]:pt-8",
       className,
     )}
     data-sky={sky}
     data-slot="dialog-header"
     {...props}
-  />
+  >
+    {sky && (
+      <span
+        aria-hidden="true"
+        className={cn(
+          "sky sky-drift pointer-events-none absolute inset-x-0 top-0 -z-10 h-(--sky-band) overflow-hidden",
+          DIALOG_SKY[sky],
+        )}
+      />
+    )}
+    {children}
+  </div>
 );
 
 const DialogFooter = ({

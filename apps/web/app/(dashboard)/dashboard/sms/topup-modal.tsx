@@ -95,12 +95,12 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
           <div className="space-y-4 pt-2">
             {/* Upsell banner for Pro users */}
             {isPro && showUpsell && (
-              <div className="relative overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-r from-primary/5 via-primary/8 to-primary/5 p-3.5">
+              <div className="relative overflow-hidden rounded-2xl bg-muted p-3.5">
                 <button
                   type="button"
                   onClick={() => setShowUpsell(false)}
                   aria-label={tCommon('close')}
-                  className="absolute right-2.5 top-2.5 rounded-full p-1 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                  className="absolute right-2.5 top-2.5 rounded-full p-1 text-muted-foreground transition-colors hover:bg-well-hover hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -121,7 +121,7 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
                     </p>
                     <Button
                       variant="outline"
-                      className="h-7 border-primary/20 text-xs hover:bg-primary/5 hover:text-primary"
+                      className="h-7 text-xs"
                       render={<Link href="/dashboard/settings/subscription" />}
                     >
                       {t('upsell.upgradeToUltra')}
@@ -144,14 +144,14 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
                     key={pkg}
                     onClick={() => setSelectedPackage(pkg)}
                     className={cn(
-                      'relative flex flex-col items-center justify-center rounded-xl border p-4 transition-all',
+                      'relative flex flex-col items-center justify-center rounded-2xl border p-4 transition-all',
                       isSelected
-                        ? 'border-primary bg-gradient-to-br from-primary/5 to-primary/10 shadow-sm shadow-primary/10'
-                        : 'border-border bg-card hover:border-primary/30 hover:shadow-sm',
+                        ? 'border-primary bg-outremer-50 dark:bg-primary/10'
+                        : 'border-border bg-card hover:bg-accent',
                     )}
                   >
                     {isPopular && (
-                      <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-medium text-primary-foreground shadow-sm">
+                      <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-medium text-primary-foreground">
                         {t('popular')}
                       </span>
                     )}
@@ -175,9 +175,9 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
             </div>
 
             {/* Info message */}
-            <div className="flex items-start gap-2.5 rounded-xl border border-primary/10 bg-primary/5 p-3">
-              <div className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-primary/10">
-                <Sparkles className="h-3 w-3 text-primary" />
+            <div className="flex items-start gap-2.5 rounded-xl bg-muted p-3">
+              <div className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-background">
+                <Sparkles className="h-3 w-3 text-foreground" />
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">{t('info')}</p>
             </div>
@@ -205,7 +205,6 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
             onClick={handlePurchase}
             isPending={loading}
             pendingContent={t('processing')}
-            className="shadow-sm shadow-primary/20"
           >
             <CreditCard data-slot="icon" />
             {t('pay', {

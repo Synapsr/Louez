@@ -127,7 +127,7 @@ export const ReviewPrompt = () => {
               target="_blank"
               rel="noopener noreferrer"
               onClick={dismiss}
-              className="border-border bg-card hover:border-primary/30 group flex items-center gap-2.5 rounded-xl border p-3 transition-[border-color,box-shadow,scale] duration-150 ease-out hover:shadow-sm active:scale-[0.96]"
+              className="border-border bg-card hover:border-foreground/20 group flex items-center gap-2.5 rounded-xl border p-3 transition-[border-color,box-shadow,scale] duration-150 ease-out active:scale-[0.96]"
             >
               <Github className="text-muted-foreground size-4 shrink-0" />
               <span className="min-w-0 flex-1">

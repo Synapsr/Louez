@@ -100,7 +100,7 @@ export const ReferralNudge = ({ className }: ReferralNudgeProps) => {
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-transparent p-4 sm:flex-row sm:items-center dark:border-amber-900/40 dark:from-amber-950/30',
+        'flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4 sm:flex-row sm:items-center dark:border-amber-900/40 dark:bg-amber-950/20',
         className,
       )}
     >

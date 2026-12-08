@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type MouseEvent, useMemo, useState } from "react";
+import { type ComponentType, Fragment, type MouseEvent, useMemo, useState } from "react";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -20,12 +20,12 @@ import {
   CommandSeparator,
 } from "@louez/ui";
 import {
-  HelpGlassIcon,
-  HomeGlassIcon,
-  ReservationsGlassIcon,
-  TeamGlassIcon,
-} from "@louez/ui/icons/glass";
-import { OpenInNewIcon } from "@louez/ui/icons";
+  CommunicationLineIcon,
+  CustomersLineIcon,
+  OpenInNewIcon,
+  ReservationsLineIcon,
+  StoreLineIcon,
+} from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { useInstanceConfig } from "@/components/instance-provider";
@@ -48,15 +48,16 @@ import {
 } from "./util.settings-search";
 
 /**
- * One glass icon per category, not per entry: with some twenty settings pages,
- * an icon on every row made the list as loud as the content next to it. The
- * category icon is the landmark; the rows stay plain text.
+ * One line icon per category (the main nav's set), not per entry: with some
+ * twenty settings pages, an icon on every row made the list as loud as the
+ * content next to it. The category icon is the landmark; the rows stay plain
+ * text.
  */
-const GROUP_ICONS: Record<SettingsNavigationGroupId, typeof HomeGlassIcon> = {
-  store: HomeGlassIcon,
-  rental: ReservationsGlassIcon,
-  communication: HelpGlassIcon,
-  accountData: TeamGlassIcon,
+const GROUP_ICONS: Record<SettingsNavigationGroupId, ComponentType<{ className?: string }>> = {
+  store: StoreLineIcon,
+  rental: ReservationsLineIcon,
+  communication: CommunicationLineIcon,
+  accountData: CustomersLineIcon,
 };
 
 /**
@@ -305,9 +306,9 @@ export const SettingsNav = ({
                       <section key={group} aria-labelledby={`settings-mobile-group-${group}`}>
                         <h2
                           id={`settings-mobile-group-${group}`}
-                          className="text-foreground mb-2 flex items-center gap-2 px-1 text-[13px] font-bold [--nc-gradient-1-color-1:var(--nav-icon-lit-1)] [--nc-gradient-1-color-2:var(--nav-icon-lit-2)] [--nc-gradient-2-color-1:var(--nav-pane-1)] [--nc-gradient-2-color-2:var(--nav-pane-lit-2)]"
+                          className="text-foreground mb-2 flex items-center gap-2 px-1 text-[13px] font-medium"
                         >
-                          <GroupIcon size={22} uniqueId={`settings-mobile-group-icon-${group}`} />
+                          <GroupIcon aria-hidden className="text-muted-foreground size-4.5 shrink-0" />
                           {t(`groups.${group}`)}
                         </h2>
                         <ul className="bg-card divide-border/70 overflow-hidden rounded-2xl border divide-y">
@@ -351,17 +352,17 @@ export const SettingsNav = ({
                     <section key={group} aria-labelledby={`settings-group-${group}`}>
                       <h2
                         id={`settings-group-${group}`}
-                        /* The category holding the current page lights its
-                           icon, like the main nav does for its rows. */
-                        className={cn(
-                          "text-foreground mb-1 flex items-center gap-2 px-2 text-[13px] font-bold",
-                          "[--nc-gradient-2-color-1:var(--nav-pane-1)]",
-                          groupActive
-                            ? "[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] [--nc-gradient-1-color-2:var(--nav-icon-lit-2)] [--nc-gradient-2-color-2:var(--nav-pane-lit-2)]"
-                            : "[--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)] [--nc-gradient-2-color-2:var(--nav-pane-2)]",
-                        )}
+                        className="text-foreground mb-1 flex items-center gap-2 px-3 text-[13px] font-medium"
                       >
-                        <GroupIcon size={22} uniqueId={`settings-group-icon-${group}`} />
+                        {/* The category holding the current page draws its
+                            icon in Outremer, like the main nav's current row. */}
+                        <GroupIcon
+                          aria-hidden
+                          className={cn(
+                            "size-4.5 shrink-0",
+                            groupActive ? "text-primary-ink" : "text-muted-foreground",
+                          )}
+                        />
                         {t(`groups.${group}`)}
                       </h2>
                       <div className="space-y-0.5">
@@ -373,11 +374,14 @@ export const SettingsNav = ({
                               key={item.id}
                               {...linkProps(item.href)}
                               aria-current={active ? "page" : undefined}
+                              /* Pills whose labels start under the category's
+                                 label (12px + an 18px icon + 8px). The current
+                                 page: a stone pill, its label in Outremer. */
                               className={cn(
-                                "ease-lagon flex items-center rounded-[10px] py-2 pr-3 pl-10 text-sm transition-colors duration-150",
+                                "ease-lagon flex h-9 items-center rounded-full pr-3 pl-9.5 text-sm transition-colors duration-150",
                                 active
-                                  ? "bg-accent text-primary font-bold"
-                                  : "text-muted-foreground hover:bg-muted hover:text-foreground font-medium",
+                                  ? "bg-accent text-primary-ink font-medium"
+                                  : "text-muted-foreground hover:bg-accent hover:text-foreground font-[450]",
                               )}
                             >
                               <span className="min-w-0 truncate">

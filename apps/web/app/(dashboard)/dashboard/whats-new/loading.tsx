@@ -6,8 +6,8 @@ import { Skeleton } from "@louez/ui";
 
 /** One card of a month: the demo window, then badge and date, title, two lines. */
 const EntryCardSkeleton = () => (
-  <div className="bg-card border-border/70 grid grid-cols-1 gap-3 rounded-[20px] border p-2 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:items-center sm:gap-6">
-    <Skeleton className="aspect-1734/1080 w-full rounded-[14px]" />
+  <div className="bg-card shadow-card grid grid-cols-1 gap-3 rounded-2xl p-2 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:items-center sm:gap-6">
+    <Skeleton className="aspect-1734/1080 w-full rounded-[8px]" />
     <div className="space-y-2 px-2 pb-2 sm:px-0 sm:py-2">
       <Skeleton className="h-5 w-40 max-w-full rounded-full" />
       <Skeleton className="h-4 w-56 max-w-full" />
@@ -50,8 +50,8 @@ const WhatsNewLoading = () => {
       </div>
       <Skeleton className="h-9 w-full max-w-md rounded-lg" />
       {/* The lead entry: its demo on the sky, its words beside it. */}
-      <div className="bg-card border-border/70 shadow-card grid gap-2 rounded-[22px] border p-2 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <Skeleton className="min-h-44 w-full rounded-[16px] md:min-h-64" />
+      <div className="bg-card shadow-card grid gap-2 rounded-2xl p-2 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <Skeleton className="min-h-44 w-full rounded-[8px] md:min-h-64" />
         <div className="flex flex-col justify-center gap-3 px-3 pt-2 pb-4 sm:px-6 sm:py-6">
           <Skeleton className="h-5 w-32 rounded-full" />
           <Skeleton className="h-7 w-full max-w-xs" />

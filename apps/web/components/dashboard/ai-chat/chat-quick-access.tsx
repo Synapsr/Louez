@@ -37,7 +37,7 @@ export const ChatQuickAccess = ({ open, onToggle, thinking }: ChatQuickAccessPro
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              size="icon-lg"
               onClick={onToggle}
               aria-label={t("open")}
               aria-expanded={open}
@@ -49,8 +49,9 @@ export const ChatQuickAccess = ({ open, onToggle, thinking }: ChatQuickAccessPro
             />
           }
         >
-          {/* 28px: without its grey tile the orb read smaller than the bell
-            beside it, whose glyph fills more of its 24px box. */}
+          {/* 28px in the 40px button, the height of the search and the
+            "Nouvelle réservation" pill beside it; the orb stays the assistant's
+            one mark of colour in the header. */}
           <AiMascot state={thinking ? "think" : "idle"} role="assistant" size={28} />
         </TooltipTrigger>
         <TooltipContent className="flex items-center gap-3">

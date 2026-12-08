@@ -1,6 +1,5 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import Link from "next/link";
 
 import { Check } from "lucide-react";
@@ -28,15 +27,12 @@ interface WhatsNewLeadProps {
   isUnread?: boolean;
 }
 
-/** The sky under its own veil: light by day, the night blue in dark mode. */
-const SKY_STYLE = { "--sky-veil": "var(--window-veil)" } as CSSProperties;
-
 /**
- * The entry that opens the changelog, wide: its demo framed on the louez.io
- * sky (as louez.io frames its screenshots), its words in full beside it. The
- * feed below leaves it out, so it never shows twice. An entry without a demo
- * shows its icon on a glass tile in the same window — only when no entry of
- * the current filter has one.
+ * The entry that opens the changelog, wide: its demo framed on the Aube, the
+ * page's one Lumière (a cover, as ElevenLabs frames its posts), its words in
+ * full beside it on the white card. The feed below leaves it out, so it never
+ * shows twice. An entry without a demo shows its icon on the white key in the
+ * same window — only when no entry of the current filter has one.
  */
 export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadProps) => {
   const t = useTranslations("dashboard.whatsNew");
@@ -51,23 +47,18 @@ export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadPro
   return (
     <article
       className={cn(
-        "group bg-card border-border/70 shadow-card hover:shadow-raised relative isolate grid min-w-0 scroll-mt-24 grid-cols-1 gap-2 overflow-hidden rounded-[22px] border p-2 transition-shadow duration-200 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]",
+        "group bg-card shadow-card hover:shadow-hairline-hover relative isolate grid min-w-0 scroll-mt-24 grid-cols-1 gap-2 overflow-hidden rounded-2xl p-2 transition-shadow duration-200 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]",
         anchorId === announcement.id && "ring-primary/60 ring-2 ring-offset-4",
       )}
       id={announcement.id}
     >
-      <div
-        className="sky sky-blue sky-drift relative isolate flex min-h-44 items-center justify-center overflow-hidden rounded-[16px] p-4 [--window-veil:oklch(1_0_0/14%)] sm:p-7 dark:[--window-veil:oklch(0.19_0.08_268/70%)]"
-        data-sky="blue"
-        style={SKY_STYLE}
-      >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 z-10 rounded-[16px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.4)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]"
-        />
+      {/* The cover: the Aube at full strength, its corner concentric with
+          the card's (16 − the 8px padding); the demo floats on it with a
+          neutral lift, never a tinted one. */}
+      <div className="sky sky-blue sky-drift relative isolate flex min-h-44 items-center justify-center overflow-hidden rounded-[8px] p-4 sm:p-7">
         {announcement.media ? (
           <WhatsNewEntryThumbnail
-            className="w-full shadow-[0_18px_40px_-18px_rgb(20_40_100/0.45)] dark:[&_video]:brightness-[0.9]"
+            className="w-full shadow-[0_0_0_0.5px_oklch(0_0_0/12%),0_18px_40px_-18px_oklch(0_0_0/40%)] dark:[&_video]:brightness-[0.9]"
             label={title}
             media={announcement.media}
           />

@@ -86,7 +86,7 @@ export const TrendChart = ({ data, showConversions = true, labels }: TrendChartP
             content={({ active, payload, label }: TooltipContentProps<ValueType, NameType>) => {
               if (active && payload && payload.length) {
                 return (
-                  <div className="bg-popover text-popover-foreground min-w-36 rounded-xl border p-3 shadow-lg">
+                  <div className="bg-popover text-popover-foreground min-w-36 rounded-xl border p-3 shadow-raised">
                     <p className="mb-1.5 text-sm font-medium">{label}</p>
                     <div className="space-y-1">
                       {payload.map((entry: Payload<ValueType, NameType>) => (

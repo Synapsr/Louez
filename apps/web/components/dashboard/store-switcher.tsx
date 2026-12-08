@@ -81,7 +81,8 @@ function StoreLogo({
     <div
       aria-hidden
       className={cn(
-        "bg-primary/10 text-primary flex shrink-0 items-center justify-center font-semibold",
+        // Stone, not Outremer: an initial is a placeholder, not a choice.
+        "bg-muted text-foreground flex shrink-0 items-center justify-center font-medium",
         dimensions,
         size === "sm" ? "text-[10px]" : "text-sm",
         className,
@@ -105,8 +106,8 @@ interface StoreSwitcherProps {
   stores: StoreWithRole[];
   currentStoreId: string;
   /**
-   * `card` (default): a raised white card of its own. `embedded`: flat, for a
-   * container that already is the card (the sidebar's store card).
+   * `card` (default): a white card of its own, edged by a hairline. `embedded`:
+   * flat, for a container that already is the card (the sidebar's store card).
    */
   appearance?: "card" | "embedded";
   /** Extra classes for the trigger, e.g. room kept for an action beside it. */
@@ -175,9 +176,12 @@ function StoreMeta({
   );
 }
 
-/** A row of the menu's actions: the storefront links above, the footer below. */
+/**
+ * A row of the menu's actions: the storefront links above, the footer below.
+ * Their icons stay stone: Outremer is kept for the store you are in (its tick).
+ */
 const MENU_ACTION =
-  "text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:ring-ring ease-lagon flex w-full min-w-0 items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-sm font-medium transition-colors duration-100 outline-hidden focus-visible:ring-2";
+  "text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:ring-ring ease-lagon flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors duration-100 outline-hidden focus-visible:ring-2";
 
 export function StoreSwitcher({
   stores,
@@ -281,11 +285,13 @@ export function StoreSwitcher({
               // on its corner (below) in place of the row's chevron.
               "group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0",
               appearance === "card"
-                ? // A raised white card on the nav ground: the store you work
-                  // in is the first thing the sidebar states, it must not
-                  // blend into it.
-                  "bg-background shadow-raised hover:bg-background hover:shadow-overlay aria-expanded:bg-background aria-expanded:shadow-overlay rounded-[14px]"
-                : "hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent rounded-lg",
+                ? // A white card on the stone ground, flat: a hairline at rest,
+                  // a darker one on hover and while the menu is open.
+                  "bg-card shadow-hairline hover:bg-card hover:shadow-hairline-hover aria-expanded:bg-card aria-expanded:shadow-hairline-hover in-[.theme-lagon]:rounded-2xl"
+                : // The card around it already answers hover (its hairline).
+                  // Restated under the back-office scope so it replaces the
+                  // ghost button's stone hover rather than racing it.
+                  "in-[.theme-lagon]:hover:bg-transparent in-[.theme-lagon]:aria-expanded:bg-transparent in-[.theme-lagon]:rounded-2xl",
               className,
             )}
             disabled={isPending}
@@ -298,9 +304,9 @@ export function StoreSwitcher({
               logoUrl={currentStore?.logoUrl || null}
               name={currentStore?.name || "?"}
               size="md"
-              /* In the rail, the 40px square of the rail's other tiles (the
-                 setup ring, the tabs). */
-              className="group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:rounded-[10px]"
+              /* In the rail, the 40px of the rail's other tiles (the setup
+                 ring, the tabs), still an 8px logo tile. */
+              className="group-data-[collapsible=icon]:size-10"
             />
             {/* Rail only: the switch, as a white disc over the logo's corner. */}
             <span
@@ -311,7 +317,7 @@ export function StoreSwitcher({
             </span>
           </span>
           <div className="flex min-w-0 flex-col items-start group-data-[collapsible=icon]:hidden">
-            <span className="w-full truncate text-sm font-semibold">
+            <span className="w-full truncate text-sm font-medium">
               {currentStore?.name || t("selectStore")}
             </span>
             {/* Embedded in the compact store card, the row is the name and,
@@ -343,7 +349,7 @@ export function StoreSwitcher({
                   title={link.label}
                   className={cn(MENU_ACTION, "flex-1")}
                 >
-                  <OpenInNewIcon className="text-primary size-4 shrink-0" aria-hidden />
+                  <OpenInNewIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
                   <span className="truncate">
                     {index === 0 && storefront.host ? storefront.host : link.label}
                   </span>
@@ -359,7 +365,7 @@ export function StoreSwitcher({
                         .writeText(storefront.copyUrl)
                         .then(() => setLinkCopied(true));
                     }}
-                    className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring ease-lagon flex size-8 shrink-0 items-center justify-center rounded-[10px] transition-colors duration-100 outline-hidden focus-visible:ring-2 motion-safe:active:scale-95"
+                    className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring ease-lagon flex size-8 shrink-0 items-center justify-center rounded-full transition-colors duration-100 outline-hidden focus-visible:ring-2 motion-safe:active:scale-95"
                   >
                     {/* The tick replaces the icon in place: the menu stays
                         open, so the confirmation shows where you clicked. */}
@@ -384,7 +390,7 @@ export function StoreSwitcher({
                 }}
                 className={MENU_ACTION}
               >
-                <Share2 className="text-primary size-4 shrink-0" aria-hidden />
+                <Share2 className="text-muted-foreground size-4 shrink-0" aria-hidden />
                 {tSidebar("shareStore")}
               </button>
             )}
@@ -444,13 +450,13 @@ export function StoreSwitcher({
           <div className="border-border/70 flex flex-col gap-0.5 border-t p-1">
             {showMultiStore && (
               <button type="button" onClick={handleMultiStoreView} className={MENU_ACTION}>
-                <BuildingIcon className="text-primary size-4 shrink-0" aria-hidden />
+                <BuildingIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
                 <span className="truncate">{t("multiStoreView")}</span>
               </button>
             )}
             {showCreateStore && (
               <button type="button" onClick={handleCreateStore} className={MENU_ACTION}>
-                <PlusIcon className="text-primary size-4 shrink-0" aria-hidden />
+                <PlusIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
                 <span className="truncate">{t("createNewStore")}</span>
               </button>
             )}

@@ -30,13 +30,13 @@ import {
 /** The reservation history's tints, one per kind of event. */
 const UNIT_EVENT_TONES: Record<UnitActivityBadgeVariant, { bg: string; icon: string }> = {
   success: {
-    bg: "bg-emerald-100 dark:bg-emerald-950/50",
-    icon: "text-success dark:text-emerald-400",
+    bg: "bg-success/12",
+    icon: "text-success",
   },
   failed: { bg: "bg-red-100 dark:bg-red-950/50", icon: "text-red-600 dark:text-red-400" },
   pending: { bg: "bg-amber-100 dark:bg-amber-950/50", icon: "text-amber-600 dark:text-amber-400" },
-  progress: { bg: "bg-blue-100 dark:bg-blue-950/50", icon: "text-blue-600 dark:text-blue-400" },
-  review: { bg: "bg-blue-100 dark:bg-blue-950/50", icon: "text-blue-600 dark:text-blue-400" },
+  progress: { bg: "bg-muted", icon: "text-muted-foreground" },
+  review: { bg: "bg-muted", icon: "text-muted-foreground" },
   submitted: { bg: "bg-gray-100 dark:bg-gray-900/50", icon: "text-gray-600 dark:text-gray-400" },
   expired: { bg: "bg-gray-100 dark:bg-gray-900/50", icon: "text-gray-600 dark:text-gray-400" },
 };

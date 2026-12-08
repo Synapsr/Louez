@@ -206,7 +206,7 @@ export function ReviewBoosterForm({
     return (
       <div className="space-y-4 sm:space-y-6">
         {/* Locked Banner */}
-        <Card className="@container/section border-primary/20 bg-gradient-to-br from-primary/5 via-transparent to-transparent">
+        <Card className="@container/section">
           <CardContent className="p-6">
             <div className="flex flex-col items-start justify-between gap-4 @lg/section:flex-row @lg/section:items-center">
               <div className="flex min-w-0 items-start gap-4">

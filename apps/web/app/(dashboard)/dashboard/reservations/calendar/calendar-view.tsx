@@ -813,7 +813,7 @@ export function ReservationsCalendarView({
                       <span
                         className={cn(
                           "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold tabular-nums",
-                          isToday && "bg-primary text-primary-foreground",
+                          isToday && "text-primary",
                         )}
                       >
                         {date.getDate()}
@@ -930,7 +930,7 @@ export function ReservationsCalendarView({
               <Button
                 variant="outline"
                 size="sm"
-                className="bg-card/95 absolute top-19 left-1/2 z-40 -translate-x-1/2 shadow-md backdrop-blur-xs"
+                className="bg-card/95 absolute top-19 left-1/2 z-40 -translate-x-1/2 shadow-raised backdrop-blur-xs"
                 onClick={() => {
                   const reservation = verticalReservationNavigation.above;
                   if (!reservation) return;
@@ -945,7 +945,7 @@ export function ReservationsCalendarView({
               <Button
                 variant="outline"
                 size="sm"
-                className="bg-card/95 absolute bottom-2 left-1/2 z-40 -translate-x-1/2 shadow-md backdrop-blur-xs"
+                className="bg-card/95 absolute bottom-2 left-1/2 z-40 -translate-x-1/2 shadow-raised backdrop-blur-xs"
                 onClick={() => {
                   const reservation = verticalReservationNavigation.below;
                   if (!reservation) return;
@@ -962,7 +962,7 @@ export function ReservationsCalendarView({
         {showEmptyVisiblePeriod && (
           <div className="bg-card/60 pointer-events-none absolute inset-x-0 top-17 bottom-0 z-20 flex items-center justify-center rounded-b-lg p-6 backdrop-blur-xs">
             <div
-              className="bg-card/95 pointer-events-none flex w-full max-w-sm flex-col items-center rounded-xl border p-6 text-center shadow-lg"
+              className="bg-card/95 pointer-events-none flex w-full max-w-sm flex-col items-center rounded-2xl border p-6 text-center shadow-raised"
               onWheel={forwardEmptyStateWheel}
             >
               <ReservationsGlassIcon className="mb-3 size-10" aria-hidden />

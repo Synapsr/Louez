@@ -249,7 +249,7 @@ const ProductTableRow = ({
       ref={canReorder ? ref : undefined}
       className={cn(
         'group/row',
-        isDragging && 'relative z-30 bg-background shadow-lg ring-1 ring-border',
+        isDragging && 'relative z-30 bg-background shadow-raised',
       )}
     >
       {canReorder && (

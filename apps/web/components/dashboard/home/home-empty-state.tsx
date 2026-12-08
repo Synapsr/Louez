@@ -16,18 +16,18 @@ interface HomeEmptyStateProps {
 }
 
 /**
- * The single empty state of the home cards: the dialogs' tile, its glass icon,
- * a title and one line, centred in the card's height. The tile takes the
- * frosted look the dialogs give it over a sky (`data-sky`), without the sky:
- * the dashboard's ground is already one. No action of its own — creating a
- * reservation is the top bar's « Nouvelle réservation ».
+ * The single empty state of the home cards: the dialogs' tile (a white key
+ * with its hairline, the same one a dialog sets on its Lumière band), its
+ * glass icon, a title and one line, centred in the card's height. No Lumière
+ * here: several cards can be empty at once, and a screen gets one at most.
+ * No action of its own — creating a reservation is the top bar's
+ * « Nouvelle réservation ».
  */
 export const HomeEmptyState = ({ icon: Icon, title, description }: HomeEmptyStateProps) => {
   const id = useId();
 
   return (
     <div
-      data-sky=""
       className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-6 text-center"
     >
       <DialogIcon className="animate-enter mb-0 [&_svg]:size-9">

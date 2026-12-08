@@ -139,8 +139,9 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
                     : undefined
                 }
               >
-                {/* Lagon, the back-office theme: palette, Plus Jakarta Sans and
-                  glass icon tones (packages/ui/src/styles/globals.css). */}
+                {/* The back-office art direction (`.theme-lagon`, a historic
+                  name): stone, ink and Outremer, Inter, line icons in the
+                  nav (packages/ui/src/styles/globals.css, docs/design/DA.md). */}
                 <LagonThemeRoot />
                 <div className="theme-lagon bg-background text-foreground min-h-screen">
                   {children}

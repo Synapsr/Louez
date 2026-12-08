@@ -69,9 +69,9 @@ export const LoginPageClient = ({
         <LoginLegalNotice />
       </div>
 
-      {/* The site's blue sky, drifting: one clicks "Commencer gratuitement"
-          under it on louez.io and lands under the same one. Text in ink,
-          the quote on glass (globals.css, Ciel). */}
+      {/* The Aube, drifting: the door of the back office is its first
+          Lumière. Short lines in ink sit on its pale middle (measured, 8.9:1
+          at worst); the quote sits on a white card (globals.css, Lumières). */}
       <div className="sky sky-blue sky-drift text-foreground relative hidden flex-col items-center justify-center overflow-hidden rounded-2xl p-12 lg:flex lg:w-1/2">
         <div className="relative z-10">
           <LoginSocialProof />

@@ -110,12 +110,13 @@ export const PartnerLinkCard = ({
         </p>
       </div>
 
-      {/* The link itself, on the sky like the posters it ends up on. */}
+      {/* The link itself, on the Aube like the posters it ends up on: a
+          white pill on a cover, flat (no glass, no tinted shadow). */}
       <div
-        className="sky sky-blue relative isolate mx-2 mt-3 overflow-hidden rounded-[14px] p-2.5"
+        className="sky sky-blue relative isolate mx-2 mt-3 overflow-hidden rounded-[8px] p-2.5"
         data-sky="blue"
       >
-        <div className="flex items-center gap-2 rounded-[11px] bg-white/80 py-1 pr-1 pl-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.85),0_8px_20px_-12px_rgb(40_70_200/0.45)] backdrop-blur-md dark:bg-white/10 dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]">
+        <div className="bg-card dark:bg-popover flex items-center gap-2 rounded-full py-1 pr-1 pl-3.5 shadow-[0_0_0_0.5px_oklch(0_0_0/12%)] dark:shadow-[0_0_0_0.5px_oklch(1_0_0/16%)]">
           <Link2 aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
           <p className="min-w-0 flex-1 truncate text-[13px] font-medium" title={link}>
             {toDisplayUrl(link)}

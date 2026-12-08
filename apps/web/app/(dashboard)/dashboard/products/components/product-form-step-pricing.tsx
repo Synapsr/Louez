@@ -318,9 +318,9 @@ function PricingCard(props: PricingStepProps) {
                   key={period?.id ?? "base"}
                   data-tab-key={period?.id ?? "base"}
                   className={cn(
-                    "flex shrink-0 items-center rounded-lg transition-colors",
+                    "flex shrink-0 items-center rounded-full transition-colors",
                     isActive
-                      ? "bg-background text-foreground shadow-xs"
+                      ? "bg-card text-foreground shadow-hairline"
                       : "text-muted-foreground hover:text-foreground",
                     isOver && !isActive && "opacity-60",
                   )}
@@ -331,7 +331,7 @@ function PricingCard(props: PricingStepProps) {
                     aria-pressed={isActive}
                     disabled={isLoadingSeasonalPricings}
                     onClick={() => void selectPeriod(period?.id ?? null)}
-                    className="focus-visible:ring-ring/50 flex min-w-0 items-center gap-2 rounded-lg px-3 py-1.5 text-left outline-none focus-visible:ring-2"
+                    className="focus-visible:ring-ring/50 flex min-w-0 items-center gap-2 rounded-full px-3 py-1.5 text-left outline-none focus-visible:ring-2"
                   >
                     {period ? (
                       <CalendarRange aria-hidden className="size-4 shrink-0" />
@@ -741,7 +741,7 @@ function SeasonTabsBar({
       aria-label={label}
       onScroll={measure}
       className={cn(
-        "bg-muted/70 flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto rounded-xl p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "bg-muted/70 flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         mask,
       )}
     >

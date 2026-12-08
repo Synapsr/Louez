@@ -31,7 +31,7 @@ export function ReferralSidebarWidget() {
     return (
       <Link
         href="/dashboard/settings/referrals"
-        className="group border-sidebar-border bg-sidebar-accent/40 hover:bg-sidebar-accent block rounded-lg border px-3 py-2.5 transition-colors"
+        className="group bg-card shadow-hairline hover:shadow-hairline-hover block rounded-2xl px-3 py-2.5 transition-shadow"
       >
         <div className="flex items-center gap-1.5">
           <Gift className="h-3.5 w-3.5 text-amber-500" />
@@ -47,7 +47,7 @@ export function ReferralSidebarWidget() {
   return (
     <Link
       href="/dashboard/settings/referrals"
-      className="group border-sidebar-border bg-sidebar-accent/40 hover:bg-sidebar-accent block rounded-lg border px-3 py-2.5 transition-colors"
+      className="group bg-card shadow-hairline hover:shadow-hairline-hover block rounded-2xl px-3 py-2.5 transition-shadow"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-sidebar-foreground/80 flex items-center gap-1.5 text-xs font-medium">

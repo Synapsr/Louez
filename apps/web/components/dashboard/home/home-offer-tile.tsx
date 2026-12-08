@@ -1,52 +1,40 @@
 "use client";
 
-import type { CSSProperties, ComponentType, ReactNode, Ref } from "react";
+import type { ComponentType, ReactNode, Ref } from "react";
 
 import type { GlassIconProps } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
 /**
- * Whose offer it is, which paints the tile's window. `louez`: a step of
- * Louez's own (test reservation, first product, "Se faire connaître", the
- * plan offer), on the blue sky. `agent`: an AI assistant, on the pink sky.
- * `reeent`: the pink sky warmed toward reeent's peach. `waiting`: reeent while
- * Stripe checks, a calm flat amber.
+ * Whose offer it is, which picks the window's Lumière (globals.css,
+ * Lumières). `louez`: a step of Louez's own (test reservation, first product,
+ * "Se faire connaître", the plan offer), on the Aube. `agent`: an AI
+ * assistant, on the Prisme. `reeent`: a payments offer, on the Braise (money
+ * and offers). `waiting`: reeent while Stripe checks, a calm flat amber.
  */
 export type HomeOfferTone = "reeent" | "waiting" | "agent" | "louez";
 
-/** The window's surface per tone: a louez.io sky, or a flat colour. */
+/** The window's surface per tone: a Lumière, or a flat colour. */
 const WINDOW: Record<HomeOfferTone, string> = {
   louez: "sky sky-blue",
   agent: "sky sky-pink",
-  // The pink sky warmed toward peach, calm.
-  reeent: "sky sky-pink before:[filter:sepia(0.18)_hue-rotate(22deg)_saturate(1.15)]",
+  reeent: "sky sky-green",
   waiting: "bg-[oklch(0.9_0.06_85)] dark:bg-[oklch(0.42_0.07_68)]",
 };
 
-const IS_SKY: Record<HomeOfferTone, boolean> = {
-  louez: true,
-  agent: true,
-  reeent: true,
-  waiting: false,
-};
-
 /**
- * The sky under a veil of its own: 14% white by day, the night blue at 70% in
- * dark mode (lighter than `.sky`'s 80%, the window carries no text).
- */
-const SKY_STYLE = { "--sky-veil": "var(--window-veil)" } as CSSProperties;
-
-/**
- * A tile's single action written as a link, bold, with its arrow nudged on
- * hover: the window already draws the eye, and "Nouvelle réservation" stays the
- * screen's one filled button. Given to a `Button variant="link"`.
+ * A tile's single action: an ink pill, the way a cover carries its one
+ * button. It still arrives as a `Button variant="link"` (the callers keep
+ * their markup); these utilities dress it as the `default` ink pill at the
+ * `sm` height, its arrow nudged on hover.
  */
 export const HOME_TILE_ACTION_CLASS =
-  "text-primary-ink h-auto px-0 font-bold in-[.theme-lagon]:h-auto in-[.theme-lagon]:px-0 [&_svg]:transition-transform [&_svg]:duration-150 hover:[&_svg]:translate-x-0.5 motion-reduce:[&_svg]:transition-none";
+  "bg-action text-action-foreground hover:bg-action-hover hover:no-underline active:bg-action h-8 px-3.5 data-[icon-end=true]:pe-3 in-[.theme-lagon]:h-8 in-[.theme-lagon]:px-3.5 in-[.theme-lagon]:data-[icon-end=true]:pe-3 [&_svg]:transition-transform [&_svg]:duration-150 hover:[&_svg]:translate-x-0.5 motion-reduce:[&_svg]:transition-none";
 
 /**
- * What the window shows: a Louez step's Nucleo Glass icon, drawn on the sky,
- * or a brand's own mark (the AI assistants, reeent), set on a plate.
+ * What the window shows, always on a white key floating on the Lumière (the
+ * dialogs' tile): a Louez step's Nucleo Glass icon, or a brand's own mark
+ * (the AI assistants, reeent).
  */
 type HomeOfferPicture =
   | { glass: ComponentType<GlassIconProps>; mark?: never }
@@ -70,31 +58,20 @@ type HomeOfferTileProps = HomeOfferPicture & {
   className?: string;
 };
 
-const WindowPicture = ({
-  tone,
-  glass: Glass,
-  mark,
-}: HomeOfferPicture & { tone: HomeOfferTone }) => {
+/* The white key: a half-pixel ring and a soft neutral lift, no tint. */
+const KEY_CLASS =
+  "bg-card flex items-center justify-center rounded-2xl shadow-[0_0_0_0.5px_oklch(0_0_0/14%),0_1px_2px_oklch(0_0_0/6%),0_10px_24px_-12px_oklch(0_0_0/28%)] dark:bg-popover dark:shadow-[0_0_0_0.5px_oklch(1_0_0/16%),0_10px_24px_-12px_oklch(0_0_0/60%)]";
+
+const WindowPicture = ({ glass: Glass, mark }: HomeOfferPicture) => {
   if (Glass) {
     return (
-      <Glass
-        size={64}
-        aria-hidden
-        className="drop-shadow-[0_6px_10px_rgb(25_40_90/0.16)] dark:drop-shadow-[0_6px_12px_rgb(0_0_0/0.35)]"
-      />
-    );
-  }
-  if (tone === "agent") {
-    // The assistants' marks, a size up, on frosted glass.
-    return (
-      <span className="rounded-2xl bg-white/70 p-2.5 shadow-[0_6px_14px_-6px_rgb(25_40_90/0.25)] ring-1 ring-white/80 backdrop-blur-md dark:bg-white/10 dark:ring-white/15">
-        <span className="block scale-110">{mark}</span>
+      <span className={cn(KEY_CLASS, "size-18")}>
+        <Glass size={40} aria-hidden />
       </span>
     );
   }
-  // reeent's logo on a white plate.
   return (
-    <span className="bg-photo-ground rounded-[16px] p-2 shadow-[0_6px_14px_-6px_rgb(90_40_20/0.3)] dark:shadow-[0_6px_14px_-6px_rgb(0_0_0/0.45)]">
+    <span className={cn(KEY_CLASS, "p-2.5")}>
       <span className="block">{mark}</span>
     </span>
   );
@@ -120,7 +97,7 @@ export const HomeOfferTile = ({
   <div
     ref={ref}
     className={cn(
-      "bg-card border-border/70 shadow-card animate-in fade-in slide-in-from-top-1 relative grid min-w-0 overflow-hidden rounded-2xl border p-2 duration-300 motion-reduce:animate-none",
+      "bg-card shadow-card animate-in fade-in slide-in-from-top-1 relative grid min-w-0 overflow-hidden rounded-2xl p-2 duration-300 motion-reduce:animate-none",
       "grid-cols-1 gap-1 sm:grid-cols-[minmax(0,1fr)_30%] sm:gap-2",
       // Two lines of words want the taller tile; one line, a lower one.
       text ? "sm:min-h-38" : "sm:min-h-28",
@@ -137,22 +114,19 @@ export const HomeOfferTile = ({
       {action && <div className="mt-1.5 flex flex-wrap items-center gap-2">{action}</div>}
       {children}
     </div>
+    {/* The window: a cover, the Lumière at full strength (by night under
+        `.sky`'s own dark veil), its corner concentric with the tile's 16px
+        (16 − the 8px padding). Nothing but the white key and the close
+        pill sits on it. */}
     <div
       className={cn(
-        "relative isolate order-first flex min-h-28 items-center justify-center overflow-hidden rounded-[14px] sm:order-none",
-        "[--window-veil:oklch(1_0_0/14%)] dark:[--window-veil:oklch(0.19_0.08_268/70%)]",
+        "relative isolate order-first flex min-h-28 items-center justify-center overflow-hidden rounded-[8px] sm:order-none",
         WINDOW[tone],
       )}
-      style={IS_SKY[tone] ? SKY_STYLE : undefined}
     >
-      {/* The window's own edge: a 1px inner hairline of white. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-10 rounded-[14px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.4)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]"
-      />
-      <WindowPicture tone={tone} {...picture} />
+      <WindowPicture {...picture} />
       {dismiss && (
-        <div className="absolute end-1.5 top-1.5 z-20 rounded-full bg-white/85 shadow-[0_1px_2px_rgb(25_40_90/0.08)] backdrop-blur-sm dark:bg-black/30">
+        <div className="bg-card absolute end-1.5 top-1.5 z-20 rounded-full shadow-[0_0_0_0.5px_oklch(0_0_0/12%)] dark:bg-popover">
           {dismiss}
         </div>
       )}

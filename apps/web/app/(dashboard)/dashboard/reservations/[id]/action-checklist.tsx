@@ -84,7 +84,7 @@ export function ActionChecklistItem({
         className={cn(
           "flex size-8 shrink-0 items-center justify-center rounded-lg",
           done
-            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400"
+            ? "bg-success/12 text-success"
             : "bg-muted text-foreground/75",
         )}
       >

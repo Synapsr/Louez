@@ -212,7 +212,7 @@ export function SmsContent({
                 <DropdownMenuItem
                   key={`${year}-${month}`}
                   onClick={() => handleMonthChange(year, month)}
-                  className={cn("capitalize", isSelected && "bg-muted")}
+                  className={cn("capitalize", isSelected && "text-primary font-medium")}
                 >
                   {formatMonthYear(year, month)}
                 </DropdownMenuItem>

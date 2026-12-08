@@ -50,7 +50,7 @@ export function DemoBanner({
       </a>
       <a
         href={signupUrl}
-        className="inline-flex h-7 shrink-0 items-center rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        className="inline-flex h-7 shrink-0 items-center rounded-full bg-white px-3 text-[13px] font-medium text-neutral-950 transition-colors hover:bg-white/90"
       >
         <span className="sm:hidden">{t("signupShort")}</span>
         <span className="hidden sm:inline">{t("signup")}</span>

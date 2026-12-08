@@ -1379,7 +1379,7 @@ export function EditReservationForm({
                           "text-sm font-medium",
                           isTulipInsurancePastDateBlocked
                             ? "text-amber-700 dark:text-amber-300"
-                            : "text-emerald-700",
+                            : "text-success",
                         )}
                       >
                         {isTulipInsurancePastDateBlocked

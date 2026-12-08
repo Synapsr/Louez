@@ -99,7 +99,7 @@ export function OnlinePaymentStatus({
     const paymentAmount = parseFloat(stripePendingPayment.amount)
 
     return (
-      <Card className="border-amber-200 dark:border-amber-800 bg-gradient-to-br from-amber-50/50 to-white dark:from-amber-950/20 dark:to-background">
+      <Card className="border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="text-base flex items-center gap-2">
@@ -158,11 +158,11 @@ export function OnlinePaymentStatus({
     const hasCardSaved = !!stripePaymentMethodId && depositStatus !== 'pending'
 
     return (
-      <Card className="border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50/50 to-white dark:from-emerald-950/20 dark:to-background">
+      <Card className="border-success/25 bg-success/5">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="text-base flex items-center gap-2">
-              <Wifi className="h-4 w-4 text-success dark:text-emerald-400" />
+              <Wifi className="h-4 w-4 text-success" />
               {t('title')}
             </CardTitle>
             <Badge variant="success" className="">
@@ -177,7 +177,7 @@ export function OnlinePaymentStatus({
           <div className="flex items-center justify-between p-3 rounded-lg bg-white dark:bg-background border">
             <div>
               <p className="text-sm text-muted-foreground">{t('rentalPayment')}</p>
-              <p className="text-lg font-semibold text-emerald-700 dark:text-emerald-400">
+              <p className="text-lg font-semibold text-success">
                 {paymentAmount.toFixed(2)}{currencySymbol}
               </p>
             </div>

@@ -225,12 +225,13 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                 />
               ) : null}
               <ChatDockProvider>
-              {/* The ground is the site's blue sky, half veiled (globals.css, Ciel). */}
+              {/* The ground: flat stone carrying the nav and the frame, the
+                  page a white sheet on it (globals.css, sky-ground). */}
               <SidebarProvider
                 className={
                   demo
-                    ? "sky-ground sky-blue min-h-0 flex-1 overflow-hidden"
-                    : "sky-ground sky-blue h-full min-h-0 overflow-hidden"
+                    ? "sky-ground min-h-0 flex-1 overflow-hidden"
+                    : "sky-ground h-full min-h-0 overflow-hidden"
                 }
               >
                 <DashboardBreadcrumbsProvider>

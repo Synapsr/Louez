@@ -97,9 +97,9 @@ export const ProductPromotionField = ({
     // An inset of its own, as an accessory line (tinted, no border inside the
     // card): it reads as one removable thing, the bin in its corner.
     <div
-      // The brand's soft blue (as the cards' step numbers): the offer stands out
-      // from the plain fields around it, the white inputs pop on it.
-      className="bg-primary/5 flex flex-col gap-4 rounded-xl p-4"
+      // A stone well (Outremer is kept for what is chosen): the offer stands
+      // out from the plain fields around it, the white inputs pop on it.
+      className="bg-muted flex flex-col gap-4 rounded-xl p-4"
       data-slot="product-promotion-field"
     >
       {/* Header, as the card's own (« Tarification »): title, whether it

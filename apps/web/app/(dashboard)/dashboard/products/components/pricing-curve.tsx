@@ -134,7 +134,7 @@ export function PricingSimulator({
             what unfolds. */}
         <MiniCurve
           values={values}
-          className={`h-9 w-24 shrink-0 max-sm:h-8 max-sm:w-16 ${draft.isProrated ? "text-success" : "text-blue-500"}`}
+          className="h-9 w-24 shrink-0 max-sm:h-8 max-sm:w-16 text-primary"
         />
         <ChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
       </CollapsibleTrigger>
@@ -154,10 +154,10 @@ export function PricingSimulator({
                     type="button"
                     onClick={() => setHorizon(preset.minutes)}
                     aria-pressed={isActive}
-                    className={`h-6 rounded-md px-2 text-xs transition-colors max-sm:h-9 max-sm:px-2.5 ${
+                    className={`h-6 rounded-full px-2 text-xs transition-colors max-sm:h-9 max-sm:px-2.5 ${
                       isActive
-                        ? "bg-accent text-foreground font-medium"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-outremer-50 text-outremer-700 font-medium dark:bg-primary/20 dark:text-outremer-300"
+                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
                     }`}
                   >
                     {label}
@@ -189,7 +189,7 @@ function CurveLegend({ draft }: { draft: PricingDraft }) {
       <span className="text-foreground inline-flex items-center gap-1.5 font-medium">
         <span
           aria-hidden
-          className={`w-4 border-t-2 ${draft.isProrated ? "border-emerald-500" : "border-blue-500"}`}
+          className="w-4 border-t-2 border-primary"
         />
         {active}
       </span>
@@ -226,7 +226,7 @@ function InteractiveCurve({
   const [pointed, setPointed] = useState<ChartDataPoint | null>(null);
   const activeKey = draft.isProrated ? "progressiveTotal" : "strictTotal";
   const shadowKey = draft.isProrated ? "strictTotal" : "progressiveTotal";
-  const activeColor = draft.isProrated ? "#22c55e" : "#3b82f6";
+  const activeColor = "var(--primary)";
 
   const handleClick = useCallback(
     (state: { activeLabel?: unknown; activePayload?: Array<{ payload?: ChartDataPoint }> }) => {

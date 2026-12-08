@@ -79,9 +79,9 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className="flex items-center justify-center gap-1 rounded-lg border bg-muted/50 p-1">
+      <div className="bg-muted flex items-center justify-center gap-1 rounded-full p-1">
         {themes.map((item) => (
-          <div key={item.value} className="h-8 w-8 rounded-md" />
+          <div key={item.value} className="size-8 rounded-full" />
         ))}
       </div>
     );
@@ -89,7 +89,8 @@ export function ThemeToggle() {
 
   return (
     <TooltipProvider>
-      <div className="flex items-center justify-center gap-1 rounded-lg border bg-muted/50 p-1">
+      {/* A segmented control: a stone well, the chosen theme the white pill. */}
+      <div className="bg-muted flex items-center justify-center gap-1 rounded-full p-1">
         {themes.map((item) => {
           const Icon = item.icon;
           const isActive = theme === item.value;
@@ -102,9 +103,9 @@ export function ThemeToggle() {
                     variant="ghost"
                     size="icon"
                     className={cn(
-                      "h-8 w-8 transition-all",
+                      "size-8 rounded-full transition-[background-color,color,box-shadow]",
                       isActive
-                        ? "bg-background text-foreground shadow-sm"
+                        ? "bg-card text-foreground shadow-hairline hover:bg-card"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                     onClick={() => setTheme(item.value)}

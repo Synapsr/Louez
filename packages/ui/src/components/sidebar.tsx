@@ -5,7 +5,6 @@ import * as React from "react";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { type VariantProps, cva } from "class-variance-authority";
-import { PanelLeftIcon } from "lucide-react";
 
 import { Button } from "@louez/ui/components/button";
 import { Input } from "@louez/ui/components/input";
@@ -21,6 +20,8 @@ import { Skeleton } from "@louez/ui/components/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui/components/tooltip";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { cn } from "@louez/utils";
+
+import { SidebarLineIcon } from "../icons";
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -238,7 +239,7 @@ function Sidebar({
           className={cn(
             "bg-sidebar text-sidebar-foreground p-0 [&>button]:hidden",
             drawerSide === "bottom"
-              ? "max-h-[88svh] rounded-t-3xl border-t-0 pb-[env(safe-area-inset-bottom,0px)]"
+              ? "max-h-[88svh] rounded-t-[20px] border-t-0 pb-[env(safe-area-inset-bottom,0px)]"
               : "w-(--sidebar-width)",
           )}
           style={
@@ -334,7 +335,8 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       }}
       {...props}
     >
-      <PanelLeftIcon className="cn-rtl-flip" />
+      {/* The nav's own line set (Nucleo UI Outline 18), like the rows it folds. */}
+      <SidebarLineIcon className="cn-rtl-flip size-4.5" />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   );
@@ -370,9 +372,9 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
     <main
       data-slot="sidebar-inset"
       className={cn(
-        // Inset: the one floating surface of the screen, lifted off the ground
-        // the nav sits on by a long shadow rather than a border.
-        "bg-background md:peer-data-[variant=inset]:overflow-clip relative flex w-full flex-1 flex-col md:peer-data-[variant=inset]:m-2.5 md:peer-data-[variant=inset]:rounded-[20px] md:peer-data-[variant=inset]:shadow-overlay md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2.5",
+        // Inset: the white sheet laid on the stone ground the nav sits on.
+        // Flat: a 16px card edged by a hairline, no drop shadow.
+        "bg-background md:peer-data-[variant=inset]:overflow-clip relative flex w-full flex-1 flex-col md:peer-data-[variant=inset]:m-2.5 md:peer-data-[variant=inset]:rounded-[16px] md:peer-data-[variant=inset]:shadow-card md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2.5",
         className,
       )}
       {...props}
@@ -532,64 +534,47 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 
 const sidebarMenuButtonVariants = cva(
   [
-    // --- SVG color handling for various states
-    "[&>svg]:text-muted-foreground data-active:[&>svg]:text-sidebar-accent-foreground data-open:[&>svg]:text-sidebar-accent-foreground hover:[&>svg]:text-sidebar-accent-foreground",
+    // --- Base: a 36px pill, ink label, line icon in stone.
+    "peer/menu-button group/menu-button text-sidebar-foreground font-[450] ring-sidebar-ring",
+    "flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 text-left text-sm",
 
-    // --- Base button appearance and primary behaviors
-    "peer/menu-button group/menu-button text-sidebar-primary font-medium ring-sidebar-ring",
+    // --- States. Hover is stone (the ground a step darker); the current page
+    // is the white pill with its hairline, its icon in Outremer — the one
+    // place the nav says "chosen". Flat: no lift, no glow, no tinted shadow.
+    "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent data-open:hover:bg-sidebar-accent",
+    "data-active:bg-card data-active:text-foreground data-active:shadow-hairline data-active:font-medium data-active:hover:bg-card",
+    "transition-[background-color,color,box-shadow] duration-150 ease-lagon",
 
-    // --- Background and text colors for hover, active, and open states
-    // Hover: a light veil on the ground. Active: the veil plus a hairline
-    // edge — the same posed card as the store card and the setup block, so
-    // the nav speaks one surface language instead of lifting a white tile.
-    // Hover takes half the veil, so a hovered row never reads as a second
-    // current page: only the active row wears the full card.
-    "hover:bg-sidebar-accent/55 data-active:hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:shadow-card data-active:text-sidebar-accent-foreground data-active:font-semibold",
-    "transition-[background-color,color,box-shadow] duration-200 ease-lagon",
-
-    // --- Glass icon tone
-    // The nav icons are Nucleo Glass (multi-layer SVGs that ignore
-    // `currentColor`); their colour is the origin-layer gradient. At rest the
-    // row wears the muted tone, hovered or active it lights up — the colour
-    // itself says where you are. The tone switches without a fade: Safari
-    // ran the fade through the package's default greys, so the icon flashed
-    // black and white.
+    // --- Icons: Nucleo UI Outline 18 in `currentColor`. Pierre at rest, ink
+    // on hover, Outremer on the current page (`primary-ink` takes the lighter
+    // step in dark mode, where 600 reads dim as a stroke).
+    "[&_svg]:text-muted-foreground hover:[&_svg]:text-foreground data-active:[&_svg]:text-primary-ink data-active:hover:[&_svg]:text-primary-ink",
+    "[&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:transition-colors [&_svg]:duration-150",
+    // The last Nucleo Glass row (Nouveautés) keeps a neutral tone until it
+    // draws a line icon like the others.
     "[--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)]",
-    "hover:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] hover:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)] focus-visible:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] focus-visible:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)]",
-    "data-active:[--nc-gradient-1-color-1:var(--nav-icon-lit-1)] data-active:[--nc-gradient-1-color-2:var(--nav-icon-lit-2)]",
-    // A short contact shadow seats the glass on the ground it shares a tone
-    // with; the icon lifts by a pixel on hover, the glass catching the pointer.
-    "[&_svg]:drop-shadow-[0_1px_1.5px_rgb(27_44_122/0.18)] [&_svg]:transition-transform [&_svg]:duration-200 [&_svg]:ease-lagon motion-safe:hover:[&_svg]:-translate-y-px",
 
-    // --- Layout and spacing
-    "flex w-full items-center gap-1.5 overflow-hidden rounded-lg p-2 text-left text-sm",
+    // --- Misc. focus/disabled styles
+    "outline-hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
 
-    // --- Misc. focus/disabled/active styles
-    "outline-hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-medium",
-
-    // --- Special casing for menu actions and icon-collapsible
-    // Collapsed to the rail: the row becomes a centred 40px square holding the
+    // --- Menu actions and the rail
+    // Collapsed to the rail: the row becomes a centred 40px disc holding the
     // icon alone, its name in the tooltip (or the section's flyout). The
     // labels under the icons were dropped: they cost a wide rail and were cut
     // in German, Russian, Polish, Spanish and Dutch.
-    "group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-[10px] group-data-[collapsible=icon]:p-0!",
-
-    // --- SVG and content truncation
-    // Collapsed: the icon alone carries the tab, so it takes the glass set's
-    // native 24px (20px read small in a 40px square); the label stays for
-    // screen readers only.
-    "[&_svg]:size-5 [&_svg]:stroke-[1.65px] [&_svg]:shrink-0 group-data-[collapsible=icon]:[&_svg]:size-6 [&>span:last-child]:truncate group-data-[collapsible=icon]:[&>span:last-child]:sr-only",
+    "group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
+    // Alone in its disc the icon takes 20px; the label stays for screen
+    // readers only.
+    "group-data-[collapsible=icon]:[&_svg]:size-5 [&>span:last-child]:truncate group-data-[collapsible=icon]:[&>span:last-child]:sr-only",
   ],
   {
     variants: {
       variant: {
         default: "hover:text-sidebar-accent-foreground",
-        outline:
-          "bg-background hover:bg-sidebar-accent hover:text-sidebar-accent-foreground shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
+        outline: "bg-card shadow-hairline hover:bg-card hover:shadow-hairline-hover",
       },
       size: {
-        // 36px rows for 14px labels: the 40px row was sized for the former
-        // 16px text and left the list looking loose once the type came down.
+        // 36px rows for 14px labels, the height of the back office's controls.
         default: "h-9 text-sm",
         sm: "h-7 text-xs",
         lg: "h-12 text-sm",
@@ -646,13 +631,13 @@ function SidebarMenuButton({
   return (
     <Tooltip>
       {comp}
-      {/* In the rail the tooltip is the tab's name: set bold, as a label. */}
+      {/* In the rail the tooltip is the tab's name, set as a label. */}
       <TooltipContent
         side="right"
         align="center"
         hidden={state !== "collapsed" || isMobile}
         {...tooltip}
-        className={cn("font-semibold", tooltip.className)}
+        className={cn("font-medium", tooltip.className)}
       />
     </Tooltip>
   );
@@ -672,7 +657,7 @@ function SidebarMenuAction({
     props: mergeProps<"button">(
       {
         className: cn(
-          "text-sidebar-foreground ring-sidebar-ring peer-hover/menu-button:text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-lg p-0 outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+          "text-sidebar-foreground ring-sidebar-ring peer-hover/menu-button:text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-full p-0 outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
           showOnHover &&
             "peer-data-active/menu-button:text-sidebar-accent-foreground group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 aria-expanded:opacity-100 md:opacity-0",
           className,
@@ -694,7 +679,7 @@ function SidebarMenuBadge({ className, ...props }: React.ComponentProps<"div">) 
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "text-sidebar-foreground peer-hover/menu-button:text-sidebar-accent-foreground peer-data-active/menu-button:text-sidebar-accent-foreground pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-lg px-1 text-xs font-medium tabular-nums select-none group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1",
+        "text-sidebar-foreground peer-hover/menu-button:text-sidebar-accent-foreground peer-data-active/menu-button:text-sidebar-accent-foreground pointer-events-none absolute right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-medium tabular-nums select-none group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1",
         className,
       )}
       {...props}
@@ -776,7 +761,7 @@ function SidebarMenuSubButton({
     props: mergeProps<"a">(
       {
         className: cn(
-          "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>svg]:text-sidebar-accent-foreground flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-lg px-2 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+          "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>svg]:text-sidebar-accent-foreground flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-full px-3 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
           className,
         ),
       },

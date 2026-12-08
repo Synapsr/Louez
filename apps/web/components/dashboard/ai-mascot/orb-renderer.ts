@@ -1,8 +1,9 @@
 /**
  * The live orb, loaded with `import()` the first time an orb has to move
  * (never under reduced motion, never at icon size). A small fragment shader
- * draws the louez.io sky streaking inside frosted glass, straight into the
- * orb's own WebGL canvas: no shared canvas, no GPU-to-CPU copy per frame.
+ * draws the Prisme sphere — soft lights drifting on a warped noise field, a
+ * pearl highlight; the film grain is CSS over it — straight into the orb's
+ * own WebGL canvas: no shared canvas, no GPU-to-CPU copy per frame.
  *
  * Budget: one live orb in the app (util.orb-registry.ts), one
  * requestAnimationFrame for all of them, cancelled as soon as nothing moves,
@@ -16,7 +17,7 @@ import { frameRateOf, MAX_DPR, paletteOf } from "./util.mascot-motion";
 type Params = { speed: number; swirl: number; glow: number; dim: number; sat: number; scale: number; warp: number; tint: number };
 
 const STATES: Record<AiMascotState, Params> = {
-  idle: { speed: 0.22, swirl: 0, glow: 0.3, dim: 1, sat: 1, scale: 1, warp: 0, tint: 0 },
+  idle: { speed: 0.22, swirl: 0, glow: 0.12, dim: 1, sat: 1, scale: 1, warp: 0, tint: 0 },
   listen: { speed: 0.34, swirl: 0, glow: 1.15, dim: 1.06, sat: 1.12, scale: 1.05, warp: 0, tint: 0 },
   think: { speed: 1.1, swirl: 1, glow: 0.6, dim: 1, sat: 1.05, scale: 1, warp: 0, tint: 0 },
   speak: { speed: 0.55, swirl: 0.1, glow: 0.5, dim: 1.05, sat: 1.1, scale: 1, warp: 1, tint: 0 },
@@ -50,14 +51,16 @@ void main(){
   float ang=uSwirl*(uT*.9+rr*2.2);q=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*q;
   q.y+=uWarp*uAmp*.22*sin(q.x*4.+uT*7.);
   float t=uT*uSpeed;
-  float base=fbm(vec2(q.x*1.05-t,q.y*4.8+.4*sin(t*.4)));
-  float st=fbm(vec2(q.x*.7-t*1.6,q.y*10.+3.1));
-  float streak=smoothstep(.5,.82,st);
-  vec3 c=mix(uDeep,sky,smoothstep(.18,.78,base+q.y*.32));
-  c=mix(c,uLight,streak*(.78+.4*uWarp*uAmp));
-  c*=mix(.66,1.06,z);
+  vec2 w=vec2(fbm(q*1.2+vec2(t,-t*.7)),fbm(q*1.2+vec2(-t*.8,t)+4.1));
+  float base=fbm(q*1.05+w*1.5+vec2(t*.5,.4*sin(t*.4)));
+  float bl=fbm(q*1.5-w*1.2+vec2(3.1,t*.6));
+  vec3 blush=mix(sky,vec3(1.,.75,.9),.55);
+  vec3 c=mix(uDeep,sky,smoothstep(.2,.72,base+q.y*.3));
+  c=mix(c,blush,smoothstep(.5,.8,bl)*.75);
+  c=mix(c,uLight,smoothstep(.62,.9,base+q.y*.18)*(.7+.4*uWarp*uAmp));
+  c*=mix(.8,1.04,z);
   c=mix(c,uRim,pow(1.-z,2.4)*.5);
-  c+=exp(-length(s-uLightPos)*5.5)*.5+exp(-length(s-uLightPos)*16.)*.35;
+  c+=exp(-length(s-uLightPos)*5.5)*.32+exp(-length(s-uLightPos)*16.)*.18;
   c+=uBloom*.3*(1.-rr*.6)+exp(-pow((s.x+s.y*.4)-(uBloom*3.2-1.6),2.)*6.)*uBloom*.6;
   c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,uSat);
   c*=uDim*(1.+.22*uWarp*uAmp);

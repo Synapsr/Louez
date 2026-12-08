@@ -174,7 +174,7 @@ export const VisibilityGuide = ({
             description={t("other.reeent.description")}
             href="/dashboard/settings/marketplace"
             leading={
-              <ReeentMark className="size-10 shrink-0 rounded-[0.7rem] shadow-[0_0_0_1px_rgb(15_23_60/0.06)]" />
+              <ReeentMark className="size-10 shrink-0 rounded-[0.7rem] shadow-card" />
             }
             title={t("other.reeent.title")}
           />

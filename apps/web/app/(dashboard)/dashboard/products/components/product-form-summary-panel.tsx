@@ -235,7 +235,7 @@ export function ProductFormSummaryPanel({
                 className={cn(
                   "inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium",
                   item.done
-                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    ? "bg-success/10 text-success"
                     : item.required
                       ? "bg-amber-500/10 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-400"
                       : "bg-muted text-muted-foreground",

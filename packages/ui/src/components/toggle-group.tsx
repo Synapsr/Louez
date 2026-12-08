@@ -12,6 +12,16 @@ import {
   type toggleVariants,
 } from "./toggle";
 
+/**
+ * Back office: a toggle group is a segmented control — a stone well, the
+ * pressed item a white pill on its hairline. A wrapping group (`flex-wrap`)
+ * is a set of tiles that dresses its own items, so it keeps its look.
+ */
+const SEGMENTED_WELL =
+  "in-[.theme-lagon]:not-[.flex-wrap]:gap-0.5 in-[.theme-lagon]:not-[.flex-wrap]:bg-well in-[.theme-lagon]:not-[.flex-wrap]:p-0.5";
+const SEGMENTED_ITEM =
+  "in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:border-transparent in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:bg-transparent in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:shadow-none in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:before:hidden in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:text-muted-foreground in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:hover:bg-transparent in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:hover:text-foreground in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:data-pressed:bg-card in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:data-pressed:text-foreground in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:data-pressed:shadow-hairline dark:in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:bg-transparent dark:in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:hover:bg-transparent dark:in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:data-pressed:bg-card";
+
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants>
 >({
@@ -39,6 +49,7 @@ function ToggleGroup({
           : orientation === "horizontal"
             ? "*:not-first:not-data-[slot=separator]:before:-start-[0.5px] *:not-last:not-data-[slot=separator]:before:-end-[0.5px] *:not-first:rounded-s-none *:not-last:rounded-e-none *:not-first:border-s-0 *:not-last:border-e-0 *:not-first:before:rounded-s-none *:not-last:before:rounded-e-none"
             : "*:not-first:not-data-[slot=separator]:before:-top-[0.5px] *:not-last:not-data-[slot=separator]:before:-bottom-[0.5px] flex-col *:not-first:rounded-t-none *:not-last:rounded-b-none *:not-first:border-t-0 *:not-last:border-b-0 *:not-first:before:rounded-t-none *:not-last:before:rounded-b-none *:data-[slot=toggle]:not-last:before:hidden dark:*:last:before:hidden dark:*:first:before:block",
+        SEGMENTED_WELL,
         className,
       )}
       data-size={size}
@@ -68,7 +79,7 @@ function Toggle({
 
   return (
     <ToggleComponent
-      className={className}
+      className={cn(SEGMENTED_ITEM, className)}
       data-size={resolvedSize}
       data-variant={resolvedVariant}
       size={resolvedSize}

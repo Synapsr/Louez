@@ -81,10 +81,10 @@ export const AiCreditsMeter = ({ usage = "advisor", className }: AiCreditsMeterP
           )}
         />
       ) : (
-        // At rest, the AI's rose: the same as the credits card's gauge.
+        // At rest, Outremer: the same as the credits card's gauge.
         <Sparkles
           aria-hidden
-          className="size-4 shrink-0 text-[oklch(0.6_0.215_355)] dark:text-[oklch(0.8_0.14_350)]"
+          className="text-primary-ink size-4 shrink-0"
         />
       )}
       <p className="text-muted-foreground min-w-[11rem] flex-1">

@@ -616,7 +616,7 @@ export function PricingChart({
       const savings = point.strictTotal - point.progressiveTotal;
 
       return (
-        <div className="rounded-lg border bg-background p-3 text-sm shadow-lg">
+        <div className="rounded-lg border bg-background p-3 text-sm shadow-raised">
           <p className="mb-2 font-medium">{label}</p>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-6">

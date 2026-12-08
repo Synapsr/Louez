@@ -71,20 +71,19 @@ export const DashboardHeaderActions = ({
 
   /**
    * One button in two parts: "+ Nouvelle réservation", and a narrow chevron
-   * for the other creations. The shell carries the primary button's look
-   * (gradient, radius, shadow) once, so the halves read as one control;
-   * each half only lightens on hover. At the plan's limit it turns outline,
-   * with the lock.
+   * for the other creations. The shell carries the main action's look once
+   * (the ink pill, flat), so the halves read as one control; each half lifts
+   * a step of ink on hover. At the plan's limit it turns into the white
+   * outline pill, with the lock.
    */
   // The wrapper clips its children (overflow-hidden), so the focus ring is
-  // drawn inside each segment: a crisp white line on the blue button (5.8:1),
-  // the Lagon ring on the white "limit reached" one. The former 40% lavender
-  // ring sat on the blue at about 1.2:1, invisible (audit AA 2026-11-30).
+  // drawn inside each segment: a crisp white line on the ink button, the
+  // Outremer ring on the white "limit reached" one (audit AA 2026-11-30).
   const segment = cn(
-    "flex items-center transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-inset",
-    isAtReservationLimit ? "focus-visible:ring-ring" : "focus-visible:ring-primary-foreground",
+    "flex items-center transition-colors duration-150 ease-lagon outline-hidden focus-visible:ring-2 focus-visible:ring-inset",
+    isAtReservationLimit ? "focus-visible:ring-ring" : "focus-visible:ring-action-foreground",
   );
-  const segmentHover = isAtReservationLimit ? "hover:bg-accent" : "hover:bg-primary-foreground/10";
+  const segmentHover = isAtReservationLimit ? "hover:bg-accent" : "hover:bg-action-hover";
   const newReservationLabel = (
     <>
       {isAtReservationLimit ? <Lock className="size-4" /> : <Plus className="size-4" />}
@@ -95,14 +94,14 @@ export const DashboardHeaderActions = ({
     <button
       type="button"
       onClick={handleCreateReservation}
-      className={cn(segment, segmentHover, "gap-2 ps-3.5 pe-3")}
+      className={cn(segment, segmentHover, "gap-2 ps-4 pe-3.5")}
     >
       {newReservationLabel}
     </button>
   ) : (
     <Link
       href="/dashboard/reservations/new?source=dashboard_header"
-      className={cn(segment, segmentHover, "gap-2 ps-3.5 pe-3")}
+      className={cn(segment, segmentHover, "gap-2 ps-4 pe-3.5")}
     >
       {newReservationLabel}
     </Link>
@@ -162,10 +161,10 @@ export const DashboardHeaderActions = ({
         <div
           className={cn(
             /* 40px, the height of the search, the bell and the assistant beside it. */
-            "hidden h-10 items-stretch overflow-hidden rounded-[10px] text-sm font-bold md:flex",
+            "hidden h-10 items-stretch overflow-hidden rounded-full text-sm font-medium md:flex",
             isAtReservationLimit
-              ? "border-input bg-background text-foreground border"
-              : "from-primary/90 to-primary text-primary-foreground bg-linear-to-b shadow-[0_1px_2px_--theme(--color-black/12%),inset_0_1px_0_--theme(--color-white/28%)]",
+              ? "bg-card text-foreground shadow-hairline"
+              : "bg-action text-action-foreground",
           )}
         >
           <TooltipProvider>
@@ -183,7 +182,7 @@ export const DashboardHeaderActions = ({
             aria-hidden
             className={cn(
               "my-2 w-px",
-              isAtReservationLimit ? "bg-border" : "bg-primary-foreground/25",
+              isAtReservationLimit ? "bg-border" : "bg-action-foreground/20",
             )}
           />
           <DropdownMenu>
@@ -192,7 +191,7 @@ export const DashboardHeaderActions = ({
                 <button
                   type="button"
                   aria-label={t("headerMenu.more")}
-                  className={cn(segment, segmentHover, "px-2.5")}
+                  className={cn(segment, segmentHover, "ps-2.5 pe-3")}
                 />
               }
             >

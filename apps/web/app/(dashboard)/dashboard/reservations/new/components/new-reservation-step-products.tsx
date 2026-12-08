@@ -414,7 +414,7 @@ export function NewReservationStepProducts({
               </p>
 
               {tulipInsuranceMode === "required" ? (
-                <p className="mt-3 text-sm font-medium text-emerald-700">
+                <p className="mt-3 text-sm font-medium text-success">
                   {t("tulipInsurance.required")}
                 </p>
               ) : (

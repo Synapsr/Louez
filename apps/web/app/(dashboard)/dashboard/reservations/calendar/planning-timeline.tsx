@@ -733,7 +733,7 @@ export function PlanningTimeline({
                       <span
                         className={cn(
                           "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold tabular-nums",
-                          isToday && "bg-primary text-primary-foreground",
+                          isToday && "text-primary",
                         )}
                       >
                         {date.getDate()}

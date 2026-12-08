@@ -36,7 +36,7 @@ export const ProductImageSortableItem = ({
       aria-label={t("reorder")}
       className={cn(
         "group bg-muted/20 relative aspect-4/3 w-full max-w-[calc(50%-6px)] cursor-grab overflow-hidden rounded-lg border sm:max-w-48",
-        (isDragging || isDropping) && "z-20 cursor-grabbing shadow-lg ring-2 ring-ring/25",
+        (isDragging || isDropping) && "z-20 cursor-grabbing shadow-raised ring-2 ring-ring/25",
       )}
     >
       {children}

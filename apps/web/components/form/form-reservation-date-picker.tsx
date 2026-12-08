@@ -757,7 +757,7 @@ export function ReservationDatePickerControl({
           nativeInput
         />
         {isFocused && suggestions.length > 0 && (
-          <div className="border-border bg-popover text-popover-foreground absolute left-0 right-0 top-[calc(100%+0.375rem)] z-30 rounded-lg border p-1 shadow-lg">
+          <div className="border-border bg-popover text-popover-foreground absolute left-0 right-0 top-[calc(100%+0.375rem)] z-30 rounded-lg border p-1 shadow-lg in-[.theme-lagon]:shadow-raised">
             {suggestions.map((suggestion) => (
               <button
                 key={`${suggestion.label}-${suggestion.date.toISOString()}`}

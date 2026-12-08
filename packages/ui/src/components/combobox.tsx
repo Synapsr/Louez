@@ -387,7 +387,7 @@ function ComboboxChip({
   const uiLabels = useUiLabels();
   return (
     <ComboboxPrimitive.Chip
-      className="bg-accent h-full text-accent-foreground flex items-center rounded-[calc(var(--radius-md)-1px)] ps-2 text-sm font-medium outline-none sm:text-xs/(--text-xs--line-height) [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5"
+      className="bg-accent h-full text-accent-foreground flex items-center rounded-[calc(var(--radius-md)-1px)] in-[.theme-lagon]:rounded-full ps-2 text-sm font-medium outline-none sm:text-xs/(--text-xs--line-height) [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5"
       data-slot="combobox-chip"
       {...props}
     >

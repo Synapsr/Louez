@@ -33,16 +33,18 @@ export const frameRateOf = (state: AiMascotState, engaged: boolean) => {
   return 24;
 };
 
-export type OrbPalette = { deep: string; sky: string; light: string; rim: string };
+/** `blush`: the soft second light that drifts inside the sphere. */
+export type OrbPalette = { deep: string; sky: string; light: string; rim: string; blush: string };
 
 /**
- * One sky per costume, the app's rule for its skies: pink for the dashboard
- * assistant, blue for the shop's advisor, green for the voice line.
+ * One Lumière per costume (globals.css, Lumières): the dashboard assistant
+ * wears the Prisme (outremer → lilac → pearl); the shop's advisor and the
+ * voice line keep their own colours (they draw a tile, not the orb).
  */
 const PALETTES: Record<Exclude<AiMascotRole, "none">, OrbPalette> = {
-  assistant: { deep: "#4a3fd6", sky: "#f2a0c6", light: "#fff4fb", rim: "#5ce1e6" },
-  advisor: { deep: "#2846c8", sky: "#74c6f4", light: "#effcff", rim: "#5ce1e6" },
-  voice: { deep: "#1f56c4", sky: "#5edfc2", light: "#f1fff9", rim: "#b6f5e6" },
+  assistant: { deep: "#1f3fe6", sky: "#a68cff", light: "#fff3f8", rim: "#b9d2ff", blush: "#ffbfe6" },
+  advisor: { deep: "#2846c8", sky: "#74c6f4", light: "#effcff", rim: "#5ce1e6", blush: "#c9ecff" },
+  voice: { deep: "#1f56c4", sky: "#5edfc2", light: "#f1fff9", rim: "#b6f5e6", blush: "#d2fff1" },
 };
 
 export const paletteOf = (role: AiMascotRole): OrbPalette =>
