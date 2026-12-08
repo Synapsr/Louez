@@ -550,9 +550,6 @@ const sidebarMenuButtonVariants = cva(
     // step in dark mode, where 600 reads dim as a stroke).
     "[&_svg]:text-muted-foreground hover:[&_svg]:text-foreground data-active:[&_svg]:text-primary-ink data-active:hover:[&_svg]:text-primary-ink",
     "[&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:transition-colors [&_svg]:duration-150",
-    // The last Nucleo Glass row (Nouveautés) keeps a neutral tone until it
-    // draws a line icon like the others.
-    "[--nc-gradient-1-color-1:var(--nav-icon-rest-1)] [--nc-gradient-1-color-2:var(--nav-icon-rest-2)]",
 
     // --- Misc. focus/disabled styles
     "outline-hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",

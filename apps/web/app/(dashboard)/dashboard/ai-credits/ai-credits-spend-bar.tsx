@@ -14,11 +14,12 @@ import type {
 
 /**
  * One fixed hue per use, a use keeps its color whatever the others spend:
- * rose, violet, blue (checked for colour-vision deficiencies, and 3:1 or more
- * against the well in each theme). Local to this gauge, not theme tokens.
+ * Outremer, ink and ember — the brand's three tones, told apart by hue and by
+ * lightness (colour-vision safe), each 3:1 or more against the well in both
+ * themes. Local to this gauge, not theme tokens.
  */
 const USE_PALETTE =
-  "[--use-conversations:#cd4290] [--use-voice:#6d48d1] [--use-photos:#2e93c4] dark:[--use-conversations:#d9579f] dark:[--use-voice:#7f66e0] dark:[--use-photos:#2a8fb0]";
+  "[--use-conversations:var(--outremer-600)] [--use-voice:var(--pierre-800)] [--use-photos:#d9531e] dark:[--use-conversations:var(--outremer-400)] dark:[--use-voice:#d3d0cd] dark:[--use-photos:#f07a45]";
 
 const USE_FILL: Record<AiCreditsSpendUse, string> = {
   conversations: "bg-(--use-conversations)",

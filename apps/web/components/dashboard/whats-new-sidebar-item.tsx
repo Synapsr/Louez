@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from "@louez/ui";
-import { WhatsNewGlassIcon } from "@louez/ui/icons/glass";
+import { WhatsNewLineIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
@@ -36,7 +36,7 @@ export const WhatsNewSidebarItem = () => {
       >
         {/* Periodic 3D turn while entries are unread — the badge alone is easy
               to scroll past. */}
-        <WhatsNewGlassIcon
+        <WhatsNewLineIcon
           className={cn(flipping && "animate-whats-new-flip")}
           onAnimationEnd={onFlipEnd}
         />

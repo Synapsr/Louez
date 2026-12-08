@@ -1,11 +1,14 @@
 import { cn } from "@louez/utils";
 
 /**
- * The assistant's pink sky (globals.css, Ciel) across the top of an empty
+ * The assistant's light (globals.css, Lumières) across the top of an empty
  * chat, edge to edge, fading into the surface before the suggestions. It
- * sits in the scroll area, behind the welcome or the locked card, and goes
- * away with the first message: the conversation itself stays on white.
- * The content after it needs `relative` to stay above it.
+ * sits in the scroll area, behind the header, the welcome or the locked card,
+ * and goes away with the first message: the conversation itself stays on
+ * white. Nacre, the Prisme paled to pearl, because running text sits on it
+ * (the header's muted line, the hint): measured at its darkest pixel, muted
+ * text holds 4.5:1 by day and 4.8:1 by night. The saturated Prisme is the
+ * orb's own. The content after it needs `relative` to stay above it.
  */
 export const ChatSky = ({ className }: { className?: string }) => (
   <div
@@ -13,7 +16,7 @@ export const ChatSky = ({ className }: { className?: string }) => (
     className={cn(
       // overflow-hidden: the drifting sky is wider than its box, and the
       // scroll area would otherwise scroll sideways.
-      "sky sky-pink sky-drift sky-fade pointer-events-none absolute inset-x-0 top-0 h-[min(65%,480px)] overflow-hidden",
+      "sky sky-nacre sky-drift sky-fade pointer-events-none absolute inset-x-0 top-0 h-[min(65%,480px)] overflow-hidden",
       className,
     )}
   />

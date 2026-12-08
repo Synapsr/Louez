@@ -97,7 +97,7 @@ export function TimelineNav({ onPrevious, onNext, onToday, isTodayVisible }: Tim
     <div
       role="group"
       className={cn(
-        "bg-background flex shrink-0 items-stretch overflow-hidden rounded-lg border shadow-xs/5",
+        "bg-card shadow-hairline flex shrink-0 items-stretch overflow-hidden rounded-full",
         TIMELINE_CONTROL_HEIGHT,
       )}
     >

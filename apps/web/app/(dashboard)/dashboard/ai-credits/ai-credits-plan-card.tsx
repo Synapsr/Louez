@@ -19,17 +19,18 @@ import {
   type AiCreditsBalanceSnapshot,
 } from "./use-live-ai-credits-balance";
 
-/** The month's gauge: 10px, the AI's rose on the well. */
+/** The month's gauge: 10px, Outremer on the well (the AI keeps its colour
+ * for the Prisme Lumière; in the interface it is the one accent). */
 const GAUGE_TRACK = "bg-well h-2.5 overflow-hidden rounded-full";
-const GAUGE_FILL = "bg-[oklch(0.6_0.215_355)] dark:bg-[oklch(0.8_0.14_350)]";
+const GAUGE_FILL = "bg-primary";
 /** Once the month's credits are all used, the state's amber takes over. */
 const GAUGE_FULL = "bg-badge-warning-foreground";
 /**
- * Unlimited: a full gauge whose rose-to-violet gradient flows slowly (the
+ * Unlimited: a full gauge whose Outremer gradient flows slowly (the
  * sky's own drift, quicker), still for reduced motion.
  */
 const GAUGE_FLOW =
-  "bg-linear-to-r from-[oklch(0.7_0.15_350)] via-[oklch(0.56_0.2_345)] to-[oklch(0.6_0.17_300)] dark:from-[oklch(0.8_0.12_350)] dark:via-[oklch(0.7_0.17_345)] dark:to-[oklch(0.72_0.14_300)]";
+  "bg-linear-to-r from-outremer-400 via-primary to-outremer-300";
 
 interface AiCreditsPlanCardProps {
   /** The balance as the page was rendered; the live read replaces it. */

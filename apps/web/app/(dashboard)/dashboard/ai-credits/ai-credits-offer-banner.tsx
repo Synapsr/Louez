@@ -24,9 +24,10 @@ interface AiCreditsOfferBannerProps {
 
 /**
  * "Did you know?": the plan that includes more monthly credits, on the
- * Prisme (the AI's Lumière). A veil keeps the type on the left readable (densest under
- * it, thinning towards the right, top to bottom once the button wraps under
- * the text); the sky drifts and stops for reduced motion.
+ * Prisme (the AI's Lumière). A veil keeps the type on the left readable
+ * (densest under it, thinning towards the right, top to bottom once the
+ * button wraps under the text); the Lumière drifts and stops for reduced
+ * motion.
  */
 export const AiCreditsOfferBanner = ({ offer, placement }: AiCreditsOfferBannerProps) => {
   const t = useTranslations("dashboard.aiCredits.upsell");
@@ -40,7 +41,10 @@ export const AiCreditsOfferBanner = ({ offer, placement }: AiCreditsOfferBannerP
     >
       <span
         aria-hidden
-        className="from-card/80 via-card/60 pointer-events-none absolute inset-0 -z-1 bg-linear-to-b to-card/10 @xl/offer:bg-linear-to-r @xl/offer:via-card/55 dark:from-card/70 dark:via-card/45 dark:to-transparent"
+        // Measured on the Prisme at both ends of the drift, worst pixel: by
+        // day the eyebrow holds 6.5:1 and the line 15:1; by night this
+        // deeper veil keeps the light text at 5:1 (the former one fell to 3.7).
+        className="from-card/80 via-card/60 pointer-events-none absolute inset-0 -z-1 bg-linear-to-b to-card/10 @xl/offer:bg-linear-to-r @xl/offer:via-card/55 dark:from-card/90 dark:via-card/80 dark:to-card/20 dark:@xl/offer:via-card/80"
       />
       <div
         className={cn(

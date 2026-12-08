@@ -157,11 +157,14 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
       }}
       className="theme-lagon bg-background fixed inset-0 z-100 flex cursor-pointer items-center justify-center overflow-hidden"
     >
-      {/* The screen's one Lumière, full bleed, under a veil that keeps the
-          muted lines at AA on its darkest pixel: a glow, not a poster. */}
+      {/* The screen's one Lumière, full bleed, under a light veil. Every line
+          is ink on it (muted grey would fall to 3.7:1): measured on the
+          texture at both ends of the drift, ink holds 11:1 and the name in
+          Outremer 3.4:1 (large text) at the worst pixel; by night the light
+          text holds 6.5:1 under the dark veil, the name in light too. */}
       <div
         aria-hidden
-        className="sky sky-blue sky-drift pointer-events-none absolute inset-0 overflow-hidden [--welcome-veil:oklch(1_0_0/62%)] dark:[--welcome-veil:oklch(0.16_0.01_75/74%)]"
+        className="sky sky-blue sky-drift pointer-events-none absolute inset-0 overflow-hidden [--welcome-veil:oklch(1_0_0/35%)] dark:[--welcome-veil:oklch(0.16_0.01_75/74%)]"
         // Inline: `.sky` sets its own veil outside the utilities layer.
         style={{ "--sky-veil": "var(--welcome-veil)" } as CSSProperties}
       />
@@ -175,7 +178,7 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
         transition={{ duration: isExiting ? exitDuration : 0, ease: EASE }}
         className="relative flex w-full max-w-2xl flex-col items-center gap-5 px-6 text-center"
       >
-        <motion.p {...enter(HELLO_AT, 8)} className="text-muted-foreground text-base font-semibold">
+        <motion.p {...enter(HELLO_AT, 8)} className="text-foreground text-base font-semibold">
           {firstName ? t("hello", { name: firstName }) : t("helloAnonymous")}
         </motion.p>
 
@@ -185,7 +188,7 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
               <motion.span
                 key={`store-${index}-${word}`}
                 {...enter(WORDS_AT + index * WORD_STAGGER, 18)}
-                className="text-primary-ink inline-block pb-[0.08em]"
+                className="text-primary-ink dark:text-foreground inline-block pb-[0.08em]"
               >
                 {word}&nbsp;
               </motion.span>
@@ -206,7 +209,7 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
 
         <motion.p
           {...enter(subAt)}
-          className="text-muted-foreground flex flex-wrap items-center justify-center gap-2.5 text-lg"
+          className="text-foreground flex flex-wrap items-center justify-center gap-2.5 text-lg"
         >
           <span className="bg-badge-success-background text-badge-success-foreground inline-flex items-center gap-1.5 rounded-full py-0.5 ps-2 pe-2.5 text-xs font-bold">
             <span className="size-1.5 rounded-full bg-current motion-safe:animate-pulse" />
@@ -224,10 +227,10 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
               animate: { opacity: isExiting ? 0 : 1 },
               transition: { duration: 0.5, delay: isExiting ? 0 : footAt },
             })}
-        className="text-muted-foreground absolute inset-x-0 bottom-8 flex flex-col items-center gap-2.5 text-sm"
+        className="text-foreground absolute inset-x-0 bottom-8 flex flex-col items-center gap-2.5 text-sm"
       >
         <span>{t("opening")}</span>
-        <span className="bg-border h-[3px] w-36 overflow-hidden rounded-full">
+        <span className="bg-foreground/15 h-[3px] w-36 overflow-hidden rounded-full">
           <motion.span
             initial={reducedMotion ? false : { scaleX: 0 }}
             animate={{ scaleX: 1 }}

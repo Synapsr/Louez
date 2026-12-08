@@ -48,7 +48,7 @@ type HomeOfferTileProps = HomeOfferPicture & {
    * and its link) and stands lower, so it does not look half empty.
    */
   text?: ReactNode;
-  /** One action, written as a link under the text. */
+  /** One action under the text, dressed as an ink pill (`HOME_TILE_ACTION_CLASS`). */
   action?: ReactNode;
   /** The close button, in the window's corner. */
   dismiss?: ReactNode;

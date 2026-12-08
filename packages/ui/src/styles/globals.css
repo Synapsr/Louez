@@ -947,6 +947,11 @@
      .sky-pink  → Prisme  (outremer → lilac → pearl): the AI assistant
      .sky-green → Braise  (ember → apricot → cream): money, plans, offers
      .sky-night → Minuit  (ink → outremer streak): dark moments, sign-in panel
+     .sky-nacre → Nacre   (the Prisme paled to pearl): the one Lumière that
+                           may sit under running text (the empty chat): muted
+                           text holds 4.5:1 on its darkest pixel, grain
+                           included; by night it is the Prisme under a 90%
+                           dark veil (muted text 4.8:1)
    Saturated on purpose, and rare: one per screen. Text never sits on a
    Lumière without a measured veil; most moments put a white pill or card on
    it instead. The element brings its own `relative overflow-hidden` (or
@@ -968,6 +973,10 @@
   --sky-image: url("/images/textures/minuit.webp");
 }
 
+.sky-nacre {
+  --sky-image: url("/images/textures/nacre.webp");
+}
+
 .sky {
   --sky-veil: transparent;
   --sky-grain: 0.32;
@@ -977,6 +986,15 @@
 .dark .sky,
 .dark.sky {
   --sky-veil: oklch(0.16 0.01 75 / 28%);
+}
+
+/* Nacre by night: a pale texture would glare under light text, so the
+   Prisme comes back under a veil deep enough for the muted text. After
+   `.dark .sky` on purpose (same specificity). */
+.dark .sky-nacre,
+.dark.sky-nacre {
+  --sky-image: url("/images/textures/prisme.webp");
+  --sky-veil: oklch(0.18 0.005 75 / 90%);
 }
 
 /* A lighter moment (notifications, empty lists): the Lumière under a pale
@@ -1058,7 +1076,7 @@
 }
 
 .sky-ground [data-slot="sidebar"]:not([data-mobile]) {
-  --sidebar-width: 16.5rem;
+  --sidebar-width: 17rem;
 }
 
 .sky-ground [data-state="expanded"] [data-slot="sidebar-inner"] {

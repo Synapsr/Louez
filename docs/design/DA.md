@@ -89,12 +89,20 @@ Des dégradés flous, filés et grainés, saturés. Chacun fait environ 20 Ko (`
 | **Prisme** | `sky sky-pink` | outremer → lilas → nacre | L'assistant IA |
 | **Braise** | `sky sky-green` | braise → abricot → crème | Argent, abonnement, offres |
 | **Minuit** | `sky sky-night` | encre → filet outremer | Moments sombres |
+| **Nacre** | `sky sky-nacre` | Prisme pâle, nacré | Sous du texte courant (conversation vide de l'assistant) : texte secondaire ≥ 4,5:1 |
 
 Règles :
 - Une Lumière par écran au plus.
 - Jamais sous un texte courant. Un texte posé dessus est mesuré au pire pixel, sinon il va sur une pilule ou une carte blanche.
 - `sky-soft` pose un voile clair (lueur plutôt qu'affiche) ; `sky-fade` et `sky-fade-up` fondent la Lumière dans la surface ; `sky-drift` la fait respirer lentement, et s'arrête si le système demande moins d'animation.
-- Le générateur (bruit déformé, interpolation OKLCH, filé anisotrope) produit des images sans grain ; le grain est ajouté en CSS.
+- Le générateur `docs/design/lumieres/lumieres.py` (bruit déformé, interpolation OKLCH, filé anisotrope) et ses réglages `specs.json` produisent des images sans grain ; le grain est ajouté en CSS.
+
+### Compositions
+
+- **Bande de couverture des dialogues** (`<DialogHeader sky>`) : une bande Lumière en haut, qui s'arrête au milieu de la tuile d'icône. Le titre et le texte restent sur blanc. La croix de fermeture est posée sur une pilule blanche.
+- **La clé blanche** (`DialogIcon`, états vides) : une tuile blanche de 16 px, avec un anneau d'un demi-pixel et un souffle d'ombre. Elle porte l'icône verre ou l'icône au trait en encre. Il n'y a qu'une seule Lumière par écran, même quand plusieurs cartes sont vides.
+- **Tuiles d'offre de l'accueil** : une fenêtre Lumière pleine (8 px, concentrique à la carte de 16 px), avec la clé blanche flottante.
+- **L'orbe de l'assistant** : une sphère Prisme à grain, façon orbe vocale. C'est la seule touche de couleur dans la navigation.
 
 ## Mode sombre
 
