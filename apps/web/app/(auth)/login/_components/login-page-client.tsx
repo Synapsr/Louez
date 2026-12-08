@@ -17,6 +17,7 @@ import { LoginForm } from './login-form';
 import { LoginLegalNotice } from './login-legal-notice';
 import { LoginSocialProof } from './login-social-proof';
 import type { SignInMethods } from './sign-in-methods';
+import { SkyPointer } from "@/components/shared/sky-pointer";
 
 interface LoginPageClientProps {
   referral: ReferralInviteContext | null;
@@ -48,6 +49,7 @@ export const LoginPageClient = ({
 
   return (
     <div className="flex min-h-screen p-2">
+      <SkyPointer />
       {/* pb-24 under lg: room for the legal line (absolute, up to 3 lines on a phone) so it never
           covers the form when the passkey button makes it taller (iPhone SE, zoom 200 %). */}
       <div className="bg-background relative flex flex-1 items-center justify-center p-6 pb-24 lg:p-12 lg:pb-4">

@@ -141,7 +141,8 @@ Douze Lumières de plus : Lagune, Glacier, Aurore, Pivoine, Menthe, Terre, Orage
 Règles :
 - Une Lumière par écran au plus, sauf la page Nouveautés.
 - Jamais sous un texte courant. Un texte posé dessus est mesuré au pire pixel, sinon il va sur une pilule ou une carte blanche.
-- `sky-soft` pose un voile clair (lueur plutôt qu'affiche) ; `sky-fade` et `sky-fade-up` fondent la Lumière dans la surface ; `sky-drift` la fait respirer lentement, et s'arrête si le système demande moins d'animation.
+- `sky-soft` pose un voile clair (lueur plutôt qu'affiche) ; `sky-fade` et `sky-fade-up` fondent la Lumière dans la surface.
+- **Les Lumières vivent.** Au repos, leur lumière dérive comme une marée lente : elle glisse, tourne de 2,5° et respire, 26 s aller puis retour, et deux voisines ne bougent jamais ensemble. Au survol d'une Lumière, ou de la carte qui la porte, elle se penche vers le pointeur (4 %) et sa couleur s'avive (plus de chroma, pas plus de clarté, pour que le texte blanc garde son contraste : plus de 10:1 sur toute la dérive pour la bannière et Mise en route). L'image est dessinée 14 % plus grande que sa boîte et rognée, pour ne jamais montrer de bord. Tout passe par transform et filter (le compositeur), un seul écouteur pour toute l'app (`SkyPointer`), rien au toucher, et tout s'arrête si le système demande moins d'animation. `sky-still` fige une Lumière (les avatars).
 - Le générateur `docs/design/lumieres/lumieres.py` (bruit déformé, interpolation OKLCH, filé anisotrope) et ses réglages `specs.json` produisent des images sans grain ; le grain est ajouté en CSS.
 
 ### Compositions

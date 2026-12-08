@@ -64,7 +64,7 @@ export function UserAvatar({ src, seed, size = 32, className }: UserAvatarProps)
       <AvatarFallback
         aria-hidden
         className={cn(
-          "sky relative overflow-hidden p-0 [--sky-grain:0.22] [--sky-size:500%]",
+          "sky sky-still relative overflow-hidden p-0 [--sky-grain:0.22] [--sky-size:500%]",
           light,
           crop,
         )}

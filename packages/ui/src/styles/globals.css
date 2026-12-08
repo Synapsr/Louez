@@ -1307,10 +1307,61 @@
   opacity: var(--sky-grain);
 }
 
-/* A slow drift: the gradient breathes, it does not travel. */
-.sky-drift::before {
-  inset: -6%;
-  animation: sky-drift 40s ease-in-out infinite alternate;
+/* Lumières in motion. Every Lumière lives: its light drifts like a slow
+   tide (26s there and back, never a visible loop), and leans toward the
+   pointer, a touch more vivid, while a mouse is over it or over the card
+   that carries it (`SkyPointer` writes `--sky-x` / `--sky-y` from -1 to 1
+   and `data-sky-lit`). Transform and filter on one layer: the compositor
+   runs it. The light is drawn 14% larger than its box and clipped, so it
+   never shows an edge; the words over it are measured on the lightest
+   frame of the drift. `sky-still` keeps a
+   Lumière still (avatars, a fragment, not a scene). */
+.sky:not(.sky-still) {
+  overflow: clip;
+}
+
+.sky:not(.sky-still)::before {
+  inset: -14%;
+  animation: sky-tide 26s ease-in-out infinite alternate;
+  translate: calc(var(--sky-x, 0) * 4%) calc(var(--sky-y, 0) * 4%);
+  transition:
+    translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.6s ease;
+}
+
+/* Neighbours never move in step (the Nouveautés grid). */
+.sky:not(.sky-still):nth-of-type(3n + 2)::before {
+  animation-delay: -9s;
+}
+
+.sky:not(.sky-still):nth-of-type(3n)::before {
+  animation-delay: -18s;
+}
+
+/* Under the pointer: the colour wakes (more chroma, not more light, so the
+   white words keep their contrast). */
+:is([data-sky-lit] .sky, .sky[data-sky-lit]):not(.sky-still)::before {
+  filter: saturate(1.18);
+}
+
+@keyframes sky-tide {
+  0% {
+    transform: translate(-5%, 2%) rotate(-2.5deg) scale(1.02);
+  }
+  50% {
+    transform: translate(1%, -3%) rotate(0.8deg) scale(1.1);
+  }
+  100% {
+    transform: translate(5%, 1%) rotate(2.5deg) scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky::before {
+    animation: none !important;
+    translate: none !important;
+    transition: none !important;
+  }
 }
 
 /* The Lumière fades into the surface below it (a header over a body). */
@@ -1323,21 +1374,6 @@
 .sky-fade-up::before,
 .sky-fade-up::after {
   mask-image: linear-gradient(0deg, #000 25%, transparent);
-}
-
-@keyframes sky-drift {
-  from {
-    transform: scale(1) translate(-2%, 0);
-  }
-  to {
-    transform: scale(1.06) translate(2%, -1%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sky-drift::before {
-    animation: none;
-  }
 }
 
 /* The dashboard's ground: flat stone, shared by the nav and the frame

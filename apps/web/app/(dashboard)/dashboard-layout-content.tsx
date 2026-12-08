@@ -8,6 +8,7 @@ import { UiLabelsProvider } from "@louez/ui";
 
 import { BillingReturnToastSlot } from "@/components/dashboard/billing-return-toast-slot";
 import { SwRegister } from "@/components/dashboard/sw-register";
+import { SkyPointer } from "@/components/shared/sky-pointer";
 import { FromHelloProvider } from "@/components/fromhello-provider";
 import { GleapProvider } from "@/components/dashboard/gleap-provider";
 import { LagonThemeRoot } from "@/components/dashboard/lagon-theme-root";
@@ -147,6 +148,7 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
                   {children}
                 </div>
                 <SwRegister />
+                <SkyPointer />
                 <KlibonTag />
                 {/* The return from Stripe Checkout lands in the billing settings. */}
                 <BillingReturnToastSlot />
