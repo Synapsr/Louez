@@ -918,6 +918,161 @@
   font-weight: 620;
 }
 
+/* Status colours, back office: one hue per state, taken from the state's
+   Lumière (Soleil, Lavande, Menthe, Glacier, Rubis; done and declined are
+   stone). They paint the calendar's blocks, the list's edge and the badge's
+   dot (`--status-dot-*`); a status badge itself is a stone pill with ink
+   words, the colour lives in its dot only. */
+.theme-lagon {
+  --reservation-pending: oklch(0.78 0.15 70);
+  --reservation-pending-hover: oklch(0.73 0.15 70);
+  --reservation-pending-foreground: var(--pierre-950);
+  --reservation-pending-soft: oklch(0.965 0.0255 70);
+  --reservation-pending-border: oklch(0.84 0.09 70);
+  --reservation-pending-text: oklch(0.5 0.12 70);
+  --reservation-quote: oklch(0.58 0.17 295);
+  --reservation-quote-hover: oklch(0.53 0.17 295);
+  --reservation-quote-foreground: #ffffff;
+  --reservation-quote-soft: oklch(0.965 0.0289 295);
+  --reservation-quote-border: oklch(0.84 0.102 295);
+  --reservation-quote-text: oklch(0.47 0.136 295);
+  --reservation-confirmed: oklch(0.58 0.13 158);
+  --reservation-confirmed-hover: oklch(0.53 0.13 158);
+  --reservation-confirmed-foreground: #ffffff;
+  --reservation-confirmed-soft: oklch(0.965 0.0221 158);
+  --reservation-confirmed-border: oklch(0.84 0.078 158);
+  --reservation-confirmed-text: oklch(0.47 0.104 158);
+  --reservation-ongoing: oklch(0.58 0.17 262);
+  --reservation-ongoing-hover: oklch(0.53 0.17 262);
+  --reservation-ongoing-foreground: #ffffff;
+  --reservation-ongoing-soft: oklch(0.965 0.0289 262);
+  --reservation-ongoing-border: oklch(0.84 0.102 262);
+  --reservation-ongoing-text: oklch(0.47 0.136 262);
+  --reservation-completed: oklch(0.58 0.006 75);
+  --reservation-completed-hover: oklch(0.53 0.006 75);
+  --reservation-completed-foreground: #ffffff;
+  --reservation-completed-soft: oklch(0.965 0.00102 75);
+  --reservation-completed-border: oklch(0.84 0.0036 75);
+  --reservation-completed-text: oklch(0.47 0.0048 75);
+  --reservation-cancelled: oklch(0.58 0.17 22);
+  --reservation-cancelled-hover: oklch(0.53 0.17 22);
+  --reservation-cancelled-foreground: #ffffff;
+  --reservation-cancelled-soft: oklch(0.965 0.0289 22);
+  --reservation-cancelled-border: oklch(0.84 0.102 22);
+  --reservation-cancelled-text: oklch(0.47 0.136 22);
+  --reservation-rejected: oklch(0.58 0.17 22);
+  --reservation-rejected-hover: oklch(0.53 0.17 22);
+  --reservation-rejected-foreground: #ffffff;
+  --reservation-rejected-soft: oklch(0.965 0.0289 22);
+  --reservation-rejected-border: oklch(0.84 0.102 22);
+  --reservation-rejected-text: oklch(0.47 0.136 22);
+  --reservation-declined: oklch(0.58 0.006 75);
+  --reservation-declined-hover: oklch(0.53 0.006 75);
+  --reservation-declined-foreground: #ffffff;
+  --reservation-declined-soft: oklch(0.965 0.00102 75);
+  --reservation-declined-border: oklch(0.84 0.0036 75);
+  --reservation-declined-text: oklch(0.47 0.0048 75);
+  --status-dot-pending: oklch(0.62 0.15 65);
+  --status-dot-quote: oklch(0.58 0.17 295);
+  --status-dot-confirmed: oklch(0.58 0.13 158);
+  --status-dot-ongoing: oklch(0.58 0.17 262);
+  --status-dot-done: oklch(0.58 0.006 75);
+  --status-dot-cancelled: oklch(0.58 0.17 22);
+}
+
+.dark .theme-lagon,
+.dark.theme-lagon {
+  --reservation-pending: oklch(0.72 0.15 70);
+  --reservation-pending-hover: oklch(0.78 0.15 70);
+  --reservation-pending-foreground: #100e0b;
+  --reservation-pending-soft: oklch(0.32 0.06 70 / 65%);
+  --reservation-pending-border: oklch(0.55 0.09 70);
+  --reservation-pending-text: oklch(0.84 0.09 70);
+  --reservation-quote: oklch(0.72 0.17 295);
+  --reservation-quote-hover: oklch(0.78 0.17 295);
+  --reservation-quote-foreground: #100e0b;
+  --reservation-quote-soft: oklch(0.32 0.068 295 / 65%);
+  --reservation-quote-border: oklch(0.55 0.102 295);
+  --reservation-quote-text: oklch(0.84 0.102 295);
+  --reservation-confirmed: oklch(0.72 0.13 158);
+  --reservation-confirmed-hover: oklch(0.78 0.13 158);
+  --reservation-confirmed-foreground: #100e0b;
+  --reservation-confirmed-soft: oklch(0.32 0.052 158 / 65%);
+  --reservation-confirmed-border: oklch(0.55 0.078 158);
+  --reservation-confirmed-text: oklch(0.84 0.078 158);
+  --reservation-ongoing: oklch(0.72 0.17 262);
+  --reservation-ongoing-hover: oklch(0.78 0.17 262);
+  --reservation-ongoing-foreground: #100e0b;
+  --reservation-ongoing-soft: oklch(0.32 0.068 262 / 65%);
+  --reservation-ongoing-border: oklch(0.55 0.102 262);
+  --reservation-ongoing-text: oklch(0.84 0.102 262);
+  --reservation-completed: oklch(0.72 0.006 75);
+  --reservation-completed-hover: oklch(0.78 0.006 75);
+  --reservation-completed-foreground: #100e0b;
+  --reservation-completed-soft: oklch(0.32 0.0024 75 / 65%);
+  --reservation-completed-border: oklch(0.55 0.0036 75);
+  --reservation-completed-text: oklch(0.84 0.0036 75);
+  --reservation-cancelled: oklch(0.72 0.17 22);
+  --reservation-cancelled-hover: oklch(0.78 0.17 22);
+  --reservation-cancelled-foreground: #100e0b;
+  --reservation-cancelled-soft: oklch(0.32 0.068 22 / 65%);
+  --reservation-cancelled-border: oklch(0.55 0.102 22);
+  --reservation-cancelled-text: oklch(0.84 0.102 22);
+  --reservation-rejected: oklch(0.72 0.17 22);
+  --reservation-rejected-hover: oklch(0.78 0.17 22);
+  --reservation-rejected-foreground: #100e0b;
+  --reservation-rejected-soft: oklch(0.32 0.068 22 / 65%);
+  --reservation-rejected-border: oklch(0.55 0.102 22);
+  --reservation-rejected-text: oklch(0.84 0.102 22);
+  --reservation-declined: oklch(0.72 0.006 75);
+  --reservation-declined-hover: oklch(0.78 0.006 75);
+  --reservation-declined-foreground: #100e0b;
+  --reservation-declined-soft: oklch(0.32 0.0024 75 / 65%);
+  --reservation-declined-border: oklch(0.55 0.0036 75);
+  --reservation-declined-text: oklch(0.84 0.0036 75);
+  --status-dot-pending: oklch(0.76 0.15 65);
+  --status-dot-quote: oklch(0.76 0.17 295);
+  --status-dot-confirmed: oklch(0.76 0.13 158);
+  --status-dot-ongoing: oklch(0.76 0.17 262);
+  --status-dot-done: oklch(0.76 0.006 75);
+  --status-dot-cancelled: oklch(0.76 0.17 22);
+}
+
+/* A status badge: a stone pill, ink words, a 6px dot of the state's
+   colour. Its icon steps aside (the dot says it). Counts (`sm`) keep no dot.
+   Alerts (`warning`, `error`) are not statuses: they keep their tinted
+   wash and icon, so the eye tells « a state » from « something to do ». */
+.theme-lagon [data-slot="badge"][data-status] {
+  background-color: var(--muted);
+  color: var(--foreground);
+  font-weight: 500;
+  gap: 0.375rem;
+}
+
+.theme-lagon [data-slot="badge"][data-status]:not([data-size="sm"]) {
+  padding-inline: 0.5rem 0.625rem;
+}
+
+.theme-lagon [data-slot="badge"][data-status]:not([data-size="sm"])::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 9999px;
+  background-color: var(--status-dot);
+}
+
+.theme-lagon [data-slot="badge"][data-status] > svg {
+  display: none;
+}
+
+.theme-lagon [data-slot="badge"][data-status="pending"] { --status-dot: var(--status-dot-pending); }
+.theme-lagon [data-slot="badge"][data-status="quote"] { --status-dot: var(--status-dot-quote); }
+.theme-lagon [data-slot="badge"][data-status="confirmed"] { --status-dot: var(--status-dot-confirmed); }
+.theme-lagon [data-slot="badge"][data-status="ongoing"] { --status-dot: var(--status-dot-ongoing); }
+.theme-lagon [data-slot="badge"][data-status="done"] { --status-dot: var(--status-dot-done); }
+.theme-lagon [data-slot="badge"][data-status="cancelled"] { --status-dot: var(--status-dot-cancelled); }
+
 /* Dark: `text-primary` takes `--primary-ink` (today the same light ink as
    `--primary`; kept so a coloured primary can return in one place). Same specificity as the utility and later in
    the layer, so other `hover:` / `data-*:` colours still win; a chip that
@@ -1087,15 +1242,11 @@
 
 /* A lighter moment (notifications, empty lists): the Lumière under a pale
    veil, so it reads as a glow rather than a poster. */
-/* Éveil: a pastel Lumière made to carry words (« Mise en route »): ink
-   11:1 and ink at 75 % 6.3:1 on its darkest pixel. A deep twin by night. */
+/* Éveil: a deep warm Lumière for « Mise en route » (umber, rust,
+   terracotta, the stone's own warmth), white words on it. Deep by day and
+   by night: one image, no veil. */
 .sky-eveil {
   --sky-image: url("/images/textures/eveil.webp");
-}
-
-.dark .sky-eveil,
-.dark.sky-eveil {
-  --sky-image: url("/images/textures/eveil-nuit.webp");
   --sky-veil: transparent;
 }
 

@@ -28,6 +28,24 @@ Règles :
 
 Contrastes mesurés : texte sur blanc 19:1 ; texte secondaire 5,3:1 sur blanc et 4,7:1 sur le sol ; blanc sur Outremer 600 6,8:1.
 
+## Statuts
+
+Un statut est une **pastille pierre** avec un **point de couleur** de 6 px et son libellé en encre (500). Le libellé dit l'état ; le point aide à le repérer d'un coup d'œil. L'état ne repose donc jamais sur la couleur seule, et le texte garde le contraste du texte courant.
+
+| État | Point (teinte prise dans les Lumières) |
+| --- | --- |
+| En attente, à vérifier | ambre (Soleil) |
+| Devis envoyé | violet (Lavande) |
+| Confirmée, réussi | vert (Menthe) |
+| En cours | bleu (Glacier) |
+| Terminée, expirée, devis refusé | pierre neutre |
+| Annulée, refusée, échec | rouge (Rubis) |
+
+- Une **alerte** (contrat non signé, paiement partiel, erreur) garde son lavis teinté et son icône : elle demande une action, un statut non.
+- Les **compteurs** des onglets sont neutres (pierre) ; seul le compteur « En attente » non nul prend la couleur Notification, parce qu'il attend le loueur.
+- Les blocs du calendrier et du planning reprennent les mêmes teintes (`--reservation-*`), en lavis doux le jour et sombres la nuit.
+- Une pastille sans statut explicite garde son rendu par défaut, sans point.
+
 ## Typographie
 
 - Une seule famille : **Inter** (variable, auto-hébergée), avec la taille optique automatique. Les titres prennent la coupe « display ».
@@ -85,7 +103,7 @@ La navigation n'a ni carte ni verre. Ses icônes sont au trait (Nucleo UI Outlin
 - **Page en cours** : la pierre deux crans plus foncée (`--sidebar-current`, 7,5 % d'encre ; 10 % de blanc la nuit), libellé en 500, icône encre. Le survol est un cran (4,5 %).
   - Accessibilité : l'état ne repose pas sur une teinte. L'icône passe de la pierre à l'encre (3,6:1 entre les deux états), le libellé prend du poids, l'entrée porte `aria-current="page"`. Dans le rail, la section porte l'état quand la page en cours est une de ses sous-pages. Focus : anneau encre.
 - **Boutique** : une carte de la pierre elle-même, un cran plus foncée et cernée d'un filet, soulevée au survol et menu ouvert ; le logo est dans une tuile blanche avec son anneau.
-- **Mise en route** : une carte sur sa propre Lumière pastel, **Éveil** (`sky-eveil` : lilas → rose → pêche, dans la direction de la Pivoine ; jumeau prune profond la nuit). Texte encre et encre à 75 % (6,3:1 au pixel le plus sombre), arc de l'anneau 3,1:1.
+- **Mise en route** : une carte sur sa propre Lumière sombre et chaude, **Éveil** (`sky-eveil` : terre d'ombre → rouille → terre cuite, la chaleur de la pierre), texte blanc (blanc à 75 % : 7:1 et plus), arc de l'anneau blanc. La même image le jour et la nuit.
 - **Recherche** de l'en-tête : un champ blanc avec son anneau d'un demi-pixel (la pilule `outline`), pour ne pas se lire comme un trou vers la pierre.
 
 ## Lumières — les dégradés de la marque

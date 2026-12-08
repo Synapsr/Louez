@@ -49,10 +49,28 @@ interface BadgeProps extends useRender.ComponentProps<"span"> {
   size?: VariantProps<typeof badgeVariants>["size"];
 }
 
+/**
+ * The state a status variant stands for. In the back office a status badge
+ * is a stone pill with a dot of the state's colour (globals.css, « Status
+ * colours »); alerts (`warning`, `error`) and the rest keep their own look.
+ */
+const BADGE_STATUS: Partial<Record<NonNullable<BadgeProps["variant"]>, string>> = {
+  pending: "pending",
+  review: "pending",
+  submitted: "quote",
+  success: "confirmed",
+  progress: "ongoing",
+  expired: "done",
+  failed: "cancelled",
+};
+
 const Badge = ({ className, variant, size, render, ...props }: BadgeProps) => {
   const defaultProps = {
     className: cn(badgeVariants({ className, size, variant })),
     "data-slot": "badge",
+    "data-size": size ?? "default",
+    // Only an explicit status: a bare badge keeps its default look.
+    "data-status": variant ? BADGE_STATUS[variant] : undefined,
   };
 
   return useRender({

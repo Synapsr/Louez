@@ -100,11 +100,11 @@ export const SidebarSetupChecklist = ({
           // Folded, the ring is all that shows: the tooltip's words name the button.
           aria-label={isFolded ? `${t("setup.title")} ${completedCount}/${items.length}` : undefined}
           render={<PopoverTrigger />}
-          /* A pastel Lumière of its own (Éveil: lilac, pink, peach, after
-             the Pivoine; a deep twin by night), edged by a line, lifted on
-             hover and while its list is open. Its words are ink and ink at
-             75 % (6.3:1 on the darkest pixel), the ring's arc 3.1:1. */
-          className="sky sky-eveil shadow-card hover:shadow-raised data-popup-open:shadow-raised relative h-auto py-2 hover:bg-transparent data-open:hover:bg-transparent [&_svg]:text-foreground/65 hover:[&_svg]:text-foreground"
+          /* A deep warm Lumière of its own (Éveil: umber to terracotta,
+             the stone's warmth), edged by a line, lifted on hover and while
+             its list is open; a card (16px), not a pill. White words (ink
+             tokens turned white here), the ring's arc white. */
+          className="sky sky-eveil shadow-card hover:shadow-raised data-popup-open:shadow-raised relative h-auto rounded-2xl py-2 text-white group-data-[collapsible=icon]:rounded-full [--foreground:#fff] [--success-ink:#fff] hover:bg-transparent hover:text-white data-open:hover:bg-transparent [&_svg]:text-white/70 hover:[&_svg]:text-white"
         >
           <SetupProgressRing progress={progress} />
           {!isFolded && (

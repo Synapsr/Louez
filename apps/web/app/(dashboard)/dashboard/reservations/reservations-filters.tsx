@@ -311,11 +311,16 @@ export const ReservationsFilters = ({
               return (
                 <TabsTab key={key} value={key}>
                   {getStatusLabel(key)}
+                  {/* Counts are neutral; requests waiting are a notification,
+                      in the notification colour (the sidebar's counter). */}
                   <Badge
-                    variant={
-                      key === "pending" && count > 0 ? "pending" : isActive ? "progress" : "expired"
-                    }
+                    variant="tertiary"
                     size="sm"
+                    className={cn(
+                      key === "pending" && count > 0
+                        ? "bg-notification text-notification-foreground"
+                        : isActive && "text-foreground",
+                    )}
                   >
                     {count}
                   </Badge>
