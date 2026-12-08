@@ -221,7 +221,12 @@ export const VoicePicker = ({
                         key={option ?? "all"}
                         type="button"
                         size="sm"
-                        variant={activeGender === option ? "default" : "outline"}
+                        variant="outline"
+                        // Chosen is Outremer, ink being kept for actions.
+                        className={cn(
+                          activeGender === option &&
+                            "text-primary-ink bg-outremer-50 shadow-[0_0_0_1px_var(--primary)] hover:shadow-[0_0_0_1px_var(--primary)] dark:bg-primary/15",
+                        )}
                         aria-pressed={activeGender === option}
                         onClick={() => {
                           preview.stop();

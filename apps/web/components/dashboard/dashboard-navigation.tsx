@@ -511,7 +511,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
                     /* Lights the stretch of guide line next to the current page
                        — the tree equivalent of the card, drawn on the line. */
                     className={cn(
-                      "before:bg-sidebar-primary before:absolute before:top-1 before:bottom-1 before:-left-2.25 before:w-0.5 before:rounded-full before:opacity-0 before:transition-opacity before:duration-200 before:content-['']",
+                      "before:bg-primary before:absolute before:top-1 before:bottom-1 before:-left-2.25 before:w-0.5 before:rounded-full before:opacity-0 before:transition-opacity before:duration-200 before:content-['']",
                       subActive && "before:opacity-100",
                     )}
                   >

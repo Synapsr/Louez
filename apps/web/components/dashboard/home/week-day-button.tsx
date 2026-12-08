@@ -13,7 +13,6 @@ import { WeekDayPreview } from "./week-day-preview";
 
 interface WeekDayButtonProps {
   day: HomeCalendarDay;
-  index: number;
   isToday: boolean;
   isSelected: boolean;
   isLoading: boolean;
@@ -29,7 +28,6 @@ interface WeekDayButtonProps {
  */
 export const WeekDayButton = ({
   day,
-  index,
   isToday,
   isSelected,
   isLoading,
@@ -63,12 +61,14 @@ export const WeekDayButton = ({
             ]
               .filter(Boolean)
               .join(", ")}
+            // The chosen day is a solid Outremer block (the one colour means
+            // "chosen"); today, when not chosen, is an Outremer figure only.
+            // The weekend keeps a faint stone wash, never mistaken for either.
             className={cn(
-              "hover:bg-accent focus-visible:ring-ring relative flex flex-col items-center gap-0.5 py-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset",
-              index > 0 && "border-s",
-              isWeekend && "bg-well",
-              isToday && "bg-primary/10",
-              isSelected && "bg-card shadow-[inset_0_-2px_0_var(--color-primary)]",
+              "focus-visible:ring-ring relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none",
+              isSelected
+                ? "bg-primary text-primary-foreground"
+                : cn("hover:bg-accent", isWeekend && "bg-well/70"),
             )}
           />
         }
@@ -76,7 +76,11 @@ export const WeekDayButton = ({
         <span
           className={cn(
             "text-[10px] font-medium uppercase",
-            isToday || isSelected ? "text-primary-ink" : "text-muted-foreground",
+            isSelected
+              ? "text-primary-foreground/80"
+              : isToday
+                ? "text-primary-ink"
+                : "text-muted-foreground",
           )}
         >
           {format.dateTime(day.date, { weekday: "short", timeZone })}
@@ -84,7 +88,7 @@ export const WeekDayButton = ({
         <span
           className={cn(
             "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold tabular-nums",
-            isToday && "bg-primary text-primary-foreground",
+            isToday && !isSelected && "text-primary-ink",
           )}
         >
           {format.dateTime(day.date, { day: "numeric", timeZone })}
@@ -94,9 +98,20 @@ export const WeekDayButton = ({
             <span aria-hidden className="bg-border h-1.5 w-5 animate-pulse rounded-full" />
           ) : (
             <>
-              {day.departures > 0 && <span className="text-badge-success-foreground">↗{day.departures}</span>}
-              {day.returns > 0 && <span className="text-primary-ink">↙{day.returns}</span>}
-              {!busy && <span aria-hidden className="bg-border size-1 rounded-full" />}
+              {day.departures > 0 && (
+                <span className={isSelected ? undefined : "text-badge-success-foreground"}>
+                  ↗{day.departures}
+                </span>
+              )}
+              {day.returns > 0 && (
+                <span className={isSelected ? undefined : "text-foreground/70"}>↙{day.returns}</span>
+              )}
+              {!busy && (
+                <span
+                  aria-hidden
+                  className={cn("size-1 rounded-full", isSelected ? "bg-primary-foreground/50" : "bg-border")}
+                />
+              )}
             </>
           )}
         </span>

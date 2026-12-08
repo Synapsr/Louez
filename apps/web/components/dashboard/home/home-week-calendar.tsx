@@ -141,7 +141,7 @@ export const HomeWeekCalendar = ({
         aria-label={t("today.week.label")}
         onPointerEnter={onPreview}
         onFocus={onPreview}
-        className="bg-well/50 relative min-w-0 flex-1 overflow-hidden rounded-xl border overscroll-x-contain"
+        className="relative min-w-0 flex-1 overflow-hidden overscroll-x-contain"
       >
         <TooltipProvider>
           <AnimatePresence initial={false} custom={direction} mode="popLayout">
@@ -171,15 +171,14 @@ export const HomeWeekCalendar = ({
                 event.preventDefault();
                 event.stopPropagation();
               }}
-              className="grid grid-cols-7 select-none"
+              className="grid grid-cols-7 gap-1 select-none"
             >
-              {days.map((day, index) => {
+              {days.map((day) => {
                 const key = storeDayKey(day.date, timeZone);
                 return (
                   <WeekDayButton
                     key={key}
                     day={day}
-                    index={index}
                     isToday={key === todayKey}
                     isSelected={key === selectedKey}
                     isLoading={isLoading}

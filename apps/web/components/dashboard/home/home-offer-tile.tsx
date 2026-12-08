@@ -29,7 +29,7 @@ const WINDOW: Record<HomeOfferTone, string> = {
  * `sm` height, its arrow nudged on hover.
  */
 export const HOME_TILE_ACTION_CLASS =
-  "bg-action text-action-foreground hover:bg-action-hover hover:no-underline active:bg-action h-8 px-3.5 data-[icon-end=true]:pe-3 in-[.theme-lagon]:h-8 in-[.theme-lagon]:px-3.5 in-[.theme-lagon]:data-[icon-end=true]:pe-3 [&_svg]:transition-transform [&_svg]:duration-150 hover:[&_svg]:translate-x-0.5 motion-reduce:[&_svg]:transition-none";
+  "text-primary-ink h-auto px-0 font-medium in-[.theme-lagon]:h-auto in-[.theme-lagon]:px-0 [&_svg]:transition-transform [&_svg]:duration-150 hover:[&_svg]:translate-x-0.5 motion-reduce:[&_svg]:transition-none";
 
 /**
  * What the window shows, always on a white key floating on the Lumière (the
@@ -48,7 +48,8 @@ type HomeOfferTileProps = HomeOfferPicture & {
    * and its link) and stands lower, so it does not look half empty.
    */
   text?: ReactNode;
-  /** One action under the text, dressed as an ink pill (`HOME_TILE_ACTION_CLASS`). */
+  /** One action under the text, an Outremer link (`HOME_TILE_ACTION_CLASS`): the
+   * home keeps one filled button per screen. */
   action?: ReactNode;
   /** The close button, in the window's corner. */
   dismiss?: ReactNode;

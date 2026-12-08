@@ -620,34 +620,22 @@ export function SubscriptionManagement({
 
       {/* Current Plan Overview */}
       <Card className="overflow-hidden pt-0">
-        <div
-          className={cn(
-            'h-2',
-            currentPlanSlug === 'ultra' &&
-              'bg-amber-500',
-            currentPlanSlug === 'pro' &&
-              'bg-primary',
-            currentPlanSlug === 'pay_as_you_go' &&
-              'bg-success',
-          )}
-        />
+        {/* Money's light (Braise) as a thin band: the plan is named below. */}
+        <div aria-hidden className="sky sky-green relative h-2" />
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div
-                className={cn(
-                  'rounded-lg p-2',
-                  currentPlanSlug === 'ultra' && 'bg-amber-500/10',
-                  currentPlanSlug === 'pro' && 'bg-primary/10',
-                  currentPlanSlug === 'pay_as_you_go' && 'bg-success/10',
-                )}
+                // The white key: the plan's mark in ink, colour being kept
+                // for what is chosen.
+                className="bg-card shadow-hairline text-foreground rounded-xl p-2"
               >
                 {currentPlanSlug === 'ultra' ? (
-                  <Crown className="h-6 w-6 text-amber-500" />
+                  <Crown className="h-6 w-6" />
                 ) : currentPlanSlug === 'pro' ? (
-                  <Sparkles className="text-primary h-6 w-6" />
+                  <Sparkles className="h-6 w-6" />
                 ) : (
-                  <Zap className="h-6 w-6 text-success" />
+                  <Zap className="h-6 w-6" />
                 )}
               </div>
               <div>
@@ -975,18 +963,11 @@ export function SubscriptionManagement({
                   {/* Plan icon */}
                   <div
                     className={cn(
-                      'mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full',
-                      plan.slug === 'pro' && 'bg-primary/10',
-                      plan.slug === 'ultra' &&
-                        'bg-amber-500/10',
+                      'bg-card shadow-hairline text-foreground mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full',
                     )}
                   >
-                    {plan.slug === 'pro' && (
-                      <Sparkles className="text-primary h-5 w-5" />
-                    )}
-                    {plan.slug === 'ultra' && (
-                      <Crown className="h-5 w-5 text-amber-500" />
-                    )}
+                    {plan.slug === 'pro' && <Sparkles className="h-5 w-5" />}
+                    {plan.slug === 'ultra' && <Crown className="h-5 w-5" />}
                   </div>
                   <CardTitle className="text-lg">{plan.name}</CardTitle>
                   <CardDescription className="text-xs">

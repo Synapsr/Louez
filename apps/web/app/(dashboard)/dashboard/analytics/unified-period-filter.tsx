@@ -74,14 +74,19 @@ export const UnifiedPeriodFilter = ({
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
-      {/* Segmented control (desktop) */}
-      <div className="bg-muted hidden items-center gap-0.5 rounded-lg p-0.5 md:flex">
+      {/* Segmented control (desktop): the chosen period is the white pill of
+          the tabs, ink being kept for actions. */}
+      <div className="bg-muted hidden items-center gap-0.5 rounded-full p-[3px] md:flex">
         {periods.map((period) => (
           <Button
             key={period.value}
             data-analytics-period={period.value}
             size="sm"
-            variant={currentPeriod === period.value ? "default" : "ghost"}
+            variant="ghost"
+            className={cn(
+              currentPeriod === period.value &&
+                "bg-card shadow-hairline hover:bg-card active:bg-card",
+            )}
             onClick={() => handlePeriodChange(period.value)}
           >
             {period.label}

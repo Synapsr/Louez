@@ -438,7 +438,7 @@ function OperationSelect({
     >
       <SelectTrigger
         className={cn(
-          "w-48 sm:min-h-9",
+          "w-auto sm:min-h-9",
           filters.todayOperation && TIMELINE_ACTIVE_CONTROL,
           className,
         )}
