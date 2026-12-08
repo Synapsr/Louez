@@ -28,23 +28,31 @@ Règles :
 
 Contrastes mesurés : texte sur blanc 19:1 ; texte secondaire 5,3:1 sur blanc et 4,7:1 sur le sol ; blanc sur Outremer 600 6,8:1.
 
-## Statuts
+## Badges et statuts
 
-Un statut est une **pastille pierre** avec un **point de couleur** de 6 px et son libellé en encre (500). Le libellé dit l'état ; le point aide à le repérer d'un coup d'œil. L'état ne repose donc jamais sur la couleur seule, et le texte garde le contraste du texte courant.
+Une seule forme pour toutes les pastilles : pilule de 22 px, texte 12 px en 500, un seul repère (point de 6 px ou icône au trait de 12 px) à 6 px du texte. Trois lectures, portées par le fond et le repère, jamais par la forme :
 
-| État | Point (teinte prise dans les Lumières) |
+| Lecture | Rendu | Exemples |
+| --- | --- | --- |
+| **Statut** | Pierre, texte encre, **point** de couleur | En attente, Devis, Confirmée, En cours, Terminée, Annulée |
+| **Fait** | Pierre, texte encre, **icône** en encre secondaire | Par téléphone, Marketplace, Payé, Contrat signé |
+| **À faire** | **Lavis** attention ou erreur, texte et icône de la même teinte | Contrat non signé, Partiel, Non payé |
+
+Couleurs des points (teintes prises dans les Lumières) :
+
+| État | Point |
 | --- | --- |
 | En attente, à vérifier | ambre (Soleil) |
 | Devis envoyé | violet (Lavande) |
-| Confirmée, réussi | vert (Menthe) |
+| Confirmée | vert (Menthe) |
 | En cours | bleu (Glacier) |
 | Terminée, expirée, devis refusé | pierre neutre |
-| Annulée, refusée, échec | rouge (Rubis) |
+| Annulée, refusée | rouge (Rubis) |
 
-- Une **alerte** (contrat non signé, paiement partiel, erreur) garde son lavis teinté et son icône : elle demande une action, un statut non.
-- Les **compteurs** des onglets sont neutres (pierre) ; seul le compteur « En attente » non nul prend la couleur Notification, parce qu'il attend le loueur.
-- Les blocs du calendrier et du planning reprennent les mêmes teintes (`--reservation-*`), en lavis doux le jour et sombres la nuit.
-- Une pastille sans statut explicite garde son rendu par défaut, sans point.
+- Le libellé dit toujours l'état : la couleur ne fait qu'aider à repérer. Libellés en encre sur pierre (16:1 environ) ; les lavis gardent les teintes d'alerte mises au niveau AA lors de l'audit du 30/11.
+- Les compteurs des onglets restent petits et neutres ; seul « En attente » non nul prend la couleur Notification.
+- Le calendrier et le planning reprennent les teintes des points (`--reservation-*`).
+- Dans le code, la pastille porte `data-badge` et `data-tone` (`status`, `fact`, `alert`) : la règle s'applique même quand une infobulle prend la main sur `data-slot`.
 
 ## Typographie
 

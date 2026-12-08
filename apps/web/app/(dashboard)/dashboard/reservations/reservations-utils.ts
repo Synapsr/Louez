@@ -97,11 +97,12 @@ export function getPaymentStatus(reservation: Reservation): {
   return { status, rentalPaid, depositCollected, totalDue, totalPaid };
 }
 
-export const PAYMENT_STATUS_VARIANTS: Record<PaymentStatusType, 'success' | 'pending' | 'failed'> =
+// Paid is a fact; money still owed is something to do (an alert).
+export const PAYMENT_STATUS_VARIANTS: Record<PaymentStatusType, 'tertiary' | 'warning' | 'error'> =
   {
-    paid: 'success',
-    partial: 'pending',
-    unpaid: 'failed',
+    paid: 'tertiary',
+    partial: 'warning',
+    unpaid: 'error',
   }
 
 export type TodayOperation = 'departure' | 'return';

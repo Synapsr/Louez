@@ -44,7 +44,7 @@ export const ContractSignatureBadge = ({
       <TooltipTrigger
         render={
           <Badge
-            variant={signedAt ? "success" : "warning"}
+            variant={signedAt ? "tertiary" : "warning"}
             className={cn("gap-1 text-xs", className)}
           />
         }

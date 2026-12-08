@@ -64,13 +64,30 @@ const BADGE_STATUS: Partial<Record<NonNullable<BadgeProps["variant"]>, string>> 
   failed: "cancelled",
 };
 
+/**
+ * The badge's tone in the back office: one shape for all (globals.css,
+ * « Badges »), three readings. A status (stone, a dot), a fact (stone, its
+ * icon), something to do (an alert's wash and icon).
+ */
+const BADGE_TONE: Partial<Record<NonNullable<BadgeProps["variant"]>, string>> = {
+  error: "alert",
+  info: "fact",
+  outline: "fact",
+  secondary: "fact",
+  tertiary: "fact",
+  warning: "alert",
+};
+
 const Badge = ({ className, variant, size, render, ...props }: BadgeProps) => {
   const defaultProps = {
     className: cn(badgeVariants({ className, size, variant })),
     "data-slot": "badge",
+    // Kept when a trigger (a tooltip's) takes over `data-slot`.
+    "data-badge": "",
     "data-size": size ?? "default",
     // Only an explicit status: a bare badge keeps its default look.
     "data-status": variant ? BADGE_STATUS[variant] : undefined,
+    "data-tone": variant ? (BADGE_STATUS[variant] ? "status" : BADGE_TONE[variant]) : undefined,
   };
 
   return useRender({

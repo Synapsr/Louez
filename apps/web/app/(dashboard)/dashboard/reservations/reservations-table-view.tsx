@@ -4,7 +4,6 @@ import {
   FailedSolidIcon,
   PendingSolidIcon,
   ProductSolidIcon,
-  ReviewSolidIcon,
   SubmittedSolidIcon,
   SuccessSolidIcon,
   XCircleSolidIcon,
@@ -47,6 +46,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   CheckCircle,
+  CircleAlert,
   Package,
   XCircle,
   MoreHorizontal,
@@ -262,12 +262,12 @@ export function ReservationsTableView({
                           #{reservation.number}
                         </Link>
                         {reservation.source === "marketplace" && (
-                          <Badge variant="submitted" className="font-sans text-[10px]">
+                          <Badge variant="tertiary" className="font-sans text-[10px]">
                             {t("sourceMarketplace")}
                           </Badge>
                         )}
                         {reservation.source === "phone" && (
-                          <Badge variant="submitted" className="font-sans text-[10px]">
+                          <Badge variant="tertiary" className="font-sans text-[10px]">
                             <Phone />
                             {t("sourcePhone")}
                           </Badge>
@@ -383,9 +383,9 @@ export function ReservationsTableView({
                             }
                           >
                             {paymentInfo.status === "paid" ? (
-                              <SuccessSolidIcon className="h-3 w-3" />
+                              <CheckCircle className="h-3 w-3" />
                             ) : (
-                              <ReviewSolidIcon className="h-3 w-3" />
+                              <CircleAlert className="h-3 w-3" />
                             )}
                             {t(`paymentStatus.${paymentInfo.status}`)}
                           </TooltipTrigger>

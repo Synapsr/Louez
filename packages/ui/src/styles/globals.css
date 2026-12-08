@@ -1038,22 +1038,47 @@
   --status-dot-cancelled: oklch(0.76 0.17 22);
 }
 
-/* A status badge: a stone pill, ink words, a 6px dot of the state's
-   colour. Its icon steps aside (the dot says it). Counts (`sm`) keep no dot.
-   Alerts (`warning`, `error`) are not statuses: they keep their tinted
-   wash and icon, so the eye tells « a state » from « something to do ». */
-.theme-lagon [data-slot="badge"][data-status] {
-  background-color: var(--muted);
-  color: var(--foreground);
+/* Badges: one shape for every badge, whatever it says. A pill, 22px high,
+   12px words at 500, one marker (a dot or a 12px icon) 6px from the words.
+   Three readings, told by the ground and the marker, never by the shape:
+   - a status: a stone pill, ink words, a 6px dot of the state's colour (its
+     icon steps aside, the dot says it);
+   - a fact (where a booking came from, paid, signed): a stone pill, ink
+     words, its icon in the secondary ink;
+   - something to do (contract unsigned, a payment owed): the alert's tinted
+     wash, its ink and icon, so the eye finds it in a row of stone.
+   Counts (`sm`) stay small and dotless. `data-badge` because a tooltip's
+   trigger takes over `data-slot`. */
+.theme-lagon [data-badge]:not([data-size="sm"]) {
+  min-height: 1.375rem;
+  border-radius: 9999px;
+  padding-inline: 0.625rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
   font-weight: 500;
   gap: 0.375rem;
 }
 
-.theme-lagon [data-slot="badge"][data-status]:not([data-size="sm"]) {
+.theme-lagon [data-badge]:not([data-size="sm"]):is([data-status], :has(> svg)) {
   padding-inline: 0.5rem 0.625rem;
 }
 
-.theme-lagon [data-slot="badge"][data-status]:not([data-size="sm"])::before {
+.theme-lagon [data-badge]:not([data-size="sm"]) > svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  opacity: 1;
+}
+
+.theme-lagon [data-badge]:not([data-size="sm"]):is([data-tone="status"], [data-tone="fact"]) {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.theme-lagon [data-badge][data-tone="fact"] > svg {
+  color: var(--muted-foreground);
+}
+
+.theme-lagon [data-badge][data-status]:not([data-size="sm"])::before {
   content: "";
   width: 6px;
   height: 6px;
@@ -1062,16 +1087,16 @@
   background-color: var(--status-dot);
 }
 
-.theme-lagon [data-slot="badge"][data-status] > svg {
+.theme-lagon [data-badge][data-status] > svg {
   display: none;
 }
 
-.theme-lagon [data-slot="badge"][data-status="pending"] { --status-dot: var(--status-dot-pending); }
-.theme-lagon [data-slot="badge"][data-status="quote"] { --status-dot: var(--status-dot-quote); }
-.theme-lagon [data-slot="badge"][data-status="confirmed"] { --status-dot: var(--status-dot-confirmed); }
-.theme-lagon [data-slot="badge"][data-status="ongoing"] { --status-dot: var(--status-dot-ongoing); }
-.theme-lagon [data-slot="badge"][data-status="done"] { --status-dot: var(--status-dot-done); }
-.theme-lagon [data-slot="badge"][data-status="cancelled"] { --status-dot: var(--status-dot-cancelled); }
+.theme-lagon [data-badge][data-status="pending"] { --status-dot: var(--status-dot-pending); }
+.theme-lagon [data-badge][data-status="quote"] { --status-dot: var(--status-dot-quote); }
+.theme-lagon [data-badge][data-status="confirmed"] { --status-dot: var(--status-dot-confirmed); }
+.theme-lagon [data-badge][data-status="ongoing"] { --status-dot: var(--status-dot-ongoing); }
+.theme-lagon [data-badge][data-status="done"] { --status-dot: var(--status-dot-done); }
+.theme-lagon [data-badge][data-status="cancelled"] { --status-dot: var(--status-dot-cancelled); }
 
 /* Dark: `text-primary` takes `--primary-ink` (today the same light ink as
    `--primary`; kept so a coloured primary can return in one place). Same specificity as the utility and later in
