@@ -6,6 +6,7 @@ import {
   db,
   isPaymentReceiptSql,
   isStripePaymentSql,
+  markReservationIds,
   markStore,
   paymentDisputes,
   paymentRefundOperations,
@@ -17,7 +18,7 @@ import {
   stores,
   users,
 } from "@louez/db";
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import {
@@ -172,17 +173,80 @@ const unnamedExtensionAttemptSql = sql`(
 )`;
 
 /**
+ * The account the store's refund operations tie each of `paymentIds` to, as the
+ * payment they refund or the refund they recorded: the one they name, or null when
+ * they name several, and which account took the payment is not known. A payment no
+ * operation names is not in the map.
+ */
+async function refundOperationAccounts(
+  tx: Transaction,
+  storeId: string,
+  paymentIds: readonly string[],
+): Promise<Map<string, string | null>> {
+  const o = paymentRefundOperations;
+  const named = new Map<string, Set<string>>();
+  const wanted = new Set(paymentIds);
+  for (const ids of chunksOf(paymentIds)) {
+    const rows = await tx
+      .select({
+        paymentId: o.paymentId,
+        refundPaymentId: o.refundPaymentId,
+        accountId: o.stripeAccountId,
+      })
+      .from(o)
+      .where(
+        and(eq(o.storeId, storeId), or(inArray(o.paymentId, ids), inArray(o.refundPaymentId, ids))),
+      );
+    for (const row of rows) {
+      for (const paymentId of [row.paymentId, row.refundPaymentId]) {
+        if (!paymentId || !wanted.has(paymentId)) continue;
+        const accounts = named.get(paymentId) ?? new Set<string>();
+        accounts.add(row.accountId);
+        named.set(paymentId, accounts);
+      }
+    }
+  }
+  return new Map(
+    [...named].map(([paymentId, accounts]) => [
+      paymentId,
+      accounts.size === 1 ? ([...accounts][0] ?? null) : null,
+    ]),
+  );
+}
+
+/**
+ * Keeps `accountId` as an account the store has had: a row for it, `legacy_refund_only`
+ * when the store had none. Run under the store's row lock.
+ */
+async function keepStoreAccount(tx: Transaction, storeId: string, accountId: string) {
+  const [row] = await tx
+    .select({ id: storeStripeAccounts.id })
+    .from(storeStripeAccounts)
+    .where(storeAccountRow(storeId, accountId))
+    .for("update");
+  if (row) return;
+  await tx.insert(storeStripeAccounts).values({
+    id: nanoid(),
+    storeId,
+    stripeAccountId: accountId,
+    status: "legacy_refund_only",
+  });
+}
+
+/**
  * Names `accountId`, the store's account until it changes, on what the store took or
  * started on it without naming it: its Stripe payments written before payments kept
  * their account, and its extension attempts written before attempts kept theirs, whose
- * session was created, or is being created, on it. An attempt's resumption, return,
- * cancellation, refund and reconciliation then reach that account only, and no second
- * session is opened on another. Run under the store's row lock, before the store's
- * account changes. The reservations of those rows are locked first, in id order, then
- * the rows, as every writer of a reservation's payments and history does. The billing
- * snapshot reads the store's account for a payment that names none (apps/web
- * lib/billing-sync/snapshots/reservation-payments.ts): it reads the same account after,
- * and no reservation is marked.
+ * session was created, or is being created, on it. A payment the store's refund
+ * operations tie to one account names that one instead, which the store keeps as an
+ * account it had; one they tie to several stays unnamed. An attempt's resumption,
+ * return, cancellation, refund and reconciliation then reach that account only, and no
+ * second session is opened on another. Run under the store's row lock, before the
+ * store's account changes. The reservations of those rows are locked first, in id
+ * order, then the rows, as every writer of a reservation's payments and history does.
+ * The billing snapshot reads the store's account for a payment that names none (apps/web
+ * lib/billing-sync/snapshots/reservation-payments.ts): a payment named `accountId` reads
+ * the same account after; the reservations of the others are marked.
  */
 async function nameLeavingAccount(
   tx: Transaction,
@@ -222,20 +286,31 @@ async function nameLeavingAccount(
       .orderBy(asc(reservations.id))
       .for("update");
   }
-  for (const rows of chunksOf(unnamedPayments)) {
-    await tx
-      .update(payments)
-      .set({ stripeAccountId: accountId })
-      .where(
-        and(
-          inArray(
-            payments.id,
-            rows.map((row) => row.id),
-          ),
-          isNull(payments.stripeAccountId),
-        ),
-      );
+  const proven = await refundOperationAccounts(
+    tx,
+    storeId,
+    unnamedPayments.map((row) => row.id),
+  );
+  const paymentsByAccount = new Map<string, string[]>();
+  // The billing snapshot of a payment named another account than the store's, or left
+  // unnamed, reads another account than before.
+  const remarked = new Set<string>();
+  for (const { id, reservationId } of unnamedPayments) {
+    const named = proven.has(id) ? proven.get(id) : accountId;
+    if (named !== accountId) remarked.add(reservationId);
+    if (!named) continue;
+    paymentsByAccount.set(named, [...(paymentsByAccount.get(named) ?? []), id]);
   }
+  for (const [named, ids] of paymentsByAccount) {
+    if (named !== accountId) await keepStoreAccount(tx, storeId, named);
+    for (const chunk of chunksOf(ids)) {
+      await tx
+        .update(payments)
+        .set({ stripeAccountId: named })
+        .where(and(inArray(payments.id, chunk), isNull(payments.stripeAccountId)));
+    }
+  }
+  await markReservationIds(tx, [...remarked]);
   for (const rows of chunksOf(unnamedAttempts)) {
     await tx
       .update(reservationActivity)
@@ -296,6 +371,9 @@ async function setAccountStatus(
  * `stores.stripe_account_id` is written: the account it leaves (`from`) keeps its
  * Stripe payments and its extensions' open attempts (`nameLeavingAccount`), and is
  * `legacy_refund_only` from then. `to` null leaves the store with no active account.
+ * A store whose active account changes gives up any account it was onboarding to
+ * replace the one it left, but `to`: that onboarding moved from an account the store
+ * no longer holds, and Stripe's later word on it never makes it active.
  */
 async function moveActiveAccount(
   tx: Transaction,
@@ -309,6 +387,18 @@ async function moveActiveAccount(
   const { storeId, from, to, now } = input;
   const leaving = from !== null && from !== to ? from : null;
   if (leaving) await nameLeavingAccount(tx, storeId, leaving);
+  if (from !== to) {
+    await tx
+      .update(storeStripeAccounts)
+      .set({ status: "canceled" })
+      .where(
+        and(
+          eq(storeStripeAccounts.storeId, storeId),
+          eq(storeStripeAccounts.status, "onboarding"),
+          to ? ne(storeStripeAccounts.stripeAccountId, to) : undefined,
+        ),
+      );
+  }
   // Every other account the store had active is one it leaves.
   await tx
     .update(storeStripeAccounts)
@@ -668,8 +758,8 @@ export async function startConnectAccountMigration(input: {
 export type ConnectMigrationCompletion =
   | {
       readonly switched: true;
-      /** The account the store left; null when it had none active. */
-      readonly previousAccountId: string | null;
+      /** The account the store left. */
+      readonly previousAccountId: string;
       readonly newAccountId: string;
       /** When the store started onboarding the new account. */
       readonly startedAt: Date;
@@ -683,8 +773,8 @@ export type ConnectMigrationCompletion =
       readonly switched: false;
       /**
        * `not_onboarding`: the store is not onboarding that account (none, given up,
-       * or another store's). `charges_not_enabled`: Stripe does not let it take
-       * payments yet.
+       * or another store's), or holds no active account it would replace.
+       * `charges_not_enabled`: Stripe does not let it take payments yet.
        */
       readonly reason: "not_onboarding" | "charges_not_enabled";
     };
@@ -708,6 +798,9 @@ export async function completeConnectAccountMigration(input: {
     const store = await lockConnectStore(tx, storeId);
     if (!store) return { switched: false, reason: "not_onboarding" };
     if (store.stripeAccountId === accountId) return { switched: false, alreadyActive: true };
+    // A store that disconnected has no account to move from: it connects again through
+    // its own onboarding, never by an account it was moving to.
+    if (store.stripeAccountId === null) return { switched: false, reason: "not_onboarding" };
     const [row] = await tx
       .select({ status: storeStripeAccounts.status, createdAt: storeStripeAccounts.createdAt })
       .from(storeStripeAccounts)

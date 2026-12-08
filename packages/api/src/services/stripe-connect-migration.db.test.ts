@@ -709,6 +709,121 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     });
   });
 
+  test("a payment its refund operations tie to an account the store left names that one; one they tie to several stays unnamed", async () => {
+    const booking = await reservation();
+    const refundOperation = (paymentId: string, accountId: string, refundPaymentId?: string) =>
+      louezDb.db.insert(louezDb.paymentRefundOperations).values({
+        id: nextId("op"),
+        storeId: STORE,
+        reservationId: booking,
+        paymentId,
+        stripeAccountId: accountId,
+        stripeChargeId: `ch_${paymentId}`,
+        amountMinor: 1000,
+        currency: "EUR",
+        refundType: "rental",
+        reason: "requested_by_customer",
+        status: refundPaymentId ? "succeeded" : "failed",
+        refundPaymentId: refundPaymentId ?? null,
+      });
+    // Taken on an account the store had before EXPRESS, and refunded there.
+    const proven = await payment(booking, { stripeChargeId: "ch_scm_proven" });
+    const refund = await payment(booking, { amount: "-10.00", stripeRefundId: "re_scm_proven" });
+    await refundOperation(proven, "acct_scm_before", refund);
+    // Its refund operations name two accounts: which one took it is not known.
+    const ambiguous = await payment(booking, { stripeChargeId: "ch_scm_ambiguous" });
+    await refundOperation(ambiguous, "acct_scm_before");
+    await refundOperation(ambiguous, "acct_scm_third");
+    const plain = await payment(booking, { stripeChargeId: "ch_scm_plain" });
+
+    const { client } = fakeConnect();
+    const { accountId } = await start(client);
+    const result = await connect.completeConnectAccountMigration({
+      storeId: STORE,
+      accountId,
+      status: status(true),
+    });
+
+    assert.equal(result.switched, true);
+    assert.equal(await paymentAccount(proven), "acct_scm_before");
+    assert.equal(await paymentAccount(refund), "acct_scm_before");
+    assert.equal(await paymentAccount(ambiguous), null);
+    assert.equal(await paymentAccount(plain), EXPRESS);
+    assert.deepEqual(await accountRows(), {
+      [EXPRESS]: "legacy_refund_only",
+      [accountId]: "active",
+      acct_scm_before: "legacy_refund_only",
+    });
+  });
+
+  test("disconnecting, or moving to another account, gives up the onboarding: Stripe's late word on it connects nothing", async () => {
+    const moves: ReadonlyArray<readonly [to: string | null, leftActive: string | null]> = [
+      [null, null],
+      ["acct_scm_elsewhere", "acct_scm_elsewhere"],
+    ];
+    for (const [to, leftActive] of moves) {
+      await louezDb.db.delete(louezDb.storeStripeAccounts);
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ stripeAccountId: EXPRESS, stripeChargesEnabled: true })
+        .where(eq(louezDb.stores.id, STORE));
+      await louezDb.db
+        .insert(louezDb.storeStripeAccounts)
+        .values({ id: nextId("ssa"), storeId: STORE, stripeAccountId: EXPRESS, status: "active" });
+      const { client } = fakeConnect();
+      const { accountId } = await start(client);
+
+      await connect.writeConnectColumns(STORE, {
+        stripeAccountId: to,
+        stripeChargesEnabled: to !== null,
+      });
+      assert.deepEqual(
+        await accountRows(),
+        {
+          [EXPRESS]: "legacy_refund_only",
+          [accountId]: "canceled",
+          ...(to && { [to]: "active" }),
+        },
+        String(to),
+      );
+
+      // Stripe enables the account's charges afterwards.
+      assert.deepEqual(
+        await connect.completeConnectAccountMigration({
+          storeId: STORE,
+          accountId,
+          status: status(true),
+        }),
+        { switched: false, reason: "not_onboarding" },
+      );
+      assert.equal((await storeRow())?.stripeAccountId, leftActive);
+      assert.equal((await accountRow(accountId))?.status, "canceled");
+    }
+  });
+
+  test("an onboarding row of a store that holds no account never becomes its active one", async () => {
+    await louezDb.db
+      .update(louezDb.stores)
+      .set({ stripeAccountId: null, stripeChargesEnabled: false })
+      .where(eq(louezDb.stores.id, STORE));
+    await louezDb.db.insert(louezDb.storeStripeAccounts).values({
+      id: nextId("ssa"),
+      storeId: STORE,
+      stripeAccountId: "acct_scm_orphan",
+      status: "onboarding",
+    });
+    assert.deepEqual(
+      await connect.completeConnectAccountMigration({
+        storeId: STORE,
+        accountId: "acct_scm_orphan",
+        status: status(true),
+      }),
+      { switched: false, reason: "not_onboarding" },
+    );
+    assert.equal((await storeRow())?.stripeAccountId, null);
+    assert.equal((await accountRow("acct_scm_orphan"))?.status, "onboarding");
+  });
+
   test("a store connected before the table keeps its old account as one left", async () => {
     await louezDb.db.delete(louezDb.storeStripeAccounts);
     await connect.writeConnectColumns(STORE, { stripeAccountId: "acct_scm_new" });
