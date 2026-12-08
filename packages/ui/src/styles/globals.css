@@ -1019,14 +1019,11 @@
    words' column), the colour rising on the right. By night a dark twin
    takes over, dark under the words, so no veil is needed. */
 .sky-horizon {
-  /* Stretched to the card, never cropped: the colour keeps to the right
-     whatever the card's shape, so the text column stays on the light. */
+  /* Stretched to the card, never cropped: the deep side keeps to the left,
+     under the words, whatever the card's shape. Deep by day and by night,
+     so one image serves both (at night the Lumières' veil dims it a step). */
   --sky-size: 100% 100%;
   --sky-position: right center;
-}
-
-.dark .sky-horizon,
-.dark.sky-horizon {
   --sky-veil: transparent;
 }
 
@@ -1042,16 +1039,35 @@
   --sky-image: url("/images/textures/horizon-braise.webp");
 }
 
-.dark .sky-horizon-aube {
-  --sky-image: url("/images/textures/horizon-aube-nuit.webp");
-}
+/* Words set straight on a deep horizon: white ink. The tile saves the page's
+   ink first (`.sky-words-scope`), so its buttons and badges, which keep their
+   own white or tinted grounds, get it back. From `sm`, where the horizon is
+   the tile's whole ground. */
+@media (width >= 40rem) {
+  .sky-words-scope {
+    --page-foreground: var(--foreground);
+    --page-muted-foreground: var(--muted-foreground);
+    --page-primary: var(--primary);
+    --page-primary-ink: var(--primary-ink);
+    --page-ring: var(--ring);
+  }
 
-.dark .sky-horizon-prisme {
-  --sky-image: url("/images/textures/horizon-prisme-nuit.webp");
-}
+  .sky-words {
+    --foreground: #ffffff;
+    --muted-foreground: oklch(1 0 0 / 78%);
+    --primary: #ffffff;
+    --primary-ink: #ffffff;
+    --ring: #ffffff;
+    color: #ffffff;
+  }
 
-.dark .sky-horizon-braise {
-  --sky-image: url("/images/textures/horizon-braise-nuit.webp");
+  .sky-words :is([data-slot="button"]:not([data-variant="link"]), [data-slot="badge"]) {
+    --foreground: var(--page-foreground);
+    --muted-foreground: var(--page-muted-foreground);
+    --primary: var(--page-primary);
+    --primary-ink: var(--page-primary-ink);
+    --ring: var(--page-ring);
+  }
 }
 
 /* The collection: twelve more Lumières, one per card where a page shows many

@@ -15,9 +15,9 @@ import { cn } from "@louez/utils";
 export type HomeOfferTone = "reeent" | "waiting" | "agent" | "louez";
 
 /**
- * The tile's light per tone: a horizon (a Lumière drawn wide, light under the
- * words, the colour rising on the right; a dark twin by night), or a flat
- * colour for reeent's wait.
+ * The tile's light per tone: a horizon (a Lumière drawn wide, deep under the
+ * words, its glow rising on the right; the same by night), or a flat colour
+ * for reeent's wait.
  */
 const LIGHT: Record<HomeOfferTone, string> = {
   louez: "sky sky-horizon sky-horizon-aube",
@@ -85,9 +85,8 @@ const WindowPicture = ({ glass: Glass, mark }: HomeOfferPicture) => {
 /**
  * An offer or a next step on the home — a step of Louez's own, an AI
  * assistant, reeent — one at a time. From `sm`, the whole tile is its light:
- * the words sit on the light side of the horizon (their column stops before
- * the colour rises), the white key floats in the colour, the close pill in
- * the corner. On a phone, the light is a band above the words, which read on
+ * the words sit in white on the deep side of the horizon, the white key
+ * floats in its glow, the close pill in the corner. On a phone, the light is a band above the words, which read on
  * the white card.
  */
 export const HomeOfferTile = ({
@@ -105,6 +104,7 @@ export const HomeOfferTile = ({
     ref={ref}
     className={cn(
       "bg-card shadow-card animate-in fade-in slide-in-from-top-1 relative isolate grid min-w-0 overflow-hidden rounded-2xl duration-300 motion-reduce:animate-none",
+      tone !== "waiting" && "sky-words-scope",
       "grid-cols-1 sm:grid-cols-[minmax(0,1fr)_40%]",
       // Two lines of words want the taller tile; one line, a lower one.
       text ? "sm:min-h-44" : "sm:min-h-32",
@@ -124,16 +124,29 @@ export const HomeOfferTile = ({
     >
       <WindowPicture {...picture} />
     </div>
-    <div className="flex min-w-0 flex-col justify-center gap-1.5 px-5 pt-3.5 pb-4 sm:py-7 sm:ps-8 sm:pe-4">
+    {/* From `sm` the words sit on the deep side of the horizon, in white
+        (`sky-words`: 8:1 and more for the title, 5:1 and more at 78 %). */}
+    <div
+      className={cn(
+        "flex min-w-0 flex-col justify-center gap-1.5 px-5 pt-3.5 pb-4 sm:py-7 sm:ps-8 sm:pe-4",
+        tone !== "waiting" && "sky-words",
+      )}
+    >
       {title && (
         <p className="text-foreground text-lg leading-snug font-semibold tracking-[-0.01em] sm:text-xl">
           {title}
         </p>
       )}
-      {/* On the horizon the line is ink at 80 % (5:1 or more on the
-          warmest pixel of its column), the muted grey would fall short. */}
       {text && (
-        <p className="text-muted-foreground sm:text-foreground/80 text-sm leading-relaxed">{text}</p>
+        <p
+          className={cn(
+            "text-muted-foreground text-sm leading-relaxed",
+            // The amber wait is light: ink at 80 % there, the grey falls short.
+            tone === "waiting" && "sm:text-foreground/80",
+          )}
+        >
+          {text}
+        </p>
       )}
       {action && <div className="mt-1.5 flex flex-wrap items-center gap-2">{action}</div>}
       {children}

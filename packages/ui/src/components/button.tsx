@@ -237,6 +237,9 @@ function Button({
       nativeButton={usesNativeButton}
       render={render}
       {...props}
+      // Lets CSS tell a link-styled button from a pill (the Lumière words,
+      // globals.css).
+      data-variant={variant ?? "default"}
       // Last so it survives: a Base UI part rendered as a Button (`render={<Button />}`)
       // passes its own `data-slot` down, which would otherwise shadow this one and
       // make every `[data-slot=button]` rule silently skip that button.

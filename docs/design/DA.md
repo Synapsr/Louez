@@ -102,9 +102,9 @@ Des dégradés flous, filés et grainés, saturés. Chacun fait environ 20 Ko (`
 
 ### Horizons — les bannières
 
-Des Lumières dessinées en panoramique (`sky sky-horizon sky-horizon-aube|prisme|braise`), vives, dans l'esprit de la collection : blanc à gauche sous le texte (jamais de crème, qui rappellerait la pierre), la couleur monte à droite. Aube : menthe → cyan → cobalt ; Prisme : rose → magenta → violet ; Braise : lilas → rose → orange → rouille. L'image est étirée à la carte, jamais rognée, pour que la couleur reste à droite quelle que soit la forme de la carte. La nuit, un jumeau sombre prend le relais (sombre sous le texte), sans voile.
-- Le texte se pose directement dessus, mesuré au pixel le plus chaud de sa colonne : titre encre 15:1 et plus, ligne secondaire en encre à 80 % (9:1 et plus), lien encre. La colonne de texte s'arrête avant que la couleur monte (60 % de la carte).
-- Sur téléphone, la Lumière redevient une bande au-dessus du texte, qui se lit sur la carte blanche.
+Des Lumières dessinées en panoramique (`sky sky-horizon sky-horizon-aube|prisme|braise`), posées et harmonieuses : une seule famille de teintes, profonde sous le texte à gauche, une lueur qui monte à droite, sans aucune zone claire. Aube : nuit bleue → indigo → violet → mauve ; Prisme : aubergine → prune → orchidée → rose ; Braise : bordeaux → rouille → terre cuite → abricot. L'image est étirée à la carte, jamais rognée. Une seule image sert le jour et la nuit (la nuit, le voile des Lumières l'atténue d'un cran).
+- Le texte se pose en blanc (`sky-words`) : titre 8,9:1 et plus au pixel le plus clair de sa colonne, texte secondaire blanc à 78 %, 6:1 et plus. Les boutons et badges posés dessus retrouvent l'encre de la page.
+- Sur téléphone, la Lumière redevient une bande au-dessus du texte, qui se lit en encre sur la carte blanche.
 
 ### La collection — une Lumière par carte
 
