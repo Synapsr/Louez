@@ -46,8 +46,10 @@ const describeError = (error: unknown): string =>
 
 /**
  * Send the customer back to Stripe for a pending online checkout. The open
- * session is reused when Stripe still holds it (same amount, same lines);
- * after its 30-minute expiry a new one is created for the same charge.
+ * session is reused when Stripe still holds it (same amount, same lines), on
+ * the account it was created on, even one the store has left or disconnected
+ * since; after its 30-minute expiry a new one is created for the same charge,
+ * on the store's account, which must take payments.
  *
  * Shared by the cancelled page (the customer clicks "resume") and by the
  * checkout itself (the customer re-submits an unchanged cart).
@@ -59,10 +61,6 @@ export const resumeCheckoutPayment = async ({
   store: ResumeCheckoutPaymentStore;
   reservationId: string;
 }): Promise<ResumeCheckoutPaymentResult> => {
-  if (!store.stripeAccountId || !store.stripeChargesEnabled) {
-    return { ok: false, error: "payment_unavailable" };
-  }
-
   const reservation = await db.query.reservations.findFirst({
     columns: {
       id: true,
@@ -107,15 +105,16 @@ export const resumeCheckoutPayment = async ({
       currency,
     ) === null;
 
-  if (checkoutPayment.status === "pending" && chargeFits) {
+  // On the account the session was created on, which the store may have left, or
+  // disconnected from, since: the customer pays it there.
+  const sessionAccount = checkoutSessionAccount({
+    recordedAccountId: checkoutPayment.stripeAccountId,
+    storeAccountId: store.stripeAccountId,
+  });
+  if (checkoutPayment.status === "pending" && chargeFits && sessionAccount) {
     try {
-      // On the account the session was created on, which the store may have left
-      // since: the customer pays it there.
       const session = await getCheckoutSession(
-        checkoutSessionAccount({
-          recordedAccountId: checkoutPayment.stripeAccountId,
-          storeAccountId: store.stripeAccountId,
-        }),
+        sessionAccount,
         checkoutPayment.stripeCheckoutSessionId,
       );
       if (session.status === "open" && session.url) {
@@ -124,6 +123,11 @@ export const resumeCheckoutPayment = async ({
     } catch (error) {
       log.warn("checkout-resume", `session lookup failed: ${describeError(error)}`);
     }
+  }
+
+  // A new session is created on the store's account.
+  if (!store.stripeAccountId || !store.stripeChargesEnabled) {
+    return { ok: false, error: "payment_unavailable" };
   }
 
   const result = await createReservationPaymentSessionForCustomer(

@@ -835,6 +835,7 @@ export async function checkoutMarketplaceBooking(params: {
             id: true,
             method: true,
             status: true,
+            stripeAccountId: true,
             stripeCheckoutSessionId: true,
             type: true,
           },
@@ -846,9 +847,6 @@ export async function checkoutMarketplaceBooking(params: {
     }
     if (reservation.status !== "pending") {
       throw new ApiServiceError("BAD_REQUEST", "checkout_not_available");
-    }
-    if (!reservation.store.stripeAccountId || !reservation.store.stripeChargesEnabled) {
-      throw new ApiServiceError("BAD_REQUEST", "payment_unavailable");
     }
 
     const pendingPayment = reservation.payments.find(
@@ -869,9 +867,12 @@ export async function checkoutMarketplaceBooking(params: {
         .where(eq(marketplaceBookingAttempts.id, attempt.id));
       throw new ApiServiceError("BAD_REQUEST", "already_paid");
     }
-    if (pendingPayment?.stripeCheckoutSessionId) {
+    // The open session is read on the account it was created on, even one the store has
+    // left, or disconnected from, since: the customer pays it there.
+    const sessionAccount = pendingPayment?.stripeAccountId ?? reservation.store.stripeAccountId;
+    if (pendingPayment?.stripeCheckoutSessionId && sessionAccount) {
       const session = await params.adapter.getCheckout(
-        reservation.store.stripeAccountId,
+        sessionAccount,
         pendingPayment.stripeCheckoutSessionId,
       );
       if (session.status === "open" && session.url && session.expiresAt > new Date()) {
@@ -897,6 +898,10 @@ export async function checkoutMarketplaceBooking(params: {
       }
     }
 
+    // A new payment is taken on the store's account, which must take payments.
+    if (!reservation.store.stripeAccountId || !reservation.store.stripeChargesEnabled) {
+      throw new ApiServiceError("BAD_REQUEST", "payment_unavailable");
+    }
     // A new payment starts only while the store is on the marketplace: a hold made
     // before its owner hid it from search engines, or before its channel stopped,
     // is not paid from here.

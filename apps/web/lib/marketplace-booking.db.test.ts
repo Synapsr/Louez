@@ -355,6 +355,91 @@ describe(
       assert.equal(booking?.status, "pending");
     });
 
+    test("the open session is handed back on the account it was created on, after the store moved or while it is disconnected", async () => {
+      const storeAccounts = [
+        { stripeAccountId: "acct_mkt_moved", stripeChargesEnabled: true },
+        { stripeAccountId: null, stripeChargesEnabled: false },
+      ];
+      try {
+        for (const [index, account] of storeAccounts.entries()) {
+          const id = `res_mkt_open_${index}`;
+          const bookingAttemptId = `5d1f2a3b-0c4d-4e5f-8a6b-7c8d9e0f1a2${index}`;
+          await louezDb.db.insert(louezDb.reservations).values({
+            id,
+            storeId: STORE,
+            customerId: CUSTOMER,
+            number: id,
+            status: "pending",
+            startDate: new Date("2031-05-10T09:00:00.000Z"),
+            endDate: new Date("2031-05-12T09:00:00.000Z"),
+            subtotalAmount: "10.00",
+            depositAmount: "0.00",
+            totalAmount: "10.00",
+            currency: "EUR",
+            source: "marketplace",
+          });
+          await louezDb.db.insert(louezDb.marketplaceBookingAttempts).values({
+            id: `att_mkt_open_${index}`,
+            bookingAttemptId,
+            storeId: STORE,
+            quoteTokenHash: String(index).repeat(64),
+            holdId: id,
+            reservationId: id,
+            status: "checkout_pending",
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          });
+          await louezDb.db.insert(louezDb.payments).values({
+            id: `pay_mkt_open_${index}`,
+            reservationId: id,
+            amount: "10.00",
+            type: "rental",
+            method: "stripe",
+            status: "pending",
+            stripeCheckoutSessionId: `cs_mkt_open_${index}`,
+            stripeAccountId: ACCOUNT,
+            origin: "customer_session",
+            currency: "EUR",
+          });
+          await louezDb.db.update(louezDb.stores).set(account).where(eq(louezDb.stores.id, STORE));
+
+          const readOn: string[] = [];
+          const result = await services.checkoutMarketplaceBooking({
+            adapter: {
+              getCheckout: async (stripeAccountId, sessionId) => {
+                readOn.push(stripeAccountId);
+                return {
+                  expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+                  paymentStatus: "unpaid",
+                  status: "open",
+                  url: `https://checkout.stripe.test/${sessionId}`,
+                };
+              },
+              createCheckout: async () => {
+                throw new Error("No new session while one is open");
+              },
+            },
+            input: {
+              holdId: id,
+              bookingAttemptId,
+              successUrl: "https://marketplace.test/success",
+              cancelUrl: "https://marketplace.test/cancel",
+            },
+          });
+
+          assert.deepEqual(result, {
+            checkoutUrl: `https://checkout.stripe.test/cs_mkt_open_${index}`,
+            reservationId: id,
+          });
+          assert.deepEqual(readOn, [ACCOUNT], String(account.stripeAccountId));
+        }
+      } finally {
+        await louezDb.db
+          .update(louezDb.stores)
+          .set({ stripeAccountId: ACCOUNT, stripeChargesEnabled: true })
+          .where(eq(louezDb.stores.id, STORE));
+      }
+    });
+
     test("a hold made before the store is hidden from search engines starts no payment", async () => {
       const bookingAttemptId = "9a2b9d64-3c1e-4c0b-9a52-7f3a1e2b5c6d";
       const { holdId } = await hold((await quote()).quoteToken, bookingAttemptId);

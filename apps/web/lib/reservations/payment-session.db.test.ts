@@ -92,6 +92,8 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
   const expireAsked: string[] = [];
   /** The sessions read at Stripe, in order. */
   const retrieved: string[] = [];
+  /** The account each session read was read on. */
+  const retrievedOn: Array<string | undefined> = [];
   /**
    * What Stripe answers about a replaced session: by default it expires it. Else
    * the expire fails, and the retrieve answers that state, or fails too.
@@ -139,32 +141,37 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       expired.push(id);
       return { id, status: "expired" };
     });
-    Reflect.set(getStripe().checkout.sessions, "retrieve", async (id: string) => {
-      retrieved.push(id);
-      const paid = paidAtStripe.get(id);
-      if (paid) {
+    Reflect.set(
+      getStripe().checkout.sessions,
+      "retrieve",
+      async (id: string, params?: { stripeAccount?: string }) => {
+        retrieved.push(id);
+        retrievedOn.push(params?.stripeAccount);
+        const paid = paidAtStripe.get(id);
+        if (paid) {
+          return {
+            id,
+            status: "complete",
+            payment_status: "paid",
+            payment_intent: `pi_${id}`,
+            customer: null,
+            amount_total: paid.amountMinor,
+            currency: "eur",
+            metadata: { reservationId: paid.reservationId },
+            url: null,
+            expires_at: 1_900_000_000,
+          };
+        }
+        if (replacedAtStripe === "unreachable") throw new Error("Stripe not reached");
         return {
           id,
-          status: "complete",
-          payment_status: "paid",
-          payment_intent: `pi_${id}`,
-          customer: null,
-          amount_total: paid.amountMinor,
-          currency: "eur",
-          metadata: { reservationId: paid.reservationId },
-          url: null,
+          status: replacedAtStripe,
+          payment_status: "unpaid",
+          url: `https://checkout.stripe.test/${id}`,
           expires_at: 1_900_000_000,
         };
-      }
-      if (replacedAtStripe === "unreachable") throw new Error("Stripe not reached");
-      return {
-        id,
-        status: replacedAtStripe,
-        payment_status: "unpaid",
-        url: `https://checkout.stripe.test/${id}`,
-        expires_at: 1_900_000_000,
-      };
-    });
+      },
+    );
     // The PaymentIntent of a session found paid, as its completion reads it.
     Reflect.set(getStripe().paymentIntents, "retrieve", async (id: string) => {
       if (paymentIntentUnreadable) throw new Error("Stripe not reached");
@@ -201,6 +208,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
     expired.length = 0;
     expireAsked.length = 0;
     retrieved.length = 0;
+    retrievedOn.length = 0;
     replacedAtStripe = "expirable";
     afterCreate = null;
     paidAtStripe.clear();
@@ -991,15 +999,15 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
 
     // --- The checkout's resume, through its own entry point ---------------------
 
-    const resumeCheckout = (reservationId: string) =>
+    const resumeCheckout = (
+      reservationId: string,
+      account: { stripeAccountId: string | null; stripeChargesEnabled: boolean } = {
+        stripeAccountId: "acct_pay_session",
+        stripeChargesEnabled: true,
+      },
+    ) =>
       resumeModule.resumeCheckoutPayment({
-        store: {
-          id: STORE,
-          slug: SLUG,
-          stripeAccountId: "acct_pay_session",
-          stripeChargesEnabled: true,
-          settings: { currency: "USD" },
-        },
+        store: { id: STORE, slug: SLUG, ...account, settings: { currency: "USD" } },
         reservationId,
       });
 
@@ -1010,6 +1018,33 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       const result = await resumeCheckout(id);
 
       assert.deepEqual(result, { ok: true, url: `https://checkout.stripe.test/${openSession}` });
+      assert.equal(sessions.length, 0);
+    });
+
+    test("resume: the open session is handed back on the account it was created on, after the store moved or while it is disconnected", async () => {
+      const storeAccounts = [
+        { stripeAccountId: "acct_pay_moved", stripeChargesEnabled: true },
+        { stripeAccountId: null, stripeChargesEnabled: false },
+      ];
+      for (const account of storeAccounts) {
+        const { id, openSession } = await openCheckout("30.00");
+        replacedAtStripe = "open";
+        retrievedOn.length = 0;
+
+        const result = await resumeCheckout(id, account);
+
+        assert.deepEqual(result, { ok: true, url: `https://checkout.stripe.test/${openSession}` });
+        assert.deepEqual(retrievedOn, ["acct_pay_session"], String(account.stripeAccountId));
+        assert.equal(sessions.length, 0);
+      }
+
+      // Its session over, a store that takes no payment now opens none.
+      const { id } = await openCheckout("30.00");
+      replacedAtStripe = "expired";
+      assert.deepEqual(
+        await resumeCheckout(id, { stripeAccountId: null, stripeChargesEnabled: false }),
+        { ok: false, error: "payment_unavailable" },
+      );
       assert.equal(sessions.length, 0);
     });
 
