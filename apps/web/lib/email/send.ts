@@ -1,23 +1,23 @@
-import { render } from '@react-email/render'
-import { env } from '@/env'
-import { sendEmail, type EmailAttachment } from './client'
-import { db } from '@louez/db'
-import { emailLogs } from '@louez/db'
-import { and, eq } from 'drizzle-orm'
-import { getEmailTranslations, type EmailLocale } from './i18n'
-import { getLogoForLightBackground } from '@louez/utils'
-import { resolveEmailLogo } from './logo'
-import { reservationCurrency as currencyOfReservation } from '@/lib/reservations/payment-billing-facts'
+import { render } from "@react-email/render";
+import { env } from "@/env";
+import { sendEmail, type EmailAttachment } from "./client";
+import { db } from "@louez/db";
+import { emailLogs } from "@louez/db";
+import { and, eq } from "drizzle-orm";
+import { getEmailTranslations, type EmailLocale } from "./i18n";
+import { getLogoForLightBackground } from "@louez/utils";
+import { resolveEmailLogo } from "./logo";
+import { reservationCurrency as currencyOfReservation } from "@/lib/reservations/payment-billing-facts";
 import {
   composeInstantAccessEmail,
   composeReminderPickupEmail,
   composeReminderReturnEmail,
-} from './compose'
-import type { EmailCustomContent } from '@louez/types'
+} from "./compose";
+import type { EmailCustomContent } from "@louez/types";
 import {
   toReservationEmailProps,
   type ReservationEmailDetails,
-} from './util.reservation-email-details'
+} from "./util.reservation-email-details";
 import {
   VerificationCodeEmail,
   ReservationConfirmationEmail,
@@ -56,48 +56,48 @@ import {
   PartnerNotificationEmail,
   getPartnerNotificationSubject,
   type PartnerNotification,
-} from './templates'
+} from "./templates";
 
 interface Store {
-  id: string
-  name: string
-  logoUrl?: string | null
-  darkLogoUrl?: string | null
-  email?: string | null
-  phone?: string | null
-  address?: string | null
+  id: string;
+  name: string;
+  logoUrl?: string | null;
+  darkLogoUrl?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
   theme?: {
-    mode?: 'light' | 'dark'
-    primaryColor?: string
-  } | null
+    mode?: "light" | "dark";
+    primaryColor?: string;
+  } | null;
   settings?: {
-    currency?: string
-    country?: string
-    timezone?: string
-  } | null
+    currency?: string;
+    country?: string;
+    timezone?: string;
+  } | null;
   emailSettings?: {
-    confirmationEnabled?: boolean
-    reminderPickupEnabled?: boolean
-    reminderReturnEnabled?: boolean
-    replyToEmail?: string | null
-    defaultSignature?: string
-    confirmationContent?: import('@louez/types').EmailCustomContent
-    rejectionContent?: import('@louez/types').EmailCustomContent
-    pickupReminderContent?: import('@louez/types').EmailCustomContent
-    returnReminderContent?: import('@louez/types').EmailCustomContent
-    requestAcceptedContent?: import('@louez/types').EmailCustomContent
-    requestReceivedContent?: import('@louez/types').EmailCustomContent
-  } | null
+    confirmationEnabled?: boolean;
+    reminderPickupEnabled?: boolean;
+    reminderReturnEnabled?: boolean;
+    replyToEmail?: string | null;
+    defaultSignature?: string;
+    confirmationContent?: import("@louez/types").EmailCustomContent;
+    rejectionContent?: import("@louez/types").EmailCustomContent;
+    pickupReminderContent?: import("@louez/types").EmailCustomContent;
+    returnReminderContent?: import("@louez/types").EmailCustomContent;
+    requestAcceptedContent?: import("@louez/types").EmailCustomContent;
+    requestReceivedContent?: import("@louez/types").EmailCustomContent;
+  } | null;
 }
 
 type StoreWithEmailDateSettings = Store & {
-  settings: Store['settings']
-}
+  settings: Store["settings"];
+};
 
 interface Customer {
-  firstName: string
-  lastName: string
-  email: string
+  firstName: string;
+  lastName: string;
+  email: string;
 }
 
 /**
@@ -105,13 +105,13 @@ interface Customer {
  * the store's (contract Q4). A store may have changed currency since.
  */
 const currencyOf = (store: Store, reservation: { currency?: string | null }) =>
-  currencyOfReservation(reservation.currency ?? null, store.settings ?? null)
+  currencyOfReservation(reservation.currency ?? null, store.settings ?? null);
 
 interface ReservationItem {
-  name: string
-  quantity: number
-  unitPrice: number
-  totalPrice: number
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
 }
 
 // Log email in database
@@ -132,16 +132,16 @@ export async function logEmail({
    * outbox row's id): a run after a lost outcome then finds it
    * (`isEmailDelivered`). Random otherwise.
    */
-  id?: string
-  storeId: string
-  reservationId?: string
-  customerId?: string
-  to: string
-  subject: string
-  templateType: string
-  status: 'sent' | 'failed'
-  messageId?: string
-  error?: string
+  id?: string;
+  storeId: string;
+  reservationId?: string;
+  customerId?: string;
+  to: string;
+  subject: string;
+  templateType: string;
+  status: "sent" | "failed";
+  messageId?: string;
+  error?: string;
 }) {
   try {
     await db.insert(emailLogs).values({
@@ -155,9 +155,9 @@ export async function logEmail({
       status,
       messageId: messageId || null,
       error: error || null,
-    })
+    });
   } catch (e) {
-    console.error('Failed to log email:', e)
+    console.error("Failed to log email:", e);
   }
 }
 
@@ -166,9 +166,9 @@ export async function isEmailDelivered(id: string): Promise<boolean> {
   const [row] = await db
     .select({ id: emailLogs.id })
     .from(emailLogs)
-    .where(and(eq(emailLogs.id, id), eq(emailLogs.status, 'sent')))
-    .limit(1)
-  return Boolean(row)
+    .where(and(eq(emailLogs.id, id), eq(emailLogs.status, "sent")))
+    .limit(1);
+  return Boolean(row);
 }
 
 // Verification Code Email
@@ -176,49 +176,55 @@ export async function sendVerificationCodeEmail({
   to,
   store,
   code,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  code: string
-  locale?: EmailLocale
+  to: string;
+  store: Store;
+  code: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = `${t.verificationCode.subject.replace('{code}', code)} - ${store.name}`
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const t = getEmailTranslations(locale);
+  const subject = `${t.verificationCode.subject.replace("{code}", code)} - ${store.name}`;
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     VerificationCodeEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeEmail: store.email,
       storePhone: store.phone,
       code,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       to,
       subject,
-      templateType: 'verification_code',
-      status: 'sent',
+      templateType: "verification_code",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       to,
       subject,
-      templateType: 'verification_code',
-      status: 'failed',
+      templateType: "verification_code",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -232,40 +238,40 @@ export async function sendReservationConfirmationEmail({
   reservationUrl,
   documentAttachments = [],
   contractSignatureUrl,
-  locale = 'fr',
+  locale = "fr",
   logId,
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: ReservationEmailDetails & {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-  }
-  items: ReservationItem[]
-  reservationUrl: string
-  documentAttachments?: EmailAttachment[]
-  contractSignatureUrl?: string
-  locale?: EmailLocale
+    currency?: string | null;
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+  };
+  items: ReservationItem[];
+  reservationUrl: string;
+  documentAttachments?: EmailAttachment[];
+  contractSignatureUrl?: string;
+  locale?: EmailLocale;
   /** The id of the e-mail's `sent` log row (`logEmail`). */
-  logId?: string
+  logId?: string;
 }) {
-  const t = getEmailTranslations(locale)
-  const customContent = store.emailSettings?.confirmationContent
+  const t = getEmailTranslations(locale);
+  const customContent = store.emailSettings?.confirmationContent;
   const subject = customContent?.subject
-    ? customContent.subject.replace('{number}', reservation.number)
-    : `${t.confirmReservation.subject.replace('{number}', reservation.number)} - ${store.name}`
+    ? customContent.subject.replace("{number}", reservation.number)
+    : `${t.confirmReservation.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     ReservationConfirmationEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storePhone: store.phone,
       storeEmail: store.email,
@@ -282,8 +288,8 @@ export async function sendReservationConfirmationEmail({
       customContent,
       locale,
       currency: currencyOf(store, reservation),
-    })
-  )
+    }),
+  );
 
   try {
     const result = await sendEmail({
@@ -292,29 +298,29 @@ export async function sendReservationConfirmationEmail({
       html,
       attachments: [...logo.attachments, ...documentAttachments],
       fromName: store.name,
-    })
+    });
     await logEmail({
       id: logId,
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reservation_confirmation',
-      status: 'sent',
+      templateType: "reservation_confirmation",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reservation_confirmation',
-      status: 'failed',
+      templateType: "reservation_confirmation",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -326,34 +332,34 @@ export async function sendReservationModifiedEmail({
   reservation,
   reservationUrl,
   previousPeriod,
-  locale = 'fr',
+  locale = "fr",
   logId,
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: {
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-  }
-  reservationUrl: string
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+  };
+  reservationUrl: string;
   previousPeriod?: {
-    startDate: Date
-    endDate: Date
-  } | null
-  locale?: EmailLocale
+    startDate: Date;
+    endDate: Date;
+  } | null;
+  locale?: EmailLocale;
   /** The id of the e-mail's `sent` log row (`logEmail`). */
-  logId?: string
+  logId?: string;
 }) {
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
-  const subject = `${getReservationModifiedEmailSubject(reservation.number, locale)} - ${store.name}`
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
+  const subject = `${getReservationModifiedEmailSubject(reservation.number, locale)} - ${store.name}`;
   const html = await render(
     ReservationModifiedEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storePhone: store.phone,
       storeEmail: store.email,
@@ -368,7 +374,7 @@ export async function sendReservationModifiedEmail({
       reservationUrl,
       locale,
     }),
-  )
+  );
 
   try {
     const result = await sendEmail({
@@ -377,29 +383,29 @@ export async function sendReservationModifiedEmail({
       html,
       attachments: logo.attachments,
       fromName: store.name,
-    })
+    });
     await logEmail({
       id: logId,
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reservation_modified',
-      status: 'sent',
+      templateType: "reservation_modified",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reservation_modified',
-      status: 'failed',
+      templateType: "reservation_modified",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -409,31 +415,31 @@ export async function sendRequestReceivedEmail({
   store,
   customer,
   reservation,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: {
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-  }
-  locale?: EmailLocale
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+  };
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const customContent = store.emailSettings?.requestReceivedContent
+  const t = getEmailTranslations(locale);
+  const customContent = store.emailSettings?.requestReceivedContent;
   const subject = customContent?.subject
-    ? customContent.subject.replace('{number}', reservation.number)
-    : `${t.requestReceived.subject.replace('{number}', reservation.number)} - ${store.name}`
+    ? customContent.subject.replace("{number}", reservation.number)
+    : `${t.requestReceived.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     RequestReceivedEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeEmail: store.email,
       storePhone: store.phone,
       storeAddress: store.address,
@@ -445,32 +451,38 @@ export async function sendRequestReceivedEmail({
       endDate: reservation.endDate,
       customContent,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'request_received',
-      status: 'sent',
+      templateType: "request_received",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'request_received',
-      status: 'failed',
+      templateType: "request_received",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -485,38 +497,38 @@ export async function sendRequestAcceptedEmail({
   contractUrl,
   termsUrl,
   paymentUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: ReservationEmailDetails & {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-  }
-  items: { name: string; quantity: number; totalPrice: number }[]
-  reservationUrl: string
-  contractUrl: string
-  termsUrl?: string | null
-  paymentUrl?: string | null
-  locale?: EmailLocale
+    currency?: string | null;
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+  };
+  items: { name: string; quantity: number; totalPrice: number }[];
+  reservationUrl: string;
+  contractUrl: string;
+  termsUrl?: string | null;
+  paymentUrl?: string | null;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const customContent = store.emailSettings?.requestAcceptedContent
+  const t = getEmailTranslations(locale);
+  const customContent = store.emailSettings?.requestAcceptedContent;
   const subject = customContent?.subject
-    ? customContent.subject.replace('{number}', reservation.number)
-    : `${t.requestAccepted.subject.replace('{number}', reservation.number)} - ${store.name}`
+    ? customContent.subject.replace("{number}", reservation.number)
+    : `${t.requestAccepted.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     RequestAcceptedEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storeEmail: store.email,
       storePhone: store.phone,
@@ -535,32 +547,38 @@ export async function sendRequestAcceptedEmail({
       customContent,
       locale,
       currency: currencyOf(store, reservation),
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'request_accepted',
-      status: 'sent',
+      templateType: "request_accepted",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'request_accepted',
-      status: 'failed',
+      templateType: "request_accepted",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -571,30 +589,30 @@ export async function sendRequestRejectedEmail({
   customer,
   reservation,
   reason,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: {
-    id: string
-    number: string
-  }
-  reason?: string | null
-  locale?: EmailLocale
+    id: string;
+    number: string;
+  };
+  reason?: string | null;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const customContent = store.emailSettings?.rejectionContent
+  const t = getEmailTranslations(locale);
+  const customContent = store.emailSettings?.rejectionContent;
   const subject = customContent?.subject
-    ? customContent.subject.replace('{number}', reservation.number)
-    : `${t.requestRejected.subject.replace('{number}', reservation.number)} - ${store.name}`
+    ? customContent.subject.replace("{number}", reservation.number)
+    : `${t.requestRejected.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     RequestRejectedEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeEmail: store.email,
       storePhone: store.phone,
       storeAddress: store.address,
@@ -603,32 +621,38 @@ export async function sendRequestRejectedEmail({
       reason,
       customContent,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'request_rejected',
-      status: 'sent',
+      templateType: "request_rejected",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'request_rejected',
-      status: 'failed',
+      templateType: "request_rejected",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -638,24 +662,24 @@ export async function sendRequestRejectedEmail({
  * renderer, no second copy of the wording to keep in sync.
  */
 export interface RenderedEmail {
-  subject: string
-  html: string
-  attachments: EmailAttachment[]
+  subject: string;
+  html: string;
+  attachments: EmailAttachment[];
 }
 
 interface ReminderPickupEmailParams {
-  store: Store
-  customer: Customer
+  store: Store;
+  customer: Customer;
   reservation: {
-    id: string
-    number: string
-    startDate: Date
-  }
-  reservationUrl: string
+    id: string;
+    number: string;
+    startDate: Date;
+  };
+  reservationUrl: string;
   /** Set while the customer has not signed the contract: the reminder asks them to. */
-  contractSignatureUrl?: string
-  additionalMessage?: string | null
-  locale?: EmailLocale
+  contractSignatureUrl?: string;
+  additionalMessage?: string | null;
+  locale?: EmailLocale;
 }
 
 export async function renderReminderPickupEmail({
@@ -665,9 +689,9 @@ export async function renderReminderPickupEmail({
   reservationUrl,
   contractSignatureUrl,
   additionalMessage,
-  locale = 'fr',
+  locale = "fr",
 }: ReminderPickupEmailParams): Promise<RenderedEmail> {
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const { subject, element } = composeReminderPickupEmail({
     store,
     customer,
@@ -677,9 +701,9 @@ export async function renderReminderPickupEmail({
     additionalMessage,
     locale,
     logoUrl: logo.url,
-  })
+  });
 
-  return { subject, html: await render(element), attachments: logo.attachments }
+  return { subject, html: await render(element), attachments: logo.attachments };
 }
 
 // Reminder Pickup Email
@@ -691,7 +715,7 @@ export async function sendReminderPickupEmail({
   reservationUrl,
   contractSignatureUrl,
   additionalMessage,
-  locale = 'fr',
+  locale = "fr",
 }: ReminderPickupEmailParams & { to: string }) {
   const { subject, html, attachments } = await renderReminderPickupEmail({
     store,
@@ -701,44 +725,44 @@ export async function sendReminderPickupEmail({
     contractSignatureUrl,
     additionalMessage,
     locale,
-  })
+  });
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments, fromName: store.name })
+    const result = await sendEmail({ to, subject, html, attachments, fromName: store.name });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reminder_pickup',
-      status: 'sent',
+      templateType: "reminder_pickup",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reminder_pickup',
-      status: 'failed',
+      templateType: "reminder_pickup",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
 interface ReminderReturnEmailParams {
-  store: Store
-  customer: Customer
+  store: Store;
+  customer: Customer;
   reservation: {
-    id: string
-    number: string
-    endDate: Date
-  }
-  additionalMessage?: string | null
-  locale?: EmailLocale
+    id: string;
+    number: string;
+    endDate: Date;
+  };
+  additionalMessage?: string | null;
+  locale?: EmailLocale;
 }
 
 export async function renderReminderReturnEmail({
@@ -746,9 +770,9 @@ export async function renderReminderReturnEmail({
   customer,
   reservation,
   additionalMessage,
-  locale = 'fr',
+  locale = "fr",
 }: ReminderReturnEmailParams): Promise<RenderedEmail> {
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const { subject, element } = composeReminderReturnEmail({
     store,
     customer,
@@ -756,9 +780,9 @@ export async function renderReminderReturnEmail({
     additionalMessage,
     locale,
     logoUrl: logo.url,
-  })
+  });
 
-  return { subject, html: await render(element), attachments: logo.attachments }
+  return { subject, html: await render(element), attachments: logo.attachments };
 }
 
 // Reminder Return Email
@@ -768,7 +792,7 @@ export async function sendReminderReturnEmail({
   customer,
   reservation,
   additionalMessage,
-  locale = 'fr',
+  locale = "fr",
 }: ReminderReturnEmailParams & { to: string }) {
   const { subject, html, attachments } = await renderReminderReturnEmail({
     store,
@@ -776,31 +800,31 @@ export async function sendReminderReturnEmail({
     reservation,
     additionalMessage,
     locale,
-  })
+  });
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments, fromName: store.name })
+    const result = await sendEmail({ to, subject, html, attachments, fromName: store.name });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reminder_return',
-      status: 'sent',
+      templateType: "reminder_return",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reminder_return',
-      status: 'failed',
+      templateType: "reminder_return",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -811,30 +835,30 @@ export async function sendReminderPickupAdminEmail({
   customer,
   reservation,
   dashboardUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  customer: { firstName: string; lastName: string; email: string; phone?: string | null }
+  to: string;
+  store: Store;
+  customer: { firstName: string; lastName: string; email: string; phone?: string | null };
   reservation: {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-    id: string
-    number: string
-    startDate: Date
-    totalAmount: number
-  }
-  dashboardUrl: string
-  locale?: EmailLocale
+    currency?: string | null;
+    id: string;
+    number: string;
+    startDate: Date;
+    totalAmount: number;
+  };
+  dashboardUrl: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = t.reminderPickupAdmin.subject.replace('{number}', reservation.number)
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const t = getEmailTranslations(locale);
+  const subject = t.reminderPickupAdmin.subject.replace("{number}", reservation.number);
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     ReminderPickupAdminEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storeEmail: store.email,
       storePhone: store.phone,
@@ -850,32 +874,38 @@ export async function sendReminderPickupAdminEmail({
       dashboardUrl,
       currency: currencyOf(store, reservation),
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reminder_pickup_admin',
-      status: 'sent',
+      templateType: "reminder_pickup_admin",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reminder_pickup_admin',
-      status: 'failed',
+      templateType: "reminder_pickup_admin",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -886,30 +916,30 @@ export async function sendReminderReturnAdminEmail({
   customer,
   reservation,
   dashboardUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  customer: { firstName: string; lastName: string; email: string; phone?: string | null }
+  to: string;
+  store: Store;
+  customer: { firstName: string; lastName: string; email: string; phone?: string | null };
   reservation: {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-    id: string
-    number: string
-    endDate: Date
-    totalAmount: number
-  }
-  dashboardUrl: string
-  locale?: EmailLocale
+    currency?: string | null;
+    id: string;
+    number: string;
+    endDate: Date;
+    totalAmount: number;
+  };
+  dashboardUrl: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = t.reminderReturnAdmin.subject.replace('{number}', reservation.number)
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const t = getEmailTranslations(locale);
+  const subject = t.reminderReturnAdmin.subject.replace("{number}", reservation.number);
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     ReminderReturnAdminEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storeEmail: store.email,
       storePhone: store.phone,
@@ -925,32 +955,38 @@ export async function sendReminderReturnAdminEmail({
       dashboardUrl,
       currency: currencyOf(store, reservation),
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reminder_return_admin',
-      status: 'sent',
+      templateType: "reminder_return_admin",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reminder_return_admin',
-      status: 'failed',
+      templateType: "reminder_return_admin",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -962,24 +998,24 @@ export async function sendReminderDigestAdminEmail({
   pickups,
   returns,
   dashboardUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  dateLabel: string
-  pickups: DigestEntry[]
-  returns: DigestEntry[]
-  dashboardUrl: string
-  locale?: EmailLocale
+  to: string;
+  store: Store;
+  dateLabel: string;
+  pickups: DigestEntry[];
+  returns: DigestEntry[];
+  dashboardUrl: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = t.reminderDigestAdmin.subject.replace('{date}', dateLabel)
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const t = getEmailTranslations(locale);
+  const subject = t.reminderDigestAdmin.subject.replace("{date}", dateLabel);
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     ReminderDigestAdminEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storeEmail: store.email,
       storePhone: store.phone,
@@ -988,30 +1024,36 @@ export async function sendReminderDigestAdminEmail({
       returns,
       dashboardUrl,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       to,
       subject,
-      templateType: 'reminder_digest_admin',
-      status: 'sent',
+      templateType: "reminder_digest_admin",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       to,
       subject,
-      templateType: 'reminder_digest_admin',
-      status: 'failed',
+      templateType: "reminder_digest_admin",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1022,32 +1064,32 @@ export async function sendNewRequestLandlordEmail({
   customer,
   reservation,
   dashboardUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: StoreWithEmailDateSettings
-  customer: Customer
+  to: string;
+  store: StoreWithEmailDateSettings;
+  customer: Customer;
   reservation: {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-    totalAmount: number
-    customerNotes?: string | null
-  }
-  dashboardUrl: string
-  locale?: EmailLocale
+    currency?: string | null;
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+    totalAmount: number;
+    customerNotes?: string | null;
+  };
+  dashboardUrl: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = t.newRequestLandlord.subject.replace('{number}', reservation.number)
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const t = getEmailTranslations(locale);
+  const subject = t.newRequestLandlord.subject.replace("{number}", reservation.number);
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     NewRequestLandlordEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       customerFirstName: customer.firstName,
       customerLastName: customer.lastName,
       customerEmail: customer.email,
@@ -1061,32 +1103,38 @@ export async function sendNewRequestLandlordEmail({
       currency: currencyOf(store, reservation),
       storeTimezone: store.settings?.timezone,
       storeCountryCode: store.settings?.country,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'new_request_landlord',
-      status: 'sent',
+      templateType: "new_request_landlord",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'new_request_landlord',
-      status: 'failed',
+      templateType: "new_request_landlord",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1101,34 +1149,34 @@ export async function sendPaymentAdminEmail({
   amountCurrency,
   reservationCurrency,
   dashboardUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  kind: PaymentAdminEmailKind
-  store: StoreWithEmailDateSettings
-  customer?: Customer | null
+  to: string;
+  kind: PaymentAdminEmailKind;
+  store: StoreWithEmailDateSettings;
+  customer?: Customer | null;
   reservation: {
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-    totalAmount: number
-  }
-  amount: number
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+    totalAmount: number;
+  };
+  amount: number;
   /** The payment's own currency; the reservation's when absent. */
-  amountCurrency?: string
+  amountCurrency?: string;
   /** The reservation's currency; the store's when absent. */
-  reservationCurrency?: string
-  dashboardUrl: string
-  locale?: EmailLocale
+  reservationCurrency?: string;
+  dashboardUrl: string;
+  locale?: EmailLocale;
 }) {
-  const subject = getPaymentAdminEmailSubject(kind, reservation.number, locale)
-  const currency = reservationCurrency || store.settings?.currency || 'EUR'
+  const subject = getPaymentAdminEmailSubject(kind, reservation.number, locale);
+  const currency = reservationCurrency || store.settings?.currency || "EUR";
   const html = await render(
     PaymentAdminEmail({
       kind,
       storeName: store.name,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       customer,
       reservationNumber: reservation.number,
       startDate: reservation.startDate,
@@ -1141,22 +1189,22 @@ export async function sendPaymentAdminEmail({
       amountCurrency: amountCurrency || currency,
       storeTimezone: store.settings?.timezone,
       storeCountryCode: store.settings?.country,
-    })
-  )
-  const templateType = `payment_${kind}_admin`
+    }),
+  );
+  const templateType = `payment_${kind}_admin`;
 
   try {
-    const result = await sendEmail({ to, subject, html, fromName: store.name })
+    const result = await sendEmail({ to, subject, html, fromName: store.name });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
       templateType,
-      status: 'sent',
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
@@ -1164,10 +1212,10 @@ export async function sendPaymentAdminEmail({
       to,
       subject,
       templateType,
-      status: 'failed',
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1180,30 +1228,30 @@ export async function sendStatusChangeAdminEmail({
   reservation,
   reservationCurrency,
   dashboardUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  kind: StatusChangeAdminEmailKind
-  store: StoreWithEmailDateSettings
-  customer?: Customer | null
+  to: string;
+  kind: StatusChangeAdminEmailKind;
+  store: StoreWithEmailDateSettings;
+  customer?: Customer | null;
   reservation: {
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-    totalAmount: number
-  }
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+    totalAmount: number;
+  };
   /** The reservation's currency; the store's when absent. */
-  reservationCurrency?: string
-  dashboardUrl: string
-  locale?: EmailLocale
+  reservationCurrency?: string;
+  dashboardUrl: string;
+  locale?: EmailLocale;
 }) {
-  const subject = getStatusChangeAdminEmailSubject(kind, reservation.number, locale)
+  const subject = getStatusChangeAdminEmailSubject(kind, reservation.number, locale);
   const html = await render(
     StatusChangeAdminEmail({
       kind,
       storeName: store.name,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       customer,
       reservationNumber: reservation.number,
       startDate: reservation.startDate,
@@ -1211,25 +1259,25 @@ export async function sendStatusChangeAdminEmail({
       reservationTotal: reservation.totalAmount,
       dashboardUrl,
       locale,
-      currency: reservationCurrency || store.settings?.currency || 'EUR',
+      currency: reservationCurrency || store.settings?.currency || "EUR",
       storeTimezone: store.settings?.timezone,
       storeCountryCode: store.settings?.country,
-    })
-  )
-  const templateType = `reservation_${kind}_admin`
+    }),
+  );
+  const templateType = `reservation_${kind}_admin`;
 
   try {
-    const result = await sendEmail({ to, subject, html, fromName: store.name })
+    const result = await sendEmail({ to, subject, html, fromName: store.name });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
       templateType,
-      status: 'sent',
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
@@ -1237,10 +1285,10 @@ export async function sendStatusChangeAdminEmail({
       to,
       subject,
       templateType,
-      status: 'failed',
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1253,51 +1301,51 @@ export async function sendPhoneCallbackLandlordEmail({
   callerPhone,
   message,
   conversationUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  storeId: string
-  storeName: string
-  primaryColor?: string
-  callerPhone: string
-  message: string
-  conversationUrl: string
-  locale?: EmailLocale
+  to: string;
+  storeId: string;
+  storeName: string;
+  primaryColor?: string;
+  callerPhone: string;
+  message: string;
+  conversationUrl: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = t.phoneCallbackLandlord.subject.replace('{store}', storeName)
+  const t = getEmailTranslations(locale);
+  const subject = t.phoneCallbackLandlord.subject.replace("{store}", storeName);
   const html = await render(
     PhoneCallbackLandlordEmail({
       storeName,
-      primaryColor: primaryColor || '#0066FF',
+      primaryColor: primaryColor || "#0066FF",
       callerPhone,
       message,
       conversationUrl,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, fromName: storeName })
+    const result = await sendEmail({ to, subject, html, fromName: storeName });
     await logEmail({
       storeId,
       to,
       subject,
-      templateType: 'phone_callback_landlord',
-      status: 'sent',
+      templateType: "phone_callback_landlord",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId,
       to,
       subject,
-      templateType: 'phone_callback_landlord',
-      status: 'failed',
+      templateType: "phone_callback_landlord",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1311,33 +1359,33 @@ export async function sendContactMessageEmail({
   senderEmail,
   senderPhone,
   message,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  storeId: string
-  storeName: string
-  primaryColor?: string
-  senderName: string
-  senderEmail: string
-  senderPhone: string | null
-  message: string
-  locale?: EmailLocale
+  to: string;
+  storeId: string;
+  storeName: string;
+  primaryColor?: string;
+  senderName: string;
+  senderEmail: string;
+  senderPhone: string | null;
+  message: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
+  const t = getEmailTranslations(locale);
   const subject = t.contactMessage.subject
-    .replace('{name}', senderName)
-    .replace('{store}', storeName)
+    .replace("{name}", senderName)
+    .replace("{store}", storeName);
   const html = await render(
     ContactMessageEmail({
       storeName,
-      primaryColor: primaryColor || '#0066FF',
+      primaryColor: primaryColor || "#0066FF",
       senderName,
       senderEmail,
       senderPhone,
       message,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
     const result = await sendEmail({
@@ -1346,26 +1394,26 @@ export async function sendContactMessageEmail({
       html,
       fromName: storeName,
       replyTo: senderEmail,
-    })
+    });
     await logEmail({
       storeId,
       to,
       subject,
-      templateType: 'contact_message',
-      status: 'sent',
+      templateType: "contact_message",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId,
       to,
       subject,
-      templateType: 'contact_message',
-      status: 'failed',
+      templateType: "contact_message",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1379,57 +1427,57 @@ export async function sendVoiceNumberBillingEmail({
   e164,
   credits,
   deadline,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  variant: 'warning' | 'failed' | 'released'
-  to: string
-  storeId: string
-  storeName: string
-  primaryColor?: string
-  e164: string
-  credits: number
-  deadline?: Date | null
-  locale?: EmailLocale
+  variant: "warning" | "failed" | "released";
+  to: string;
+  storeId: string;
+  storeName: string;
+  primaryColor?: string;
+  e164: string;
+  credits: number;
+  deadline?: Date | null;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = t.voiceNumberBilling[variant].subject.replace('{number}', e164)
+  const t = getEmailTranslations(locale);
+  const subject = t.voiceNumberBilling[variant].subject.replace("{number}", e164);
   const deadlineText = deadline
-    ? new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(deadline)
-    : null
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(deadline)
+    : null;
   const html = await render(
     VoiceNumberBillingEmail({
       variant,
       storeName,
-      primaryColor: primaryColor || '#0066FF',
+      primaryColor: primaryColor || "#0066FF",
       e164,
       credits,
       deadlineText,
       ctaUrl: `${env.NEXT_PUBLIC_APP_URL}/dashboard/ai-assistant/voice`,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, fromName: 'Louez.io' })
+    const result = await sendEmail({ to, subject, html, fromName: "Louez.io" });
     await logEmail({
       storeId,
       to,
       subject,
       templateType: `voice_number_${variant}`,
-      status: 'sent',
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId,
       to,
       subject,
       templateType: `voice_number_${variant}`,
-      status: 'failed',
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1443,53 +1491,53 @@ export async function sendBalanceLimitEmail({
   balance,
   limit,
   ctaUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  variant: 'near' | 'reached'
-  to: string
-  storeId: string
-  storeName: string
-  primaryColor?: string
-  balance: string
-  limit: string | null
-  ctaUrl: string
-  locale?: EmailLocale
+  variant: "near" | "reached";
+  to: string;
+  storeId: string;
+  storeName: string;
+  primaryColor?: string;
+  balance: string;
+  limit: string | null;
+  ctaUrl: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = t.balanceLimit[variant].subject.replace('{storeName}', storeName)
+  const t = getEmailTranslations(locale);
+  const subject = t.balanceLimit[variant].subject.replace("{storeName}", storeName);
   const html = await render(
     BalanceLimitEmail({
       variant,
       storeName,
-      primaryColor: primaryColor || '#0066FF',
+      primaryColor: primaryColor || "#0066FF",
       balance,
       limit,
       ctaUrl,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, fromName: 'Louez.io' })
+    const result = await sendEmail({ to, subject, html, fromName: "Louez.io" });
     await logEmail({
       storeId,
       to,
       subject,
       templateType: `balance_limit_${variant}`,
-      status: 'sent',
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId,
       to,
       subject,
       templateType: `balance_limit_${variant}`,
-      status: 'failed',
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1511,32 +1559,32 @@ export async function sendPlanOfferEmail({
   priceWithVat,
   savings,
   ctaUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  id: string
-  to: string
-  storeId: string
-  storeName: string
-  primaryColor?: string
-  plan: string
-  source: 'legacy' | 'service'
-  period: 'current' | 'previous'
-  month: string
-  paid: string
-  price: string
-  priceWithVat: string | null
-  savings: string
-  ctaUrl: string
-  locale?: EmailLocale
+  id: string;
+  to: string;
+  storeId: string;
+  storeName: string;
+  primaryColor?: string;
+  plan: string;
+  source: "legacy" | "service";
+  period: "current" | "previous";
+  month: string;
+  paid: string;
+  price: string;
+  priceWithVat: string | null;
+  savings: string;
+  ctaUrl: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = (period === 'current' ? t.planOffer.subjectCurrent : t.planOffer.subjectPrevious)
-    .replace('{storeName}', storeName)
-    .replace('{plan}', plan)
+  const t = getEmailTranslations(locale);
+  const subject = (period === "current" ? t.planOffer.subjectCurrent : t.planOffer.subjectPrevious)
+    .replace("{storeName}", storeName)
+    .replace("{plan}", plan);
   const html = await render(
     PlanOfferEmail({
       storeName,
-      primaryColor: primaryColor || '#0066FF',
+      primaryColor: primaryColor || "#0066FF",
       plan,
       source,
       period,
@@ -1547,31 +1595,31 @@ export async function sendPlanOfferEmail({
       savings,
       ctaUrl,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, fromName: 'Louez.io' })
+    const result = await sendEmail({ to, subject, html, fromName: "Louez.io" });
     await logEmail({
       id,
       storeId,
       to,
       subject,
-      templateType: 'plan_offer',
-      status: 'sent',
+      templateType: "plan_offer",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId,
       to,
       subject,
-      templateType: 'plan_offer',
-      status: 'failed',
+      templateType: "plan_offer",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1582,18 +1630,20 @@ export async function sendTeamInvitationEmail({
   storeLogoUrl,
   inviterName,
   invitationUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  storeName: string
-  storeLogoUrl?: string | null
-  inviterName: string
-  invitationUrl: string
-  locale?: EmailLocale
+  to: string;
+  storeName: string;
+  storeLogoUrl?: string | null;
+  inviterName: string;
+  invitationUrl: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = t.teamInvitation.subject.replace('{inviterName}', inviterName).replace('{storeName}', storeName)
-  const logo = await resolveEmailLogo(storeLogoUrl)
+  const t = getEmailTranslations(locale);
+  const subject = t.teamInvitation.subject
+    .replace("{inviterName}", inviterName)
+    .replace("{storeName}", storeName);
+  const logo = await resolveEmailLogo(storeLogoUrl);
   const html = await render(
     TeamInvitationEmail({
       storeName,
@@ -1601,15 +1651,21 @@ export async function sendTeamInvitationEmail({
       inviterName,
       invitationUrl,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: storeName })
-    return { success: true, messageId: result.messageId }
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: storeName,
+    });
+    return { success: true, messageId: result.messageId };
   } catch (error) {
-    console.error('Failed to send team invitation email:', error)
-    throw error
+    console.error("Failed to send team invitation email:", error);
+    throw error;
   }
 }
 
@@ -1624,26 +1680,24 @@ export async function sendRewardUnlockedEmail({
   freeReservations,
   rewardValue,
   ctaUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  storeName: string
-  storeLogoUrl?: string | null
-  primaryColor?: string
-  referredStoreName: string
-  kind: 'free_reservations' | 'invoice_credit'
-  freeReservations: number
-  rewardValue: string
-  ctaUrl: string
-  locale?: EmailLocale
+  to: string;
+  storeName: string;
+  storeLogoUrl?: string | null;
+  primaryColor?: string;
+  referredStoreName: string;
+  kind: "free_reservations" | "invoice_credit";
+  freeReservations: number;
+  rewardValue: string;
+  ctaUrl: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
+  const t = getEmailTranslations(locale);
   const subjectLine =
-    kind === 'invoice_credit'
-      ? t.rewardUnlocked.subjectCredit
-      : t.rewardUnlocked.subject
-  const subject = `${subjectLine} - ${storeName}`
-  const logo = await resolveEmailLogo(storeLogoUrl)
+    kind === "invoice_credit" ? t.rewardUnlocked.subjectCredit : t.rewardUnlocked.subject;
+  const subject = `${subjectLine} - ${storeName}`;
+  const logo = await resolveEmailLogo(storeLogoUrl);
   const html = await render(
     RewardUnlockedEmail({
       storeName,
@@ -1655,36 +1709,42 @@ export async function sendRewardUnlockedEmail({
       rewardValue,
       ctaUrl,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: storeName })
-    return { success: true, messageId: result.messageId }
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: storeName,
+    });
+    return { success: true, messageId: result.messageId };
   } catch (error) {
-    console.error('Failed to send reward unlocked email:', error)
-    throw error
+    console.error("Failed to send reward unlocked email:", error);
+    throw error;
   }
 }
 
 // Instant Access Email (for sending access links to customers)
 interface InstantAccessEmailParams {
-  store: Store
-  customer: Customer
+  store: Store;
+  customer: Customer;
   reservation: {
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-    totalAmount: number
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+    totalAmount: number;
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-  }
-  items: { name: string; quantity: number; totalPrice: number }[]
-  accessUrl: string
-  showPaymentCta: boolean
-  additionalMessage?: string | null
-  locale?: EmailLocale
+    currency?: string | null;
+  };
+  items: { name: string; quantity: number; totalPrice: number }[];
+  accessUrl: string;
+  showPaymentCta: boolean;
+  additionalMessage?: string | null;
+  locale?: EmailLocale;
 }
 
 export async function renderInstantAccessEmail({
@@ -1695,9 +1755,9 @@ export async function renderInstantAccessEmail({
   accessUrl,
   showPaymentCta,
   additionalMessage,
-  locale = 'fr',
+  locale = "fr",
 }: InstantAccessEmailParams): Promise<RenderedEmail> {
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const { subject, element } = composeInstantAccessEmail({
     store,
     customer,
@@ -1714,9 +1774,9 @@ export async function renderInstantAccessEmail({
     additionalMessage,
     locale,
     logoUrl: logo.url,
-  })
+  });
 
-  return { subject, html: await render(element), attachments: logo.attachments }
+  return { subject, html: await render(element), attachments: logo.attachments };
 }
 
 export async function sendInstantAccessEmail({
@@ -1728,7 +1788,7 @@ export async function sendInstantAccessEmail({
   accessUrl,
   showPaymentCta,
   additionalMessage,
-  locale = 'fr',
+  locale = "fr",
 }: InstantAccessEmailParams & { to: string }) {
   const { subject, html, attachments } = await renderInstantAccessEmail({
     store,
@@ -1739,31 +1799,31 @@ export async function sendInstantAccessEmail({
     showPaymentCta,
     additionalMessage,
     locale,
-  })
+  });
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments, fromName: store.name })
+    const result = await sendEmail({ to, subject, html, attachments, fromName: store.name });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'instant_access',
-      status: 'sent',
+      templateType: "instant_access",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'instant_access',
-      status: 'failed',
+      templateType: "instant_access",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1774,42 +1834,42 @@ export async function sendThankYouReviewEmail({
   customer,
   reservation,
   reviewUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
+  to: string;
   store: {
-    id: string
-    name: string
-    logoUrl?: string | null
-    darkLogoUrl?: string | null
-    email?: string | null
-    phone?: string | null
-    address?: string | null
-    theme?: { mode?: 'light' | 'dark'; primaryColor?: string } | null
+    id: string;
+    name: string;
+    logoUrl?: string | null;
+    darkLogoUrl?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    address?: string | null;
+    theme?: { mode?: "light" | "dark"; primaryColor?: string } | null;
     settings?: {
-      country?: string
-      timezone?: string
-    } | null
-  }
-  customer: { firstName: string }
+      country?: string;
+      timezone?: string;
+    } | null;
+  };
+  customer: { firstName: string };
   reservation: {
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-  }
-  reviewUrl: string
-  locale?: EmailLocale
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+  };
+  reviewUrl: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = `${t.thankYouReview.subject} - ${store.name}`
+  const t = getEmailTranslations(locale);
+  const subject = `${t.thankYouReview.subject} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     ThankYouReviewEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storePhone: store.phone,
       storeEmail: store.email,
@@ -1821,32 +1881,38 @@ export async function sendThankYouReviewEmail({
       endDate: reservation.endDate,
       reviewUrl,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'thank_you_review',
-      status: 'sent',
+      templateType: "thank_you_review",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'thank_you_review',
-      status: 'failed',
+      templateType: "thank_you_review",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1860,34 +1926,34 @@ export async function sendReservationCancelledEmail({
   items,
   storefrontUrl,
   customContent,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: {
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-  }
-  items: Array<{ name: string; quantity: number }>
-  storefrontUrl?: string
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+  };
+  items: Array<{ name: string; quantity: number }>;
+  storefrontUrl?: string;
   /** The store's own subject, greeting and message (notification settings). */
-  customContent?: EmailCustomContent
-  locale?: EmailLocale
+  customContent?: EmailCustomContent;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
+  const t = getEmailTranslations(locale);
   const subject = customContent?.subject
-    ? customContent.subject.replace('{number}', reservation.number)
-    : `${t.reservationCancelled.subject.replace('{number}', reservation.number)} - ${store.name}`
+    ? customContent.subject.replace("{number}", reservation.number)
+    : `${t.reservationCancelled.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     ReservationCancelledEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storeEmail: store.email,
       storePhone: store.phone,
@@ -1901,32 +1967,38 @@ export async function sendReservationCancelledEmail({
       storefrontUrl,
       customContent,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reservation_cancelled',
-      status: 'sent',
+      templateType: "reservation_cancelled",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reservation_cancelled',
-      status: 'failed',
+      templateType: "reservation_cancelled",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -1939,33 +2011,33 @@ export async function sendReservationCompletedEmail({
   depositAmount,
   depositReturned,
   storefrontUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-  }
-  depositAmount?: number | null
-  depositReturned?: boolean
-  storefrontUrl?: string
-  locale?: EmailLocale
+    currency?: string | null;
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+  };
+  depositAmount?: number | null;
+  depositReturned?: boolean;
+  storefrontUrl?: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = `${t.reservationCompleted.subject.replace('{number}', reservation.number)} - ${store.name}`
+  const t = getEmailTranslations(locale);
+  const subject = `${t.reservationCompleted.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     ReservationCompletedEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storeEmail: store.email,
       storePhone: store.phone,
@@ -1980,32 +2052,38 @@ export async function sendReservationCompletedEmail({
       storefrontUrl,
       locale,
       currency: currencyOf(store, reservation),
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reservation_completed',
-      status: 'sent',
+      templateType: "reservation_completed",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'reservation_completed',
-      status: 'failed',
+      templateType: "reservation_completed",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -2021,34 +2099,34 @@ export async function sendPaymentConfirmationEmail({
   reservationUrl,
   documentAttachments = [],
   contractSignatureUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-    id: string
-    number: string
-  }
-  paymentAmount: number
-  paymentDate: Date
-  paymentMethod?: string | null
-  reservationUrl?: string
-  documentAttachments?: EmailAttachment[]
-  contractSignatureUrl?: string
-  locale?: EmailLocale
+    currency?: string | null;
+    id: string;
+    number: string;
+  };
+  paymentAmount: number;
+  paymentDate: Date;
+  paymentMethod?: string | null;
+  reservationUrl?: string;
+  documentAttachments?: EmailAttachment[];
+  contractSignatureUrl?: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = `${t.paymentConfirmation.subject.replace('{number}', reservation.number)} - ${store.name}`
+  const t = getEmailTranslations(locale);
+  const subject = `${t.paymentConfirmation.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     PaymentConfirmationEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storeEmail: store.email,
       storePhone: store.phone,
@@ -2063,8 +2141,8 @@ export async function sendPaymentConfirmationEmail({
       contractSignatureUrl,
       locale,
       currency: currencyOf(store, reservation),
-    })
-  )
+    }),
+  );
 
   try {
     const result = await sendEmail({
@@ -2073,28 +2151,28 @@ export async function sendPaymentConfirmationEmail({
       html,
       attachments: [...logo.attachments, ...documentAttachments],
       fromName: store.name,
-    })
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'payment_confirmation',
-      status: 'sent',
+      templateType: "payment_confirmation",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'payment_confirmation',
-      status: 'failed',
+      templateType: "payment_confirmation",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -2107,31 +2185,31 @@ export async function sendPaymentFailedEmail({
   paymentAmount,
   errorMessage,
   paymentUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-    id: string
-    number: string
-  }
-  paymentAmount: number
-  errorMessage?: string | null
-  paymentUrl?: string
-  locale?: EmailLocale
+    currency?: string | null;
+    id: string;
+    number: string;
+  };
+  paymentAmount: number;
+  errorMessage?: string | null;
+  paymentUrl?: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = `${t.paymentFailed.subject.replace('{number}', reservation.number)} - ${store.name}`
+  const t = getEmailTranslations(locale);
+  const subject = `${t.paymentFailed.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     PaymentFailedEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storeEmail: store.email,
       storePhone: store.phone,
@@ -2142,32 +2220,38 @@ export async function sendPaymentFailedEmail({
       paymentUrl,
       locale,
       currency: currencyOf(store, reservation),
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'payment_failed',
-      status: 'sent',
+      templateType: "payment_failed",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'payment_failed',
-      status: 'failed',
+      templateType: "payment_failed",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -2181,32 +2265,32 @@ export async function sendPaymentRequestEmail({
   description,
   paymentUrl,
   customMessage,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-    id: string
-    number: string
-  }
-  amount: number
-  description: string
-  paymentUrl: string
-  customMessage?: string
-  locale?: EmailLocale
+    currency?: string | null;
+    id: string;
+    number: string;
+  };
+  amount: number;
+  description: string;
+  paymentUrl: string;
+  customMessage?: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = `${t.paymentRequest.subject.replace('{number}', reservation.number)} - ${store.name}`
+  const t = getEmailTranslations(locale);
+  const subject = `${t.paymentRequest.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     PaymentRequestEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storeEmail: store.email,
       storePhone: store.phone,
@@ -2218,32 +2302,38 @@ export async function sendPaymentRequestEmail({
       customMessage,
       locale,
       currency: currencyOf(store, reservation),
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'payment_request',
-      status: 'sent',
+      templateType: "payment_request",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'payment_request',
-      status: 'failed',
+      templateType: "payment_request",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -2256,31 +2346,31 @@ export async function sendDepositAuthorizationRequestEmail({
   depositAmount,
   authorizationUrl,
   customMessage,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-    id: string
-    number: string
-  }
-  depositAmount: number
-  authorizationUrl: string
-  customMessage?: string
-  locale?: EmailLocale
+    currency?: string | null;
+    id: string;
+    number: string;
+  };
+  depositAmount: number;
+  authorizationUrl: string;
+  customMessage?: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = `${t.depositAuthorizationRequest.subject.replace('{number}', reservation.number)} - ${store.name}`
+  const t = getEmailTranslations(locale);
+  const subject = `${t.depositAuthorizationRequest.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     DepositAuthorizationRequestEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storeEmail: store.email,
       storePhone: store.phone,
@@ -2291,32 +2381,38 @@ export async function sendDepositAuthorizationRequestEmail({
       customMessage,
       locale,
       currency: currencyOf(store, reservation),
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'deposit_authorization_request',
-      status: 'sent',
+      templateType: "deposit_authorization_request",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'deposit_authorization_request',
-      status: 'failed',
+      templateType: "deposit_authorization_request",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -2328,35 +2424,35 @@ export async function sendQuoteSentEmail({
   reservation,
   items,
   reservationUrl,
-  locale = 'fr',
+  locale = "fr",
   logId,
 }: {
-  to: string
-  store: Store
-  customer: Customer
+  to: string;
+  store: Store;
+  customer: Customer;
   reservation: ReservationEmailDetails & {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
-    currency?: string | null
-    id: string
-    number: string
-    startDate: Date
-    endDate: Date
-  }
-  items: { name: string; quantity: number; totalPrice: number }[]
-  reservationUrl: string
-  locale?: EmailLocale
+    currency?: string | null;
+    id: string;
+    number: string;
+    startDate: Date;
+    endDate: Date;
+  };
+  items: { name: string; quantity: number; totalPrice: number }[];
+  reservationUrl: string;
+  locale?: EmailLocale;
   /** The id of the e-mail's `sent` log row (`logEmail`). */
-  logId?: string
+  logId?: string;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = `${t.quoteSent.subject.replace('{number}', reservation.number)} - ${store.name}`
+  const t = getEmailTranslations(locale);
+  const subject = `${t.quoteSent.subject.replace("{number}", reservation.number)} - ${store.name}`;
 
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store))
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     QuoteSentEmail({
       storeName: store.name,
       logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       storeAddress: store.address,
       storeEmail: store.email,
       storePhone: store.phone,
@@ -2371,33 +2467,39 @@ export async function sendQuoteSentEmail({
       reservationUrl,
       locale,
       currency: currencyOf(store, reservation),
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: store.name })
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
     await logEmail({
       id: logId,
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'quote_sent',
-      status: 'sent',
+      templateType: "quote_sent",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       reservationId: reservation.id,
       to,
       subject,
-      templateType: 'quote_sent',
-      status: 'failed',
+      templateType: "quote_sent",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -2407,55 +2509,55 @@ export async function sendSupplierInvoiceReceivedEmail({
   store,
   invoice,
   dashboardUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  store: Store
+  to: string;
+  store: Store;
   invoice: {
-    sellerName: string
-    number: string
-    totalInclTax: string
-    currency: string
-  }
-  dashboardUrl: string
-  locale?: EmailLocale
+    sellerName: string;
+    number: string;
+    totalInclTax: string;
+    currency: string;
+  };
+  dashboardUrl: string;
+  locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale)
-  const subject = t.supplierInvoiceReceived.subject
+  const t = getEmailTranslations(locale);
+  const subject = t.supplierInvoiceReceived.subject;
   const html = await render(
     SupplierInvoiceReceivedEmail({
       storeName: store.name,
-      primaryColor: store.theme?.primaryColor || '#0066FF',
+      primaryColor: store.theme?.primaryColor || "#0066FF",
       sellerName: invoice.sellerName,
       invoiceNumber: invoice.number,
       totalInclTax: invoice.totalInclTax,
       currency: invoice.currency,
       dashboardUrl,
       locale,
-    })
-  )
+    }),
+  );
 
   try {
-    const result = await sendEmail({ to, subject, html, fromName: 'Louez.io' })
+    const result = await sendEmail({ to, subject, html, fromName: "Louez.io" });
     await logEmail({
       storeId: store.id,
       to,
       subject,
-      templateType: 'supplier_invoice_received',
-      status: 'sent',
+      templateType: "supplier_invoice_received",
+      status: "sent",
       messageId: result.messageId,
-    })
-    return { success: true }
+    });
+    return { success: true };
   } catch (error) {
     await logEmail({
       storeId: store.id,
       to,
       subject,
-      templateType: 'supplier_invoice_received',
-      status: 'failed',
+      templateType: "supplier_invoice_received",
+      status: "failed",
       error: String(error),
-    })
-    throw error
+    });
+    throw error;
   }
 }
 
@@ -2468,20 +2570,20 @@ export async function sendPartnerNotificationEmail({
   partnerName,
   notification,
   spaceUrl,
-  locale = 'fr',
+  locale = "fr",
 }: {
-  to: string
-  storeName: string
-  storeLogoUrl?: string | null
+  to: string;
+  storeName: string;
+  storeLogoUrl?: string | null;
   /** The store's colour: the e-mail wears it, as its customers' e-mails do. */
-  primaryColor?: string | null
-  partnerName: string
-  notification: PartnerNotification
-  spaceUrl: string
-  locale?: EmailLocale
+  primaryColor?: string | null;
+  partnerName: string;
+  notification: PartnerNotification;
+  spaceUrl: string;
+  locale?: EmailLocale;
 }) {
-  const subject = getPartnerNotificationSubject(locale, storeName, notification)
-  const logo = await resolveEmailLogo(storeLogoUrl)
+  const subject = getPartnerNotificationSubject(locale, storeName, notification);
+  const logo = await resolveEmailLogo(storeLogoUrl);
   const html = await render(
     PartnerNotificationEmail({
       storeName,
@@ -2491,8 +2593,14 @@ export async function sendPartnerNotificationEmail({
       notification,
       spaceUrl,
       locale,
-    })
-  )
-  const result = await sendEmail({ to, subject, html, attachments: logo.attachments, fromName: storeName })
-  return { success: true, messageId: result.messageId }
+    }),
+  );
+  const result = await sendEmail({
+    to,
+    subject,
+    html,
+    attachments: logo.attachments,
+    fromName: storeName,
+  });
+  return { success: true, messageId: result.messageId };
 }
