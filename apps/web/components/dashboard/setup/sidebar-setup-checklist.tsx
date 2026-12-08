@@ -100,9 +100,11 @@ export const SidebarSetupChecklist = ({
           // Folded, the ring is all that shows: the tooltip's words name the button.
           aria-label={isFolded ? `${t("setup.title")} ${completedCount}/${items.length}` : undefined}
           render={<PopoverTrigger />}
-          /* A card of the ground itself: the stone a step darker, edged by
-             a line, lifted while its list is open. */
-          className="bg-sidebar-accent shadow-card data-popup-open:shadow-raised h-auto py-2"
+          /* A pastel Lumière of its own (Éveil: lilac, pink, peach, after
+             the Pivoine; a deep twin by night), edged by a line, lifted on
+             hover and while its list is open. Its words are ink and ink at
+             75 % (6.3:1 on the darkest pixel), the ring's arc 3.1:1. */
+          className="sky sky-eveil shadow-card hover:shadow-raised data-popup-open:shadow-raised relative h-auto py-2 hover:bg-transparent data-open:hover:bg-transparent [&_svg]:text-foreground/65 hover:[&_svg]:text-foreground"
         >
           <SetupProgressRing progress={progress} />
           {!isFolded && (
@@ -110,15 +112,15 @@ export const SidebarSetupChecklist = ({
               <span className="flex min-w-0 flex-1 flex-col text-left">
                 <span className="flex items-baseline gap-1.5 text-sm font-semibold">
                   {t("setup.title")}
-                  <span className="text-muted-foreground text-xs font-medium tabular-nums">
+                  <span className="text-foreground/75 text-xs font-medium tabular-nums">
                     {completedCount}/{items.length}
                   </span>
                 </span>
-                <span className="text-muted-foreground line-clamp-2 text-xs">
+                <span className="text-foreground/75 line-clamp-2 text-xs">
                   {t(`setup.steps.${nextStep.key}`)}
                 </span>
               </span>
-              <ChevronRight className="text-muted-foreground size-4 shrink-0" />
+              <ChevronRight className="size-4 shrink-0" />
             </>
           )}
         </SidebarMenuButton>

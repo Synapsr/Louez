@@ -85,7 +85,7 @@ La navigation n'a ni carte ni verre. Ses icônes sont au trait (Nucleo UI Outlin
 - **Page en cours** : la pierre deux crans plus foncée (`--sidebar-current`, 7,5 % d'encre ; 10 % de blanc la nuit), libellé en 500, icône encre. Le survol est un cran (4,5 %).
   - Accessibilité : l'état ne repose pas sur une teinte. L'icône passe de la pierre à l'encre (3,6:1 entre les deux états), le libellé prend du poids, l'entrée porte `aria-current="page"`. Dans le rail, la section porte l'état quand la page en cours est une de ses sous-pages. Focus : anneau encre.
 - **Boutique** : une carte de la pierre elle-même, un cran plus foncée et cernée d'un filet, soulevée au survol et menu ouvert ; le logo est dans une tuile blanche avec son anneau.
-- **Mise en route** : la même carte de pierre que la boutique.
+- **Mise en route** : une carte sur sa propre Lumière pastel, **Éveil** (`sky-eveil` : lilas → rose → pêche, dans la direction de la Pivoine ; jumeau prune profond la nuit). Texte encre et encre à 75 % (6,3:1 au pixel le plus sombre), arc de l'anneau 3,1:1.
 - **Recherche** de l'en-tête : un champ blanc avec son anneau d'un demi-pixel (la pilule `outline`), pour ne pas se lire comme un trou vers la pierre.
 
 ## Lumières — les dégradés de la marque

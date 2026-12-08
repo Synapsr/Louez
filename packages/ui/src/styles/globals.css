@@ -1087,6 +1087,18 @@
 
 /* A lighter moment (notifications, empty lists): the Lumière under a pale
    veil, so it reads as a glow rather than a poster. */
+/* Éveil: a pastel Lumière made to carry words (« Mise en route »): ink
+   11:1 and ink at 75 % 6.3:1 on its darkest pixel. A deep twin by night. */
+.sky-eveil {
+  --sky-image: url("/images/textures/eveil.webp");
+}
+
+.dark .sky-eveil,
+.dark.sky-eveil {
+  --sky-image: url("/images/textures/eveil-nuit.webp");
+  --sky-veil: transparent;
+}
+
 .sky-soft {
   --sky-veil: oklch(1 0 0 / 42%);
 }
