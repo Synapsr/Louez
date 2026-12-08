@@ -70,6 +70,7 @@ import {
   type FulfillmentLeg,
   type FulfillmentPlace,
 } from "@/lib/reservations/util.reservation-fulfillment";
+import { toReservationTotalsAmounts } from "@/lib/reservations/util.reservation-totals-rows";
 import { generateStoreMetadata } from "@/lib/seo";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -498,14 +499,13 @@ export default async function ReservationDetailPage({
             totalPrice: Number.parseFloat(item.totalPrice),
             insured: item.productId !== null && insuredProductIds.has(item.productId),
           })),
-          subtotal: Number.parseFloat(reservation.subtotalAmount),
+          totals: toReservationTotalsAmounts({ ...reservation, depositAmount: null }),
           deposit: Number.parseFloat(reservation.depositAmount),
           depositLabel:
             depositStateKey === "not_required"
               ? null
               : t(`depositCard.states.${depositStateKey}.badge`),
           damageFees: damageFees,
-          total: Number.parseFloat(reservation.totalAmount),
           amountPaid: rentalBalance.paid,
           remainingDue: rentalBalance.due,
           isUnsettled: rentalBalance.paid === 0 && !isClosedReservationStatus(status),

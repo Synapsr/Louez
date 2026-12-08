@@ -23,7 +23,7 @@ test("checkout and paid outcome keep the same two bikes, customer, period and am
     const summary = getDemoCheckoutSummary(cart);
     assert.equal(cart.summary.count, 2);
     assert.equal(cart.items.length, 2);
-    assert.equal(paidReservation.items.total, summary.totals.amountDueNow);
+    assert.equal(paidReservation.items.totals.totalAmount, summary.totals.amountDueNow);
     assert.equal(paidReservation.items.amountPaid, summary.totals.total);
     assert.equal(paidReservation.items.deposit, summary.totalDeposit);
     assert.equal(summary.totals.amountDueNow, cart.summary.subtotal);

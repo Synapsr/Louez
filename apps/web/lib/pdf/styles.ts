@@ -342,6 +342,21 @@ export function createContractStyles(_primaryColor: string = "#0066FF", locale: 
       color: c.muted,
       textAlign: "right",
     },
+    // What a total given tax included includes, beneath it: indented, smaller.
+    totalRowIncluded: {
+      paddingVertical: 2,
+      paddingLeft: 10,
+    },
+    totalLabelIncluded: {
+      flex: 1,
+      fontSize: 8,
+      color: c.muted,
+    },
+    totalValueIncluded: {
+      fontSize: 8,
+      color: c.muted,
+      textAlign: "right",
+    },
 
     // Payments section
     paymentsSection: {
