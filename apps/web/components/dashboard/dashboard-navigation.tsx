@@ -353,7 +353,10 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
   const button = (
     <SidebarMenuButton
       render={<NavigationLink href={item.href} opens={item.opensHref} />}
-      isActive={active && !openSection}
+      /* Unfolded, the current sub-entry carries the state. In the rail the
+         sub-entries are hidden, so the section's icon carries it instead —
+         otherwise no icon would say where you are. */
+      isActive={active && (!openSection || collapsedToRail)}
       /* The rail shows icons alone: a tab names itself in a tooltip, a section
          in its flyout (which lists its pages), so the two never stack. */
       tooltip={opensFlyout ? undefined : t(item.key)}
@@ -389,6 +392,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
                 <NavigationLink
                   href={item.href}
                   data-active={pathname === item.href || undefined}
+                  aria-current={pathname === item.href ? "page" : undefined}
                   className={cn(FLYOUT_ROW, "text-foreground/75 data-active:font-semibold")}
                 >
                   {t(item.key)}
@@ -399,6 +403,9 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
                   key={subItem.href}
                   href={subItem.href}
                   data-active={isSubItemActive(pathname, subItem, item.items ?? []) || undefined}
+                  aria-current={
+                    isSubItemActive(pathname, subItem, item.items ?? []) ? "page" : undefined
+                  }
                   className={cn(FLYOUT_ROW, "text-foreground/75 data-active:font-semibold")}
                 >
                   {t(subItem.key)}

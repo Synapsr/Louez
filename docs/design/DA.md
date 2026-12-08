@@ -82,7 +82,9 @@ Plat.
 
 Deux tons : le **sol** (pierre, `--sidebar`) porte la navigation et le cadre ; le **contenu** est une feuille blanche posée dessus.
 La navigation n'a ni carte ni verre. Ses icônes sont au trait (Nucleo UI Outline 18).
-- **Page en cours** : une pilule lavée d'Outremer (`--sidebar-current`, 10 % sur la pierre, 17 % de l'Outremer 400 la nuit), libellé encre en 500, icône Outremer. Le survol reste pierre.
+- **Page en cours** : une pilule lavée d'Outremer (`--sidebar-current`, 10 % sur la pierre, 17 % de l'Outremer 400 la nuit), libellé encre en 500, icône Outremer, et un **trait Outremer de 3 px** à gauche (sous l'icône dans le rail). Le survol reste pierre.
+  - Accessibilité : le lavis seul ne fait que 1,2:1 sur la pierre et le changement de teinte de l'icône 1,3:1. L'état ne doit pas reposer sur la couleur (WCAG 1.4.1 / 1.4.11), d'où le trait : 6:1 sur la pierre, 5:1 sur le lavis. Libellé encre sur lavis 14,6:1 (13,3:1 la nuit), icône 5,1:1 (5,7:1). L'entrée porte `aria-current="page"`. Dans le rail, la section porte l'état quand la page en cours est une de ses sous-pages.
+  - Focus clavier : anneau Outremer 500, 3,7:1 sur la pierre et 3,2:1 sur le lavis (4,6:1 la nuit).
 - **Boutique** : une ligne sans carte, posée sur la pierre ; le logo est dans une tuile blanche avec son anneau. Pierre au survol et menu ouvert.
 - **Mise en route** : la seule carte blanche de la navigation, pour ne jamais concurrencer la page en cours.
 - **Recherche** de l'en-tête : un champ blanc avec son anneau d'un demi-pixel (la pilule `outline`), pour ne pas se lire comme un trou vers la pierre.

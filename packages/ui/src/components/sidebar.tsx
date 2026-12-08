@@ -536,7 +536,7 @@ const sidebarMenuButtonVariants = cva(
   [
     // --- Base: a 36px pill, ink label, line icon in stone.
     "peer/menu-button group/menu-button text-sidebar-foreground font-[450] ring-sidebar-ring",
-    "flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 text-left text-sm",
+    "flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 in-[.theme-lagon]:px-3.5 text-left text-sm",
 
     // --- States. Hover is stone (the ground a step darker); the current page
     // is a pill washed in Outremer (`--sidebar-current`), its label ink and
@@ -545,6 +545,14 @@ const sidebarMenuButtonVariants = cva(
     "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent data-open:hover:bg-sidebar-accent",
     "data-active:bg-sidebar-current data-active:text-foreground data-active:font-medium data-active:hover:bg-sidebar-current",
     "not-in-[.theme-lagon]:data-active:shadow-hairline",
+    // The state must not rest on colour alone (WCAG 1.4.1 / 1.4.11): the wash
+    // is only 1.2:1 on the stone and the icon's hue change 1.3:1, so the
+    // current page also carries a 3px Outremer rule on its left edge, 6:1
+    // on the stone and 5:1 on the wash (the sub-entries draw theirs on the
+    // guide line). It fits inside the rail's 40px disc too.
+    "relative in-[.theme-lagon]:data-active:before:absolute in-[.theme-lagon]:data-active:before:inset-y-0 in-[.theme-lagon]:data-active:before:left-1 in-[.theme-lagon]:data-active:before:my-auto in-[.theme-lagon]:data-active:before:h-4 in-[.theme-lagon]:data-active:before:w-[3px] in-[.theme-lagon]:data-active:before:rounded-full in-[.theme-lagon]:data-active:before:bg-primary-ink in-[.theme-lagon]:data-active:before:content-['']",
+    // In the rail's disc the rule lies under the icon instead, clear of it.
+    "group-data-[collapsible=icon]:data-active:before:inset-x-0 group-data-[collapsible=icon]:data-active:before:top-auto group-data-[collapsible=icon]:data-active:before:bottom-1 group-data-[collapsible=icon]:data-active:before:mx-auto group-data-[collapsible=icon]:data-active:before:my-0 group-data-[collapsible=icon]:data-active:before:h-[3px] group-data-[collapsible=icon]:data-active:before:w-3.5",
     "transition-[background-color,color,box-shadow] duration-150 ease-lagon",
 
     // --- Icons: Nucleo UI Outline 18 in `currentColor`. Pierre at rest, ink
@@ -605,6 +613,9 @@ function SidebarMenuButton({
     props: mergeProps<"button">(
       {
         className: cn(sidebarMenuButtonVariants({ variant, size }), className),
+        // Screen readers hear which entry is the current page; a caller can
+        // still pass its own aria-current.
+        "aria-current": isActive ? "page" : undefined,
       },
       props,
     ),
@@ -763,6 +774,7 @@ function SidebarMenuSubButton({
           "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>svg]:text-sidebar-accent-foreground flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-full px-3 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
           className,
         ),
+        "aria-current": isActive ? "page" : undefined,
       },
       props,
     ),
