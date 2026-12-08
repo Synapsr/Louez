@@ -206,6 +206,30 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-primary-ink: var(--primary-ink);
+  /* The main action (ink in the back office, the store's primary elsewhere). */
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-foreground: var(--action-foreground);
+  --color-outremer-50: var(--outremer-50);
+  --color-outremer-100: var(--outremer-100);
+  --color-outremer-200: var(--outremer-200);
+  --color-outremer-300: var(--outremer-300);
+  --color-outremer-400: var(--outremer-400);
+  --color-outremer-500: var(--outremer-500);
+  --color-outremer-600: var(--outremer-600);
+  --color-outremer-700: var(--outremer-700);
+  --color-pierre-50: var(--pierre-50);
+  --color-pierre-100: var(--pierre-100);
+  --color-pierre-150: var(--pierre-150);
+  --color-pierre-200: var(--pierre-200);
+  --color-pierre-300: var(--pierre-300);
+  --color-pierre-400: var(--pierre-400);
+  --color-pierre-500: var(--pierre-500);
+  --color-pierre-600: var(--pierre-600);
+  --color-pierre-700: var(--pierre-700);
+  --color-pierre-800: var(--pierre-800);
+  --color-pierre-900: var(--pierre-900);
+  --color-pierre-950: var(--pierre-950);
   --color-photo-ground: var(--photo-ground);
   --color-well: var(--well);
   --color-well-hover: var(--well-hover);
@@ -221,6 +245,9 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
   --shadow-border: var(--shadow-border);
+  /* A control's edge at rest and on hover (white pills, segmented tabs). */
+  --shadow-hairline: var(--hairline);
+  --shadow-hairline-hover: var(--hairline-hover);
   /* Elevation scale, three steps and no more (see "Elevation" below):
      `shadow-card` for a resting surface, `shadow-raised` for hover and
      popovers, `shadow-overlay` for sheets, dialogs and sticky bars. */
@@ -331,7 +358,12 @@
   --well: oklch(0.96 0 0);
   --well-hover: oklch(0.94 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
+  /* Outside the back office the main action is the store's primary. */
+  --action: var(--primary);
+  --action-hover: color-mix(in oklab, var(--primary) 90%, transparent);
+  --action-foreground: var(--primary-foreground);
+  --hairline: 0 0 0 1px var(--border);
+  --hairline-hover: 0 0 0 1px var(--input);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
   /* A step darker (audit AA 2026-11-30): #737373 read 4.34:1 on --muted, the
@@ -653,25 +685,31 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Lagon — the Louez back-office theme (dashboard, onboarding).
-   Scoped to `.theme-lagon` so storefronts keep their tenant palette. The
-   class sits on the dashboard shell and, while the dashboard is mounted, on
-   <html> too, so portalled menus, dialogs and tooltips inherit it.
+   Louez — the back-office art direction (dashboard, onboarding, auth).
+   Scoped to `.theme-lagon` (the historical name of the back-office scope) so
+   storefronts keep their tenant palette. The class sits on the dashboard
+   shell and, while the dashboard is mounted, on <html> too, so portalled
+   menus, dialogs and tooltips inherit it. The full rules live in
+   docs/design/DA.md; in short:
 
-   Principles: a misty blue ground with one floating white surface per screen;
-   glass lives in the Nucleo icons and illustrations only; Lagon blue carries
-   actions, Écume (#5CE1E6) only ever carries light (icons, halos, success),
-   never text. Motion answers the user: arrival, hover, press, state change.
+   - Pierre: warm, near-neutral greys. The ground (nav and frame) is one
+     step of stone, the content a white sheet on it.
+   - Encre: the main actions are ink (near black), the text too.
+   - Outremer: ONE colour, and only for what is chosen or put forward: the
+     current page, the selected day, a checked control, links, focus. Never
+     a big surface, never a decoration.
+   - Lumières: grainy, blurred gradients (textures/*.webp + a grain tile),
+     saturated, in a few moments only (sign in, banners, empty states, the
+     assistant). Never behind running text without a measured veil.
+   - Shape: every control is a pill (buttons, fields, selects, tabs, badges);
+     surfaces are 16px (cards), 12px (menus, popovers), 20px (dialogs).
+   - Flat: no tinted shadow, no gradient or sheen on a button, a hairline
+     ring instead of a drop shadow at rest.
    --------------------------------------------------------------------------- */
-/* Plus Jakarta Sans is the only back-office face. Inheritance alone is not
-   enough: <body> carries `font-sans` (Inter), so everything portalled under it
-   (menus, dialogs, sheets, tooltips, toasts) fell back to Inter, and so did any
-   `font-sans` / `font-mono` utility inside the shell. Mono text (reservation
-   numbers, codes, timers) keeps its alignment through tabular figures. */
 .theme-lagon .font-sans,
 .theme-lagon .font-mono,
 .theme-lagon.font-sans {
-  font-family: var(--font-brand);
+  font-family: var(--font-sans);
 }
 
 .theme-lagon .font-mono {
@@ -679,86 +717,113 @@
 }
 
 .theme-lagon {
-  font-family: var(--font-brand);
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  font-weight: 420;
 
-  --lagon-50: oklch(0.962 0.018 272.3);
-  --lagon-100: oklch(0.924 0.036 272.1);
-  --lagon-200: oklch(0.878 0.06 272.6);
-  --lagon-300: oklch(0.787 0.108 273.2);
-  --lagon-400: oklch(0.682 0.159 271.3);
-  --lagon-500: oklch(0.609 0.197 269.6);
-  --lagon-600: oklch(0.522 0.224 267.5);
-  --lagon-700: oklch(0.452 0.213 267.2);
-  --lagon-800: oklch(0.334 0.134 268.5);
-  --lagon-900: oklch(0.254 0.094 269.9);
-  --ecume: oklch(0.839 0.115 198.7);
-  --ecume-soft: oklch(0.964 0.022 196.8);
+  /* Outremer — the one colour, OKLCH hue 262. 600 is the working step:
+     white on it 5.5:1, as text 5.5:1 on white, 4.9:1 on the ground. */
+  --outremer-50: #f1f5fe;
+  --outremer-100: #e2ebff;
+  --outremer-200: #bfd5fd;
+  --outremer-300: #91b7fe;
+  --outremer-400: #5991fc;
+  --outremer-500: #2b71fd;
+  --outremer-600: #135deb;
+  --outremer-700: #0a4ac5;
+  --outremer-800: #093995;
+  --outremer-900: #072869;
+  /* The former Lagon ramp names, kept as aliases of Outremer so the few
+     `lagon-*` utilities still in the code follow the new colour. */
+  --lagon-50: var(--outremer-50);
+  --lagon-100: var(--outremer-100);
+  --lagon-200: var(--outremer-200);
+  --lagon-300: var(--outremer-300);
+  --lagon-400: var(--outremer-400);
+  --lagon-500: var(--outremer-500);
+  --lagon-600: var(--outremer-600);
+  --lagon-700: var(--outremer-700);
+  --lagon-800: var(--outremer-800);
+  --lagon-900: var(--outremer-900);
+  --ecume: var(--outremer-300);
+  --ecume-soft: var(--outremer-50);
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.223 0.051 264.7);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.223 0.051 264.7);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.223 0.051 264.7);
-  --primary: var(--lagon-600);
-  --primary-ink: var(--lagon-600);
-  --photo-ground: oklch(1 0 0);
-  --well: oklch(0.958 0.012 264);
-  --well-hover: oklch(0.94 0.014 264);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.976 0.006 264.5);
-  --secondary-foreground: oklch(0.223 0.051 264.7);
-  --muted: oklch(0.976 0.006 264.5);
-  --muted-foreground: oklch(0.445 0.035 264.1);
-  --accent: var(--lagon-50);
-  --accent-foreground: oklch(0.223 0.051 264.7);
-  --info: var(--lagon-600);
-  --border: oklch(0.93 0.013 262.4);
-  --input: oklch(0.889 0.02 260.2);
-  --ring: var(--lagon-500);
+  /* Pierre — warm greys, hue 75 at 0.006 of chroma: warm without reading
+     beige. 600 is the secondary text: 5.3:1 on white, 4.7:1 on the ground. */
+  --pierre-50: #f9f8f6;
+  --pierre-100: #f3f1ed;
+  --pierre-150: #ece9e5;
+  --pierre-200: #e4e1dd;
+  --pierre-300: #d3d0cd;
+  --pierre-400: #adaaa7;
+  --pierre-500: #888682;
+  --pierre-600: #6e6b68;
+  --pierre-700: #54524f;
+  --pierre-800: #373532;
+  --pierre-900: #1f1d1a;
+  --pierre-950: #100e0b;
 
-  /* The ground the content floats on: the nav shares it. */
-  --sidebar: oklch(0.948 0.013 262.4);
-  --sidebar-foreground: oklch(0.223 0.051 264.7);
-  --sidebar-primary: oklch(0.372 0.04 264.7);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(1 0 0 / 60%);
-  --sidebar-accent-foreground: oklch(0.223 0.051 264.7);
-  --sidebar-border: oklch(0.889 0.02 260.2);
-  --sidebar-ring: var(--lagon-500);
+  --background: #ffffff;
+  --foreground: var(--pierre-950);
+  --card: #ffffff;
+  --card-foreground: var(--pierre-950);
+  --popover: #ffffff;
+  --popover-foreground: var(--pierre-950);
+  --primary: var(--outremer-600);
+  --primary-ink: var(--outremer-600);
+  --primary-foreground: #ffffff;
+  /* The main action: ink. Hover lifts it a step, press sinks it back. */
+  --action: var(--pierre-950);
+  --action-hover: var(--pierre-800);
+  --action-foreground: #ffffff;
+  --photo-ground: #ffffff;
+  --well: var(--pierre-100);
+  --well-hover: var(--pierre-150);
+  --secondary: var(--pierre-100);
+  --secondary-foreground: var(--pierre-950);
+  --muted: var(--pierre-100);
+  --muted-foreground: var(--pierre-600);
+  /* Hover and highlighted rows: stone, never blue (blue means chosen). */
+  --accent: var(--pierre-100);
+  --accent-foreground: var(--pierre-950);
+  --info: var(--outremer-600);
+  --notification: var(--outremer-600);
+  --notification-foreground: #ffffff;
+  --border: var(--pierre-150);
+  --input: var(--pierre-200);
+  --ring: var(--outremer-500);
+  /* A control's edge at rest, the way a white pill sits on the page: a
+     half-pixel ring and a breath of shadow. */
+  --hairline: 0 0 0 0.5px oklch(0 0 0 / 14%), 0 1px 2px oklch(0 0 0 / 5%);
+  --hairline-hover: 0 0 0 0.5px oklch(0 0 0 / 24%), 0 1px 2px oklch(0 0 0 / 6%);
 
-  /* Three elevations, blue-tinted: posé (card), soulevé (raised), flottant. */
-  --shadow-card: 0 1px 2px oklch(0.334 0.134 268.5 / 5%), 0 0 0 1px oklch(0.93 0.013 262.4);
-  --shadow-raised:
-    0 1px 2px oklch(0.334 0.134 268.5 / 6%), 0 8px 20px -12px oklch(0.452 0.213 267.2 / 32%);
-  --shadow-overlay:
-    0 1px 2px oklch(0.334 0.134 268.5 / 5%), 0 24px 60px -30px oklch(0.452 0.213 267.2 / 40%),
-    0 0 0 1px oklch(0.93 0.013 262.4 / 60%);
+  /* The ground the content sheet sits on: the nav shares it. */
+  --sidebar: var(--pierre-100);
+  --sidebar-foreground: var(--pierre-950);
+  --sidebar-primary: var(--pierre-800);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: oklch(0 0 0 / 4.5%);
+  --sidebar-accent-foreground: var(--pierre-950);
+  --sidebar-border: var(--pierre-200);
+  --sidebar-ring: var(--outremer-500);
 
-  /* Nucleo Glass — one system for both themes.
-     An icon is a deep shape (the "ink") seen through a frosted pane: the
-     pane draws the silhouette, the ink draws the details (calendar dots,
-     door, robot face). Ink, rest tone and rim are the same in light and
-     dark; only the pane changes, tuned to its ground. Never lighten the ink
-     on dark: the details melt into the pane.
-     Measured on sidebar, card and well (WCAG 1.4.11 asks 3:1): nav icons at
-     least 5.9:1 in light and 9.1:1 in dark. The bell, pane almost alone,
-     stays near 2:1 on white; it always sits next to its text.
-     The ink is one Lagon blue from top to bottom, as in the nav: an écume
-     top read as a second blue beside the Lagon pane (home tiles, empty
-     states, dialogs). */
-  --glass-ink-1: #5f7df4;
-  --glass-ink-2: #2846c8;
-  /* Lagon voilé: nav rows at rest — the lit ink's own blue, muted, so the
-     icons belong to the palette instead of a grey that read dull on the sky.
-     Lit rows add a deeper ink and the card. Dark end 7:1 on the light sky; on
-     dark the light pane carries the silhouette, same values. */
-  --glass-rest-1: #8fa2dc;
-  --glass-rest-2: #33479a;
-  --glass-pane-1: #f2f5ffd9;
-  --glass-pane-2: #93a6d6c7;
+  /* Flat: a hairline at rest, a soft neutral lift for what floats. */
+  --shadow-card: 0 0 0 1px var(--pierre-150);
+  --shadow-raised: 0 0 0 0.5px oklch(0 0 0 / 12%), 0 8px 24px -10px oklch(0 0 0 / 14%);
+  --shadow-overlay: 0 0 0 0.5px oklch(0 0 0 / 10%), 0 28px 70px -24px oklch(0 0 0 / 28%);
+
+  --radius: 0.5rem;
+
+  /* Nucleo Glass, kept for the illustrations (empty states, banners, offer
+     tiles): an Outremer ink seen through a light pane. The navigation draws
+     line icons and ignores these. */
+  --glass-ink-1: #4f86ff;
+  --glass-ink-2: #0f4fd6;
+  --glass-rest-1: #8aa9ef;
+  --glass-rest-2: #24409a;
+  --glass-pane-1: #f4f7fff0;
+  --glass-pane-2: #a9c0f2c7;
   --glass-rim: #ffffff;
-
   --nc-gradient-1-color-1: var(--glass-ink-1);
   --nc-gradient-1-color-2: var(--glass-ink-2);
   --nc-gradient-2-color-1: var(--glass-pane-1);
@@ -768,67 +833,85 @@
   --nav-icon-rest-2: var(--glass-rest-2);
   --nav-icon-lit-1: var(--glass-ink-1);
   --nav-icon-lit-2: var(--glass-ink-2);
-  /* Unchecked switch / radio / checkbox edge: 3.2:1 on the cards (was 1.4:1). */
-  --control: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
+  --nav-pane-1: var(--glass-pane-1);
+  --nav-pane-2: var(--glass-pane-2);
+  --nav-pane-lit-2: var(--glass-pane-2);
+  --control: color-mix(in oklab, var(--pierre-600) 75%, transparent);
 }
 
 .dark.theme-lagon,
 .dark .theme-lagon {
-  --background: oklch(0.22 0.042 264.8);
-  --foreground: oklch(0.97 0.008 264);
-  --card: oklch(0.255 0.048 265);
-  --card-foreground: oklch(0.97 0.008 264);
-  --popover: oklch(0.255 0.048 265);
-  --popover-foreground: oklch(0.97 0.008 264);
-  --primary: var(--lagon-600);
-  /* lagon-600 reads at 2.7:1 on the cards; lagon-400 at 5.4:1. */
-  --primary-ink: var(--lagon-400);
-  /* Info ink (badges, alert and toast icons) had the same 2.7:1 as the
-     primary (2.4:1 inside its own badge); lagon-300 reads 8:1 on the cards
-     and 5.7:1 in the badge (audit AA 2026-11-30). */
-  --info: var(--lagon-300);
-  /* Pure white glares on the dark cards: a touch softer. */
-  --photo-ground: oklch(0.93 0.008 264);
-  /* --muted sits 1.02:1 on the cards, invisible; the well 1.2:1. */
-  --well: oklch(0.31 0.055 266);
-  --well-hover: oklch(0.335 0.06 266);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.269 0.053 266.2);
-  --secondary-foreground: oklch(0.97 0.008 264);
-  --muted: oklch(0.269 0.053 266.2);
-  --muted-foreground: oklch(0.76 0.03 264);
-  --accent: oklch(0.3 0.07 267);
-  --accent-foreground: oklch(0.97 0.008 264);
-  --border: oklch(0.85 0.05 265 / 12%);
-  --input: oklch(0.85 0.05 265 / 18%);
-  --ring: var(--lagon-400);
-  --sidebar: oklch(0.183 0.031 263.4);
-  --sidebar-foreground: oklch(0.97 0.008 264);
-  --sidebar-primary: oklch(0.82 0.025 264);
-  --sidebar-accent: oklch(1 0 0 / 7%);
-  --sidebar-accent-foreground: oklch(0.97 0.008 264);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 30%), 0 0 0 1px oklch(1 0 0 / 7%);
-  --shadow-raised: 0 8px 20px -12px oklch(0 0 0 / 60%), 0 0 0 1px oklch(1 0 0 / 9%);
-  --shadow-overlay: 0 24px 60px -30px oklch(0 0 0 / 70%), 0 0 0 1px oklch(1 0 0 / 8%);
-  /* Nucleo Glass: only the pane changes (see the light block). A brighter
-     frost so the silhouette holds on the dark grounds — a 25% white pane
-     fell to 1.8:1 here. */
-  --glass-pane-1: #e6ecffd9;
-  --glass-pane-2: #a3b4e6b3;
-  /* Unchecked switch / radio / checkbox edge: 3.9:1 on the cards (was 1.5:1). */
+  --pierre-ground: #0f0e0d;
+  --background: #161513;
+  --foreground: #f3f1ed;
+  --card: #1b1a18;
+  --card-foreground: #f3f1ed;
+  --popover: #201f1c;
+  --popover-foreground: #f3f1ed;
+  /* Fills keep 600 (white on it 5.5:1); text and small icons take 400. */
+  --primary: var(--outremer-600);
+  --primary-ink: var(--outremer-400);
+  --primary-foreground: #ffffff;
+  --action: #f3f1ed;
+  --action-hover: #ffffff;
+  --action-foreground: #100e0b;
+  --info: var(--outremer-400);
+  --notification: var(--outremer-500);
+  --photo-ground: #ece9e5;
+  --well: #24221f;
+  --well-hover: #2b2926;
+  --secondary: #24221f;
+  --secondary-foreground: #f3f1ed;
+  --muted: #24221f;
+  --muted-foreground: #a8a49e;
+  --accent: oklch(1 0 0 / 6%);
+  --accent-foreground: #f3f1ed;
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: var(--outremer-400);
+  --hairline: 0 0 0 0.5px oklch(1 0 0 / 16%);
+  --hairline-hover: 0 0 0 0.5px oklch(1 0 0 / 28%);
+  --sidebar: #0f0e0d;
+  --sidebar-foreground: #f3f1ed;
+  --sidebar-primary: #d3d0cd;
+  --sidebar-accent: oklch(1 0 0 / 6%);
+  --sidebar-accent-foreground: #f3f1ed;
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --shadow-card: 0 0 0 1px oklch(1 0 0 / 7%);
+  --shadow-raised: 0 0 0 0.5px oklch(1 0 0 / 12%), 0 10px 28px -10px oklch(0 0 0 / 60%);
+  --shadow-overlay: 0 0 0 0.5px oklch(1 0 0 / 10%), 0 28px 70px -24px oklch(0 0 0 / 75%);
+  --glass-pane-1: #e9efffd9;
+  --glass-pane-2: #a9bdf0b3;
   --control: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
 }
 
-/* Lagon dark: `--primary` (lagon-600) fills the buttons, but as an ink on the
-   night cards it reads 2.7:1 (AA asks 4.5:1 for text, 3:1 for icons). Text
-   and icons painted `text-primary` take the ink step instead, as
-   `text-primary-ink` already does: lagon-400, 5.4:1 on a card, 5:1 on a
-   primary/10 tile. Same specificity as the utility and later in the layer,
-   so `hover:` / `data-*:` variants of other colours still win; a chip that
-   keeps a white ground (`bg-primary-foreground`) keeps the true primary.
-   Light is untouched: there `--primary-ink` is `--primary`. (Audit AA
-   2026-11-30.) */
+/* Headings: Inter at its display optical size, lighter and tighter than the
+   body, the way the brand speaks (one family, no second face). Unlayered on
+   purpose: it settles the `font-semibold` the type-scale recipes carry. */
+.theme-lagon :is(h1, h2) {
+  font-weight: 500;
+  letter-spacing: -0.022em;
+}
+
+.theme-lagon h3 {
+  font-weight: 500;
+  letter-spacing: -0.012em;
+}
+
+/* Inter's 600 and 700 read heavy at interface sizes; one step lighter each. */
+.theme-lagon .font-semibold {
+  font-weight: 560;
+}
+
+.theme-lagon .font-bold {
+  font-weight: 620;
+}
+
+/* Dark: `--primary` (Outremer 600) fills the controls, but as an ink on the
+   dark cards it reads too dim; text and icons painted `text-primary` take
+   the ink step (Outremer 400). Same specificity as the utility and later in
+   the layer, so other `hover:` / `data-*:` colours still win; a chip that
+   keeps a white ground (`bg-primary-foreground`) keeps the true primary. */
 @layer utilities {
   :where(.dark .theme-lagon, .dark.theme-lagon) .text-primary:where(:not(.bg-primary-foreground)),
   :where(.dark .theme-lagon, .dark.theme-lagon) .hover\:text-primary:hover,
@@ -843,9 +926,7 @@
 
 /* Green and amber used as TEXT: the bright tokens read 3.7:1 and 1.9:1 on
    white. The utility takes the ink of the same hue (5.6 and 5.5:1); fills,
-   borders and icons drawn with bg-/border-/fill- keep the bright colour.
-   Same specificity as the utility and later in the layer. (Audit AA
-   2026-11-30.) */
+   borders and icons drawn with bg-/border-/fill- keep the bright colour. */
 @layer utilities {
   .text-success {
     color: var(--success-ink);
@@ -856,54 +937,52 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Ciel — the louez.io skies: blurred clouds with horizontal streaks, blue
-   (arrival, the shop), pink (the AI assistant), green (money, plans). As on
-   the marketing site they frame a white or glass surface; never under
-   running text, one per screen.
-
-   Measured on each image's darkest and lightest pixel (WCAG AA):
-   - light, the sky as is: foreground ink 7.6:1 at worst on blue, 11.7:1 on
-     pink and green; muted text 5.2:1 on pink and green but 3.4:1 on blue,
-     so on the blue sky secondary text sits on glass (6:1) or uses the ink;
-   - dark, a deep night-blue veil (80%), bluer than the page so the sky
-     keeps its colour instead of turning grey: foreground 9.5:1, muted text
-     4.8:1 on all three;
-   - the ground under the nav (`.sky-ground`) keeps half of the plain ground
-     on top: ink 10.7:1, muted text 4.7:1, nav icon ink at rest 3.4:1
-     (1.4.11 asks 3:1), lit ink 4.6:1; in dark a Lagon night veil (62%,
-     blue like the dialogs' night sky, not slate) and the nav's own blue
-     pane: foreground and muted text measured on the lightest cloud behind
-     the nav, the frosted icon pane as before.
-   Drift is 80 s side to side and stops for reduced motion. The element
-   brings its own `relative overflow-hidden` (or `absolute`): these rules set
-   no position, so they never fight the utilities.
+   Lumières — the brand's grainy gradients. Each is a blurred, streaked
+   gradient (public/images/textures, ~20 KB) under a live grain tile blended
+   in overlay, so the grain stays sharp at any size and on retina screens.
+   The class names are the former skies', so every moment that had a sky
+   now has its Lumière, with the same meaning:
+     .sky-blue  → Aube    (outremer → rose → apricot): arrival, the shop,
+                           what's new, sign in
+     .sky-pink  → Prisme  (outremer → lilac → pearl): the AI assistant
+     .sky-green → Braise  (ember → apricot → cream): money, plans, offers
+     .sky-night → Minuit  (ink → outremer streak): dark moments, sign-in panel
+   Saturated on purpose, and rare: one per screen. Text never sits on a
+   Lumière without a measured veil; most moments put a white pill or card on
+   it instead. The element brings its own `relative overflow-hidden` (or
+   `absolute`): these rules set no position.
    --------------------------------------------------------------------------- */
 .sky-blue {
-  --sky-image: url("/images/sky/blue.webp");
+  --sky-image: url("/images/textures/aube.webp");
 }
 
 .sky-pink {
-  --sky-image: url("/images/sky/pink.webp");
+  --sky-image: url("/images/textures/prisme.webp");
 }
 
 .sky-green {
-  --sky-image: url("/images/sky/green.webp");
+  --sky-image: url("/images/textures/braise.webp");
+}
+
+.sky-night {
+  --sky-image: url("/images/textures/minuit.webp");
 }
 
 .sky {
   --sky-veil: transparent;
+  --sky-grain: 0.32;
   isolation: isolate;
 }
 
 .dark .sky,
 .dark.sky {
-  --sky-veil: oklch(0.19 0.08 268 / 80%);
+  --sky-veil: oklch(0.16 0.01 75 / 28%);
 }
 
-/* Light only: a third of the surface over the blue sky, so muted text
-   reaches AA on its darkest blue (3.4:1 → 4.5:1). The dark veil wins in dark. */
+/* A lighter moment (notifications, empty lists): the Lumière under a pale
+   veil, so it reads as a glow rather than a poster. */
 .sky-soft {
-  --sky-veil: oklch(1 0 0 / 35%);
+  --sky-veil: oklch(1 0 0 / 42%);
 }
 
 .sky::before {
@@ -917,28 +996,43 @@
   background-position: center;
 }
 
-/* Wider than its box so it can travel; the box's overflow hides the rest. */
-.sky-drift::before {
-  inset-inline: -12%;
-  animation: sky-drift 80s ease-in-out infinite alternate;
+/* The grain: a 192px noise tile in overlay over the gradient. */
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("/images/textures/grain.png");
+  background-size: 192px 192px;
+  mix-blend-mode: overlay;
+  opacity: var(--sky-grain);
 }
 
-/* The sky fades into the surface below it (a header over a body). */
-.sky-fade::before {
+/* A slow drift: the gradient breathes, it does not travel. */
+.sky-drift::before {
+  inset: -6%;
+  animation: sky-drift 40s ease-in-out infinite alternate;
+}
+
+/* The Lumière fades into the surface below it (a header over a body). */
+.sky-fade::before,
+.sky-fade::after {
   mask-image: linear-gradient(180deg, #000 45%, transparent);
 }
 
-/* The other way: a sky rising from the bottom of a surface (empty states). */
-.sky-fade-up::before {
+/* The other way: rising from the bottom of a surface (empty states). */
+.sky-fade-up::before,
+.sky-fade-up::after {
   mask-image: linear-gradient(0deg, #000 25%, transparent);
 }
 
 @keyframes sky-drift {
   from {
-    transform: translateX(-8%);
+    transform: scale(1) translate(-2%, 0);
   }
   to {
-    transform: translateX(8%);
+    transform: scale(1.06) translate(2%, -1%);
   }
 }
 
@@ -948,122 +1042,232 @@
   }
 }
 
-/* The dashboard's ground: the sky behind the nav and around the floating
-   page, half veiled by the plain ground (the `--sidebar` values, written out:
-   a `color-mix` with `transparent` in oklch can swing the hue to violet in
-   some browsers). The shell never scrolls, so `absolute` holds it in place. */
+/* The dashboard's ground: flat stone, shared by the nav and the frame
+   around the white content sheet. No Lumière here: the brand speaks in the
+   moments, the tool stays quiet. */
 .sky-ground {
-  --sky-veil: oklch(0.948 0.013 262.4 / 50%);
   position: relative;
   isolation: isolate;
+  background-color: var(--sidebar);
 }
 
-.dark .sky-ground,
-.dark.sky-ground {
-  --sky-veil: oklch(0.2 0.1 268 / 62%);
-}
-
-.sky-ground::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: linear-gradient(var(--sky-veil), var(--sky-veil)), var(--sky-image);
-  background-size: cover;
-  background-position: center;
-}
-
-/* The desktop nav column sits on a frosted veil, the sky softened behind it
-   the way it is behind the page; the sky still shows around and through. The
-   phone drawer keeps its own surface. Unlayered, so it beats the nav's
-   `bg-sidebar` utility. Dark: a Lagon night pane with a faint blue edge. */
-.sky-ground [data-slot="sidebar-inner"] {
-  border-radius: 20px;
-  background-color: oklch(0.985 0.006 262 / 62%);
-  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 70%);
-  backdrop-filter: blur(16px) saturate(1.1);
-}
-
-.dark .sky-ground [data-slot="sidebar-inner"] {
-  background-color: oklch(0.23 0.08 267 / 50%);
-  box-shadow: inset 0 0 0 1px oklch(0.85 0.08 267 / 12%);
-  /* Secondary text inside the night veil (« En ligne », « 5/6 », « Activez
-     les paiements en ligne ») sat at 3.8:1 on the store and Mise en route
-     cards; a lighter step of the same muted ink reads 4.8:1 (audit AA
-     2026-11-30). Scoped to the veil: dialogs and the phone drawer keep the
-     theme's muted text. */
-  --muted-foreground: oklch(0.83 0.03 264);
-}
-
-/* With the veil the nav is a card of its own: it keeps the page's 10px
-   margin on top, left and bottom, and the page's own 10px margin is the
-   only gap between the two (8 + 10 before, twice the other margins). */
+/* The nav column sits straight on the ground (no card, no glass): its rows
+   keep the page's 10px rhythm on top, left and bottom. */
 .sky-ground [data-slot="sidebar-container"] {
   padding: 10px 0 10px 10px;
 }
 
-/* Inside the veil, the expanded nav's cards (store, current page, Mise en
-   route) keep 10px of air from its edge, the page's own margin, instead of
-   2px. The column grows by the same 16px so the rows keep their width and
-   « Activez les paiements en ligne » stays on one line. The rail is untouched. */
 .sky-ground [data-slot="sidebar"]:not([data-mobile]) {
-  --sidebar-width: 17rem;
+  --sidebar-width: 16.5rem;
 }
 
 .sky-ground [data-state="expanded"] [data-slot="sidebar-inner"] {
-  padding: 4px 8px 8px;
+  padding: 4px 6px 8px 4px;
 }
 
-/* The nav glass, shared by every navigation icon (sidebar, bell, settings
-   menu, phone tab bar). On the veil the frosted pane, near white, was the
-   pale part of every icon and the shapes melted into it: in light the glass
-   is Lagon in every state. The ink keeps its gradient too, only a touch more
-   vivid at its foot on the hovered row and the current page (a deeper navy
-   read as black, a flat royal blue made the hover jump); the white card says
-   "current page". Never the écume: a cyan door on the Lagon glass read as a
-   second blue. Dark keeps its light pane and resting ink; its lit ink is the
-   resting one made lighter, same hue (the light mode's royal blue made the
-   hovered icon jump from pale to saturated on the dark pane). The pane
-   colours switch without a fade (see the menu button in sidebar.tsx). */
-.theme-lagon {
-  --nav-icon-rest-1: #4f6ef2;
-  --nav-icon-rest-2: #2a3c9e;
-  --nav-icon-lit-1: #4f6ef2;
-  --nav-icon-lit-2: #2a40b4;
-  --nav-pane-1: #8ca3fbf5;
-  --nav-pane-2: #6884f8f5;
-  --nav-pane-lit-2: #6884f8f5;
+/* ---------------------------------------------------------------------------
+   Formes — one shape per family, in the back office only. Unlayered on
+   purpose: a family moves as one (shape, ring, height), whatever one-off
+   radius a screen passed in `className`.
+     controls  → pill: fields, selects, comboboxes, tabs, toggles, badges
+     textarea  → 16px (multi-line text cannot sit in a pill)
+     menus, popovers, select lists → 12px, their rows 8px
+     tooltips  → 8px, ink
+     dialogs, sheets' panels → 20px
+   --------------------------------------------------------------------------- */
+.theme-lagon :is(
+    [data-slot="input-control"],
+    [data-slot="select-trigger"],
+    [data-slot="input-group"]:not(:has(textarea)),
+    [data-slot="combobox-chips"],
+    [data-slot="sidebar-input"],
+    [data-slot="toggle-group"],
+    [data-slot="toggle"],
+    [data-slot="badge"]
+  ),
+.theme-lagon :is(
+    [data-slot="input-control"],
+    [data-slot="select-trigger"],
+    [data-slot="input-group"]:not(:has(textarea)),
+    [data-slot="combobox-chips"]
+  )::before {
+  border-radius: 9999px;
 }
 
-.dark.theme-lagon,
-.dark .theme-lagon {
-  --nav-icon-rest-1: var(--glass-rest-1);
-  --nav-icon-rest-2: var(--glass-rest-2);
-  --nav-icon-lit-1: #b3c2f5;
-  --nav-icon-lit-2: #4e6ad8;
-  --nav-pane-1: var(--glass-pane-1);
-  --nav-pane-2: var(--glass-pane-2);
-  --nav-pane-lit-2: var(--glass-pane-2);
+/* A field's text keeps clear of the round end. */
+.theme-lagon [data-slot="input-control"] > [data-slot="input"] {
+  padding-inline: 14px;
 }
 
-/* The expanded list draws its icons at 22px (20 before), the rail keeps 24. */
-.sky-ground [data-slot="sidebar-inner"] [data-sidebar="menu-button"] {
-  --nc-gradient-2-color-1: var(--nav-pane-1);
-  --nc-gradient-2-color-2: var(--nav-pane-2);
-  transition-property: background-color, color, box-shadow;
+.theme-lagon [data-slot="select-trigger"] {
+  padding-inline: 14px 12px;
 }
 
-.sky-ground
-  [data-slot="sidebar-inner"]
-  [data-sidebar="menu-button"]:is([data-active], :hover, :focus-visible) {
-  --nc-gradient-2-color-2: var(--nav-pane-lit-2);
+.theme-lagon :is([data-slot="textarea-control"], [data-slot="input-group"]:has(textarea)),
+.theme-lagon :is([data-slot="textarea-control"], [data-slot="input-group"]:has(textarea))::before {
+  border-radius: 16px;
 }
 
-.sky-ground [data-state="expanded"] [data-sidebar="menu-button"] > svg {
-  width: 22px;
-  height: 22px;
+/* Badges: a pill, a medium label, a little more room either side. */
+.theme-lagon [data-slot="badge"] {
+  padding-inline: 8px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
 }
+
+/* Floating lists and panels. */
+.theme-lagon
+  :is(
+    [data-slot="menu-popup"],
+    [data-slot="menu-sub-content"],
+    [data-slot="popover-popup"],
+    [data-slot="select-popup"],
+    [data-slot="combobox-popup"],
+    [data-slot="autocomplete-popup"],
+    [data-slot="preview-card-content"]
+  ),
+.theme-lagon
+  :is(
+    [data-slot="menu-popup"],
+    [data-slot="menu-sub-content"],
+    [data-slot="popover-popup"],
+    [data-slot="select-popup"],
+    [data-slot="combobox-popup"],
+    [data-slot="autocomplete-popup"],
+    [data-slot="preview-card-content"]
+  )::before {
+  border-radius: 12px;
+}
+
+.theme-lagon
+  :is(
+    [data-slot="menu-popup"],
+    [data-slot="menu-sub-content"],
+    [data-slot="popover-popup"],
+    [data-slot="select-popup"],
+    [data-slot="combobox-popup"],
+    [data-slot="autocomplete-popup"],
+    [data-slot="preview-card-content"]
+  ) {
+  border-color: transparent;
+  box-shadow: var(--shadow-raised);
+}
+
+.theme-lagon
+  :is(
+    [data-slot="menu-item"],
+    [data-slot="menu-checkbox-item"],
+    [data-slot="menu-radio-item"],
+    [data-slot="menu-sub-trigger"],
+    [data-slot="select-item"],
+    [data-slot="combobox-item"],
+    [data-slot="autocomplete-item"],
+    [data-slot="command-item"]
+  ) {
+  border-radius: 8px;
+}
+
+/* Tooltips: a small ink label, no border. */
+.theme-lagon [data-slot="tooltip-popup"],
+.theme-lagon [data-slot="tooltip-popup"]::before {
+  border-radius: 8px;
+}
+
+.theme-lagon [data-slot="tooltip-popup"] {
+  border-color: transparent;
+  background-color: var(--action);
+  color: var(--action-foreground);
+  box-shadow: none;
+}
+
+/* Dialogs. */
+.theme-lagon :is([data-slot="dialog-popup"], [data-slot="command-dialog-popup"]),
+.theme-lagon :is([data-slot="dialog-popup"], [data-slot="command-dialog-popup"])::before {
+  border-radius: 20px;
+}
+
+/* Tabs — one family: the chosen tab is a white pill. In a well (default) the
+   well is stone; without one (the former underline) the pill sits on the
+   page with its hairline, the way the brand's filters do. */
+.theme-lagon [data-slot="tabs-list"][data-variant="default"] {
+  border-radius: 9999px;
+  padding: 3px;
+}
+
+.theme-lagon [data-slot="tabs-list"] [data-slot="tabs-tab"] {
+  border-radius: 9999px;
+  padding-inline: 14px;
+}
+
+.theme-lagon [data-slot="tabs-list"][data-variant="default"] [data-slot="tab-indicator"] {
+  border-radius: 9999px;
+  background-color: var(--card);
+  box-shadow: var(--hairline);
+}
+
+.theme-lagon
+  [data-slot="tabs-list"][data-variant="underline"][data-orientation="horizontal"]
+  [data-slot="tab-indicator"] {
+  top: 0;
+  bottom: auto;
+  height: var(--active-tab-height);
+  translate: var(--active-tab-left) var(--active-tab-top);
+  z-index: -1;
+  border-radius: 9999px;
+  background-color: var(--card);
+  box-shadow: var(--hairline);
+}
+
+/* No preview line under the pill family. */
+.theme-lagon [data-slot="tabs-list"][data-variant="underline"] [data-slot="tabs-tab"]::after {
+  display: none;
+}
+
+.theme-lagon [data-slot="tabs-list"][data-variant="underline"] [data-slot="tabs-tab"]:not([data-active]):hover {
+  background-color: var(--accent);
+}
+
+/* Checked controls are chosen: Outremer. */
+.theme-lagon [data-slot="checkbox"] {
+  border-radius: 6px;
+}
+
+/* Calendar — the chosen day is an Outremer disc, a range an Outremer wash,
+   today an Outremer figure (no fill: the fill means chosen). */
+.theme-lagon [data-slot="calendar"] :is(
+    [data-selected-single="true"],
+    [data-range-start="true"],
+    [data-range-end="true"]
+  ) {
+  border-radius: 9999px;
+}
+
+.theme-lagon [data-slot="calendar"] [data-range-middle="true"] {
+  background-color: var(--outremer-50);
+  color: var(--outremer-700);
+}
+
+.theme-lagon [data-slot="calendar"] .rdp-range_start,
+.theme-lagon [data-slot="calendar"] .rdp-range_end,
+.theme-lagon [data-slot="calendar"] .rdp-range_middle {
+  background-color: var(--outremer-50);
+}
+
+.dark .theme-lagon [data-slot="calendar"] [data-range-middle="true"],
+.dark .theme-lagon [data-slot="calendar"] :is(.rdp-range_start, .rdp-range_end, .rdp-range_middle) {
+  background-color: color-mix(in oklab, var(--outremer-500) 22%, transparent);
+  color: var(--foreground);
+}
+
+.theme-lagon [data-slot="calendar"] .rdp-today:not([data-selected="true"]) {
+  background-color: transparent;
+}
+
+.theme-lagon [data-slot="calendar"] .rdp-today:not([data-selected="true"]) button {
+  color: var(--primary-ink);
+  font-weight: 600;
+}
+
 
 @layer base {
   @media (prefers-reduced-motion: reduce) {

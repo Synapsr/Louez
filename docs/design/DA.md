@@ -1,0 +1,101 @@
+# Louez — direction artistique
+
+Back-office (tableau de bord, mise en route, connexion). Les boutiques gardent la palette de chaque loueur.
+Le code vit dans `packages/ui/src/styles/globals.css`, sections « Louez — the back-office art direction », « Lumières » et « Formes ». La portée est `.theme-lagon`, nom historique de la portée du back-office.
+
+## L'idée
+
+Un outil calme, net et technique, avec des moments de lumière.
+L'interface est en noir et blanc, sur une pierre chaude. La marque passe par des dégradés à grain saturés, posés rarement : connexion, bannières, états vides, assistant.
+L'inspiration est ElevenLabs : peu de couleur dans l'interface, de la couleur dans les images, des contrôles en pilule et une finition plate.
+
+## Trois rôles de couleur, pas un de plus
+
+| Rôle | Jeton | Valeur | Sert à |
+| --- | --- | --- | --- |
+| **Encre** | `--action`, `--foreground` | `#100e0b` | Les actions principales (« Nouvelle réservation », « Ajouter un produit »), le texte |
+| **Pierre** | `--pierre-*` | `#f3f1ed` (sol), `#6e6b68` (texte secondaire) | Le sol de la navigation et du cadre, les survols, les puits, les bordures |
+| **Outremer** | `--primary`, `--outremer-*` | `#135deb` (600) | Uniquement **le choisi et les mises en avant** : la page en cours, le jour choisi, une case cochée, un lien, le focus, une pastille de nouveauté |
+
+Règles :
+- L'Outremer ne remplit jamais une grande surface et ne décore jamais. S'il est partout, il ne désigne plus rien.
+- Survol = pierre. Choisi = outremer. Action = encre.
+- Les couleurs d'état (succès, attention, erreur, statuts de réservation) restent sémantiques, en pastilles douces.
+
+Contrastes mesurés : texte sur blanc 19:1 ; texte secondaire 5,3:1 sur blanc et 4,7:1 sur le sol ; Outremer 600 en texte 5,5:1 ; blanc sur Outremer 600 5,5:1.
+
+## Typographie
+
+- Une seule famille : **Inter** (variable, auto-hébergée), avec la taille optique automatique. Les titres prennent la coupe « display ».
+- Titres h1 et h2 en 500, interlettrage −0,022 em ; h3 en 500, −0,012 em. Pas de semi-gras lourd : `font-semibold` vaut 560 et `font-bold` 620 dans le back-office.
+- Corps 420. Chiffres tabulaires pour les montants et les numéros.
+- Plus Jakarta Sans n'est plus utilisée dans le back-office.
+
+## Formes
+
+| Famille | Forme | Hauteurs |
+| --- | --- | --- |
+| Boutons, champs d'une ligne, listes déroulantes, onglets, bascules, badges | **Pilule** | 32 / 36 / 40 / 44 px (36 par défaut, la hauteur des champs) |
+| Zones de texte | 16 px | — |
+| Cartes | 16 px | — |
+| Menus, popovers, listes | 12 px, lignes 8 px | — |
+| Infobulles | 8 px, encre | — |
+| Dialogues | 20 px | — |
+
+## Boutons
+
+| Variante | Rendu |
+| --- | --- |
+| `default` | Pilule **encre**, texte blanc, plate. Survol un cran plus clair. |
+| `outline` | Pilule blanche, anneau d'un demi-pixel et souffle d'ombre. Survol : anneau plus sombre. |
+| `secondary` | Pilule pierre. |
+| `ghost` | Rien au repos, pierre au survol. |
+| `destructive` | Texte rouge, lavis rouge au survol. |
+| `link` | Texte outremer. |
+
+Focus : anneau Outremer de 2 px décollé de 2 px, visible sur l'encre comme sur le blanc.
+Interdit : dégradé ou reflet sur un bouton, ombre teintée, icône qui se soulève.
+
+## Onglets
+
+Une seule famille : l'onglet choisi est une **pilule blanche** avec son anneau.
+- Dans un puits (`default`), le puits est pierre.
+- Sans puits (l'ancien `underline`), la pilule se pose sur la page, comme les filtres d'ElevenLabs.
+
+## Calendrier
+
+Jour choisi : disque Outremer. Période : lavis Outremer 50. Aujourd'hui : chiffre Outremer, sans fond, car un fond veut dire « choisi ».
+
+## Élévation
+
+Plat.
+- `shadow-card` : un filet.
+- `shadow-raised` (menus, popovers) : anneau d'un demi-pixel et ombre neutre douce.
+- `shadow-overlay` (dialogues) : la même, plus profonde.
+- Jamais d'ombre colorée.
+
+## Mise en page
+
+Deux tons : le **sol** (pierre, `--sidebar`) porte la navigation et le cadre ; le **contenu** est une feuille blanche posée dessus.
+La navigation n'a ni carte ni verre. Ses icônes sont au trait (Nucleo UI Outline 18). La page en cours est une pilule blanche, avec son icône en Outremer.
+
+## Lumières — les dégradés de la marque
+
+Des dégradés flous, filés et grainés, saturés. Chacun fait environ 20 Ko (`apps/web/public/images/textures/`), sous un grain vivant : une tuile de bruit en `overlay` qui reste nette à toutes les tailles.
+
+| Lumière | Classe | Couleurs | Moments |
+| --- | --- | --- | --- |
+| **Aube** | `sky sky-blue` | outremer → rose → abricot | Connexion, arrivée, boutique, nouveautés |
+| **Prisme** | `sky sky-pink` | outremer → lilas → nacre | L'assistant IA |
+| **Braise** | `sky sky-green` | braise → abricot → crème | Argent, abonnement, offres |
+| **Minuit** | `sky sky-night` | encre → filet outremer | Moments sombres |
+
+Règles :
+- Une Lumière par écran au plus.
+- Jamais sous un texte courant. Un texte posé dessus est mesuré au pire pixel, sinon il va sur une pilule ou une carte blanche.
+- `sky-soft` pose un voile clair (lueur plutôt qu'affiche) ; `sky-fade` et `sky-fade-up` fondent la Lumière dans la surface ; `sky-drift` la fait respirer lentement, et s'arrête si le système demande moins d'animation.
+- Le générateur (bruit déformé, interpolation OKLCH, filé anisotrope) produit des images sans grain ; le grain est ajouté en CSS.
+
+## Mode sombre
+
+Sol `#0f0e0d`, feuille `#161513`, cartes `#1b1a18`. L'action s'inverse : pilule claire, texte encre. L'Outremer garde le 600 pour les remplissages et prend le 400 pour le texte.
