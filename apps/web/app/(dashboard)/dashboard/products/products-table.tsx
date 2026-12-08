@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { DragDropProvider } from '@dnd-kit/react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ProductGlassIcon, ReservationsGlassIcon, WhatsNewGlassIcon } from '@louez/ui/icons/glass'
+import { ProductLineIcon } from '@louez/ui/icons'
 
 import { Button } from '@louez/ui'
 import { Badge } from '@louez/ui'
@@ -108,7 +108,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
   if (products.length === 0) {
     return (
       <DashboardPageEmptyState
-        illustration={{ main: ProductGlassIcon, companions: [ReservationsGlassIcon, WhatsNewGlassIcon] }}
+        icon={ProductLineIcon}
         title={t('emptyState.title')}
         description={t('emptyState.description')}
         actions={

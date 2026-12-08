@@ -13,7 +13,7 @@ import { ArrowDownRight, ArrowUpRight, CalendarDays, Undo2 } from "lucide-react"
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
-import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
+import { ReservationsLineIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
@@ -202,7 +202,7 @@ export const TodayCard = ({
     if (isNew) {
       return (
         <HomeEmptyState
-          icon={ReservationsGlassIcon}
+          icon={ReservationsLineIcon}
           title={t("today.emptyTitle")}
           description={t("today.emptyText")}
         />

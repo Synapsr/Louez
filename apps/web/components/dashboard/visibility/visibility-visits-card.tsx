@@ -19,7 +19,9 @@ import {
   type VisibilityView,
   type VisitSource,
 } from "@louez/api/contracts/visibility";
-import { VisibilityGlassIcon } from "@louez/ui/icons/glass";
+import { VisibilityLineIcon } from "@louez/ui/icons";
+
+import { EmptyKey } from "@/components/dashboard/shared/empty-key";
 
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 
@@ -96,7 +98,7 @@ export const VisibilityVisitsCard = ({ visits, className }: VisibilityVisitsCard
     >
       {isEmpty ? (
         <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
-          <VisibilityGlassIcon className="mb-1" size={44} uniqueId="visits-empty" />
+          <EmptyKey icon={VisibilityLineIcon} className="mb-1" />
           <p className="font-semibold">{t("visits.emptyTitle")}</p>
           <p className="text-muted-foreground max-w-xs text-sm text-pretty">
             {t("visits.emptyHint")}

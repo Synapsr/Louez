@@ -12,7 +12,7 @@ import { Mail, Phone, MapPin, Building2 } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 
 import { Button } from '@louez/ui'
-import { CustomersGlassIcon, ReservationsGlassIcon, TeamGlassIcon } from '@louez/ui/icons/glass'
+import { CustomersLineIcon } from '@louez/ui/icons'
 import {
   Table,
   TableBody,
@@ -117,7 +117,7 @@ export const CustomersTable = ({
   if (customers.length === 0) {
     return (
       <DashboardPageEmptyState
-        illustration={{ main: CustomersGlassIcon, companions: [ReservationsGlassIcon, TeamGlassIcon] }}
+        icon={CustomersLineIcon}
         title={t('emptyState.title')}
         description={t('emptyState.description')}
         actions={

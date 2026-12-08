@@ -6,7 +6,7 @@ import { ArrowRight, ChevronRight, Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge, Button } from "@louez/ui";
-import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
+import { ReservationsLineIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { SetupProgressRing } from "@/components/dashboard/setup/setup-progress-ring";
@@ -107,7 +107,7 @@ export const PendingRequestsCard = ({
         <HomeScrollZone label={t("pending.title")}>
           <div className="flex min-h-full flex-col items-center justify-center">
             <HomeEmptyState
-              icon={ReservationsGlassIcon}
+              icon={ReservationsLineIcon}
               title={t("requestsEmpty.upToDateTitle")}
               description={t("pending.empty")}
             />

@@ -7,7 +7,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, toastManager } from "@louez/ui";
-import { WhatsNewGlassIcon } from "@louez/ui/icons/glass";
+import { WhatsNewLineIcon } from "@louez/ui/icons";
 
 import type { PlanOfferView } from "@louez/api/contracts/billing";
 
@@ -107,7 +107,7 @@ export const PlanOfferCard = ({
     <HomeOfferTile
       ref={cardRef}
       tone="louez"
-      glass={WhatsNewGlassIcon}
+      icon={WhatsNewLineIcon}
       // The saving is the details' own "Économie", the same figure.
       title={t("title", { plan: planName, savings })}
       text={t(lineKey, { paid, plan: planName, price })}

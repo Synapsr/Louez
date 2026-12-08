@@ -2,11 +2,10 @@
 
 import type { ReactNode } from "react";
 
-import { SearchX } from "lucide-react";
-
 import { Button } from "@louez/ui";
+import { NoResultsLineIcon } from "@louez/ui/icons";
 
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { EmptyKey } from "@/components/dashboard/shared/empty-key";
 
 interface FilteredEmptyStateProps {
   /** « Aucun … ne correspond » — with the search term when there is one. */
@@ -36,7 +35,7 @@ export function FilteredEmptyState({
 }: FilteredEmptyStateProps) {
   return (
     <section className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:py-16">
-      <DashboardIconTile icon={SearchX} accent="neutral" />
+      <EmptyKey icon={NoResultsLineIcon} className="animate-enter" />
       <h2 className="font-semibold text-balance">{title}</h2>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {onClearSearch && clearSearchLabel ? (

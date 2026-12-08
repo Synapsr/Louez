@@ -6,9 +6,9 @@ import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
-import { ProductGlassIcon, ReservationsGlassIcon, WhatsNewGlassIcon } from "@louez/ui/icons/glass";
+import { ReservationsLineIcon } from "@louez/ui/icons";
 
-import { GlassIllustration } from "@/components/dashboard/shared/glass-illustration";
+import { EmptyKey } from "@/components/dashboard/shared/empty-key";
 
 import type { StoreMetrics, StoreState } from "./home-types";
 import { OPEN_SETUP_CHECKLIST_EVENT } from "@/components/dashboard/setup/sidebar-setup-checklist";
@@ -110,11 +110,7 @@ export const AdaptiveHeader = ({
             </Button>
           </div>
         </div>
-        <GlassIllustration
-          main={ReservationsGlassIcon}
-          companions={[ProductGlassIcon, WhatsNewGlassIcon]}
-          className="mx-auto max-sm:hidden sm:mx-0"
-        />
+        <EmptyKey icon={ReservationsLineIcon} className="animate-enter mx-auto max-sm:hidden sm:mx-0" />
       </section>
     );
   }

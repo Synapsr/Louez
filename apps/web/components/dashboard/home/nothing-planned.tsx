@@ -3,7 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { HomeGlassIcon } from "@louez/ui/icons/glass";
+import { HomeLineIcon } from "@louez/ui/icons";
 
 import { useStore } from "@/contexts/store-context";
 import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
@@ -39,7 +39,7 @@ export const NothingPlanned = ({
 
   return (
     <HomeEmptyState
-      icon={HomeGlassIcon}
+      icon={HomeLineIcon}
       title={title ?? t("today.otherDay.emptyTitle")}
       description={
         nextActivity ? (

@@ -22,6 +22,8 @@ export {
   IconHouse3Outline18 as HomeLineIcon,
   // « Se faire connaître »: a megaphone, the plain reading of the section.
   IconMegaphoneOutline18 as VisibilityLineIcon,
+  // An empty search: nothing found.
+  IconMagnifierSlashOutline18 as NoResultsLineIcon,
   IconMsgOutline18 as CommunicationLineIcon,
   IconShopOutline18 as StoreLineIcon,
   IconSidebarLeftOutline18 as SidebarLineIcon,
@@ -29,4 +31,5 @@ export {
   // The nav's Équipe: a briefcase, so it never mirrors Clients' people.
   IconSuitcaseOutline18 as CollaboratorsLineIcon,
   IconUsersOutline18 as CustomersLineIcon,
+  type IconProps as LineIconProps,
 } from "nucleo-ui-outline-18";

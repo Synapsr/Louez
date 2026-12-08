@@ -1,9 +1,10 @@
 "use client";
 
-import type { ComponentType, ReactNode, Ref } from "react";
+import type { ReactNode, Ref } from "react";
 
-import type { GlassIconProps } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
+
+import type { LineIcon } from "@/components/dashboard/shared/empty-key";
 
 /**
  * Whose offer it is, which picks the window's Lumière (globals.css,
@@ -37,12 +38,12 @@ export const HOME_TILE_ACTION_CLASS =
 
 /**
  * What the window shows, always on a white key floating on the Lumière (the
- * dialogs' tile): a Louez step's Nucleo Glass icon, or a brand's own mark
+ * dialogs' tile): a Louez step's line icon in ink, or a brand's own mark
  * (the AI assistants, reeent).
  */
 type HomeOfferPicture =
-  | { glass: ComponentType<GlassIconProps>; mark?: never }
-  | { mark: ReactNode; glass?: never };
+  | { icon: LineIcon; mark?: never }
+  | { mark: ReactNode; icon?: never };
 
 type HomeOfferTileProps = HomeOfferPicture & {
   tone: HomeOfferTone;
@@ -67,11 +68,11 @@ type HomeOfferTileProps = HomeOfferPicture & {
 const KEY_CLASS =
   "bg-card flex items-center justify-center rounded-2xl shadow-[0_0_0_0.5px_oklch(0_0_0/14%),0_1px_2px_oklch(0_0_0/6%),0_10px_24px_-12px_oklch(0_0_0/28%)] dark:bg-popover dark:shadow-[0_0_0_0.5px_oklch(1_0_0/16%),0_10px_24px_-12px_oklch(0_0_0/60%)]";
 
-const WindowPicture = ({ glass: Glass, mark }: HomeOfferPicture) => {
-  if (Glass) {
+const WindowPicture = ({ icon: Icon, mark }: HomeOfferPicture) => {
+  if (Icon) {
     return (
       <span className={cn(KEY_CLASS, "size-18")}>
-        <Glass size={40} aria-hidden />
+        <Icon size={32} strokeWidth={1.25} className="text-foreground" aria-hidden />
       </span>
     );
   }

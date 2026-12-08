@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import type { GetTestReservationOutput } from "@louez/api/contracts/test-reservations";
 import { toastManager } from "@louez/ui";
-import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
+import { ReservationsLineIcon } from "@louez/ui/icons";
 
 import { HomeOfferDismiss } from "@/components/dashboard/home/home-offer-dismiss";
 import { HOME_TILE_ACTION_CLASS, HomeOfferTile } from "@/components/dashboard/home/home-offer-tile";
@@ -52,7 +52,7 @@ export const TestReservationHomeCard = ({
   return (
     <HomeOfferTile
       tone="louez"
-      glass={ReservationsGlassIcon}
+      icon={ReservationsLineIcon}
       title={t("title")}
       action={
         <StartTestReservationButton size="sm" variant="link" className={HOME_TILE_ACTION_CLASS} />
