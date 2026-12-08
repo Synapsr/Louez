@@ -824,15 +824,15 @@
   --radius: 0.5rem;
 
   /* Nucleo Glass, kept for the illustrations (empty states, offer tiles):
-     in shades of grey, like the rest of the interface. A graphite ink (the
-     stone's own warmth) seen through a frosted pane: the depth stays, the
-     colour belongs to the Lumières. The navigation draws line icons. */
-  --glass-ink-1: #7d7872;
-  --glass-ink-2: #1b1916;
-  --glass-rest-1: #b9b4ad;
-  --glass-rest-2: #4a4641;
-  --glass-pane-1: #d8d3ccf2;
-  --glass-pane-2: #9e978fd9;
+     in the warmth of Éveil (« Mise en route »): an umber-to-terracotta ink
+     seen through a cream frosted pane. Warm like the stone ground, quiet
+     enough to leave the bright colour to the Lumières. The navigation draws line icons. */
+  --glass-ink-1: #b27a52;
+  --glass-ink-2: #3a2114;
+  --glass-rest-1: #cfae94;
+  --glass-rest-2: #6a4430;
+  --glass-pane-1: #eadbccf2;
+  --glass-pane-2: #c09c80d9;
   --glass-rim: #ffffff;
   --nc-gradient-1-color-1: var(--glass-ink-1);
   --nc-gradient-1-color-2: var(--glass-ink-2);
@@ -893,10 +893,10 @@
   --shadow-raised: 0 0 0 0.5px oklch(1 0 0 / 12%), 0 10px 28px -10px oklch(0 0 0 / 60%);
   --shadow-overlay: 0 0 0 0.5px oklch(1 0 0 / 10%), 0 28px 70px -24px oklch(0 0 0 / 75%);
   /* At night the ink lifts a step, the pane keeps its frost. */
-  --glass-ink-1: #b4aea7;
-  --glass-ink-2: #4a4641;
-  --glass-pane-1: #f3f1edd9;
-  --glass-pane-2: #a8a29bb3;
+  --glass-ink-1: #d09d76;
+  --glass-ink-2: #6a3d24;
+  --glass-pane-1: #f6ece1d9;
+  --glass-pane-2: #bf9a7db3;
   --control: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
 }
 
