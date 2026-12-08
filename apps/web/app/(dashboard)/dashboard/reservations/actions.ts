@@ -162,6 +162,7 @@ import {
 import { getDashboardTulipInsuranceModeFromSettings } from "@/lib/integrations/tulip/settings";
 import { resolveTulipIntegrationForStore } from "@/lib/integrations/tulip/state";
 import { dispatchCustomerNotification } from "@/lib/notifications/customer-dispatcher";
+import { toReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
 import {
   captureProductServerEvent,
   captureReservationActionSucceeded,
@@ -1234,7 +1235,7 @@ export async function createManualReservation(data: CreateReservationData) {
         bookedCustomerId = booked.id;
       }
 
-      const { effects, lock } = await insertReservation(tx, {
+      const reservationValues = {
         id: reservationId,
         storeId: store.id,
         customerId: bookedCustomerId,
@@ -1287,7 +1288,8 @@ export async function createManualReservation(data: CreateReservationData) {
         returnLocationId: returnLocation?.locationId ?? null,
         pickupLocationSnapshot: pickupLocation?.snapshot ?? null,
         returnLocationSnapshot: returnLocation?.snapshot ?? null,
-      });
+      } satisfies Parameters<typeof insertReservation>[1];
+      const { effects, lock } = await insertReservation(tx, reservationValues);
 
       // Create reservation items for catalog products. A line keeps the
       // combination it chose, also when it was booked over the stock.
@@ -1404,6 +1406,8 @@ export async function createManualReservation(data: CreateReservationData) {
         subtotalAmount: totals.subtotal,
         discountAmount: discountUnderLocks,
         deliveryFee: deliveryFeeUnderLocks,
+        // The amounts and places as written, for the customer's e-mail.
+        emailDetails: toReservationEmailDetails(reservationValues),
         // The product lines as written, for what states them to the customer.
         productLines: lines.map(({ detail }, lineIndex) => ({
           name: detail.product.name,
@@ -1549,9 +1553,7 @@ export async function createManualReservation(data: CreateReservationData) {
           number: reservationNumber,
           startDate: data.startDate,
           endDate: data.endDate,
-          totalAmount,
-          subtotalAmount: reservationWriteResult.subtotalAmount,
-          depositAmount,
+          ...reservationWriteResult.emailDetails,
         },
         items: emailItems,
         reservationUrl: quoteAccessUrl,
@@ -1579,9 +1581,7 @@ export async function createManualReservation(data: CreateReservationData) {
               number: reservationNumber,
               startDate: data.startDate,
               endDate: data.endDate,
-              subtotalAmount: reservationWriteResult.subtotalAmount,
-              depositAmount,
-              totalAmount,
+              ...reservationWriteResult.emailDetails,
             },
             items: emailItems,
             reservationUrl,

@@ -171,6 +171,85 @@ describe("reservation effect senders", () => {
     assert.equal(claimChecks, 1, "the claim is checked before the provider");
   });
 
+  test("an acceptance email states the delivery fee, the discount and the places frozen with it", async () => {
+    const { reservation } = message();
+    await senders["reservation.customerMessage"](
+      message({
+        reservation: {
+          ...reservation,
+          subtotalAmount: "390.00",
+          discountAmount: "10.00",
+          deliveryFee: "154.24",
+          totalAmount: "534.24",
+          taxRate: "20.00",
+          subtotalExclTax: "445.20",
+          taxAmount: "89.04",
+          taxDisplayMode: "inclusive",
+          outboundMethod: "address",
+          returnMethod: "store",
+          deliveryOption: "delivery",
+          deliveryAddress: "5 rue des Goélands",
+          deliveryCity: "Quimper",
+          deliveryPostalCode: "29000",
+          returnAddress: null,
+          returnCity: null,
+          returnPostalCode: null,
+          pickupLocationSnapshot: null,
+          returnLocationSnapshot: null,
+        },
+      }),
+      context,
+    );
+    const [, ctx] = argsOf("sendCustomerNotificationChannel") as [
+      string,
+      { reservation: Record<string, unknown> },
+    ];
+    assert.deepEqual(
+      {
+        subtotalAmount: ctx.reservation.subtotalAmount,
+        discountAmount: ctx.reservation.discountAmount,
+        deliveryFee: ctx.reservation.deliveryFee,
+        totalAmount: ctx.reservation.totalAmount,
+        depositAmount: ctx.reservation.depositAmount,
+        taxRate: ctx.reservation.taxRate,
+        subtotalExclTax: ctx.reservation.subtotalExclTax,
+        taxAmount: ctx.reservation.taxAmount,
+        taxDisplayMode: ctx.reservation.taxDisplayMode,
+        outboundMethod: ctx.reservation.outboundMethod,
+        deliveryAddress: ctx.reservation.deliveryAddress,
+        deliveryCity: ctx.reservation.deliveryCity,
+        deliveryPostalCode: ctx.reservation.deliveryPostalCode,
+      },
+      {
+        subtotalAmount: 390,
+        discountAmount: 10,
+        deliveryFee: 154.24,
+        totalAmount: 534.24,
+        depositAmount: 50,
+        taxRate: 20,
+        subtotalExclTax: 445.2,
+        taxAmount: 89.04,
+        taxDisplayMode: "inclusive",
+        outboundMethod: "address",
+        deliveryAddress: "5 rue des Goélands",
+        deliveryCity: "Quimper",
+        deliveryPostalCode: "29000",
+      },
+    );
+  });
+
+  test("a row queued before the details still sends, with its total alone", async () => {
+    await senders["reservation.customerMessage"](message(), context);
+    const [, ctx] = argsOf("sendCustomerNotificationChannel") as [
+      string,
+      { reservation: Record<string, unknown> },
+    ];
+    assert.equal(ctx.reservation.totalAmount, 70);
+    assert.equal(ctx.reservation.deliveryFee, null);
+    assert.equal(ctx.reservation.discountAmount, null);
+    assert.equal(ctx.reservation.outboundMethod, null);
+  });
+
   test("the message states the currency frozen with it; a row queued before the field still sends", async () => {
     const currencySent = async (reservation: CustomerMessage["reservation"]) => {
       calls = [];

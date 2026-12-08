@@ -5,9 +5,12 @@ import {
   EmailText,
   FooterNote,
   InfoCard,
-  InfoCardItem,
   ItemsTable,
+  ReservationPlaces,
+  getReservationEmailPlaces,
+  getReservationEmailTotals,
   resolveCustomContent,
+  type ReservationEmailAmounts,
 } from "./components";
 import {
   getEmailTranslations,
@@ -16,6 +19,7 @@ import {
   type EmailLocale,
 } from "../i18n";
 import type { EmailCustomContent } from "@louez/types";
+import type { ReservationFulfillmentFields } from "@/lib/reservations/util.reservation-fulfillment";
 import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
 
 interface ReservationItem {
@@ -24,7 +28,7 @@ interface ReservationItem {
   totalPrice: number;
 }
 
-interface QuoteSentEmailProps {
+interface QuoteSentEmailProps extends ReservationEmailAmounts, ReservationFulfillmentFields {
   storeName: string;
   logoUrl?: string | null;
   primaryColor?: string;
@@ -38,7 +42,6 @@ interface QuoteSentEmailProps {
   startDate: Date;
   endDate: Date;
   items: ReservationItem[];
-  total: number;
   reservationUrl: string;
   customContent?: EmailCustomContent;
   locale?: EmailLocale;
@@ -59,11 +62,11 @@ export function QuoteSentEmail({
   startDate,
   endDate,
   items,
-  total,
   reservationUrl,
   customContent,
   locale = "fr",
   currency = "EUR",
+  ...reservation
 }: QuoteSentEmailProps) {
   const t = getEmailTranslations(locale);
   const messages = t.quoteSent;
@@ -87,6 +90,12 @@ export function QuoteSentEmail({
     },
     { name: customerFirstName, number: reservationNumber },
   );
+
+  const places = getReservationEmailPlaces(reservation, {
+    name: storeName,
+    address: storeAddress ?? null,
+  });
+  const totals = getReservationEmailTotals(reservation, tc, locale);
 
   return (
     <BaseLayout
@@ -118,27 +127,12 @@ export function QuoteSentEmail({
         }
         footnote={timezoneLine}
       >
-        {storeAddress && (
-          <InfoCardItem
-            label={tc.pickupAddress}
-            value={
-              <>
-                {storeName}
-                <br />
-                {storeAddress}
-              </>
-            }
-          />
-        )}
+        <ReservationPlaces places={places} messages={tc} />
       </InfoCard>
 
       <EmailText bold>{messages.yourQuote}</EmailText>
 
-      <ItemsTable
-        items={items}
-        totals={[{ label: tc.totalToPay, amount: total, bold: true }]}
-        formatCurrency={formatCurrency}
-      />
+      <ItemsTable items={items} totals={totals} formatCurrency={formatCurrency} />
 
       <CtaButton href={reservationUrl} label={messages.viewQuote} primaryColor={primaryColor} />
 

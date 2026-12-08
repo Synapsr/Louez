@@ -13,7 +13,11 @@ import {
   composeReminderPickupEmail,
   composeReminderReturnEmail,
 } from './compose'
-import type { EmailCustomContent, ReservationLocationSnapshot } from '@louez/types'
+import type { EmailCustomContent } from '@louez/types'
+import {
+  toReservationEmailProps,
+  type ReservationEmailDetails,
+} from './util.reservation-email-details'
 import {
   VerificationCodeEmail,
   ReservationConfirmationEmail,
@@ -234,23 +238,13 @@ export async function sendReservationConfirmationEmail({
   to: string
   store: Store
   customer: Customer
-  reservation: {
+  reservation: ReservationEmailDetails & {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
     currency?: string | null
     id: string
     number: string
     startDate: Date
     endDate: Date
-    subtotalAmount: number
-    depositAmount: number
-    totalAmount: number
-    // Tax info
-    taxEnabled?: boolean
-    taxRate?: number | null
-    subtotalExclTax?: number | null
-    taxAmount?: number | null
-    pickupLocationSnapshot?: ReservationLocationSnapshot | null
-    returnLocationSnapshot?: ReservationLocationSnapshot | null
   }
   items: ReservationItem[]
   reservationUrl: string
@@ -273,8 +267,6 @@ export async function sendReservationConfirmationEmail({
       logoUrl: logo.url,
       primaryColor: store.theme?.primaryColor || '#0066FF',
       storeAddress: store.address,
-      pickupLocationSnapshot: reservation.pickupLocationSnapshot,
-      returnLocationSnapshot: reservation.returnLocationSnapshot,
       storePhone: store.phone,
       storeEmail: store.email,
       storeTimezone: store.settings?.timezone,
@@ -284,18 +276,12 @@ export async function sendReservationConfirmationEmail({
       startDate: reservation.startDate,
       endDate: reservation.endDate,
       items,
-      subtotal: reservation.subtotalAmount,
-      deposit: reservation.depositAmount,
-      total: reservation.totalAmount,
+      ...toReservationEmailProps(reservation),
       reservationUrl,
       contractSignatureUrl,
       customContent,
       locale,
       currency: currencyOf(store, reservation),
-      taxEnabled: reservation.taxEnabled,
-      taxRate: reservation.taxRate,
-      subtotalExclTax: reservation.subtotalExclTax,
-      taxAmount: reservation.taxAmount,
     })
   )
 
@@ -504,15 +490,13 @@ export async function sendRequestAcceptedEmail({
   to: string
   store: Store
   customer: Customer
-  reservation: {
+  reservation: ReservationEmailDetails & {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
     currency?: string | null
     id: string
     number: string
     startDate: Date
     endDate: Date
-    totalAmount: number
-    depositAmount?: number
   }
   items: { name: string; quantity: number; totalPrice: number }[]
   reservationUrl: string
@@ -526,8 +510,6 @@ export async function sendRequestAcceptedEmail({
   const subject = customContent?.subject
     ? customContent.subject.replace('{number}', reservation.number)
     : `${t.requestAccepted.subject.replace('{number}', reservation.number)} - ${store.name}`
-
-  const depositAmount = reservation.depositAmount ?? 0
 
   const logo = await resolveEmailLogo(getLogoForLightBackground(store))
   const html = await render(
@@ -545,8 +527,7 @@ export async function sendRequestAcceptedEmail({
       startDate: reservation.startDate,
       endDate: reservation.endDate,
       items,
-      total: reservation.totalAmount,
-      deposit: depositAmount,
+      ...toReservationEmailProps(reservation),
       reservationUrl,
       contractUrl,
       termsUrl,
@@ -2353,14 +2334,13 @@ export async function sendQuoteSentEmail({
   to: string
   store: Store
   customer: Customer
-  reservation: {
+  reservation: ReservationEmailDetails & {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
     currency?: string | null
     id: string
     number: string
     startDate: Date
     endDate: Date
-    totalAmount: number
   }
   items: { name: string; quantity: number; totalPrice: number }[]
   reservationUrl: string
@@ -2387,7 +2367,7 @@ export async function sendQuoteSentEmail({
       startDate: reservation.startDate,
       endDate: reservation.endDate,
       items,
-      total: reservation.totalAmount,
+      ...toReservationEmailProps(reservation),
       reservationUrl,
       locale,
       currency: currencyOf(store, reservation),

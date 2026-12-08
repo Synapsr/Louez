@@ -51,6 +51,31 @@ import type { AgentClient, SetupActor, SetupFacts, StoreSetupSummary } from "./s
  */
 
 type StoreRow = typeof stores.$inferSelect;
+type ReservationRow = typeof reservations.$inferSelect;
+
+/**
+ * What a customer's message states of a reservation beyond its total, frozen
+ * with it as its amounts are: the discount and the delivery fee its total
+ * adds up from, the tax mode its amounts read in, and where each leg happens
+ * (the store, one of its locations, or the customer's address).
+ */
+export type EffectReservationDetails = Pick<
+  ReservationRow,
+  | "discountAmount"
+  | "deliveryFee"
+  | "taxDisplayMode"
+  | "outboundMethod"
+  | "returnMethod"
+  | "deliveryOption"
+  | "deliveryAddress"
+  | "deliveryCity"
+  | "deliveryPostalCode"
+  | "returnAddress"
+  | "returnCity"
+  | "returnPostalCode"
+  | "pickupLocationSnapshot"
+  | "returnLocationSnapshot"
+>;
 
 /** The store as a customer message shows it, frozen at the write. */
 export interface EffectStore {
@@ -156,7 +181,11 @@ export interface ApiEffectPayloads {
       email: string;
       phone: string | null;
     };
-    reservation: {
+    /**
+     * Its details (`EffectReservationDetails`) are absent on a row queued
+     * before they were: the message then states the total alone.
+     */
+    reservation: Partial<EffectReservationDetails> & {
       id: string;
       number: string;
       startDate: string;

@@ -66,7 +66,19 @@ import type {
   EmailDocumentPreview,
 } from "./document-previews.types";
 
-const { number, startDate, endDate, items, subtotal, deposit, total } = previewReservation;
+const { number, startDate, endDate, items, deposit, total } = previewReservation;
+/** The amounts and places of the reservation e-mails: delivery fee, tax split, deposit apart. */
+const reservationDetails = {
+  subtotal: previewReservation.subtotal,
+  deliveryFee: previewReservation.deliveryFee,
+  total,
+  deposit,
+  taxRate: previewReservation.taxRate,
+  subtotalExclTax: previewReservation.subtotalExclTax,
+  taxAmount: previewReservation.taxAmount,
+  taxDisplayMode: previewReservation.taxDisplayMode,
+  ...previewReservation.delivery,
+};
 const url = PREVIEW_LINK_URL;
 
 /** The props every store-branded template shares. Spread first, then add the specifics. */
@@ -252,9 +264,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
       startDate,
       endDate,
       items,
-      subtotal,
-      deposit,
-      total,
+      ...reservationDetails,
       reservationUrl: url,
     }),
   }),
@@ -284,8 +294,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         startDate,
         endDate,
         items,
-        total: subtotal,
-        deposit,
+        ...reservationDetails,
         reservationUrl: url,
         contractUrl: url,
         termsUrl: url,
@@ -322,7 +331,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         startDate,
         endDate,
         items,
-        total: subtotal,
+        ...reservationDetails,
         reservationUrl: url,
       }),
     }),
@@ -585,7 +594,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         reservationNumber: number,
         startDate,
         endDate,
-        total: subtotal,
+        total,
         customerNotes: "Est-ce possible de récupérer le matériel dès 8h ?",
         dashboardUrl: url,
         locale,
@@ -637,7 +646,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         customerEmail: previewCustomer.email,
         customerPhone: previewCustomer.phone,
         startDate,
-        total: subtotal,
+        total,
         dashboardUrl: url,
       }),
     }),
@@ -654,7 +663,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         customerEmail: previewCustomer.email,
         customerPhone: previewCustomer.phone,
         endDate,
-        total: subtotal,
+        total,
         dashboardUrl: url,
       }),
     }),

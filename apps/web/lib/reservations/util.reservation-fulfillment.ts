@@ -21,7 +21,8 @@ export interface ReservationFulfillment {
   isSamePlace: boolean;
 }
 
-interface FulfillmentReservation {
+/** The reservation columns that say where each leg happens. */
+export interface ReservationFulfillmentFields {
   outboundMethod?: string | null;
   returnMethod?: string | null;
   /** Legacy round-trip flag, still the only signal on rows older than the legs. */
@@ -73,7 +74,7 @@ export const resolveReservationFulfillment = ({
   reservation,
   store,
 }: {
-  reservation: FulfillmentReservation;
+  reservation: ReservationFulfillmentFields;
   store: FulfillmentStore;
 }): ReservationFulfillment => {
   const deliveryAddress = formatLocationAddress({

@@ -22,6 +22,7 @@ import { log } from "@/lib/evlog";
 import { markReservationForCalendarSync } from "@/lib/integrations/calendar/sync";
 import { tryPrepareInitialInvoiceEmailDelivery } from "@/lib/invoicing/delivery";
 import { tryGenerateInvoiceForPayment } from "@/lib/invoicing/service";
+import { toReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
 import { dispatchCustomerNotification } from "@/lib/notifications/customer-dispatcher";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import {
@@ -243,12 +244,7 @@ export const sendPaidConfirmationMessages = async (reservation: ReservationRow):
     },
     reservation: {
       ...toNotificationReservation(reservation),
-      subtotalAmount: Number(reservation.subtotalAmount),
-      depositAmount: Number(reservation.depositAmount),
-      taxEnabled: Boolean(reservation.taxRate),
-      taxRate: reservation.taxRate ? Number(reservation.taxRate) : null,
-      subtotalExclTax: reservation.subtotalExclTax ? Number(reservation.subtotalExclTax) : null,
-      taxAmount: reservation.taxAmount ? Number(reservation.taxAmount) : null,
+      ...toReservationEmailDetails(reservation),
     },
     items: reservation.items.map((item) => ({
       name: item.productSnapshot?.name || "Product",

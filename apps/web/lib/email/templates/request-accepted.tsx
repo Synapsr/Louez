@@ -6,10 +6,13 @@ import {
   EmailText,
   FooterNote,
   InfoCard,
-  InfoCardItem,
   ItemsTable,
+  ReservationPlaces,
   emailTheme,
+  getReservationEmailPlaces,
+  getReservationEmailTotals,
   resolveCustomContent,
+  type ReservationEmailAmounts,
 } from "./components";
 import {
   getEmailTranslations,
@@ -18,6 +21,7 @@ import {
   type EmailLocale,
 } from "../i18n";
 import type { EmailCustomContent } from "@louez/types";
+import type { ReservationFulfillmentFields } from "@/lib/reservations/util.reservation-fulfillment";
 import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
 
 interface ReservationItem {
@@ -26,7 +30,7 @@ interface ReservationItem {
   totalPrice: number;
 }
 
-interface RequestAcceptedEmailProps {
+interface RequestAcceptedEmailProps extends ReservationEmailAmounts, ReservationFulfillmentFields {
   storeName: string;
   logoUrl?: string | null;
   primaryColor?: string;
@@ -40,8 +44,6 @@ interface RequestAcceptedEmailProps {
   startDate: Date;
   endDate: Date;
   items: ReservationItem[];
-  total: number;
-  deposit?: number;
   reservationUrl: string;
   contractUrl: string;
   termsUrl?: string | null;
@@ -65,8 +67,6 @@ export function RequestAcceptedEmail({
   startDate,
   endDate,
   items,
-  total,
-  deposit = 0,
   reservationUrl,
   contractUrl,
   termsUrl,
@@ -74,6 +74,7 @@ export function RequestAcceptedEmail({
   customContent,
   locale = "fr",
   currency = "EUR",
+  ...reservation
 }: RequestAcceptedEmailProps) {
   const t = getEmailTranslations(locale);
   const messages = t.requestAccepted;
@@ -98,10 +99,11 @@ export function RequestAcceptedEmail({
     { name: customerFirstName, number: reservationNumber },
   );
 
-  const totals = [
-    ...(deposit > 0 ? [{ label: tc.deposit, amount: deposit }] : []),
-    { label: tc.totalToPay, amount: total, bold: true },
-  ];
+  const places = getReservationEmailPlaces(reservation, {
+    name: storeName,
+    address: storeAddress ?? null,
+  });
+  const totals = getReservationEmailTotals(reservation, tc, locale);
 
   return (
     <BaseLayout
@@ -137,18 +139,7 @@ export function RequestAcceptedEmail({
         }
         footnote={timezoneLine}
       >
-        {storeAddress && (
-          <InfoCardItem
-            label={tc.pickupAddress}
-            value={
-              <>
-                {storeName}
-                <br />
-                {storeAddress}
-              </>
-            }
-          />
-        )}
+        <ReservationPlaces places={places} messages={tc} />
       </InfoCard>
 
       <EmailText bold>{messages.yourReservation}</EmailText>

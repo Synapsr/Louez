@@ -1,0 +1,52 @@
+import type { getEmailTranslations } from "@/lib/email/i18n";
+
+import { InfoCardItem } from "./info-card";
+import type {
+  ReservationEmailPlace,
+  ReservationEmailPlaceKind,
+} from "./util.reservation-email-places";
+
+type CommonMessages = ReturnType<typeof getEmailTranslations>["common"];
+
+interface ReservationPlacesProps {
+  places: ReservationEmailPlace[];
+  /** The e-mail's `common` messages, which name each kind of place. */
+  messages: CommonMessages;
+}
+
+const LABEL_KEYS = {
+  delivery: "deliveryAddress",
+  collection: "collectionAddress",
+  deliveryAndCollection: "deliveryAndCollectionAddress",
+  pickup: "pickupAddress",
+  return: "returnAddress",
+  pickupAndReturn: "pickupAndReturnAddress",
+} as const satisfies Record<ReservationEmailPlaceKind, keyof CommonMessages>;
+
+/**
+ * The reservation's places inside an {@link InfoCard}: a store's name above
+ * its address, the customer's own address alone.
+ */
+export function ReservationPlaces({ places, messages }: ReservationPlacesProps) {
+  return (
+    <>
+      {places.map((place) => (
+        <InfoCardItem
+          key={place.kind}
+          label={messages[LABEL_KEYS[place.kind]]}
+          value={
+            place.name ? (
+              <>
+                {place.name}
+                <br />
+                {place.address}
+              </>
+            ) : (
+              place.address
+            )
+          }
+        />
+      ))}
+    </>
+  );
+}

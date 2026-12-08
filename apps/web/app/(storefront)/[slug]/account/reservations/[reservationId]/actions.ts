@@ -16,6 +16,7 @@ import { STORE_NOT_ACCEPTING_RESERVATIONS_ERROR } from "@louez/types";
 import { runReservationEffects } from "@/lib/billing/reservation-effects";
 import { logReservationGateRefusal } from "@/lib/billing/reservation-gate";
 import { renterGateRefusalParams } from "@/lib/billing/reservation-gate-error";
+import { toReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
 import { dispatchCustomerNotification } from "@/lib/notifications/customer-dispatcher";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import {
@@ -287,9 +288,7 @@ export async function acceptQuote(storeSlug: string, reservationId: string) {
         number: reservation.number,
         startDate: reservation.startDate,
         endDate: reservation.endDate,
-        totalAmount: parseFloat(reservation.totalAmount),
-        subtotalAmount: parseFloat(reservation.subtotalAmount),
-        depositAmount: parseFloat(reservation.depositAmount),
+        ...toReservationEmailDetails(reservation),
         currency: reservation.currency,
       },
       items: emailItems,

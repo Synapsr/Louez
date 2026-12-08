@@ -70,7 +70,21 @@ export const previewReservation = {
   subtotal: 1158,
   deposit: 100,
   deliveryFee: 25,
-  total: 1258,
+  // The rental's total: the lines plus the delivery fee. The deposit is never in it.
+  total: 1183,
+  // Prices given tax included; the split covers the whole total, delivery included.
+  taxRate: 20,
+  subtotalExclTax: 985.83,
+  taxAmount: 197.17,
+  taxDisplayMode: "inclusive" as const,
+  // Delivered to a beach, brought back to the store.
+  delivery: {
+    outboundMethod: "address",
+    returnMethod: "store",
+    deliveryAddress: "Plage de Kerleven",
+    deliveryCity: "La Forêt-Fouesnant",
+    deliveryPostalCode: "29940",
+  },
 };
 
 /** Rich-text CGV as a store would paste them, to exercise the contract's HTML parser. */
