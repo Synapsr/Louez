@@ -235,9 +235,13 @@ export function ReservationHeader({
   return (
     <>
       <div className="flex flex-col gap-4">
-        {/* Top row: Back button + Title + Badges */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
+        {/* Top row: Back button + Title + Badges. The buttons drop to their
+            own line, at the end, when the row has no room for them (a tablet
+            with the sidebar open): they used to run out of the page. */}
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          {/* Wraps on its narrowest form (the number, the badges stacked),
+              not its widest, so the buttons only drop when truly short. */}
+          <div className="flex min-w-min flex-1 basis-0 items-start gap-3">
             <ReservationBackButton onBack={onBack} readOnly={readOnly} />
 
             <ReservationIdentity
@@ -257,7 +261,7 @@ export function ReservationHeader({
           </div>
 
           {/* Action buttons */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="ms-auto flex items-center gap-2 shrink-0">
             {/* Email button */}
             <Button
               variant="outline"

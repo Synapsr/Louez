@@ -18,6 +18,10 @@ interface HomeScrollZoneProps {
  * its height and the page scrolls as usual. The fade at either edge says
  * there is more. The zone bleeds into the card's padding so the rows keep
  * their hover surface edge to edge.
+ *
+ * The rows pull back over the side padding (`-mx-2 sm:-mx-3`), so once the
+ * zone scrolls the gutter must come on top of that padding, not instead of
+ * it: otherwise the rows ran under the scrollbar and lost their right corner.
  */
 export const HomeScrollZone = ({ label, children, className }: HomeScrollZoneProps) => (
   <ScrollArea
@@ -26,7 +30,7 @@ export const HomeScrollZone = ({ label, children, className }: HomeScrollZonePro
     scrollFade
     scrollbarGutter
     className={cn("-mx-2 min-h-0 flex-1 sm:-mx-3", className)}
-    viewportClassName="overscroll-auto px-2 sm:px-3"
+    viewportClassName="overscroll-auto px-2 sm:px-3 data-has-overflow-y:pe-4.5 sm:data-has-overflow-y:pe-5.5"
   >
     {children}
   </ScrollArea>

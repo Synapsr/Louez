@@ -96,13 +96,15 @@ export const ProductStatsSectionView = ({
     ];
 
     return (
-      // From `sm`, columns of one width (the widest figure's), a rule between
-      // them: the four read as one row, whatever their lengths.
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:inline-grid sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none sm:gap-x-0">
+      // Once the header's cell (`@container/figures`) holds four columns of
+      // the widest label (~35rem), columns of one width (the widest figure's)
+      // with a rule between them: the four read as one row, whatever their
+      // lengths. Narrower (a phone, a tablet with the sidebar open), two by two.
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 @min-[35rem]/figures:inline-grid @min-[35rem]/figures:auto-cols-fr @min-[35rem]/figures:grid-flow-col @min-[35rem]/figures:grid-cols-none @min-[35rem]/figures:gap-x-0">
         {figures.map((figure) => (
           <div
             key={figure.key}
-            className="min-w-0 sm:border-l sm:px-5 sm:first:border-l-0 sm:first:ps-0"
+            className="min-w-0 @min-[35rem]/figures:border-l @min-[35rem]/figures:px-5 @min-[35rem]/figures:first:border-l-0 @min-[35rem]/figures:first:ps-0"
           >
             <dt className="text-muted-foreground text-xs whitespace-nowrap">{figure.label}</dt>
             <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">

@@ -60,7 +60,9 @@ export const NewReservationPartnerCard = ({
           value={partnerId ?? NO_PARTNER}
           onValueChange={(value) => onChange(!value || value === NO_PARTNER ? null : value)}
         >
-          <SelectTrigger aria-label={t("title")} className="w-full sm:w-72" disabled={!canManage}>
+          {/* A ceiling, not a set width: the card is narrower than 288px at
+              1024 with the sidebar open, and the field spilled out of it. */}
+          <SelectTrigger aria-label={t("title")} className="w-full sm:max-w-72" disabled={!canManage}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -61,7 +61,9 @@ export const RentalPeriodTimeline = ({
     <div className="bg-card relative flex items-center justify-between gap-3 rounded-xl border px-4 py-3 sm:gap-4">
       {end(startDate, "left")}
 
-      <span className="bg-card max-w-20 shrink-0 rounded-full border px-2 py-0.5 text-center text-[11px] leading-tight font-semibold text-balance tabular-nums sm:hidden">
+      {/* Room for « 3 jours · 23h » on one line: at max-w-20 the pill broke
+          before its separator (« 3 jours / · 23h ») with the row half empty. */}
+      <span className="bg-card max-w-28 shrink-0 rounded-full border px-2 py-0.5 text-center text-[11px] leading-tight font-semibold text-balance tabular-nums sm:hidden">
         {durationLabel}
       </span>
 
@@ -69,7 +71,7 @@ export const RentalPeriodTimeline = ({
         <div className="timeline-dash-flow absolute inset-x-0 top-1/2 h-px -translate-y-1/2" />
         <TimelineDot />
         <TimelineDot delayed />
-        <span className="bg-card absolute top-1/2 left-1/2 max-w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border px-2 py-0.5 text-center text-[11px] leading-tight font-semibold text-balance tabular-nums">
+        <span className="bg-card absolute top-1/2 left-1/2 max-w-36 -translate-x-1/2 -translate-y-1/2 rounded-full border px-2 py-0.5 text-center text-[11px] leading-tight font-semibold text-balance tabular-nums">
           {durationLabel}
         </span>
       </div>

@@ -75,7 +75,7 @@ export function ActionChecklistItem({
   return (
     <li
       className={cn(
-        "flex flex-wrap gap-x-3 gap-y-2",
+        "@container/check flex flex-wrap gap-x-3 gap-y-2",
         actions && actionBelow ? "items-start" : "items-center",
         variant === "blocks" ? "rounded-xl bg-muted/60 p-3" : "py-2.5",
       )}
@@ -95,8 +95,14 @@ export function ActionChecklistItem({
           {label}
         </p>
         {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
-        {actions && actionBelow && <div className="mt-2 flex flex-wrap gap-1.5">{action}</div>}
       </div>
+      {/* Its own line, lined up with the text when the line leaves room for
+          the widest button (« Envoyer pour signature », ~195px, after the
+          44px tile and gap): in the narrow side card at 1024-1280 the text
+          column was narrower than the button, which ran out of the card. */}
+      {actions && actionBelow && (
+        <div className="flex basis-full flex-wrap gap-1.5 @min-[15rem]/check:ps-11">{action}</div>
+      )}
       {actions && !actionBelow && (
         <div className="ms-auto flex shrink-0 flex-wrap justify-end gap-1.5">{action}</div>
       )}

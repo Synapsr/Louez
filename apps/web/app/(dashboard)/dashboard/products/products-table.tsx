@@ -126,7 +126,13 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
 
   return (
     <>
-      <div className={cn(LIST_TABLE_FRAME, 'hidden md:block')}>
+      {/* The seven columns need ~840px. The layout follows the room the list
+          gets (sidebar open or folded), not the window, like the customers
+          list: narrower (a tablet, 1024 with the sidebar open), the quantity
+          and status slid behind the actions, so the cards take over, with
+          the same price, stock and status. */}
+      <div className="@container/products">
+      <div className={cn(LIST_TABLE_FRAME, 'hidden @[53rem]/products:block')}>
         <Table ref={tableRef}>
           <TableHeader>
             <TableRow>
@@ -212,7 +218,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
         </Table>
       </div>
 
-      <div className="md:hidden">
+      <div className="@[53rem]/products:hidden">
         <DragDropProvider onDragEnd={reorder.finishMove}>
         <ProductsMobileList
           products={rows}
@@ -223,6 +229,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
           getLinkProps={getLinkProps}
         />
         </DragDropProvider>
+      </div>
       </div>
 
       <ProductActionDialogs actions={actions} />

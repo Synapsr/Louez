@@ -150,10 +150,12 @@ export const ProductDetailTabs = ({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* The tab strip scrolls sideways on a phone rather than wrapping. */}
+      {/* The tab strip scrolls sideways on a phone rather than wrapping. The
+          pills touch (no gap): with the sidebar open on a tablet the five
+          tabs ran 3px past the page. */}
       <div className="-mx-4 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
         <Tabs value={tab} onValueChange={(value) => go(value as ProductDetailTab)}>
-          <TabsList variant="underline" className="gap-x-1">
+          <TabsList variant="underline" className="gap-x-0">
             {TABS.map((key) => (
               <TabsTab key={key} value={key} className="grow-0 px-3 max-sm:h-11">
                 {labels[key]}

@@ -243,7 +243,10 @@ export const ProductHeader = ({
         </div>
 
         {figures ? (
-          <div className="max-sm:hidden sm:col-span-2 sm:col-start-3">{figures}</div>
+          // A container: the figures go on one row only when the cell can hold
+          // four columns (with the sidebar open on a tablet it could not, and
+          // « Taux d'utilisation » ran into « Stock »).
+          <div className="@container/figures max-sm:hidden sm:col-span-2 sm:col-start-3">{figures}</div>
         ) : null}
       </div>
 

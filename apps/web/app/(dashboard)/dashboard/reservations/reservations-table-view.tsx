@@ -287,15 +287,20 @@ export function ReservationsTableView({
                           render={<span className="flex cursor-help items-center gap-2.5" />}
                         >
                           <ProductThumbs items={reservation.items} size="lg" />
-                          <span className="text-muted-foreground">
-                            {reservation.items[0].quantity > 1 && (
-                              <span className="font-medium text-foreground">
-                                {reservation.items[0].quantity}×{" "}
-                              </span>
-                            )}
-                            {reservation.items[0].productSnapshot.name}
+                          {/* A long name ran the column to 400px and pushed the
+                              status out of the table at 1440: it stops at 10rem,
+                              the tooltip lists every item in full. */}
+                          <span className="flex min-w-0 items-baseline text-muted-foreground">
+                            <span className="max-w-40 truncate">
+                              {reservation.items[0].quantity > 1 && (
+                                <span className="font-medium text-foreground">
+                                  {reservation.items[0].quantity}×{" "}
+                                </span>
+                              )}
+                              {reservation.items[0].productSnapshot.name}
+                            </span>
                             {reservation.items.length > 1 && (
-                              <span className="ml-1 text-xs text-muted-foreground/85">
+                              <span className="ml-1 shrink-0 text-xs text-muted-foreground/85">
                                 +{reservation.items.length - 1}
                               </span>
                             )}

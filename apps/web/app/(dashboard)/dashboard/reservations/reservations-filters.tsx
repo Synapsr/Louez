@@ -303,13 +303,16 @@ export const ReservationsFilters = ({
           value={currentStatus}
           onValueChange={(value) => handleStatusChange(value as string)}
         >
-          <TabsList variant="underline">
+          {/* Seven counted tabs: 2px less between the pills and between a
+              label and its count keep them whole at 1024 (they ran 13px past
+              the page there); narrower, the strip scrolls. */}
+          <TabsList variant="underline" className="gap-x-0">
             {STATUS_KEYS.map((key) => {
               const count = getCount(key);
               const isActive = currentStatus === key;
 
               return (
-                <TabsTab key={key} value={key}>
+                <TabsTab key={key} value={key} className="gap-1">
                   {getStatusLabel(key)}
                   {/* Counts are neutral; requests waiting are a notification,
                       in the notification colour (the sidebar's counter). */}
@@ -336,7 +339,9 @@ export const ReservationsFilters = ({
           next to the search, so the first reservation shows right under it. */}
       <ListToolbar end={endSlot}>
         <SearchInput
-          groupClassName={cn("min-w-0 flex-1 sm:w-64 sm:flex-none", LIST_CONTROL)}
+          // Wide enough for « Rechercher une réservation... » beside the ⌘ F
+          // hint: at w-64 it was cut mid-word.
+          groupClassName={cn("min-w-0 flex-1 sm:w-72 sm:flex-none", LIST_CONTROL)}
           value={searchQuery}
           onChange={(event) => updateSearchQuery(event.target.value)}
           onClear={clearSearchQuery}
@@ -360,8 +365,9 @@ export const ReservationsFilters = ({
 
         <div className="hidden sm:contents">
           {periodSelect("w-45")}
-          {/* Wide enough for « Tous les moyens de paiement », never cut. */}
-          {paymentSelect("w-60")}
+          {/* Wide enough for « Tous les moyens de paiement », never cut
+              (w-60 lost its last letter to the pill's padding). */}
+          {paymentSelect("w-64")}
         </div>
 
         {/* On a phone the sheet's footer carries it, next to the search. */}

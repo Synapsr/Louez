@@ -339,7 +339,11 @@ export function ReservationDetailClient({
   );
 
   return (
-    <div className={cn("space-y-4 sm:space-y-6", showMobileQuickActions && "pb-36 md:pb-0")}>
+    // A container: the two columns follow the room the page gets, not the
+    // window. At 1024 with the sidebar open the right column was ~210px and
+    // its buttons (« Envoyer pour signature », « Demander un paiement ») ran
+    // out of their cards; under 52rem the columns stack, as on a tablet.
+    <div className={cn("@container/detail space-y-4 sm:space-y-6", showMobileQuickActions && "pb-36 md:pb-0")}>
       <ReservationHeader
         readOnly={readOnly}
         onBack={onBack}
@@ -384,20 +388,20 @@ export function ReservationDetailClient({
       {/* The action card comes first: right under the header on a phone, at the
           top of the right column on a wide screen (rows: the card, then the
           rest of the column, the left column spanning both). */}
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3 lg:grid-rows-[auto_1fr] lg:gap-y-4">
+      <div className="grid gap-4 sm:gap-6 @min-[52rem]/detail:grid-cols-3 @min-[52rem]/detail:grid-rows-[auto_1fr] @min-[52rem]/detail:gap-y-4">
         <div
           id={RESERVATION_ACTION_CARD_ID}
-          className="min-w-0 scroll-mt-4 space-y-4 lg:col-start-3 lg:row-start-1"
+          className="min-w-0 scroll-mt-4 space-y-4 @min-[52rem]/detail:col-start-3 @min-[52rem]/detail:row-start-1"
         >
           {actionCard}
           {/* A pending request is decided next to what the AI agreed with the
               customer (on a phone: right after the items, see below). */}
           {showAdvisorCardFirst && (
-            <AdvisorConversationCard reservationId={reservation.id} className="max-lg:hidden" />
+            <AdvisorConversationCard reservationId={reservation.id} className="@max-[52rem]/detail:hidden" />
           )}
         </div>
 
-        <div className="lg:col-span-2 lg:col-start-1 lg:row-span-2 lg:row-start-1 space-y-4 sm:space-y-6 min-w-0">
+        <div className="@min-[52rem]/detail:col-span-2 @min-[52rem]/detail:col-start-1 @min-[52rem]/detail:row-span-2 @min-[52rem]/detail:row-start-1 space-y-4 sm:space-y-6 min-w-0">
           <Card>
             <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
               <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -547,7 +551,7 @@ export function ReservationDetailClient({
           />
 
           {showAdvisorCardFirst && (
-            <AdvisorConversationCard reservationId={reservation.id} className="lg:hidden" />
+            <AdvisorConversationCard reservationId={reservation.id} className="@min-[52rem]/detail:hidden" />
           )}
 
           {/* Landing demos render this page without a session to read the details with. */}
@@ -571,7 +575,7 @@ export function ReservationDetailClient({
           </div>
         </div>
 
-        <div className="space-y-4 min-w-0 lg:col-start-3 lg:row-start-2">
+        <div className="space-y-4 min-w-0 @min-[52rem]/detail:col-start-3 @min-[52rem]/detail:row-start-2">
           <UnifiedPaymentSection
             readOnly={readOnly}
             reservationId={reservation.id}

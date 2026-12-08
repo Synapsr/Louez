@@ -274,7 +274,14 @@ export function ReservationsCardView({
 
                     {/* Right: what it takes, recognised at a glance, then the amount */}
                     <div className="flex items-center gap-2 self-start justify-self-end">
-                      <ProductThumbs items={reservation.items} size="lg" className="me-2" />
+                      {/* On a phone a stack of three photos left the details
+                          ~100px, narrower than a « Contrat non signé » badge:
+                          the items line under the name says what it takes. */}
+                      <ProductThumbs
+                        items={reservation.items}
+                        size="lg"
+                        className="me-2 max-sm:hidden"
+                      />
                       <span className="font-semibold text-lg">
                         {formatCurrency(parseFloat(reservation.totalAmount), currency)}
                       </span>

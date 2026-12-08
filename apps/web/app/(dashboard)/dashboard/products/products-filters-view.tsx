@@ -117,7 +117,9 @@ export const ProductsFiltersView = ({
         <SearchInput
           disabled={searchDisabled}
           enableShortcut={!searchDisabled}
-          groupClassName={cn("min-w-0 flex-1 sm:w-64 sm:flex-none", LIST_CONTROL)}
+          // On a phone the search and the categories each take the row: side
+          // by side, both labels were cut (« Rechercher un », « Toutes les… »).
+          groupClassName={cn("min-w-0 flex-1 max-sm:basis-full sm:w-64 sm:flex-none", LIST_CONTROL)}
           value={search}
           maxLength={100}
           onChange={(event) => setSearch(event.target.value)}
@@ -128,7 +130,7 @@ export const ProductsFiltersView = ({
 
         {/* With a manager the filter always shows: it is where the first category is created. */}
         {(categories.length > 0 || categoryIds.length > 0 || onManageCategories) && (
-          <div className="max-w-[55%] shrink-0 sm:contents">
+          <div className="w-full sm:contents">
             <CategoryFilterCombobox
               autoFocus={autoFocus}
               categories={categories}
