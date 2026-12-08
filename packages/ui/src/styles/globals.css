@@ -824,15 +824,15 @@
   --radius: 0.5rem;
 
   /* Nucleo Glass, kept for the illustrations (empty states, offer tiles):
-     in the warmth of Éveil (« Mise en route »): a rust-to-deep-brown ink
-     seen through a deep warm stone pane (dark, not sepia). Warm like the stone ground, quiet
+     in the warmth of Éveil (« Mise en route »): a rust ink seen
+     through a dark graphite pane (barely warm, not brown). Warm like the stone ground, quiet
      enough to leave the bright colour to the Lumières. The navigation draws line icons. */
-  --glass-ink-1: #7a3416;
+  --glass-ink-1: #8f3612;
   --glass-ink-2: #140805;
   --glass-rest-1: #cfae94;
   --glass-rest-2: #6a4430;
-  --glass-pane-1: #9e8679f2;
-  --glass-pane-2: #3f2a21f0;
+  --glass-pane-1: #9b948ff2;
+  --glass-pane-2: #34302df0;
   --glass-rim: #ffffff;
   --nc-gradient-1-color-1: var(--glass-ink-1);
   --nc-gradient-1-color-2: var(--glass-ink-2);
@@ -895,8 +895,8 @@
   /* At night the ink lifts a step, the pane keeps its frost. */
   --glass-ink-1: #b9592d;
   --glass-ink-2: #2e130a;
-  --glass-pane-1: #b39d90e6;
-  --glass-pane-2: #5a3f33e0;
+  --glass-pane-1: #b2aca7e6;
+  --glass-pane-2: #4d4845e0;
   --control: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
 }
 
