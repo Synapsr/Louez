@@ -5,9 +5,9 @@ import { cn } from "@louez/utils";
  * chat, edge to edge, fading into the surface before the suggestions. It
  * sits in the scroll area, behind the header, the welcome or the locked card,
  * and goes away with the first message: the conversation itself stays on
- * white. Nacre, the Prisme paled to pearl, because running text sits on it
- * (the header's muted line, the hint): measured at its darkest pixel, muted
- * text holds 4.5:1 by day and 4.8:1 by night. The saturated Prisme is the
+ * white. Nacre, pastels close to white (lilac, peach, sage: the Prisme's
+ * family, quiet), because running text sits on it (the header's muted line,
+ * the hint): measured at its darkest pixel, muted text holds 4.58:1 by day. The saturated Prisme is the
  * orb's own. The content after it needs `relative` to stay above it.
  */
 export const ChatSky = ({ className }: { className?: string }) => (

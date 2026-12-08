@@ -124,7 +124,7 @@ Des dégradés flous, filés et grainés, **posés et ternes** : des couleurs so
 | **Prisme** | `sky sky-pink` | aubergine → mauve poudré → os → ardoise | L'assistant IA |
 | **Braise** | `sky sky-green` | terre d'ombre → cuir → ocre → lin | Argent, abonnement, offres |
 | **Minuit** | `sky sky-night` | encre → ardoise → gris os | Moments sombres |
-| **Nacre** | `sky sky-nacre` | os, lin, gris chaud très pâles | Sous du texte courant (conversation vide de l'assistant) : texte secondaire ≥ 4,5:1 |
+| **Nacre** | `sky sky-nacre` | lilas, pêche, sauge, presque blancs | Sous du texte courant (conversation vide de l'assistant) : texte secondaire ≥ 4,5:1 |
 
 ### Horizons — les bannières
 
