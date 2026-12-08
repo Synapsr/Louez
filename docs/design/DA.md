@@ -21,6 +21,8 @@ Règles :
 - L'Outremer ne remplit jamais une grande surface et ne décore jamais. S'il est partout, il ne désigne plus rien.
 - Survol = pierre. Choisi = outremer. Action = encre.
 - Les couleurs d'état (succès, attention, erreur, statuts de réservation) restent sémantiques, en pastilles douces.
+- Les tuiles d'icônes qui nomment une section sont en pierre, icône encre. Seule une alerte garde son rouge.
+- Une action peut prendre la couleur « attention » quand elle passe outre un avertissement (confirmer un départ malgré une réserve).
 
 Contrastes mesurés : texte sur blanc 19:1 ; texte secondaire 5,3:1 sur blanc et 4,7:1 sur le sol ; Outremer 600 en texte 5,5:1 ; blanc sur Outremer 600 5,5:1.
 
