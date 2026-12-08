@@ -194,7 +194,9 @@ PaymentIntent) et la date de Stripe : un webhook redélivré ne compte pas deux 
 d'abonnement : un checkout redélivré après un changement de plan trouve l'abonnement déjà en
 place et ne compte rien (il ne décrirait pas le plan d'origine), une suppression redélivrée
 trouve la ligne déjà terminée. Toutes portent `analytics_area: core_product`, `analytics_version: 1`,
-`feature: account_lifecycle`, `surface: server` et `store_id`.
+`feature: account_lifecycle`, `surface: server` et `store_id`, sauf
+`stripe_account_migration_completed`, qui porte `feature: stripe_account_migration` : il clôt
+l'entonnoir du passage sur son propre compte Stripe ([stripe-account-migration.md](stripe-account-migration.md)).
 
 | Événement                            | Quand                                                                                                                                                                                                                                                                                                                                                                                                 | Propriétés                                                                                                                                                                                                                                                                                       |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

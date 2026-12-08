@@ -73,7 +73,9 @@ export function PaymentsContent({
 
   return (
     <>
-      {migrationOffer && <StripeAccountMigrationCard onboarding={migrationOffer.onboarding} />}
+      {migrationOffer && (
+        <StripeAccountMigrationCard onboardingAccountId={migrationOffer.onboardingAccountId} />
+      )}
 
       <StripeConnectCard
         stripeAccountId={stripeAccountId}

@@ -121,6 +121,18 @@ test("a payment on a Standard account the store left, or of unknown kind, keeps 
   assert.ok(menuText()?.includes(words.openInStripe));
 });
 
+test("an account Stripe gives no dashboard offers no Stripe link: only the refund", async () => {
+  const container = render({ dashboardKind: "none" });
+  await openWithKeyboard(container);
+  assert.ok(menuText()?.includes(words.action));
+  for (const label of [words.viewInStripe, words.openStripeSpace, words.openInStripe]) {
+    assert.ok(!menuText()?.includes(label), label);
+  }
+  unmount?.();
+  const nothing = render({ dashboardKind: "none", refund: { state: "hidden" } });
+  assert.equal(nothing.querySelector("button"), null, "nothing left to offer");
+});
+
 test("a refund that cannot be sent yet stays, disabled, with why", async () => {
   const container = render({ refund: { state: "disabled", reason: "disputed" } });
   await openWithKeyboard(container);

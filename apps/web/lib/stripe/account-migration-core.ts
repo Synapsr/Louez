@@ -7,6 +7,7 @@ import {
 import { isApiError } from "@louez/api/platform/errors";
 import type {
   ConnectMigrationCompletion,
+  KnownConnectAccount,
   LegacyAccountExposure,
   StoreStripeMigrationState,
 } from "@louez/api/services/stripe-connect";
@@ -28,20 +29,19 @@ export const isStripeMigrationBannerDismissed = (dismissedAt: Date | null, now: 
 
 /** What the dashboard offers a store about its own Stripe account. */
 export interface StripeAccountMigrationOffer {
-  /** The store is onboarding its own account already: to resume, or to give up. */
-  readonly onboarding: boolean;
+  /** The account the store is onboarding already, to resume or to give up; null before. */
+  readonly onboardingAccountId: string | null;
 }
 
 /**
- * Whether the offer may be shown before Stripe is asked: this instance has Stripe
+ * Whether the offer may be shown before anything is read: this instance has Stripe
  * Connect, the store has an active account, and the member manages the settings.
  */
-export const mayOfferStripeAccountMigration = (input: {
+const mayOfferStripeAccountMigration = (input: {
   readonly connectConfigured: boolean;
   readonly activeAccountId: string | null;
   readonly canManageSettings: boolean;
-}): input is typeof input & { readonly activeAccountId: string } =>
-  input.connectConfigured && input.activeAccountId !== null && input.canManageSettings;
+}): boolean => input.connectConfigured && input.activeAccountId !== null && input.canManageSettings;
 
 export interface StripeAccountMigrationOfferDeps {
   /** The account as Stripe states it. Throws when it cannot be read. */
@@ -57,10 +57,12 @@ export interface StripeAccountMigrationOfferDeps {
 /**
  * The offer to show the member, or null: only where it may be shown
  * (`mayOfferStripeAccountMigration`), on a store whose active account the platform
- * manages (`isPlatformManagedConnectAccount`). A store already on its own Standard
- * account is never offered it, nor one whose active account Stripe deauthorized: a new
- * onboarding replaces that account, and Stripe is not asked. When Stripe cannot be read,
- * nothing is shown.
+ * manages (`isPlatformManagedConnectAccount`). The active account and the onboarding are
+ * read on one snapshot of the store's accounts, and Stripe is asked about that active
+ * account, never one read before: a switch committed meanwhile shows no offer for the
+ * account left. A store already on its own Standard account is never offered it, nor one
+ * whose active account Stripe deauthorized: a new onboarding replaces that account, and
+ * Stripe is not asked. When Stripe cannot be read, nothing is shown.
  */
 export async function readStripeAccountMigrationOffer(
   input: {
@@ -72,17 +74,17 @@ export async function readStripeAccountMigrationOffer(
   deps: StripeAccountMigrationOfferDeps,
 ): Promise<StripeAccountMigrationOffer | null> {
   if (!mayOfferStripeAccountMigration(input)) return null;
-  const state = await deps.readState(input.storeId);
-  if (state.active?.deauthorizedAt) return null;
+  const { active, onboarding } = await deps.readState(input.storeId);
+  if (!active || active.deauthorizedAt) return null;
   let account: StripeAccountLike;
   try {
-    account = await deps.readAccount(input.activeAccountId);
+    account = await deps.readAccount(active.accountId);
   } catch (error) {
     deps.onReadFailed?.(error);
     return null;
   }
   if (!isPlatformManagedConnectAccount(account)) return null;
-  return { onboarding: state.onboarding !== null };
+  return { onboardingAccountId: onboarding?.accountId ?? null };
 }
 
 /**
@@ -100,16 +102,48 @@ export const isLegacyStripeAccountVisible = (input: {
   input.balances === null ||
   input.balances.some((balance) => balance.availableAmount !== 0 || balance.pendingAmount !== 0);
 
+/**
+ * What the member may see of an account the store left beyond the store's own payments:
+ * `full` when every other store the account belongs to is one they manage the settings
+ * of (or none), else `shared`. Its balance and its Stripe space are the whole account's,
+ * other stores' money included; a store that only gave up onboarding it has none there.
+ */
+export type LegacyStripeAccountAccess = "full" | "shared";
+
+export const legacyStripeAccountAccess = (input: {
+  readonly storeId: string;
+  /** The stores the account belongs to (`findConnectAccounts`). */
+  readonly linkedStores: readonly KnownConnectAccount[];
+  /** The stores whose settings the member manages. */
+  readonly managedStoreIds: ReadonlySet<string>;
+}): LegacyStripeAccountAccess =>
+  input.linkedStores.every(
+    (linked) =>
+      linked.storeId === input.storeId ||
+      linked.status === "canceled" ||
+      input.managedStoreIds.has(linked.storeId),
+  )
+    ? "full"
+    : "shared";
+
 /** An account the store left, as its payment settings show it. */
 export interface LegacyStripeAccountView {
   readonly accountId: string;
-  /** Its balance by currency; null when Stripe could not tell it. */
+  /**
+   * Other stores the member does not manage share it (`legacyStripeAccountAccess`): its
+   * balance and its Stripe space are not shown. The store's own payments on it are still
+   * refunded from their reservations.
+   */
+  readonly shared: boolean;
+  /** Its balance by currency; null when Stripe could not tell it, or it is shared. */
   readonly balances: readonly ConnectedAccountBalance[] | null;
-  /** The dashboard Stripe gives it; null when it could not be read. */
+  /** The dashboard Stripe gives it; null when it could not be read, or it is shared. */
   readonly dashboardKind: StripeDashboardKind | null;
 }
 
 export interface LegacyStripeAccountDeps {
+  /** What the member may see of it (`legacyStripeAccountAccess`). */
+  readonly readAccess: (accountId: string) => Promise<LegacyStripeAccountAccess>;
   readonly readExposure: (accountId: string) => Promise<Pick<LegacyAccountExposure, "exposed">>;
   /** Throws when Stripe cannot tell it. */
   readonly readBalances: (accountId: string) => Promise<readonly ConnectedAccountBalance[]>;
@@ -130,7 +164,10 @@ const settledOrNull = <T>(
 
 /**
  * The accounts the store left that its payment settings still show
- * (`isLegacyStripeAccountVisible`), in the order given, each read at once.
+ * (`isLegacyStripeAccountVisible`), in the order given, each read at once. Stripe is
+ * asked an account's balance and dashboard only when the member may see them
+ * (`legacyStripeAccountAccess`; an access that could not be read is `shared`): a shared
+ * account shows while the store's own rows tie it there.
  */
 export async function readVisibleLegacyStripeAccounts(
   accountIds: readonly string[],
@@ -138,18 +175,23 @@ export async function readVisibleLegacyStripeAccounts(
 ): Promise<LegacyStripeAccountView[]> {
   const views = await Promise.all(
     accountIds.map(async (accountId): Promise<LegacyStripeAccountView | null> => {
-      const [exposure, balances] = await Promise.allSettled([
+      const [access, exposureRead] = await Promise.allSettled([
+        deps.readAccess(accountId),
         deps.readExposure(accountId),
-        deps.readBalances(accountId),
       ]);
-      const view = {
-        exposure: settledOrNull(exposure, deps.onReadFailed),
-        balances: settledOrNull(balances, deps.onReadFailed),
-      };
+      const exposure = settledOrNull(exposureRead, deps.onReadFailed);
+      if (settledOrNull(access, deps.onReadFailed) !== "full") {
+        return exposure === null || exposure.exposed
+          ? { accountId, shared: true, balances: null, dashboardKind: null }
+          : null;
+      }
+      const [balances] = await Promise.allSettled([deps.readBalances(accountId)]);
+      const view = { exposure, balances: settledOrNull(balances, deps.onReadFailed) };
       if (!isLegacyStripeAccountVisible(view)) return null;
       const [kind] = await Promise.allSettled([deps.readDashboardKind(accountId)]);
       return {
         accountId,
+        shared: false,
         balances: view.balances,
         dashboardKind: settledOrNull(kind, deps.onReadFailed),
       };
@@ -190,14 +232,28 @@ export function switchFailureReasonCode(error: unknown): string {
  * What the member reads back from the onboarding of the store's own account:
  * `switched`, its new payments reach that account (`payoutsEnabled` null when Stripe
  * could not tell it); `onboarding`, the store's active account still takes its payments
- * until Stripe enables the new one's charges; `none`, nothing to say (given up meanwhile).
+ * until Stripe enables the new one's charges; `none`, nothing to say: the onboarding was
+ * given up or replaced meanwhile, or is not this store's, or the member may not finish it.
  */
 export type StripeMigrationReturn =
   | { readonly kind: "switched"; readonly payoutsEnabled: boolean | null }
   | { readonly kind: "onboarding" }
   | { readonly kind: "none" };
 
+/**
+ * The onboarding a return or a refresh from Stripe names (stripe-return.ts), on the store
+ * the dashboard has open, and whether the member manages that store's settings.
+ */
+export interface StripeMigrationAttempt {
+  readonly storeId: string;
+  readonly canManageSettings: boolean;
+  /** The account the URL names; null when it names none. */
+  readonly accountId: string | null;
+}
+
 export interface StripeMigrationReturnDeps {
+  /** The store's move between accounts, on one snapshot (`getStoreStripeMigrationState`). */
+  readonly readState: (storeId: string) => Promise<StoreStripeMigrationState>;
   /** The account as Stripe states it now. Throws when it cannot be read. */
   readonly readStatus: (accountId: string) => Promise<ConnectAccountStatus>;
   readonly complete: (input: {
@@ -214,35 +270,34 @@ export interface StripeMigrationReturnDeps {
 }
 
 /**
- * The return from the onboarding of the store's own account. While the store onboards
- * it, the account is read from Stripe and switched to once its charges are enabled
- * (`completeConnectAccountMigration`, which queues the owner's e-mail and the completed
- * event, once, whoever switches). When the `account.updated` webhook switched first,
- * nothing is onboarding any more and the store's active account took over moments ago:
- * the same news, never an error. A failed switch, or a Stripe that cannot be read, reads
- * as still onboarding: the active account keeps taking payments.
+ * The return from the onboarding of the store's own account, for the onboarding the URL
+ * names only: a member who does not manage the store's settings, a URL that names no
+ * account, or one that names an onboarding given up, replaced, or another store's, reads
+ * nothing and switches nothing. While the store onboards that account, it is read from
+ * Stripe and switched to once its charges are enabled (`completeConnectAccountMigration`,
+ * which queues the owner's e-mail and the completed event, once, whoever switches). When
+ * the `account.updated` webhook switched to it first, it is the store's active account
+ * since moments ago: the same news, never an error. A failed switch, or a Stripe that
+ * cannot be read, reads as still onboarding: the active account keeps taking payments.
  */
 export async function resolveStripeMigrationReturn(
-  input: {
-    readonly storeId: string;
-    readonly state: StoreStripeMigrationState;
-    readonly now: Date;
-  },
+  input: StripeMigrationAttempt & { readonly now: Date },
   deps: StripeMigrationReturnDeps,
 ): Promise<StripeMigrationReturn> {
-  const { storeId, state } = input;
-  const onboarding = state.onboarding;
-  if (onboarding) {
+  const { storeId, accountId } = input;
+  if (!input.canManageSettings || !accountId) return { kind: "none" };
+  const state = await deps.readState(storeId);
+  if (state.onboarding?.accountId === accountId) {
     let status: ConnectAccountStatus;
     try {
-      status = await deps.readStatus(onboarding.accountId);
+      status = await deps.readStatus(accountId);
     } catch (error) {
       deps.onReadFailed?.(error);
       return { kind: "onboarding" };
     }
     let completion: ConnectMigrationCompletion;
     try {
-      completion = await deps.complete({ storeId, accountId: onboarding.accountId, status });
+      completion = await deps.complete({ storeId, accountId, status });
     } catch (error) {
       await deps.onSwitchFailed(error);
       return { kind: "onboarding" };
@@ -256,14 +311,52 @@ export async function resolveStripeMigrationReturn(
     }
     return completion.reason === "charges_not_enabled" ? { kind: "onboarding" } : { kind: "none" };
   }
-  if (!state.active || !switchedBeforeReturn(state, input.now)) return { kind: "none" };
+  if (state.active?.accountId !== accountId || !switchedBeforeReturn(state, input.now)) {
+    return { kind: "none" };
+  }
   try {
-    return {
-      kind: "switched",
-      payoutsEnabled: (await deps.readStatus(state.active.accountId)).payoutsEnabled,
-    };
+    return { kind: "switched", payoutsEnabled: (await deps.readStatus(accountId)).payoutsEnabled };
   } catch (error) {
     deps.onReadFailed?.(error);
     return { kind: "switched", payoutsEnabled: null };
+  }
+}
+
+/**
+ * The refresh of an onboarding link that expired: `link`, Stripe's new link for it;
+ * `none`, nothing to refresh (see `resolveStripeMigrationRefresh`); `failed`, Stripe
+ * made no link.
+ */
+export type StripeMigrationRefresh =
+  | { readonly kind: "link"; readonly url: string }
+  | { readonly kind: "none" }
+  | { readonly kind: "failed" };
+
+export interface StripeMigrationRefreshDeps {
+  readonly readState: (storeId: string) => Promise<Pick<StoreStripeMigrationState, "onboarding">>;
+  /** A new onboarding link for the account, coming back to its own URLs. Throws on failure. */
+  readonly createLink: (accountId: string) => Promise<string>;
+  /** Told when Stripe made no link. */
+  readonly onLinkFailed?: (error: unknown) => void;
+}
+
+/**
+ * A new onboarding link for the onboarding the URL names, and only while the store, which
+ * the dashboard has open, still onboards it, for a member who manages its settings: never
+ * a link for another store's onboarding, nor one given up or replaced since.
+ */
+export async function resolveStripeMigrationRefresh(
+  input: StripeMigrationAttempt,
+  deps: StripeMigrationRefreshDeps,
+): Promise<StripeMigrationRefresh> {
+  const { accountId } = input;
+  if (!input.canManageSettings || !accountId) return { kind: "none" };
+  const { onboarding } = await deps.readState(input.storeId);
+  if (onboarding?.accountId !== accountId) return { kind: "none" };
+  try {
+    return { kind: "link", url: await deps.createLink(accountId) };
+  } catch (error) {
+    deps.onLinkFailed?.(error);
+    return { kind: "failed" };
   }
 }

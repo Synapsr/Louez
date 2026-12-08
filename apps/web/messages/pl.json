@@ -3139,6 +3139,7 @@
           "balanceBlock": {
             "title": "Niewystarczające saldo Stripe",
             "description": "Twoje dostępne saldo Stripe ({available}) nie pokrywa tego zwrotu ({amount}). Przy Twoim typie konta Stripe platforma nie może pokryć różnicy.",
+            "accountMigration": "Własne konto Stripe znosi ten limit tylko dla Twoich nowych płatności. Ta płatność pozostaje na Twoim obecnym koncie: jej zwrot nadal jest pobierany z salda tego konta.",
             "refundAvailable": "Zwróć teraz {available}"
           },
           "confirm": "Zwróć {amount}",
@@ -8005,12 +8006,13 @@
     },
     "stripeAccountMigration": {
       "title": "Przejdź na własne konto Stripe",
-      "description": "Otrzymasz własny, pełny panel Stripe, a Twoje zwroty nie będą już blokowane, gdy przekroczą dostępne saldo. Płatności działają dalej w trakcie rejestracji: dla Twoich klientów nic się nie zmienia. Stripe poprosi Cię o weryfikację tożsamości i konta bankowego.",
+      "description": "Otrzymasz własny, pełny panel Stripe, a zwroty Twoich nowych płatności nie będą już blokowane, gdy przekroczą dostępne saldo. Płatności działają dalej w trakcie rejestracji: dla Twoich klientów nic się nie zmienia. Stripe poprosi Cię o weryfikację tożsamości i konta bankowego.",
       "start": "Przejdź na moje własne konto Stripe",
       "onboardingStatus": "Rejestracja w toku",
       "resume": "Wznów rejestrację w Stripe",
       "cancel": "Anuluj zmianę",
       "canceled": "Zmiana anulowana: Twoje obecne konto Stripe nadal przyjmuje Twoje płatności.",
+      "cancelGone": "Ta rejestracja nie była już w toku: nic nie zostało anulowane.",
       "dismiss": "Ukryj na 30 dni",
       "inProgress": "Twoje obecne konto Stripe nadal przyjmuje Twoje płatności: dla Twoich klientów nic się nie zmienia. Wznów rejestrację, kiedy zechcesz.",
       "switched": {
@@ -8021,6 +8023,7 @@
       "legacy": {
         "title": "Poprzednie konto Stripe (tylko zwroty)",
         "description": "Płatności otrzymane na to konto pozostają na nim: ich zwroty są pobierane z jego salda. Twoje nowe płatności trafiają na Twoje własne konto Stripe.",
+        "shared": "Z tego konta Stripe korzystają też inne sklepy, którymi nie zarządzasz: jego saldo i przestrzeń Stripe widzą tylko członkowie zarządzający wszystkimi tymi sklepami. Płatności tego sklepu przyjęte na to konto nadal można zwrócić z poziomu ich rezerwacji.",
         "open": "Otwórz mój poprzedni panel Stripe",
         "badge": "Poprzednie konto Stripe"
       }

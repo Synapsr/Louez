@@ -3178,6 +3178,7 @@
           "balanceBlock": {
             "title": "Stripe 잔액 부족",
             "description": "사용 가능한 Stripe 잔액({available})으로는 이 환불({amount})을 처리할 수 없습니다. 사용 중인 Stripe 계정 유형에서는 플랫폼이 차액을 대신 부담할 수 없습니다.",
+            "accountMigration": "내 Stripe 계정은 새 결제에 대해서만 이 제한을 없앱니다. 이 결제는 현재 계정에 남아 있으며, 환불은 계속 해당 계정의 잔액에서 차감됩니다.",
             "refundAvailable": "지금 {available} 환불"
           },
           "confirm": "{amount} 환불",
@@ -8005,12 +8006,13 @@
     },
     "stripeAccountMigration": {
       "title": "내 Stripe 계정으로 전환하세요",
-      "description": "나만의 완전한 Stripe 대시보드를 사용할 수 있으며, 환불 금액이 사용 가능한 잔액을 초과해도 더 이상 차단되지 않습니다. 가입하는 동안에도 결제는 계속되며 고객에게는 달라지는 것이 없습니다. Stripe에서 신원과 은행 계좌 확인을 요청합니다.",
+      "description": "나만의 완전한 Stripe 대시보드를 사용할 수 있으며, 새 결제의 환불 금액이 사용 가능한 잔액을 초과해도 더 이상 차단되지 않습니다. 가입하는 동안에도 결제는 계속되며 고객에게는 달라지는 것이 없습니다. Stripe에서 신원과 은행 계좌 확인을 요청합니다.",
       "start": "내 Stripe 계정으로 전환",
       "onboardingStatus": "가입 진행 중",
       "resume": "Stripe 가입 계속하기",
       "cancel": "전환 취소",
       "canceled": "전환이 취소되었습니다. 현재 Stripe 계정에서 계속 결제를 받습니다.",
+      "cancelGone": "이 가입 절차는 이미 진행 중이 아니었습니다. 취소된 것은 없습니다.",
       "dismiss": "30일 동안 숨기기",
       "inProgress": "현재 Stripe 계정에서 계속 결제를 받고 있으며 고객에게는 달라지는 것이 없습니다. 원할 때 언제든지 가입을 계속할 수 있습니다.",
       "switched": {
@@ -8021,6 +8023,7 @@
       "legacy": {
         "title": "이전 Stripe 계정(환불 전용)",
         "description": "이 계정으로 받은 결제는 이 계정에 남아 있으며, 해당 환불은 이 계정의 잔액에서 처리됩니다. 새 결제는 내 Stripe 계정으로 들어옵니다.",
+        "shared": "내가 관리하지 않는 다른 스토어도 이 Stripe 계정을 사용합니다. 잔액과 Stripe 공간은 해당 스토어를 모두 관리하는 멤버에게만 표시됩니다. 이 계정으로 받은 이 스토어의 결제는 각 예약에서 계속 환불할 수 있습니다.",
         "open": "이전 Stripe 공간 열기",
         "badge": "이전 Stripe 계정"
       }

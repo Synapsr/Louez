@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { getCurrentStore, hasPermission } from "@/lib/store-context";
 import { apiPorts } from "@/lib/api/ports";
 import { createOnboardingLink } from "@louez/api/adapters/stripe-connect";
+import { logProviderError } from "@louez/api/platform/sanitize-error";
 import {
   getStoreStripeMigrationState,
   requireConnectClient,
@@ -14,9 +15,11 @@ import { WarningIcon } from "@louez/ui/icons";
 import Link from "next/link";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
+import { resolveStripeMigrationRefresh } from "@/lib/stripe/account-migration-core";
 
 import {
   STRIPE_MIGRATION_MODE,
+  readStripeMigrationAccount,
   sanitizeStripeNextPath,
   stripeMigrationReturnUrls,
   stripeReturnUrls,
@@ -29,7 +32,7 @@ export const instant = false;
 export default async function StripeRefreshPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; mode?: string }>;
+  searchParams: Promise<{ next?: string; mode?: string; account?: string }>;
 }) {
   const store = await getCurrentStore();
 
@@ -37,47 +40,59 @@ export default async function StripeRefreshPage({
     redirect("/onboarding");
   }
 
-  if (!hasPermission(store.role, "manage_settings")) {
-    redirect("/dashboard/settings/payments");
-  }
-
   const params = await searchParams;
-  // Preserve the launching flow's return path across link regeneration
-  const next = sanitizeStripeNextPath(params.next);
+  const canManageSettings = hasPermission(store.role, "manage_settings");
 
   const t = await getTranslations("dashboard.settings.payments");
 
-  // The store's own account being onboarded to replace its active one gets the new link,
-  // never the active account, which keeps taking payments meanwhile.
-  const { onboarding } = await getStoreStripeMigrationState({ storeId: store.id });
-  if (!onboarding && params.mode === STRIPE_MIGRATION_MODE) {
-    // Nothing is onboarding any more: switched, or given up.
-    redirect("/dashboard/settings/payments");
-  }
-  const accountId = onboarding?.accountId ?? store.stripeAccountId;
+  // The onboarding of the store's own account, replacing its active one: a new link for
+  // the account the URL names, while the store, which the dashboard opened, still onboards
+  // it. Never the active account, which keeps taking payments meanwhile, and never an
+  // onboarding given up, replaced, or another store's.
+  if (params.mode === STRIPE_MIGRATION_MODE) {
+    const refresh = await resolveStripeMigrationRefresh(
+      { storeId: store.id, canManageSettings, accountId: readStripeMigrationAccount(params) },
+      {
+        readState: (storeId) => getStoreStripeMigrationState({ storeId }),
+        createLink: (accountId) =>
+          createOnboardingLink(
+            requireConnectClient(apiPorts),
+            accountId,
+            stripeMigrationReturnUrls({ storeId: store.id, accountId }),
+          ),
+        onLinkFailed: (error) => logProviderError("Stripe onboarding link failed", error),
+      },
+    );
+    if (refresh.kind === "none") redirect("/dashboard/settings/payments");
+    if (refresh.kind === "link") redirect(refresh.url);
+  } else {
+    if (!canManageSettings) {
+      redirect("/dashboard/settings/payments");
+    }
+    // Preserve the launching flow's return path across link regeneration
+    const next = sanitizeStripeNextPath(params.next);
 
-  // If no Stripe account, redirect back
-  if (!accountId) {
-    redirect(next ?? "/dashboard/settings/payments");
-  }
+    // If no Stripe account, redirect back
+    if (!store.stripeAccountId) {
+      redirect(next ?? "/dashboard/settings/payments");
+    }
 
-  // Create new onboarding link
-  let newUrl: string | null = null;
-  try {
-    const { returnUrl, refreshUrl } = onboarding
-      ? stripeMigrationReturnUrls()
-      : stripeReturnUrls(next);
-    newUrl = await createOnboardingLink(requireConnectClient(apiPorts), accountId, {
-      returnUrl,
-      refreshUrl,
-    });
-  } catch {
-    // Failed to create link, show manual option
-  }
+    // Create new onboarding link
+    let newUrl: string | null = null;
+    try {
+      newUrl = await createOnboardingLink(
+        requireConnectClient(apiPorts),
+        store.stripeAccountId,
+        stripeReturnUrls(next),
+      );
+    } catch {
+      // Failed to create link, show manual option
+    }
 
-  // If we got a new URL, redirect immediately
-  if (newUrl) {
-    redirect(newUrl);
+    // If we got a new URL, redirect immediately
+    if (newUrl) {
+      redirect(newUrl);
+    }
   }
 
   // Otherwise show error page

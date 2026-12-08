@@ -25,8 +25,11 @@ interrogé). Si Stripe ne répond pas, rien ne s'affiche
 ## Événements
 
 Propriétés de base : `analytics_area: core_product`, `analytics_version: 1`,
-`feature: stripe_account_migration`, `store_id` et le groupe `store`. Des codes seulement :
-aucune donnée de personne, aucun montant.
+`feature: stripe_account_migration`, `store_id` et le groupe `store`, sur les sept événements :
+`completed`, envoyé comme étape de la vie de la boutique ([lifecycle.md](lifecycle.md)), porte
+lui aussi `feature: stripe_account_migration` (et `surface: server`), si bien qu'un filtre sur
+`feature` compte les bascules réussies. Des codes seulement : aucune donnée de personne, aucun
+montant.
 
 | Événement                                   | Côté             | Quand                                                                                                                                                                  | Propriétés propres                      |
 | ------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
@@ -34,7 +37,7 @@ aucune donnée de personne, aucun montant.
 | `stripe_account_migration_prompt_dismissed` | serveur          | Le bandeau de l'accueil est fermé                                                                                                                                      | `surface` (`dashboard_banner`)          |
 | `stripe_account_migration_started`          | serveur          | Le membre part vers l'inscription Stripe d'un nouveau compte                                                                                                           | `surface`                               |
 | `stripe_account_migration_resumed`          | serveur          | Le membre reprend une inscription déjà commencée                                                                                                                       | `surface`                               |
-| `stripe_account_migration_canceled`         | serveur          | Le membre annule le changement (Réglages → Paiements) : l'inscription en cours est abandonnée, le compte actif continue                                                |                                         |
+| `stripe_account_migration_canceled`         | serveur          | Le membre annule l'inscription affichée (Réglages → Paiements) et elle est abandonnée : pas quand la bascule l'a précédée, ni quand elle n'était plus en cours         |                                         |
 | `stripe_account_migration_completed`        | serveur (outbox) | Le nouveau compte devient le compte actif : une seule fois, que le retour de Stripe ou le webhook `account.updated` fasse le changement ([lifecycle.md](lifecycle.md)) | `days_since_started`, `payouts_enabled` |
 | `stripe_account_migration_switch_failed`    | serveur          | Le changement de compte échoue de façon inattendue (retour de Stripe ou webhook) : rien n'est écrit, le compte actif encaisse toujours                                 | `surface` (`server`), `reason_code`     |
 

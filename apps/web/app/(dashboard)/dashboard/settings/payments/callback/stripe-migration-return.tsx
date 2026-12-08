@@ -7,18 +7,18 @@ import { CheckCircleIcon, ClockIcon } from "@louez/ui/icons";
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import type { StripeMigrationReturn } from "@/lib/stripe/account-migration-core";
 
-import { STRIPE_MIGRATION_MODE } from "../stripe-return";
-
 /**
  * The return from the onboarding of the store's own Stripe account: its new payments
  * reach it from now on, with Stripe's delay on a new account's first payout; or the
  * onboarding is still under way, the active account taking the store's payments
- * meanwhile, and can be resumed.
+ * meanwhile, and can be resumed (`resumePath`, the refresh of that same onboarding).
  */
 export const StripeMigrationReturnCard = async ({
   outcome,
+  resumePath,
 }: {
   outcome: Exclude<StripeMigrationReturn, { kind: "none" }>;
+  resumePath: string;
 }) => {
   const t = await getTranslations("dashboard.stripeAccountMigration");
   const tPayments = await getTranslations("dashboard.settings.payments");
@@ -54,14 +54,7 @@ export const StripeMigrationReturnCard = async ({
             <div className="flex flex-col gap-2">
               {!switched && (
                 // A plain link: the refresh page asks Stripe for a new link, never on prefetch.
-                <Button
-                  render={
-                    <a
-                      href={`/dashboard/settings/payments/refresh?mode=${STRIPE_MIGRATION_MODE}`}
-                    />
-                  }
-                  className="w-full"
-                >
+                <Button render={<a href={resumePath} />} className="w-full">
                   {t("resume")}
                 </Button>
               )}

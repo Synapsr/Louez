@@ -27,5 +27,5 @@ export const StripeMigrationBannerSection = async ({
     return null;
   }
   const offer = await getStripeAccountMigrationOffer(store);
-  return offer && <StripeMigrationBanner onboarding={offer.onboarding} />;
+  return offer && <StripeMigrationBanner onboarding={offer.onboardingAccountId !== null} />;
 };

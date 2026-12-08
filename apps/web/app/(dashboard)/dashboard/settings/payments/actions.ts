@@ -8,8 +8,12 @@ import { z } from "zod";
 
 import { isApiError } from "@louez/api/platform/errors";
 import { logProviderError } from "@louez/api/platform/sanitize-error";
-import { createDashboardUrl } from "@louez/api/adapters/stripe-connect";
 import {
+  createAccountDashboardUrl,
+  createDashboardUrl,
+} from "@louez/api/adapters/stripe-connect";
+import {
+  type ConnectMigrationCancellation,
   cancelConnectAccountMigration,
   dismissStripeMigrationBanner as dismissMigrationBanner,
   getStoreStripeMigrationState,
@@ -28,6 +32,9 @@ import {
 } from "@/lib/product-analytics/analytics-events";
 import { captureStripeAccountMigrationEvent } from "@/lib/product-analytics/stripe-account-migration";
 import { getCurrentStore, hasPermission, type StoreWithFullData } from "@/lib/store-context";
+import { getLegacyStripeAccountAccess } from "@/lib/stripe/account-migration";
+import { stripeKeyMode } from "@/lib/stripe/client";
+import { env } from "@/env";
 import {
   sanitizeStripeNextPath,
   stripeMigrationReturnUrls,
@@ -201,7 +208,7 @@ export async function startStripeAccountMigration(options: {
       client: requireConnectClient(apiPorts),
       store,
       urls: apiPorts.urls,
-      ...stripeMigrationReturnUrls(),
+      returnUrls: (accountId) => stripeMigrationReturnUrls({ storeId: store.id, accountId }),
     });
     await countMigrationStep(
       store.id,
@@ -218,22 +225,28 @@ export async function startStripeAccountMigration(options: {
 }
 
 /**
- * Gives up the store's move: the account it was onboarding is canceled; its active
- * account keeps taking payments as before.
+ * Gives up the store's move to `accountId`, the onboarding the page showed: that account
+ * is canceled, and the store's active account keeps taking payments as before. Answers
+ * what it found (`ConnectMigrationCancellation`): when Stripe enabled the account and the
+ * store switched to it first, or the onboarding was given up or replaced already, nothing
+ * is canceled, and the member is told so.
  */
-export async function cancelStripeAccountMigration(): Promise<{
-  success?: boolean;
+export async function cancelStripeAccountMigration(accountId: string): Promise<{
+  outcome?: ConnectMigrationCancellation;
   error?: string;
 }> {
   const { store, error } = await migrationStore();
   if (!store) return { error };
-  const { canceledAccountIds } = await cancelConnectAccountMigration({ storeId: store.id });
-  if (canceledAccountIds.length > 0) {
+  const requested = accountIdSchema.safeParse(accountId);
+  const outcome = requested.success
+    ? await cancelConnectAccountMigration({ storeId: store.id, accountId: requested.data })
+    : "gone";
+  if (outcome === "canceled") {
     await countMigrationStep(store.id, productAnalyticsEvents.stripeAccountMigrationCanceled);
   }
   revalidatePath("/dashboard/settings/payments");
   revalidatePath("/dashboard");
-  return { success: true };
+  return { outcome };
 }
 
 /** Closes the home's banner for 30 days. The payment settings keep offering the move. */
@@ -252,9 +265,11 @@ export async function dismissStripeMigrationBanner(): Promise<{
 }
 
 /**
- * The Stripe dashboard of an account the store left (an Express login link, or the
- * Standard dashboard), for its refunds and balance. Only an account the store left:
- * any other id is refused.
+ * The Stripe space of an account the store left, for its refunds and balance: an Express
+ * login link, or the account's own pages in its full dashboard. Only an account the store
+ * left, and only when the member manages every other store it belongs to
+ * (`getLegacyStripeAccountAccess`): its dashboard shows the whole account, other stores'
+ * money included. An account Stripe gives no dashboard has none to open.
  */
 export async function getLegacyStripeDashboardUrl(accountId: string): Promise<{
   url?: string;
@@ -270,8 +285,14 @@ export async function getLegacyStripeDashboardUrl(accountId: string): Promise<{
   ) {
     return { error: "errors.noStripeAccount" };
   }
+  if ((await getLegacyStripeAccountAccess(store.id, requested.data)) !== "full") {
+    return { error: "errors.permissionDenied" };
+  }
   try {
-    return { url: await createDashboardUrl(requireConnectClient(apiPorts), requested.data) };
+    const url = await createAccountDashboardUrl(requireConnectClient(apiPorts), requested.data, {
+      livemode: stripeKeyMode(env.STRIPE_SECRET_KEY ?? "") === "live",
+    });
+    return url ? { url } : { error: "errors.stripe.dashboardLinkFailed" };
   } catch (error) {
     logProviderError("Legacy Stripe dashboard link error", error);
     return { error: "errors.stripe.dashboardLinkFailed" };

@@ -22,7 +22,12 @@ import { dispatchApiEffects } from "@/lib/api/effects";
 import { captureStripeAccountMigrationSwitchFailed } from "@/lib/product-analytics/stripe-account-migration";
 import { resolveStripeMigrationReturn } from "@/lib/stripe/account-migration-core";
 
-import { STRIPE_MIGRATION_MODE, sanitizeStripeNextPath } from "../stripe-return";
+import {
+  STRIPE_MIGRATION_MODE,
+  readStripeMigrationAccount,
+  sanitizeStripeNextPath,
+  stripeMigrationPaths,
+} from "../stripe-return";
 import { StripeMigrationReturnCard } from "./stripe-migration-return";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -32,7 +37,7 @@ export const instant = false;
 export default async function StripeCallbackPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; mode?: string }>;
+  searchParams: Promise<{ next?: string; mode?: string; account?: string }>;
 }) {
   const store = await getCurrentStore();
 
@@ -40,25 +45,21 @@ export default async function StripeCallbackPage({
     redirect("/onboarding");
   }
 
-  if (!hasPermission(store.role, "manage_settings")) {
-    redirect("/dashboard/settings/payments");
-  }
-
   const params = await searchParams;
+  const canManageSettings = hasPermission(store.role, "manage_settings");
 
   // Back from the onboarding of the store's own account, which replaces its active one
-  // without a pause: switch once Stripe enables its charges, never touch the active one.
-  const migration = await getStoreStripeMigrationState({ storeId: store.id });
-  if (params.mode === STRIPE_MIGRATION_MODE || migration.onboarding) {
+  // without a pause: the URL names the store, which the dashboard opened, and the account
+  // onboarded. Switch to that account once Stripe enables its charges, never touch the
+  // active one, and never an onboarding given up, replaced, or another store's.
+  if (params.mode === STRIPE_MIGRATION_MODE) {
     const client = apiPorts.stripeConnect?.() ?? null;
-    if (!client) redirect("/dashboard/settings/payments");
+    const accountId = readStripeMigrationAccount(params);
+    if (!client || !accountId) redirect("/dashboard/settings/payments");
     const outcome = await resolveStripeMigrationReturn(
+      { storeId: store.id, canManageSettings, accountId, now: new Date() },
       {
-        storeId: store.id,
-        state: migration,
-        now: new Date(),
-      },
-      {
+        readState: (storeId) => getStoreStripeMigrationState({ storeId }),
         readStatus: (accountId) => getAccountStatus(client, accountId),
         complete: completeConnectAccountMigration,
         dispatch: dispatchApiEffects,
@@ -70,7 +71,16 @@ export default async function StripeCallbackPage({
       },
     );
     if (outcome.kind === "none") redirect("/dashboard/settings/payments");
-    return <StripeMigrationReturnCard outcome={outcome} />;
+    return (
+      <StripeMigrationReturnCard
+        outcome={outcome}
+        resumePath={stripeMigrationPaths({ storeId: store.id, accountId }).refreshPath}
+      />
+    );
+  }
+
+  if (!canManageSettings) {
+    redirect("/dashboard/settings/payments");
   }
 
   // Where the flow that launched the KYC wants the user back (e.g. the

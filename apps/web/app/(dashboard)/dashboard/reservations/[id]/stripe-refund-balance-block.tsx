@@ -38,9 +38,10 @@ const PAYMENT_SETTINGS_PATH = "/dashboard/settings/payments";
  * (an Express or Custom account): it cannot be sent. Past the balance, it says so, offers
  * to refund the balance available instead when there is some (the amount is then the
  * person's to send, through the summary as any other), and, to a member who may, the move
- * to the store's own Stripe account, in the payment settings: there, refunds are no longer
- * held to the balance. Without the balance, it asks to try again in a moment, as the
- * refund's own refusal does.
+ * to the store's own Stripe account, in the payment settings: the payments it takes then
+ * are no longer held to the balance, while this one stays on the account it was taken on,
+ * its refund coming out of that account's balance. Without the balance, it asks to try
+ * again in a moment, as the refund's own refusal does.
  */
 export const StripeRefundBalanceBlock = ({
   verdict,
@@ -86,6 +87,7 @@ export const StripeRefundBalanceBlock = ({
             amount: money(verdict.amount),
           })}
         </p>
+        {accountMigration && <p>{t("balanceBlock.accountMigration")}</p>}
         <div className="flex flex-wrap items-center gap-2">
           {refundNow !== null && (
             <Button

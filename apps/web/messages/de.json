@@ -3178,6 +3178,7 @@
           "balanceBlock": {
             "title": "Stripe-Guthaben nicht ausreichend",
             "description": "Ihr verfügbares Stripe-Guthaben ({available}) deckt diese Erstattung ({amount}) nicht. Bei Ihrem Stripe-Kontotyp kann die Plattform die Differenz nicht vorstrecken.",
+            "accountMigration": "Ihr eigenes Stripe-Konto hebt diese Grenze nur für Ihre neuen Zahlungen auf. Diese Zahlung bleibt auf Ihrem aktuellen Konto: Die Rückerstattung wird weiterhin vom Guthaben dieses Kontos abgezogen.",
             "refundAvailable": "Jetzt {available} erstatten"
           },
           "confirm": "{amount} erstatten",
@@ -8005,12 +8006,13 @@
     },
     "stripeAccountMigration": {
       "title": "Wechseln Sie zu Ihrem eigenen Stripe-Konto",
-      "description": "Sie erhalten Ihr eigenes vollständiges Stripe-Dashboard, und Ihre Rückerstattungen werden nicht mehr blockiert, wenn sie Ihr verfügbares Guthaben übersteigen. Ihre Zahlungen laufen während der Anmeldung weiter: Für Ihre Kunden ändert sich nichts. Stripe wird Sie bitten, Ihre Identität und Ihr Bankkonto zu bestätigen.",
+      "description": "Sie erhalten Ihr eigenes vollständiges Stripe-Dashboard, und Rückerstattungen Ihrer neuen Zahlungen werden nicht mehr blockiert, wenn sie Ihr verfügbares Guthaben übersteigen. Ihre Zahlungen laufen während der Anmeldung weiter: Für Ihre Kunden ändert sich nichts. Stripe wird Sie bitten, Ihre Identität und Ihr Bankkonto zu bestätigen.",
       "start": "Zu meinem eigenen Stripe-Konto wechseln",
       "onboardingStatus": "Anmeldung läuft",
       "resume": "Stripe-Anmeldung fortsetzen",
       "cancel": "Wechsel abbrechen",
       "canceled": "Wechsel abgebrochen: Ihr aktuelles Stripe-Konto empfängt weiterhin Ihre Zahlungen.",
+      "cancelGone": "Diese Anmeldung lief nicht mehr: Es wurde nichts abgebrochen.",
       "dismiss": "30 Tage ausblenden",
       "inProgress": "Ihr aktuelles Stripe-Konto empfängt weiterhin Ihre Zahlungen: Für Ihre Kunden ändert sich nichts. Setzen Sie die Anmeldung fort, wann immer Sie möchten.",
       "switched": {
@@ -8021,6 +8023,7 @@
       "legacy": {
         "title": "Früheres Stripe-Konto (nur Rückerstattungen)",
         "description": "Auf diesem Konto erhaltene Zahlungen bleiben dort: deren Rückerstattungen werden vom Guthaben dieses Kontos abgezogen. Ihre neuen Zahlungen gehen auf Ihr eigenes Stripe-Konto.",
+        "shared": "Andere Shops, die Sie nicht verwalten, nutzen dieses Stripe-Konto ebenfalls: Sein Guthaben und sein Stripe-Bereich werden nur Mitgliedern angezeigt, die alle diese Shops verwalten. Zahlungen dieses Shops auf diesem Konto lassen sich weiterhin über ihre Reservierungen erstatten.",
         "open": "Meinen früheren Stripe-Bereich öffnen",
         "badge": "Früheres Stripe-Konto"
       }

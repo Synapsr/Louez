@@ -47,6 +47,8 @@ function fakeConnect() {
     [EXPRESS, { type: "express", country: "FR", charges_enabled: true }],
   ]);
   const created: StripeAccountCreateParams[] = [];
+  /** The onboarding links asked for, with the URLs they come back to. */
+  const links: Array<{ account: string; return_url: string; refresh_url: string }> = [];
   let next = 0;
   const client: StripeConnectClient = {
     accounts: {
@@ -70,11 +72,25 @@ function fakeConnect() {
       retrieve: async (id) => ({ id, livemode: false }),
     },
     accountLinks: {
-      create: async ({ account }) => ({ url: `https://connect.stripe.test/onboarding/${account}` }),
+      create: async ({ account, return_url, refresh_url }) => {
+        links.push({ account, return_url, refresh_url });
+        return { url: `https://connect.stripe.test/onboarding/${account}` };
+      },
     },
   };
-  return { client, accounts, created };
+  return { client, accounts, created, links };
 }
+
+/** The return and refresh URLs of an onboarding, as the dashboard names its attempt. */
+const returnUrlsOf = (accountId: string) => ({
+  returnUrl: `https://app.louez.test/return?account=${accountId}`,
+  refreshUrl: `https://app.louez.test/refresh?account=${accountId}`,
+});
+
+const returnUrlsAsStripe = (accountId: string) => {
+  const { returnUrl, refreshUrl } = returnUrlsOf(accountId);
+  return { return_url: returnUrl, refresh_url: refreshUrl };
+};
 
 describe("Stripe Connect account migration (database)", { skip: skipWithoutTestDatabase() }, () => {
   let database: TestDatabase;
@@ -230,8 +246,7 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
       client,
       store: store(overrides),
       urls: createTestUrls(),
-      returnUrl: "https://app.louez.test/return",
-      refreshUrl: "https://app.louez.test/refresh",
+      returnUrls: returnUrlsOf,
     });
 
   const status = (chargesEnabled: boolean) => ({
@@ -394,8 +409,7 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
             client,
             store: store({ id, slug: id, stripeAccountId: accountId }),
             urls: createTestUrls(),
-            returnUrl: "https://app.louez.test/return",
-            refreshUrl: "https://app.louez.test/refresh",
+            returnUrls: returnUrlsOf,
           }),
         ),
       );
@@ -679,6 +693,7 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     assert.equal(completed[0]?.payload.ownerUserId, OWNER);
     // Started moments ago, Stripe pays the new account out: codes only, no person.
     assert.deepEqual(completed[0]?.payload.properties, {
+      feature: "stripe_account_migration",
       days_since_started: 0,
       payouts_enabled: true,
     });
@@ -704,7 +719,7 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     const queued = await queuedEffects();
     assert.deepEqual(
       queued.find((row) => row.type === "store.lifecycleAnalytics")?.payload.properties,
-      { days_since_started: 3, payouts_enabled: false },
+      { feature: "stripe_account_migration", days_since_started: 3, payouts_enabled: false },
     );
     assert.deepEqual(
       queued.find((row) => row.type === "store.stripeAccountMigratedEmail")?.payload,
@@ -731,7 +746,7 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
   test("an account the store is not onboarding never switches", async () => {
     const { client } = fakeConnect();
     const { accountId } = await start(client);
-    await connect.cancelConnectAccountMigration({ storeId: STORE });
+    await connect.cancelConnectAccountMigration({ storeId: STORE, accountId });
     for (const candidate of [accountId, "acct_scm_unknown", OTHER_ACCOUNT]) {
       assert.deepEqual(
         await connect.completeConnectAccountMigration({
@@ -749,18 +764,71 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
   test("giving up cancels the onboarding and leaves the active account as it is", async () => {
     const { client } = fakeConnect();
     const { accountId } = await start(client);
-    assert.deepEqual(await connect.cancelConnectAccountMigration({ storeId: STORE }), {
-      canceledAccountIds: [accountId],
-    });
+    assert.equal(
+      await connect.cancelConnectAccountMigration({ storeId: STORE, accountId }),
+      "canceled",
+    );
     assert.deepEqual(await accountRows(), { [EXPRESS]: "active", [accountId]: "canceled" });
     assert.deepEqual(await storeRow(), {
       stripeAccountId: EXPRESS,
       stripeChargesEnabled: true,
       stripeOnboardingComplete: true,
     });
-    assert.deepEqual(await connect.cancelConnectAccountMigration({ storeId: STORE }), {
-      canceledAccountIds: [],
+    assert.equal(
+      await connect.cancelConnectAccountMigration({ storeId: STORE, accountId }),
+      "gone",
+    );
+  });
+
+  test("giving up names its onboarding: one replaced since, or the store switched to, is never given up in its place", async () => {
+    const { client } = fakeConnect();
+    const first = await start(client);
+    assert.equal(
+      await connect.cancelConnectAccountMigration({ storeId: STORE, accountId: first.accountId }),
+      "canceled",
+    );
+    const second = await start(client);
+    assert.notEqual(second.accountId, first.accountId);
+
+    // A page still showing the first onboarding gives up nothing: the second goes on.
+    assert.equal(
+      await connect.cancelConnectAccountMigration({ storeId: STORE, accountId: first.accountId }),
+      "gone",
+    );
+    // Another store's account, or one Louez does not know, is not this store's onboarding.
+    for (const accountId of [OTHER_ACCOUNT, "acct_scm_unknown"]) {
+      assert.equal(
+        await connect.cancelConnectAccountMigration({ storeId: STORE, accountId }),
+        "gone",
+      );
+    }
+    assert.equal((await accountRow(second.accountId))?.status, "onboarding");
+
+    // The webhook switched to it just before the click: the switch stands, and says so.
+    await connect.completeConnectAccountMigration({
+      storeId: STORE,
+      accountId: second.accountId,
+      status: status(true),
     });
+    assert.equal(
+      await connect.cancelConnectAccountMigration({ storeId: STORE, accountId: second.accountId }),
+      "switched",
+    );
+    assert.equal((await accountRow(second.accountId))?.status, "active");
+    assert.equal((await storeRow())?.stripeAccountId, second.accountId);
+    // The other store's onboarding of its own, if any, is never touched from this one.
+    assert.deepEqual(await accountRows(OTHER_STORE), { [OTHER_ACCOUNT]: "active" });
+  });
+
+  test("the onboarding link comes back to the URLs of the account it opens", async () => {
+    const { client, links } = fakeConnect();
+    const { accountId } = await start(client);
+    const resumed = await start(client);
+    assert.equal(resumed.accountId, accountId);
+    assert.deepEqual(links, [
+      { account: accountId, ...returnUrlsAsStripe(accountId) },
+      { account: accountId, ...returnUrlsAsStripe(accountId) },
+    ]);
   });
 
   test("the migration state lists the active account, the onboarding and the accounts left", async () => {

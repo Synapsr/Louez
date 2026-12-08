@@ -2,14 +2,16 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { describe, it, mock, test } from "node:test";
 
-import type { StripeConnectClient } from "./stripe-connect";
+import type { StripeAccountLike, StripeConnectClient } from "./stripe-connect";
 
 // tsx loads @louez/utils as CommonJS, whose `export *` names ESM cannot see.
 const require = createRequire(import.meta.url);
 mock.module("@louez/utils", { namedExports: require("@louez/utils") });
 
 const {
+  createAccountDashboardUrl,
   createDashboardUrl,
+  dashboardKindOf,
   getDashboardKind,
   isPlatformManagedConnectAccount,
   paymentDashboardUrl,
@@ -109,6 +111,72 @@ describe("the Stripe dashboard's link", () => {
     assert.deepEqual(calls, ["login:acct_x"]);
     assert.equal(await getDashboardKind(stripe, "acct_x"), "express");
     assert.deepEqual(calls, ["login:acct_x"], "reading the kind makes no link");
+  });
+});
+
+describe("an account's own dashboard", () => {
+  const client = (account: StripeAccountLike) => {
+    const calls: string[] = [];
+    const stripe: StripeConnectClient = {
+      accounts: {
+        create: async () => ({ id: "acct_new" }),
+        retrieve: async () => account,
+        createLoginLink: async (id) => {
+          calls.push(`login:${id}`);
+          return { url: `https://connect.stripe.test/express/${id}` };
+        },
+      },
+      paymentIntents: { retrieve: async (id) => ({ id, livemode: true }) },
+      charges: { retrieve: async (id) => ({ id, livemode: true }) },
+      accountLinks: { create: async () => ({ url: "https://connect.stripe.test/setup" }) },
+    };
+    return { stripe, calls };
+  };
+
+  test("a full dashboard opens on the account itself, under test mode's path in test mode", async () => {
+    const { stripe, calls } = client({ type: "standard" });
+    assert.equal(
+      await createAccountDashboardUrl(stripe, "acct_left", { livemode: true }),
+      "https://dashboard.stripe.com/acct_left/payments",
+    );
+    assert.equal(
+      await createAccountDashboardUrl(stripe, "acct_left", { livemode: false }),
+      "https://dashboard.stripe.com/acct_left/test/payments",
+    );
+    assert.deepEqual(calls, []);
+  });
+
+  test("an Express account gets its login link", async () => {
+    const { stripe, calls } = client({ type: "express" });
+    assert.equal(
+      await createAccountDashboardUrl(stripe, "acct_x", { livemode: true }),
+      "https://connect.stripe.test/express/acct_x",
+    );
+    assert.deepEqual(calls, ["login:acct_x"]);
+  });
+
+  test("an account Stripe gives no dashboard has none, and no link is made", async () => {
+    for (const account of [
+      { type: "custom" },
+      { type: "none", controller: { stripe_dashboard: { type: "none" } } },
+    ]) {
+      const { stripe, calls } = client(account);
+      assert.equal(await createAccountDashboardUrl(stripe, "acct_c", { livemode: true }), null);
+      assert.deepEqual(calls, []);
+    }
+  });
+
+  test("the kind is the one Stripe states on the controller, else the account's type's", () => {
+    assert.equal(dashboardKindOf({ type: "standard" }), "full");
+    assert.equal(dashboardKindOf({ type: "express" }), "express");
+    assert.equal(dashboardKindOf({ type: "custom" }), "none");
+    assert.equal(dashboardKindOf({}), "full");
+    for (const type of ["full", "express", "none"] as const) {
+      assert.equal(
+        dashboardKindOf({ type: "none", controller: { stripe_dashboard: { type } } }),
+        type,
+      );
+    }
   });
 });
 

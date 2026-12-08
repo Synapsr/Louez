@@ -186,7 +186,8 @@ cartes de l'accueil ne s'affichent plus que quand elles sont la prochaine étape
 
 ### Passage sur son propre compte Stripe
 
-Détails : [stripe-account-migration.md](stripe-account-migration.md). `store_id` et `surface`
+Détails : [stripe-account-migration.md](stripe-account-migration.md). `feature:
+stripe_account_migration` et `store_id` sur les sept, bascule réussie comprise ; `surface`
 (`dashboard_banner`, `settings`, `refund_block`) sur chaque événement de l'offre.
 
 | Événement                                   | Côté             | Quand                                                     | Où                                                                                  |

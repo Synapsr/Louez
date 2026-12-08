@@ -3178,6 +3178,7 @@
           "balanceBlock": {
             "title": "Stripe 余额不足",
             "description": "您的可用 Stripe 余额（{available}）不足以支付此退款（{amount}）。对于您的 Stripe 账户类型，平台无法垫付差额。",
+            "accountMigration": "您自己的 Stripe 账户仅对新付款取消此限制。此笔付款仍保留在您当前的账户中：其退款仍从该账户的余额中扣除。",
             "refundAvailable": "立即退款 {available}"
           },
           "confirm": "退款 {amount}",
@@ -8005,12 +8006,13 @@
     },
     "stripeAccountMigration": {
       "title": "切换到您自己的 Stripe 账户",
-      "description": "您将拥有自己完整的 Stripe 控制台，退款超出可用余额时也不会再被阻止。注册期间收款照常进行，您的客户不会受到任何影响。Stripe 会要求您验证身份和银行账户。",
+      "description": "您将拥有自己完整的 Stripe 控制台，新付款的退款超出可用余额时也不会再被阻止。注册期间收款照常进行，您的客户不会受到任何影响。Stripe 会要求您验证身份和银行账户。",
       "start": "切换到我自己的 Stripe 账户",
       "onboardingStatus": "注册进行中",
       "resume": "继续 Stripe 注册",
       "cancel": "取消切换",
       "canceled": "已取消切换：您当前的 Stripe 账户将继续接收您的付款。",
+      "cancelGone": "此注册已不在进行中：没有取消任何内容。",
       "dismiss": "30 天内不再显示",
       "inProgress": "您当前的 Stripe 账户将继续接收您的付款，您的客户不会受到任何影响。您可以随时继续注册。",
       "switched": {
@@ -8021,6 +8023,7 @@
       "legacy": {
         "title": "原 Stripe 账户（仅限退款）",
         "description": "在此账户收到的付款仍保留在该账户中，其退款从该账户的余额中扣除。您的新付款将进入您自己的 Stripe 账户。",
+        "shared": "您未管理的其他店铺也在使用此 Stripe 账户：其余额和 Stripe 空间仅对管理所有这些店铺的成员显示。本店铺在该账户上收到的付款仍可从各自的预订中退款。",
         "open": "打开我原来的 Stripe 空间",
         "badge": "原 Stripe 账户"
       }

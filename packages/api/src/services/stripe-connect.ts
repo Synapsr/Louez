@@ -791,7 +791,8 @@ async function migrationAccount(
 /**
  * Starts, or resumes, the store's move from an account the platform manages to a
  * Standard account of its own, and returns a hosted onboarding link for the new
- * account that comes back to `returnUrl` (or `refreshUrl` once the link expired).
+ * account that comes back to the URLs `returnUrls` gives for that account (its return,
+ * or its refresh once the link expired): a return names the attempt it ends.
  * The store's active account, its charges and its onboarding are left as they are:
  * the store keeps taking payments on it until the new account can take them. Refused
  * with NO_STRIPE_ACCOUNT without an active account, STRIPE_MIGRATION_NOT_ELIGIBLE when
@@ -802,8 +803,7 @@ export async function startConnectAccountMigration(input: {
   client: StripeConnectClient;
   store: ConnectStore;
   urls: UrlsPort;
-  returnUrl: string;
-  refreshUrl: string;
+  returnUrls: (accountId: string) => { returnUrl: string; refreshUrl: string };
 }): Promise<{ url: string; accountId: string; resumed: boolean }> {
   const { client, store } = input;
   const activeAccountId = store.stripeAccountId;
@@ -818,10 +818,7 @@ export async function startConnectAccountMigration(input: {
       { ...store, stripeAccountId: activeAccountId },
       input.urls,
     );
-    const url = await createOnboardingLink(client, accountId, {
-      returnUrl: input.returnUrl,
-      refreshUrl: input.refreshUrl,
-    });
+    const url = await createOnboardingLink(client, accountId, input.returnUrls(accountId));
     return { url, accountId, resumed };
   } catch (error) {
     if (isConnectError(error)) throw error;
@@ -941,6 +938,9 @@ async function enqueueMigrationCompleted(
         event: "stripe_account_migration_completed",
         ownerUserId: owner.userId,
         properties: {
+          // The end of the move's funnel, counted with its other events
+          // (docs/analytics/stripe-account-migration.md).
+          feature: "stripe_account_migration",
           days_since_started: daysBetween(input.startedAt, now),
           payouts_enabled: input.payoutsEnabled,
         },
@@ -954,26 +954,37 @@ async function enqueueMigrationCompleted(
 }
 
 /**
- * Gives up the store's move to a new account: the account it was onboarding is
- * `canceled`. Its active account, its charges and its onboarding are left as they are.
+ * What giving up an onboarding found, under the store's row lock: `canceled`, it was
+ * under way and is given up; `switched`, Stripe enabled the account first and the store
+ * switched to it; `gone`, it was given up or replaced already, or is not the store's.
+ */
+export type ConnectMigrationCancellation = "canceled" | "switched" | "gone";
+
+/**
+ * Gives up the store's move to `accountId`, the account it is onboarding: that account
+ * is `canceled`, and only it. Its active account, its charges and its onboarding are left
+ * as they are. An onboarding another start replaced, or a switch the return from Stripe
+ * or the webhook made first, is never given up in its place.
  */
 export async function cancelConnectAccountMigration(input: {
   storeId: string;
-}): Promise<{ canceledAccountIds: string[] }> {
-  return db.transaction(async (tx) => {
-    await lockConnectStore(tx, input.storeId);
-    const onboarding = and(
-      eq(storeStripeAccounts.storeId, input.storeId),
-      eq(storeStripeAccounts.status, "onboarding"),
-    );
-    const rows = await tx
-      .select({ accountId: storeStripeAccounts.stripeAccountId })
+  accountId: string;
+}): Promise<ConnectMigrationCancellation> {
+  return db.transaction(async (tx): Promise<ConnectMigrationCancellation> => {
+    const store = await lockConnectStore(tx, input.storeId);
+    if (!store) return "gone";
+    if (store.stripeAccountId === input.accountId) return "switched";
+    const [row] = await tx
+      .select({ status: storeStripeAccounts.status })
       .from(storeStripeAccounts)
-      .where(onboarding);
-    if (rows.length > 0) {
-      await tx.update(storeStripeAccounts).set({ status: "canceled" }).where(onboarding);
-    }
-    return { canceledAccountIds: rows.map((row) => row.accountId) };
+      .where(storeAccountRow(input.storeId, input.accountId))
+      .for("update");
+    if (row?.status !== "onboarding") return "gone";
+    await tx
+      .update(storeStripeAccounts)
+      .set({ status: "canceled" })
+      .where(storeAccountRow(input.storeId, input.accountId));
+    return "canceled";
   }, CONNECT_TRANSACTION);
 }
 
@@ -997,44 +1008,48 @@ export interface StoreStripeMigrationState {
 export async function getStoreStripeMigrationState(input: {
   storeId: string;
 }): Promise<StoreStripeMigrationState> {
-  // Keep all three reads on one snapshot if a webhook switches accounts between them.
-  return db.transaction(async (tx) => {
-    const [active] = await tx
-      .select({
-        accountId: storeStripeAccounts.stripeAccountId,
-        activatedAt: storeStripeAccounts.activatedAt,
-        deauthorizedAt: storeStripeAccounts.deauthorizedAt,
-      })
-      .from(storeStripeAccounts)
-      .innerJoin(
-        stores,
-        and(
-          eq(stores.id, storeStripeAccounts.storeId),
-          eq(stores.stripeAccountId, storeStripeAccounts.stripeAccountId),
-        ),
-      )
-      .where(eq(storeStripeAccounts.storeId, input.storeId))
-      .limit(1);
-    const legacy = await tx
-      .select({
-        accountId: storeStripeAccounts.stripeAccountId,
-        activatedAt: storeStripeAccounts.activatedAt,
-        deauthorizedAt: storeStripeAccounts.deauthorizedAt,
-      })
-      .from(storeStripeAccounts)
-      .where(
-        and(
-          eq(storeStripeAccounts.storeId, input.storeId),
-          eq(storeStripeAccounts.status, "legacy_refund_only"),
-        ),
-      )
-      .orderBy(desc(storeStripeAccounts.updatedAt), asc(storeStripeAccounts.id));
-    return {
-      active: active ?? null,
-      onboarding: await onboardingAccountOf(tx, input.storeId),
-      legacyAccounts: legacy,
-    };
-  });
+  // All three reads on one snapshot, taken when the transaction starts, whatever the
+  // server's default isolation: a webhook that switches accounts meanwhile is not seen.
+  return db.transaction(
+    async (tx) => {
+      const [active] = await tx
+        .select({
+          accountId: storeStripeAccounts.stripeAccountId,
+          activatedAt: storeStripeAccounts.activatedAt,
+          deauthorizedAt: storeStripeAccounts.deauthorizedAt,
+        })
+        .from(storeStripeAccounts)
+        .innerJoin(
+          stores,
+          and(
+            eq(stores.id, storeStripeAccounts.storeId),
+            eq(stores.stripeAccountId, storeStripeAccounts.stripeAccountId),
+          ),
+        )
+        .where(eq(storeStripeAccounts.storeId, input.storeId))
+        .limit(1);
+      const legacy = await tx
+        .select({
+          accountId: storeStripeAccounts.stripeAccountId,
+          activatedAt: storeStripeAccounts.activatedAt,
+          deauthorizedAt: storeStripeAccounts.deauthorizedAt,
+        })
+        .from(storeStripeAccounts)
+        .where(
+          and(
+            eq(storeStripeAccounts.storeId, input.storeId),
+            eq(storeStripeAccounts.status, "legacy_refund_only"),
+          ),
+        )
+        .orderBy(desc(storeStripeAccounts.updatedAt), asc(storeStripeAccounts.id));
+      return {
+        active: active ?? null,
+        onboarding: await onboardingAccountOf(tx, input.storeId),
+        legacyAccounts: legacy,
+      };
+    },
+    { isolationLevel: "repeatable read", withConsistentSnapshot: true },
+  );
 }
 
 /**

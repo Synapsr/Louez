@@ -3139,6 +3139,7 @@
           "balanceBlock": {
             "title": "Saldo Stripe insuficiente",
             "description": "O seu saldo Stripe disponível ({available}) não cobre este reembolso ({amount}). Com o seu tipo de conta Stripe, a plataforma não pode adiantar a diferença.",
+            "accountMigration": "A sua própria conta Stripe levanta este limite apenas para os seus novos pagamentos. Este pagamento fica na sua conta atual: o respetivo reembolso continua a sair do saldo dessa conta.",
             "refundAvailable": "Reembolsar {available} agora"
           },
           "confirm": "Reembolsar {amount}",
@@ -8005,12 +8006,13 @@
     },
     "stripeAccountMigration": {
       "title": "Passe para a sua própria conta Stripe",
-      "description": "Terá o seu próprio painel Stripe completo, e os seus reembolsos deixarão de ser bloqueados quando ultrapassarem o seu saldo disponível. Os seus pagamentos continuam durante o registo: nada muda para os seus clientes. A Stripe pedir-lhe-á que verifique a sua identidade e a sua conta bancária.",
+      "description": "Terá o seu próprio painel Stripe completo, e os reembolsos dos seus novos pagamentos deixarão de ser bloqueados quando ultrapassarem o seu saldo disponível. Os seus pagamentos continuam durante o registo: nada muda para os seus clientes. A Stripe pedir-lhe-á que verifique a sua identidade e a sua conta bancária.",
       "start": "Passar para a minha própria conta Stripe",
       "onboardingStatus": "Registo em curso",
       "resume": "Retomar o registo na Stripe",
       "cancel": "Cancelar a mudança",
       "canceled": "Mudança cancelada: a sua conta Stripe atual continua a receber os seus pagamentos.",
+      "cancelGone": "Este registo já não estava em curso: nada foi cancelado.",
       "dismiss": "Ocultar durante 30 dias",
       "inProgress": "A sua conta Stripe atual continua a receber os seus pagamentos: nada muda para os seus clientes. Retome o registo quando quiser.",
       "switched": {
@@ -8021,6 +8023,7 @@
       "legacy": {
         "title": "Conta Stripe antiga (apenas reembolsos)",
         "description": "Os pagamentos recebidos nesta conta ficam nela: os respetivos reembolsos saem do saldo desta conta. Os seus novos pagamentos chegam à sua própria conta Stripe.",
+        "shared": "Outras lojas que não gere também usam esta conta Stripe: o saldo e o espaço Stripe desta conta só são mostrados aos membros que as gerem todas. Os pagamentos desta loja recebidos nesta conta continuam a poder ser reembolsados a partir das respetivas reservas.",
         "open": "Abrir o meu antigo espaço Stripe",
         "badge": "Conta Stripe antiga"
       }

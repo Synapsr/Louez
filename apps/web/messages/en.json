@@ -3178,6 +3178,7 @@
           "balanceBlock": {
             "title": "Stripe balance too low",
             "description": "Your available Stripe balance ({available}) does not cover this refund ({amount}). With your type of Stripe account, the platform cannot advance the difference.",
+            "accountMigration": "Your own Stripe account lifts this limit for your new payments only. This payment stays on your current account: its refund is still taken from that account's balance.",
             "refundAvailable": "Refund {available} now"
           },
           "confirm": "Refund {amount}",
@@ -8005,12 +8006,13 @@
     },
     "stripeAccountMigration": {
       "title": "Switch to your own Stripe account",
-      "description": "You'll get your own full Stripe dashboard, and your refunds will no longer be blocked when they exceed your available balance. Your payments keep working during sign-up: nothing changes for your customers. Stripe will ask you to verify your identity and your bank account.",
+      "description": "You'll get your own full Stripe dashboard, and refunds of your new payments will no longer be blocked when they exceed your available balance. Your payments keep working during sign-up: nothing changes for your customers. Stripe will ask you to verify your identity and your bank account.",
       "start": "Switch to my own Stripe account",
       "onboardingStatus": "Sign-up in progress",
       "resume": "Resume Stripe sign-up",
       "cancel": "Cancel the switch",
       "canceled": "Switch canceled: your current Stripe account keeps receiving your payments.",
+      "cancelGone": "This sign-up was no longer in progress: nothing was canceled.",
       "dismiss": "Hide for 30 days",
       "inProgress": "Your current Stripe account keeps receiving your payments: nothing changes for your customers. Resume the sign-up whenever you like.",
       "switched": {
@@ -8021,6 +8023,7 @@
       "legacy": {
         "title": "Former Stripe account (refunds only)",
         "description": "Payments received on this account stay there: their refunds come out of its balance. Your new payments go to your own Stripe account.",
+        "shared": "Other stores you don't manage also use this Stripe account: its balance and Stripe space are only shown to members who manage all of them. Payments of this store taken on it are still refunded from their reservations.",
         "open": "Open my former Stripe space",
         "badge": "Former Stripe account"
       }

@@ -3187,6 +3187,7 @@
           "balanceBlock": {
             "title": "Solde Stripe insuffisant",
             "description": "Votre solde Stripe disponible ({available}) ne couvre pas ce remboursement ({amount}). Avec votre type de compte Stripe, la plateforme ne peut pas avancer la différence.",
+            "accountMigration": "Votre propre compte Stripe lève cette limite pour vos nouveaux paiements uniquement. Ce paiement reste sur votre compte actuel : son remboursement est toujours prélevé sur le solde de ce compte.",
             "refundAvailable": "Rembourser {available} maintenant"
           },
           "confirm": "Rembourser {amount}",
@@ -8005,12 +8006,13 @@
     },
     "stripeAccountMigration": {
       "title": "Passez sur votre propre compte Stripe",
-      "description": "Vous aurez votre propre tableau de bord Stripe complet, et vos remboursements ne seront plus bloqués quand ils dépassent votre solde disponible. Vos paiements continuent pendant l'inscription : rien ne change pour vos clients. Stripe vous demandera de vérifier votre identité et votre compte bancaire.",
+      "description": "Vous aurez votre propre tableau de bord Stripe complet, et les remboursements de vos nouveaux paiements ne seront plus bloqués quand ils dépassent votre solde disponible. Vos paiements continuent pendant l'inscription : rien ne change pour vos clients. Stripe vous demandera de vérifier votre identité et votre compte bancaire.",
       "start": "Passer sur mon propre compte Stripe",
       "onboardingStatus": "Inscription en cours",
       "resume": "Reprendre l'inscription Stripe",
       "cancel": "Annuler le changement",
       "canceled": "Changement annulé : votre compte Stripe actuel continue de recevoir vos paiements.",
+      "cancelGone": "Cette inscription n'était plus en cours : rien n'a été annulé.",
       "dismiss": "Masquer pendant 30 jours",
       "inProgress": "Votre compte Stripe actuel continue de recevoir vos paiements : rien ne change pour vos clients. Reprenez l'inscription quand vous le souhaitez.",
       "switched": {
@@ -8021,6 +8023,7 @@
       "legacy": {
         "title": "Ancien compte Stripe (remboursements uniquement)",
         "description": "Les paiements reçus sur ce compte y restent : leurs remboursements partent de son solde. Vos nouveaux paiements arrivent sur votre propre compte Stripe.",
+        "shared": "D'autres boutiques que vous ne gérez pas utilisent aussi ce compte Stripe : son solde et son espace Stripe ne s'affichent qu'aux membres qui les gèrent toutes. Les paiements de cette boutique reçus sur ce compte restent remboursables depuis leurs réservations.",
         "open": "Ouvrir mon ancien espace Stripe",
         "badge": "Ancien compte Stripe"
       }

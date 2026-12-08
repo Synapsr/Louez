@@ -14,9 +14,10 @@ import {
   CardTitle,
   toastManager,
 } from "@louez/ui";
-import { ExternalLinkIcon, WalletIcon, WarningIcon } from "@louez/ui/icons";
+import { ExternalLinkIcon, InfoCircleIcon, WalletIcon, WarningIcon } from "@louez/ui/icons";
 
 import type { LegacyStripeAccountView } from "@/lib/stripe/account-migration-core";
+import { openPendingTab } from "@/lib/utils/util.pending-tab";
 
 import { getLegacyStripeDashboardUrl } from "./actions";
 import { formatStripeAmount } from "./format-stripe-amount";
@@ -30,7 +31,9 @@ interface StripeLegacyAccountCardProps {
  * An account the store left for its own Stripe account, shown while it still matters
  * (lib/stripe/account-migration-core.ts `isLegacyStripeAccountVisible`): the payments
  * taken on it are refunded from it. Its balance, available and pending, and its Stripe
- * space: an Express account's own, else its dashboard.
+ * space: an Express account's own, else its dashboard, opened in a new tab; none for an
+ * account Stripe gives no dashboard. An account other stores the member does not manage
+ * share shows neither (`shared`).
  */
 export const StripeLegacyAccountCard = ({
   account,
@@ -47,17 +50,20 @@ export const StripeLegacyAccountCard = ({
     : [{ currency: defaultCurrency, availableAmount: 0, pendingAmount: 0 }];
 
   const open = async () => {
+    const tab = openPendingTab();
     setIsOpening(true);
     try {
       const result = await getLegacyStripeDashboardUrl(account.accountId);
-      if (result.url) window.open(result.url, "_blank", "noopener");
+      if (result.url) tab.go(result.url);
       else {
+        tab.close();
         toastManager.add({
           title: tErrors((result.error ?? "errors.generic").replace("errors.", "")),
           type: "error",
         });
       }
     } catch {
+      tab.close();
       toastManager.add({ title: tErrors("generic"), type: "error" });
     } finally {
       setIsOpening(false);
@@ -74,7 +80,12 @@ export const StripeLegacyAccountCard = ({
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {account.balances === null ? (
+        {account.shared ? (
+          <Alert variant="info">
+            <InfoCircleIcon />
+            <AlertDescription>{t("shared")}</AlertDescription>
+          </Alert>
+        ) : account.balances === null ? (
           <Alert variant="warning">
             <WarningIcon />
             <AlertDescription>{tPayments("finances.unavailable")}</AlertDescription>
@@ -104,10 +115,12 @@ export const StripeLegacyAccountCard = ({
             ))}
           </div>
         )}
-        <Button variant="outline" onClick={open} isPending={isOpening}>
-          <ExternalLinkIcon className="mr-2 size-4" />
-          {account.dashboardKind === "express" ? t("open") : tPayments("openDashboard")}
-        </Button>
+        {!account.shared && account.dashboardKind !== "none" && (
+          <Button variant="outline" onClick={open} isPending={isOpening}>
+            <ExternalLinkIcon className="mr-2 size-4" />
+            {account.dashboardKind === "express" ? t("open") : tPayments("openDashboard")}
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

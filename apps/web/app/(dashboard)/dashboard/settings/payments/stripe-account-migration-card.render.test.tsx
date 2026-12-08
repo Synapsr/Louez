@@ -30,15 +30,15 @@ mock.module("next/navigation", {
 
 const actions: Array<[string, ...unknown[]]> = [];
 let startAnswer: { url?: string; error?: string } = {};
-let cancelAnswer: { success?: boolean; error?: string } = {};
+let cancelAnswer: { outcome?: "canceled" | "switched" | "gone"; error?: string } = {};
 mock.module("./actions", {
   namedExports: {
     startStripeAccountMigration: async (input: unknown) => {
       actions.push(["start", input]);
       return startAnswer;
     },
-    cancelStripeAccountMigration: async () => {
-      actions.push(["cancel"]);
+    cancelStripeAccountMigration: async (accountId: unknown) => {
+      actions.push(["cancel", accountId]);
       return cancelAnswer;
     },
   },
@@ -65,7 +65,7 @@ beforeEach(() => {
   views.length = 0;
   refreshes = 0;
   startAnswer = { url: "https://connect.stripe.test/onboarding/acct_new" };
-  cancelAnswer = { success: true };
+  cancelAnswer = { outcome: "canceled" };
   assigned = [];
   // Leaving for Stripe is recorded, never followed.
   Object.defineProperty(window, "location", {
@@ -84,11 +84,12 @@ afterEach(() => {
 });
 
 const render = async (onboarding: boolean) => {
+  const onboardingAccountId = onboarding ? "acct_onboarding" : null;
   const { StripeAccountMigrationCard } = await loadCard();
   const mounted = mount(
     <NextIntlClientProvider locale="en" timeZone="Europe/Paris" messages={messages}>
       <StoreProvider storeId="store_card" currency="EUR" storeSlug="card" storeName="Card">
-        <StripeAccountMigrationCard onboarding={onboarding} />
+        <StripeAccountMigrationCard onboardingAccountId={onboardingAccountId} />
       </StoreProvider>
     </NextIntlClientProvider>,
   );
@@ -150,7 +151,7 @@ test("an onboarding under way: its state, its resumption and the way to give it 
   assert.deepEqual(actions, [["start", { surface: "settings" }]]);
 });
 
-test("giving up confirms it, and reads the page again", async () => {
+test("giving up names the onboarding shown, confirms it, and reads the page again", async () => {
   const toasts: unknown[] = [];
   mock.method(toastManager, "add", (toast: unknown) => {
     toasts.push(toast);
@@ -161,8 +162,40 @@ test("giving up confirms it, and reads the page again", async () => {
   assert.ok(cancel);
   act(() => cancel.click());
   await settle();
-  assert.deepEqual(actions, [["cancel"]]);
+  assert.deepEqual(actions, [["cancel", "acct_onboarding"]]);
   assert.deepEqual(toasts, [{ title: words.canceled, type: "success" }]);
+  assert.equal(refreshes, 1);
+});
+
+test("the webhook switched just before the click: the switch is said, never a cancellation", async () => {
+  const toasts: unknown[] = [];
+  mock.method(toastManager, "add", (toast: unknown) => {
+    toasts.push(toast);
+    return "toast";
+  });
+  cancelAnswer = { outcome: "switched" };
+  await render(true);
+  const cancel = buttonNamed(words.cancel);
+  assert.ok(cancel);
+  act(() => cancel.click());
+  await settle();
+  assert.deepEqual(toasts, [{ title: words.switched.title, type: "success" }]);
+  assert.equal(refreshes, 1, "the page shows the switch");
+});
+
+test("an onboarding no longer under way: nothing is said to be canceled", async () => {
+  const toasts: unknown[] = [];
+  mock.method(toastManager, "add", (toast: unknown) => {
+    toasts.push(toast);
+    return "toast";
+  });
+  cancelAnswer = { outcome: "gone" };
+  await render(true);
+  const cancel = buttonNamed(words.cancel);
+  assert.ok(cancel);
+  act(() => cancel.click());
+  await settle();
+  assert.deepEqual(toasts, [{ title: words.cancelGone, type: "info" }]);
   assert.equal(refreshes, 1);
 });
 
@@ -171,7 +204,7 @@ test("the French offer keeps its exact words", () => {
   assert.equal(fr.title, "Passez sur votre propre compte Stripe");
   assert.equal(
     fr.description,
-    "Vous aurez votre propre tableau de bord Stripe complet, et vos remboursements ne seront plus bloqués quand ils dépassent votre solde disponible. Vos paiements continuent pendant l'inscription : rien ne change pour vos clients. Stripe vous demandera de vérifier votre identité et votre compte bancaire.",
+    "Vous aurez votre propre tableau de bord Stripe complet, et les remboursements de vos nouveaux paiements ne seront plus bloqués quand ils dépassent votre solde disponible. Vos paiements continuent pendant l'inscription : rien ne change pour vos clients. Stripe vous demandera de vérifier votre identité et votre compte bancaire.",
   );
   assert.equal(fr.start, "Passer sur mon propre compte Stripe");
   assert.equal(fr.onboardingStatus, "Inscription en cours");

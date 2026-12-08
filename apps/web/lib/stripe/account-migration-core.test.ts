@@ -12,8 +12,10 @@ import {
   STRIPE_MIGRATION_BANNER_DISMISS_DAYS,
   isLegacyStripeAccountVisible,
   isStripeMigrationBannerDismissed,
+  legacyStripeAccountAccess,
   readStripeAccountMigrationOffer,
   readVisibleLegacyStripeAccounts,
+  resolveStripeMigrationRefresh,
   resolveStripeMigrationReturn,
   switchFailureReasonCode,
   switchedBeforeReturn,
@@ -38,6 +40,8 @@ describe("the offer of the store's own Stripe account", () => {
     overrides: Partial<{
       connectConfigured: boolean;
       activeAccountId: string | null;
+      /** The active account the snapshot of the store's accounts holds; the loaded one by default. */
+      snapshotAccountId: string | null;
       canManageSettings: boolean;
       onboarding: boolean;
       deauthorized: boolean;
@@ -55,6 +59,8 @@ describe("the offer of the store's own Stripe account", () => {
       readFails: false,
       ...overrides,
     };
+    const snapshotAccountId =
+      "snapshotAccountId" in overrides ? options.snapshotAccountId : options.activeAccountId;
     const offer = await readStripeAccountMigrationOffer(
       {
         storeId: "store_1",
@@ -71,9 +77,9 @@ describe("the offer of the store's own Stripe account", () => {
           return account as never;
         },
         readState: async () => ({
-          active: options.activeAccountId
+          active: snapshotAccountId
             ? {
-                accountId: options.activeAccountId,
+                accountId: snapshotAccountId,
                 activatedAt: null,
                 deauthorizedAt: options.deauthorized ? NOW : null,
               }
@@ -90,14 +96,34 @@ describe("the offer of the store's own Stripe account", () => {
     for (const accountId of ["acct_express", "acct_custom", "acct_losses"]) {
       assert.deepEqual(
         (await offerFor({ activeAccountId: accountId })).offer,
-        { onboarding: false },
+        { onboardingAccountId: null },
         accountId,
       );
     }
   });
 
-  test("an onboarding under way: to resume, or to give up", async () => {
-    assert.deepEqual((await offerFor({ onboarding: true })).offer, { onboarding: true });
+  test("an onboarding under way, named: to resume, or to give up", async () => {
+    assert.deepEqual((await offerFor({ onboarding: true })).offer, {
+      onboardingAccountId: "acct_standard",
+    });
+  });
+
+  test("Stripe is asked about the active account of the snapshot, not one loaded before it", async () => {
+    // The webhook switched to the Standard account after the page loaded the store.
+    const switched = await offerFor({
+      activeAccountId: "acct_express",
+      snapshotAccountId: "acct_standard",
+    });
+    assert.equal(switched.offer, null);
+    assert.deepEqual(switched.reads, ["acct_standard"]);
+
+    // The snapshot holds no active account (disconnected meanwhile): nothing is asked.
+    const disconnected = await offerFor({
+      activeAccountId: "acct_express",
+      snapshotAccountId: null,
+    });
+    assert.equal(disconnected.offer, null);
+    assert.deepEqual(disconnected.reads, []);
   });
 
   test("never to a store already on its own Standard account", async () => {
@@ -192,6 +218,7 @@ describe("an account the store left, in its payment settings", () => {
     const views = await readVisibleLegacyStripeAccounts(
       ["acct_money", "acct_empty", "acct_exposed", "acct_unreadable"],
       {
+        readAccess: async () => "full",
         readExposure: async (accountId) => ({ exposed: accountId === "acct_exposed" }),
         readBalances: async (accountId) => {
           if (accountId === "acct_unreadable") throw new Error("Stripe timed out");
@@ -210,14 +237,120 @@ describe("an account the store left, in its payment settings", () => {
     assert.deepEqual(views, [
       {
         accountId: "acct_money",
+        shared: false,
         balances: [{ currency: "EUR", availableAmount: 4_000, pendingAmount: 1_000 }],
         dashboardKind: "express",
       },
-      { accountId: "acct_exposed", balances: empty, dashboardKind: null },
-      { accountId: "acct_unreadable", balances: null, dashboardKind: "express" },
+      { accountId: "acct_exposed", shared: false, balances: empty, dashboardKind: null },
+      { accountId: "acct_unreadable", shared: false, balances: null, dashboardKind: "express" },
     ]);
     assert.deepEqual(kindsRead.sort(), ["acct_exposed", "acct_money", "acct_unreadable"]);
     assert.equal(failures.length, 2);
+  });
+});
+
+describe("an account the store left, shared with other stores", () => {
+  const STORE_A = "store_a";
+  const STORE_B = "store_b";
+  const SHARED = "acct_shared";
+  // Store A moved to its own account; store B still takes its payments on the shared one.
+  const linkedStores = [
+    { storeId: STORE_B, status: "active" as const },
+    { storeId: STORE_A, status: "legacy_refund_only" as const },
+  ];
+
+  test("the member sees its balance and Stripe space only when they manage every other store on it", () => {
+    const access = (managed: string[]) =>
+      legacyStripeAccountAccess({
+        storeId: STORE_A,
+        linkedStores,
+        managedStoreIds: new Set(managed),
+      });
+    assert.equal(access([STORE_A]), "shared");
+    assert.equal(access([STORE_A, STORE_B]), "full");
+    // Only the store's own: nothing else to guard.
+    assert.equal(
+      legacyStripeAccountAccess({
+        storeId: STORE_A,
+        linkedStores: [{ storeId: STORE_A, status: "legacy_refund_only" }],
+        managedStoreIds: new Set([STORE_A]),
+      }),
+      "full",
+    );
+    // A store that only gave up onboarding it has nothing there.
+    assert.equal(
+      legacyStripeAccountAccess({
+        storeId: STORE_A,
+        linkedStores: [...linkedStores.slice(1), { storeId: STORE_B, status: "canceled" }],
+        managedStoreIds: new Set([STORE_A]),
+      }),
+      "full",
+    );
+    // A store that left it too still has its money there.
+    assert.equal(
+      legacyStripeAccountAccess({
+        storeId: STORE_A,
+        linkedStores: [
+          ...linkedStores.slice(1),
+          { storeId: STORE_B, status: "legacy_refund_only" },
+        ],
+        managedStoreIds: new Set([STORE_A]),
+      }),
+      "shared",
+    );
+  });
+
+  const readShared = async (access: "full" | "shared" | Error, exposed: boolean) => {
+    const stripeReads: string[] = [];
+    const views = await readVisibleLegacyStripeAccounts([SHARED], {
+      readAccess: async () => {
+        if (access instanceof Error) throw access;
+        return access;
+      },
+      readExposure: async () => ({ exposed }),
+      readBalances: async (accountId) => {
+        stripeReads.push(`balance:${accountId}`);
+        return [{ currency: "EUR", availableAmount: 90_000, pendingAmount: 0 }];
+      },
+      readDashboardKind: async (accountId) => {
+        stripeReads.push(`dashboard:${accountId}`);
+        return "express";
+      },
+    });
+    return { views, stripeReads };
+  };
+
+  test("a member of one store only: the store's tie shows, never the account's balance or space", async () => {
+    const { views, stripeReads } = await readShared("shared", true);
+    assert.deepEqual(views, [
+      { accountId: SHARED, shared: true, balances: null, dashboardKind: null },
+    ]);
+    assert.deepEqual(stripeReads, [], "the whole account's balance is never read for them");
+  });
+
+  test("a member of one store only, nothing of the store's on it: not shown, nothing read", async () => {
+    assert.deepEqual(await readShared("shared", false), { views: [], stripeReads: [] });
+  });
+
+  test("an access that cannot be read counts as shared", async () => {
+    const { views, stripeReads } = await readShared(new Error("database timed out"), true);
+    assert.deepEqual(views, [
+      { accountId: SHARED, shared: true, balances: null, dashboardKind: null },
+    ]);
+    assert.deepEqual(stripeReads, []);
+  });
+
+  test("a member who manages both stores: the balance and the Stripe space", async () => {
+    const { views, stripeReads } = await readShared("full", false);
+    assert.deepEqual(views, [
+      {
+        accountId: SHARED,
+        shared: false,
+        balances: [{ currency: "EUR", availableAmount: 90_000, pendingAmount: 0 }],
+        dashboardKind: "express",
+      },
+    ]);
+    assert.deepEqual(stripeReads, [`balance:${SHARED}`, `dashboard:${SHARED}`]);
   });
 });
 
@@ -245,6 +378,9 @@ describe("the return from the onboarding of the store's own account", () => {
 
   const run = async (options: {
     state: StoreStripeMigrationState;
+    /** The account the return names; the onboarding the store started by default. */
+    accountId?: string | null;
+    canManageSettings?: boolean;
     status?: ConnectAccountStatus | Error;
     completion?: ConnectMigrationCompletion | Error;
   }) => {
@@ -252,10 +388,15 @@ describe("the return from the onboarding of the store's own account", () => {
     const outcome = await resolveStripeMigrationReturn(
       {
         storeId: "store_1",
-        state: options.state,
+        canManageSettings: options.canManageSettings ?? true,
+        accountId: options.accountId === undefined ? "acct_standard" : options.accountId,
         now: NOW,
       },
       {
+        readState: async (storeId) => {
+          calls.push(["readState", storeId]);
+          return options.state;
+        },
         readStatus: async (accountId) => {
           calls.push(["readStatus", accountId]);
           if (options.status instanceof Error) throw options.status;
@@ -294,6 +435,7 @@ describe("the return from the onboarding of the store's own account", () => {
     const { outcome, calls } = await run({ state: state(), completion: switched(true) });
     assert.deepEqual(outcome, { kind: "switched", payoutsEnabled: true });
     assert.deepEqual(calls, [
+      ["readState", "store_1"],
       ["readStatus", "acct_standard"],
       ["complete", "acct_standard", true],
       ["dispatch", ["fx_completed", "fx_email"]],
@@ -335,7 +477,10 @@ describe("the return from the onboarding of the store's own account", () => {
       status: status({ payoutsEnabled: false }),
     });
     assert.deepEqual(outcome, { kind: "switched", payoutsEnabled: false });
-    assert.deepEqual(calls, [["readStatus", "acct_standard"]]);
+    assert.deepEqual(calls, [
+      ["readState", "store_1"],
+      ["readStatus", "acct_standard"],
+    ]);
   });
 
   test("switched before the return, Stripe unreadable: the news without the payouts line", async () => {
@@ -376,6 +521,7 @@ describe("the return from the onboarding of the store's own account", () => {
     const { outcome, calls } = await run({ state: state(), status: new Error("Stripe timed out") });
     assert.deepEqual(outcome, { kind: "onboarding" });
     assert.deepEqual(calls, [
+      ["readState", "store_1"],
       ["readStatus", "acct_standard"],
       ["readFailed", "Stripe timed out"],
     ]);
@@ -389,6 +535,128 @@ describe("the return from the onboarding of the store's own account", () => {
     );
     // Nothing onboarding, no account left: no switch to tell.
     assert.deepEqual((await run({ state: state({ onboarding: null }) })).outcome, { kind: "none" });
+  });
+
+  const readsOnly = (calls: Array<[string, ...unknown[]]>) =>
+    calls.filter(([name]) => name !== "readState");
+
+  test("a return naming another store's onboarding finishes nothing on the store open", async () => {
+    // Store B is open; the return names store A's onboarding (the member declined the
+    // switch to A, or may not open it).
+    const { outcome, calls } = await run({
+      state: state({
+        onboarding: { accountId: "acct_storeB_onboarding", createdAt: NOW },
+      }),
+      accountId: "acct_standard",
+    });
+    assert.deepEqual(outcome, { kind: "none" });
+    assert.deepEqual(readsOnly(calls), [], "neither Stripe nor the switch is reached");
+  });
+
+  test("a return naming an onboarding replaced or given up since finishes nothing", async () => {
+    const replaced = await run({
+      state: state({ onboarding: { accountId: "acct_replacement", createdAt: NOW } }),
+      accountId: "acct_standard",
+    });
+    assert.deepEqual(replaced.outcome, { kind: "none" });
+    assert.deepEqual(readsOnly(replaced.calls), []);
+
+    const givenUp = await run({ state: state({ onboarding: null }), accountId: "acct_standard" });
+    assert.deepEqual(givenUp.outcome, { kind: "none" });
+    assert.deepEqual(readsOnly(givenUp.calls), []);
+  });
+
+  test("a recent switch to another account than the one named is not this return's news", async () => {
+    const { outcome, calls } = await run({
+      state: state({
+        onboarding: null,
+        active: {
+          accountId: "acct_other",
+          activatedAt: new Date(NOW.getTime() - 60_000),
+          deauthorizedAt: null,
+        },
+        legacyAccounts: [{ accountId: "acct_express", activatedAt: null, deauthorizedAt: null }],
+      }),
+      accountId: "acct_standard",
+    });
+    assert.deepEqual(outcome, { kind: "none" });
+    assert.deepEqual(readsOnly(calls), []);
+  });
+
+  test("a member who does not manage the store's settings, or a return naming no account, reads nothing", async () => {
+    for (const options of [{ canManageSettings: false }, { accountId: null }]) {
+      const { outcome, calls } = await run({ state: state(), ...options });
+      assert.deepEqual(outcome, { kind: "none" }, JSON.stringify(options));
+      assert.deepEqual(calls, [], JSON.stringify(options));
+    }
+  });
+});
+
+describe("the refresh of an expired onboarding link", () => {
+  const run = async (options: {
+    onboardingAccountId: string | null;
+    accountId?: string | null;
+    canManageSettings?: boolean;
+    linkFails?: boolean;
+  }) => {
+    const calls: string[] = [];
+    const refresh = await resolveStripeMigrationRefresh(
+      {
+        storeId: "store_a",
+        canManageSettings: options.canManageSettings ?? true,
+        accountId: options.accountId === undefined ? "acct_a" : options.accountId,
+      },
+      {
+        readState: async (storeId) => {
+          calls.push(`state:${storeId}`);
+          return {
+            onboarding: options.onboardingAccountId
+              ? { accountId: options.onboardingAccountId, createdAt: NOW }
+              : null,
+          };
+        },
+        createLink: async (accountId) => {
+          calls.push(`link:${accountId}`);
+          if (options.linkFails) throw new Error("Stripe timed out");
+          return `https://connect.stripe.test/onboarding/${accountId}`;
+        },
+        onLinkFailed: () => calls.push("linkFailed"),
+      },
+    );
+    return { refresh, calls };
+  };
+
+  test("a new link for the onboarding named, while the store still onboards it", async () => {
+    assert.deepEqual(await run({ onboardingAccountId: "acct_a" }), {
+      refresh: { kind: "link", url: "https://connect.stripe.test/onboarding/acct_a" },
+      calls: ["state:store_a", "link:acct_a"],
+    });
+  });
+
+  test("never a link for another store's onboarding, nor one replaced or given up", async () => {
+    for (const onboardingAccountId of ["acct_store_b", "acct_replacement", null]) {
+      assert.deepEqual(
+        await run({ onboardingAccountId }),
+        { refresh: { kind: "none" }, calls: ["state:store_a"] },
+        String(onboardingAccountId),
+      );
+    }
+  });
+
+  test("a member who does not manage the store's settings, or a URL naming no account, gets nothing", async () => {
+    for (const options of [{ canManageSettings: false }, { accountId: null }]) {
+      assert.deepEqual(await run({ onboardingAccountId: "acct_a", ...options }), {
+        refresh: { kind: "none" },
+        calls: [],
+      });
+    }
+  });
+
+  test("Stripe makes no link: said, and nothing else is tried", async () => {
+    assert.deepEqual(await run({ onboardingAccountId: "acct_a", linkFails: true }), {
+      refresh: { kind: "failed" },
+      calls: ["state:store_a", "link:acct_a", "linkFailed"],
+    });
   });
 });
 

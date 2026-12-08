@@ -3178,6 +3178,7 @@
           "balanceBlock": {
             "title": "Saldo Stripe tidak cukup",
             "description": "Saldo Stripe Anda yang tersedia ({available}) tidak mencukupi pengembalian dana ini ({amount}). Dengan jenis akun Stripe Anda, platform tidak dapat menalangi selisihnya.",
+            "accountMigration": "Akun Stripe Anda sendiri menghapus batas ini hanya untuk pembayaran baru Anda. Pembayaran ini tetap berada di akun Anda saat ini: pengembalian dananya tetap diambil dari saldo akun tersebut.",
             "refundAvailable": "Kembalikan {available} sekarang"
           },
           "confirm": "Kembalikan {amount}",
@@ -8005,12 +8006,13 @@
     },
     "stripeAccountMigration": {
       "title": "Beralih ke akun Stripe Anda sendiri",
-      "description": "Anda akan memiliki dasbor Stripe lengkap sendiri, dan pengembalian dana Anda tidak akan diblokir lagi saat melebihi saldo yang tersedia. Pembayaran Anda tetap berjalan selama pendaftaran: tidak ada yang berubah bagi pelanggan Anda. Stripe akan meminta Anda memverifikasi identitas dan rekening bank Anda.",
+      "description": "Anda akan memiliki dasbor Stripe lengkap sendiri, dan pengembalian dana untuk pembayaran baru Anda tidak akan diblokir lagi saat melebihi saldo yang tersedia. Pembayaran Anda tetap berjalan selama pendaftaran: tidak ada yang berubah bagi pelanggan Anda. Stripe akan meminta Anda memverifikasi identitas dan rekening bank Anda.",
       "start": "Beralih ke akun Stripe saya sendiri",
       "onboardingStatus": "Pendaftaran sedang berlangsung",
       "resume": "Lanjutkan pendaftaran Stripe",
       "cancel": "Batalkan peralihan",
       "canceled": "Peralihan dibatalkan: akun Stripe Anda saat ini tetap menerima pembayaran Anda.",
+      "cancelGone": "Pendaftaran ini sudah tidak berjalan: tidak ada yang dibatalkan.",
       "dismiss": "Sembunyikan selama 30 hari",
       "inProgress": "Akun Stripe Anda saat ini tetap menerima pembayaran Anda: tidak ada yang berubah bagi pelanggan Anda. Lanjutkan pendaftaran kapan saja Anda mau.",
       "switched": {
@@ -8021,6 +8023,7 @@
       "legacy": {
         "title": "Akun Stripe lama (hanya pengembalian dana)",
         "description": "Pembayaran yang diterima di akun ini tetap di sana: pengembalian dananya diambil dari saldo akun tersebut. Pembayaran baru Anda masuk ke akun Stripe Anda sendiri.",
+        "shared": "Toko lain yang tidak Anda kelola juga menggunakan akun Stripe ini: saldo dan ruang Stripe-nya hanya ditampilkan kepada anggota yang mengelola semua toko tersebut. Pembayaran toko ini di akun tersebut tetap dapat dikembalikan dari reservasinya.",
         "open": "Buka ruang Stripe lama saya",
         "badge": "Akun Stripe lama"
       }

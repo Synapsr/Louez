@@ -3139,6 +3139,7 @@
           "balanceBlock": {
             "title": "Stripe-saldo ontoereikend",
             "description": "Uw beschikbare Stripe-saldo ({available}) dekt deze terugbetaling ({amount}) niet. Met uw type Stripe-account kan het platform het verschil niet voorschieten.",
+            "accountMigration": "Uw eigen Stripe-account heft deze grens alleen op voor uw nieuwe betalingen. Deze betaling blijft op uw huidige account: de terugbetaling ervan gaat nog steeds van het saldo van dat account af.",
             "refundAvailable": "Nu {available} terugbetalen"
           },
           "confirm": "{amount} terugbetalen",
@@ -8005,12 +8006,13 @@
     },
     "stripeAccountMigration": {
       "title": "Stap over naar uw eigen Stripe-account",
-      "description": "U krijgt uw eigen volledige Stripe-dashboard, en uw terugbetalingen worden niet meer geblokkeerd wanneer ze uw beschikbare saldo overschrijden. Uw betalingen gaan door tijdens de registratie: voor uw klanten verandert er niets. Stripe vraagt u uw identiteit en uw bankrekening te verifiëren.",
+      "description": "U krijgt uw eigen volledige Stripe-dashboard, en terugbetalingen van uw nieuwe betalingen worden niet meer geblokkeerd wanneer ze uw beschikbare saldo overschrijden. Uw betalingen gaan door tijdens de registratie: voor uw klanten verandert er niets. Stripe vraagt u uw identiteit en uw bankrekening te verifiëren.",
       "start": "Overstappen naar mijn eigen Stripe-account",
       "onboardingStatus": "Registratie bezig",
       "resume": "Stripe-registratie hervatten",
       "cancel": "Overstap annuleren",
       "canceled": "Overstap geannuleerd: uw huidige Stripe-account blijft uw betalingen ontvangen.",
+      "cancelGone": "Deze registratie liep niet meer: er is niets geannuleerd.",
       "dismiss": "30 dagen verbergen",
       "inProgress": "Uw huidige Stripe-account blijft uw betalingen ontvangen: voor uw klanten verandert er niets. Hervat de registratie wanneer u wilt.",
       "switched": {
@@ -8021,6 +8023,7 @@
       "legacy": {
         "title": "Vorig Stripe-account (alleen terugbetalingen)",
         "description": "Betalingen die op dit account zijn ontvangen, blijven daar: hun terugbetalingen gaan van het saldo ervan af. Uw nieuwe betalingen komen binnen op uw eigen Stripe-account.",
+        "shared": "Andere winkels die u niet beheert gebruiken dit Stripe-account ook: het saldo en de Stripe-omgeving ervan worden alleen getoond aan leden die ze allemaal beheren. Betalingen van deze winkel op dit account blijven terug te betalen vanuit hun reserveringen.",
         "open": "Mijn vorige Stripe-omgeving openen",
         "badge": "Vorig Stripe-account"
       }

@@ -47,8 +47,14 @@ export interface StripeObjectLike {
 /** What Louez reads of a connected account. */
 export interface StripeAccountLike {
   type?: string | null;
-  /** Who bears what for the account; `losses.payments` is who covers its negative balance. */
-  controller?: { losses?: { payments?: string | null } | null } | null;
+  /**
+   * Who bears what for the account: `losses.payments` is who covers its negative balance,
+   * `stripe_dashboard.type` the dashboard Stripe gives it (`full`, `express` or `none`).
+   */
+  controller?: {
+    losses?: { payments?: string | null } | null;
+    stripe_dashboard?: { type?: string | null } | null;
+  } | null;
   country?: string | null;
   charges_enabled?: boolean | null;
   payouts_enabled?: boolean | null;
@@ -233,12 +239,18 @@ const STRIPE_DASHBOARD = "https://dashboard.stripe.com";
 
 /**
  * The dashboard Stripe gives a connected account: its own (`full`, a Standard account,
- * where its owner signs in), or Express's, reached by a login link.
+ * where its owner signs in), Express's, reached by a login link, or none (a Custom
+ * account, whose owner has no Stripe dashboard).
  */
-export type StripeDashboardKind = "full" | "express";
+export type StripeDashboardKind = "full" | "express" | "none";
 
-export const dashboardKindOf = (account: StripeAccountLike): StripeDashboardKind =>
-  account.type === "express" ? "express" : "full";
+/** As Stripe states it on the account's controller, else by the account's type. */
+export const dashboardKindOf = (account: StripeAccountLike): StripeDashboardKind => {
+  const stated = account.controller?.stripe_dashboard?.type;
+  if (stated === "full" || stated === "express" || stated === "none") return stated;
+  if (account.type === "express") return "express";
+  return account.type === "custom" ? "none" : "full";
+};
 
 /** The dashboard Stripe gives the account, read from Stripe. */
 export async function getDashboardKind(
@@ -246,6 +258,32 @@ export async function getDashboardKind(
   accountId: string,
 ): Promise<StripeDashboardKind> {
   return dashboardKindOf(await client.accounts.retrieve(accountId));
+}
+
+/**
+ * An account's own pages in its dashboard, its payments: the account named in the path,
+ * so Stripe opens that account whichever others its owner has, and test mode's path for
+ * an account of the platform's test mode.
+ */
+export function accountDashboardUrl(account: { accountId: string; livemode: boolean }): string {
+  const mode = account.livemode ? "" : "/test";
+  return `${STRIPE_DASHBOARD}/${encodeURIComponent(account.accountId)}${mode}/payments`;
+}
+
+/**
+ * Where the account's owner manages it: a login link to an Express account's dashboard,
+ * made now, or the account's own pages in a full dashboard (`accountDashboardUrl`).
+ * Null for an account Stripe gives no dashboard.
+ */
+export async function createAccountDashboardUrl(
+  client: StripeConnectClient,
+  accountId: string,
+  options: { livemode: boolean },
+): Promise<string | null> {
+  const kind = dashboardKindOf(await client.accounts.retrieve(accountId));
+  if (kind === "none") return null;
+  if (kind === "express") return (await client.accounts.createLoginLink(accountId)).url;
+  return accountDashboardUrl({ accountId, livemode: options.livemode });
 }
 
 /** A payment to open in Stripe's dashboard: its PaymentIntent or, without one, its charge. */

@@ -783,6 +783,8 @@ test("past its balance, a member who may is offered the store's own Stripe accou
   const link = migrationLink();
   assert.ok(link, "the link to the store's own Stripe account");
   assert.equal(link.getAttribute("href"), "/dashboard/settings/payments");
+  // It lifts the limit for new payments only: this one's refund stays on its account.
+  assert.ok(text().includes(blockWords.accountMigration), text());
   // No support to contact any more: the move is the store's own.
   assert.ok(!text().toLowerCase().includes("support"), text());
   act(() => link.click());
@@ -806,6 +808,7 @@ test("no offer to a member without manage_settings, or for a payment on an accou
   await open({ canMoveStripeAccount: false });
   assert.ok(text().includes(blockWords.title));
   assert.equal(migrationLink(), undefined);
+  assert.ok(!text().includes(blockWords.accountMigration));
   assert.deepEqual(migrationViews, []);
 });
 
