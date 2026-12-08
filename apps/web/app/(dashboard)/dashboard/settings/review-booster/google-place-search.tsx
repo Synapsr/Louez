@@ -161,8 +161,8 @@ export function GooglePlaceSearch({
       <div className="min-w-0 rounded-lg bg-well p-4">
         <div className="flex min-w-0 flex-col gap-3 @md/section:flex-row @md/section:items-start @md/section:justify-between @md/section:gap-4">
           <div className="flex min-w-0 items-start gap-3">
-            <div aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 flex-shrink-0">
-              <StoreIcon className="h-5 w-5 text-primary-ink" />
+            <div aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-muted flex-shrink-0">
+              <StoreIcon className="h-5 w-5 text-foreground" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">

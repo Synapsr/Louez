@@ -42,8 +42,8 @@ export function SmsPreview({ message, storeName, className, labels }: SmsPreview
 
           {/* Header */}
           <div className="bg-gray-100 px-4 py-3 border-b flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <span className="text-sm font-bold text-primary">
+            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+              <span className="text-sm font-bold text-foreground">
                 {storeName.charAt(0).toUpperCase()}
               </span>
             </div>
@@ -104,8 +104,8 @@ export function SmsPreviewCompact({ message, storeName, className }: SmsPreviewP
     <div className={cn('rounded-lg border bg-muted/30 overflow-hidden', className)}>
       {/* Header - simulates SMS app header */}
       <div className="bg-muted/50 px-4 py-2.5 border-b flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-          <span className="text-xs font-bold text-primary">{storeName.charAt(0).toUpperCase()}</span>
+        <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+          <span className="text-xs font-bold text-foreground">{storeName.charAt(0).toUpperCase()}</span>
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium truncate">{storeName}</p>

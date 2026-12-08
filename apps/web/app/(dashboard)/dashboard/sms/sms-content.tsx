@@ -235,8 +235,8 @@ export function SmsContent({
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-primary/10">
-                  <MessageSquare className="h-5 w-5 text-primary" />
+                <div className="p-2 rounded-lg bg-muted">
+                  <MessageSquare className="h-5 w-5 text-foreground" />
                 </div>
                 <div>
                   <CardTitle className="text-lg">

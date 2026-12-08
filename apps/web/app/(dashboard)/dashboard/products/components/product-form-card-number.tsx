@@ -11,7 +11,7 @@ export const ProductFormCardNumber = ({ value }: ProductFormCardNumberProps) => 
   <span
     aria-hidden
     data-slot="card-number"
-    className="bg-primary/10 text-primary-ink inline-grid size-5.5 shrink-0 place-items-center rounded-full text-[11px] font-bold tabular-nums"
+    className="bg-muted text-foreground inline-grid size-5.5 shrink-0 place-items-center rounded-full text-[11px] font-bold tabular-nums"
   >
     {value}
   </span>

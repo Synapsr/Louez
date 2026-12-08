@@ -70,8 +70,9 @@ const ACTIVITY_CONFIG: Record<ActivityType, {
 }> = {
   created: {
     icon: <Plus className="h-4 w-4" />,
-    bgColor: 'bg-primary/10',
-    iconColor: 'text-primary',
+    // Creation is an ordinary event: stone, not Outremer.
+    bgColor: 'bg-muted',
+    iconColor: 'text-foreground',
   },
   confirmed: {
     icon: <CheckCircle className="h-4 w-4" />,
@@ -245,8 +246,8 @@ export async function ActivityTimeline({
               // Fallback: show creation event if no activities
               <ActivityItem
                 icon={isManualCreation ? <UserPlus className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
-                bgColor="bg-primary/10"
-                iconColor="text-primary"
+                bgColor="bg-muted"
+                iconColor="text-foreground"
                 title={t('reservationCreated')}
                 source={isManualCreation ? 'manual' : 'online'}
                 timestamp={reservationCreatedAt}

@@ -16,6 +16,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
+import { cn } from "@louez/utils";
 
 import { CustomerNotePreview } from "@/components/dashboard/customer-note-preview";
 
@@ -233,8 +234,14 @@ export const PickupConfirmDialog = ({
             disabled={
               readOnly || contract.blocking || (needsAcknowledgement && !acknowledged)
             }
-            // The action stays ink even after a warning was acknowledged: the
-            // warning is said by the checklist and the ticked box, not a yellow button.
+            // Confirming past an acknowledged warning: the action takes the
+            // warning colour, so the owner sees they go ahead despite it.
+            className={cn(
+              needsAcknowledgement &&
+                acknowledged &&
+                !contract.blocking &&
+                "bg-warning text-warning-foreground hover:bg-warning/90 in-[.theme-lagon]:bg-warning in-[.theme-lagon]:text-warning-foreground in-[.theme-lagon]:hover:bg-warning/90",
+            )}
           >
             <ArrowUpRight data-slot="icon" />
             {t("smartActions.confirmPickup")}

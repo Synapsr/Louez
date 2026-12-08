@@ -465,7 +465,7 @@ function PlanBadge({ planSlug }: { planSlug?: string }) {
   const planConfig: Record<string, { label: string; className: string; icon: React.ReactNode }> = {
     pro: {
       label: "Pro",
-      className: "bg-primary/10 text-primary hover:bg-primary/20",
+      className: "bg-muted text-foreground hover:bg-accent",
       icon: <AccentSparklesIcon className="h-3 w-3" />,
     },
     ultra: {

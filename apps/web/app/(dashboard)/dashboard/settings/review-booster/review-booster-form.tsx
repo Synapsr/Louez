@@ -210,8 +210,8 @@ export function ReviewBoosterForm({
           <CardContent className="p-6">
             <div className="flex flex-col items-start justify-between gap-4 @lg/section:flex-row @lg/section:items-center">
               <div className="flex min-w-0 items-start gap-4">
-                <div aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 flex-shrink-0">
-                  <StarIcon className="h-6 w-6 text-primary-ink" />
+                <div aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-muted flex-shrink-0">
+                  <StarIcon className="h-6 w-6 text-foreground" />
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-semibold text-lg">{t('locked.title')}</h3>

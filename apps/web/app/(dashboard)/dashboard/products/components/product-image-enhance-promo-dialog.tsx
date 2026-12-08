@@ -68,7 +68,7 @@ export function ProductImageEnhancePromoDialog({
           <ul className="space-y-2.5">
             {BENEFIT_KEYS.map((key) => (
               <li key={key} className="flex items-start gap-2.5 text-sm">
-                <span className="bg-primary/10 text-primary mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full">
+                <span className="bg-muted text-foreground mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full">
                   <Check className="size-3" />
                 </span>
                 {t(key)}

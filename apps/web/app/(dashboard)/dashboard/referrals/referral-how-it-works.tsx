@@ -60,7 +60,7 @@ export function ReferralHowItWorks({
           <ol className="space-y-2.5">
             {steps.map((step, i) => (
               <li key={i} className="flex gap-2.5">
-                <span className="bg-primary/10 text-primary flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+                <span className="bg-muted text-foreground flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
                   {i + 1}
                 </span>
                 <span className="text-muted-foreground">{step}</span>

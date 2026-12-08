@@ -298,7 +298,7 @@ export function AiCreditsTopupModal({
                       </div>
                     )}
                     <div className="flex items-center gap-3">
-                      <div className="bg-primary/10 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
+                      <div className="bg-muted text-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
                         <row.icon className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">

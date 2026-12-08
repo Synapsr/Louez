@@ -194,8 +194,9 @@ const ACTIVITY_CONFIG: Record<
 > = {
   created: {
     icon: Plus,
-    bgColor: 'bg-primary/10',
-    iconColor: 'text-primary',
+    // Creation is an ordinary event: stone, not Outremer.
+    bgColor: 'bg-muted',
+    iconColor: 'text-foreground',
   },
   confirmed: {
     icon: CheckCircle,
@@ -873,15 +874,15 @@ export function ActivityTimelineV2({
               <div className="relative flex gap-3 pl-1">
                 <div
                   className={cn(
-                    'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10'
+                    'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted'
                   )}
                 >
                   {isManualCreation ? (
-                    <UserPlus className="h-4 w-4 text-primary" />
+                    <UserPlus className="h-4 w-4 text-foreground" />
                   ) : reservationSource === 'phone' ? (
-                    <Phone className="h-4 w-4 text-primary" />
+                    <Phone className="h-4 w-4 text-foreground" />
                   ) : (
-                    <Globe className="h-4 w-4 text-primary" />
+                    <Globe className="h-4 w-4 text-foreground" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0 pt-0.5">

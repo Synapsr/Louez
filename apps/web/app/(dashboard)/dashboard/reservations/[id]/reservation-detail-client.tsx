@@ -401,11 +401,11 @@ export function ReservationDetailClient({
           <Card>
             <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
               <div className="flex items-start gap-3 min-w-0 flex-1">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
                   {isBusinessBilling(billing) ? (
-                    <Building2 className="h-5 w-5 text-primary" />
+                    <Building2 className="h-5 w-5 text-foreground" />
                   ) : (
-                    <User className="h-5 w-5 text-primary" />
+                    <User className="h-5 w-5 text-foreground" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">

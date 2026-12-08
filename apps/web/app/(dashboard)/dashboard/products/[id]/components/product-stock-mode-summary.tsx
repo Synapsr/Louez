@@ -34,7 +34,7 @@ export const ProductStockModeSummary = ({ option, action }: ProductStockModeSumm
     <div className="bg-muted/50 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-3 sm:p-4">
       <span
         aria-hidden
-        className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg"
+        className="bg-muted text-foreground flex size-10 shrink-0 items-center justify-center rounded-lg"
       >
         <Icon className="size-5" />
       </span>

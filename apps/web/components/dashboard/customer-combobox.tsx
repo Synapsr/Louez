@@ -48,7 +48,7 @@ export function CustomerIdentity({ customer }: { customer: DashboardCustomer }) 
   return (
     <>
       <Avatar className="h-8 w-8 shrink-0">
-        <AvatarFallback className="bg-primary/10 text-primary text-xs">
+        <AvatarFallback className="bg-muted text-foreground text-xs">
           {initials.toUpperCase()}
         </AvatarFallback>
       </Avatar>

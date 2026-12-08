@@ -26,7 +26,7 @@ export const TestReservationFinish = ({
   return (
     <div className="space-y-3">
       <div className="flex items-start gap-3">
-        <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+        <span className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
           <PartyPopper className="size-4" />
         </span>
         <div className="min-w-0 space-y-1">

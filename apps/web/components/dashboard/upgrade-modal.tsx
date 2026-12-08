@@ -207,8 +207,8 @@ export function BlurOverlay({
     >
       <div className="text-center px-4 py-6 max-w-sm">
         <div className="flex justify-center mb-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <Icon className="h-6 w-6 text-primary" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+            <Icon className="h-6 w-6 text-foreground" />
           </div>
         </div>
         <h3 className="font-semibold text-lg mb-2">{t(`${limitType}.blurTitle`)}</h3>
@@ -255,7 +255,8 @@ export function LimitBanner({
     <div
       className={cn(
         "rounded-lg border p-4",
-        isAtLimit ? "bg-warning/5 border-warning/30" : "bg-primary/5 border-primary/20",
+        // Near the limit is information (stone); at the limit, a warning.
+        isAtLimit ? "bg-warning/5 border-warning/30" : "bg-card border-border",
         className,
       )}
     >
@@ -264,10 +265,10 @@ export function LimitBanner({
           <div
             className={cn(
               "flex h-10 w-10 items-center justify-center rounded-full flex-shrink-0",
-              isAtLimit ? "bg-warning/10" : "bg-primary/10",
+              isAtLimit ? "bg-warning/10" : "bg-muted",
             )}
           >
-            <TrendingUp className={cn("h-5 w-5", isAtLimit ? "text-warning-ink" : "text-primary")} />
+            <TrendingUp className={cn("h-5 w-5", isAtLimit ? "text-warning-ink" : "text-foreground")} />
           </div>
           <div>
             <p className="font-medium">
@@ -293,7 +294,7 @@ export function LimitBanner({
         <div
           className={cn(
             "h-full rounded-full transition-all",
-            isAtLimit ? "bg-warning" : "bg-primary",
+            isAtLimit ? "bg-warning" : "bg-foreground",
           )}
           style={{ width: `${percentUsed}%` }}
         />

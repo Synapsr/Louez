@@ -42,7 +42,7 @@ const UNIT_EVENT_TONES: Record<UnitActivityBadgeVariant, { bg: string; icon: str
 };
 
 /** A unit added reads as the reservation's own creation: the primary tint. */
-const CREATED_TONE = { bg: "bg-primary/10", icon: "text-primary" };
+const CREATED_TONE = { bg: "bg-muted", icon: "text-foreground" };
 import { groupReservationActivity } from "./util.product-activity";
 
 interface ProductActivityFeedProps {

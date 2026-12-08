@@ -108,7 +108,7 @@ export const ProductPromotionField = ({
         <div className="flex items-center gap-2">
           <span
             aria-hidden
-            className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-lg"
+            className="bg-muted text-foreground flex size-7 shrink-0 items-center justify-center rounded-lg"
           >
             <BadgePercent className="size-4" />
           </span>

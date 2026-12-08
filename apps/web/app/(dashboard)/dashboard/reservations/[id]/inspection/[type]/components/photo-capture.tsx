@@ -220,7 +220,7 @@ export function PhotoCapture({
             disabled={readOnly || disabled || isCapturing}
             className={cn(
               "flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed",
-              "transition-colors hover:border-primary hover:bg-primary/5",
+              "transition-colors hover:border-foreground/30 hover:bg-muted",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
               (readOnly || disabled || isCapturing) && "cursor-not-allowed opacity-50",
             )}
@@ -229,8 +229,8 @@ export function PhotoCapture({
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             ) : (
               <>
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                  <Plus className="h-5 w-5 text-primary" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+                  <Plus className="h-5 w-5 text-foreground" />
                 </div>
                 <span className="text-xs text-muted-foreground">
                   {photos.length}/{maxPhotos}

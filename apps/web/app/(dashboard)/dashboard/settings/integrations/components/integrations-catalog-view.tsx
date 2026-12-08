@@ -91,7 +91,7 @@ function IntegrationItemCard({
       <Card className="group-hover:border-primary/40 group-hover:bg-well-hover h-full px-4 py-4 transition sm:px-5">
         <div className="flex items-start gap-4">
           {Icon ? (
-            <div className="bg-primary/10 text-primary-ink flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+            <div className="bg-muted text-foreground flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
               <Icon className="h-5 w-5" />
             </div>
           ) : logo ? (

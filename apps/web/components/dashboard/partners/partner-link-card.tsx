@@ -85,7 +85,7 @@ export const PartnerLinkCard = ({
       key: "email",
       icon: Mail,
       label: t("sendEmail"),
-      tint: "bg-primary/10 text-primary",
+      tint: "bg-muted text-foreground",
       onClick: () =>
         open(
           "email",

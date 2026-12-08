@@ -1299,7 +1299,7 @@ export function UnitTrackingEditor({
               <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-6 text-center">
                 <span
                   aria-hidden
-                  className="bg-primary/10 text-primary mb-1 flex size-10 items-center justify-center rounded-lg"
+                  className="bg-muted text-foreground mb-1 flex size-10 items-center justify-center rounded-lg"
                 >
                   <UnitTrackingStockIcon className="size-5" />
                 </span>

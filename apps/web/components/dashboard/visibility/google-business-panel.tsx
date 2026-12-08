@@ -59,7 +59,7 @@ export const GoogleBusinessPanel = ({ storeId, storeUrl, placement }: GoogleBusi
       <ol className="space-y-3">
         {steps.map((step, index) => (
           <li key={step} className="flex gap-3 text-sm">
-            <span className="bg-primary/10 text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums">
+            <span className="bg-muted text-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums">
               {index + 1}
             </span>
             <span className="pt-0.5">{step}</span>

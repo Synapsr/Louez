@@ -357,7 +357,7 @@ export function NewReservationStepProducts({
               button that does it. */}
           {hasSelectedPeriod && !hasItems && (
             <div className="bg-muted/50 rounded-xl px-6 py-8 text-center">
-              <span className="bg-primary/10 text-primary mx-auto mb-3 flex size-11 items-center justify-center rounded-full">
+              <span className="bg-muted text-foreground mx-auto mb-3 flex size-11 items-center justify-center rounded-full">
                 <ShoppingCart className="size-5" />
               </span>
               <p className="font-medium">{t("noProductsHint")}</p>

@@ -941,8 +941,8 @@ export function NotificationTemplateSheet({
               {activeTab === 'sms' && (renderSmsPreview ? renderSmsPreview(previewSms) : (
                 <div className="rounded-lg border overflow-hidden">
                   <div className="bg-muted/50 px-4 py-3 border-b flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                      <span className="text-xs font-bold text-primary">
+                    <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center shrink-0">
+                      <span className="text-xs font-bold text-foreground">
                         {store.name.charAt(0).toUpperCase()}
                       </span>
                     </div>
