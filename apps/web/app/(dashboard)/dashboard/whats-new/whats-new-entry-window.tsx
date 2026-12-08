@@ -5,7 +5,7 @@ import { AccentSparklesIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { WhatsNewEntryThumbnail } from "@/components/dashboard/whats-new-entry-thumbnail";
-import type { WhatsNewAnnouncement } from "@/lib/whats-new.constants";
+import { WHATS_NEW_ANNOUNCEMENTS, type WhatsNewAnnouncement } from "@/lib/whats-new.constants";
 
 interface WhatsNewEntryWindowProps {
   announcement: WhatsNewAnnouncement;
@@ -16,12 +16,41 @@ interface WhatsNewEntryWindowProps {
 }
 
 /**
+ * The collection's twelve Lumières (globals.css), ordered so that two
+ * neighbours never look alike: a dark light follows a pale one, a warm one a
+ * cool one.
+ */
+const WHATS_NEW_LIGHTS = [
+  "sky-aurore",
+  "sky-pivoine",
+  "sky-glacier",
+  "sky-soleil",
+  "sky-orage",
+  "sky-menthe",
+  "sky-rubis",
+  "sky-lagune",
+  "sky-lavande",
+  "sky-cobalt",
+  "sky-corail",
+  "sky-terre",
+] as const;
+
+/**
+ * An entry's own light: picked by its place in the changelog, so it keeps
+ * the same light whatever the filter, and two entries in a row never share one.
+ */
+export const lightOfAnnouncement = (announcementId: string) => {
+  const position = WHATS_NEW_ANNOUNCEMENTS.findIndex(({ id }) => id === announcementId);
+  return WHATS_NEW_LIGHTS[Math.max(position, 0) % WHATS_NEW_LIGHTS.length];
+};
+
+/**
  * The picture of a card, the same size on every card: the demos' own ratio
  * over the width it is given. An entry with a demo shows it as it is, edge to
  * edge in the window — the recordings carry their own backdrop, so nothing is
- * laid behind them. Only an entry without a demo falls back on a stone
- * window with its icon on the white key, so no card has a hole. Stone, not a
- * Lumière: the feed holds many cards and the lead already has the page's one.
+ * laid behind them. An entry without a demo gets its own Lumière, one per
+ * card, with its icon on the white key: the changelog is the one page where
+ * the brand's lights line up side by side.
  */
 export const WhatsNewEntryWindow = ({
   announcement,
@@ -52,7 +81,8 @@ export const WhatsNewEntryWindow = ({
   return (
     <div
       className={cn(
-        "bg-well relative isolate flex aspect-1734/1080 shrink-0 items-center justify-center overflow-hidden rounded-[8px] p-2 sm:p-3",
+        "sky relative isolate flex aspect-1734/1080 shrink-0 items-center justify-center overflow-hidden rounded-[8px] p-2 sm:p-3",
+        lightOfAnnouncement(announcement.id),
         className,
       )}
     >

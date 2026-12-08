@@ -721,18 +721,20 @@
   font-optical-sizing: auto;
   font-weight: 420;
 
-  /* Outremer — the one colour, OKLCH hue 262. 600 is the working step:
-     white on it 5.5:1, as text 5.5:1 on white, 4.9:1 on the ground. */
-  --outremer-50: #f1f5fe;
-  --outremer-100: #e2ebff;
-  --outremer-200: #bfd5fd;
-  --outremer-300: #91b7fe;
-  --outremer-400: #5991fc;
-  --outremer-500: #2b71fd;
-  --outremer-600: #135deb;
-  --outremer-700: #0a4ac5;
-  --outremer-800: #093995;
-  --outremer-900: #072869;
+  /* Outremer — the one colour: a true ultramarine, the pigment, leaning to
+     violet (OKLCH hue 274), so it never reads as a default blue. 600 is the
+     working step: white on it 6.8:1, as text 6.8:1 on white, 6.0:1 on the
+     ground; 400 as text on the dark card 6.6:1. */
+  --outremer-50: #f4f6ff;
+  --outremer-100: #e9eeff;
+  --outremer-200: #d2dbff;
+  --outremer-300: #b0bfff;
+  --outremer-400: #8598ff;
+  --outremer-500: #5d6aff;
+  --outremer-600: #4435f8;
+  --outremer-700: #3419d0;
+  --outremer-800: #281aa4;
+  --outremer-900: #1a1370;
   /* The former Lagon ramp names, kept as aliases of Outremer so the few
      `lagon-*` utilities still in the code follow the new colour. */
   --lagon-50: var(--outremer-50);
@@ -1004,6 +1006,58 @@
   --sky-veil: oklch(0.18 0.005 75 / 90%);
 }
 
+/* Horizons: the Lumières drawn wide, for banners. Light on the left, under
+   the words (ink text 9:1 or more, measured at the darkest pixel of the
+   words' column), the colour rising on the right. By night a dark twin
+   takes over, dark under the words, so no veil is needed. */
+.sky-horizon {
+  --sky-position: right center;
+}
+
+.dark .sky-horizon,
+.dark.sky-horizon {
+  --sky-veil: transparent;
+}
+
+.sky-horizon-aube {
+  --sky-image: url("/images/textures/horizon-aube.webp");
+}
+
+.sky-horizon-prisme {
+  --sky-image: url("/images/textures/horizon-prisme.webp");
+}
+
+.sky-horizon-braise {
+  --sky-image: url("/images/textures/horizon-braise.webp");
+}
+
+.dark .sky-horizon-aube {
+  --sky-image: url("/images/textures/horizon-aube-nuit.webp");
+}
+
+.dark .sky-horizon-prisme {
+  --sky-image: url("/images/textures/horizon-prisme-nuit.webp");
+}
+
+.dark .sky-horizon-braise {
+  --sky-image: url("/images/textures/horizon-braise-nuit.webp");
+}
+
+/* The collection: twelve more Lumières, one per card where a page shows many
+   things side by side (the « Nouveautés »), each its own light. */
+.sky-lagune { --sky-image: url("/images/textures/lagune.webp"); }
+.sky-glacier { --sky-image: url("/images/textures/glacier.webp"); }
+.sky-aurore { --sky-image: url("/images/textures/aurore.webp"); }
+.sky-pivoine { --sky-image: url("/images/textures/pivoine.webp"); }
+.sky-menthe { --sky-image: url("/images/textures/menthe.webp"); }
+.sky-terre { --sky-image: url("/images/textures/terre.webp"); }
+.sky-orage { --sky-image: url("/images/textures/orage.webp"); }
+.sky-lavande { --sky-image: url("/images/textures/lavande.webp"); }
+.sky-corail { --sky-image: url("/images/textures/corail.webp"); }
+.sky-soleil { --sky-image: url("/images/textures/soleil.webp"); }
+.sky-cobalt { --sky-image: url("/images/textures/cobalt.webp"); }
+.sky-rubis { --sky-image: url("/images/textures/rubis.webp"); }
+
 /* A lighter moment (notifications, empty lists): the Lumière under a pale
    veil, so it reads as a glow rather than a poster. */
 .sky-soft {
@@ -1017,8 +1071,8 @@
   z-index: -1;
   pointer-events: none;
   background-image: linear-gradient(var(--sky-veil), var(--sky-veil)), var(--sky-image);
-  background-size: cover;
-  background-position: center;
+  background-size: var(--sky-size, cover);
+  background-position: var(--sky-position, center);
 }
 
 /* The grain: a 192px noise tile in overlay over the gradient. */

@@ -14,12 +14,16 @@ import { cn } from "@louez/utils";
  */
 export type HomeOfferTone = "reeent" | "waiting" | "agent" | "louez";
 
-/** The window's surface per tone: a Lumière, or a flat colour. */
-const WINDOW: Record<HomeOfferTone, string> = {
-  louez: "sky sky-blue",
-  agent: "sky sky-pink",
-  reeent: "sky sky-green",
-  waiting: "bg-[oklch(0.9_0.06_85)] dark:bg-[oklch(0.42_0.07_68)]",
+/**
+ * The tile's light per tone: a horizon (a Lumière drawn wide, light under the
+ * words, the colour rising on the right; a dark twin by night), or a flat
+ * colour for reeent's wait.
+ */
+const LIGHT: Record<HomeOfferTone, string> = {
+  louez: "sky sky-horizon sky-horizon-aube",
+  agent: "sky sky-horizon sky-horizon-prisme",
+  reeent: "sky sky-horizon sky-horizon-braise",
+  waiting: "bg-[oklch(0.93_0.05_85)] dark:bg-[oklch(0.3_0.05_68)]",
 };
 
 /**
@@ -80,9 +84,11 @@ const WindowPicture = ({ glass: Glass, mark }: HomeOfferPicture) => {
 
 /**
  * An offer or a next step on the home — a step of Louez's own, an AI
- * assistant, reeent — one at a time: the words on the card (a title, a line,
- * a link; or a title and its link alone), its picture in a framed window
- * beside them (above them on a phone), the close button in the window's corner.
+ * assistant, reeent — one at a time. From `sm`, the whole tile is its light:
+ * the words sit on the light side of the horizon (their column stops before
+ * the colour rises), the white key floats in the colour, the close pill in
+ * the corner. On a phone, the light is a band above the words, which read on
+ * the white card.
  */
 export const HomeOfferTile = ({
   tone,
@@ -98,39 +104,46 @@ export const HomeOfferTile = ({
   <div
     ref={ref}
     className={cn(
-      "bg-card shadow-card animate-in fade-in slide-in-from-top-1 relative grid min-w-0 overflow-hidden rounded-2xl p-2 duration-300 motion-reduce:animate-none",
-      "grid-cols-1 gap-1 sm:grid-cols-[minmax(0,1fr)_30%] sm:gap-2",
+      "bg-card shadow-card animate-in fade-in slide-in-from-top-1 relative isolate grid min-w-0 overflow-hidden rounded-2xl duration-300 motion-reduce:animate-none",
+      "grid-cols-1 sm:grid-cols-[minmax(0,1fr)_40%]",
       // Two lines of words want the taller tile; one line, a lower one.
-      text ? "sm:min-h-38" : "sm:min-h-28",
+      text ? "sm:min-h-44" : "sm:min-h-32",
       className,
     )}
   >
-    <div className="flex min-w-0 flex-col justify-center gap-1.5 px-3.5 pt-3 pb-3.5 sm:px-5 sm:py-5">
-      {title && (
-        <p className="text-foreground text-lg leading-snug font-semibold tracking-[-0.01em]">
-          {title}
-        </p>
-      )}
-      {text && <p className="text-muted-foreground text-sm leading-relaxed">{text}</p>}
-      {action && <div className="mt-1.5 flex flex-wrap items-center gap-2">{action}</div>}
-      {children}
-    </div>
-    {/* The window: a cover, the Lumière at full strength (by night under
-        `.sky`'s own dark veil), its corner concentric with the tile's 16px
-        (16 − the 8px padding). Nothing but the white key and the close
-        pill sits on it. */}
+    {/* The light: a band on a phone (concentric with the tile, 16 − 8px),
+        the tile's whole ground from `sm`, the key then floating in its
+        colour, over the tile's right column (rendered once: a brand mark's
+        SVG gradients would not paint from a hidden copy). */}
     <div
       className={cn(
-        "relative isolate order-first flex min-h-28 items-center justify-center overflow-hidden rounded-[8px] sm:order-none",
-        WINDOW[tone],
+        "relative isolate m-2 mb-0 flex min-h-28 items-center justify-center overflow-hidden rounded-[8px]",
+        "sm:absolute sm:inset-0 sm:-z-10 sm:m-0 sm:justify-end sm:rounded-none sm:pe-[calc(20%-2.25rem)]",
+        LIGHT[tone],
       )}
     >
       <WindowPicture {...picture} />
-      {dismiss && (
-        <div className="bg-card absolute end-1.5 top-1.5 z-20 rounded-full shadow-[0_0_0_0.5px_oklch(0_0_0/12%)] dark:bg-popover">
-          {dismiss}
-        </div>
-      )}
     </div>
+    <div className="flex min-w-0 flex-col justify-center gap-1.5 px-5 pt-3.5 pb-4 sm:py-7 sm:ps-8 sm:pe-4">
+      {title && (
+        <p className="text-foreground text-lg leading-snug font-semibold tracking-[-0.01em] sm:text-xl">
+          {title}
+        </p>
+      )}
+      {/* On the horizon the line is ink at 80 % (5:1 or more on the
+          warmest pixel of its column), the muted grey would fall short. */}
+      {text && (
+        <p className="text-muted-foreground sm:text-foreground/80 text-sm leading-relaxed">{text}</p>
+      )}
+      {action && <div className="mt-1.5 flex flex-wrap items-center gap-2">{action}</div>}
+      {children}
+    </div>
+    {/* The right column holds the words' width; the key lives in the light. */}
+    <div aria-hidden className="hidden sm:block" />
+    {dismiss && (
+      <div className="bg-card dark:bg-popover absolute end-3 top-3 z-20 rounded-full shadow-[0_0_0_0.5px_oklch(0_0_0/12%)]">
+        {dismiss}
+      </div>
+    )}
   </div>
 );

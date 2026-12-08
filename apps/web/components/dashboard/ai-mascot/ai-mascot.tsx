@@ -1,14 +1,13 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { MessagesSquare, PhoneCall } from "lucide-react";
 
 import { cn } from "@louez/utils";
 
 import styles from "./ai-mascot.module.css";
-import { useLiveOrb } from "./use-live-orb";
-import { paletteOf, toSvgIdPrefix } from "./util.mascot-motion";
+import { shownState } from "./util.mascot-motion";
 
 export type AiMascotState =
   | "idle"
@@ -21,7 +20,7 @@ export type AiMascotState =
   | "sleep"
   | "empty";
 
-/** The costume, now a sky: pink (dashboard assistant), blue (web advisor), green (voice agent). */
+/** Who speaks: the dashboard assistant (the orb), the web advisor or the voice agent (their tiles). */
 export type AiMascotRole = "assistant" | "advisor" | "voice" | "none";
 
 export interface AiMascotProps {
@@ -34,27 +33,49 @@ export interface AiMascotProps {
   label?: string;
 }
 
+/** What hovering means for an orb: the button or link it sits in, or itself. */
+const hoverTargetOf = (host: HTMLElement) =>
+  host.closest<HTMLElement>("button, a, [role='button']") ?? host;
+
+/** Whether the orb's button or link is hovered or focused from the keyboard. */
+const useHovered = (hostRef: RefObject<HTMLElement | null>) => {
+  const [hovered, setHovered] = useState(false);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const target = hoverTargetOf(host);
+    const enter = () => setHovered(true);
+    const leave = () => setHovered(false);
+    const focusIn = () => {
+      if (target.matches(":focus-visible") || target.querySelector(":focus-visible")) setHovered(true);
+    };
+    target.addEventListener("pointerenter", enter);
+    target.addEventListener("pointerleave", leave);
+    target.addEventListener("focusin", focusIn);
+    target.addEventListener("focusout", leave);
+    return () => {
+      target.removeEventListener("pointerenter", enter);
+      target.removeEventListener("pointerleave", leave);
+      target.removeEventListener("focusin", focusIn);
+      target.removeEventListener("focusout", leave);
+    };
+  }, [hostRef]);
+  return hovered;
+};
+
 /**
- * The AI's orb: a grainy gradient sphere, the Prisme (outremer → lilac →
- * pearl) as ElevenLabs draws its voices — soft lights drifting inside, a
- * pearl highlight, film grain (CSS, over the sphere). It renders as a light
- * inline SVG (on the server too) whose few moves are CSS. Above icon size,
- * while it works or is hovered, a WebGL shader loaded on demand takes over
- * for the living version, one orb at a time in the whole app, and it freezes
- * back to the SVG after a few seconds of rest.
+ * The AI's orb, « Minuit »: an ink disc — the ink of the back office's
+ * actions — with a light of the brand glowing inside (the night horizon:
+ * indigo, violet, rose, apricot), under the Lumières' grain. No gloss, no
+ * 3D: it reads as one of the brand's lights held in a drop of ink. Its life
+ * is the light's: it orbits while the assistant thinks, swells while it
+ * speaks, dims when it tires or sleeps. Pure CSS (transform and opacity),
+ * rendered on the server, no WebGL.
  */
-const AiOrb = ({
-  state = "idle",
-  role = "assistant",
-  size = 32,
-  className,
-  label,
-}: AiMascotProps) => {
+const AiOrb = ({ state = "idle", size = 32, className, label }: AiMascotProps) => {
   const hostRef = useRef<HTMLSpanElement>(null);
-  const stageRef = useRef<HTMLSpanElement>(null);
-  const id = toSvgIdPrefix(useId());
-  const { shown, live } = useLiveOrb({ hostRef, stageRef, state, role, size });
-  const pal = paletteOf(role);
+  const hovered = useHovered(hostRef);
+  const shown = shownState(state, hovered);
 
   return (
     <span
@@ -62,59 +83,20 @@ const AiOrb = ({
       className={cn(styles.root, className)}
       style={{ width: size, height: size }}
       data-state={shown}
-      data-live={live ? "" : undefined}
       data-small={size < 28 ? "" : undefined}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <svg className={styles.svg} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-        <defs>
-          <radialGradient id={`${id}-b`} cx="34%" cy="28%" r="78%">
-            <stop offset="0" stopColor={pal.light} />
-            <stop offset=".42" stopColor={pal.sky} />
-            <stop offset="1" stopColor={pal.deep} />
-          </radialGradient>
-          {/* The soft lights: each a colour fading to nothing, no blur filter. */}
-          <radialGradient id={`${id}-d`}>
-            <stop offset="0" stopColor={pal.deep} stopOpacity=".95" />
-            <stop offset="1" stopColor={pal.deep} stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id={`${id}-p`}>
-            <stop offset="0" stopColor={pal.blush} stopOpacity=".9" />
-            <stop offset="1" stopColor={pal.blush} stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id={`${id}-s`}>
-            <stop offset="0" stopColor="#fff" stopOpacity=".85" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </radialGradient>
-          <clipPath id={`${id}-c`}>
-            <circle cx="24" cy="24" r="17.3" />
-          </clipPath>
-        </defs>
-        <circle className={styles.halo} cx="24" cy="24" r="22" fill={pal.sky} />
-        <g className={styles.sphere}>
-          <circle cx="24" cy="24" r="17.3" fill={`url(#${id}-b)`} />
-          <g clipPath={`url(#${id}-c)`}>
-            <g className={styles.streaks}>
-              <ellipse cx="32" cy="33" rx="15" ry="11" fill={`url(#${id}-d)`} />
-              <ellipse cx="13.5" cy="30" rx="10" ry="8" fill={`url(#${id}-p)`} />
-              <ellipse cx="30" cy="15" rx="8" ry="5.5" fill={`url(#${id}-p)`} opacity=".7" />
-            </g>
-            <circle className={styles.flash} cx="24" cy="24" r="17.3" />
-          </g>
-          <circle cx="24" cy="24" r="17" fill="none" stroke={pal.rim} strokeOpacity=".5" strokeWidth=".7" />
-          <ellipse cx="18" cy="16" rx="6" ry="4.2" fill={`url(#${id}-s)`} />
-        </g>
-      </svg>
-      <span ref={stageRef} className={styles.stage} />
+      <span className={styles.glow} />
+      <span className={styles.flash} />
     </span>
   );
 };
 
 /**
  * The still mark an earlier answer keeps once the orb has moved on: a small
- * dot of the same Prisme in the orb's 28 px slot. Pure CSS, no SVG, no motion.
+ * drop of the same ink and light in the orb's 28 px slot. No motion.
  */
 export const AiOrbMark = ({ className }: { className?: string }) => (
   <span aria-hidden className={cn(styles.markSlot, className)}>
@@ -174,8 +156,8 @@ export const AiMascot = (props: AiMascotProps) =>
   );
 
 /**
- * The assistant's entry in the nav: the orb at icon size (20 px), always
- * the light SVG (no WebGL below 24 px), sized by the menu's own svg rule.
+ * The assistant's entry in the nav: the orb at icon size (20 px), at rest
+ * (no grain below 28 px, where it would only muddy the light).
  */
 export const AiAssistantNavIcon = ({ className }: { className?: string }) => (
   <AiOrb state="idle" role="assistant" size={20} className={cn("shrink-0", className)} />

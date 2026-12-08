@@ -20,6 +20,7 @@ import {
 } from "@/lib/whats-new.constants";
 
 import { useWhatsNewAnchorId } from "./use-whats-new-anchor";
+import { lightOfAnnouncement } from "./whats-new-entry-window";
 
 interface WhatsNewLeadProps {
   announcement: WhatsNewAnnouncement;
@@ -28,11 +29,10 @@ interface WhatsNewLeadProps {
 }
 
 /**
- * The entry that opens the changelog, wide: its demo framed on the Aube, the
- * page's one Lumière (a cover, as ElevenLabs frames its posts), its words in
- * full beside it on the white card. The feed below leaves it out, so it never
- * shows twice. An entry without a demo shows its icon on the white key in the
- * same window — only when no entry of the current filter has one.
+ * The entry that opens the changelog, wide: its demo as the cover, edge to
+ * edge, or — without a demo — its own Lumière with its icon on the white key
+ * (the same light as on its card), its words in full beside it on the white
+ * card. The feed below leaves it out, so it never shows twice.
  */
 export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadProps) => {
   const t = useTranslations("dashboard.whatsNew");
@@ -52,22 +52,29 @@ export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadPro
       )}
       id={announcement.id}
     >
-      {/* The cover: the Aube at full strength, its corner concentric with
-          the card's (16 − the 8px padding); the demo floats on it with a
-          neutral lift, never a tinted one. */}
-      <div className="sky sky-blue sky-drift relative isolate flex min-h-44 items-center justify-center overflow-hidden rounded-[8px] p-4 sm:p-7">
-        {announcement.media ? (
+      {/* The cover, its corner concentric with the card's (16 − the 8px
+          padding): the demo as it is, or the entry's Lumière at full
+          strength with its icon on the white key. */}
+      {announcement.media ? (
+        <div className="relative isolate flex items-center overflow-hidden rounded-[8px]">
           <WhatsNewEntryThumbnail
-            className="w-full shadow-[0_0_0_0.5px_oklch(0_0_0/12%),0_18px_40px_-18px_oklch(0_0_0/40%)] dark:[&_video]:brightness-[0.9]"
+            className="w-full rounded-[inherit] *:rounded-[inherit] dark:[&_video]:brightness-[0.9]"
             label={title}
             media={announcement.media}
           />
-        ) : (
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "sky sky-drift relative isolate flex min-h-44 items-center justify-center overflow-hidden rounded-[8px] p-4 sm:p-7",
+            lightOfAnnouncement(announcement.id),
+          )}
+        >
           <DialogIcon className="mb-0">
             <Icon />
           </DialogIcon>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="flex min-w-0 flex-col justify-center gap-2 px-3 pt-2 pb-4 sm:px-6 sm:py-6">
         <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1">

@@ -6,7 +6,8 @@ optional soft lights, an anisotropic "long exposure" blur along the flow,
 fine streak lines and a final soft blur. The grain is NOT baked in: the app
 adds it live in CSS (textures/grain.png in overlay), so the images stay ~20 KB.
 
-Usage (from docs/design/lumieres): python3 lumieres.py specs.json [name ...]   -> <name>.png (1600x1000)
+Usage (from docs/design/lumieres): python3 lumieres.py specs.json [name ...]   -> <name>.png (1600x1000,
+or the spec's "size") and <name>-1440.png (1440 px wide)
 Then:  cwebp -q 80 -m 6 -sharp_yuv <name>-1440.png -o <name>.webp
 Needs numpy and Pillow.
 """
@@ -117,7 +118,8 @@ def render(spec, W=1600, H=1000):
 if __name__ == "__main__":
     specs = json.load(open(sys.argv[1]))
     for name in sys.argv[2:] or list(specs):
-        im = render(specs[name])
+        W, H = specs[name].get("size", (1600, 1000))
+        im = render(specs[name], W, H)
         im.save(f"{name}.png")
-        im.resize((1440, 900), Image.LANCZOS).save(f"{name}-1440.png")
+        im.resize((1440, round(1440 * H / W)), Image.LANCZOS).save(f"{name}-1440.png")
         print("ok", name)

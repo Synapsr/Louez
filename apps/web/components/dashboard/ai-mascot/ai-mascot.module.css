@@ -1,25 +1,53 @@
-/* The AI orb, static layer: an inline SVG (a Prisme sphere, soft lights
-   drifting inside, a pearl rim and highlight) that renders on the server.
-   Its moves are CSS on transform and opacity only, which the compositor
-   runs; no blur filter, no infinite animation at rest. The live shader,
-   when it runs, draws into `.stage` over it (see use-live-orb.ts). */
+/* The AI orb, « Minuit »: an ink disc holding one of the brand's lights.
+   Everything moves on transform and opacity only (the compositor runs it),
+   no blur filter, no infinite animation at rest. */
 
 .root {
   position: relative;
   display: inline-block;
   flex: none;
+  overflow: hidden;
+  border-radius: 50%;
   line-height: 0;
   vertical-align: middle;
   isolation: isolate;
+  background-color: #100e0b;
+  /* A half-pixel rim of light, so the drop keeps its edge on a dark ground. */
+  box-shadow: inset 0 0 0 0.5px oklch(1 0 0 / 16%);
 }
 
-/* Film grain over the sphere (SVG and shader alike): the Lumières' noise
-   tile in overlay, clipped to the sphere (r 17.3 of 48 → 72%). Below 28px
-   the grain is finer than a pixel and only muddies the colour: none. */
+/* The light: the night horizon (indigo, violet, rose, apricot), gathered by
+   a soft mask into a glow low on the right, like light seen through ink.
+   Wider than the disc so it can orbit without showing its edge. */
+.glow {
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background-image: url("/images/textures/horizon-aube-nuit.webp");
+  background-size: 260% 100%;
+  background-position: 100% 50%;
+  mask-image: radial-gradient(circle at 64% 70%, #000 8%, transparent 62%);
+  transform-origin: 50% 50%;
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.45s;
+}
+
+/* A brief white light (happy) or warm one (oops) over the whole drop. */
+.flash {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 60% 64%, #fff 0, transparent 70%);
+  opacity: 0;
+}
+
+/* The Lumières' grain, over the light. Below 28px it is finer than a pixel
+   and only muddies the colour: none. */
 .root::after {
   content: "";
   position: absolute;
-  inset: 14%;
+  inset: 0;
   border-radius: 50%;
   pointer-events: none;
   background-image: url("/images/textures/grain.png");
@@ -32,111 +60,57 @@
   display: none;
 }
 
-.svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  transition: opacity 0.3s, filter 0.5s;
-}
-
-.sphere,
-.streaks,
-.halo,
-.flash {
-  transform-box: view-box;
-  transform-origin: 24px 24px;
-}
-
-.sphere {
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-/* Flat at rest, like the rest of the back office: the halo only shows
-   while the orb listens. */
-.halo {
-  opacity: 0;
-  transition: opacity 0.45s;
-}
-
-.flash {
-  fill: #fff;
-  opacity: 0;
-}
-
-.stage {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
-}
-
-.stage > canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* Live: the shader shows, the SVG steps back. */
-.root[data-live] .stage {
-  opacity: 1;
-}
-
-.root[data-live] .svg {
-  opacity: 0;
-}
-
-/* Rest: two slow breaths after it appears, then still (8 s, the freeze delay). */
-.root[data-state="idle"] .sphere {
+/* Rest: two slow breaths after it appears, then still. */
+.root[data-state="idle"] .glow {
   animation: breathe 4s ease-in-out 2;
 }
 
-.root[data-state="listen"] .sphere {
-  transform: scale(1.06);
+/* Hovered or listening: the light rises toward the middle. */
+.root[data-state="listen"] .glow {
+  transform: scale(1.14) translate(-4%, -4%);
 }
 
-.root[data-state="listen"] .halo {
-  opacity: 0.28;
+/* Thinking: the light orbits. */
+.root[data-state="think"] .glow {
+  animation: orbit 2.4s linear infinite;
 }
 
-.root[data-state="think"] .streaks {
-  animation: spin 2.4s linear infinite;
-}
-
-.root[data-state="speak"] .streaks {
-  animation: talk 0.45s ease-in-out infinite;
+/* Speaking: the light swells with the words. */
+.root[data-state="speak"] .glow {
+  animation: talk 0.6s ease-in-out infinite;
 }
 
 .root[data-state="happy"] .flash {
   animation: flash 1s ease-out 1;
 }
 
-.root[data-state="happy"] .sphere {
+.root[data-state="happy"] .glow {
   animation: pop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 1;
 }
 
-.root[data-state="oops"] .sphere {
-  animation: shake 0.5s ease-in-out 1;
-}
-
 .root[data-state="oops"] .flash {
-  fill: #ffb46b;
+  background: radial-gradient(circle at 60% 64%, #ffb46b 0, transparent 70%);
   animation: flash 1.4s ease-out 1;
 }
 
-.root[data-state="tired"] .svg {
-  filter: saturate(0.35) brightness(0.92);
+.root[data-state="oops"] .glow {
+  animation: shake 0.5s ease-in-out 1;
 }
 
-.root[data-state="sleep"] .svg {
-  filter: saturate(0.55) brightness(0.65);
+/* Tired (credits running low), asleep (locked), empty: the light dims. */
+.root[data-state="tired"] .glow {
+  opacity: 0.5;
 }
 
-.root[data-state="empty"] .svg {
-  filter: saturate(0.2) brightness(0.8);
+.root[data-state="sleep"] .glow {
+  opacity: 0.32;
 }
 
-/* The still mark an earlier answer keeps: a dot of the assistant's Prisme. */
+.root[data-state="empty"] .glow {
+  opacity: 0.18;
+}
+
+/* The still mark an earlier answer keeps: a small drop of the same ink and light. */
 .markSlot {
   display: inline-flex;
   flex: none;
@@ -150,18 +124,21 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #fff3f8 0, #a68cff 45%, #1f3fe6 100%);
-  box-shadow: inset 0 0 0 0.5px rgb(185 210 255 / 0.6);
-  opacity: 0.75;
+  background:
+    radial-gradient(circle at 64% 70%, #ff7aa8 0, #6a4cff 38%, transparent 72%),
+    #100e0b;
+  box-shadow: inset 0 0 0 0.5px oklch(1 0 0 / 16%);
+  opacity: 0.85;
 }
 
 @keyframes breathe {
   50% {
-    transform: scale(1.035);
+    opacity: 0.82;
+    transform: scale(1.04);
   }
 }
 
-@keyframes spin {
+@keyframes orbit {
   to {
     transform: rotate(360deg);
   }
@@ -170,19 +147,16 @@
 @keyframes talk {
   0%,
   100% {
-    transform: scaleY(1);
+    transform: scale(1);
   }
-  40% {
-    transform: scaleY(1.7) translateX(1px);
-  }
-  70% {
-    transform: scaleY(0.8);
+  45% {
+    transform: scale(1.18) translate(-3%, -3%);
   }
 }
 
 @keyframes flash {
   0% {
-    opacity: 0.55;
+    opacity: 0.5;
   }
   100% {
     opacity: 0;
@@ -191,24 +165,23 @@
 
 @keyframes pop {
   40% {
-    transform: scale(1.08);
+    transform: scale(1.12);
   }
 }
 
 @keyframes shake {
   20%,
   60% {
-    transform: translateX(-1.5px);
+    transform: translateX(-4%);
   }
   40%,
   80% {
-    transform: translateX(1.5px);
+    transform: translateX(4%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sphere,
-  .streaks,
+  .glow,
   .flash {
     animation: none !important;
   }
