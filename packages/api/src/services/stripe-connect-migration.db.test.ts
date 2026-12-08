@@ -907,6 +907,13 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
       }),
       { written: false },
     );
+    // A status sync of it is refused: what Stripe says of it is not the store's.
+    const { client, accounts } = fakeConnect();
+    accounts.set(EXPRESS, { type: "express", country: "FR", charges_enabled: false });
+    await assert.rejects(
+      connect.syncConnectStatus({ client, storeId: STORE, accountId: EXPRESS }),
+      refusedWith("NO_STRIPE_ACCOUNT"),
+    );
     assert.equal((await storeRow())?.stripeChargesEnabled, true);
   });
 
@@ -1076,9 +1083,12 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
       }),
       { written: false },
     );
-    // A status sync, should Stripe still answer for it.
+    // A status sync, should Stripe still answer for it: refused, nothing written.
     const { client } = fakeConnect();
-    await connect.syncConnectStatus({ client, storeId: STORE, accountId: EXPRESS });
+    await assert.rejects(
+      connect.syncConnectStatus({ client, storeId: STORE, accountId: EXPRESS }),
+      refusedWith("NO_STRIPE_ACCOUNT"),
+    );
     assert.deepEqual(await storeRow(), {
       stripeAccountId: EXPRESS,
       stripeChargesEnabled: false,
@@ -1118,6 +1128,34 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
       await connect.writeActiveAccountColumns(STORE, EXPRESS, { stripeChargesEnabled: true }),
       { written: true, effectIds: [] },
     );
+  });
+
+  test("the active account Stripe deauthorized, connected again as it is: reached again, its status written", async () => {
+    await connect.recordConnectAccountDeauthorized(EXPRESS);
+    assert.equal((await accountRow(EXPRESS))?.status, "active");
+
+    await connect.writeConnectColumns(STORE, { stripeAccountId: EXPRESS });
+
+    const row = await accountRow(EXPRESS);
+    assert.equal(row?.status, "active");
+    assert.equal(row?.deauthorizedAt, null);
+    assert.ok(row?.activatedAt instanceof Date);
+    assert.deepEqual(
+      await connect.writeActiveAccountColumns(STORE, EXPRESS, { stripeOnboardingComplete: true }),
+      { written: true, effectIds: [] },
+    );
+    const { client } = fakeConnect();
+    assert.equal(
+      (await connect.syncConnectStatus({ client, storeId: STORE, accountId: EXPRESS }))
+        .chargesEnabled,
+      true,
+    );
+    // As Stripe states it: charges enabled, its details not submitted.
+    assert.deepEqual(await storeRow(), {
+      stripeAccountId: EXPRESS,
+      stripeChargesEnabled: true,
+      stripeOnboardingComplete: false,
+    });
   });
 
   test("an account Stripe deauthorized before the move starts: nothing opens, and no onboarding switches", async () => {

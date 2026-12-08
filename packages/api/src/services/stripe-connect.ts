@@ -361,7 +361,10 @@ async function setAccountStatus(
 ): Promise<void> {
   const { storeId, accountId, status, now } = input;
   const [row] = await tx
-    .select({ status: storeStripeAccounts.status })
+    .select({
+      status: storeStripeAccounts.status,
+      deauthorizedAt: storeStripeAccounts.deauthorizedAt,
+    })
     .from(storeStripeAccounts)
     .where(storeAccountRow(storeId, accountId))
     .for("update");
@@ -376,7 +379,8 @@ async function setAccountStatus(
     });
     return;
   }
-  if (row.status === status) return;
+  // An active account Stripe deauthorized, connected again, is reached again.
+  if (row.status === status && (status !== "active" || row.deauthorizedAt === null)) return;
   await tx
     .update(storeStripeAccounts)
     .set({ status, ...activated })
@@ -656,7 +660,10 @@ export async function startConnectOnboarding(input: {
 /**
  * Reads the account from Stripe and writes what the store keeps of it:
  * charges enabled, onboarding complete. Payment mode follows by itself
- * (ADR 0004): the storefront takes payments once charges are enabled.
+ * (ADR 0004): the storefront takes payments once charges are enabled. Refused with
+ * NO_STRIPE_ACCOUNT when the account is not, or no longer, the store's active one, or
+ * Stripe deauthorized it (`writeActiveAccountColumns` writes nothing): what Stripe
+ * says of it is not the store's, and no caller acts on it.
  */
 export async function syncConnectStatus(input: {
   client: StripeConnectClient;
@@ -671,7 +678,8 @@ export async function syncConnectStatus(input: {
     logProviderError("Stripe status sync failed", error);
     throw stripeConnectErrors.unavailable("errors.stripe.syncFailed");
   }
-  await writeActiveAccountColumns(input.storeId, input.accountId, columnsOf(status));
+  const write = await writeActiveAccountColumns(input.storeId, input.accountId, columnsOf(status));
+  if (!write.written) throw stripeConnectErrors.noAccount();
   return status;
 }
 
