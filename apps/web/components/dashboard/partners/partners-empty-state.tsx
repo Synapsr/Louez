@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
-import { BillingLineIcon, CustomersLineIcon, VisibilityLineIcon } from "@louez/ui/icons";
+import { BillingGlassIcon, CustomersGlassIcon, VisibilityGlassIcon } from "@louez/ui/icons/glass";
 
 import { DashboardPageEmptyState } from "@/components/dashboard/shared/dashboard-page-empty-state";
 
@@ -31,7 +31,10 @@ export const PartnersEmptyState = ({ canManage, onAdd }: PartnersEmptyStateProps
         </Button>
       }
       description={t("empty.description")}
-      icon={CustomersLineIcon}
+      illustration={{
+        main: CustomersGlassIcon,
+        companions: [VisibilityGlassIcon, BillingGlassIcon],
+      }}
       title={t("empty.title")}
     />
   );

@@ -16,9 +16,7 @@ import { ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Alert, AlertDescription, Button } from "@louez/ui";
-import { ReservationsLineIcon } from "@louez/ui/icons";
-
-import { EmptyKey } from "@/components/dashboard/shared/empty-key";
+import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
 import {
@@ -917,7 +915,7 @@ export function ReservationsCalendarView({
                   aria-hidden
                   className="border-muted border-t-primary motion-safe:animate-spin absolute inset-0 rounded-full border-2"
                 />
-                <ReservationsLineIcon size={24} strokeWidth={1.3} className="text-foreground" aria-hidden />
+                <ReservationsGlassIcon className="size-8" aria-hidden />
               </div>
               <p className="text-muted-foreground text-sm font-medium">
                 {tTimeline("loadingReservations")}
@@ -967,7 +965,7 @@ export function ReservationsCalendarView({
               className="bg-card/95 pointer-events-none flex w-full max-w-sm flex-col items-center rounded-2xl border p-6 text-center shadow-raised"
               onWheel={forwardEmptyStateWheel}
             >
-              <EmptyKey icon={ReservationsLineIcon} className="mb-3" />
+              <ReservationsGlassIcon className="mb-3 size-10" aria-hidden />
               <p className="text-sm font-semibold">
                 {tTimeline(storeHasReservations ? "emptyPeriodTitle" : "emptyStoreTitle")}
               </p>

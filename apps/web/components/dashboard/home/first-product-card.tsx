@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
-import { ProductLineIcon } from "@louez/ui/icons";
+import { ProductGlassIcon } from "@louez/ui/icons/glass";
 
 import { AgentAssistantOption } from "@/components/agent-connections/agent-assistant-option";
 import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
@@ -29,7 +29,7 @@ export const FirstProductCard = ({ assistant, className }: FirstProductCardProps
   return (
     <HomeOfferTile
       tone="louez"
-      icon={ProductLineIcon}
+      glass={ProductGlassIcon}
       title={t("nextStep.firstProduct.title")}
       action={
         <Button

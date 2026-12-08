@@ -20,7 +20,7 @@ import {
   TooltipTrigger,
 } from "@louez/ui";
 import { CalendarSyncIcon } from "@louez/ui/icons";
-import { CustomersLineIcon, ProductLineIcon, ReservationsLineIcon } from "@louez/ui/icons";
+import { CustomersGlassIcon, ProductGlassIcon, ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
 import { DashboardPageEmptyState } from "@/components/dashboard/shared/dashboard-page-empty-state";
@@ -297,7 +297,10 @@ export function ReservationsPageContent({
 
   const renderEmptyState = () => (
     <DashboardPageEmptyState
-      icon={ReservationsLineIcon}
+      illustration={{
+        main: ReservationsGlassIcon,
+        companions: [ProductGlassIcon, CustomersGlassIcon],
+      }}
       title={t("emptyState.title")}
       description={t("emptyState.description")}
       actions={

@@ -10,7 +10,7 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import type { VisibilityView } from "@louez/api/contracts/visibility";
 import { Badge, Button, toastManager } from "@louez/ui";
-import { VisibilityLineIcon } from "@louez/ui/icons";
+import { VisibilityGlassIcon } from "@louez/ui/icons/glass";
 
 import { HomeOfferDismiss } from "@/components/dashboard/home/home-offer-dismiss";
 import { HOME_TILE_ACTION_CLASS, HomeOfferTile } from "@/components/dashboard/home/home-offer-tile";
@@ -76,7 +76,7 @@ export const VisibilityHomeCard = ({
   return (
     <HomeOfferTile
       tone="louez"
-      icon={VisibilityLineIcon}
+      glass={VisibilityGlassIcon}
       title={t(`homeCard.lines.${next.key}`)}
       action={
         <Button

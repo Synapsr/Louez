@@ -16,10 +16,10 @@ import {
 } from '@louez/ui';
 import { cn, formatCurrency } from '@louez/utils';
 
-import { ProductLineIcon } from '@louez/ui/icons';
+import { CartGlassIcon, ProductGlassIcon } from '@louez/ui/icons/glass';
 
 import { AccessoriesPickerDialog } from '@/components/dashboard/accessories-picker-dialog';
-import { EmptyKey } from '@/components/dashboard/shared/empty-key';
+import { GlassIllustration } from '@/components/dashboard/shared/glass-illustration';
 import { PanelSegmentedControl } from '@/components/online-store/panel/panel-segmented-control';
 import { ProductImage } from '@/components/product/product-image';
 
@@ -328,7 +328,11 @@ export function AccessoriesEmptyIntro({
 }) {
   return (
     <div className="flex flex-col items-center gap-6 px-4 pt-10 text-center sm:pt-14">
-      <EmptyKey icon={ProductLineIcon} className="animate-enter" />
+      <GlassIllustration
+        main={ProductGlassIcon}
+        companions={[ProductGlassIcon, CartGlassIcon]}
+        size="sm"
+      />
       <div className="animate-enter flex max-w-md flex-col items-center gap-1.5 [animation-delay:80ms]">
         <h3 className="text-lg font-bold tracking-tight text-balance">{title}</h3>
         <p className="text-muted-foreground text-sm text-balance">{description}</p>

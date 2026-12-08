@@ -7,7 +7,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
 import { Button } from "@louez/ui";
-import { WhatsNewLineIcon } from "@louez/ui/icons";
+import { WhatsNewGlassIcon } from "@louez/ui/icons/glass";
 
 import { DashboardPageEmptyState } from "@/components/dashboard/shared/dashboard-page-empty-state";
 import { useWhatsNew } from "@/hooks/use-whats-new";
@@ -114,7 +114,7 @@ export const WhatsNewPageContent = () => {
             ) : undefined
           }
           description={t(filter === "all" ? "empty" : "filterEmpty")}
-          icon={WhatsNewLineIcon}
+          illustration={{ main: WhatsNewGlassIcon }}
           title={t("emptyTitle")}
         />
       ) : (

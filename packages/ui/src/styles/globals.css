@@ -823,15 +823,16 @@
 
   --radius: 0.5rem;
 
-  /* Nucleo Glass, kept for the illustrations (empty states, banners, offer
-     tiles): an Outremer ink seen through a light pane. The navigation draws
-     line icons and ignores these. */
-  --glass-ink-1: #4f86ff;
-  --glass-ink-2: #0f4fd6;
-  --glass-rest-1: #8aa9ef;
-  --glass-rest-2: #24409a;
-  --glass-pane-1: #f4f7fff0;
-  --glass-pane-2: #a9c0f2c7;
+  /* Nucleo Glass, kept for the illustrations (empty states, offer tiles):
+     in shades of grey, like the rest of the interface. A graphite ink (the
+     stone's own warmth) seen through a frosted pane: the depth stays, the
+     colour belongs to the Lumières. The navigation draws line icons. */
+  --glass-ink-1: #7d7872;
+  --glass-ink-2: #1b1916;
+  --glass-rest-1: #b9b4ad;
+  --glass-rest-2: #4a4641;
+  --glass-pane-1: #d8d3ccf2;
+  --glass-pane-2: #9e978fd9;
   --glass-rim: #ffffff;
   --nc-gradient-1-color-1: var(--glass-ink-1);
   --nc-gradient-1-color-2: var(--glass-ink-2);
@@ -891,8 +892,11 @@
   --shadow-card: 0 0 0 1px oklch(1 0 0 / 7%);
   --shadow-raised: 0 0 0 0.5px oklch(1 0 0 / 12%), 0 10px 28px -10px oklch(0 0 0 / 60%);
   --shadow-overlay: 0 0 0 0.5px oklch(1 0 0 / 10%), 0 28px 70px -24px oklch(0 0 0 / 75%);
-  --glass-pane-1: #e9efffd9;
-  --glass-pane-2: #a9bdf0b3;
+  /* At night the ink lifts a step, the pane keeps its frost. */
+  --glass-ink-1: #b4aea7;
+  --glass-ink-2: #4a4641;
+  --glass-pane-1: #f3f1edd9;
+  --glass-pane-2: #a8a29bb3;
   --control: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
 }
 

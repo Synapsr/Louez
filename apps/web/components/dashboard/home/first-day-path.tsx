@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
 import { ProductSolidIcon } from "@louez/ui/icons";
-import { ReservationsLineIcon } from "@louez/ui/icons";
+import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
 import { SetupProgressRing } from "@/components/dashboard/setup/setup-progress-ring";
@@ -70,7 +70,7 @@ export const FirstDayPath = ({
   if (path.current === null) {
     return (
       <HomeEmptyState
-        icon={ReservationsLineIcon}
+        icon={ReservationsGlassIcon}
         title={t("path.readyTitle")}
         description={t("path.readyText")}
       />

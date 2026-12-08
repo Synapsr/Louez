@@ -1,12 +1,11 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@louez/utils";
 
-import { EmptyKey, type LineIcon } from "./empty-key";
+import { GlassIllustration } from "./glass-illustration";
 
 interface DashboardPageEmptyStateProps {
-  /** The line icon of what the page will hold, on the white key. */
-  icon: LineIcon;
+  illustration: Pick<ComponentProps<typeof GlassIllustration>, "main" | "companions">;
   title: string;
   description: string;
   /** The main action first, then at most one secondary one. */
@@ -18,12 +17,12 @@ interface DashboardPageEmptyStateProps {
 
 /**
  * Empty state of a whole page (no reservations, no products, no customers):
- * the white key and the line icon of what the page holds (small: the list,
- * not the picture, is the page), what the page will hold, and the way to fill it.
+ * a Lagon glass illustration (the small size: the list, not the picture, is
+ * the page), what the page will hold, and the way to fill it.
  * Sections inside a page keep the smaller `DashboardEmptyState`.
  */
 export const DashboardPageEmptyState = ({
-  icon,
+  illustration,
   title,
   description,
   actions,
@@ -36,7 +35,7 @@ export const DashboardPageEmptyState = ({
       className,
     )}
   >
-    <EmptyKey icon={icon} className="animate-enter" />
+    <GlassIllustration {...illustration} size="sm" />
     <div className="animate-enter flex max-w-md flex-col items-center gap-2 [animation-delay:80ms]">
       <h2 className="text-xl font-extrabold tracking-tight text-balance sm:text-2xl">{title}</h2>
       <p className="text-muted-foreground text-sm text-balance sm:text-base">{description}</p>

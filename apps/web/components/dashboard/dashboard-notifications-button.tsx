@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -29,10 +29,11 @@ import {
   TabsTab,
 } from "@louez/ui";
 import { NotificationsLineIcon } from "@louez/ui/icons";
+// The glass bell stays for the empty panel's illustration only.
+import { NotificationsGlassIcon } from "@louez/ui/icons/glass";
 import { POPUP_GROUP_LABEL, POPUP_ITEM, POPUP_SEPARATOR } from "@louez/ui/lib/popup-styles";
 import { cn } from "@louez/utils";
 
-import { EmptyKey } from "@/components/dashboard/shared/empty-key";
 import { aiCreditsAlert } from "@/components/dashboard/ai-credits/util.ai-credits";
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { ProductPhoto } from "@/components/dashboard/home/product-photo";
@@ -133,6 +134,7 @@ export const DashboardNotificationsButton = () => {
   const format = useFormatter();
   // Re-renders every minute so "il y a 2 min" stays true while the menu is open.
   const now = useNow({ updateInterval: 60_000 });
+  const illustrationId = useId();
   const [tab, setTab] = useState<NotificationsTab>("all");
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -222,7 +224,11 @@ export const DashboardNotificationsButton = () => {
               className={cn("sky sky-blue sky-soft sky-drift sky-fade-up h-24", emptySky)}
             />
             <div className="relative z-10 flex flex-col items-center gap-3 px-4 pt-2 pb-20 text-center">
-              <EmptyKey icon={NotificationsLineIcon} className="animate-enter" />
+              <NotificationsGlassIcon
+                uniqueId={`${illustrationId}-${surface}-empty`}
+                size={56}
+                className="animate-enter"
+              />
               <div className="flex flex-col items-center gap-1">
                 <p className="font-medium tracking-tight text-balance">{t("emptyTitle")}</p>
                 <p className="text-muted-foreground text-sm text-balance">
