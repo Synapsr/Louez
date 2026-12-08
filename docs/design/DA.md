@@ -116,25 +116,25 @@ La navigation n'a ni carte ni verre. Ses icônes sont au trait (Nucleo UI Outlin
 
 ## Lumières — les dégradés de la marque
 
-Des dégradés flous, filés et grainés, saturés. Chacun fait environ 20 Ko (`apps/web/public/images/textures/`), sous un grain vivant : une tuile de bruit en `overlay` qui reste nette à toutes les tailles.
+Des dégradés flous, filés et grainés, **posés et ternes** : des couleurs sourdes, sombres d'un côté, os ou sable de l'autre, dans des accords inattendus (pétrole et sable, aubergine et pêche, terre d'ombre et ocre, sauge et moutarde). L'étalon est **Éveil**, la Lumière de Mise en route. Jamais de couleur pure ni de blanc franc. Chacun fait environ 20 Ko (`apps/web/public/images/textures/`), sous un grain vivant : une tuile de bruit en `overlay` qui reste nette à toutes les tailles.
 
 | Lumière | Classe | Couleurs | Moments |
 | --- | --- | --- | --- |
-| **Aube** | `sky sky-blue` | outremer → rose → abricot | Connexion, arrivée, boutique, nouveautés |
-| **Prisme** | `sky sky-pink` | outremer → lilas → nacre | L'assistant IA |
-| **Braise** | `sky sky-green` | braise → abricot → crème | Argent, abonnement, offres |
-| **Minuit** | `sky sky-night` | encre → filet outremer | Moments sombres |
-| **Nacre** | `sky sky-nacre` | Prisme pâle, nacré | Sous du texte courant (conversation vide de l'assistant) : texte secondaire ≥ 4,5:1 |
+| **Aube** | `sky sky-blue` | pétrole → sauge → ocre sable → argile | Connexion, arrivée, boutique, nouveautés |
+| **Prisme** | `sky sky-pink` | aubergine → mauve poudré → os → ardoise | L'assistant IA |
+| **Braise** | `sky sky-green` | terre d'ombre → cuir → ocre → lin | Argent, abonnement, offres |
+| **Minuit** | `sky sky-night` | encre → ardoise → gris os | Moments sombres |
+| **Nacre** | `sky sky-nacre` | os, lin, gris chaud très pâles | Sous du texte courant (conversation vide de l'assistant) : texte secondaire ≥ 4,5:1 |
 
 ### Horizons — les bannières
 
-Des Lumières dessinées en panoramique (`sky sky-horizon sky-horizon-aube|prisme|braise`), dans la direction de la Pivoine : une diagonale en nuées filées, profonde en haut à gauche sous le texte, qui s'ouvre vers un coin clair en bas à droite, sous la clé. Une seule famille de teintes : Aube nuit bleue → indigo → lavande → rose pâle ; Prisme prune → magenta → rose → pêche ; Braise bordeaux → rouille → abricot → rose. L'image est étirée à la carte, jamais rognée. Une seule image sert le jour et la nuit (la nuit, le voile des Lumières l'atténue d'un cran).
-- Le texte se pose en blanc (`sky-words`), mesuré au pixel le plus clair de sa colonne : 9,4:1 (Aube), 6,9:1 (Prisme), 12,4:1 (Braise) pour le titre ; le texte secondaire est blanc à 78 %. Les boutons et badges posés dessus retrouvent l'encre de la page.
+Des Lumières dessinées en panoramique (`sky sky-horizon sky-horizon-aube|prisme|braise`), dans la direction de la Pivoine : une diagonale en nuées filées, profonde en haut à gauche sous le texte, qui s'ouvre vers un coin clair en bas à droite, sous la clé. Une seule famille de teintes, sourde : Aube pétrole → sauge → sable → argile ; Prisme aubergine → mauve → os → pêche ; Braise terre d'ombre → cuir → ocre → lin. L'image est étirée à la carte, jamais rognée. Une seule image sert le jour et la nuit (la nuit, le voile des Lumières l'atténue d'un cran).
+- Le texte se pose en blanc (`sky-words`), mesuré au pixel le plus clair de sa colonne : 9,9:1 (Aube), 10,7:1 (Prisme), 10,6:1 (Braise) pour le titre ; le texte secondaire est blanc à 78 %. Les boutons et badges posés dessus retrouvent l'encre de la page.
 - Sur téléphone, la Lumière redevient une bande au-dessus du texte, qui se lit en encre sur la carte blanche.
 
 ### La collection — une Lumière par carte
 
-Douze Lumières de plus : Lagune, Glacier, Aurore, Pivoine, Menthe, Terre, Orage, Lavande, Corail, Soleil, Cobalt, Rubis (`sky sky-<nom>`).
+Douze Lumières de plus, toutes sourdes : Lagune (pétrole, sable), Glacier (ardoise, os), Aurore (forêt, sauge, prune), Pivoine (lie-de-vin, rose poudré), Menthe (sauge, moutarde pâle), Terre (terre d'ombre, lin, lilas gris), Orage (graphite), Lavande (violet gris, argile), Corail (rouille, sable), Soleil (moutarde, lilas gris), Cobalt (encre bleue, os), Rubis (sang de bœuf, taupe) (`sky sky-<nom>`).
 - **Nouveautés** : chaque annonce sans vidéo ni image a sa propre Lumière, choisie par sa place dans le journal (elle la garde quel que soit le filtre, et deux voisines ne se ressemblent jamais). Une annonce avec une démo montre la démo, sans dégradé. C'est la seule page où plusieurs Lumières se côtoient.
 - **Avatars** : une personne sans photo reçoit un fragment, agrandi cinq fois, d'une Lumière douce (une ou deux teintes qui se fondent, jamais l'arc-en-ciel), choisi par son identifiant, avec le grain.
 
