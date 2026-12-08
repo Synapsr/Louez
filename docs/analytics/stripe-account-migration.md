@@ -11,7 +11,9 @@ nouveau compte prend le relais en une transaction dès que Stripe active ses pai
 L'offre n'est montrée que si l'instance a Stripe Connect (`isConnectConfigured()`), que le
 compte actif de la boutique est géré par la plateforme (`isPlatformManagedConnectAccount`, lu
 chez Stripe) et que le membre a le droit `manage_settings`. Jamais sur la boutique en ligne,
-jamais à une boutique déjà sur son compte Standard. Si Stripe ne répond pas, rien ne s'affiche
+jamais à une boutique déjà sur son compte Standard, ni à une boutique dont Stripe a retiré à la
+plateforme l'accès au compte actif (une nouvelle inscription le remplace, Stripe n'est pas
+interrogé). Si Stripe ne répond pas, rien ne s'affiche
 (`apps/web/lib/stripe/account-migration-core.ts`).
 
 | `surface`          | Où                                                                                                                                                                                |

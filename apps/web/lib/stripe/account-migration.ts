@@ -44,8 +44,7 @@ export function getStripeAccountMigrationOffer(store: {
         if (!client) throw new Error("Stripe Connect is not configured.");
         return client.accounts.retrieve(accountId);
       },
-      readOnboarding: async (storeId) =>
-        (await getStoreStripeMigrationState({ storeId })).onboarding !== null,
+      readState: (storeId) => getStoreStripeMigrationState({ storeId }),
       onReadFailed: (error) => logProviderError("Stripe account read failed", error),
     },
   );

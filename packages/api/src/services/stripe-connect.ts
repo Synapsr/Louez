@@ -978,8 +978,11 @@ export async function cancelConnectAccountMigration(input: {
 }
 
 export interface StoreStripeMigrationState {
-  /** The store's active account, and since when it takes its payments, if any. */
-  active: { accountId: string; activatedAt: Date | null } | null;
+  /**
+   * The store's active account, since when it takes its payments, and when Stripe said
+   * the platform lost access to it (`recordConnectAccountDeauthorized`), if any.
+   */
+  active: { accountId: string; activatedAt: Date | null; deauthorizedAt: Date | null } | null;
   /** The account the store is onboarding to replace its active one, if any. */
   onboarding: { accountId: string; createdAt: Date } | null;
   /** The accounts the store left, newest first. */
@@ -1000,6 +1003,7 @@ export async function getStoreStripeMigrationState(input: {
       .select({
         accountId: storeStripeAccounts.stripeAccountId,
         activatedAt: storeStripeAccounts.activatedAt,
+        deauthorizedAt: storeStripeAccounts.deauthorizedAt,
       })
       .from(storeStripeAccounts)
       .innerJoin(

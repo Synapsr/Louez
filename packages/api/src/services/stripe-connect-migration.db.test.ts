@@ -765,7 +765,7 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
 
   test("the migration state lists the active account, the onboarding and the accounts left", async () => {
     assert.deepEqual(await connect.getStoreStripeMigrationState({ storeId: STORE }), {
-      active: { accountId: EXPRESS, activatedAt: null },
+      active: { accountId: EXPRESS, activatedAt: null, deauthorizedAt: null },
       onboarding: null,
       legacyAccounts: [],
     });
@@ -1339,6 +1339,9 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
 
   test("an account Stripe deauthorized before the move starts: nothing opens, and no onboarding switches", async () => {
     await connect.recordConnectAccountDeauthorized(EXPRESS);
+    const state = await connect.getStoreStripeMigrationState({ storeId: STORE });
+    assert.equal(state.active?.accountId, EXPRESS);
+    assert.ok(state.active?.deauthorizedAt instanceof Date, "the migration state dates it");
     const { client, created } = fakeConnect();
     await assert.rejects(
       start(client, { stripeChargesEnabled: false }),

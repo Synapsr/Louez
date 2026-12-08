@@ -46,8 +46,10 @@ export const mayOfferStripeAccountMigration = (input: {
 export interface StripeAccountMigrationOfferDeps {
   /** The account as Stripe states it. Throws when it cannot be read. */
   readonly readAccount: (accountId: string) => Promise<StripeAccountLike>;
-  /** Whether the store is onboarding its own account (`getStoreStripeMigrationState`). */
-  readonly readOnboarding: (storeId: string) => Promise<boolean>;
+  /** The store's move between accounts, as Louez holds it (`getStoreStripeMigrationState`). */
+  readonly readState: (
+    storeId: string,
+  ) => Promise<Pick<StoreStripeMigrationState, "active" | "onboarding">>;
   /** Told when Stripe could not be read: the offer is then not shown. */
   readonly onReadFailed?: (error: unknown) => void;
 }
@@ -56,7 +58,9 @@ export interface StripeAccountMigrationOfferDeps {
  * The offer to show the member, or null: only where it may be shown
  * (`mayOfferStripeAccountMigration`), on a store whose active account the platform
  * manages (`isPlatformManagedConnectAccount`). A store already on its own Standard
- * account is never offered it. When Stripe cannot be read, nothing is shown.
+ * account is never offered it, nor one whose active account Stripe deauthorized: a new
+ * onboarding replaces that account, and Stripe is not asked. When Stripe cannot be read,
+ * nothing is shown.
  */
 export async function readStripeAccountMigrationOffer(
   input: {
@@ -68,6 +72,8 @@ export async function readStripeAccountMigrationOffer(
   deps: StripeAccountMigrationOfferDeps,
 ): Promise<StripeAccountMigrationOffer | null> {
   if (!mayOfferStripeAccountMigration(input)) return null;
+  const state = await deps.readState(input.storeId);
+  if (state.active?.deauthorizedAt) return null;
   let account: StripeAccountLike;
   try {
     account = await deps.readAccount(input.activeAccountId);
@@ -76,7 +82,7 @@ export async function readStripeAccountMigrationOffer(
     return null;
   }
   if (!isPlatformManagedConnectAccount(account)) return null;
-  return { onboarding: await deps.readOnboarding(input.storeId) };
+  return { onboarding: state.onboarding !== null };
 }
 
 /**

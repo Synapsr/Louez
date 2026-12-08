@@ -40,6 +40,7 @@ describe("the offer of the store's own Stripe account", () => {
       activeAccountId: string | null;
       canManageSettings: boolean;
       onboarding: boolean;
+      deauthorized: boolean;
       readFails: boolean;
     }> = {},
   ) => {
@@ -50,6 +51,7 @@ describe("the offer of the store's own Stripe account", () => {
       activeAccountId: "acct_express",
       canManageSettings: true,
       onboarding: false,
+      deauthorized: false,
       readFails: false,
       ...overrides,
     };
@@ -68,7 +70,16 @@ describe("the offer of the store's own Stripe account", () => {
           assert.ok(account, accountId);
           return account as never;
         },
-        readOnboarding: async () => options.onboarding,
+        readState: async () => ({
+          active: options.activeAccountId
+            ? {
+                accountId: options.activeAccountId,
+                activatedAt: null,
+                deauthorizedAt: options.deauthorized ? NOW : null,
+              }
+            : null,
+          onboarding: options.onboarding ? { accountId: "acct_standard", createdAt: NOW } : null,
+        }),
         onReadFailed: (error) => failures.push(error),
       },
     );
@@ -103,6 +114,12 @@ describe("the offer of the store's own Stripe account", () => {
       assert.equal(offer, null, JSON.stringify(overrides));
       assert.deepEqual(reads, [], JSON.stringify(overrides));
     }
+  });
+
+  test("never from an active account Stripe deauthorized: Stripe is not asked", async () => {
+    const { offer, reads } = await offerFor({ deauthorized: true });
+    assert.equal(offer, null);
+    assert.deepEqual(reads, []);
   });
 
   test("Stripe that cannot be read shows nothing, and says why", async () => {
@@ -216,7 +233,11 @@ describe("the return from the onboarding of the store's own account", () => {
   });
 
   const state = (patch: Partial<StoreStripeMigrationState> = {}): StoreStripeMigrationState => ({
-    active: { accountId: "acct_express", activatedAt: new Date("2026-01-01T00:00:00Z") },
+    active: {
+      accountId: "acct_express",
+      activatedAt: new Date("2026-01-01T00:00:00Z"),
+      deauthorizedAt: null,
+    },
     onboarding: { accountId: "acct_standard", createdAt: new Date("2027-03-08T00:00:00Z") },
     legacyAccounts: [],
     ...patch,
@@ -304,7 +325,11 @@ describe("the return from the onboarding of the store's own account", () => {
     const { outcome, calls } = await run({
       state: state({
         onboarding: null,
-        active: { accountId: "acct_standard", activatedAt: new Date(NOW.getTime() - 60_000) },
+        active: {
+          accountId: "acct_standard",
+          activatedAt: new Date(NOW.getTime() - 60_000),
+          deauthorizedAt: null,
+        },
         legacyAccounts: [{ accountId: "acct_express", activatedAt: null, deauthorizedAt: null }],
       }),
       status: status({ payoutsEnabled: false }),
@@ -317,7 +342,11 @@ describe("the return from the onboarding of the store's own account", () => {
     const { outcome } = await run({
       state: state({
         onboarding: null,
-        active: { accountId: "acct_standard", activatedAt: new Date(NOW.getTime() - 60_000) },
+        active: {
+          accountId: "acct_standard",
+          activatedAt: new Date(NOW.getTime() - 60_000),
+          deauthorizedAt: null,
+        },
         legacyAccounts: [{ accountId: "acct_express", activatedAt: null, deauthorizedAt: null }],
       }),
       status: new Error("Stripe timed out"),
@@ -368,6 +397,7 @@ describe("a switch before the return", () => {
   const activatedAgo = (ms: number) => ({
     accountId: "acct_standard",
     activatedAt: new Date(NOW.getTime() - ms),
+    deauthorizedAt: null,
   });
 
   test("an account left, nothing onboarding, the active one taken over recently", () => {
@@ -409,7 +439,7 @@ describe("a switch before the return", () => {
     assert.equal(
       switchedBeforeReturn(
         {
-          active: { accountId: "acct", activatedAt: null },
+          active: { accountId: "acct", activatedAt: null, deauthorizedAt: null },
           onboarding: null,
           legacyAccounts: left,
         },
