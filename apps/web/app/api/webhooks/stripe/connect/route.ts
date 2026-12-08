@@ -1049,22 +1049,46 @@ async function updateActiveAccount(storeId: string, account: Stripe.Account) {
 /**
  * The account a store is onboarding to replace its active one: it becomes the store's
  * active account once Stripe enables its charges, in one transaction
- * (`completeConnectAccountMigration`). A failure is logged and thrown: the route
+ * (`completeConnectAccountMigration`). Stripe may deliver an account's events out of
+ * order: an event that says its charges are enabled is checked against the account as
+ * Stripe holds it now, which alone decides. A failure is logged and thrown: the route
  * answers 5xx, nothing was written, the active account still takes payments, and
  * Stripe sends the event again.
  */
 async function completeAccountMigration(storeId: string, account: Stripe.Account) {
-  const status = readAccountStatus(account);
-  if (!status.chargesEnabled) {
+  const notEnabled = (detailsSubmitted: boolean, stale: boolean) =>
     log.info({
       stripeWebhook: {
         event: "account.updated",
         issue: "migration_charges_not_enabled",
         storeId,
         accountId: account.id,
-        detailsSubmitted: status.detailsSubmitted,
+        detailsSubmitted,
+        ...(stale && { staleEvent: true }),
       },
     });
+  if (!readAccountStatus(account).chargesEnabled) {
+    notEnabled(account.details_submitted ?? false, false);
+    return;
+  }
+  let status: ReturnType<typeof readAccountStatus>;
+  try {
+    status = readAccountStatus(await stripe.accounts.retrieve(account.id));
+  } catch (error) {
+    log.error({
+      stripeWebhook: {
+        event: "account.updated",
+        issue: "migration_failed",
+        reason_code: "account_read_failed",
+        storeId,
+        accountId: account.id,
+        ...describeWebhookError(error),
+      },
+    });
+    throw error;
+  }
+  if (!status.chargesEnabled) {
+    notEnabled(status.detailsSubmitted, true);
     return;
   }
   let completion: Awaited<ReturnType<typeof completeConnectAccountMigration>>;

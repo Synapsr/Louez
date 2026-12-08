@@ -49,6 +49,9 @@ const STUBBED: Record<string, ReadonlySet<string>> = {
   "/api/webhooks/stripe/connect/fee-reversal.ts": new Set(["@/lib/stripe/client"]),
 };
 
+/** Each account as Stripe holds it now, which the webhook reads again before a switch. */
+const accountsAtStripe = new Map<string, Record<string, unknown>>();
+
 type Call = [name: string, ...args: unknown[]];
 const calls: Call[] = [];
 const record =
@@ -63,6 +66,14 @@ const stubs = {
   stripe: {
     // The signature is not checked: the body is the event.
     webhooks: { constructEvent: (body: string) => JSON.parse(body) },
+    accounts: {
+      retrieve: async (id: string) => {
+        calls.push(["stripe.accounts.retrieve", id]);
+        const account = accountsAtStripe.get(id);
+        if (!account) throw new Error("Stripe did not answer");
+        return account;
+      },
+    },
     paymentIntents: {
       // The account it is read on, and the PaymentIntent of a paid card.
       retrieve: async (
@@ -165,6 +176,7 @@ describe(
 
     beforeEach(async () => {
       calls.length = 0;
+      accountsAtStripe.clear();
       const { db } = louezDb;
       await raw.query("DROP TRIGGER IF EXISTS test_refuse_switch");
       await db.delete(louezDb.payments);
@@ -214,21 +226,28 @@ describe(
       return response.status;
     };
 
-    const accountUpdated = (account: string, chargesEnabled: boolean) =>
-      post({
+    const accountObject = (account: string, chargesEnabled: boolean) => ({
+      id: account,
+      object: "account",
+      type: account === EXPRESS ? "express" : "standard",
+      charges_enabled: chargesEnabled,
+      payouts_enabled: chargesEnabled,
+      details_submitted: true,
+    });
+
+    /** Stripe's event on the account; Stripe holds it as `chargesEnabledNow` when read again. */
+    const accountUpdated = (
+      account: string,
+      chargesEnabled: boolean,
+      chargesEnabledNow = chargesEnabled,
+    ) => {
+      accountsAtStripe.set(account, accountObject(account, chargesEnabledNow));
+      return post({
         type: "account.updated",
         account,
-        data: {
-          object: {
-            id: account,
-            object: "account",
-            type: account === EXPRESS ? "express" : "standard",
-            charges_enabled: chargesEnabled,
-            payouts_enabled: chargesEnabled,
-            details_submitted: true,
-          },
-        },
+        data: { object: accountObject(account, chargesEnabled) },
       });
+    };
 
     const deauthorized = (account: string) =>
       post({
@@ -332,6 +351,64 @@ describe(
       // Redelivered: the account is the active one, and is updated as such.
       assert.equal(await accountUpdated(STANDARD, true), 200);
       assert.equal((await storeRow())?.stripeAccountId, STANDARD);
+    });
+
+    test("an event that says charges are enabled, of an account Stripe now holds disabled, switches nothing", async () => {
+      assert.equal(await accountUpdated(STANDARD, true, false), 200);
+      assert.deepEqual(await storeRow(), untouched);
+      assert.equal((await accountRows())[STANDARD], "onboarding");
+      assert.ok(calls.some(([name, id]) => name === "stripe.accounts.retrieve" && id === STANDARD));
+      assert.ok(
+        calls.some(
+          ([name, entry]) =>
+            name === "log.info" &&
+            JSON.stringify(entry).includes("migration_charges_not_enabled") &&
+            JSON.stringify(entry).includes('"staleEvent":true'),
+        ),
+      );
+
+      // Stripe does not answer the read: 5xx, Stripe sends the event again.
+      accountsAtStripe.clear();
+      assert.equal(
+        await post({
+          type: "account.updated",
+          account: STANDARD,
+          data: { object: accountObject(STANDARD, true) },
+        }),
+        500,
+      );
+      assert.deepEqual(await storeRow(), untouched);
+      assert.ok(
+        calls.some(
+          ([name, entry]) =>
+            name === "log.error" &&
+            JSON.stringify(entry).includes('"reason_code":"account_read_failed"'),
+        ),
+      );
+    });
+
+    test("a store that disconnects while onboarding: Stripe's late word on the new account neither switches nor connects it", async () => {
+      // As the route loads it.
+      const { writeConnectColumns }: typeof import("@louez/api/services/stripe-connect") =
+        nodeModule.createRequire(import.meta.url)("@louez/api/services/stripe-connect");
+      await writeConnectColumns(STORE, {
+        stripeAccountId: null,
+        stripeChargesEnabled: false,
+        stripeOnboardingComplete: false,
+      });
+      assert.equal((await accountRows())[STANDARD], "canceled");
+
+      assert.equal(await accountUpdated(STANDARD, true), 200);
+      assert.deepEqual(await storeRow(), {
+        stripeAccountId: null,
+        stripeChargesEnabled: false,
+        stripeOnboardingComplete: false,
+      });
+      assert.deepEqual(await accountRows(), {
+        [EXPRESS]: "legacy_refund_only",
+        [STANDARD]: "canceled",
+        [GIVEN_UP]: "canceled",
+      });
     });
 
     test("a switch that fails answers 5xx, logs why, and leaves the Express account active", async () => {
