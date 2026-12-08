@@ -246,7 +246,6 @@ export const notifyRequestReceived = async ({
       ...reservationSummary,
       subtotalAmount: totals.subtotal,
       depositAmount: totals.deposit,
-      taxEnabled: totals.taxEnabled,
       taxRate: totals.taxRate,
       subtotalExclTax: totals.subtotalExclTax,
       taxAmount: totals.taxAmount,

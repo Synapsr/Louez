@@ -16,6 +16,7 @@ import { withEffectSignal } from "@/lib/api/effect-signal";
 import { ensureReservationInstantAccessUrl } from "@/lib/customer-auth/instant-access";
 import { sendPlatformReservationCreated } from "@/lib/discord/platform-notifications";
 import { isEmailDelivered } from "@/lib/email/send";
+import { toReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
 import { sendCustomerNotificationChannel } from "@/lib/notifications/customer-dispatcher";
 import { sendReservationModificationEmailForStore } from "@/lib/reservations/modification-email";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -130,9 +131,23 @@ async function loadReservation(storeId: string, reservationId: string) {
       totalAmount: true,
       subtotalAmount: true,
       depositAmount: true,
+      discountAmount: true,
+      deliveryFee: true,
       taxRate: true,
       subtotalExclTax: true,
       taxAmount: true,
+      taxDisplayMode: true,
+      outboundMethod: true,
+      returnMethod: true,
+      deliveryOption: true,
+      deliveryAddress: true,
+      deliveryCity: true,
+      deliveryPostalCode: true,
+      returnAddress: true,
+      returnCity: true,
+      returnPostalCode: true,
+      pickupLocationSnapshot: true,
+      returnLocationSnapshot: true,
       locale: true,
       currency: true,
     },
@@ -248,13 +263,7 @@ const reservationContext = (reservation: LoadedReservation) => ({
   number: reservation.number,
   startDate: reservation.startDate,
   endDate: reservation.endDate,
-  totalAmount: parseFloat(reservation.totalAmount),
-  subtotalAmount: parseFloat(reservation.subtotalAmount),
-  depositAmount: parseFloat(reservation.depositAmount),
-  taxEnabled: !!reservation.taxRate,
-  taxRate: reservation.taxRate ? parseFloat(reservation.taxRate) : null,
-  subtotalExclTax: reservation.subtotalExclTax ? parseFloat(reservation.subtotalExclTax) : null,
-  taxAmount: reservation.taxAmount ? parseFloat(reservation.taxAmount) : null,
+  ...toReservationEmailDetails(reservation),
   locale: reservation.locale,
   currency: reservation.currency,
 });

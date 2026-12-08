@@ -255,6 +255,22 @@ async function readLockedReservation(tx: Transaction, reservationId: string, sto
       locale: reservations.locale,
       signedAt: reservations.signedAt,
       isTest: reservations.isTest,
+      details: {
+        discountAmount: reservations.discountAmount,
+        deliveryFee: reservations.deliveryFee,
+        taxDisplayMode: reservations.taxDisplayMode,
+        outboundMethod: reservations.outboundMethod,
+        returnMethod: reservations.returnMethod,
+        deliveryOption: reservations.deliveryOption,
+        deliveryAddress: reservations.deliveryAddress,
+        deliveryCity: reservations.deliveryCity,
+        deliveryPostalCode: reservations.deliveryPostalCode,
+        returnAddress: reservations.returnAddress,
+        returnCity: reservations.returnCity,
+        returnPostalCode: reservations.returnPostalCode,
+        pickupLocationSnapshot: reservations.pickupLocationSnapshot,
+        returnLocationSnapshot: reservations.returnLocationSnapshot,
+      },
     })
     .from(reservations)
     .where(and(eq(reservations.id, reservationId), eq(reservations.storeId, storeId)));
@@ -323,6 +339,7 @@ async function readLockedReservation(tx: Transaction, reservationId: string, sto
       taxAmount: row.taxAmount,
       locale: row.locale,
       currency: row.currency,
+      details: row.details,
     },
     customer: customer ?? null,
     store: { ...storeFields, hasTerms: Boolean(cgv?.trim()) },

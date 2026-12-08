@@ -76,8 +76,6 @@ export const createDemoConfirmationProps = (
   locale: Locale,
 ): ComponentProps<typeof ReservationConfirmationEmail> => {
   const { reservation } = createDemoReservationDetail(booking, period, 0, "confirmed", locale);
-  const subtotal = Number(reservation.subtotalAmount);
-  const deposit = Number(reservation.depositAmount);
   return {
     storeName: store.name,
     storeEmail: store.email,
@@ -96,9 +94,10 @@ export const createDemoConfirmationProps = (
       unitPrice: Number(item.unitPrice),
       totalPrice: Number(item.totalPrice),
     })),
-    subtotal,
-    deposit,
-    total: subtotal + deposit,
+    subtotal: Number(reservation.subtotalAmount),
+    deposit: Number(reservation.depositAmount),
+    // The rental's total: the deposit is held apart, never in it.
+    total: Number(reservation.totalAmount),
     reservationUrl: "https://maisonduvelo.example/account/reservations/demo-reservation-0",
     locale,
     currency: "EUR",

@@ -1,10 +1,18 @@
 import { Column, Hr, Row, Section, Text } from "@react-email/components";
 import { emailTheme, styles } from "./theme";
 
+export interface ItemsTableTotal {
+  label: string;
+  /** Signed: a discount is negative. */
+  amount: number;
+  /** `strong` for the one total, `subtle` for what that total includes. */
+  tone?: "strong" | "subtle";
+}
+
 interface ItemsTableProps {
   items: { name: string; quantity: number; totalPrice: number }[];
-  /** Subtotal / tax / deposit / total… expressed uniformly as rows. */
-  totals: { label: string; amount: number; bold?: boolean }[];
+  /** Subtotal / discount / delivery / tax / total / deposit… expressed uniformly as rows. */
+  totals: ItemsTableTotal[];
   formatCurrency: (amount: number) => string;
 }
 
@@ -28,13 +36,13 @@ export function ItemsTable({ items, totals, formatCurrency }: ItemsTableProps) {
 
       <Hr style={styles.hr} />
 
-      {totals.map((total, index) => (
-        <Row key={index} style={itemRow}>
+      {totals.map((total) => (
+        <Row key={total.label} style={itemRow}>
           <Column>
-            <Text style={total.bold ? totalLabelBold : itemName}>{total.label}</Text>
+            <Text style={LABEL_STYLES[total.tone ?? "default"]}>{total.label}</Text>
           </Column>
           <Column align="right">
-            <Text style={total.bold ? totalAmountBold : itemPrice}>
+            <Text style={AMOUNT_STYLES[total.tone ?? "default"]}>
               {formatCurrency(total.amount)}
             </Text>
           </Column>
@@ -80,3 +88,20 @@ const totalAmountBold = {
   fontVariantNumeric: "tabular-nums" as const,
   margin: "0",
 };
+
+/** What the total includes reads smaller and quieter, so nobody adds it on top. */
+const subtleLabel = {
+  ...itemName,
+  fontSize: "13px",
+  color: emailTheme.colors.muted,
+  paddingLeft: "12px",
+};
+
+const subtleAmount = {
+  ...itemPrice,
+  fontSize: "13px",
+  color: emailTheme.colors.muted,
+};
+
+const LABEL_STYLES = { default: itemName, strong: totalLabelBold, subtle: subtleLabel };
+const AMOUNT_STYLES = { default: itemPrice, strong: totalAmountBold, subtle: subtleAmount };

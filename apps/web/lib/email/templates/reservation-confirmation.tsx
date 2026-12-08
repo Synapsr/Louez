@@ -4,9 +4,13 @@ import {
   EmailHeading,
   EmailText,
   InfoCard,
-  InfoCardItem,
   ItemsTable,
+  ReservationPlaces,
+  getReservationEmailPlaces,
+  getReservationEmailTotals,
   resolveCustomContent,
+  type ReservationEmailAmounts,
+  type ReservationEmailPlacesSource,
 } from "./components";
 import {
   getEmailTranslations,
@@ -15,7 +19,6 @@ import {
   type EmailLocale,
 } from "../i18n";
 import type { EmailCustomContent } from "@louez/types";
-import type { ReservationLocationSnapshot } from "@louez/types";
 import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
 
 interface ReservationItem {
@@ -25,13 +28,12 @@ interface ReservationItem {
   totalPrice: number;
 }
 
-interface ReservationConfirmationEmailProps {
+interface ReservationConfirmationEmailProps
+  extends ReservationEmailAmounts, ReservationEmailPlacesSource {
   storeName: string;
   logoUrl?: string | null;
   primaryColor?: string;
   storeAddress?: string | null;
-  pickupLocationSnapshot?: ReservationLocationSnapshot | null;
-  returnLocationSnapshot?: ReservationLocationSnapshot | null;
   storePhone?: string | null;
   storeEmail?: string | null;
   storeTimezone?: string | null;
@@ -41,19 +43,11 @@ interface ReservationConfirmationEmailProps {
   startDate: Date;
   endDate: Date;
   items: ReservationItem[];
-  subtotal: number;
-  deposit: number;
-  total: number;
   reservationUrl: string;
   contractSignatureUrl?: string;
   customContent?: EmailCustomContent;
   locale?: EmailLocale;
   currency?: string;
-  // Tax info
-  taxEnabled?: boolean;
-  taxRate?: number | null;
-  subtotalExclTax?: number | null;
-  taxAmount?: number | null;
 }
 
 export function ReservationConfirmationEmail({
@@ -61,8 +55,6 @@ export function ReservationConfirmationEmail({
   logoUrl,
   primaryColor,
   storeAddress,
-  pickupLocationSnapshot,
-  returnLocationSnapshot,
   storePhone,
   storeEmail,
   storeTimezone,
@@ -72,18 +64,12 @@ export function ReservationConfirmationEmail({
   startDate,
   endDate,
   items,
-  subtotal,
-  deposit,
-  total,
   reservationUrl,
   contractSignatureUrl,
   customContent,
   locale = "fr",
   currency = "EUR",
-  taxEnabled = false,
-  taxRate,
-  subtotalExclTax,
-  taxAmount,
+  ...reservation
 }: ReservationConfirmationEmailProps) {
   const t = getEmailTranslations(locale);
   const messages = t.confirmReservation;
@@ -106,11 +92,6 @@ export function ReservationConfirmationEmail({
 
   const formatDate = (date: Date) =>
     formatEmailDateInStoreTimezone(date, locale, datePatterns.full, storeTimezone, storeCountry);
-  const isSameStoreLocation =
-    Boolean(pickupLocationSnapshot) &&
-    (!returnLocationSnapshot ||
-      (returnLocationSnapshot.name === pickupLocationSnapshot?.name &&
-        returnLocationSnapshot.address === pickupLocationSnapshot?.address));
 
   const { greeting, message } = resolveCustomContent(
     customContent,
@@ -121,18 +102,11 @@ export function ReservationConfirmationEmail({
     { name: customerFirstName, number: reservationNumber },
   );
 
-  const showTaxRows = taxEnabled && taxAmount != null && taxAmount > 0 && subtotalExclTax != null;
-  const totals = [
-    ...(showTaxRows
-      ? [
-          { label: tc.subtotalExclTax, amount: subtotalExclTax },
-          { label: tc.taxAmount.replace("{rate}", String(taxRate ?? 0)), amount: taxAmount },
-          { label: tc.subtotalInclTax, amount: subtotal },
-        ]
-      : [{ label: tc.subtotal, amount: subtotal }]),
-    ...(deposit > 0 ? [{ label: tc.deposit, amount: deposit }] : []),
-    { label: tc.totalToPay, amount: total, bold: true },
-  ];
+  const places = getReservationEmailPlaces(reservation, {
+    name: storeName,
+    address: storeAddress ?? null,
+  });
+  const totals = getReservationEmailTotals(reservation, tc, locale);
 
   return (
     <BaseLayout
@@ -168,42 +142,7 @@ export function ReservationConfirmationEmail({
         }
         footnote={timezoneLine}
       >
-        {pickupLocationSnapshot && isSameStoreLocation && (
-          <InfoCardItem
-            label={tc.pickupAndReturnAddress}
-            value={
-              <>
-                {pickupLocationSnapshot.name}
-                <br />
-                {pickupLocationSnapshot.address}
-              </>
-            }
-          />
-        )}
-        {pickupLocationSnapshot && !isSameStoreLocation && (
-          <InfoCardItem
-            label={tc.pickupAddress}
-            value={
-              <>
-                {pickupLocationSnapshot.name}
-                <br />
-                {pickupLocationSnapshot.address}
-              </>
-            }
-          />
-        )}
-        {returnLocationSnapshot && !isSameStoreLocation && (
-          <InfoCardItem
-            label={tc.returnAddress}
-            value={
-              <>
-                {returnLocationSnapshot.name}
-                <br />
-                {returnLocationSnapshot.address}
-              </>
-            }
-          />
-        )}
+        <ReservationPlaces places={places} messages={tc} />
       </InfoCard>
 
       <EmailText bold>{messages.summary}</EmailText>

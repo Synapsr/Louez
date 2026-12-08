@@ -21,7 +21,11 @@ import type { BookingAttributeAxis } from "@louez/types";
 import { formatCurrency, formatNumber } from "@louez/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { describeLineAttributes } from "@/lib/reservations/util.line-attributes";
-import { subtotalInclTaxOf } from "@/lib/reservations/util.subtotal-incl-tax";
+import {
+  getReservationTotalsRows,
+  toReservationTotalsAmounts,
+  type ReservationTotalsRowKind,
+} from "@/lib/reservations/util.reservation-totals-rows";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
 export interface ReservationDisplayItem {
@@ -46,7 +50,10 @@ export interface ReservationItemsDisplay {
   taxAmount?: string | null;
   subtotalExclTax?: string | null;
   subtotalAmount: string;
-  /** How its prices were given (slice 9): its subtotal includes the tax only when "inclusive". */
+  /**
+   * How its prices were given (slice 9): its subtotal includes the tax only
+   * when "inclusive"; read from the amounts when not recorded.
+   */
   taxDisplayMode: "inclusive" | "exclusive" | null;
   taxRate?: string | null;
   discountAmount?: string | null;
@@ -80,7 +87,43 @@ export const ReservationItemsCard = ({
   const t = useTranslations("dashboard.reservations");
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
-  const subtotalInclTax = subtotalInclTaxOf(reservation);
+  // The rows add up from top to bottom: the tax a total includes comes beneath it.
+  const totals = getReservationTotalsRows(
+    toReservationTotalsAmounts({ ...reservation, totalAmount: rental }),
+  );
+  // No rate named when the amounts do not bear the reservation's out.
+  const taxRate = totals.taxRate === null ? null : formatNumber(totals.taxRate, 2, formatLocale);
+  const labels: Record<ReservationTotalsRowKind, ReactNode> = {
+    itemsSubtotal:
+      totals.mode === "exclusive"
+        ? t("subtotalExclTax")
+        : totals.mode === "inclusive"
+          ? t("subtotalInclTax")
+          : t("subtotalRental"),
+    discount: (
+      <span className="flex items-center gap-1.5">
+        <Tag className="h-3.5 w-3.5" />
+        {t("promoDiscount")}
+        {reservation.promoCodeSnapshot && (
+          <Badge variant="success" className="ml-1 text-xs">
+            {reservation.promoCodeSnapshot.code}
+          </Badge>
+        )}
+      </span>
+    ),
+    deliveryFee: (
+      <span className="flex items-center gap-1.5">
+        <Truck className="h-3.5 w-3.5" />
+        {t("deliveryFeeLabel")}
+      </span>
+    ),
+    totalExclTax: t("totalExclTax"),
+    tax: taxRate === null ? t("taxLineNoRate") : t("taxLine", { rate: taxRate }),
+    total: totals.mode === "untaxed" ? t("totalAmount") : t("totalInclTax"),
+    includedExclTax: t("includedExclTax"),
+    includedTax: taxRate === null ? t("includedTaxNoRate") : t("includedTax", { rate: taxRate }),
+    deposit: t("totalDeposit"),
+  };
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -187,91 +230,28 @@ export const ReservationItemsCard = ({
         {/* Pricing summary */}
         <div className="flex justify-end pt-4">
           <div className="w-full sm:w-64 space-y-2 text-sm">
-            {reservation.taxAmount && parseFloat(reservation.taxAmount) > 0 ? (
-              <>
-                <div className="flex justify-between text-muted-foreground">
-                  <span>{t("subtotalExclTax")}</span>
-                  <span>
-                    {formatCurrency(
-                      parseFloat(reservation.subtotalExclTax || reservation.subtotalAmount),
-                      currency,
-                      formatLocale,
-                    )}
-                  </span>
-                </div>
-                <div className="flex justify-between text-muted-foreground">
-                  <span>
-                    {t("taxLine", {
-                      rate: formatNumber(parseFloat(reservation.taxRate || "0"), 2, formatLocale),
-                    })}
-                  </span>
-                  <span>
-                    {formatCurrency(parseFloat(reservation.taxAmount), currency, formatLocale)}
-                  </span>
-                </div>
-                {subtotalInclTax !== null && (
-                  <div className="flex justify-between">
-                    <span>{t("subtotalInclTax")}</span>
-                    <span className="font-medium">
-                      {formatCurrency(subtotalInclTax, currency, formatLocale)}
-                    </span>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">{t("subtotalRental")}</span>
-                <span className="font-medium">
-                  {formatCurrency(parseFloat(reservation.subtotalAmount), currency, formatLocale)}
-                </span>
+            {totals.rows.map((row) => (
+              <div key={row.kind} className={ROW_CLASS_NAMES[row.kind]}>
+                <span>{labels[row.kind]}</span>
+                <span>{formatCurrency(row.amount, currency, formatLocale)}</span>
               </div>
-            )}
-
-            {reservation.discountAmount && parseFloat(reservation.discountAmount) > 0 && (
-              <div className="flex justify-between text-green-600">
-                <span className="flex items-center gap-1.5">
-                  <Tag className="h-3.5 w-3.5" />
-                  {t("promoDiscount")}
-                  {reservation.promoCodeSnapshot && (
-                    <Badge variant="success" className="ml-1 text-xs">
-                      {reservation.promoCodeSnapshot.code}
-                    </Badge>
-                  )}
-                </span>
-                <span>
-                  -{formatCurrency(parseFloat(reservation.discountAmount), currency, formatLocale)}
-                </span>
-              </div>
-            )}
-
-            {reservation.deliveryFee && parseFloat(reservation.deliveryFee) > 0 && (
-              <div className="flex justify-between text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <Truck className="h-3.5 w-3.5" />
-                  {t("deliveryFeeLabel")}
-                </span>
-                <span>
-                  {formatCurrency(parseFloat(reservation.deliveryFee), currency, formatLocale)}
-                </span>
-              </div>
-            )}
-
-            <div className="flex justify-between border-t pt-2 font-semibold">
-              <span>{t("totalAmount")}</span>
-              <span>{formatCurrency(rental, currency, formatLocale)}</span>
-            </div>
-
-            {parseFloat(reservation.depositAmount) > 0 && (
-              <div className="flex justify-between text-muted-foreground">
-                <span>{t("totalDeposit")}</span>
-                <span>
-                  {formatCurrency(parseFloat(reservation.depositAmount), currency, formatLocale)}
-                </span>
-              </div>
-            )}
+            ))}
           </div>
         </div>
       </CardContent>
     </Card>
   );
+};
+
+const ROW_CLASS_NAMES: Record<ReservationTotalsRowKind, string> = {
+  itemsSubtotal: "flex justify-between text-muted-foreground",
+  discount: "flex justify-between text-green-600",
+  deliveryFee: "flex justify-between text-muted-foreground",
+  totalExclTax: "flex justify-between border-t pt-2",
+  tax: "flex justify-between text-muted-foreground",
+  total: "flex justify-between border-t pt-2 font-semibold",
+  // What the total includes, beneath it and quieter, so nobody adds it again.
+  includedExclTax: "flex justify-between pl-3 text-xs text-muted-foreground",
+  includedTax: "flex justify-between pl-3 text-xs text-muted-foreground",
+  deposit: "flex justify-between pt-2 text-muted-foreground",
 };

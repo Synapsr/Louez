@@ -19,6 +19,7 @@ import type { ContractSignatureMethod } from "@louez/db";
 import type { ReservationLocationSnapshot } from "@louez/types";
 import type { ContractCustomerFieldLine } from "./util.contract-customer-fields";
 import type { ContractItemDetailLine } from "./util.contract-item-details";
+import { getContractTotalsRows, type ContractTotalsRow } from "./util.contract-totals";
 
 // Cast react-pdf components to React types for TS/React 19 compatibility.
 type PdfComponent = ComponentType<PropsWithChildren<Record<string, unknown>>>;
@@ -65,10 +66,23 @@ export interface ContractTranslations {
     insured?: string;
   };
   totals: {
+    /** The lines' subtotal: no tax, before tax, tax included. */
+    subtotal: string;
     subtotalHT: string;
-    tax: string;
+    subtotalTTC: string;
+    discount: string;
     deliveryFee: string;
+    totalHT: string;
+    tax: string;
+    /** The tax, its rate unnamed: the amounts do not bear out a single one. */
+    taxNoRate: string;
+    /** The total, with no tax; tax included. */
+    total: string;
     totalTTC: string;
+    /** What a total given tax included includes: before tax, then the tax. */
+    includedHT: string;
+    includedTax: string;
+    includedTaxNoRate: string;
     deposit: string;
   };
   paymentTypes: {
@@ -204,10 +218,13 @@ interface Reservation {
   depositAmount: string;
   totalAmount: string;
   deliveryFee?: string | null;
+  discountAmount?: string | null;
   // Tax fields
   subtotalExclTax?: string | null;
   taxAmount?: string | null;
   taxRate?: string | null;
+  /** How its prices were given; read from its amounts when not recorded. */
+  taxDisplayMode?: "inclusive" | "exclusive" | null;
   /** The customer's acceptance: at checkout, on the payment page, from their account or in store. */
   signedAt?: Date | null;
   /** When the contract became final, on confirmation or payment. */
@@ -248,6 +265,13 @@ interface ContractDocumentProps {
   fullCgvHtml?: string | null;
   /** Printed across every page: a test reservation's "TEST — sans valeur". */
   watermark?: string | null;
+}
+
+/** The styles of one totals row: its line, its label, its amount. */
+interface TotalsRowStyle {
+  row: object[];
+  label: object;
+  value: object;
 }
 
 /** The watermark's place: centred on the page, diagonal, behind nothing it hides. */
@@ -310,6 +334,38 @@ export function ContractDocument({
     formatStoreDate(date, timezone, "PRECISE_DATETIME", locale);
   const formatShortDate = (date: Date) => formatStoreDate(date, timezone, "SHORT_DATE", locale);
   const formatDateOnly = (date: Date) => formatStoreDate(date, timezone, "MEDIUM_DATE", locale);
+
+  const totalsRows = getContractTotalsRows(
+    reservation,
+    t.totals,
+    getConfiguredFormatLocale(locale).intl,
+  );
+  // The total stands out; what it includes reads quieter beneath it; the deposit, apart.
+  const plainTotal = { row: [styles.totalRow], label: styles.totalLabel, value: styles.totalValue };
+  const includedTotal = {
+    row: [styles.totalRow, styles.totalRowIncluded],
+    label: styles.totalLabelIncluded,
+    value: styles.totalValueIncluded,
+  };
+  const totalsRowStyles: Record<ContractTotalsRow["kind"], TotalsRowStyle> = {
+    itemsSubtotal: plainTotal,
+    discount: plainTotal,
+    deliveryFee: plainTotal,
+    totalExclTax: { ...plainTotal, row: [styles.totalRow, styles.totalRowMain] },
+    tax: plainTotal,
+    total: {
+      row: [styles.totalRow, styles.totalRowMain],
+      label: styles.totalLabelMain,
+      value: styles.totalValueMain,
+    },
+    includedExclTax: includedTotal,
+    includedTax: includedTotal,
+    deposit: {
+      row: [styles.totalRow, styles.depositRow, styles.totalRowLast],
+      label: styles.depositLabel,
+      value: styles.depositValue,
+    },
+  };
 
   const customerSignature = !reservation.signedAt
     ? "pending"
@@ -553,40 +609,14 @@ export function ContractDocument({
           {/* Totals */}
           <View style={styles.totalsContainer}>
             <View style={styles.totalsBox}>
-              <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>{t.totals.subtotalHT}</Text>
-                <Text style={styles.totalValue}>
-                  {formatCurrency(reservation.subtotalExclTax || reservation.subtotalAmount)}
-                </Text>
-              </View>
-              {/* Tax line - only show if tax amount is present and > 0 */}
-              {reservation.taxAmount && parseFloat(reservation.taxAmount) > 0 && (
-                <View style={styles.totalRow}>
-                  <Text style={styles.totalLabel}>
-                    {t.totals.tax.replace("{rate}", reservation.taxRate || "0")}
-                  </Text>
-                  <Text style={styles.totalValue}>{formatCurrency(reservation.taxAmount)}</Text>
-                </View>
-              )}
-              {/* Delivery fee line */}
-              {reservation.deliveryFee && parseFloat(reservation.deliveryFee) > 0 && (
-                <View style={styles.totalRow}>
-                  <Text style={styles.totalLabel}>{t.totals.deliveryFee}</Text>
-                  <Text style={styles.totalValue}>{formatCurrency(reservation.deliveryFee)}</Text>
-                </View>
-              )}
-              <View style={[styles.totalRow, styles.totalRowMain]}>
-                <Text style={styles.totalLabelMain}>{t.totals.totalTTC}</Text>
-                <Text style={styles.totalValueMain}>{formatCurrency(reservation.totalAmount)}</Text>
-              </View>
-              {parseFloat(reservation.depositAmount) > 0 && (
-                <View style={[styles.totalRow, styles.depositRow, styles.totalRowLast]}>
-                  <Text style={styles.depositLabel}>{t.totals.deposit}</Text>
-                  <Text style={styles.depositValue}>
-                    {formatCurrency(reservation.depositAmount)}
+              {totalsRows.map((row) => (
+                <View key={row.kind} style={totalsRowStyles[row.kind].row}>
+                  <Text style={totalsRowStyles[row.kind].label}>{row.label}</Text>
+                  <Text style={totalsRowStyles[row.kind].value}>
+                    {formatCurrency(row.amount)}
                   </Text>
                 </View>
-              )}
+              ))}
             </View>
           </View>
         </View>

@@ -7,7 +7,7 @@ import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/fr.json";
 import { ReservationItemsCard, type ReservationItemsDisplay } from "./reservation-items-card";
 
-const render = (reservation: ReservationItemsDisplay) =>
+const render = (reservation: ReservationItemsDisplay, rental = 115) =>
   renderToStaticMarkup(
     <PublicEnvProvider
       config={publicEnvSchema.parse({
@@ -24,7 +24,7 @@ const render = (reservation: ReservationItemsDisplay) =>
           durationDays={0}
           durationHours={9}
           currency="EUR"
-          rental={115}
+          rental={rental}
           insuredProductIds={new Set(["bike"])}
           renderUnitAssignment={(item) => <button>Affecter {item.id}</button>}
         />
@@ -47,15 +47,27 @@ const reservation: ReservationItemsDisplay = {
       productSnapshot: { name: "Vélo réservé", selectedAttributes: { size: "M" } },
     },
   ],
+  // 120.00 of lines, 10.00 off, 5.00 of delivery: 115.00 tax included, of which
+  // 95.83 before tax and 19.17 of tax, the delivery fee's included.
   subtotalAmount: "120",
   taxDisplayMode: "inclusive",
-  subtotalExclTax: "100",
-  taxAmount: "20",
+  subtotalExclTax: "95.83",
+  taxAmount: "19.17",
   taxRate: "20",
   discountAmount: "10",
   promoCodeSnapshot: { code: "VELO10" },
   deliveryFee: "5",
   depositAmount: "300",
+};
+
+/** Each text appears after the one before it, from the first one on. */
+const assertInOrder = (html: string, texts: string[]) => {
+  let position = -1;
+  for (const text of texts) {
+    const next = html.indexOf(text, position + 1);
+    assert.ok(next > position, `${text} comes after the text before it (${texts.join(" → ")})`);
+    position = next;
+  }
 };
 
 test("shared reservation card preserves taxes, promotion, delivery, deposit and unit controls", () => {
@@ -64,7 +76,7 @@ test("shared reservation card preserves taxes, promotion, delivery, deposit and 
     "Vélo réservé",
     "Taille: M",
     "VELO10",
-    "100,00",
+    "95,83",
     "120,00",
     "115,00",
     "300,00",
@@ -93,21 +105,111 @@ test("fixture rows remain unlinked and hide absent billing lines", () => {
     taxDisplayMode: null,
     depositAmount: "0",
   });
-  assert.doesNotMatch(html, /href=|VELO10|Caution totale|TVA/);
-  assert.match(html, /Sous-total location/);
+  assert.doesNotMatch(html, /href=|VELO10|Caution totale|TVA|Sous-total/);
+  assert.match(html, />Total</);
+});
+
+test("no tax: the rental subtotal, the discount and the delivery fee make the total", () => {
+  const html = render({
+    ...reservation,
+    subtotalExclTax: null,
+    taxAmount: null,
+    taxRate: null,
+  });
+  assertInOrder(html, [
+    "Sous-total location",
+    ">120,00",
+    "Réduction promo",
+    ">-10,00",
+    "Frais de livraison",
+    ">5,00",
+    ">Total<",
+    ">115,00",
+    "Caution totale",
+    ">300,00",
+  ]);
+  assert.doesNotMatch(html, /TVA|HT|TTC/);
+});
+
+test("prices with tax: the delivery fee comes before the total, the tax it includes after", () => {
+  assertInOrder(render(reservation), [
+    "Sous-total TTC",
+    ">120,00",
+    "Réduction promo",
+    ">-10,00",
+    "Frais de livraison",
+    ">5,00",
+    "Total TTC",
+    ">115,00",
+    "dont HT",
+    ">95,83",
+    "dont TVA (20,00%)",
+    ">19,17",
+    "Caution totale",
+    ">300,00",
+  ]);
 });
 
 test("prices before tax: the stored subtotal is shown once, before tax, never as tax included", () => {
-  const html = render({
-    ...reservation,
-    // 140.00 before tax, 28.00 of tax: the subtotal stored is the one before tax.
-    subtotalAmount: "140",
-    subtotalExclTax: "140",
-    taxAmount: "28",
-    taxDisplayMode: "exclusive",
-  });
-  assert.match(html, /Sous-total HT/);
-  assert.match(html, /28,00/);
+  // 140.00 before tax, 10.00 off, 5.00 of delivery: 135.00 before tax, 27.00 of tax, 162.00.
+  const html = render(
+    {
+      ...reservation,
+      subtotalAmount: "140",
+      subtotalExclTax: "135",
+      taxAmount: "27",
+      taxDisplayMode: "exclusive",
+    },
+    162,
+  );
+  assertInOrder(html, [
+    "Sous-total HT",
+    ">140,00",
+    "Réduction promo",
+    ">-10,00",
+    "Frais de livraison",
+    ">5,00",
+    "Total HT",
+    ">135,00",
+    "TVA (20,00%)",
+    ">27,00",
+    "Total TTC",
+    ">162,00",
+    "Caution totale",
+  ]);
+  assert.doesNotMatch(html, /Sous-total TTC|dont/);
+});
+
+test("no rate named when a product's own rate makes the tax another one", () => {
+  // The store's rate is 20 %, the product is taxed at 5 %: 100.00 + 5.00.
+  const html = render(
+    {
+      ...reservation,
+      subtotalAmount: "100",
+      subtotalExclTax: "100",
+      taxAmount: "5",
+      discountAmount: null,
+      deliveryFee: null,
+      taxDisplayMode: "exclusive",
+    },
+    105,
+  );
+  assertInOrder(html, ["Sous-total HT", ">100,00", ">TVA<", ">5,00", "Total TTC", ">105,00"]);
+  assert.doesNotMatch(html, /20,00%/);
+});
+
+test("a reservation that recorded no mode is read from its amounts", () => {
+  const html = render(
+    {
+      ...reservation,
+      subtotalAmount: "140",
+      subtotalExclTax: "135",
+      taxAmount: "27",
+      taxDisplayMode: null,
+    },
+    162,
+  );
+  assert.match(html, /Total HT/);
   assert.doesNotMatch(html, /Sous-total TTC/);
 });
 

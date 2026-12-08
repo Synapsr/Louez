@@ -42,6 +42,7 @@ import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { isSmsAccepted } from "@/lib/sms/delivery-record";
 import { planReservationDispatch, sendWithTestMark } from "@/lib/test-reservations/message-policy";
 import type { EmailAttachment } from "@/lib/email/client";
+import type { ReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
 import {
   withCustomerNotificationDefaults,
   type CustomerNotificationEventType,
@@ -108,18 +109,16 @@ export interface CustomerNotificationCustomer {
   phone?: string | null;
 }
 
-export interface CustomerNotificationReservation {
+/**
+ * The reservation a customer message is about: its amounts (the delivery fee
+ * and the discount included) and where each leg happens, as its e-mails state
+ * them (`toReservationEmailDetails` reads them from a stored row).
+ */
+export interface CustomerNotificationReservation extends ReservationEmailDetails {
   id: string;
   number: string;
   startDate: Date;
   endDate: Date;
-  totalAmount: number;
-  subtotalAmount: number;
-  depositAmount: number;
-  taxEnabled?: boolean;
-  taxRate?: number | null;
-  subtotalExclTax?: number | null;
-  taxAmount?: number | null;
   /**
    * The currency of these amounts, frozen when the reservation was created; null or
    * absent for a reservation older than its own currency, which states the store's.
@@ -494,14 +493,7 @@ async function sendCustomerEmail(
         to: ctx.customer.email,
         store: ctx.store,
         customer: ctx.customer,
-        reservation: {
-          id: ctx.reservation.id,
-          number: ctx.reservation.number,
-          startDate: ctx.reservation.startDate,
-          endDate: ctx.reservation.endDate,
-          totalAmount: ctx.reservation.totalAmount,
-          currency: ctx.reservation.currency,
-        },
+        reservation: ctx.reservation,
         items: (ctx.items || []).map((item) => ({
           name: item.name,
           quantity: item.quantity,
