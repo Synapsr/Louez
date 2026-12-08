@@ -87,8 +87,8 @@ const countBusinessDocuments = async (storeId: string): Promise<number> => {
  * account of theirs the platform still reaches, the active one, one being onboarded
  * and those they left. Not one a store gave up while onboarding, which never took a
  * payment, nor one that left the platform, which Stripe refuses to read, even while
- * the store still names it; nor one a store that stays holds or uses, as stores of one
- * merchant may share an account.
+ * the store still names it; nor one a store that stays holds, uses, or names on a
+ * payment of its own, as stores of one merchant may share an account.
  */
 const connectedAccountsToRemove = async (
   ownedStores: ReadonlyArray<{ readonly id: string; readonly stripeAccountId: string | null }>,
@@ -117,7 +117,7 @@ const connectedAccountsToRemove = async (
     ...rows.filter(reachable).map((row) => row.stripeAccountId),
   ]);
   if (candidates.length === 0) return [];
-  const [held, used] = await Promise.all([
+  const [held, used, paid] = await Promise.all([
     db
       .select({ accountId: schema.stores.stripeAccountId })
       .from(schema.stores)
@@ -137,8 +137,18 @@ const connectedAccountsToRemove = async (
           ne(accounts.status, "canceled"),
         ),
       ),
+    db
+      .selectDistinct({ accountId: schema.payments.stripeAccountId })
+      .from(schema.payments)
+      .innerJoin(schema.reservations, eq(schema.reservations.id, schema.payments.reservationId))
+      .where(
+        and(
+          inArray(schema.payments.stripeAccountId, candidates),
+          notInArray(schema.reservations.storeId, storeIds),
+        ),
+      ),
   ]);
-  const kept = new Set([...held, ...used].map((row) => row.accountId));
+  const kept = new Set([...held, ...used, ...paid].map((row) => row.accountId));
   return candidates.filter((accountId) => !kept.has(accountId));
 };
 
