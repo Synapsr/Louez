@@ -81,7 +81,11 @@ Plat.
 ## Mise en page
 
 Deux tons : le **sol** (pierre, `--sidebar`) porte la navigation et le cadre ; le **contenu** est une feuille blanche posée dessus.
-La navigation n'a ni carte ni verre. Ses icônes sont au trait (Nucleo UI Outline 18). La page en cours est une pilule blanche, avec son icône en Outremer.
+La navigation n'a ni carte ni verre. Ses icônes sont au trait (Nucleo UI Outline 18).
+- **Page en cours** : une pilule lavée d'Outremer (`--sidebar-current`, 10 % sur la pierre, 17 % de l'Outremer 400 la nuit), libellé encre en 500, icône Outremer. Le survol reste pierre.
+- **Boutique** : une ligne sans carte, posée sur la pierre ; le logo est dans une tuile blanche avec son anneau. Pierre au survol et menu ouvert.
+- **Mise en route** : la seule carte blanche de la navigation, pour ne jamais concurrencer la page en cours.
+- **Recherche** de l'en-tête : un champ blanc avec son anneau d'un demi-pixel (la pilule `outline`), pour ne pas se lire comme un trou vers la pierre.
 
 ## Lumières — les dégradés de la marque
 
@@ -97,7 +101,7 @@ Des dégradés flous, filés et grainés, saturés. Chacun fait environ 20 Ko (`
 
 ### Horizons — les bannières
 
-Des Lumières dessinées en panoramique (`sky sky-horizon sky-horizon-aube|prisme|braise`) : claires à gauche sous le texte, la couleur monte à droite. La nuit, un jumeau sombre prend le relais (sombre sous le texte), sans voile.
+Des Lumières dessinées en panoramique (`sky sky-horizon sky-horizon-aube|prisme|braise`), posées : deux teintes d'une même famille, jamais l'arc-en-ciel. Blanc froid à gauche sous le texte (jamais de crème, qui rappellerait la pierre), la couleur monte à droite : Aube indigo profond → pervenche, Prisme indigo → lilas, Braise rouille → corail. L'image est étirée à la carte, jamais rognée, pour que la couleur reste à droite quelle que soit la forme de la carte. La nuit, un jumeau sombre prend le relais (sombre sous le texte), sans voile.
 - Le texte se pose directement dessus, mesuré au pixel le plus chaud de sa colonne : titre encre 9:1 et plus, ligne secondaire en encre à 80 % (5:1 et plus), lien Outremer 5:1 et plus. La colonne de texte s'arrête avant que la couleur monte (60 % de la carte).
 - Sur téléphone, la Lumière redevient une bande au-dessus du texte, qui se lit sur la carte blanche.
 
@@ -118,7 +122,7 @@ Règles :
 - **Bande de couverture des dialogues** (`<DialogHeader sky>`) : une bande Lumière en haut, qui s'arrête au milieu de la tuile d'icône. Le titre et le texte restent sur blanc. La croix de fermeture est posée sur une pilule blanche.
 - **La clé blanche** (`DialogIcon`, états vides) : une tuile blanche de 16 px, avec un anneau d'un demi-pixel et un souffle d'ombre. Elle porte l'icône verre ou l'icône au trait en encre. Il n'y a qu'une seule Lumière par écran, même quand plusieurs cartes sont vides.
 - **Tuiles d'offre de l'accueil** : une fenêtre Lumière pleine (8 px, concentrique à la carte de 16 px), avec la clé blanche flottante.
-- **L'orbe de l'assistant, « Minuit »** : un disque d'encre — l'encre des actions — où brille une lumière de la marque (l'horizon de nuit : indigo, violet, rose, abricot), sous le grain. Ni reflet ni 3D. Elle vit par sa lumière : elle tourne quand l'assistant réfléchit, enfle quand il parle, s'éteint quand il est fatigué ou en veille. CSS pur, sans WebGL.
+- **L'orbe de l'assistant, « Minuit »** : un disque d'encre — l'encre des actions — où brille une lumière de la marque (`orb-minuit.webp` : indigo, violet, rose, abricot), sous le grain. Ni reflet ni 3D. Elle vit par sa lumière : elle tourne quand l'assistant réfléchit, enfle quand il parle, s'éteint quand il est fatigué ou en veille. CSS pur, sans WebGL.
 
 ## Mode sombre
 

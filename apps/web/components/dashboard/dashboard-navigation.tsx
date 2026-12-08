@@ -518,10 +518,10 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
                     <SidebarMenuSubButton
                       render={<NavigationLink href={subItem.href} />}
                       isActive={subActive}
-                      /* A smaller copy of the top-level current row: the white
-                         pill and its hairline, the label in ink. At rest the
+                      /* A smaller copy of the top-level current row: the
+                         Outremer wash, the label in ink. At rest the
                          sub-entries stay a step quieter than their parent. */
-                      className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent data-active:bg-card data-active:text-foreground data-active:shadow-hairline h-8 transition-[background-color,color,box-shadow] duration-150 data-[size=md]:text-[13px] data-active:font-medium"
+                      className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent data-active:bg-sidebar-current data-active:text-foreground data-active:hover:bg-sidebar-current not-in-[.theme-lagon]:data-active:shadow-hairline h-8 transition-[background-color,color,box-shadow] duration-150 data-[size=md]:text-[13px] data-active:font-medium"
                     >
                       <span>{t(subItem.key)}</span>
                       <NavSubItemBadge alert={subItem.alert} badgeCount={subItem.badgeCount} />

@@ -100,7 +100,9 @@ export const SidebarSetupChecklist = ({
           // Folded, the ring is all that shows: the tooltip's words name the button.
           aria-label={isFolded ? `${t("setup.title")} ${completedCount}/${items.length}` : undefined}
           render={<PopoverTrigger />}
-          className="bg-sidebar-accent shadow-card data-popup-open:shadow-raised h-auto py-2"
+          /* The one white card in the nav: a step forward from the stone,
+             so it never competes with the current page's Outremer wash. */
+          className="bg-card shadow-hairline hover:bg-card hover:shadow-hairline-hover data-popup-open:bg-card data-popup-open:shadow-hairline-hover h-auto rounded-2xl py-2 group-data-[collapsible=icon]:rounded-full"
         >
           <SetupProgressRing progress={progress} />
           {!isFolded && (

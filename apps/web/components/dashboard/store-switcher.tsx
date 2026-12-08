@@ -59,7 +59,7 @@ function StoreLogo({
     return (
       <div
         className={cn(
-          "bg-background ring-border/70 relative shrink-0 overflow-hidden ring-1",
+          "bg-card shadow-hairline relative shrink-0 overflow-hidden",
           dimensions,
           className,
         )}
@@ -81,8 +81,9 @@ function StoreLogo({
     <div
       aria-hidden
       className={cn(
-        // Stone, not Outremer: an initial is a placeholder, not a choice.
-        "bg-muted text-foreground flex shrink-0 items-center justify-center font-medium",
+        // Neutral, not Outremer: an initial is a placeholder, not a choice.
+        // Back office: the same white tile as a logo, so every row lines up.
+        "bg-muted in-[.theme-lagon]:bg-card in-[.theme-lagon]:shadow-hairline text-foreground flex shrink-0 items-center justify-center font-medium",
         dimensions,
         size === "sm" ? "text-[10px]" : "text-sm",
         className,

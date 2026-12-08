@@ -556,9 +556,11 @@ export const DashboardCommandPalette = ({
             <Button
               type="button"
               variant="outline"
-              /* Lagon: a soft filled field like the moodboard's search, not
-                 an outlined button — and regular weight, it is a placeholder. */
-              className="bg-background/70 text-muted-foreground hover:bg-background hover:text-foreground in-[.theme-lagon]:bg-muted in-[.theme-lagon]:hover:bg-accent hidden h-9 min-w-48 justify-start gap-2 in-[.theme-lagon]:h-10 in-[.theme-lagon]:min-w-64 in-[.theme-lagon]:font-medium in-[.theme-lagon]:shadow-none in-[.theme-lagon]:hover:shadow-none lg:flex"
+              /* Lagon: a white field with its half-pixel ring (the outline
+                 pill), so it reads as a field on the white header and never
+                 as a hole down to the stone ground. Regular weight: it is a
+                 placeholder. */
+              className="bg-background/70 text-muted-foreground hover:bg-background hover:text-foreground hidden h-9 min-w-48 justify-start gap-2 in-[.theme-lagon]:h-10 in-[.theme-lagon]:min-w-64 in-[.theme-lagon]:font-normal lg:flex"
             />
           }
         >

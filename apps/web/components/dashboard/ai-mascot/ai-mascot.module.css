@@ -23,7 +23,7 @@
   position: absolute;
   inset: -22%;
   border-radius: 50%;
-  background-image: url("/images/textures/horizon-aube-nuit.webp");
+  background-image: url("/images/textures/orb-minuit.webp");
   background-size: 260% 100%;
   background-position: 100% 50%;
   mask-image: radial-gradient(circle at 64% 70%, #000 8%, transparent 62%);

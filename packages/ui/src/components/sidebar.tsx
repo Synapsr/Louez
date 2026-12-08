@@ -539,10 +539,12 @@ const sidebarMenuButtonVariants = cva(
     "flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 text-left text-sm",
 
     // --- States. Hover is stone (the ground a step darker); the current page
-    // is the white pill with its hairline, its icon in Outremer — the one
-    // place the nav says "chosen". Flat: no lift, no glow, no tinted shadow.
+    // is a pill washed in Outremer (`--sidebar-current`), its label ink and
+    // its icon Outremer — the one place the nav says "chosen". Flat: no
+    // lift, no glow, no tinted shadow.
     "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent data-open:hover:bg-sidebar-accent",
-    "data-active:bg-card data-active:text-foreground data-active:shadow-hairline data-active:font-medium data-active:hover:bg-card",
+    "data-active:bg-sidebar-current data-active:text-foreground data-active:font-medium data-active:hover:bg-sidebar-current",
+    "not-in-[.theme-lagon]:data-active:shadow-hairline",
     "transition-[background-color,color,box-shadow] duration-150 ease-lagon",
 
     // --- Icons: Nucleo UI Outline 18 in `currentColor`. Pierre at rest, ink
