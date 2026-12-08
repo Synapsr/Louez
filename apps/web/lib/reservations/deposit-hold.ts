@@ -149,9 +149,11 @@ import {
 //   with no attempt row and no idempotency key, and does not look at a pending store
 //   attempt. Two holds can then exist; the second one Louez learns of is recorded
 //   with its release owed, and released.
-// - Not closed here: a customer's authorization made on a connected account the store
-//   leaves before any confirmation or webhook recorded it has no row, and the events
-//   of an account the store left are believed only for the rows that name it.
+// - A customer's own authorization is recorded with the connected account its page
+//   created it on before the customer gets it (`recordCustomerIntent`,
+//   deposit-hold-writes.ts): its confirmation and its events are believed from that
+//   account even once the store has left it. The events of an account the store left
+//   are otherwise believed only for the rows that name it.
 // - Not closed here: deleting an account deletes its stores' payment rows and outbox
 //   rows, and with them any release Louez still owed and the row a late event needs.
 // - Migration 0100 must be applied before this code serves requests: the app runs

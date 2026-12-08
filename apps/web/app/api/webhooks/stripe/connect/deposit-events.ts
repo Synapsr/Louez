@@ -5,7 +5,11 @@ import { type Database, reservations } from "@louez/db";
 import { log } from "@/lib/evlog";
 import type { DepositHoldDeps } from "@/lib/reservations/deposit-hold";
 import { DEPOSIT_HOLD_ATTEMPT_METADATA } from "@/lib/reservations/deposit-hold-stripe";
-import { readHoldRows, settleDepositIntent } from "@/lib/reservations/deposit-hold-writes";
+import {
+  customerIntentAccount,
+  readHoldRows,
+  settleDepositIntent,
+} from "@/lib/reservations/deposit-hold-writes";
 import {
   type HoldOutcome,
   holdsNameIntentOnAccount,
@@ -85,8 +89,10 @@ const loadReservation = (database: Database, reservationId: string) =>
  *
  * An event of the store's connected account is read. One of an account the store left
  * is read only when a hold row of the reservation names that account for this
- * PaymentIntent, or is a pending attempt sent to it that has no PaymentIntent yet:
- * whoever holds an old account cannot write a hold on a reservation by naming it. A
+ * PaymentIntent, or is a pending attempt sent to it that has no PaymentIntent yet, or
+ * when Louez created this PaymentIntent there for the customer's own authorization
+ * (`recordCustomerIntent`): whoever holds an old account cannot write a hold on a
+ * reservation by naming it. A
  * thrown error answers 500, and Stripe's retry runs the handler again: every write is
  * idempotent.
  */
@@ -126,11 +132,16 @@ export async function handleDepositEvent(
   const accountId = event.accountId ?? reservation.store.stripeAccountId;
   if (!accountId) return reject("missing_account", { reservationId });
   if (reservation.store.stripeAccountId !== accountId) {
-    const named = holdsNameIntentOnAccount(await readHoldRows(deps.database, reservationId), {
-      accountId,
-      paymentIntentId: paymentIntent.id,
-      attemptId: paymentIntent.metadata?.[DEPOSIT_HOLD_ATTEMPT_METADATA] ?? null,
-    });
+    const named =
+      holdsNameIntentOnAccount(await readHoldRows(deps.database, reservationId), {
+        accountId,
+        paymentIntentId: paymentIntent.id,
+        attemptId: paymentIntent.metadata?.[DEPOSIT_HOLD_ATTEMPT_METADATA] ?? null,
+      }) ||
+      (await customerIntentAccount(deps.database, {
+        reservationId,
+        paymentIntentId: paymentIntent.id,
+      })) === accountId;
     if (!named) {
       return reject("connected_account_mismatch", {
         reservationId,

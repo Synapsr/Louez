@@ -75,12 +75,14 @@ type LockedDeposit = {
   /** The store's connected account today. */
   readonly currentAccountId: string | null;
   readonly holds: readonly HoldRow[];
+  /** The customer's own PaymentIntents Louez created (`recordCustomerIntent`). */
+  readonly customerIntents: readonly CustomerIntent[];
 };
 
 /**
- * Locks the reservation, then reads its hold rows and its store's connected account:
- * every writer of a hold row holds that lock, so what is read here is what is decided
- * on.
+ * Locks the reservation, then reads its hold rows, the customer's own PaymentIntents
+ * Louez created and its store's connected account: every writer of a hold row holds
+ * that lock, so what is read here is what is decided on.
  */
 async function lockDeposit(
   tx: Transaction,
@@ -110,6 +112,7 @@ async function lockDeposit(
     ...reservation,
     currentAccountId: store?.accountId ?? null,
     holds: await readHoldRows(tx, ref.reservationId),
+    customerIntents: await readCustomerIntents(tx, ref.reservationId),
   };
 }
 
@@ -498,7 +501,12 @@ async function writeDepositIntent(
     holds: deposit.holds,
     intent,
     accountId,
-    currentAccount: deposit.currentAccountId === accountId,
+    believedAccount:
+      deposit.currentAccountId === accountId ||
+      deposit.customerIntents.some(
+        (created) =>
+          created.paymentIntentId === intent.paymentIntentId && created.accountId === accountId,
+      ),
   });
   if (!binding.ok) return { status: "refused", reason: binding.reason };
 
@@ -566,6 +574,93 @@ async function writeDepositIntent(
     await markReservationIds(tx, [reservationId]);
   }
   return { status: "settled", outcome: writes.outcome, capturePaymentId, effectIds };
+}
+
+/**
+ * The activity line that records a PaymentIntent Louez created for the customer's own
+ * authorization of the deposit, on the store's authorize-deposit page, and the
+ * connected account it was created on (`recordCustomerIntent`).
+ */
+const CUSTOMER_INTENT_ACTIVITY = "deposit_customer_intent";
+
+/** A customer's own PaymentIntent Louez created, and the account it was created on. */
+export type CustomerIntent = {
+  readonly paymentIntentId: string;
+  readonly accountId: string;
+};
+
+const customerIntentLineSchema = z.object({
+  paymentIntentId: z.string(),
+  stripeAccountId: z.string(),
+});
+
+/**
+ * Records the PaymentIntent Louez created on `accountId` for the customer's own
+ * authorization of the deposit, before the page hands it to the customer: its
+ * confirmation and its events are read on that account, and believed from it, even once
+ * the store has left that account or disconnected (`bindDepositIntent`). A line on the
+ * reservation's activity (`payment_initiated`): the customer started the deposit's
+ * authorization, for that amount. No hold row: the customer may never confirm it, and
+ * a hold row is what the store's attempts, its inbox and its exposure read.
+ */
+export async function recordCustomerIntent(
+  database: Database,
+  input: {
+    readonly reservationId: string;
+    readonly accountId: string;
+    readonly paymentIntentId: string;
+    readonly amountMinor: number;
+    readonly currency: string;
+  },
+): Promise<void> {
+  await database.insert(reservationActivity).values({
+    id: nanoid(),
+    reservationId: input.reservationId,
+    userId: null,
+    activityType: "payment_initiated",
+    metadata: {
+      kind: CUSTOMER_INTENT_ACTIVITY,
+      paymentIntentId: input.paymentIntentId,
+      stripeAccountId: input.accountId,
+      amount: fromStripeCents(input.amountMinor, input.currency),
+      currency: input.currency.toUpperCase(),
+    },
+    createdAt: new Date(),
+  });
+}
+
+/** The customer's own PaymentIntents Louez created for the reservation, oldest first. */
+export async function readCustomerIntents(
+  database: Database | Transaction,
+  reservationId: string,
+): Promise<CustomerIntent[]> {
+  const a = reservationActivity;
+  const lines = await database
+    .select({ metadata: a.metadata })
+    .from(a)
+    .where(
+      and(
+        eq(a.reservationId, reservationId),
+        eq(a.activityType, "payment_initiated"),
+        sql`JSON_UNQUOTE(JSON_EXTRACT(${a.metadata}, '$.kind')) = ${CUSTOMER_INTENT_ACTIVITY}`,
+      ),
+    )
+    .orderBy(asc(a.createdAt), asc(a.id));
+  return lines.map(({ metadata }) => {
+    const line = customerIntentLineSchema.parse(metadata);
+    return { paymentIntentId: line.paymentIntentId, accountId: line.stripeAccountId };
+  });
+}
+
+/** The account Louez created the customer's own PaymentIntent on, or null when it did not. */
+export async function customerIntentAccount(
+  database: Database | Transaction,
+  ref: { readonly reservationId: string; readonly paymentIntentId: string },
+): Promise<string | null> {
+  const created = await readCustomerIntents(database, ref.reservationId);
+  return (
+    created.find((intent) => intent.paymentIntentId === ref.paymentIntentId)?.accountId ?? null
+  );
 }
 
 /** Why an attempt is closed with nothing held for it at Stripe. */
