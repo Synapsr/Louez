@@ -26,11 +26,10 @@ const GAUGE_FILL = "bg-primary";
 /** Once the month's credits are all used, the state's amber takes over. */
 const GAUGE_FULL = "bg-badge-warning-foreground";
 /**
- * Unlimited: a full gauge whose Outremer gradient flows slowly (the
- * sky's own drift, quicker), still for reduced motion.
+ * Unlimited: a full gauge whose ink gradient flows slowly (the sky's own
+ * drift, quicker), still for reduced motion.
  */
-const GAUGE_FLOW =
-  "bg-linear-to-r from-outremer-400 via-primary to-outremer-300";
+const GAUGE_FLOW = "bg-linear-to-r from-primary/55 via-primary to-primary/45";
 
 interface AiCreditsPlanCardProps {
   /** The balance as the page was rendered; the live read replaces it. */

@@ -303,8 +303,8 @@ const NavSubItemBadge = ({ alert, badgeCount }: { alert?: boolean; badgeCount?: 
               "inline-flex h-5 min-w-5 items-center justify-center px-1.5 text-[11px] leading-none font-semibold tabular-nums",
               alert
                 ? /* A balance, not a count: the marker's colour as a wash, its
-                     figure in the Outremer ink (the lighter step in dark mode). */
-                  "bg-notification/10 text-primary-ink"
+                     figure in the same colour (the lighter step in dark mode). */
+                  "bg-notification/10 text-notification dark:text-outremer-400"
                 : "bg-sidebar-accent text-muted-foreground",
             ),
       )}

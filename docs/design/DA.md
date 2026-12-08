@@ -9,24 +9,24 @@ Un outil calme, net et technique, avec des moments de lumière.
 L'interface est en noir et blanc, sur une pierre chaude. La marque passe par des dégradés à grain saturés, posés rarement : connexion, bannières, états vides, assistant.
 L'inspiration est ElevenLabs : peu de couleur dans l'interface, de la couleur dans les images, des contrôles en pilule et une finition plate.
 
-## Trois rôles de couleur, pas un de plus
+## Couleurs : l'encre partout, la couleur pour les notifications
 
 | Rôle | Jeton | Valeur | Sert à |
 | --- | --- | --- | --- |
-| **Encre** | `--action`, `--foreground` | `#100e0b` | Les actions principales (« Nouvelle réservation », « Ajouter un produit »), le texte |
-| **Pierre** | `--pierre-*` | `#f3f1ed` (sol), `#6e6b68` (texte secondaire) | Le sol de la navigation et du cadre, les survols, les puits, les bordures |
-| **Outremer** (indigo électrique) | `--primary`, `--outremer-*` | `#4435f8` (600) | Uniquement **le choisi et les mises en avant** : la page en cours, le jour choisi, une case cochée, un lien, le focus, une pastille de nouveauté |
-
-L'Outremer est un vrai outremer, le pigment : un bleu qui tire sur le violet (teinte OKLCH 274). Il ne se lit jamais comme le bleu par défaut d'un outil, et il s'accorde aux Lumières (indigo → rose → abricot).
+| **Encre** | `--action`, `--primary`, `--foreground`, `--ring` | `#100e0b` (clair) / `#f3f1ed` (sombre) | Les actions principales, **et le choisi** : page en cours, jour choisi, case cochée, lien, focus |
+| **Pierre** | `--pierre-*` | `#f3f1ed` (sol), `#6e6b68` (texte secondaire) | Le sol de la navigation et du cadre, les survols, les puits, les bordures, les lavis de sélection |
+| **Notification** (Outremer) | `--notification` | `#4435f8` (clair) / `#5d6aff` (sombre) | **Uniquement les notifications** : le point de la cloche, les compteurs des onglets, les points « non lu », la pastille « nouveau » |
 
 Règles :
-- L'Outremer ne remplit jamais une grande surface et ne décore jamais. S'il est partout, il ne désigne plus rien.
-- Survol = pierre. Choisi = outremer. Action = encre.
-- Les couleurs d'état (succès, attention, erreur, statuts de réservation) restent sémantiques, en pastilles douces.
+- Survol = pierre. Choisi = encre (ou pierre plus foncée pour une surface). Action = encre. Notification = Outremer.
+- La couleur de l'interface ne vient plus que des Lumières (bannières, Nouveautés, avatars, orbe) et des notifications.
+- Les couleurs d'état (succès, attention, erreur, information, statuts de réservation) restent sémantiques, en pastilles douces. Les graphiques gardent leurs couleurs de données.
 - Les tuiles d'icônes qui nomment une section sont en pierre, icône encre. Seule une alerte garde son rouge.
 - Une action peut prendre la couleur « attention » quand elle passe outre un avertissement (confirmer un départ malgré une réserve).
+- Un lien dans un paragraphe est souligné (le soulignement, pas la couleur, le distingue). Un lien seul se reconnaît à sa place et à sa flèche.
+- Aujourd'hui, dans un calendrier, est souligné (un disque voudrait dire « choisi »).
 
-Contrastes mesurés : texte sur blanc 19:1 ; texte secondaire 5,3:1 sur blanc et 4,7:1 sur le sol ; Outremer 600 en texte 6,8:1 ; blanc sur Outremer 600 6,8:1.
+Contrastes mesurés : texte sur blanc 19:1 ; texte secondaire 5,3:1 sur blanc et 4,7:1 sur le sol ; blanc sur Outremer 600 6,8:1.
 
 ## Typographie
 
@@ -55,9 +55,9 @@ Contrastes mesurés : texte sur blanc 19:1 ; texte secondaire 5,3:1 sur blanc et
 | `secondary` | Pilule pierre. |
 | `ghost` | Rien au repos, pierre au survol. |
 | `destructive` | Texte rouge, lavis rouge au survol. |
-| `link` | Texte outremer. |
+| `link` | Texte encre. |
 
-Focus : anneau Outremer de 2 px décollé de 2 px, visible sur l'encre comme sur le blanc.
+Focus : anneau encre de 2 px décollé de 2 px (17:1 sur le sol), visible sur l'encre grâce au décollement blanc.
 Interdit : dégradé ou reflet sur un bouton, ombre teintée, icône qui se soulève.
 
 ## Onglets
@@ -68,7 +68,7 @@ Une seule famille : l'onglet choisi est une **pilule blanche** avec son anneau.
 
 ## Calendrier
 
-Jour choisi : disque Outremer. Période : lavis Outremer 50. Aujourd'hui : chiffre Outremer, sans fond, car un fond veut dire « choisi ».
+Jour choisi : disque encre. Période : lavis pierre. Aujourd'hui : chiffre souligné, sans fond, car un fond veut dire « choisi ».
 
 ## Élévation
 
@@ -82,11 +82,10 @@ Plat.
 
 Deux tons : le **sol** (pierre, `--sidebar`) porte la navigation et le cadre ; le **contenu** est une feuille blanche posée dessus.
 La navigation n'a ni carte ni verre. Ses icônes sont au trait (Nucleo UI Outline 18).
-- **Page en cours** : une pilule lavée d'Outremer (`--sidebar-current`, 10 % sur la pierre, 17 % de l'Outremer 400 la nuit), libellé encre en 500, icône Outremer, et un **trait Outremer de 3 px** à gauche (sous l'icône dans le rail). Le survol reste pierre.
-  - Accessibilité : le lavis seul ne fait que 1,2:1 sur la pierre et le changement de teinte de l'icône 1,3:1. L'état ne doit pas reposer sur la couleur (WCAG 1.4.1 / 1.4.11), d'où le trait : 6:1 sur la pierre, 5:1 sur le lavis. Libellé encre sur lavis 14,6:1 (13,3:1 la nuit), icône 5,1:1 (5,7:1). L'entrée porte `aria-current="page"`. Dans le rail, la section porte l'état quand la page en cours est une de ses sous-pages.
-  - Focus clavier : anneau Outremer 500, 3,7:1 sur la pierre et 3,2:1 sur le lavis (4,6:1 la nuit).
-- **Boutique** : une ligne sans carte, posée sur la pierre ; le logo est dans une tuile blanche avec son anneau. Pierre au survol et menu ouvert.
-- **Mise en route** : la seule carte blanche de la navigation, pour ne jamais concurrencer la page en cours.
+- **Page en cours** : la pierre deux crans plus foncée (`--sidebar-current`, 7,5 % d'encre ; 10 % de blanc la nuit), libellé en 500, icône encre. Le survol est un cran (4,5 %).
+  - Accessibilité : l'état ne repose pas sur une teinte. L'icône passe de la pierre à l'encre (3,6:1 entre les deux états), le libellé prend du poids, l'entrée porte `aria-current="page"`. Dans le rail, la section porte l'état quand la page en cours est une de ses sous-pages. Focus : anneau encre.
+- **Boutique** : une carte de la pierre elle-même, un cran plus foncée et cernée d'un filet, soulevée au survol et menu ouvert ; le logo est dans une tuile blanche avec son anneau.
+- **Mise en route** : la même carte de pierre que la boutique.
 - **Recherche** de l'en-tête : un champ blanc avec son anneau d'un demi-pixel (la pilule `outline`), pour ne pas se lire comme un trou vers la pierre.
 
 ## Lumières — les dégradés de la marque
@@ -103,8 +102,8 @@ Des dégradés flous, filés et grainés, saturés. Chacun fait environ 20 Ko (`
 
 ### Horizons — les bannières
 
-Des Lumières dessinées en panoramique (`sky sky-horizon sky-horizon-aube|prisme|braise`), posées : deux teintes d'une même famille, jamais l'arc-en-ciel. Blanc froid à gauche sous le texte (jamais de crème, qui rappellerait la pierre), la couleur monte à droite : Aube indigo profond → pervenche, Prisme indigo → lilas, Braise rouille → corail. L'image est étirée à la carte, jamais rognée, pour que la couleur reste à droite quelle que soit la forme de la carte. La nuit, un jumeau sombre prend le relais (sombre sous le texte), sans voile.
-- Le texte se pose directement dessus, mesuré au pixel le plus chaud de sa colonne : titre encre 9:1 et plus, ligne secondaire en encre à 80 % (5:1 et plus), lien Outremer 5:1 et plus. La colonne de texte s'arrête avant que la couleur monte (60 % de la carte).
+Des Lumières dessinées en panoramique (`sky sky-horizon sky-horizon-aube|prisme|braise`), vives, dans l'esprit de la collection : blanc à gauche sous le texte (jamais de crème, qui rappellerait la pierre), la couleur monte à droite. Aube : menthe → cyan → cobalt ; Prisme : rose → magenta → violet ; Braise : lilas → rose → orange → rouille. L'image est étirée à la carte, jamais rognée, pour que la couleur reste à droite quelle que soit la forme de la carte. La nuit, un jumeau sombre prend le relais (sombre sous le texte), sans voile.
+- Le texte se pose directement dessus, mesuré au pixel le plus chaud de sa colonne : titre encre 15:1 et plus, ligne secondaire en encre à 80 % (9:1 et plus), lien encre. La colonne de texte s'arrête avant que la couleur monte (60 % de la carte).
 - Sur téléphone, la Lumière redevient une bande au-dessus du texte, qui se lit sur la carte blanche.
 
 ### La collection — une Lumière par carte
@@ -128,4 +127,4 @@ Règles :
 
 ## Mode sombre
 
-Sol `#0f0e0d`, feuille `#161513`, cartes `#1b1a18`. L'action s'inverse : pilule claire, texte encre. L'Outremer garde le 600 pour les remplissages et prend le 400 pour le texte.
+Sol `#0f0e0d`, feuille `#161513`, cartes `#1b1a18`. L'action et le choisi s'inversent : encre claire `#f3f1ed`, texte encre. La notification prend l'Outremer 500.

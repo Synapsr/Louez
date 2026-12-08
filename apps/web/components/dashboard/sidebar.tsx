@@ -198,11 +198,10 @@ const StoreHeader = ({
         </SidebarLink>
         <PlanBadge planSlug={planSlug} />
       </div>
-      {/* The store row: no card, it belongs to the stone ground like the
-          nav below it — the logo tile carries it. Stone a step darker on
-          hover and while the menu is open. In the rail it is the logo tile
-          alone. */}
-      <div className="hover:bg-sidebar-accent has-[[aria-expanded=true]]:bg-sidebar-accent ease-lagon relative mx-auto w-fit rounded-2xl transition-colors duration-150 group-data-[collapsible=icon]:hover:bg-transparent group-data-[collapsible=icon]:has-[[aria-expanded=true]]:bg-transparent group-data-[state=expanded]:w-full max-md:w-full">
+      {/* The store card, like « Mise en route »: a card of the ground
+          itself, the stone a step darker edged by a line, lifted on hover
+          and while the menu is open. In the rail it is the logo tile alone. */}
+      <div className="bg-sidebar-accent shadow-card hover:shadow-raised has-[[aria-expanded=true]]:shadow-raised ease-lagon relative mx-auto w-fit rounded-2xl transition-shadow duration-150 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:hover:shadow-none group-data-[collapsible=icon]:has-[[aria-expanded=true]]:shadow-none group-data-[state=expanded]:w-full max-md:w-full">
         <StoreSwitcher
           stores={stores}
           currentStoreId={currentStoreId}

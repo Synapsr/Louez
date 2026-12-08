@@ -156,7 +156,7 @@ export function PricingSimulator({
                     aria-pressed={isActive}
                     className={`h-6 rounded-full px-2 text-xs transition-colors max-sm:h-9 max-sm:px-2.5 ${
                       isActive
-                        ? "bg-outremer-50 text-outremer-700 font-medium dark:bg-primary/20 dark:text-outremer-300"
+                        ? "bg-muted text-foreground font-medium dark:bg-primary/15"
                         : "text-muted-foreground hover:bg-accent hover:text-foreground"
                     }`}
                   >

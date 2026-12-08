@@ -79,7 +79,7 @@ export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadPro
       <div className="flex min-w-0 flex-col justify-center gap-2 px-3 pt-2 pb-4 sm:px-6 sm:py-6">
         <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1">
           {isUnread && (
-            <span className="bg-primary size-2 shrink-0 rounded-full">
+            <span className="bg-notification size-2 shrink-0 rounded-full">
               <span className="sr-only">{t("unread")}</span>
             </span>
           )}

@@ -536,28 +536,21 @@ const sidebarMenuButtonVariants = cva(
   [
     // --- Base: a 36px pill, ink label, line icon in stone.
     "peer/menu-button group/menu-button text-sidebar-foreground font-[450] ring-sidebar-ring",
-    "flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 in-[.theme-lagon]:px-3.5 text-left text-sm",
+    "flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 text-left text-sm",
 
     // --- States. Hover is stone (the ground a step darker); the current page
-    // is a pill washed in Outremer (`--sidebar-current`), its label ink and
-    // its icon Outremer — the one place the nav says "chosen". Flat: no
-    // lift, no glow, no tinted shadow.
+    // is the stone two steps darker (`--sidebar-current`), label and icon in
+    // ink. Flat: no lift, no glow, no tinted shadow.
     "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent data-open:hover:bg-sidebar-accent",
     "data-active:bg-sidebar-current data-active:text-foreground data-active:font-medium data-active:hover:bg-sidebar-current",
     "not-in-[.theme-lagon]:data-active:shadow-hairline",
-    // The state must not rest on colour alone (WCAG 1.4.1 / 1.4.11): the wash
-    // is only 1.2:1 on the stone and the icon's hue change 1.3:1, so the
-    // current page also carries a 3px Outremer rule on its left edge, 6:1
-    // on the stone and 5:1 on the wash (the sub-entries draw theirs on the
-    // guide line). It fits inside the rail's 40px disc too.
-    "relative in-[.theme-lagon]:data-active:before:absolute in-[.theme-lagon]:data-active:before:inset-y-0 in-[.theme-lagon]:data-active:before:left-1 in-[.theme-lagon]:data-active:before:my-auto in-[.theme-lagon]:data-active:before:h-4 in-[.theme-lagon]:data-active:before:w-[3px] in-[.theme-lagon]:data-active:before:rounded-full in-[.theme-lagon]:data-active:before:bg-primary-ink in-[.theme-lagon]:data-active:before:content-['']",
-    // In the rail's disc the rule lies under the icon instead, clear of it.
-    "group-data-[collapsible=icon]:data-active:before:inset-x-0 group-data-[collapsible=icon]:data-active:before:top-auto group-data-[collapsible=icon]:data-active:before:bottom-1 group-data-[collapsible=icon]:data-active:before:mx-auto group-data-[collapsible=icon]:data-active:before:my-0 group-data-[collapsible=icon]:data-active:before:h-[3px] group-data-[collapsible=icon]:data-active:before:w-3.5",
+    // The state does not rest on hue: the icon turns from stone to ink
+    // (3.6:1 between the two), the label takes weight 500, the pill is the
+    // stone a step darker, and the link says aria-current="page".
     "transition-[background-color,color,box-shadow] duration-150 ease-lagon",
 
     // --- Icons: Nucleo UI Outline 18 in `currentColor`. Pierre at rest, ink
-    // on hover, Outremer on the current page (`primary-ink` takes the lighter
-    // step in dark mode, where 600 reads dim as a stroke).
+    // on hover and on the current page.
     "[&_svg]:text-muted-foreground hover:[&_svg]:text-foreground data-active:[&_svg]:text-primary-ink data-active:hover:[&_svg]:text-primary-ink",
     "[&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:transition-colors [&_svg]:duration-150",
 

@@ -225,7 +225,7 @@ export const VoicePicker = ({
                         // Chosen is Outremer, ink being kept for actions.
                         className={cn(
                           activeGender === option &&
-                            "text-primary-ink bg-outremer-50 shadow-[0_0_0_1px_var(--primary)] hover:shadow-[0_0_0_1px_var(--primary)] dark:bg-primary/15",
+                            "text-primary-ink bg-muted shadow-[0_0_0_1px_var(--primary)] hover:shadow-[0_0_0_1px_var(--primary)] dark:bg-primary/15",
                         )}
                         aria-pressed={activeGender === option}
                         onClick={() => {

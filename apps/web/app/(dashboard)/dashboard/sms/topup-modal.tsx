@@ -146,7 +146,7 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
                     className={cn(
                       'relative flex flex-col items-center justify-center rounded-2xl border p-4 transition-all',
                       isSelected
-                        ? 'border-primary bg-outremer-50 dark:bg-primary/10'
+                        ? 'border-primary bg-muted dark:bg-primary/10'
                         : 'border-border bg-card hover:bg-accent',
                     )}
                   >

@@ -35,7 +35,7 @@ export const NewFeatureBadge = ({
     // The ring in the surface colour detaches the dot from whatever edge it
     // sits on — without it an 8px dot on a bordered button reads as noise.
     const dotClassName = cn(
-      "bg-primary ring-background inline-block size-2.5 shrink-0 rounded-full ring-2",
+      "bg-notification ring-background inline-block size-2.5 shrink-0 rounded-full ring-2",
       className,
     );
 

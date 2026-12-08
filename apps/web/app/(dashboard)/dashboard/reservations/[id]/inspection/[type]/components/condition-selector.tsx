@@ -30,7 +30,7 @@ const CONDITIONS: {
     value: 'good',
     icon: Check,
     colorClass: 'text-primary',
-    bgClass: 'bg-outremer-50 dark:bg-primary/15',
+    bgClass: 'bg-muted dark:bg-primary/15',
     ringClass: 'ring-primary',
   },
   {

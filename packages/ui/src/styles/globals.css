@@ -774,8 +774,10 @@
   --card-foreground: var(--pierre-950);
   --popover: #ffffff;
   --popover-foreground: var(--pierre-950);
-  --primary: var(--outremer-600);
-  --primary-ink: var(--outremer-600);
+  /* Chosen = ink, like the actions: the page in course, the chosen day, a
+     ticked box, a link, the focus. Colour is kept for notifications only. */
+  --primary: var(--pierre-950);
+  --primary-ink: var(--pierre-950);
   --primary-foreground: #ffffff;
   /* The main action: ink. Hover lifts it a step, press sinks it back. */
   --action: var(--pierre-950);
@@ -796,7 +798,7 @@
   --notification-foreground: #ffffff;
   --border: var(--pierre-150);
   --input: var(--pierre-200);
-  --ring: var(--outremer-500);
+  --ring: var(--pierre-950);
   /* A control's edge at rest, the way a white pill sits on the page: a
      half-pixel ring and a breath of shadow. */
   --hairline: 0 0 0 0.5px oklch(0 0 0 / 14%), 0 1px 2px oklch(0 0 0 / 5%);
@@ -808,12 +810,11 @@
   --sidebar-primary: var(--pierre-800);
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: oklch(0 0 0 / 4.5%);
-  /* The current page: an Outremer wash on the stone, the one place the nav
-     says "chosen" (hover stays grey stone). */
-  --sidebar-current: color-mix(in oklch, var(--outremer-600) 10%, transparent);
+  /* The current page: the stone a step darker than hover (4.5%). */
+  --sidebar-current: oklch(0 0 0 / 7.5%);
   --sidebar-accent-foreground: var(--pierre-950);
   --sidebar-border: var(--pierre-200);
-  --sidebar-ring: var(--outremer-500);
+  --sidebar-ring: var(--pierre-950);
 
   /* Flat: a hairline at rest, a soft neutral lift for what floats. */
   --shadow-card: 0 0 0 1px var(--pierre-150);
@@ -856,10 +857,10 @@
   --card-foreground: #f3f1ed;
   --popover: #201f1c;
   --popover-foreground: #f3f1ed;
-  /* Fills keep 600 (white on it 5.5:1); text and small icons take 400. */
-  --primary: var(--outremer-600);
-  --primary-ink: var(--outremer-400);
-  --primary-foreground: #ffffff;
+  /* Chosen = the light ink, like the actions. */
+  --primary: #f3f1ed;
+  --primary-ink: #f3f1ed;
+  --primary-foreground: #100e0b;
   --action: #f3f1ed;
   --action-hover: #ffffff;
   --action-foreground: #100e0b;
@@ -876,14 +877,15 @@
   --accent-foreground: #f3f1ed;
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 13%);
-  --ring: var(--outremer-400);
+  --ring: #f3f1ed;
   --hairline: 0 0 0 0.5px oklch(1 0 0 / 16%);
   --hairline-hover: 0 0 0 0.5px oklch(1 0 0 / 28%);
   --sidebar: #0f0e0d;
   --sidebar-foreground: #f3f1ed;
   --sidebar-primary: #d3d0cd;
   --sidebar-accent: oklch(1 0 0 / 6%);
-  --sidebar-current: color-mix(in oklch, var(--outremer-400) 17%, transparent);
+  --sidebar-current: oklch(1 0 0 / 10%);
+  --sidebar-ring: #f3f1ed;
   --sidebar-accent-foreground: #f3f1ed;
   --sidebar-border: oklch(1 0 0 / 9%);
   --shadow-card: 0 0 0 1px oklch(1 0 0 / 7%);
@@ -916,9 +918,8 @@
   font-weight: 620;
 }
 
-/* Dark: `--primary` (Outremer 600) fills the controls, but as an ink on the
-   dark cards it reads too dim; text and icons painted `text-primary` take
-   the ink step (Outremer 400). Same specificity as the utility and later in
+/* Dark: `text-primary` takes `--primary-ink` (today the same light ink as
+   `--primary`; kept so a coloured primary can return in one place). Same specificity as the utility and later in
    the layer, so other `hover:` / `data-*:` colours still win; a chip that
    keeps a white ground (`bg-primary-foreground`) keeps the true primary. */
 @layer utilities {
@@ -1344,19 +1345,19 @@
 }
 
 .theme-lagon [data-slot="calendar"] [data-range-middle="true"] {
-  background-color: var(--outremer-50);
-  color: var(--outremer-700);
+  background-color: var(--well);
+  color: var(--foreground);
 }
 
 .theme-lagon [data-slot="calendar"] .rdp-range_start,
 .theme-lagon [data-slot="calendar"] .rdp-range_end,
 .theme-lagon [data-slot="calendar"] .rdp-range_middle {
-  background-color: var(--outremer-50);
+  background-color: var(--well);
 }
 
 .dark .theme-lagon [data-slot="calendar"] [data-range-middle="true"],
 .dark .theme-lagon [data-slot="calendar"] :is(.rdp-range_start, .rdp-range_end, .rdp-range_middle) {
-  background-color: color-mix(in oklab, var(--outremer-500) 22%, transparent);
+  background-color: oklch(1 0 0 / 10%);
   color: var(--foreground);
 }
 
@@ -1365,8 +1366,27 @@
 }
 
 .theme-lagon [data-slot="calendar"] .rdp-today:not([data-selected="true"]) button {
-  color: var(--primary-ink);
+  color: var(--foreground);
   font-weight: 600;
+  /* Chosen is ink now, so today needs a mark that is not a colour: an
+     underline (a filled disc would read as « chosen »). */
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* Links inside running text are ink like the words around them: an
+   underline tells them apart (WCAG 1.4.1), light at rest and full on hover.
+   Standalone links (« Voir tout → ») are told by their place and arrow. */
+.theme-lagon :is(p, dd) a {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.theme-lagon :is(p, dd) a:hover {
+  text-decoration-color: currentColor;
 }
 
 

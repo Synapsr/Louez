@@ -1765,7 +1765,7 @@ export function UnifiedPaymentSection({
                       <ToggleGroupItem
                         key={option.value}
                         value={option.value}
-                        className="data-pressed:border-primary data-pressed:bg-primary/8 data-pressed:text-primary dark:data-pressed:text-outremer-300 h-11 grow basis-[calc(50%-0.25rem)] justify-center gap-2 border! px-3 text-sm sm:h-10 sm:basis-auto"
+                        className="data-pressed:border-primary data-pressed:bg-primary/8 data-pressed:text-primary h-11 grow basis-[calc(50%-0.25rem)] justify-center gap-2 border! px-3 text-sm sm:h-10 sm:basis-auto"
                       >
                         {METHOD_ICONS[option.value]}
                         <span>{option.label}</span>
