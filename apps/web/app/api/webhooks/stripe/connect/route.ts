@@ -12,7 +12,7 @@ import {
   completeConnectAccountMigration,
   findConnectAccounts,
   recordConnectAccountDeauthorized,
-  writeConnectColumns,
+  writeActiveAccountColumns,
 } from "@louez/api/services/stripe-connect";
 import { changeSystemReservationStatus } from "@louez/api/services/system-reservation-status";
 import { db } from "@louez/db";
@@ -1003,7 +1003,13 @@ async function handleAccountUpdated(account: Stripe.Account) {
   }
 }
 
-/** The store's active account, as Stripe states it now. */
+/**
+ * The store's active account, as Stripe states it now. Written, and followed by the
+ * handoff's completion and the platform's notification, only while the account is
+ * still the store's and Stripe has not said the platform lost access to it: a store
+ * that moved to another account meanwhile keeps that one's, and an event older than a
+ * deauthorization never lets the store charge again.
+ */
 async function updateActiveAccount(storeId: string, account: Stripe.Account) {
   const store = await db.query.stores.findFirst({ where: eq(stores.id, storeId) });
   if (!store) return;
@@ -1012,18 +1018,23 @@ async function updateActiveAccount(storeId: string, account: Stripe.Account) {
   const chargesEnabled = account.charges_enabled ?? false;
   const detailsSubmitted = account.details_submitted ?? false;
 
-  // The first write that finds charges enabled queues `stripe_connect_completed`. Written
-  // only while the account is still the store's: a store that moved to another account
-  // meanwhile keeps that one's.
-  const effectIds = await writeConnectColumns(
-    store.id,
-    {
-      stripeChargesEnabled: chargesEnabled,
-      stripeOnboardingComplete: chargesEnabled && detailsSubmitted,
-    },
-    { ifActiveAccount: account.id },
-  );
-  dispatchApiEffects(effectIds);
+  // The first write that finds charges enabled queues `stripe_connect_completed`.
+  const write = await writeActiveAccountColumns(store.id, account.id, {
+    stripeChargesEnabled: chargesEnabled,
+    stripeOnboardingComplete: chargesEnabled && detailsSubmitted,
+  });
+  if (!write.written) {
+    log.info({
+      stripeWebhook: {
+        event: "account.updated",
+        issue: "account_not_active",
+        storeId: store.id,
+        accountId: account.id,
+      },
+    });
+    return;
+  }
+  dispatchApiEffects(write.effectIds);
   // The user finished Stripe's form: a handoff an agent gave them for it is done.
   if (detailsSubmitted) await completeActiveHandoff(store.id, "stripe_connect_onboarding");
 

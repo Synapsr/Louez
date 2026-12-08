@@ -901,12 +901,11 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
       .set({ stripeAccountId: "acct_scm_now" })
       .where(eq(louezDb.stores.id, STORE));
     assert.deepEqual(
-      await connect.writeConnectColumns(
-        STORE,
-        { stripeChargesEnabled: false, stripeOnboardingComplete: false },
-        { ifActiveAccount: EXPRESS },
-      ),
-      [],
+      await connect.writeActiveAccountColumns(STORE, EXPRESS, {
+        stripeChargesEnabled: false,
+        stripeOnboardingComplete: false,
+      }),
+      { written: false },
     );
     assert.equal((await storeRow())?.stripeChargesEnabled, true);
   });
@@ -1058,6 +1057,125 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     });
     assert.ok((await accountRow(next.accountId))?.deauthorizedAt instanceof Date);
     assert.deepEqual(await connect.recordConnectAccountDeauthorized("acct_scm_unknown"), []);
+  });
+
+  test("an account Stripe deauthorized: what Stripe said of it before is never written, its row made when it had none", async () => {
+    await louezDb.db.delete(louezDb.storeStripeAccounts);
+    assert.deepEqual(await connect.recordConnectAccountDeauthorized(EXPRESS), [
+      { storeId: STORE, status: "active" },
+    ]);
+    const row = await accountRow(EXPRESS);
+    assert.equal(row?.status, "active");
+    assert.ok(row?.deauthorizedAt instanceof Date);
+
+    // An account.updated sent before the deauthorization, delivered after it.
+    assert.deepEqual(
+      await connect.writeActiveAccountColumns(STORE, EXPRESS, {
+        stripeChargesEnabled: true,
+        stripeOnboardingComplete: true,
+      }),
+      { written: false },
+    );
+    // A status sync, should Stripe still answer for it.
+    const { client } = fakeConnect();
+    await connect.syncConnectStatus({ client, storeId: STORE, accountId: EXPRESS });
+    assert.deepEqual(await storeRow(), {
+      stripeAccountId: EXPRESS,
+      stripeChargesEnabled: false,
+      stripeOnboardingComplete: false,
+    });
+  });
+
+  test("an account Stripe deauthorized is replaced by a new onboarding; one connected again is reached again", async () => {
+    await connect.recordConnectAccountDeauthorized(EXPRESS);
+    const { client, created } = fakeConnect();
+    const onboarding = await connect.startConnectOnboarding({
+      client,
+      store: store({ stripeChargesEnabled: false }),
+      urls: createTestUrls(),
+      returnUrl: "https://app.louez.test/return",
+      refreshUrl: "https://app.louez.test/refresh",
+    });
+    assert.equal(created.length, 1);
+    assert.notEqual(onboarding.accountId, EXPRESS);
+    assert.deepEqual(await accountRows(), {
+      [EXPRESS]: "legacy_refund_only",
+      [onboarding.accountId]: "active",
+    });
+    assert.deepEqual(
+      await connect.writeActiveAccountColumns(STORE, onboarding.accountId, {
+        stripeChargesEnabled: true,
+        stripeOnboardingComplete: true,
+      }),
+      { written: true, effectIds: [] },
+    );
+    assert.equal((await storeRow())?.stripeChargesEnabled, true);
+
+    // Connected again to the account Stripe had deauthorized: the platform reaches it.
+    await connect.writeConnectColumns(STORE, { stripeAccountId: EXPRESS });
+    assert.equal((await accountRow(EXPRESS))?.deauthorizedAt, null);
+    assert.deepEqual(
+      await connect.writeActiveAccountColumns(STORE, EXPRESS, { stripeChargesEnabled: true }),
+      { written: true, effectIds: [] },
+    );
+  });
+
+  test("an account Stripe deauthorized before the move starts: nothing opens, and no onboarding switches", async () => {
+    await connect.recordConnectAccountDeauthorized(EXPRESS);
+    const { client, created } = fakeConnect();
+    await assert.rejects(
+      start(client, { stripeChargesEnabled: false }),
+      refusedWith("NO_STRIPE_ACCOUNT"),
+    );
+    assert.equal(created.length, 0);
+    assert.deepEqual(await accountRows(), { [EXPRESS]: "active" });
+
+    // An onboarding row the store kept from before is never made active from it.
+    await louezDb.db.insert(louezDb.storeStripeAccounts).values({
+      id: nextId("ssa"),
+      storeId: STORE,
+      stripeAccountId: "acct_scm_kept",
+      status: "onboarding",
+    });
+    assert.deepEqual(
+      await connect.completeConnectAccountMigration({
+        storeId: STORE,
+        accountId: "acct_scm_kept",
+        status: status(true),
+      }),
+      { switched: false, reason: "not_onboarding" },
+    );
+    assert.equal((await storeRow())?.stripeAccountId, EXPRESS);
+  });
+
+  test("an account Stripe deauthorizes while Stripe opens the new one: no onboarding is recorded, and the new account switches nothing", async () => {
+    const { client, created } = fakeConnect();
+    const create = client.accounts.create;
+    client.accounts.create = async (params) => {
+      const opened = await create(params);
+      await connect.recordConnectAccountDeauthorized(EXPRESS);
+      return opened;
+    };
+
+    await assert.rejects(start(client), refusedWith("NO_STRIPE_ACCOUNT"));
+    assert.equal(created.length, 1);
+    const opened = "acct_scm_standard_1";
+    assert.deepEqual(await accountRows(), { [EXPRESS]: "active" });
+    // The webhook knows nothing of it: its events are ignored.
+    assert.deepEqual(await connect.findConnectAccounts(opened), []);
+    assert.deepEqual(
+      await connect.completeConnectAccountMigration({
+        storeId: STORE,
+        accountId: opened,
+        status: status(true),
+      }),
+      { switched: false, reason: "not_onboarding" },
+    );
+    assert.deepEqual(await storeRow(), {
+      stripeAccountId: EXPRESS,
+      stripeChargesEnabled: false,
+      stripeOnboardingComplete: false,
+    });
   });
 
   test("the active account deauthorized during an onboarding: the onboarding is given up, and Stripe's late word on it connects nothing", async () => {

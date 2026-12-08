@@ -159,6 +159,22 @@ const storeAccountRow = (storeId: string, accountId: string) =>
   and(eq(storeStripeAccounts.storeId, storeId), eq(storeStripeAccounts.stripeAccountId, accountId));
 
 /**
+ * Whether Stripe said the platform lost access to the store's account
+ * (`recordConnectAccountDeauthorized`), and no connection made it active again since.
+ */
+async function isDeauthorized(
+  database: Executor | Transaction,
+  storeId: string,
+  accountId: string,
+): Promise<boolean> {
+  const [row] = await database
+    .select({ deauthorizedAt: storeStripeAccounts.deauthorizedAt })
+    .from(storeStripeAccounts)
+    .where(storeAccountRow(storeId, accountId));
+  return row?.deauthorizedAt != null;
+}
+
+/**
  * An extension attempt (apps/web lib/reservations/extension.types.ts) that names no
  * account and still may reach one: open, its session created or not, or with a session
  * whose refund may still be asked.
@@ -331,7 +347,8 @@ async function nameLeavingAccount(
 
 /**
  * Gives the store's account `accountId` the status `status`, adding the store's row
- * for it when it has none.
+ * for it when it has none. An account made the store's active one by a connection is
+ * one the platform reaches: a deauthorization recorded on it before is cleared.
  */
 async function setAccountStatus(
   tx: Transaction,
@@ -348,7 +365,7 @@ async function setAccountStatus(
     .from(storeStripeAccounts)
     .where(storeAccountRow(storeId, accountId))
     .for("update");
-  const activated = status === "active" ? { activatedAt: now } : {};
+  const activated = status === "active" ? { activatedAt: now, deauthorizedAt: null } : {};
   if (!row) {
     await tx.insert(storeStripeAccounts).values({
       id: nanoid(),
@@ -433,26 +450,46 @@ async function moveActiveAccount(
  * in the same transaction: once per store, whatever writes after it (a
  * redelivered event, an account disabled then enabled again, a new account).
  * A write of `stripeAccountId` moves the store's active account
- * (`moveActiveAccount`); null disconnects it. With `ifActiveAccount`, nothing is
- * written once the store's active account is another: what Stripe said of an
- * account the store has left since is not the store's. Answers the ids of the rows
- * it queued, for `ports.dispatchEffects`.
+ * (`moveActiveAccount`); null disconnects it. Answers the ids of the rows it
+ * queued, for `ports.dispatchEffects`.
  */
 export async function writeConnectColumns(
   storeId: string,
   values: ConnectColumns,
-  options: { readonly ifActiveAccount?: string } = {},
 ): Promise<string[]> {
   return db.transaction(async (tx) => {
     const store = await lockConnectStore(tx, storeId);
     if (!store) return [];
-    if (
-      options.ifActiveAccount !== undefined &&
-      store.stripeAccountId !== options.ifActiveAccount
-    ) {
-      return [];
-    }
     return writeLockedConnectColumns(tx, storeId, store, values);
+  }, CONNECT_TRANSACTION);
+}
+
+/** Whether what Stripe said of an account was written on the store (`writeActiveAccountColumns`). */
+export type ActiveAccountWrite =
+  | { readonly written: true; readonly effectIds: string[] }
+  | { readonly written: false };
+
+/**
+ * Writes what Stripe said of `accountId` (its charges, its onboarding) on the store's
+ * Connect columns, as `writeConnectColumns` does, only while it is the store's active
+ * account and Stripe has not said the platform lost access to it, under the store's
+ * row lock: what Stripe said of an account the store has left since is not the
+ * store's, and an event older than a deauthorization never lets the store charge
+ * again. Else nothing is written.
+ */
+export async function writeActiveAccountColumns(
+  storeId: string,
+  accountId: string,
+  values: Omit<ConnectColumns, "stripeAccountId">,
+): Promise<ActiveAccountWrite> {
+  return db.transaction(async (tx): Promise<ActiveAccountWrite> => {
+    const store = await lockConnectStore(tx, storeId);
+    if (store?.stripeAccountId !== accountId) return { written: false };
+    if (await isDeauthorized(tx, storeId, accountId)) return { written: false };
+    return {
+      written: true,
+      effectIds: await writeLockedConnectColumns(tx, storeId, store, values),
+    };
   }, CONNECT_TRANSACTION);
 }
 
@@ -567,7 +604,8 @@ async function fitsStoreCountry(
  * The account to onboard: the store's own while it is not chargeable yet,
  * or a new one. A Stripe account's country cannot change: a pending account
  * opened for another country is left behind, as its identity checks target
- * the wrong country anyway.
+ * the wrong country anyway. So is an account the platform lost access to, which
+ * Stripe no longer lets it read.
  */
 async function accountToOnboard(
   client: StripeConnectClient,
@@ -577,7 +615,11 @@ async function accountToOnboard(
   if (store.stripeAccountId && store.stripeChargesEnabled) {
     throw stripeConnectErrors.alreadyConnected();
   }
-  if (store.stripeAccountId && (await fitsStoreCountry(client, store, store.stripeAccountId))) {
+  if (
+    store.stripeAccountId &&
+    !(await isDeauthorized(db, store.id, store.stripeAccountId)) &&
+    (await fitsStoreCountry(client, store, store.stripeAccountId))
+  ) {
     return store.stripeAccountId;
   }
   const accountId = await openStandardAccount(db, client, store, urls);
@@ -629,9 +671,7 @@ export async function syncConnectStatus(input: {
     logProviderError("Stripe status sync failed", error);
     throw stripeConnectErrors.unavailable("errors.stripe.syncFailed");
   }
-  await writeConnectColumns(input.storeId, columnsOf(status), {
-    ifActiveAccount: input.accountId,
-  });
+  await writeActiveAccountColumns(input.storeId, input.accountId, columnsOf(status));
   return status;
 }
 
@@ -658,12 +698,18 @@ const MIGRATION_LOCK_SECONDS = 30;
 
 /**
  * Refuses a start whose store's active account is no longer the one it was asked
- * from: the store disconnected (NO_STRIPE_ACCOUNT), or moved to another account
- * meanwhile (STRIPE_MIGRATION_NOT_ELIGIBLE).
+ * from, or no longer reached: the store disconnected, or Stripe said the platform lost
+ * access to its account (NO_STRIPE_ACCOUNT: a new onboarding replaces it), or the store
+ * moved to another account meanwhile (STRIPE_MIGRATION_NOT_ELIGIBLE).
  */
-const refuseChangedAccount = (current: string | null | undefined, expected: string) => {
+const refuseChangedAccount = (
+  current: string | null | undefined,
+  expected: string,
+  deauthorized: boolean,
+) => {
   if (!current) throw stripeConnectErrors.noAccount();
   if (current !== expected) throw stripeConnectErrors.migrationNotEligible();
+  if (deauthorized) throw stripeConnectErrors.noAccount();
 };
 
 /**
@@ -675,7 +721,8 @@ const refuseChangedAccount = (current: string | null | undefined, expected: stri
  * it. Every read and write of a start runs on the connection that holds that lock.
  * The store's account is read again under the lock, and under the store's row lock
  * before the new account is recorded: a store whose account changed meanwhile (it
- * disconnected, or moved) records nothing. An account Stripe opened for such a start
+ * disconnected, or moved), or whose account Stripe deauthorized meanwhile, records
+ * nothing. An account Stripe opened for such a start
  * is never recorded, so the webhook knows nothing of it and ignores its events.
  */
 async function migrationAccount(
@@ -692,7 +739,11 @@ async function migrationAccount(
         .select({ stripeAccountId: stores.stripeAccountId })
         .from(stores)
         .where(eq(stores.id, store.id));
-      refuseChangedAccount(current?.stripeAccountId, activeAccountId);
+      refuseChangedAccount(
+        current?.stripeAccountId,
+        activeAccountId,
+        await isDeauthorized(lockedDb, store.id, activeAccountId),
+      );
       const pending = await onboardingAccountOf(lockedDb, store.id);
       if (pending && (await fitsStoreCountry(client, store, pending.accountId))) {
         return { accountId: pending.accountId, resumed: true };
@@ -700,7 +751,11 @@ async function migrationAccount(
       const accountId = await openStandardAccount(lockedDb, client, store, urls);
       await lockedDb.transaction(async (tx) => {
         const lockedStore = await lockConnectStore(tx, store.id);
-        refuseChangedAccount(lockedStore?.stripeAccountId, activeAccountId);
+        refuseChangedAccount(
+          lockedStore?.stripeAccountId,
+          activeAccountId,
+          await isDeauthorized(tx, store.id, activeAccountId),
+        );
         await tx
           .update(storeStripeAccounts)
           .set({ status: "canceled" })
@@ -745,6 +800,8 @@ export async function startConnectAccountMigration(input: {
   const { client, store } = input;
   const activeAccountId = store.stripeAccountId;
   if (!activeAccountId) throw stripeConnectErrors.noAccount();
+  // An account the platform lost access to is replaced by a new onboarding, not moved from.
+  if (await isDeauthorized(db, store.id, activeAccountId)) throw stripeConnectErrors.noAccount();
   try {
     const active = await client.accounts.retrieve(activeAccountId);
     if (!isPlatformManagedConnectAccount(active)) throw stripeConnectErrors.migrationNotEligible();
@@ -783,7 +840,8 @@ export type ConnectMigrationCompletion =
       readonly switched: false;
       /**
        * `not_onboarding`: the store is not onboarding that account (none, given up,
-       * or another store's), or holds no active account it would replace.
+       * or another store's), or holds no active account it would replace, or one Stripe
+       * deauthorized.
        * `charges_not_enabled`: Stripe does not let it take payments yet.
        */
       readonly reason: "not_onboarding" | "charges_not_enabled";
@@ -808,9 +866,15 @@ export async function completeConnectAccountMigration(input: {
     const store = await lockConnectStore(tx, storeId);
     if (!store) return { switched: false, reason: "not_onboarding" };
     if (store.stripeAccountId === accountId) return { switched: false, alreadyActive: true };
-    // A store that disconnected has no account to move from: it connects again through
-    // its own onboarding, never by an account it was moving to.
-    if (store.stripeAccountId === null) return { switched: false, reason: "not_onboarding" };
+    // A store that disconnected, or whose account Stripe deauthorized, has no account to
+    // move from: it connects again through its own onboarding, never by an account it
+    // was moving to.
+    if (
+      store.stripeAccountId === null ||
+      (await isDeauthorized(tx, storeId, store.stripeAccountId))
+    ) {
+      return { switched: false, reason: "not_onboarding" };
+    }
     const [row] = await tx
       .select({ status: storeStripeAccounts.status, createdAt: storeStripeAccounts.createdAt })
       .from(storeStripeAccounts)
@@ -1066,7 +1130,18 @@ function deauthorizeStoreAccount(
         stripeChargesEnabled: false,
         stripeOnboardingComplete: false,
       });
-      if (row && !row.deauthorizedAt) {
+      // Recorded on the store's row of the account, made when it has none: a write of
+      // what Stripe said of it before (`writeActiveAccountColumns`), and a move from it,
+      // then find it deauthorized.
+      if (!row) {
+        await tx.insert(storeStripeAccounts).values({
+          id: nanoid(),
+          storeId,
+          stripeAccountId: accountId,
+          status: "active",
+          deauthorizedAt: now,
+        });
+      } else if (!row.deauthorizedAt) {
         await tx
           .update(storeStripeAccounts)
           .set({ deauthorizedAt: now })

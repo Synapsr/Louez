@@ -38,6 +38,7 @@ const STUBBED: Record<string, ReadonlySet<string>> = {
     "@/lib/reservations/deposit-hold-live",
     "@/lib/reservations/extension-service",
     "@/lib/pay-as-you-go",
+    "@louez/api/services/handoffs",
   ]),
   "/api/webhooks/stripe/connect/connected-account.ts": new Set([
     "@/lib/evlog",
@@ -112,6 +113,8 @@ const stubs = {
   dispatchApiEffects: record("dispatchApiEffects"),
   runReservationEffects: record("runReservationEffects"),
   notifyStripeConnected: async (...args: unknown[]) => record("notifyStripeConnected")(...args),
+  // The handoff an agent gave the user for Stripe's form.
+  completeActiveHandoff: async (...args: unknown[]) => record("completeActiveHandoff")(...args),
   createBillingAlerts: () => ({ alert: record("alerts.alert") }),
   depositHoldDeps: null as unknown,
 };
@@ -448,6 +451,8 @@ describe(
         stripeChargesEnabled: false,
         stripeOnboardingComplete: false,
       });
+      // Its details submitted: the handoff for Stripe's form is done.
+      assert.ok(calls.some(([name]) => name === "completeActiveHandoff"));
     });
 
     test("deauthorized, the onboarding account is given up and the account left dated: the active one untouched", async () => {
@@ -480,6 +485,30 @@ describe(
         stripeOnboardingComplete: false,
       });
       assert.equal((await accountRows())[EXPRESS], "active deauthorized");
+    });
+
+    test("deauthorized, the active account takes no later word of Stripe sent before: no charges, no handoff, no notification", async () => {
+      assert.equal(await deauthorized(EXPRESS), 200);
+      calls.length = 0;
+      // An account.updated sent before the deauthorization, delivered after it.
+      assert.equal(await accountUpdated(EXPRESS, true), 200);
+      assert.deepEqual(await storeRow(), {
+        stripeAccountId: EXPRESS,
+        stripeChargesEnabled: false,
+        stripeOnboardingComplete: false,
+      });
+      assert.deepEqual(
+        calls
+          .map(([name]) => name)
+          .filter((name) => name === "completeActiveHandoff" || name === "notifyStripeConnected"),
+        [],
+      );
+      assert.ok(
+        calls.some(
+          ([name, entry]) =>
+            name === "log.info" && JSON.stringify(entry).includes('"issue":"account_not_active"'),
+        ),
+      );
     });
 
     test("deauthorized, the active account gives up the onboarding: Stripe's late word on it neither switches the store nor lets it charge", async () => {
