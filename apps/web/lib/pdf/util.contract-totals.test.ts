@@ -79,25 +79,49 @@ describe("the contract's totals", () => {
   });
 
   test("a reduced rate is written as the locale writes it", () => {
-    const rows = rowsOf(
-      {
-        subtotalAmount: "105.50",
-        totalAmount: "105.50",
-        depositAmount: "0.00",
-        subtotalExclTax: "100.00",
-        taxAmount: "5.50",
-        taxRate: "5.50",
-        taxDisplayMode: "inclusive",
-      },
-      en,
-      "en-GB",
-    );
-    assert.deepEqual(rows.at(-1), ["of which VAT (5.5%)", 5.5]);
+    const reduced = {
+      subtotalAmount: "105.50",
+      totalAmount: "105.50",
+      depositAmount: "0.00",
+      subtotalExclTax: "100.00",
+      taxAmount: "5.50",
+      taxRate: "5.50",
+      taxDisplayMode: "inclusive" as const,
+    };
+    assert.deepEqual(rowsOf(reduced, en, "en-GB").at(-1), ["of which VAT (5.5%)", 5.5]);
+    assert.deepEqual(rowsOf(reduced).at(-1), ["dont TVA (5,5%)", 5.5]);
+  });
+
+  test("no rate named when the tax is not the reservation's rate of the part before tax", () => {
+    // The store's rate is 20 %, the product is taxed at 5 %.
+    const productRate = {
+      subtotalAmount: "100.00",
+      totalAmount: "105.00",
+      depositAmount: "0.00",
+      subtotalExclTax: "100.00",
+      taxAmount: "5.00",
+      taxRate: "20.00",
+    };
+    assert.deepEqual(rowsOf({ ...productRate, taxDisplayMode: "exclusive" }), [
+      ["Sous-total HT", 100],
+      ["TVA", 5],
+      ["Total TTC", 105],
+    ]);
     assert.deepEqual(
-      rowsOf({ ...delivered, totalAmount: "534.24", taxAmount: "89.04", taxRate: "5.50" }).find(
-        ([label]) => String(label).startsWith("dont TVA"),
-      ),
-      ["dont TVA (5,5%)", 89.04],
+      rowsOf({ ...productRate, subtotalAmount: "105.00", taxDisplayMode: "inclusive" }).at(-1),
+      ["dont TVA", 5],
+    );
+  });
+
+  test("a discount the engine capped: the total alone", () => {
+    assert.deepEqual(
+      rowsOf({
+        subtotalAmount: "120.00",
+        discountAmount: "110.00",
+        totalAmount: "20.00",
+        depositAmount: "0.00",
+      }),
+      [["Total", 20]],
     );
   });
 

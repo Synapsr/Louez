@@ -216,6 +216,7 @@ describe("reservation effect senders", () => {
         taxAmount: ctx.reservation.taxAmount,
         taxDisplayMode: ctx.reservation.taxDisplayMode,
         outboundMethod: ctx.reservation.outboundMethod,
+        placesRecorded: ctx.reservation.placesRecorded,
         deliveryAddress: ctx.reservation.deliveryAddress,
         deliveryCity: ctx.reservation.deliveryCity,
         deliveryPostalCode: ctx.reservation.deliveryPostalCode,
@@ -231,6 +232,7 @@ describe("reservation effect senders", () => {
         taxAmount: 89.04,
         taxDisplayMode: "inclusive",
         outboundMethod: "address",
+        placesRecorded: true,
         deliveryAddress: "5 rue des Goélands",
         deliveryCity: "Quimper",
         deliveryPostalCode: "29000",
@@ -248,6 +250,21 @@ describe("reservation effect senders", () => {
     assert.equal(ctx.reservation.deliveryFee, null);
     assert.equal(ctx.reservation.discountAmount, null);
     assert.equal(ctx.reservation.outboundMethod, null);
+    // It may have been a delivery: the e-mail names no place rather than the store's.
+    assert.equal(ctx.reservation.placesRecorded, false);
+  });
+
+  test("a store pickup recorded with empty fields still names the store", async () => {
+    const { reservation } = message();
+    await senders["reservation.customerMessage"](
+      message({ reservation: { ...reservation, outboundMethod: "store", returnMethod: "store" } }),
+      context,
+    );
+    const [, ctx] = argsOf("sendCustomerNotificationChannel") as [
+      string,
+      { reservation: Record<string, unknown> },
+    ];
+    assert.equal(ctx.reservation.placesRecorded, true);
   });
 
   test("the message states the currency frozen with it; a row queued before the field still sends", async () => {

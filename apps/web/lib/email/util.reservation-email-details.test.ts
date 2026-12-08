@@ -56,6 +56,7 @@ test("a stored row reads as the amounts and places its e-mails state, nothing el
     returnPostalCode: null,
     pickupLocationSnapshot: null,
     returnLocationSnapshot: null,
+    placesRecorded: true,
   });
   assert.ok(!("internalNotes" in details));
 });
@@ -82,4 +83,22 @@ test("a row with no delivery, discount or tax reads as none", () => {
   assert.equal(details.taxAmount, null);
   assert.equal(details.depositAmount, 0);
   assert.equal(details.outboundMethod, null);
+});
+
+test("a row without any fulfillment field did not record its places; one empty field did", () => {
+  const amounts = { subtotalAmount: "120.00", totalAmount: "120.00", depositAmount: "0.00" };
+  assert.equal(toReservationEmailDetails(amounts).placesRecorded, false);
+  assert.equal(
+    toReservationEmailDetails({ ...amounts, outboundMethod: null }).placesRecorded,
+    true,
+  );
+  assert.equal(
+    toReservationEmailDetails({ ...amounts, returnMethod: "store" }).placesRecorded,
+    true,
+  );
+  assert.equal(
+    toReservationEmailProps(toReservationEmailDetails(amounts)).placesRecorded,
+    false,
+    "handed to the template",
+  );
 });

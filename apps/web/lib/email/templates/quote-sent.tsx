@@ -11,6 +11,7 @@ import {
   getReservationEmailTotals,
   resolveCustomContent,
   type ReservationEmailAmounts,
+  type ReservationEmailPlacesSource,
 } from "./components";
 import {
   getEmailTranslations,
@@ -19,7 +20,6 @@ import {
   type EmailLocale,
 } from "../i18n";
 import type { EmailCustomContent } from "@louez/types";
-import type { ReservationFulfillmentFields } from "@/lib/reservations/util.reservation-fulfillment";
 import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
 
 interface ReservationItem {
@@ -28,7 +28,7 @@ interface ReservationItem {
   totalPrice: number;
 }
 
-interface QuoteSentEmailProps extends ReservationEmailAmounts, ReservationFulfillmentFields {
+interface QuoteSentEmailProps extends ReservationEmailAmounts, ReservationEmailPlacesSource {
   storeName: string;
   logoUrl?: string | null;
   primaryColor?: string;

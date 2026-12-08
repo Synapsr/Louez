@@ -91,7 +91,8 @@ export const ReservationItemsCard = ({
   const totals = getReservationTotalsRows(
     toReservationTotalsAmounts({ ...reservation, totalAmount: rental }),
   );
-  const taxRate = formatNumber(parseFloat(reservation.taxRate || "0"), 2, formatLocale);
+  // No rate named when the amounts do not bear the reservation's out.
+  const taxRate = totals.taxRate === null ? null : formatNumber(totals.taxRate, 2, formatLocale);
   const labels: Record<ReservationTotalsRowKind, ReactNode> = {
     itemsSubtotal:
       totals.mode === "exclusive"
@@ -117,10 +118,10 @@ export const ReservationItemsCard = ({
       </span>
     ),
     totalExclTax: t("totalExclTax"),
-    tax: t("taxLine", { rate: taxRate }),
+    tax: taxRate === null ? t("taxLineNoRate") : t("taxLine", { rate: taxRate }),
     total: totals.mode === "untaxed" ? t("totalAmount") : t("totalInclTax"),
     includedExclTax: t("includedExclTax"),
-    includedTax: t("includedTax", { rate: taxRate }),
+    includedTax: taxRate === null ? t("includedTaxNoRate") : t("includedTax", { rate: taxRate }),
     deposit: t("totalDeposit"),
   };
   return (

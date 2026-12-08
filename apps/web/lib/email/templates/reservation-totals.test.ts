@@ -212,5 +212,89 @@ describe("reservation e-mail totals", () => {
       assert.ok(!html.includes(`>${tc.pickupAddress}<`), `${name}: no store pickup`);
       assert.doesNotMatch(html, /Kayaks du Port<br\/?>5 rue des Goélands/);
     });
+
+    test(`${name}: a message that never recorded its places names none, not the store's`, async () => {
+      const tc = getEmailTranslations("en").common;
+      const html = await htmlOf(
+        template({ subtotal: 390, total: 390, placesRecorded: false }, "en"),
+      );
+      for (const label of [tc.pickupAddress, tc.pickupAndReturnAddress, tc.deliveryAddress]) {
+        assert.ok(!html.includes(`>${label}<`), `${name}: no "${label}"`);
+      }
+      assert.ok(!html.includes("1 quai du Port"), `${name}: no store address as the place`);
+    });
+
+    test(`${name}: a location recorded without an address is named alone`, async () => {
+      const tc = getEmailTranslations("en").common;
+      const desk: ReservationLocationSnapshot = {
+        type: "additional",
+        name: "Harbour desk",
+        address: "",
+        city: "",
+        postalCode: "",
+        country: "FR",
+      };
+      const html = await htmlOf(
+        template(
+          { subtotal: 390, total: 390, pickupLocationSnapshot: desk, returnLocationSnapshot: desk },
+          "en",
+        ),
+      );
+      assert.ok(html.includes(`>${tc.pickupAndReturnAddress}<`), name);
+      assert.match(html, />Harbour desk</);
+      assert.doesNotMatch(html, /Harbour desk<br/);
+    });
+
+    test(`${name}: no rate named when a product's own rate makes the tax another one`, async () => {
+      const tc = getEmailTranslations("fr").common;
+      // The store's rate is 20 %, the product is taxed at 5 %: 100.00 + 5.00.
+      const exclusiveHtml = await htmlOf(
+        template(
+          {
+            subtotal: 100,
+            total: 105,
+            subtotalExclTax: 100,
+            taxAmount: 5,
+            taxRate: 20,
+            taxDisplayMode: "exclusive",
+          },
+          "fr",
+        ),
+      );
+      assert.ok(
+        exclusiveHtml.includes(`>${tc.taxAmountNoRate}<`),
+        `${name}: "${tc.taxAmountNoRate}"`,
+      );
+      assert.ok(!exclusiveHtml.includes("(20%)"), `${name}: no 20 %`);
+
+      const inclusiveHtml = await htmlOf(
+        template(
+          {
+            subtotal: 105,
+            total: 105,
+            subtotalExclTax: 100,
+            taxAmount: 5,
+            taxRate: 20,
+            taxDisplayMode: "inclusive",
+          },
+          "fr",
+        ),
+      );
+      assert.ok(
+        inclusiveHtml.includes(`>${tc.includedTaxNoRate}<`),
+        `${name}: "${tc.includedTaxNoRate}"`,
+      );
+      assert.ok(!inclusiveHtml.includes("(20%)"), `${name}: no 20 %`);
+    });
+
+    test(`${name}: a discount the engine capped shows the total alone`, async () => {
+      const tc = getEmailTranslations("en").common;
+      const html = await htmlOf(template({ subtotal: 120, discountAmount: 110, total: 20 }, "en"));
+      assert.ok(html.includes(`>${tc.totalToPay}<`), name);
+      assert.ok(html.includes("€20.00"), name);
+      for (const label of [tc.subtotal, tc.discount]) {
+        assert.ok(!html.includes(`>${label}<`), `${name}: no "${label}"`);
+      }
+    });
   }
 });

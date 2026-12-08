@@ -131,6 +131,23 @@ test("prices with tax show the tax the total includes beneath it", () => {
   ]);
 });
 
+test("no rate named when the tax is not the reservation's rate", () => {
+  // The store's rate is 20 %, the product is taxed at 5 %, tax included.
+  const html = render({
+    totals: {
+      subtotalAmount: 105,
+      deliveryFee: 10,
+      totalAmount: 115,
+      subtotalExclTax: 109.52,
+      taxAmount: 5.48,
+      taxRate: 20,
+      taxDisplayMode: "inclusive",
+    },
+  });
+  assertInOrder(html, [">Total<", ">115,00", "dont HT", ">109,52", ">dont TVA<", ">5,48"]);
+  assert.doesNotMatch(html, /20%/);
+});
+
 test("without a delivery fee nor a discount, the total alone", () => {
   const html = render({});
   assert.match(html, />Total</);

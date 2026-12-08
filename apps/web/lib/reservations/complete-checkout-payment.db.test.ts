@@ -801,6 +801,7 @@ describe("the paid checkout's completion (database)", { skip: skipWithoutTestDat
             returnPostalCode: null,
             pickupLocationSnapshot: null,
             returnLocationSnapshot: null,
+            placesRecorded: true,
           },
           items: [
             { name: "Kayak", quantity: 1, unitPrice: 40, totalPrice: 80 },

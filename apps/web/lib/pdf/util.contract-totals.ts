@@ -27,8 +27,9 @@ export const getContractTotalsRows = (
   formatLocale: string,
 ): ContractTotalsRow[] => {
   const amounts = toReservationTotalsAmounts(reservation);
-  const { mode, rows } = getReservationTotalsRows(amounts);
-  const rate = formatTaxRate(amounts.taxRate, formatLocale);
+  const { mode, rows, taxRate } = getReservationTotalsRows(amounts);
+  // No rate named when the amounts do not bear the reservation's out.
+  const rate = taxRate === null ? null : formatTaxRate(taxRate, formatLocale);
   const labels: Record<ReservationTotalsRowKind, string> = {
     itemsSubtotal:
       mode === "exclusive"
@@ -39,10 +40,11 @@ export const getContractTotalsRows = (
     discount: totals.discount,
     deliveryFee: totals.deliveryFee,
     totalExclTax: totals.totalHT,
-    tax: totals.tax.replace("{rate}", rate),
+    tax: rate === null ? totals.taxNoRate : totals.tax.replace("{rate}", rate),
     total: mode === "untaxed" ? totals.total : totals.totalTTC,
     includedExclTax: totals.includedHT,
-    includedTax: totals.includedTax.replace("{rate}", rate),
+    includedTax:
+      rate === null ? totals.includedTaxNoRate : totals.includedTax.replace("{rate}", rate),
     deposit: totals.deposit,
   };
   return rows.map((row) => ({ ...row, label: labels[row.kind] }));

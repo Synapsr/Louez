@@ -74,12 +74,15 @@ export interface ContractTranslations {
     deliveryFee: string;
     totalHT: string;
     tax: string;
+    /** The tax, its rate unnamed: the amounts do not bear out a single one. */
+    taxNoRate: string;
     /** The total, with no tax; tax included. */
     total: string;
     totalTTC: string;
     /** What a total given tax included includes: before tax, then the tax. */
     includedHT: string;
     includedTax: string;
+    includedTaxNoRate: string;
     deposit: string;
   };
   paymentTypes: {

@@ -34,7 +34,7 @@ export const getReservationEmailTotals = (
   tc: CommonMessages,
   locale: string,
 ): ItemsTableTotal[] => {
-  const { mode, rows } = getReservationTotalsRows({
+  const { mode, rows, taxRate } = getReservationTotalsRows({
     subtotalAmount: amounts.subtotal,
     totalAmount: amounts.total,
     discountAmount: amounts.discountAmount,
@@ -42,9 +42,11 @@ export const getReservationEmailTotals = (
     depositAmount: amounts.deposit,
     subtotalExclTax: amounts.subtotalExclTax,
     taxAmount: amounts.taxAmount,
+    taxRate: amounts.taxRate,
     taxDisplayMode: amounts.taxDisplayMode,
   });
-  const rate = formatTaxRate(amounts.taxRate, locale);
+  // No rate named when the amounts do not bear the reservation's out.
+  const rate = taxRate === null ? null : formatTaxRate(taxRate, locale);
   const labels: Record<ReservationTotalsRowKind, string> = {
     itemsSubtotal:
       mode === "exclusive"
@@ -55,10 +57,10 @@ export const getReservationEmailTotals = (
     discount: tc.discount,
     deliveryFee: tc.deliveryFee,
     totalExclTax: tc.totalExclTax,
-    tax: tc.taxAmount.replace("{rate}", rate),
+    tax: rate === null ? tc.taxAmountNoRate : tc.taxAmount.replace("{rate}", rate),
     total: tc.totalToPay,
     includedExclTax: tc.includedExclTax,
-    includedTax: tc.includedTax.replace("{rate}", rate),
+    includedTax: rate === null ? tc.includedTaxNoRate : tc.includedTax.replace("{rate}", rate),
     deposit: tc.deposit,
   };
 

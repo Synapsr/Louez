@@ -180,6 +180,24 @@ test("prices before tax: the stored subtotal is shown once, before tax, never as
   assert.doesNotMatch(html, /Sous-total TTC|dont/);
 });
 
+test("no rate named when a product's own rate makes the tax another one", () => {
+  // The store's rate is 20 %, the product is taxed at 5 %: 100.00 + 5.00.
+  const html = render(
+    {
+      ...reservation,
+      subtotalAmount: "100",
+      subtotalExclTax: "100",
+      taxAmount: "5",
+      discountAmount: null,
+      deliveryFee: null,
+      taxDisplayMode: "exclusive",
+    },
+    105,
+  );
+  assertInOrder(html, ["Sous-total HT", ">100,00", ">TVA<", ">5,00", "Total TTC", ">105,00"]);
+  assert.doesNotMatch(html, /20,00%/);
+});
+
 test("a reservation that recorded no mode is read from its amounts", () => {
   const html = render(
     {

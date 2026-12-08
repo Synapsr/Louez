@@ -17,14 +17,36 @@ export interface ReservationEmailPlace {
   kind: ReservationEmailPlaceKind;
   /** The store or location name; null at the customer's address. */
   name: string | null;
-  /** Street, postal code and city on one line. */
-  address: string;
+  /** Street, postal code and city on one line; null for a location recorded without one. */
+  address: string | null;
 }
 
-const toRow = (place: FulfillmentPlace, kind: ReservationEmailPlaceKind): ReservationEmailPlace[] =>
-  place.address
-    ? [{ kind, name: place.kind === "address" ? null : place.name, address: place.address }]
+/** Where each leg happens, as a reservation e-mail is given it. */
+export interface ReservationEmailPlacesSource extends ReservationFulfillmentFields {
+  /**
+   * False when the message was queued before it recorded where each leg
+   * happens: the booking may have been a delivery, so no place is named.
+   */
+  placesRecorded?: boolean;
+}
+
+/**
+ * The row of one place. The customer's address shows only with an address;
+ * a location the reservation recorded keeps its name without one; the store
+ * itself, named only as a fallback, shows only with its address.
+ */
+const toRow = (
+  place: FulfillmentPlace,
+  kind: ReservationEmailPlaceKind,
+  isLocation: boolean,
+): ReservationEmailPlace[] => {
+  if (place.kind === "address") {
+    return place.address ? [{ kind, name: null, address: place.address }] : [];
+  }
+  return place.address || (isLocation && place.name)
+    ? [{ kind, name: place.name, address: place.address }]
     : [];
+};
 
 /**
  * Where the customer receives the equipment and where it goes back, as a
@@ -38,24 +60,28 @@ const toRow = (place: FulfillmentPlace, kind: ReservationEmailPlaceKind): Reserv
  * - at the store itself, with no location recorded: the store's name and
  *   address as the pickup address.
  *
- * A place with no address is left out.
+ * None when the message never recorded where the legs happen.
  */
 export const getReservationEmailPlaces = (
-  reservation: ReservationFulfillmentFields,
+  reservation: ReservationEmailPlacesSource,
   store: { name: string; address: string | null },
 ): ReservationEmailPlace[] => {
+  if (reservation.placesRecorded === false) return [];
   const { pickup, dropoff, isSamePlace } = resolveReservationFulfillment({ reservation, store });
+  const pickupLocation = Boolean(reservation.pickupLocationSnapshot);
+  const returnLocation = Boolean(
+    reservation.returnLocationSnapshot ?? reservation.pickupLocationSnapshot,
+  );
 
   if (isSamePlace) {
-    if (pickup.kind === "address") return toRow(pickup, "deliveryAndCollection");
-    const hasLocation = Boolean(
-      reservation.pickupLocationSnapshot ?? reservation.returnLocationSnapshot,
-    );
-    return toRow(pickup, hasLocation ? "pickupAndReturn" : "pickup");
+    if (pickup.kind === "address") return toRow(pickup, "deliveryAndCollection", false);
+    return pickupLocation || returnLocation
+      ? toRow(pickup, "pickupAndReturn", true)
+      : toRow(pickup, "pickup", false);
   }
 
   return [
-    ...toRow(pickup, pickup.kind === "address" ? "delivery" : "pickup"),
-    ...toRow(dropoff, dropoff.kind === "address" ? "collection" : "return"),
+    ...toRow(pickup, pickup.kind === "address" ? "delivery" : "pickup", pickupLocation),
+    ...toRow(dropoff, dropoff.kind === "address" ? "collection" : "return", returnLocation),
   ];
 };

@@ -8,7 +8,10 @@ export { FooterNote } from "./footer-note";
 export { InfoCard, InfoCardItem } from "./info-card";
 export { ItemsTable, type ItemsTableTotal } from "./items-table";
 export { ReservationPlaces } from "./reservation-places";
-export { getReservationEmailPlaces } from "./util.reservation-email-places";
+export {
+  getReservationEmailPlaces,
+  type ReservationEmailPlacesSource,
+} from "./util.reservation-email-places";
 export {
   getReservationEmailTotals,
   type ReservationEmailAmounts,

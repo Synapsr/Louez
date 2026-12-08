@@ -69,17 +69,17 @@ export const ReservationItemsCard = ({
   currency,
 }: ReservationItemsCardProps) => {
   const t = useTranslations("storefront.account");
-  const { mode, rows } = getReservationTotalsRows(totals);
-  const rate = totals.taxRate ?? 0;
+  // No rate named when the amounts do not bear the reservation's out.
+  const { mode, rows, taxRate: rate } = getReservationTotalsRows(totals);
   const labels: Record<ReservationTotalsRowKind, string> = {
     itemsSubtotal: mode === "exclusive" ? t("subtotalExclTax") : t("subtotalRental"),
     discount: t("discount"),
     deliveryFee: t("deliveryFee"),
     totalExclTax: t("totalExclTax"),
-    tax: t("taxLine", { rate }),
+    tax: rate === null ? t("taxLineNoRate") : t("taxLine", { rate }),
     total: t("total"),
     includedExclTax: t("includedExclTax"),
-    includedTax: t("includedTax", { rate }),
+    includedTax: rate === null ? t("includedTaxNoRate") : t("includedTax", { rate }),
     deposit: t("deposit"),
   };
 
@@ -126,7 +126,12 @@ export const ReservationItemsCard = ({
           ) : (
             <div
               key={row.kind}
-              className={cn("flex justify-between gap-4", ROW_CLASS_NAMES[row.kind])}
+              className={cn(
+                "flex justify-between gap-4",
+                ROW_CLASS_NAMES[row.kind],
+                // The sum before tax closes the rows above it, when there are any.
+                row.kind === "totalExclTax" && index > 0 && "border-t pt-2",
+              )}
             >
               <dt>{labels[row.kind]}</dt>
               <dd>
@@ -207,7 +212,7 @@ const ROW_CLASS_NAMES: Record<AmountRowKind, string> = {
   itemsSubtotal: "text-muted-foreground",
   discount: "text-success",
   deliveryFee: "text-muted-foreground",
-  totalExclTax: "border-t pt-2 text-muted-foreground",
+  totalExclTax: "text-muted-foreground",
   tax: "text-muted-foreground",
   // What the total includes, beneath it and quieter, so nobody adds it again.
   includedExclTax: "pl-3 text-xs text-muted-foreground",

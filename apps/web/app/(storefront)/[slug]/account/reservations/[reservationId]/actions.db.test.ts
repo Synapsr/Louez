@@ -560,6 +560,7 @@ describe("the customer's status changes (database)", { skip: skipWithoutTestData
             returnPostalCode: null,
             pickupLocationSnapshot: null,
             returnLocationSnapshot: null,
+            placesRecorded: true,
             currency: "GBP",
           },
           items: [{ name: "Kayak", quantity: 1, unitPrice: 5, totalPrice: 10 }],

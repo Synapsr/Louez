@@ -21,11 +21,31 @@ export interface ReservationEmailDetails extends ReservationFulfillmentFields {
   subtotalExclTax?: number | null;
   taxAmount?: number | null;
   taxDisplayMode?: "inclusive" | "exclusive" | null;
+  /**
+   * False when the reservation came without any of its fulfillment fields (a
+   * message queued before it carried them): it may have been a delivery, so
+   * the e-mail names no place rather than the store's.
+   */
+  placesRecorded?: boolean;
 }
 
 /** A reservation row as stored: its `decimal` columns read as strings. */
 export type StoredReservationEmailDetails = StoredReservationTotals &
   ReservationFulfillmentFields & { depositAmount: string };
+
+const FULFILLMENT_KEYS = [
+  "outboundMethod",
+  "returnMethod",
+  "deliveryOption",
+  "deliveryAddress",
+  "deliveryCity",
+  "deliveryPostalCode",
+  "returnAddress",
+  "returnCity",
+  "returnPostalCode",
+  "pickupLocationSnapshot",
+  "returnLocationSnapshot",
+] as const satisfies ReadonlyArray<keyof ReservationFulfillmentFields>;
 
 /**
  * The fulfillment columns alone, so a caller that hands over a whole row
@@ -60,6 +80,8 @@ export const toReservationEmailDetails = (
     taxAmount: amounts.taxAmount ?? null,
     taxDisplayMode: amounts.taxDisplayMode ?? null,
     ...fulfillmentOf(row),
+    // A field present, even empty, records the legs; none present records nothing.
+    placesRecorded: FULFILLMENT_KEYS.some((key) => key in row),
   };
 };
 
@@ -75,4 +97,5 @@ export const toReservationEmailProps = (details: ReservationEmailDetails) => ({
   taxAmount: details.taxAmount ?? null,
   taxDisplayMode: details.taxDisplayMode ?? null,
   ...fulfillmentOf(details),
+  placesRecorded: details.placesRecorded ?? true,
 });

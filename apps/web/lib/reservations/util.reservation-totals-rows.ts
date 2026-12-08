@@ -15,6 +15,13 @@
  * - Prices before tax: items − discount + delivery fee = total before tax,
  *   + tax = total.
  *
+ * The breakdown is shown only when it adds up to what was stored. It may not:
+ * the discount stored is the one asked, which the engine caps at what it can
+ * apply to; lines priced in fractions of a minor unit are rounded one by one;
+ * a message queued before it carried the delivery fee and the discount has
+ * neither. Then the totals stand alone: total before tax, tax and total, or
+ * the total and the tax it includes.
+ *
  * The deposit is never part of the total: it comes last, apart.
  */
 
@@ -54,7 +61,7 @@ export interface ReservationTotalsAmounts {
   depositAmount?: number | null;
   subtotalExclTax?: number | null;
   taxAmount?: number | null;
-  /** The tax rate, for the tax rows' labels; the rows themselves do not need it. */
+  /** The reservation's tax rate, named by the tax rows when the amounts bear it out. */
   taxRate?: number | null;
   /** Null on a reservation older than the recorded mode: then read from its amounts. */
   taxDisplayMode?: "inclusive" | "exclusive" | null;
@@ -63,7 +70,18 @@ export interface ReservationTotalsAmounts {
 export interface ReservationTotalsLayout {
   mode: ReservationTotalsMode;
   rows: ReservationTotalsRow[];
+  /**
+   * The rate the tax rows name: the reservation's, when its amounts bear it
+   * out; null when they do not (a product's own rate, a line outside the
+   * tax), so no label states a rate the amounts contradict.
+   */
+  taxRate: number | null;
 }
+
+/** Half a cent: how far a sum may be from the amount it explains and still add up. */
+const ROUNDING_TOLERANCE = 0.005;
+/** How far the tax may be from the rate applied to the part before tax: the lines' rounding. */
+const TAX_RATE_TOLERANCE = 0.02;
 
 const positive = (value: number | null | undefined): number =>
   typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
@@ -128,17 +146,23 @@ export const getReservationTotalsRows = (
   const tax = positive(amounts.taxAmount);
   const totalExclTax = amounts.subtotalExclTax ?? amounts.totalAmount - tax;
   const isAdjusted = discount > 0 || deliveryFee > 0;
-  const mode = resolveMode(amounts, totalExclTax, amounts.subtotalAmount - discount + deliveryFee);
+  const adjustedSubtotal = amounts.subtotalAmount - discount + deliveryFee;
+  const mode = resolveMode(amounts, totalExclTax, adjustedSubtotal);
+  // What the items, the discount and the delivery fee must come to.
+  const base = mode === "exclusive" ? totalExclTax : amounts.totalAmount;
+  const addsUp = Math.abs(adjustedSubtotal - base) < ROUNDING_TOLERANCE;
+  const showsBreakdown = addsUp && (isAdjusted || mode !== "untaxed");
 
   const rows: ReservationTotalsRow[] = [];
-  if (isAdjusted || mode !== "untaxed") {
+  if (showsBreakdown) {
     rows.push({ kind: "itemsSubtotal", amount: amounts.subtotalAmount });
+    if (discount > 0) rows.push({ kind: "discount", amount: -discount });
+    if (deliveryFee > 0) rows.push({ kind: "deliveryFee", amount: deliveryFee });
   }
-  if (discount > 0) rows.push({ kind: "discount", amount: -discount });
-  if (deliveryFee > 0) rows.push({ kind: "deliveryFee", amount: deliveryFee });
 
   if (mode === "exclusive") {
-    if (isAdjusted) rows.push({ kind: "totalExclTax", amount: totalExclTax });
+    // The items alone already say the total before tax; otherwise it has a row.
+    if (!showsBreakdown || isAdjusted) rows.push({ kind: "totalExclTax", amount: totalExclTax });
     rows.push({ kind: "tax", amount: tax });
     rows.push({ kind: "total", amount: amounts.totalAmount });
   } else {
@@ -150,7 +174,14 @@ export const getReservationTotalsRows = (
   }
 
   if (deposit > 0) rows.push({ kind: "deposit", amount: deposit });
-  return { mode, rows };
+
+  const rate = positive(amounts.taxRate);
+  const rateHolds =
+    mode !== "untaxed" &&
+    rate > 0 &&
+    totalExclTax > 0 &&
+    Math.abs((totalExclTax * rate) / 100 - tax) <= TAX_RATE_TOLERANCE;
+  return { mode, rows, taxRate: rateHolds ? rate : null };
 };
 
 /** The tax rate as a label shows it: "20", "5,5" in French, never "20.00". */

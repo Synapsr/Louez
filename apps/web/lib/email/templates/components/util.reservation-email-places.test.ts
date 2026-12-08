@@ -129,4 +129,36 @@ describe("getReservationEmailPlaces", () => {
       { kind: "delivery", name: null, address: "5 rue des Goélands, 29000 Quimper" },
     );
   });
+
+  test("a location recorded without an address keeps its name", () => {
+    const desk = { ...location("Harbour desk", ""), city: "", postalCode: "" };
+    assert.deepEqual(
+      getReservationEmailPlaces(
+        { pickupLocationSnapshot: desk, returnLocationSnapshot: desk },
+        store,
+      ),
+      [{ kind: "pickupAndReturn", name: "Harbour desk", address: null }],
+    );
+    assert.deepEqual(
+      getReservationEmailPlaces(
+        {
+          pickupLocationSnapshot: desk,
+          returnLocationSnapshot: location("Annexe Gare", "3 place de la Gare"),
+        },
+        store,
+      ),
+      [
+        { kind: "pickup", name: "Harbour desk", address: null },
+        { kind: "return", name: "Annexe Gare", address: "3 place de la Gare, 29200 Brest" },
+      ],
+    );
+  });
+
+  test("a message that never recorded its places names none, not the store's", () => {
+    assert.deepEqual(getReservationEmailPlaces({ placesRecorded: false }, store), []);
+    assert.deepEqual(
+      getReservationEmailPlaces({ placesRecorded: true, outboundMethod: null }, store),
+      [{ kind: "pickup", name: "Loueur", address: store.address }],
+    );
+  });
 });

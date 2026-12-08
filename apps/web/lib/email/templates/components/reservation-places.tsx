@@ -25,7 +25,8 @@ const LABEL_KEYS = {
 
 /**
  * The reservation's places inside an {@link InfoCard}: a store's name above
- * its address, the customer's own address alone.
+ * its address, the customer's own address alone, a location recorded without
+ * an address by its name alone.
  */
 export function ReservationPlaces({ places, messages }: ReservationPlacesProps) {
   return (
@@ -35,14 +36,14 @@ export function ReservationPlaces({ places, messages }: ReservationPlacesProps) 
           key={place.kind}
           label={messages[LABEL_KEYS[place.kind]]}
           value={
-            place.name ? (
+            place.name && place.address ? (
               <>
                 {place.name}
                 <br />
                 {place.address}
               </>
             ) : (
-              place.address
+              (place.name ?? place.address)
             )
           }
         />
