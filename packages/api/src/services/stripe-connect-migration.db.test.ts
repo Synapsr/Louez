@@ -1059,4 +1059,31 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     assert.ok((await accountRow(next.accountId))?.deauthorizedAt instanceof Date);
     assert.deepEqual(await connect.recordConnectAccountDeauthorized("acct_scm_unknown"), []);
   });
+
+  test("the active account deauthorized during an onboarding: the onboarding is given up, and Stripe's late word on it connects nothing", async () => {
+    const { client } = fakeConnect();
+    const { accountId } = await start(client);
+
+    assert.deepEqual(await connect.recordConnectAccountDeauthorized(EXPRESS), [
+      { storeId: STORE, status: "active" },
+    ]);
+    assert.deepEqual(await accountRows(), { [EXPRESS]: "active", [accountId]: "canceled" });
+    assert.ok((await accountRow(EXPRESS))?.deauthorizedAt instanceof Date);
+
+    // Stripe enables the new account's charges afterwards.
+    assert.deepEqual(
+      await connect.completeConnectAccountMigration({
+        storeId: STORE,
+        accountId,
+        status: status(true),
+      }),
+      { switched: false, reason: "not_onboarding" },
+    );
+    assert.deepEqual(await storeRow(), {
+      stripeAccountId: EXPRESS,
+      stripeChargesEnabled: false,
+      stripeOnboardingComplete: false,
+    });
+    assert.equal((await accountRow(accountId))?.status, "canceled");
+  });
 });

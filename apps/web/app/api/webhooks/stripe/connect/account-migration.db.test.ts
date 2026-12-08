@@ -482,6 +482,23 @@ describe(
       assert.equal((await accountRows())[EXPRESS], "active deauthorized");
     });
 
+    test("deauthorized, the active account gives up the onboarding: Stripe's late word on it neither switches the store nor lets it charge", async () => {
+      assert.equal(await deauthorized(EXPRESS), 200);
+      assert.deepEqual(await accountRows(), {
+        [EXPRESS]: "active deauthorized",
+        [STANDARD]: "canceled",
+        [GIVEN_UP]: "canceled",
+      });
+
+      assert.equal(await accountUpdated(STANDARD, true), 200);
+      assert.deepEqual(await storeRow(), {
+        stripeAccountId: EXPRESS,
+        stripeChargesEnabled: false,
+        stripeOnboardingComplete: false,
+      });
+      assert.equal((await accountRows())[STANDARD], "canceled");
+    });
+
     test("an extension paid on the Express account after the store moved is completed there, and nowhere else", async () => {
       const reservationId = `res_acct_migrate_${String(++counter).padStart(4, "0")}`;
       await louezDb.db.insert(louezDb.reservations).values({

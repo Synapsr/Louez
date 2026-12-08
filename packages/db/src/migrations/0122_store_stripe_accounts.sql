@@ -1,3 +1,5 @@
+-- migration-runner: replay-data-if-table-exists
+-- Its backfills can run again: each writes only what nothing has written yet.
 -- One statement: MySQL creates the table, its keys and its foreign key together or
 -- not at all, so a run stopped here leaves either nothing or the whole table.
 CREATE TABLE `store_stripe_accounts` (

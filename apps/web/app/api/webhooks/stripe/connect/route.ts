@@ -1128,9 +1128,10 @@ async function completeAccountMigration(storeId: string, account: Stripe.Account
  * A connected account disconnected the platform integration, for each store it belongs
  * to (`recordConnectAccountDeauthorized`). A store's active account stops taking
  * charges, so no new payment is attempted against an account Louez can no longer act
- * on; its id is kept for audit, and a new onboarding replaces it. An account a store
- * was onboarding is given up; one it left keeps its status. A store's active account
- * is untouched by either.
+ * on; its id is kept for audit, an account the store was onboarding to replace it is
+ * given up, and a new onboarding replaces it. An account a store was onboarding is
+ * given up; one it left keeps its status. A store's active account is untouched by
+ * either.
  */
 async function handleAccountDeauthorized(connectedAccountId?: string) {
   if (!connectedAccountId) {

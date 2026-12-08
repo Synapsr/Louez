@@ -367,6 +367,27 @@ async function setAccountStatus(
 }
 
 /**
+ * Gives up every account the store is onboarding to replace its active one, but `kept`:
+ * Stripe's later word on them makes none of them active. Run under the store's row lock.
+ */
+async function giveUpOnboardings(
+  tx: Transaction,
+  storeId: string,
+  kept: string | null,
+): Promise<void> {
+  await tx
+    .update(storeStripeAccounts)
+    .set({ status: "canceled" })
+    .where(
+      and(
+        eq(storeStripeAccounts.storeId, storeId),
+        eq(storeStripeAccounts.status, "onboarding"),
+        kept ? ne(storeStripeAccounts.stripeAccountId, kept) : undefined,
+      ),
+    );
+}
+
+/**
  * Makes `to` the store's active account, under the store's row lock and before
  * `stores.stripe_account_id` is written: the account it leaves (`from`) keeps its
  * Stripe payments and its extensions' open attempts (`nameLeavingAccount`), and is
@@ -387,18 +408,7 @@ async function moveActiveAccount(
   const { storeId, from, to, now } = input;
   const leaving = from !== null && from !== to ? from : null;
   if (leaving) await nameLeavingAccount(tx, storeId, leaving);
-  if (from !== to) {
-    await tx
-      .update(storeStripeAccounts)
-      .set({ status: "canceled" })
-      .where(
-        and(
-          eq(storeStripeAccounts.storeId, storeId),
-          eq(storeStripeAccounts.status, "onboarding"),
-          to ? ne(storeStripeAccounts.stripeAccountId, to) : undefined,
-        ),
-      );
-  }
+  if (from !== to) await giveUpOnboardings(tx, storeId, to);
   // Every other account the store had active is one it leaves.
   await tx
     .update(storeStripeAccounts)
@@ -1016,10 +1026,12 @@ export async function findConnectAccounts(accountId: string): Promise<KnownConne
 
 /**
  * Stripe said the platform lost access to the account, for each store it belongs to
- * (`findConnectAccounts`). A store's active account stops taking charges; an account
- * it was onboarding is given up; an account it left keeps its status. Each records
- * when. A store's active account is left named, and nothing else of it changes.
- * Answers what the account was to each store; empty for an account Louez does not know.
+ * (`findConnectAccounts`). A store's active account stops taking charges, and the
+ * store gives up any account it was onboarding to replace it, as a disconnection does;
+ * an account it was onboarding is given up; an account it left keeps its status. Each
+ * records when. A store's active account is left named, and nothing else of it
+ * changes. Answers what the account was to each store; empty for an account Louez does
+ * not know.
  */
 export async function recordConnectAccountDeauthorized(
   accountId: string,
@@ -1060,6 +1072,7 @@ function deauthorizeStoreAccount(
           .set({ deauthorizedAt: now })
           .where(storeAccountRow(storeId, accountId));
       }
+      await giveUpOnboardings(tx, storeId, null);
       return { storeId, status: "active" };
     }
     if (!row) return null;
