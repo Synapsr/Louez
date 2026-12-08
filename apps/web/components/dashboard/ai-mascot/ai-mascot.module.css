@@ -1,6 +1,6 @@
 /* The AI orb, « Minuit »: an ink disc holding one of the brand's lights.
    Everything moves on transform and opacity only (the compositor runs it),
-   no blur filter, no infinite animation at rest. */
+   no blur filter. At rest the light drifts round the disc, very slowly. */
 
 .root {
   position: relative;
@@ -28,8 +28,11 @@
   background-position: 100% 50%;
   mask-image: radial-gradient(circle at 64% 70%, #000 8%, transparent 62%);
   transform-origin: 50% 50%;
+  /* Hover moves the light with `scale` and `translate`, which compose with
+     the drift's `transform` instead of restarting it. */
   transition:
-    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    scale 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 0.45s;
 }
 
@@ -60,14 +63,16 @@
   display: none;
 }
 
-/* Rest: two slow breaths after it appears, then still. */
-.root[data-state="idle"] .glow {
-  animation: breathe 4s ease-in-out 2;
+/* Rest, hovered or listening: the light drifts round the disc, one turn in
+   18s, like a slow tide. */
+.root:is([data-state="idle"], [data-state="listen"]) .glow {
+  animation: drift 18s linear infinite;
 }
 
-/* Hovered or listening: the light rises toward the middle. */
+/* Hovered or listening: the light also rises toward the middle and grows. */
 .root[data-state="listen"] .glow {
-  transform: scale(1.14) translate(-4%, -4%);
+  scale: 1.18;
+  translate: -5% -5%;
 }
 
 /* Thinking: the light orbits. */
@@ -131,10 +136,15 @@
   opacity: 0.85;
 }
 
-@keyframes breathe {
+@keyframes drift {
+  from {
+    transform: rotate(0deg);
+  }
   50% {
-    opacity: 0.82;
-    transform: scale(1.04);
+    transform: rotate(180deg) scale(1.05);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 

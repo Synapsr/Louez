@@ -102,8 +102,8 @@ Des dégradés flous, filés et grainés, saturés. Chacun fait environ 20 Ko (`
 
 ### Horizons — les bannières
 
-Des Lumières dessinées en panoramique (`sky sky-horizon sky-horizon-aube|prisme|braise`), posées et harmonieuses : une seule famille de teintes, profonde sous le texte à gauche, une lueur qui monte à droite, sans aucune zone claire. Aube : nuit bleue → indigo → violet → mauve ; Prisme : aubergine → prune → orchidée → rose ; Braise : bordeaux → rouille → terre cuite → abricot. L'image est étirée à la carte, jamais rognée. Une seule image sert le jour et la nuit (la nuit, le voile des Lumières l'atténue d'un cran).
-- Le texte se pose en blanc (`sky-words`) : titre 8,9:1 et plus au pixel le plus clair de sa colonne, texte secondaire blanc à 78 %, 6:1 et plus. Les boutons et badges posés dessus retrouvent l'encre de la page.
+Des Lumières dessinées en panoramique (`sky sky-horizon sky-horizon-aube|prisme|braise`), dans la direction de la Pivoine : une diagonale en nuées filées, profonde en haut à gauche sous le texte, qui s'ouvre vers un coin clair en bas à droite, sous la clé. Une seule famille de teintes : Aube nuit bleue → indigo → lavande → rose pâle ; Prisme prune → magenta → rose → pêche ; Braise bordeaux → rouille → abricot → rose. L'image est étirée à la carte, jamais rognée. Une seule image sert le jour et la nuit (la nuit, le voile des Lumières l'atténue d'un cran).
+- Le texte se pose en blanc (`sky-words`), mesuré au pixel le plus clair de sa colonne : 9,4:1 (Aube), 6,9:1 (Prisme), 12,4:1 (Braise) pour le titre ; le texte secondaire est blanc à 78 %. Les boutons et badges posés dessus retrouvent l'encre de la page.
 - Sur téléphone, la Lumière redevient une bande au-dessus du texte, qui se lit en encre sur la carte blanche.
 
 ### La collection — une Lumière par carte
@@ -122,8 +122,9 @@ Règles :
 
 - **Bande de couverture des dialogues** (`<DialogHeader sky>`) : une bande Lumière en haut, qui s'arrête au milieu de la tuile d'icône. Le titre et le texte restent sur blanc. La croix de fermeture est posée sur une pilule blanche.
 - **La clé blanche** (`DialogIcon`, états vides) : une tuile blanche de 16 px, avec un anneau d'un demi-pixel et un souffle d'ombre. Elle porte l'icône verre ou l'icône au trait en encre. Il n'y a qu'une seule Lumière par écran, même quand plusieurs cartes sont vides.
+- **Carte d'état d'une réservation** (`StatusCover`) : une bande de la Lumière de l'état en haut de la carte (8 px, concentrique), l'icône de l'état sur la clé blanche à cheval sur son bord, le texte sur la carte blanche. En attente : Soleil ; paiement ou location en cours : Glacier ; confirmée : Menthe ; terminée : Lagune ; annulée ou refusée : Rubis ; devis envoyé : Lavande ; devis refusé : Orage.
 - **Tuiles d'offre de l'accueil** : une fenêtre Lumière pleine (8 px, concentrique à la carte de 16 px), avec la clé blanche flottante.
-- **L'orbe de l'assistant, « Minuit »** : un disque d'encre — l'encre des actions — où brille une lumière de la marque (`orb-minuit.webp` : indigo, violet, rose, abricot), sous le grain. Ni reflet ni 3D. Elle vit par sa lumière : elle tourne quand l'assistant réfléchit, enfle quand il parle, s'éteint quand il est fatigué ou en veille. CSS pur, sans WebGL.
+- **L'orbe de l'assistant, « Minuit »** : un disque d'encre — l'encre des actions — où brille une lumière de la marque (`orb-minuit.webp` : indigo, violet, rose, abricot), sous le grain. Ni reflet ni 3D. Elle vit par sa lumière : au repos, elle fait lentement le tour du disque (18 s) ; au survol, elle monte vers le centre et grandit ; elle tourne vite quand l'assistant réfléchit, enfle quand il parle, s'éteint quand il est fatigué ou en veille. CSS pur, sans WebGL.
 
 ## Mode sombre
 
