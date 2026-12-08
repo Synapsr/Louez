@@ -2332,6 +2332,12 @@
           "confirm": "Zamknij prośbę",
           "closed": "Prośba zamknięta. Możesz utworzyć nową autoryzację.",
           "recorded": "Louez znalazł autoryzację w Stripe i ją zapisał."
+        },
+        "authorizationLink": {
+          "emailed": "Nie udało się zablokować środków na karcie na koncie Stripe, na którym została zapisana: klient otrzymał e-mailem link do ponownej autoryzacji kaucji.",
+          "title": "Poproś klienta o autoryzację kaucji",
+          "description": "Nie udało się zablokować środków na karcie na koncie Stripe, na którym została zapisana, i nie wysłano żadnego e-maila. Wyślij ten link klientowi, aby ponownie autoryzował kaucję. Jest ważny przez 7 dni.",
+          "copied": "Skopiowano"
         }
       },
       "subtotal": "Suma częściowa",

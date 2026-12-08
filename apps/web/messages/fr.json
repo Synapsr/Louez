@@ -2371,6 +2371,12 @@
           "confirm": "Clore la demande",
           "closed": "Demande close. Vous pouvez créer une nouvelle empreinte.",
           "recorded": "Louez a trouvé l'empreinte chez Stripe et l'a enregistrée."
+        },
+        "authorizationLink": {
+          "emailed": "La carte n'a pas pu être bloquée sur le compte Stripe où elle avait été enregistrée : le client a reçu par e-mail un lien pour autoriser à nouveau la caution.",
+          "title": "Demander au client d'autoriser la caution",
+          "description": "La carte n'a pas pu être bloquée sur le compte Stripe où elle avait été enregistrée, et aucun e-mail n'a été envoyé. Envoyez ce lien au client pour qu'il autorise à nouveau la caution. Il est valable 7 jours.",
+          "copied": "Copié"
         }
       },
       "subtotal": "Sous-total",

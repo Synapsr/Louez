@@ -556,7 +556,7 @@ describe("deposit hold events (database)", { skip: skipWithoutTestDatabase() }, 
         attemptId: string | null;
         amountMinor?: number;
         paymentMethodId?: string;
-        customerId?: string;
+        customerId?: string | null;
       },
     ) =>
       stripe.createIntent({
@@ -593,6 +593,33 @@ describe("deposit hold events (database)", { skip: skipWithoutTestDatabase() }, 
       assert.deepEqual(await holdStates(reservationId), [["authorized", intent.id, FIRST_ACCOUNT]]);
     });
 
+    test("hears the capture and the release of its holds on the first account, from there", async () => {
+      await moveStore(FIRST_ACCOUNT);
+      const captured = await createReservation({ storeId: MOVING_STORE });
+      const released = await createReservation({ storeId: MOVING_STORE });
+      const stripe = stripeWithCard();
+      assert.equal((await request(captured, stripe, FIRST_ACCOUNT)).ok, true);
+      assert.equal((await request(released, stripe, FIRST_ACCOUNT)).ok, true);
+      const [capturedIntent, releasedIntent] = stripe.held(FIRST_ACCOUNT);
+
+      // The store moves to a Standard account, then settles both holds in the first
+      // account's Stripe dashboard.
+      await moveStore(NEXT_ACCOUNT);
+      await stripe.port.capture(FIRST_ACCOUNT, capturedIntent.id, 2000);
+      stripe.cancel(FIRST_ACCOUNT, releasedIntent.id);
+
+      assert.equal(
+        await deliver("payment_intent.succeeded", stripe, capturedIntent.id, FIRST_ACCOUNT),
+        "captured",
+      );
+      assert.equal(
+        await deliver("payment_intent.canceled", stripe, releasedIntent.id, FIRST_ACCOUNT),
+        "released",
+      );
+      assert.equal((await readDeposit(captured))?.status, "captured");
+      assert.equal((await readDeposit(released))?.status, "released");
+    });
+
     test("the account it left cannot write a second PaymentIntent on a hold's attempt", async () => {
       await moveStore(FIRST_ACCOUNT);
       const reservationId = await createReservation({ storeId: MOVING_STORE });
@@ -617,12 +644,7 @@ describe("deposit hold events (database)", { skip: skipWithoutTestDatabase() }, 
       );
       // Then captures it, to pass it for the deposit's capture.
       stripe.captureAtStripe(FIRST_ACCOUNT, forged.id);
-      const asCapture = await deliver(
-        "payment_intent.succeeded",
-        stripe,
-        forged.id,
-        FIRST_ACCOUNT,
-      );
+      const asCapture = await deliver("payment_intent.succeeded", stripe, forged.id, FIRST_ACCOUNT);
 
       assert.deepEqual([asHold, asCapture], ["rejected", "rejected"]);
       assert.deepEqual(await readDeposit(reservationId), {
@@ -678,7 +700,9 @@ describe("deposit hold events (database)", { skip: skipWithoutTestDatabase() }, 
         .find((intent) => !wrong.some((forged) => forged.id === intent.id));
       assert.ok(genuine);
       assert.equal(await deliver(authorization, stripe, genuine.id, FIRST_ACCOUNT), "authorized");
-      assert.deepEqual(await holdStates(reservationId), [["authorized", genuine.id, FIRST_ACCOUNT]]);
+      assert.deepEqual(await holdStates(reservationId), [
+        ["authorized", genuine.id, FIRST_ACCOUNT],
+      ]);
 
       // The attempt has its PaymentIntent: a later one that names it is nobody's.
       const late = forge(stripe, { accountId: FIRST_ACCOUNT, reservationId, attemptId });
@@ -723,6 +747,73 @@ describe("deposit hold events (database)", { skip: skipWithoutTestDatabase() }, 
       assert.deepEqual(await holdStates(reservationId), [["pending", null, FIRST_ACCOUNT]]);
       assert.equal((await readDeposit(reservationId))?.status, "card_saved");
       assert.equal(stripe.held(FIRST_ACCOUNT).length, 1);
+    });
+
+    test("hears, from the first account, the customer's own authorization Louez created there, after it moved or disconnected", async () => {
+      for (const next of [NEXT_ACCOUNT, null]) {
+        await moveStore(FIRST_ACCOUNT);
+        const reservationId = await createReservation({ storeId: MOVING_STORE });
+        const stripe = stripeWithCard();
+        // The customer's page creates it on the store's account, and records it.
+        const intent = forge(stripe, {
+          accountId: FIRST_ACCOUNT,
+          reservationId,
+          attemptId: null,
+          customerId: null,
+          paymentMethodId: "pm_customer_page",
+        });
+        await holdWrites.recordCustomerIntent(louezDb.db, {
+          reservationId,
+          accountId: FIRST_ACCOUNT,
+          paymentIntentId: intent.id,
+          amountMinor: 5000,
+          currency: "EUR",
+        });
+        // Another one made on the first account that Louez did not create is not heard.
+        const unknown = forge(stripe, {
+          accountId: FIRST_ACCOUNT,
+          reservationId,
+          attemptId: null,
+          customerId: null,
+          paymentMethodId: "pm_unknown",
+        });
+
+        await moveStore(next);
+        assert.equal(
+          await deliver(
+            "payment_intent.amount_capturable_updated",
+            stripe,
+            unknown.id,
+            FIRST_ACCOUNT,
+          ),
+          "rejected",
+          String(next),
+        );
+        assert.equal(
+          await deliver(
+            "payment_intent.amount_capturable_updated",
+            stripe,
+            intent.id,
+            FIRST_ACCOUNT,
+          ),
+          "authorized",
+          String(next),
+        );
+        assert.deepEqual(await readDeposit(reservationId), {
+          status: "authorized",
+          paymentIntentId: intent.id,
+        });
+        assert.deepEqual(await holdStates(reservationId), [
+          ["authorized", intent.id, FIRST_ACCOUNT],
+        ]);
+        assert.equal(
+          await holdWrites.customerIntentAccount(louezDb.db, {
+            reservationId,
+            paymentIntentId: intent.id,
+          }),
+          FIRST_ACCOUNT,
+        );
+      }
     });
 
     test("takes no event from an account that has no claim on the reservation", async () => {

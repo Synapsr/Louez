@@ -136,6 +136,7 @@ const STORE = "store_pay_failed";
 const ACCOUNT = "acct_payment_failed";
 const OTHER_STORE = "store_pay_fail_other";
 const OTHER_ACCOUNT = "acct_payment_failed_other";
+const LEFT_ACCOUNT = "acct_payment_failed_left";
 
 const TRX = `(SELECT CONCAT(THREAD_ID, ':', EVENT_ID) FROM performance_schema.events_transactions_current WHERE THREAD_ID = PS_CURRENT_THREAD_ID())`;
 const WRITE_LOG = [
@@ -711,6 +712,31 @@ describe("payment_intent.payment_failed (database)", { skip: skipWithoutTestData
           storeAccountId: ACCOUNT,
         }),
       ]);
+    });
+
+    test("sent by the account its store just left for another: the store's own, its line and messages", async () => {
+      // The store moved to a Standard account while this checkout ran on its old one.
+      await louezDb.db.insert(louezDb.storeStripeAccounts).values({
+        id: nextId("ssa"),
+        storeId: STORE,
+        stripeAccountId: LEFT_ACCOUNT,
+        status: "legacy_refund_only",
+      });
+      const id = await booking();
+      await checkoutPayment(id);
+      await raw.query("TRUNCATE TABLE test_writes");
+      const paymentIntentId = nextId("pi");
+      const eventId = nextId("evt");
+
+      assert.deepEqual(
+        await fail(paymentIntentId, { reservationId: id }, { eventId, account: LEFT_ACCOUNT }),
+        OK,
+      );
+
+      assert.deepEqual(await readWrites(id), ["1: reservation_activity + payment_failed"]);
+      assert.deepEqual(await readLines(id), [failedLine(paymentIntentId, eventId)]);
+      assert.deepEqual(calls, recordedCalls(id, paymentIntentId));
+      assert.equal(await readStatus(id), "pending");
     });
 
     test("a test event under a live key and a live event under a test key: livemode_mismatch, nothing written", async () => {

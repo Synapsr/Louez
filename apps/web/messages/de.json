@@ -2371,6 +2371,12 @@
           "confirm": "Anfrage schließen",
           "closed": "Anfrage geschlossen. Sie können eine neue Autorisierung erstellen.",
           "recorded": "Louez hat die Autorisierung bei Stripe gefunden und erfasst."
+        },
+        "authorizationLink": {
+          "emailed": "Die Karte konnte auf dem Stripe-Konto, auf dem sie gespeichert wurde, nicht belastet werden: Der Kunde hat per E-Mail einen Link erhalten, um die Kaution erneut zu autorisieren.",
+          "title": "Kunden bitten, die Kaution zu autorisieren",
+          "description": "Die Karte konnte auf dem Stripe-Konto, auf dem sie gespeichert wurde, nicht belastet werden, und es wurde keine E-Mail gesendet. Senden Sie diesen Link an den Kunden, damit er die Kaution erneut autorisiert. Er ist 7 Tage gültig.",
+          "copied": "Kopiert"
         }
       },
       "subtotal": "Zwischensumme",

@@ -428,8 +428,15 @@ const createDepositHold = requirePermission("write")
         });
       }
       const result = await fn(input.reservationId);
-      if ("error" in result && result.error) {
-        throw new ORPCError("BAD_REQUEST", { message: result.error as string });
+      if (result.error) {
+        // A hold refused on a card saved on an account the store left: the customer was
+        // asked to authorize the deposit again, which the refusal's data says.
+        throw new ORPCError("BAD_REQUEST", {
+          message: result.error,
+          data: result.depositAuthorizationRequest
+            ? { depositAuthorizationRequest: result.depositAuthorizationRequest }
+            : undefined,
+        });
       }
       return result;
     } catch (error) {

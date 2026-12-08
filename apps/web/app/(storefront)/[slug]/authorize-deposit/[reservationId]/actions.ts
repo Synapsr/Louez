@@ -12,7 +12,11 @@ import {
 } from "@/lib/customer-auth/instant-access";
 import { depositHoldDeps } from "@/lib/reservations/deposit-hold-live";
 import { stripeDepositHold } from "@/lib/reservations/deposit-hold-stripe";
-import { settleDepositIntent } from "@/lib/reservations/deposit-hold-writes";
+import {
+  customerIntentAccount,
+  recordCustomerIntent,
+  settleDepositIntent,
+} from "@/lib/reservations/deposit-hold-writes";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 import { createDepositAuthorizationIntent, toStripeCents } from "@/lib/stripe";
@@ -37,7 +41,6 @@ export type DepositAuthorizationData =
         id: string;
         name: string;
         slug: string;
-        stripeAccountId: string;
         theme: { primaryColor: string; mode: "light" | "dark" } | null;
       };
       reservation: { id: string; number: string; depositAmount: number };
@@ -47,7 +50,8 @@ export type DepositAuthorizationData =
   | { ok: false; error: DepositAuthorizationError };
 
 export type DepositPaymentIntentResult =
-  | { ok: true; clientSecret: string }
+  /** The PaymentIntent's secret, and the connected account Stripe.js confirms it on. */
+  | { ok: true; clientSecret: string; stripeAccountId: string }
   | { ok: false; error: DepositAuthorizationError };
 
 export type ConfirmDepositAuthorizationResult =
@@ -70,13 +74,15 @@ const describeError = (error: unknown): string =>
 
 /**
  * Store, reservation, token and deposit checks shared by the three actions.
- * A missing token is an invalid token: the page is only reachable by link.
+ * A missing token is an invalid token: the page is only reachable by link. A new
+ * authorization is taken on the store's account of today, which must take charges;
+ * a confirmation is read on the account its PaymentIntent was created on, whatever the
+ * store holds now.
  */
-const loadDepositContext = async ({
-  slug,
-  reservationId,
-  token,
-}: z.infer<typeof accessInputSchema>) => {
+const loadDepositContext = async (
+  { slug, reservationId, token }: z.infer<typeof accessInputSchema>,
+  use: "new_authorization" | "confirmation",
+) => {
   const store = await getStoreBySlug(slug);
   if (!store) {
     return { ok: false as const, error: "store_not_found" as const };
@@ -108,7 +114,8 @@ const loadDepositContext = async ({
 
   // A test reservation holds nothing on a card (lib/test-reservations): for it,
   // online payment is not available, before Stripe is asked anything.
-  if (!store.stripeAccountId || !store.stripeChargesEnabled || reservation.isTest) {
+  const chargeable = Boolean(store.stripeAccountId && store.stripeChargesEnabled);
+  if ((use === "new_authorization" && !chargeable) || reservation.isTest) {
     return { ok: false as const, error: "stripe_not_configured" as const };
   }
 
@@ -119,13 +126,7 @@ const loadDepositContext = async ({
     return { ok: false as const, error: "no_deposit_required" as const };
   }
 
-  return {
-    ok: true as const,
-    store: { ...store, stripeAccountId: store.stripeAccountId },
-    reservation,
-    currency,
-    depositAmount,
-  };
+  return { ok: true as const, store, reservation, currency, depositAmount };
 };
 
 const isDepositHeld = (status: string | null): boolean =>
@@ -139,7 +140,7 @@ export const getDepositAuthorizationData = async (
     return { ok: false, error: "invalid_token" };
   }
 
-  const context = await loadDepositContext(parsed.data);
+  const context = await loadDepositContext(parsed.data, "new_authorization");
   if (!context.ok) {
     return context;
   }
@@ -154,7 +155,6 @@ export const getDepositAuthorizationData = async (
       id: store.id,
       name: store.name,
       slug: store.slug,
-      stripeAccountId: store.stripeAccountId,
       theme: store.theme
         ? { primaryColor: store.theme.primaryColor, mode: store.theme.mode }
         : null,
@@ -165,7 +165,13 @@ export const getDepositAuthorizationData = async (
   };
 };
 
-/** A manual-capture PaymentIntent for the hold; the client secret feeds Stripe Elements. */
+/**
+ * A manual-capture PaymentIntent for the hold, on the store's account of today; the
+ * client secret feeds Stripe Elements, on that account. The PaymentIntent and its
+ * account are recorded before the customer gets it (`recordCustomerIntent`): its
+ * confirmation and its events are then believed from that account, even once the
+ * store has left it or disconnected.
+ */
 export const createDepositPaymentIntent = async (
   rawInput: z.input<typeof accessInputSchema>,
 ): Promise<DepositPaymentIntentResult> => {
@@ -174,7 +180,7 @@ export const createDepositPaymentIntent = async (
     return { ok: false, error: "invalid_token" };
   }
 
-  const context = await loadDepositContext(parsed.data);
+  const context = await loadDepositContext(parsed.data, "new_authorization");
   if (!context.ok) {
     return context;
   }
@@ -183,16 +189,28 @@ export const createDepositPaymentIntent = async (
   }
 
   const { store, reservation, currency, depositAmount } = context;
+  const accountId = store.stripeAccountId;
+  if (!accountId) {
+    return { ok: false, error: "stripe_not_configured" };
+  }
   try {
+    const amountMinor = toStripeCents(depositAmount, currency);
     const intent = await createDepositAuthorizationIntent({
-      stripeAccountId: store.stripeAccountId,
-      amount: toStripeCents(depositAmount, currency),
+      stripeAccountId: accountId,
+      amount: amountMinor,
       currency,
       reservationId: reservation.id,
       reservationNumber: reservation.number,
       customerName: `${reservation.customer.firstName} ${reservation.customer.lastName}`,
     });
-    return { ok: true, clientSecret: intent.clientSecret };
+    await recordCustomerIntent(db, {
+      reservationId: reservation.id,
+      accountId,
+      paymentIntentId: intent.paymentIntentId,
+      amountMinor,
+      currency,
+    });
+    return { ok: true, clientSecret: intent.clientSecret, stripeAccountId: accountId };
   } catch (error) {
     log.error("authorize-deposit", `payment intent failed: ${describeError(error)}`);
     return { ok: false, error: "payment_intent_creation_failed" };
@@ -201,8 +219,10 @@ export const createDepositPaymentIntent = async (
 
 /**
  * Record the hold once Stripe confirms it. The PaymentIntent is re-read from
- * Stripe: only a `requires_capture` intent of this reservation, for the
- * deposit amount, marks the deposit authorised. Idempotent on the intent id.
+ * Stripe, on the account Louez created it on (`createDepositPaymentIntent`), even
+ * one the store has left or disconnected from since; on the store's account for one
+ * Louez has no record of. Only a `requires_capture` intent of this reservation, for
+ * the deposit amount, marks the deposit authorised. Idempotent on the intent id.
  * An authorization that is not the reservation's hold, because the reservation
  * holds another, is recorded with its release owed, and the outbox releases it.
  */
@@ -214,7 +234,7 @@ export const confirmDepositAuthorization = async (
     return { ok: false, error: "invalid_token" };
   }
 
-  const context = await loadDepositContext(parsed.data);
+  const context = await loadDepositContext(parsed.data, "confirmation");
   if (!context.ok) {
     return context;
   }
@@ -232,7 +252,13 @@ export const confirmDepositAuthorization = async (
     });
 
   try {
-    const intent = await stripeDepositHold.readIntent(store.stripeAccountId, paymentIntentId);
+    const accountId =
+      (await customerIntentAccount(db, { reservationId: reservation.id, paymentIntentId })) ??
+      store.stripeAccountId;
+    if (!accountId) {
+      return { ok: false, error: "stripe_not_configured" };
+    }
+    const intent = await stripeDepositHold.readIntent(accountId, paymentIntentId);
     const alreadyHeld = isDepositHeld(reservation.depositStatus);
     const verdict = verifyDepositHold(
       {
@@ -258,7 +284,7 @@ export const confirmDepositAuthorization = async (
     const settled = await settleDepositIntent(db, {
       reservationId: reservation.id,
       storeId: store.id,
-      accountId: store.stripeAccountId,
+      accountId,
       intent,
       actorUserId: null,
     });

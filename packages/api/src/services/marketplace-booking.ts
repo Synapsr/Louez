@@ -159,9 +159,13 @@ export interface MarketplaceCheckoutAdapter {
 export interface MarketplaceCancellationAdapter {
   /** Runs the cancellation's fee effects, right after its commit. */
   runReservationEffects: ReservationEffectRunner;
+  /**
+   * Cancels the booking's open payments and expires their sessions, each on the account
+   * its payment names, the store's (`storeStripeAccountId`) for one that names none.
+   */
   releasePendingPayments: (params: {
     reservationId: string;
-    stripeAccountId: string | null;
+    storeStripeAccountId: string | null;
   }) => Promise<void>;
   runCancellationSideEffects: (reservationId: string) => Promise<void>;
 }
@@ -835,6 +839,7 @@ export async function checkoutMarketplaceBooking(params: {
             id: true,
             method: true,
             status: true,
+            stripeAccountId: true,
             stripeCheckoutSessionId: true,
             type: true,
           },
@@ -846,9 +851,6 @@ export async function checkoutMarketplaceBooking(params: {
     }
     if (reservation.status !== "pending") {
       throw new ApiServiceError("BAD_REQUEST", "checkout_not_available");
-    }
-    if (!reservation.store.stripeAccountId || !reservation.store.stripeChargesEnabled) {
-      throw new ApiServiceError("BAD_REQUEST", "payment_unavailable");
     }
 
     const pendingPayment = reservation.payments.find(
@@ -869,9 +871,12 @@ export async function checkoutMarketplaceBooking(params: {
         .where(eq(marketplaceBookingAttempts.id, attempt.id));
       throw new ApiServiceError("BAD_REQUEST", "already_paid");
     }
-    if (pendingPayment?.stripeCheckoutSessionId) {
+    // The open session is read on the account it was created on, even one the store has
+    // left, or disconnected from, since: the customer pays it there.
+    const sessionAccount = pendingPayment?.stripeAccountId ?? reservation.store.stripeAccountId;
+    if (pendingPayment?.stripeCheckoutSessionId && sessionAccount) {
       const session = await params.adapter.getCheckout(
-        reservation.store.stripeAccountId,
+        sessionAccount,
         pendingPayment.stripeCheckoutSessionId,
       );
       if (session.status === "open" && session.url && session.expiresAt > new Date()) {
@@ -897,6 +902,10 @@ export async function checkoutMarketplaceBooking(params: {
       }
     }
 
+    // A new payment is taken on the store's account, which must take payments.
+    if (!reservation.store.stripeAccountId || !reservation.store.stripeChargesEnabled) {
+      throw new ApiServiceError("BAD_REQUEST", "payment_unavailable");
+    }
     // A new payment starts only while the store is on the marketplace: a hold made
     // before its owner hid it from search engines, or before its channel stopped,
     // is not paid from here.
@@ -1203,7 +1212,7 @@ export async function cancelMarketplaceBooking(params: {
   await params.adapter.runReservationEffects(effects);
   await params.adapter.releasePendingPayments({
     reservationId: reservation.id,
-    stripeAccountId: reservation.store.stripeAccountId,
+    storeStripeAccountId: reservation.store.stripeAccountId,
   });
   await params.adapter.runCancellationSideEffects(reservation.id);
 

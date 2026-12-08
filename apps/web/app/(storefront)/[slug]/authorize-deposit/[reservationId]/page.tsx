@@ -133,7 +133,6 @@ const AuthorizeDepositPage = async ({ params, searchParams }: AuthorizeDepositPa
           token={token ?? ""}
           depositAmount={reservation.depositAmount}
           currency={currency}
-          stripeAccountId={store.stripeAccountId}
           stripePublishableKey={env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
           locale={isLocale(locale) ? locale : "auto"}
           theme={store.theme}

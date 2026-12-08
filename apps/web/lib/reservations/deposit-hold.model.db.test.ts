@@ -42,8 +42,10 @@ import { type DepositIntent, intentStateOf } from "./util.deposit-hold-transitio
 //
 // What the model leaves out, because Louez is not asked to hold it (deposit-hold.ts):
 // - A store that changes connected accounts while a customer's own authorization, made
-//   on the account it leaves, is still unknown to Louez: its event then comes from an
-//   account with no row to vouch for it, and is refused.
+//   on the account it leaves without the page's record (`recordCustomerIntent`), is
+//   still unknown to Louez: its event then comes from an account with no row to vouch
+//   for it, and is refused. The page's own are covered next to the page
+//   (actions.db.test.ts) and in deposit-events.db.test.ts.
 
 // The store's notifications import "server-only", which throws outside Next.
 Reflect.get(

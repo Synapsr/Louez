@@ -455,6 +455,12 @@ export const reservationSchema = z.object({
       stripeRefundId: z.string().nullable(),
       stripePaymentIntentId: z.string().nullable(),
       stripeCheckoutSessionId: z.string().nullable(),
+      stripeAccountId: z
+        .string()
+        .nullable()
+        .describe(
+          "The Stripe connected account the payment was taken, held or refunded on, which may be one the store has left since. Null for a payment recorded by hand.",
+        ),
       sessionSettledAt: z
         .date()
         .nullable()

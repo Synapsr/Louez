@@ -29,8 +29,13 @@ import { markReservationForCalendarSync } from "@/lib/integrations/calendar/sync
 import { sendReservationModifiedEmail } from "@/lib/email/send";
 import { getLocaleFromCountry } from "@/lib/email/i18n";
 import { log } from "@/lib/evlog";
+import { reservationStoreOnAccount } from "@/lib/stripe/connected-accounts";
 import { resolveDateChangeRequests } from "@louez/api/services/date-change-requests";
-import { getExtensionAttempt, type ExtensionAttempt } from "./extension.types";
+import {
+  extensionAttemptAccount,
+  getExtensionAttempt,
+  type ExtensionAttempt,
+} from "./extension.types";
 import {
   cents,
   ExtensionError,
@@ -162,6 +167,11 @@ export const startExtension = async (input: {
     if (preview.mode !== "automatic" || !plan) throw new ExtensionError("manualRequired");
     if (cents(preview.supplement) !== cents(input.expectedSupplement))
       throw new ExtensionError("priceChanged");
+    // A paid extension is bound, from its first write and before Stripe is asked, to the
+    // store's account of now: its session is created there, whoever creates it, even
+    // once the store moved to another account.
+    const stripeAccountId = reservation.store.stripeAccountId;
+    if (preview.supplement > 0 && !stripeAccountId) throw new ExtensionError("paymentUnavailable");
     const id = nanoid();
     const attempt: ExtensionAttempt = {
       kind: "rental_extension",
@@ -173,6 +183,7 @@ export const startExtension = async (input: {
       supplement: preview.supplement,
       currency: preview.currency,
       plan,
+      ...(preview.supplement > 0 && stripeAccountId ? { stripeAccountId } : {}),
     };
     await tx
       .insert(reservationActivity)
@@ -187,10 +198,14 @@ export const startExtension = async (input: {
     );
     return { status: "confirmed" as const };
   }
-  const stripeAccount = reservation.store.stripeAccountId;
+  // The attempt's account, even one the store has left since: its session lives there,
+  // or is created there. An attempt written before attempts kept it takes the store's.
+  const stripeAccount = extensionAttemptAccount(attempt, reservation.store.stripeAccountId);
   if (!stripeAccount) throw new ExtensionError("paymentUnavailable");
   if (attempt.sessionId) {
-    const session = await stripe.checkout.sessions.retrieve(attempt.sessionId, { stripeAccount });
+    const session = await stripe.checkout.sessions.retrieve(attempt.sessionId, {
+      stripeAccount,
+    });
     if (session.status === "complete") {
       const status = await completeExtensionPayment(session, stripeAccount);
       return { status };
@@ -259,6 +274,7 @@ export const startExtension = async (input: {
         ...value,
         sessionId: session.id,
         sessionChargeMinor: chargeCents,
+        stripeAccountId: stripeAccount,
       });
     return value?.status;
   });
@@ -279,10 +295,10 @@ export const completeExtensionPayment = async (
   const reservationId = session.metadata?.reservationId;
   if (!id || !reservationId || !connectedAccountId) throw new ExtensionError("notFound");
   if (session.payment_status !== "paid") return "processing";
-  const store = await db.query.stores.findFirst({
-    where: (stores, { eq }) => eq(stores.stripeAccountId, connectedAccountId),
-  });
-  if (!store) throw new ExtensionError("notFound");
+  // The reservation's store, when it took payments on the account the session was paid
+  // on: the account it holds, or one it left since the session was created.
+  const storeId = await reservationStoreOnAccount(reservationId, connectedAccountId);
+  if (!storeId) throw new ExtensionError("notFound");
   const paymentIntentId =
     typeof session.payment_intent === "string"
       ? session.payment_intent
@@ -296,12 +312,16 @@ export const completeExtensionPayment = async (
   const charge = intent.latest_charge;
   // v3 fee keys were written on the PaymentIntent only; v4 is on both.
   const feeFacts = readFeeMetadata(intent.metadata) ?? readFeeMetadata(session.metadata);
-  const scope = { storeId: store.id, reservationId };
+  const scope = { storeId, reservationId };
   const result = await runExtensionQuote(scope, async (tx, reservation) => {
     const attempt = getExtensionAttempt(
       reservation.activity.find((row) => row.id === id)?.metadata,
     );
-    if (!attempt || (attempt.sessionId && attempt.sessionId !== session.id))
+    if (
+      !attempt ||
+      (attempt.sessionId && attempt.sessionId !== session.id) ||
+      (attempt.stripeAccountId && attempt.stripeAccountId !== connectedAccountId)
+    )
       throw new ExtensionError("notFound");
     // Stripe's amount is compared with what the session was created to charge, as the
     // attempt recorded it, never with a charge computed again: a session created under
@@ -379,7 +399,7 @@ export const completeExtensionPayment = async (
       refund = await stripe.refunds.retrieve(refund.id, { stripeAccount: connectedAccountId });
     if (refund.status !== "succeeded") return "processing";
     await extensionTransaction(async (tx) => {
-      const reservation = await loadExtensionReservation(tx, store.id, reservationId);
+      const reservation = await loadExtensionReservation(tx, storeId, reservationId);
       const current = getExtensionAttempt(
         reservation.activity.find((row) => row.id === id)?.metadata,
       );
@@ -399,7 +419,7 @@ export const completeExtensionPayment = async (
     });
     return "refunded";
   }
-  await finishExtensionEffects(store.id, reservationId, id);
+  await finishExtensionEffects(storeId, reservationId, id);
   return "confirmed";
 };
 
@@ -415,7 +435,10 @@ export const cancelExtension = async (
       reservation.activity.find((row) => row.id === id)?.metadata,
     );
     if (!attempt || attempt.status !== "checkout") return null;
-    return { attempt, stripeAccount: reservation.store.stripeAccountId };
+    return {
+      attempt,
+      stripeAccount: extensionAttemptAccount(attempt, reservation.store.stripeAccountId),
+    };
   });
   if (!data) return;
   // Expire Stripe first. A paid session must be completed/refunded, never simply released.
@@ -542,15 +565,16 @@ export const reconcileRentalExtensions = async () => {
   for (const row of rows) {
     const attempt = getExtensionAttempt(row.metadata);
     if (!attempt) continue;
+    const sessionAccount = extensionAttemptAccount(attempt, row.stripeAccountId);
     try {
       if (attempt.status === "confirmed")
         await finishExtensionEffects(row.storeId, row.reservationId, row.id);
-      else if (attempt.sessionId && row.stripeAccountId) {
+      else if (attempt.sessionId && sessionAccount) {
         const session = await stripe.checkout.sessions.retrieve(attempt.sessionId, {
-          stripeAccount: row.stripeAccountId,
+          stripeAccount: sessionAccount,
         });
         if (session.payment_status === "paid")
-          await completeExtensionPayment(session, row.stripeAccountId);
+          await completeExtensionPayment(session, sessionAccount);
         else if (session.status === "expired")
           await cancelExtension(row.storeId, row.reservationId, row.customerId, row.id);
       } else if (attempt.expiresMs < Date.now())

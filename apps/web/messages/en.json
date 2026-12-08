@@ -2371,6 +2371,12 @@
           "confirm": "Close the request",
           "closed": "Request closed. You can create a new authorization.",
           "recorded": "Louez found the authorization at Stripe and recorded it."
+        },
+        "authorizationLink": {
+          "emailed": "The card could not be held on the Stripe account it was saved on: the customer was emailed a link to authorize the deposit again.",
+          "title": "Ask the customer to authorize the deposit",
+          "description": "The card could not be held on the Stripe account it was saved on, and no email was sent. Send this link to the customer so they can authorize the deposit again. It is valid for 7 days.",
+          "copied": "Copied"
         }
       },
       "subtotal": "Subtotal",

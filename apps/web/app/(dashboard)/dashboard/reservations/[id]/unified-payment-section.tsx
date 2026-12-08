@@ -95,6 +95,7 @@ import {
 import type { StripeDashboardKind } from "@louez/api/adapters/stripe-connect";
 
 import { DepositAttemptDialog } from "./deposit-attempt-dialog";
+import { DepositAuthorizationLinkDialog } from "./deposit-authorization-link-dialog";
 import { ManualPaymentRefundDialog } from "./manual-payment-refund-dialog";
 import { PendingStripeRefundsWatcher } from "./pending-stripe-refunds-watcher";
 import { StripePaymentRowActions } from "./stripe-payment-row-actions";
@@ -107,6 +108,7 @@ import {
   isManualPaymentMethod,
   isManualPaymentRefundEligible,
 } from "./util.payment-refunds";
+import { depositAuthorizationRequestOf } from "./util.deposit-authorization-request";
 import { onlineRentalTile, paymentHistoryRows } from "./util.payment-history";
 import {
   type ReservationPayment,
@@ -322,6 +324,8 @@ export function UnifiedPaymentSection({
   const [captureModalOpen, setCaptureModalOpen] = useState(false);
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
   const [attemptDialogOpen, setAttemptDialogOpen] = useState(false);
+  // The link a refused hold made for the customer, shown when no email took it to them.
+  const [authorizationUrl, setAuthorizationUrl] = useState<string | null>(null);
   const [requestPaymentModalOpen, setRequestPaymentModalOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodInfo | null>(null);
 
@@ -705,6 +709,17 @@ export function UnifiedPaymentSection({
       // A refusal changes what the page shows: the deposit failed, the customer
       // authorized it meanwhile, or Stripe has not confirmed the request yet.
       await invalidateReservationAll(queryClient, reservationId);
+      // The card could not be held on the account it was saved on: the customer was
+      // asked to authorize the deposit again, by email, or by the link the store sends.
+      const request = depositAuthorizationRequestOf(error);
+      if (request?.fallbackLinkSent) {
+        toastManager.add({ title: t("deposit.authorizationLink.emailed"), type: "info" });
+        return;
+      }
+      if (request) {
+        setAuthorizationUrl(request.authorizationUrl);
+        return;
+      }
       toastManager.add({
         title:
           error instanceof Error && HOLD_REQUEST_ERRORS.has(error.message)
@@ -1966,6 +1981,11 @@ export function UnifiedPaymentSection({
         depositStatus={depositStatusVal}
         currency={currency}
         stripeConfigured={stripeConfigured}
+      />
+
+      <DepositAuthorizationLinkDialog
+        authorizationUrl={authorizationUrl}
+        onClose={() => setAuthorizationUrl(null)}
       />
     </TooltipProvider>
   );

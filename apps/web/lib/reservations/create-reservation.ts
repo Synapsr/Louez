@@ -67,6 +67,7 @@ import { withDemoVisitorContact } from "@/lib/demo/demo-checkout";
 import { isDemoVerticalKey } from "@/lib/demo/verticals/types";
 import { renterGateRefusalParams } from "@/lib/billing/reservation-gate-error";
 import { timingSafeEqualStrings } from "@/lib/catalog-auth";
+import { describeWebhookError } from "@/app/api/webhooks/stripe/connect/webhook-error";
 import { log } from "@/lib/evlog";
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import { normalizePhoneNumber } from "@/lib/sms/phone";
@@ -79,6 +80,7 @@ import {
 } from "@/lib/test-reservations/checkout";
 
 import { applyPromoCode, consumePromoCode, type AppliedPromoCode } from "./apply-promo-code";
+import { checkoutSessionAccount } from "./checkout-session-account";
 import {
   captureReservationCreated,
   notifyRequestReceived,
@@ -911,14 +913,15 @@ export const lockResumableCheckout = async <Checkout extends { id: string }>(
  * so it stops holding stock and the owner never sees two open bookings.
  * The caller holds its lock (`lockResumableCheckout`), so it is still pending:
  * a refusal throws and rolls the write back rather than overbook.
- * Returns the Stripe sessions left open, to expire once the write is safe, and
- * the fee effects to run after commit. Exported for its database test.
+ * Returns the Stripe sessions left open, each with the account its payment row
+ * names, to expire once the write is safe, and the fee effects to run after
+ * commit. Exported for its database test.
  */
 export const supersedePendingCheckout = async (
   tx: Transaction,
   lock: ReservationOnlyLock,
   replacementId: string,
-): Promise<{ sessionIds: string[]; effects: ReservationBillingEffect[] }> => {
+): Promise<{ sessions: SupersededSession[]; effects: ReservationBillingEffect[] }> => {
   const change = await changeReservationStatus(tx, {
     lock,
     reservationId: lock.reservationId,
@@ -936,7 +939,11 @@ export const supersedePendingCheckout = async (
   }
 
   const openPayments = await tx
-    .select({ id: payments.id, stripeCheckoutSessionId: payments.stripeCheckoutSessionId })
+    .select({
+      id: payments.id,
+      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      stripeAccountId: payments.stripeAccountId,
+    })
     .from(payments)
     .where(
       and(
@@ -959,8 +966,10 @@ export const supersedePendingCheckout = async (
   }
 
   return {
-    sessionIds: openPayments.flatMap((payment) =>
-      payment.stripeCheckoutSessionId ? [payment.stripeCheckoutSessionId] : [],
+    sessions: openPayments.flatMap((payment) =>
+      payment.stripeCheckoutSessionId
+        ? [{ sessionId: payment.stripeCheckoutSessionId, stripeAccountId: payment.stripeAccountId }]
+        : [],
     ),
     effects: change.effects,
   };
@@ -996,15 +1005,43 @@ const saveCheckoutItemDetails = async (
   });
 };
 
-/** Best effort: a superseded session the customer could still pay is closed. */
-const expireCheckoutSessions = (stripeAccountId: string | null, sessionIds: string[]): void => {
-  if (!stripeAccountId || sessionIds.length === 0) return;
+/** A superseded checkout's Stripe session, and the account its payment row names. */
+interface SupersededSession {
+  readonly sessionId: string;
+  readonly stripeAccountId: string | null;
+}
+
+/**
+ * Best effort: a superseded session the customer could still pay is closed, on the
+ * account it was created on, even one the store has left since (the store's, for a
+ * row that names none). A session not closed is logged with its account: already
+ * expired or completed, or left open until Stripe expires it.
+ */
+const expireCheckoutSessions = (
+  storeAccountId: string | null,
+  sessions: readonly SupersededSession[],
+): void => {
+  if (sessions.length === 0) return;
   runAfterResponse(async () => {
-    for (const sessionId of sessionIds) {
+    for (const { sessionId, stripeAccountId: recordedAccountId } of sessions) {
+      const stripeAccountId = checkoutSessionAccount({ recordedAccountId, storeAccountId });
+      if (!stripeAccountId) {
+        log.warn({
+          checkout: { event: "superseded_session_not_expired", sessionId, reason: "no_account" },
+        });
+        continue;
+      }
       try {
         await getStripe().checkout.sessions.expire(sessionId, { stripeAccount: stripeAccountId });
-      } catch {
-        // Already expired or completed: nothing left to close.
+      } catch (error) {
+        log.warn({
+          checkout: {
+            event: "superseded_session_not_expired",
+            sessionId,
+            stripeAccountId,
+            ...describeWebhookError(error),
+          },
+        });
       }
     }
   });
@@ -1021,7 +1058,7 @@ const writeReservation = async (
     settings?.pendingBlocksAvailability ?? true,
   );
   const turnoverBufferMinutes = settings?.turnoverBufferMinutes ?? 0;
-  const supersededSessions: string[] = [];
+  const supersededSessions: SupersededSession[] = [];
   const effects: ReservationBillingEffect[] = [];
 
   // The owner entry: READ COMMITTED, and the whole write again on a lost
@@ -1231,7 +1268,7 @@ const writeReservation = async (
 
     if (resumed) {
       const replaced = await supersedePendingCheckout(tx, resumed.lock, reservationId);
-      supersededSessions.push(...replaced.sessionIds);
+      supersededSessions.push(...replaced.sessions);
       effects.push(...replaced.effects);
     }
 

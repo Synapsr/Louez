@@ -82,6 +82,76 @@ const countBusinessDocuments = async (storeId: string): Promise<number> => {
   return (issued[0]?.value ?? 0) + (received[0]?.value ?? 0);
 };
 
+/**
+ * The connected accounts the deleted stores leave at Stripe, for its cleanup: every
+ * account of theirs the platform still reaches, the active one, one being onboarded
+ * and those they left. Not one a store gave up while onboarding, which never took a
+ * payment, nor one that left the platform, which Stripe refuses to read, even while
+ * the store still names it; nor one a store that stays holds, uses, or names on a
+ * payment of its own, as stores of one merchant may share an account.
+ */
+const connectedAccountsToRemove = async (
+  ownedStores: ReadonlyArray<{ readonly id: string; readonly stripeAccountId: string | null }>,
+): Promise<string[]> => {
+  const storeIds = ownedStores.map((store) => store.id);
+  if (storeIds.length === 0) return [];
+  const accounts = schema.storeStripeAccounts;
+  const rows = await db
+    .select({
+      storeId: accounts.storeId,
+      stripeAccountId: accounts.stripeAccountId,
+      status: accounts.status,
+      deauthorizedAt: accounts.deauthorizedAt,
+    })
+    .from(accounts)
+    .where(inArray(accounts.storeId, storeIds));
+  const reachable = (row: (typeof rows)[number]) =>
+    row.status !== "canceled" && row.deauthorizedAt === null;
+  const unreachable = new Set(
+    rows.filter((row) => !reachable(row)).map((row) => `${row.storeId}:${row.stripeAccountId}`),
+  );
+  const candidates = unique([
+    ...ownedStores
+      .filter((store) => !unreachable.has(`${store.id}:${store.stripeAccountId}`))
+      .map((store) => store.stripeAccountId),
+    ...rows.filter(reachable).map((row) => row.stripeAccountId),
+  ]);
+  if (candidates.length === 0) return [];
+  const [held, used, paid] = await Promise.all([
+    db
+      .select({ accountId: schema.stores.stripeAccountId })
+      .from(schema.stores)
+      .where(
+        and(
+          inArray(schema.stores.stripeAccountId, candidates),
+          notInArray(schema.stores.id, storeIds),
+        ),
+      ),
+    db
+      .select({ accountId: accounts.stripeAccountId })
+      .from(accounts)
+      .where(
+        and(
+          inArray(accounts.stripeAccountId, candidates),
+          notInArray(accounts.storeId, storeIds),
+          ne(accounts.status, "canceled"),
+        ),
+      ),
+    db
+      .selectDistinct({ accountId: schema.payments.stripeAccountId })
+      .from(schema.payments)
+      .innerJoin(schema.reservations, eq(schema.reservations.id, schema.payments.reservationId))
+      .where(
+        and(
+          inArray(schema.payments.stripeAccountId, candidates),
+          notInArray(schema.reservations.storeId, storeIds),
+        ),
+      ),
+  ]);
+  const kept = new Set([...held, ...used, ...paid].map((row) => row.accountId));
+  return candidates.filter((accountId) => !kept.has(accountId));
+};
+
 const getContext = async (userId: string): Promise<AccountDeletionContext | null> => {
   const userRows = await db
     .select({ id: schema.users.id, email: schema.users.email })
@@ -202,7 +272,7 @@ const getContext = async (userId: string): Promise<AccountDeletionContext | null
     stores,
     externalResources: {
       storagePrefixes: [...ownedStoreIds.map((storeId) => `${storeId}/`), `users/${userId}/`],
-      stripeAccountIds: unique(ownedStores.map((store) => store.stripeAccountId)),
+      stripeAccountIds: await connectedAccountsToRemove(ownedStores),
       stripeCustomerIds: unique([
         ...subscriptionRows.map((row) => row.stripeCustomerId),
         ...platformInvoiceRows.map((row) => row.stripeCustomerId),
@@ -1103,6 +1173,9 @@ const purgeOwnedData = async (
       await transaction
         .delete(schema.subscriptions)
         .where(inArray(schema.subscriptions.storeId, storeIds));
+      await transaction
+        .delete(schema.storeStripeAccounts)
+        .where(inArray(schema.storeStripeAccounts.storeId, storeIds));
       await transaction.delete(schema.stores).where(inArray(schema.stores.id, storeIds));
     }
 

@@ -365,9 +365,10 @@ export const unmatchedAttemptFacts = (
  *   PaymentIntent holds: the amount, the currency and the card. The card pins the
  *   customer: a saved card belongs to one customer for good. A closed attempt binds
  *   as an open one does: what Stripe made of it is recorded, whenever it shows up.
- * - Else none, which only the store's connected account of today is believed for:
- *   the customer's own authorization. An account the store left is believed for
- *   the rows that name it, and for nothing else.
+ * - Else none, which only the store's connected account of today is believed for,
+ *   and the account Louez created the customer's own PaymentIntent on: the customer's
+ *   own authorization. An account the store left is believed for the rows that name
+ *   it, and the PaymentIntents Louez created there, and for nothing else.
  */
 export function bindDepositIntent(input: {
   readonly reservationId: string;
@@ -375,8 +376,11 @@ export function bindDepositIntent(input: {
   readonly intent: DepositIntent;
   /** The connected account the PaymentIntent was read on. */
   readonly accountId: string;
-  /** Whether that account is the store's today. */
-  readonly currentAccount: boolean;
+  /**
+   * Whether that account is believed for a PaymentIntent no row names: the store's
+   * today, or the one Louez recorded creating this customer's PaymentIntent on.
+   */
+  readonly believedAccount: boolean;
 }): IntentBinding {
   const { intent, accountId, holds } = input;
   if (intent.reservationId !== input.reservationId) return refuse("other_reservation");
@@ -398,7 +402,7 @@ export function bindDepositIntent(input: {
       : refuse("facts_mismatch");
   }
 
-  return input.currentAccount ? { ok: true, row: null } : refuse("unknown_on_account");
+  return input.believedAccount ? { ok: true, row: null } : refuse("unknown_on_account");
 }
 
 /**

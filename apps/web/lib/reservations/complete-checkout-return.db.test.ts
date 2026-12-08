@@ -319,15 +319,34 @@ describe(
       });
     });
 
-    test("a store with no connected account answers payment_unavailable, Stripe asked nothing", async () => {
+    test("a store that disconnected its account since: the session is read on the account its row records, and completes", async () => {
       const booking = await checkout(PREVIOUS_ACCOUNT, UNCONNECTED_STORE);
+
+      assert.deepEqual(await returnFrom(booking), {
+        status: "completed",
+        claimed: true,
+        reservationConfirmed: true,
+      });
+
+      assert.deepEqual(stripeReads(), [
+        ["stripe.checkout.sessions.retrieve", booking.sessionId, PREVIOUS_ACCOUNT],
+        ["stripe.paymentIntents.retrieve", `pi_${booking.id}`, PREVIOUS_ACCOUNT],
+      ]);
+      assert.deepEqual(await stateOf(booking.id), {
+        status: "confirmed",
+        payments: [{ status: "completed", stripeAccountId: PREVIOUS_ACCOUNT }],
+      });
+    });
+
+    test("a store with no connected account, whose row records none, answers payment_unavailable, Stripe asked nothing", async () => {
+      const booking = await checkout(null, UNCONNECTED_STORE);
 
       assert.deepEqual(await returnFrom(booking), { status: "payment_unavailable" });
 
       assert.deepEqual(stripeReads(), []);
       assert.deepEqual(await stateOf(booking.id), {
         status: "pending",
-        payments: [{ status: "pending", stripeAccountId: PREVIOUS_ACCOUNT }],
+        payments: [{ status: "pending", stripeAccountId: null }],
       });
     });
 

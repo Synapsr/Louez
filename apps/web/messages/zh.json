@@ -2371,6 +2371,12 @@
           "confirm": "关闭请求",
           "closed": "请求已关闭。您可以创建新的授权。",
           "recorded": "Louez 已在 Stripe 找到该授权并记录。"
+        },
+        "authorizationLink": {
+          "emailed": "无法在保存该卡的 Stripe 账户上冻结资金：已通过电子邮件向客户发送重新授权存款的链接。",
+          "title": "请客户授权存款",
+          "description": "无法在保存该卡的 Stripe 账户上冻结资金，且未发送任何电子邮件。请将此链接发送给客户，以便其重新授权存款。链接有效期为 7 天。",
+          "copied": "已复制"
         }
       },
       "subtotal": "小计",

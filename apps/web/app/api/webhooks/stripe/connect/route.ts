@@ -7,7 +7,13 @@ import type Stripe from "stripe";
 
 import { failMarketplaceBookingAttempt } from "@louez/api/services";
 import { completeActiveHandoff } from "@louez/api/services/handoffs";
-import { writeConnectColumns } from "@louez/api/services/stripe-connect";
+import { readAccountStatus } from "@louez/api/adapters/stripe-connect";
+import {
+  completeConnectAccountMigration,
+  findConnectAccounts,
+  recordConnectAccountDeauthorized,
+  writeActiveAccountColumns,
+} from "@louez/api/services/stripe-connect";
 import { changeSystemReservationStatus } from "@louez/api/services/system-reservation-status";
 import { db } from "@louez/db";
 import { payments, reservationActivity, reservations, stores } from "@louez/db";
@@ -37,12 +43,14 @@ import {
 } from "@/lib/reservations/checkout-session-settlement";
 import { completeCheckoutPayment } from "@/lib/reservations/complete-checkout-payment";
 import { depositHoldDeps } from "@/lib/reservations/deposit-hold-live";
+import { extensionSessionAccount } from "@/lib/reservations/extension-session-account";
 
 import { env } from "@/env";
 import { dispatchApiEffects } from "@/lib/api/effects";
 import { readFeeMetadata } from "@/lib/billing-sync/fee-metadata";
 import { paygFeeOfPayment } from "@/lib/pay-as-you-go/payg-fee-analytics";
 import { queueStoreLifecycleEvent } from "@/lib/product-analytics/lifecycle-events";
+import { isStoreConnectedAccount } from "@/lib/stripe/connected-accounts";
 
 import { handleChargeDispute } from "./charge-dispute";
 import { handleChargeRefunded, handleRefundUpdated, stripeChargeRefund } from "./charge-refund";
@@ -412,7 +420,9 @@ async function handleCheckoutCompleted(
   // The account heard about the session: the one its payment row of this
   // reservation records, the account Louez created the session on, else the
   // store's connected account (`checkoutSessionAccount`). A session with such a
-  // row is heard from the account that sends its event, so the event names it.
+  // row is heard from the account that sends its event, so the event names it. An
+  // extension's session has no row before it is paid: its attempt records the account
+  // it was created on, which the store may have left since (`extensionSessionAccount`).
   const sessionRow =
     existingPayment?.reservationId === reservationId && isSessionCreationRow(existingPayment)
       ? existingPayment
@@ -428,10 +438,18 @@ async function handleCheckoutCompleted(
     });
     return;
   }
-  const sessionAccount = checkoutSessionAccount({
-    recordedAccountId: sessionRow?.stripeAccountId ?? null,
-    storeAccountId: reservation.store.stripeAccountId,
-  });
+  const extensionId = session.metadata?.extensionId;
+  const sessionAccount = extensionId
+    ? await extensionSessionAccount({
+        reservationId,
+        extensionId,
+        sessionId: session.id,
+        storeAccountId: reservation.store.stripeAccountId,
+      })
+    : checkoutSessionAccount({
+        recordedAccountId: sessionRow?.stripeAccountId ?? null,
+        storeAccountId: reservation.store.stripeAccountId,
+      });
   if (connectedAccountId && connectedAccountId !== sessionAccount) {
     log.error({
       stripeWebhook: {
@@ -670,7 +688,7 @@ async function handleCheckoutCompleted(
 
   // Claim → confirm → effects, shared with the customer's return from Stripe
   // (lib/reservations/complete-checkout-payment.ts). Idempotent per session.
-  if (session.metadata?.extensionId) {
+  if (extensionId) {
     await completeExtensionPayment(session, connectedAccountId);
     return;
   }
@@ -928,6 +946,11 @@ async function handlePaymentFailed(
     namedReservationId,
     recordedReservationIds,
     reservation: reservation ?? null,
+    // The account the store holds, or one it left: an attempt on the account the
+    // store just moved from is still its own.
+    accountOfStore: reservation
+      ? await isStoreConnectedAccount(reservation.storeId, connectedAccountId)
+      : false,
   });
   if (!binding.ok) {
     refuse(binding.issue, {
@@ -946,29 +969,72 @@ async function handlePaymentFailed(
   });
 }
 
+/**
+ * Stripe's word on a connected account, for each store it belongs to, by what it is to
+ * that store (`findConnectAccounts`): stores of one merchant may share an account. A
+ * store's active account: the store keeps whether it takes charges and finished its
+ * onboarding. The account a store is onboarding to replace it: once Stripe enables its
+ * charges, it becomes the store's active account (`completeAccountMigration`); before,
+ * nothing changes and the active account keeps taking payments. An account the store
+ * left, or gave up: nothing of the store changes.
+ */
 async function handleAccountUpdated(account: Stripe.Account) {
-  // Find store by connected account ID
-  const store = await db.query.stores.findFirst({
-    where: eq(stores.stripeAccountId, account.id),
-  });
-
-  if (!store) {
+  const known = await findConnectAccounts(account.id);
+  if (known.length === 0) {
     log.info({
       stripeWebhook: { event: "account.updated", issue: "store_not_found", accountId: account.id },
     });
     return;
   }
+  for (const { storeId, status } of known) {
+    if (status === "onboarding") await completeAccountMigration(storeId, account);
+    else if (status === "active") await updateActiveAccount(storeId, account);
+    else {
+      log.info({
+        stripeWebhook: {
+          event: "account.updated",
+          issue: "account_not_active",
+          storeId,
+          accountId: account.id,
+          accountStatus: status,
+        },
+      });
+    }
+  }
+}
+
+/**
+ * The store's active account, as Stripe states it now. Written, and followed by the
+ * handoff's completion and the platform's notification, only while the account is
+ * still the store's and Stripe has not said the platform lost access to it: a store
+ * that moved to another account meanwhile keeps that one's, and an event older than a
+ * deauthorization never lets the store charge again.
+ */
+async function updateActiveAccount(storeId: string, account: Stripe.Account) {
+  const store = await db.query.stores.findFirst({ where: eq(stores.id, storeId) });
+  if (!store) return;
 
   // Update store with latest status
   const chargesEnabled = account.charges_enabled ?? false;
   const detailsSubmitted = account.details_submitted ?? false;
 
   // The first write that finds charges enabled queues `stripe_connect_completed`.
-  const effectIds = await writeConnectColumns(store.id, {
+  const write = await writeActiveAccountColumns(store.id, account.id, {
     stripeChargesEnabled: chargesEnabled,
     stripeOnboardingComplete: chargesEnabled && detailsSubmitted,
   });
-  dispatchApiEffects(effectIds);
+  if (!write.written) {
+    log.info({
+      stripeWebhook: {
+        event: "account.updated",
+        issue: "account_not_active",
+        storeId: store.id,
+        accountId: account.id,
+      },
+    });
+    return;
+  }
+  dispatchApiEffects(write.effectIds);
   // The user finished Stripe's form: a handoff an agent gave them for it is done.
   if (detailsSubmitted) await completeActiveHandoff(store.id, "stripe_connect_onboarding");
 
@@ -992,9 +1058,91 @@ async function handleAccountUpdated(account: Stripe.Account) {
 }
 
 /**
- * A connected account disconnected the platform integration. Disable charges so no new
- * payment is attempted against an account we can no longer act on (we keep the stored
- * account id for audit; a re-onboard updates it via account.updated).
+ * The account a store is onboarding to replace its active one: it becomes the store's
+ * active account once Stripe enables its charges, in one transaction
+ * (`completeConnectAccountMigration`). Stripe may deliver an account's events out of
+ * order: an event that says its charges are enabled is checked against the account as
+ * Stripe holds it now, which alone decides. A failure is logged and thrown: the route
+ * answers 5xx, nothing was written, the active account still takes payments, and
+ * Stripe sends the event again.
+ */
+async function completeAccountMigration(storeId: string, account: Stripe.Account) {
+  const notEnabled = (detailsSubmitted: boolean, stale: boolean) =>
+    log.info({
+      stripeWebhook: {
+        event: "account.updated",
+        issue: "migration_charges_not_enabled",
+        storeId,
+        accountId: account.id,
+        detailsSubmitted,
+        ...(stale && { staleEvent: true }),
+      },
+    });
+  if (!readAccountStatus(account).chargesEnabled) {
+    notEnabled(account.details_submitted ?? false, false);
+    return;
+  }
+  let status: ReturnType<typeof readAccountStatus>;
+  try {
+    status = readAccountStatus(await stripe.accounts.retrieve(account.id));
+  } catch (error) {
+    log.error({
+      stripeWebhook: {
+        event: "account.updated",
+        issue: "migration_failed",
+        reason_code: "account_read_failed",
+        storeId,
+        accountId: account.id,
+        ...describeWebhookError(error),
+      },
+    });
+    throw error;
+  }
+  if (!status.chargesEnabled) {
+    notEnabled(status.detailsSubmitted, true);
+    return;
+  }
+  let completion: Awaited<ReturnType<typeof completeConnectAccountMigration>>;
+  try {
+    completion = await completeConnectAccountMigration({ storeId, accountId: account.id, status });
+  } catch (error) {
+    log.error({
+      stripeWebhook: {
+        event: "account.updated",
+        issue: "migration_failed",
+        reason_code: "account_switch_failed",
+        storeId,
+        accountId: account.id,
+        ...describeWebhookError(error),
+      },
+    });
+    throw error;
+  }
+  if (completion.switched) dispatchApiEffects(completion.effectIds);
+  log.info({
+    stripeWebhook: {
+      event: "account.updated",
+      issue: completion.switched ? "migration_completed" : "migration_not_switched",
+      storeId,
+      accountId: account.id,
+      ...(completion.switched
+        ? {
+            previousAccountId: completion.previousAccountId,
+            payoutsEnabled: completion.payoutsEnabled,
+          }
+        : { reason: "reason" in completion ? completion.reason : "already_active" }),
+    },
+  });
+}
+
+/**
+ * A connected account disconnected the platform integration, for each store it belongs
+ * to (`recordConnectAccountDeauthorized`). A store's active account stops taking
+ * charges, so no new payment is attempted against an account Louez can no longer act
+ * on; its id is kept for audit, an account the store was onboarding to replace it is
+ * given up, and a new onboarding replaces it. An account a store was onboarding is
+ * given up; one it left keeps its status. A store's active account is untouched by
+ * either.
  */
 async function handleAccountDeauthorized(connectedAccountId?: string) {
   if (!connectedAccountId) {
@@ -1003,10 +1151,8 @@ async function handleAccountDeauthorized(connectedAccountId?: string) {
     });
     return;
   }
-  const store = await db.query.stores.findFirst({
-    where: eq(stores.stripeAccountId, connectedAccountId),
-  });
-  if (!store) {
+  const deauthorized = await recordConnectAccountDeauthorized(connectedAccountId);
+  if (deauthorized.length === 0) {
     log.info({
       stripeWebhook: {
         event: "account.application.deauthorized",
@@ -1016,15 +1162,14 @@ async function handleAccountDeauthorized(connectedAccountId?: string) {
     });
     return;
   }
-  await writeConnectColumns(store.id, {
-    stripeChargesEnabled: false,
-    stripeOnboardingComplete: false,
-  });
-  log.warn({
-    stripeWebhook: {
-      event: "account.application.deauthorized",
-      storeId: store.id,
-      accountId: connectedAccountId,
-    },
-  });
+  for (const { storeId, status } of deauthorized) {
+    log.warn({
+      stripeWebhook: {
+        event: "account.application.deauthorized",
+        storeId,
+        accountId: connectedAccountId,
+        accountStatus: status,
+      },
+    });
+  }
 }

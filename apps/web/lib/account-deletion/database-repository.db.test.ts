@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
 import { after, before, describe, test } from "node:test";
 
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { StoreSettings } from "@louez/types";
@@ -281,6 +281,151 @@ describe("account deletion billing marks (database)", { skip: skipWithoutTestDat
         return error instanceof Error ? error.message : String(error);
       },
     );
+
+  test("every connected account the platform still reaches is cleaned up, and only those", async () => {
+    const userId = "user_purge_accounts";
+    const storeId = "store_purge_accounts";
+    // Another store of the user, whose active account left the platform.
+    const revokedStoreId = "store_purge_revoked";
+    // A store of someone else, on an account the user's store shares.
+    const keptStoreId = "store_purge_kept";
+    await louezDb.db.insert(louezDb.users).values({ id: userId, email: "accounts@example.test" });
+    await louezDb.db.insert(louezDb.stores).values([
+      {
+        id: storeId,
+        userId,
+        name: storeId,
+        slug: "store-purge-accounts",
+        stripeAccountId: "acct_purge_active",
+      },
+      {
+        id: revokedStoreId,
+        userId,
+        name: revokedStoreId,
+        slug: "store-purge-revoked",
+        stripeAccountId: "acct_purge_revoked",
+      },
+      {
+        id: keptStoreId,
+        userId: OTHER_USER,
+        name: keptStoreId,
+        slug: "store-purge-kept",
+        stripeAccountId: "acct_purge_shared",
+      },
+    ]);
+    await louezDb.db.insert(louezDb.storeMembers).values([
+      { storeId, userId, role: "owner" },
+      { storeId: revokedStoreId, userId, role: "owner" },
+    ]);
+    const row = (
+      id: string,
+      status: "active" | "onboarding" | "legacy_refund_only" | "canceled",
+      store = storeId,
+    ) => ({
+      id: `ssa_${id}_${store.slice(-4)}`,
+      storeId: store,
+      stripeAccountId: `acct_purge_${id}`,
+      status,
+    });
+    const leftThePlatform = { deauthorizedAt: new Date("2026-10-01T00:00:00Z") };
+    await louezDb.db.insert(louezDb.storeStripeAccounts).values([
+      row("active", "active"),
+      row("onboarding", "onboarding"),
+      row("left", "legacy_refund_only"),
+      // Given up: it never took a payment.
+      row("given_up", "canceled"),
+      // Left the platform: Stripe refuses every call about it.
+      { ...row("gone", "legacy_refund_only"), ...leftThePlatform },
+      // The active account left the platform: the store still names it.
+      { ...row("revoked", "active", revokedStoreId), ...leftThePlatform },
+      // Shared with a store that stays, which still takes payments on it.
+      row("shared", "legacy_refund_only"),
+      row("shared", "active", keptStoreId),
+    ]);
+
+    const context = await repository.accountDeletionRepository.getContext(userId);
+    assert.ok(context, "the user exists");
+    assert.deepEqual([...context.externalResources.stripeAccountIds].sort(), [
+      "acct_purge_active",
+      "acct_purge_left",
+      "acct_purge_onboarding",
+    ]);
+
+    await repository.accountDeletionRepository.purgeOwnedData(context, {
+      beforePurge: async () => undefined,
+    });
+    assert.deepEqual(
+      (
+        await louezDb.db
+          .select({ storeId: louezDb.storeStripeAccounts.storeId })
+          .from(louezDb.storeStripeAccounts)
+          .where(
+            inArray(louezDb.storeStripeAccounts.storeId, [storeId, revokedStoreId, keptStoreId]),
+          )
+      ).map((kept) => kept.storeId),
+      [keptStoreId],
+    );
+  });
+
+  test("an account a store that stays names only on its payments is not cleaned up", async () => {
+    const userId = "user_purge_paid";
+    const storeId = "store_purge_paid";
+    // Someone else's store, which neither holds the account nor has a row for it, but
+    // whose payments were taken on it.
+    const keptStoreId = "store_purge_paid_kept";
+    await louezDb.db.insert(louezDb.users).values({ id: userId, email: "paid@example.test" });
+    await louezDb.db.insert(louezDb.stores).values([
+      { id: storeId, userId, name: storeId, slug: "store-purge-paid", stripeAccountId: null },
+      {
+        id: keptStoreId,
+        userId: OTHER_USER,
+        name: keptStoreId,
+        slug: "store-purge-paid-kept",
+        stripeAccountId: "acct_purge_paid_now",
+      },
+    ]);
+    await louezDb.db.insert(louezDb.storeMembers).values({ storeId, userId, role: "owner" });
+    await louezDb.db.insert(louezDb.storeStripeAccounts).values([
+      {
+        id: "ssa_purge_paid_alone",
+        storeId,
+        stripeAccountId: "acct_purge_paid_alone",
+        status: "legacy_refund_only",
+      },
+      {
+        id: "ssa_purge_paid_shared",
+        storeId,
+        stripeAccountId: "acct_purge_paid_shared",
+        status: "legacy_refund_only",
+      },
+    ]);
+    await louezDb.db.insert(louezDb.reservations).values({
+      id: "res_purge_paid_kept",
+      storeId: keptStoreId,
+      customerId: "customer_purge_paid",
+      number: "res_purge_paid_kept",
+      status: "completed",
+      startDate: new Date("2026-02-01T09:00:00Z"),
+      endDate: new Date("2026-02-03T09:00:00Z"),
+      subtotalAmount: "80.00",
+      depositAmount: "0.00",
+      totalAmount: "80.00",
+    });
+    await louezDb.db.insert(louezDb.payments).values({
+      id: "pay_purge_paid_kept",
+      reservationId: "res_purge_paid_kept",
+      amount: "80.00",
+      type: "rental",
+      method: "stripe",
+      status: "completed",
+      stripeAccountId: "acct_purge_paid_shared",
+      stripeChargeId: "ch_purge_paid_kept",
+    });
+
+    const context = await repository.accountDeletionRepository.getContext(userId);
+    assert.ok(context, "the user exists");
+    assert.deepEqual([...context.externalResources.stripeAccountIds], ["acct_purge_paid_alone"]);
+  });
 
   test("a store update that marks after writing does not deadlock with the purge", async () => {
     await louezDb.db

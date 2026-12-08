@@ -46,6 +46,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
   let holdWrites: typeof import("./deposit-hold-writes");
   let outbox: typeof import("@louez/api/platform/effects");
   let holdEffects: typeof import("./deposit-hold-effects");
+  let authorizationRequest: typeof import("./deposit-authorization-request");
   let counter = 0;
   /** The outbox rows the writes handed to the dispatcher, not run yet. */
   const handedOver: string[] = [];
@@ -58,6 +59,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
     holdWrites = await import("./deposit-hold-writes");
     outbox = await import("@louez/api/platform/effects");
     holdEffects = await import("./deposit-hold-effects");
+    authorizationRequest = await import("./deposit-authorization-request");
     await louezDb.db.insert(louezDb.stores).values({
       id: STORE,
       userId: "owner",
@@ -1248,6 +1250,171 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       assert.deepEqual(stripe.held(), []);
       assert.equal((await readDeposit(captured))?.status, "captured");
       assert.equal((await readDeposit(released))?.status, "released");
+    });
+
+    /** The checkout that saved the reservation's card, paid on `accountId`. */
+    const checkoutSavedCard = (reservationId: string, accountId: string) =>
+      louezDb.db.insert(louezDb.payments).values({
+        id: `pay_saved_${++counter}`,
+        reservationId,
+        amount: "100.00",
+        type: "rental",
+        method: "stripe",
+        status: "completed",
+        stripeCheckoutSessionId: `cs_saved_${counter}`,
+        stripePaymentIntentId: `pi_saved_${counter}`,
+        stripePaymentMethodId: "pm_card",
+        stripeAccountId: accountId,
+        currency: "EUR",
+      });
+
+    test("a card saved before the store moved accounts: the hold is asked on the account that saved it", async () => {
+      const reservationId = await createReservation();
+      await checkoutSavedCard(reservationId, ACCOUNT);
+      const stripe = stripeWithCard();
+
+      // The store is on its new account now, which knows neither the customer nor the card.
+      const result = await request(reservationId, stripe, { accountId: NEXT_ACCOUNT });
+
+      assert.equal(result.ok, true);
+      assert.equal(stripe.calls[0].request.accountId, ACCOUNT);
+      assert.equal((await readHolds(reservationId))[0].stripeAccountId, ACCOUNT);
+      assert.equal(stripe.held(ACCOUNT).length, 1);
+      assert.deepEqual(stripe.held(NEXT_ACCOUNT), []);
+      assert.equal((await readDeposit(reservationId))?.status, "authorized");
+      assert.equal(
+        await hold.resolveSavedCardAccount(louezDb.db, {
+          reservationId,
+          stripePaymentMethodId: "pm_card",
+          fallbackStoreAccountId: NEXT_ACCOUNT,
+        }),
+        ACCOUNT,
+      );
+    });
+
+    test("the account that saved the card refuses the platform: the deposit fails, and the customer is asked again on the store's account", async () => {
+      const reservationId = await createReservation();
+      await checkoutSavedCard(reservationId, ACCOUNT);
+      const stripe = stripeWithCard();
+      stripe.next.push(async () => ({
+        kind: "refused",
+        paymentIntentId: null,
+        message: "the platform has no access to the connected account (account_invalid)",
+      }));
+
+      assert.deepEqual(await request(reservationId, stripe, { accountId: NEXT_ACCOUNT }), {
+        ok: false,
+        error: "errors.stripe.authorizationFailed",
+      });
+      // Never left `card_saved` on a card nothing can hold.
+      assert.equal((await readDeposit(reservationId))?.status, "failed");
+      assert.deepEqual(await holdStates(reservationId), [["failed", null]]);
+
+      const emails: unknown[] = [];
+      const store = {
+        id: STORE,
+        slug: "deposit-hold",
+        settings: { currency: "EUR" },
+        stripeAccountId: NEXT_ACCOUNT,
+        stripeChargesEnabled: true,
+      };
+      const asked = await authorizationRequest.requestDepositAuthorizationAfterLeftAccountFailure(
+        {
+          database: louezDb.db,
+          emailConfigured: () => true,
+          sendEmail: async (message) => {
+            emails.push(message);
+          },
+        },
+        { store, reservationId, actorUserId: null },
+      );
+
+      assert.ok(asked.requested);
+      assert.equal(asked.emailSent, true);
+      const token = asked.authorizationUrl.match(/\?token=([\w-]{64})$/)?.[1];
+      assert.ok(asked.authorizationUrl.includes(`/authorize-deposit/${reservationId}?token=`));
+      const [code] = await louezDb.db
+        .select({
+          reservationId: louezDb.verificationCodes.reservationId,
+          storeId: louezDb.verificationCodes.storeId,
+          expiresAt: louezDb.verificationCodes.expiresAt,
+        })
+        .from(louezDb.verificationCodes)
+        .where(eq(louezDb.verificationCodes.token, token ?? ""));
+      assert.equal(code?.reservationId, reservationId);
+      assert.equal(code?.storeId, STORE);
+      const days = ((code?.expiresAt.getTime() ?? 0) - Date.now()) / DAY;
+      assert.ok(days > 6.99 && days < 7.01, String(days));
+      // `createReservation` numbers the reservation and its customer alike.
+      const serial = reservationId.slice("res_".length);
+      assert.deepEqual(emails, [
+        {
+          to: `cus_${serial}@example.test`,
+          reservation: { id: reservationId, number: `N-${serial}`, currency: "EUR", locale: null },
+          customer: { firstName: "Ada", lastName: "Lovelace" },
+          depositAmount: 50,
+          authorizationUrl: asked.authorizationUrl,
+        },
+      ]);
+      assert.deepEqual(await readActivity(reservationId), ["access_link_sent", "deposit_failed"]);
+
+      // The customer authorizes it on the store's account of today: it is the hold.
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ stripeAccountId: NEXT_ACCOUNT })
+        .where(eq(louezDb.stores.id, STORE));
+      try {
+        const intent = stripe.customerAuthorizes({ accountId: NEXT_ACCOUNT, reservationId });
+        assert.equal(await settle(reservationId, stripe, intent.id, NEXT_ACCOUNT), "authorized");
+        assert.equal((await readDeposit(reservationId))?.status, "authorized");
+      } finally {
+        await louezDb.db
+          .update(louezDb.stores)
+          .set({ stripeAccountId: ACCOUNT })
+          .where(eq(louezDb.stores.id, STORE));
+      }
+    });
+
+    test("the customer is asked again only for a failed deposit whose card the store's account cannot hold", async () => {
+      const deps = {
+        database: louezDb.db,
+        emailConfigured: () => false,
+        sendEmail: async () => {
+          throw new Error("no email is sent");
+        },
+      };
+      const store = {
+        id: STORE,
+        slug: "deposit-hold",
+        settings: { currency: "EUR" },
+        stripeAccountId: NEXT_ACCOUNT,
+        stripeChargesEnabled: true,
+      };
+      const ask = (reservationId: string, overrides: Partial<typeof store> = {}) =>
+        authorizationRequest.requestDepositAuthorizationAfterLeftAccountFailure(deps, {
+          store: { ...store, ...overrides },
+          reservationId,
+          actorUserId: null,
+        });
+
+      // Saved on the store's account of today: the store asks again itself, as before.
+      const onActive = await createReservation({ depositStatus: "failed" });
+      await checkoutSavedCard(onActive, NEXT_ACCOUNT);
+      assert.deepEqual(await ask(onActive), { requested: false });
+      // Not failed: the card may still be held.
+      const saved = await createReservation();
+      await checkoutSavedCard(saved, ACCOUNT);
+      assert.deepEqual(await ask(saved), { requested: false });
+      // The store's account takes no charges: its page would refuse.
+      const failed = await createReservation({ depositStatus: "failed" });
+      await checkoutSavedCard(failed, ACCOUNT);
+      assert.deepEqual(await ask(failed, { stripeChargesEnabled: false }), { requested: false });
+
+      // Without email, the link is made all the same, for the store to send.
+      const asked = await ask(failed);
+      assert.ok(asked.requested);
+      assert.equal(asked.emailSent, false);
+      assert.deepEqual(await readActivity(failed), ["access_link_sent"]);
     });
 
     test("a lookup reads the attempt's account only", async () => {

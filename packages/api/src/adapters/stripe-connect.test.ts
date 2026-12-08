@@ -8,8 +8,14 @@ import type { StripeConnectClient } from "./stripe-connect";
 const require = createRequire(import.meta.url);
 mock.module("@louez/utils", { namedExports: require("@louez/utils") });
 
-const { createDashboardUrl, getDashboardKind, paymentDashboardUrl, toProductDescription } =
-  await import("./stripe-connect");
+const {
+  createDashboardUrl,
+  getDashboardKind,
+  isPlatformManagedConnectAccount,
+  paymentDashboardUrl,
+  readAccountStatus,
+  toProductDescription,
+} = await import("./stripe-connect");
 
 describe("toProductDescription", () => {
   it("drops the editor tags Stripe rejects", () => {
@@ -103,5 +109,35 @@ describe("the Stripe dashboard's link", () => {
     assert.deepEqual(calls, ["login:acct_x"]);
     assert.equal(await getDashboardKind(stripe, "acct_x"), "express");
     assert.deepEqual(calls, ["login:acct_x"], "reading the kind makes no link");
+  });
+});
+
+describe("isPlatformManagedConnectAccount", () => {
+  test("an Express or Custom account, or one whose losses the platform covers, is the platform's", () => {
+    for (const account of [
+      { type: "express" },
+      { type: "custom" },
+      { controller: { losses: { payments: "application" } } },
+      { type: "standard", controller: { losses: { payments: "application" } } },
+    ]) {
+      assert.equal(isPlatformManagedConnectAccount(account), true, JSON.stringify(account));
+    }
+  });
+
+  test("a Standard account whose losses Stripe covers, or one Stripe says nothing of, is not", () => {
+    for (const account of [
+      { type: "standard" },
+      { type: "standard", controller: { losses: { payments: "stripe" } } },
+      { controller: null },
+      { controller: { losses: null } },
+      {},
+    ]) {
+      assert.equal(isPlatformManagedConnectAccount(account), false, JSON.stringify(account));
+    }
+  });
+
+  test("the account's status says it", () => {
+    assert.equal(readAccountStatus({ type: "express" }).platformManaged, true);
+    assert.equal(readAccountStatus({ type: "standard" }).platformManaged, false);
   });
 });

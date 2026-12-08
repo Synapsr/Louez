@@ -587,6 +587,7 @@ export async function getReservation(
           stripeRefundId: true,
           stripePaymentIntentId: true,
           stripeCheckoutSessionId: true,
+          stripeAccountId: true,
           sessionSettledAt: true,
         },
       },
