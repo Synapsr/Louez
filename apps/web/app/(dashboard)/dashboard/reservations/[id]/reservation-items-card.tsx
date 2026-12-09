@@ -215,7 +215,6 @@ export const ReservationItemsCard = ({
                     <TableCell className="text-center align-top pt-4">{item.quantity}</TableCell>
                     <TableCell className="text-right text-muted-foreground align-top pt-4">
                       {formatCurrency(parseFloat(item.unitPrice), currency, formatLocale)}
-                      /u
                     </TableCell>
                     <TableCell className="text-right font-medium align-top pt-4">
                       {formatCurrency(parseFloat(item.totalPrice), currency, formatLocale)}
