@@ -18,6 +18,7 @@ import {
   isDuplicateKeyError,
   isPaymentReceiptSql,
   isStripeRefundPaymentSql,
+  refundRowCountsSql,
   isTestReservation,
   paymentDisputes,
   paymentRefundOperations,
@@ -753,7 +754,7 @@ async function refundCeiling(
     .where(
       and(
         eq(payments.reservationId, input.reservationId),
-        eq(payments.status, "completed"),
+        refundRowCountsSql(),
         or(
           inArray(payments.refundOfPaymentId, [...input.paymentIds]),
           and(

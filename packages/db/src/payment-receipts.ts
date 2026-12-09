@@ -28,6 +28,18 @@ export function isStripeRefundPaymentSql(row: StripeRefundColumns = payments): S
 }
 
 /**
+ * A refund row that counts the money it gives back (`refundRowCounts` in
+ * @louez/utils): completed, or a Stripe refund Stripe still states pending,
+ * which it already counts on its charge.
+ */
+export function refundRowCountsSql(): SQL<boolean> {
+  return sql<boolean>`(
+    ${payments.status} = 'completed'
+    OR (${payments.status} = 'pending' AND ${isStripeRefundPaymentSql()})
+  )`;
+}
+
+/**
  * Money received: never a row that gives money back, whether a manual refund
  * (it points at the row it refunds) or a Stripe refund.
  */

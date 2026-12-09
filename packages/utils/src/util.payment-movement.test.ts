@@ -5,6 +5,7 @@ import {
   type SettledPaymentRow,
   getSettledPaymentAmount,
   isPaymentInCurrency,
+  refundRowCounts,
 } from "./util.payment-movement";
 
 // A reservation booked in euros, whose store has moved to dollars since.
@@ -80,4 +81,17 @@ test("a Stripe refund row counts for nothing, in any currency", () => {
 
   assert.equal(getSettledPaymentAmount([charge, stripeRefund], "rental", "EUR"), 70);
   assert.equal(getSettledPaymentAmount([charge, stripeRefund], "rental"), 70);
+});
+
+test("a refund row counts once completed, or while Stripe states it pending, as Stripe counts it", () => {
+  const stripeRefund = (status: string) =>
+    row({ status, stripeRefundId: "re_1", stripePaymentIntentId: null, refundOfPaymentId: "p" });
+  assert.equal(refundRowCounts(stripeRefund("completed")), true);
+  assert.equal(refundRowCounts(stripeRefund("pending")), true);
+  assert.equal(refundRowCounts(stripeRefund("failed")), false);
+  // A row recorded by hand is completed or nothing: pending is no money given back.
+  const byHand = (status: string) =>
+    row({ status, method: "cash", stripePaymentIntentId: null, refundOfPaymentId: "p" });
+  assert.equal(refundRowCounts(byHand("completed")), true);
+  assert.equal(refundRowCounts(byHand("pending")), false);
 });

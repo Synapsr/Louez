@@ -365,7 +365,14 @@ export async function recordDepositReturn(
     if (textRefusal) return refused(textRefusal);
 
     const rows = await tx
-      .select({ type: payments.type, status: payments.status, amount: payments.amount })
+      .select({
+        type: payments.type,
+        status: payments.status,
+        amount: payments.amount,
+        stripeRefundId: payments.stripeRefundId,
+        stripePaymentIntentId: payments.stripePaymentIntentId,
+        stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      })
       .from(payments)
       .where(eq(payments.reservationId, reservation.id));
     // In hundredths, exact: never a float that leaves €0.20 above €0.30 less €0.10.

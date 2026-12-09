@@ -10,6 +10,7 @@ import {
   getSettledPaymentAmount,
   isCustomerDepositHoldRow,
   isStripeRefundRow,
+  refundRowCounts,
 } from "@louez/utils";
 
 export interface PaymentLike {
@@ -71,10 +72,11 @@ export const refundStatusByRow = (
 /**
  * What a payment row is, for whoever shows it: money the store took (`receipt`), a card
  * hold (`hold`), or money given back (`refund`, by hand or through Stripe, in each of its
- * shapes, `isRefundRow`). Louez counts a refund as Stripe counts it (its row is `completed`
- * from the moment Stripe made it) but states it made only when it knows: a refund is
- * `failed` when it gave nothing back; `processing` while the operation Louez asked it with
- * waits for Stripe's final word; `done` once that operation succeeded, or when the store
+ * shapes, `isRefundRow`). Louez counts a refund as Stripe counts it (its row counts from
+ * the moment Stripe made it, `pending` while Stripe states it so, `refundRowCounts`) but
+ * states it made only when it knows: a refund is `failed` when it gave nothing back;
+ * `processing` while its row is pending or the operation Louez asked it with waits for
+ * Stripe's final word; `done` once that operation succeeded, or when the store
  * recorded it by hand (its own word); `issued` for a Stripe refund no operation of Louez's
  * follows (made in Stripe's own dashboard, by the extension, or before operations existed):
  * Stripe made it, and nothing stored says whether it settled. The one reading of the
@@ -206,7 +208,8 @@ export const getDepositTotals = (
   const byId = new Map(payments.flatMap((payment) => (payment.id ? [[payment.id, payment]] : [])));
   const returned = payments
     .filter((payment) => {
-      if (payment.type !== "deposit_return" || payment.status !== "completed") return false;
+      // A Stripe refund still pending at Stripe counts, as Stripe counts it.
+      if (payment.type !== "deposit_return" || !refundRowCounts(payment)) return false;
       if (isStripeRefundRow(payment) || !payment.refundOfPaymentId) return true;
       const original = byId.get(payment.refundOfPaymentId);
       return original?.type === "deposit" && original.status === "completed";

@@ -20,6 +20,17 @@ export const isStripeRefundRow = (payment: StripeRefundIds): boolean =>
   payment.stripePaymentIntentId === null &&
   payment.stripeCheckoutSessionId === null;
 
+/**
+ * Whether a refund row counts the money it gives back, as the totals and Stripe
+ * count it: `completed`, or a Stripe refund Stripe still states pending, which
+ * Stripe already counts on its charge (the charge row is netted by it). A
+ * pending row is a refund on its way all the same: the archive waits for it.
+ * `packages/db/src/payment-receipts.ts` (`refundRowCountsSql`) applies the same
+ * rule in SQL: change one, change the other.
+ */
+export const refundRowCounts = (row: StripeRefundIds & { status: string }): boolean =>
+  row.status === "completed" || (row.status === "pending" && isStripeRefundRow(row));
+
 /** A payment row as `getSettledPaymentAmount` reads it. */
 export interface SettledPaymentRow extends StripeRefundIds {
   id?: string;

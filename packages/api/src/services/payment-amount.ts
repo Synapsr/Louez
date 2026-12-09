@@ -1,4 +1,4 @@
-import { currencyMinorDigits } from "@louez/utils";
+import { currencyMinorDigits, refundRowCounts, type StripeRefundIds } from "@louez/utils";
 
 /**
  * The amount a payment written by hand takes (`dashboard.payments.record`,
@@ -122,14 +122,15 @@ export interface DepositBalanceHundredths {
  * their currency, as for the refund's ceiling: a yen is a hundred of them.
  */
 export function depositBalance(
-  rows: ReadonlyArray<{ type: string; status: string; amount: string }>,
+  rows: ReadonlyArray<StripeRefundIds & { type: string; status: string; amount: string }>,
 ): DepositBalanceHundredths {
-  const completed = (type: string) =>
+  const sumOf = (type: string, counts: (row: (typeof rows)[number]) => boolean) =>
     rows
-      .filter((row) => row.type === type && row.status === "completed")
+      .filter((row) => row.type === type && counts(row))
       .reduce((sum, row) => sum + hundredthsOf(row.amount), 0);
-  const collected = completed("deposit");
-  const returned = completed("deposit_return");
+  const collected = sumOf("deposit", (row) => row.status === "completed");
+  // A Stripe refund of the deposit still pending at Stripe counts, as Stripe counts it.
+  const returned = sumOf("deposit_return", refundRowCounts);
   return { collected, returned, returnable: collected - returned };
 }
 

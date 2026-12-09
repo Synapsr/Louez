@@ -1609,10 +1609,11 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
     assert.equal(operation.status, "pending");
     assert.equal(operation.stripeRefundId, made.id);
     const ids = { reservationId, paymentId, operationId: operation.id };
-    // The money follows Stripe's count: one row, the payment netted, one credit note owed.
+    // The money follows Stripe's count: one row, pending as Stripe states it, the payment
+    // netted, one credit note owed.
     assert.deepEqual(await stateOf(fake, ids), {
       operation: "pending",
-      rows: [["60.00", "completed"]],
+      rows: [["60.00", "pending"]],
       payment: "40.00",
       rentalPaid: 40,
       left: { refunded: 6_000, inFlight: 0, refundable: 4_000 },
@@ -1654,6 +1655,8 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
       (await refundRowsOf(paymentId)).map(({ amount }) => amount),
       ["60.00"],
     );
+    // Its row follows Stripe's word, and an older report of it pending never moves it back.
+    assert.deepEqual(await statusOfRow(made.id), ["completed"]);
     assert.equal((await readPayment(paymentId))?.amount, "40.00");
     assert.equal((await creditNoteRowsOf(row?.id ?? "")).length, 1);
   });
@@ -1713,7 +1716,7 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
     );
   });
 
-  test("a pending refund made in Stripe's dashboard is recorded at once by charge.refunded", async () => {
+  test("a pending refund made in Stripe's dashboard is recorded at once by charge.refunded, pending until Stripe says it succeeded", async () => {
     const fake = fakeStripe();
     const { reservationId, paymentId, chargeId } = await createPayment(fake);
     const byHand = fake.refundInDashboard(chargeId, 2_500);
@@ -1721,9 +1724,35 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
     for (let delivery = 0; delivery < 2; delivery++) {
       await webhook.handleChargeRefunded(fake.refundedEvent(chargeId), ACCOUNT, fake.webhookPort);
     }
-    assert.deepEqual(await statusOfRow(byHand.id), ["completed"]);
+    // Counted as Stripe counts it, and stated pending: no operation of Louez's follows it.
+    assert.deepEqual(await statusOfRow(byHand.id), ["pending"]);
     assert.equal((await readPayment(paymentId))?.amount, "75.00");
     assert.equal(await rentalPaidOf(reservationId), 75);
+    // The archive waits for a refund on its way, whoever started it.
+    const archiveBlockers = async () =>
+      (await import("@louez/api/services/reservation-archive")).readArchiveBlockers(louezDb.db, {
+        id: reservationId,
+        status: "completed",
+        totalAmount: "75.00",
+        currency: "EUR",
+        depositStatus: null,
+        depositAuthorizationExpiresAt: null,
+      });
+    assert.deepEqual(await archiveBlockers(), ["refund_pending"]);
+
+    byHand.status = "succeeded";
+    for (let delivery = 0; delivery < 2; delivery++) {
+      await webhook.handleRefundUpdated(refundEvent(chargeId, byHand), ACCOUNT, fake.webhookPort);
+      // An older report of it pending, arriving after, changes nothing.
+      await webhook.handleRefundUpdated(
+        refundEvent(chargeId, byHand, "pending"),
+        ACCOUNT,
+        fake.webhookPort,
+      );
+    }
+    assert.deepEqual(await statusOfRow(byHand.id), ["completed"]);
+    assert.equal((await readPayment(paymentId))?.amount, "75.00");
+    assert.deepEqual(await archiveBlockers(), []);
   });
 
   test("the answer of the request and the listing disagree: the report further along stands, either way", async () => {
@@ -1772,7 +1801,7 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
     const after = await stateOf(fake, ids);
     assert.deepEqual(
       { operation: after.operation, rows: after.rows, payment: after.payment },
-      { operation: "pending", rows: [["20.00", "completed"]], payment: "80.00" },
+      { operation: "pending", rows: [["20.00", "pending"]], payment: "80.00" },
     );
     const [rewritten] = await refundRowsOf(paymentId);
     assert.equal((await readOperation(operation.id))?.refundPaymentId, rewritten?.id);

@@ -240,6 +240,27 @@ describe("getDepositTotals", () => {
     );
   });
 
+  test("a Stripe refund of a deposit still pending at Stripe is returned money, as Stripe counts it", () => {
+    const pending = {
+      ...stripeRefund("30.00", "deposit_return"),
+      refundOfPaymentId: "card",
+      status: "pending",
+    };
+    assert.deepEqual(
+      getDepositTotals([
+        {
+          id: "card",
+          type: "deposit",
+          status: "completed",
+          amount: "70.00",
+          stripePaymentIntentId: "pi_1",
+        },
+        pending,
+      ]),
+      { collected: 70, returned: 30, held: 70 },
+    );
+  });
+
   test("returns linked to a deposit and returns made apart both go back", () => {
     assert.deepEqual(
       getDepositTotals([

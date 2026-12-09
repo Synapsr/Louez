@@ -96,6 +96,7 @@ export {
   isPaymentReceiptSql,
   isStripePaymentSql,
   isStripeRefundPaymentSql,
+  refundRowCountsSql,
 } from "./payment-receipts";
 export {
   BLOCKING_RESERVATION_STATUSES,
