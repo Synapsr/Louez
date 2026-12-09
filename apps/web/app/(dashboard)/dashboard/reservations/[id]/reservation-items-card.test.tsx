@@ -89,6 +89,12 @@ test("shared reservation card preserves taxes, promotion, delivery, deposit and 
   assert.doesNotMatch(html, /Nom actuel/);
 });
 
+test("the unit price column shows the amount alone, without a unit suffix", () => {
+  const html = render(reservation);
+  assert.match(html, />60,00 €</);
+  assert.doesNotMatch(html, /\/u\b/);
+});
+
 test("fixture rows remain unlinked and hide absent billing lines", () => {
   const html = render({
     items: [
