@@ -1757,4 +1757,84 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
     assert.equal(answer(done).amount, "15.00");
     assert.equal((await paymentsOf(id)).length, 1);
   });
+
+  test("the overdue deposit returns read alike on MCP and REST, store by store, for a key that reads payments and reservations", async () => {
+    const setDeadline = (storeId: string, days: number | null) =>
+      louezDb.db
+        .update(louezDb.stores)
+        .set({ settings: { ...SETTINGS, depositReturnDeadlineDays: days } })
+        .where(orm.eq(louezDb.stores.id, storeId));
+    /** A rental returned ten days and a half ago. */
+    const returned = async (storeId: string) => {
+      const { id } = await reservation("confirmed", storeId);
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ status: "completed", returnedAt: new Date(Date.now() - 10.5 * 86_400_000) })
+        .where(orm.eq(louezDb.reservations.id, id));
+      return id;
+    };
+    await setDeadline(STORE, 7);
+    await setDeadline(OTHER_STORE, 7);
+    try {
+      const own = await returned(STORE);
+      await payment(own, { type: "deposit", amount: "50.00" });
+      await payment(own, { type: "deposit_return", amount: "20.00" });
+      const elsewhere = await returned(OTHER_STORE);
+      await payment(elsewhere, { type: "deposit", amount: "50.00" });
+
+      const reader = await key({ ...WRITE, payments: "read" });
+      const tool = (await mcpTools(reader)).find(
+        (entry) => entry.name === "payments_list_overdue_deposit_returns",
+      );
+      assert.equal(tool?.annotations?.readOnlyHint, true);
+
+      const viaMcp = await mcpCall(reader, "payments_list_overdue_deposit_returns", {});
+      assert.notEqual(viaMcp.isError, true, textOf(viaMcp));
+      const facts = viaMcp.structuredContent as {
+        deadlineDays: number;
+        items: Array<{ reservation: Json; depositReturn: Json }>;
+        nextCursor: string | null;
+      };
+      assert.equal(facts.deadlineDays, 7);
+      assert.deepEqual(
+        facts.items.map((item) => item.reservation.id),
+        [own],
+      );
+      const [item] = facts.items;
+      assert.ok(item);
+      assert.equal(item.reservation.customerName, "Ada Lovelace");
+      assert.deepEqual((item.reservation.links as Json).dashboard, link(own));
+      assert.equal(item.depositReturn.status, "overdue");
+      assert.equal(item.depositReturn.collected, "50.00");
+      assert.equal(item.depositReturn.returned, "20.00");
+      assert.equal(item.depositReturn.remaining, "30.00");
+      assert.equal(item.depositReturn.currency, "CHF");
+      assert.equal(item.depositReturn.daysOverdue, 4);
+
+      const viaRest = await openApi("GET", "/payments/deposit-returns/overdue", null, {
+        authorization: reader,
+      });
+      assert.equal(viaRest.status, 200);
+      assert.deepEqual(await viaRest.json(), facts);
+
+      // Without payments, or without reservations, it is refused on both.
+      for (const permissions of [
+        { ...WRITE, payments: "none" as const },
+        { ...WRITE, reservations: "none" as const },
+      ]) {
+        const refused = await key(permissions);
+        assert.equal(
+          refusal(await mcpCall(refused, "payments_list_overdue_deposit_returns", {})).code,
+          "PERMISSION_DENIED",
+        );
+        const rest = await openApi("GET", "/payments/deposit-returns/overdue", null, {
+          authorization: refused,
+        });
+        assert.equal(rest.status, 403);
+      }
+    } finally {
+      await setDeadline(STORE, null);
+      await setDeadline(OTHER_STORE, null);
+    }
+  });
 });
