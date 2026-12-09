@@ -1469,6 +1469,7 @@ describe(
               timezone: null,
               customers: true,
               payments: true,
+              depositReturnDeadlineDays: null,
               testReservations: true,
             },
             store: {

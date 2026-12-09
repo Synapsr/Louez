@@ -66,6 +66,7 @@ import { analyticsEventIdentity, enqueueEffects } from "../platform/effects";
 import { platformErrors } from "../platform/errors";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import { customerFieldSearchCondition } from "./customer-fields";
+import { depositReturnFollowUp } from "./deposit-returns";
 import { readArchiveBlockers } from "./reservation-archive";
 import { preparationToken } from "./reservation-preparation";
 import { RETURNS_READ, toReservationReturn } from "./returned-stock";
@@ -93,6 +94,11 @@ export interface ReservationReader {
   customers: boolean;
   /** The same for payments: their rows, notes and Stripe ids. */
   payments: boolean;
+  /**
+   * The store's deposit return deadline in days (`depositReturnDeadlineDays`):
+   * a returned reservation's deposit is followed against it. Null: none.
+   */
+  depositReturnDeadlineDays: number | null;
   /**
    * The reader sees the store's test reservation: a person in the dashboard
    * only (`canSeeTestReservations`, platform/test-reservation-visibility.ts).
@@ -742,6 +748,19 @@ export async function getReservation(
   });
 
   const { preparedByUser, detailsRevision: _detailsRevision, ...stored } = row;
+
+  // A returned rental's deposit, against the store's deadline.
+  const depositReturn =
+    reader.depositReturnDeadlineDays !== null && row.status === "completed" && row.returnedAt
+      ? depositReturnFollowUp({
+          rows: row.payments,
+          returnedAt: row.returnedAt,
+          deadlineDays: reader.depositReturnDeadlineDays,
+          currency,
+          now: new Date(),
+        })
+      : null;
+
   const reservation: Reservation = {
     ...stored,
     archiveBlockers,
@@ -749,6 +768,7 @@ export async function getReservation(
     preparationToken: preparationToken(row),
     refunds,
     disputes,
+    depositReturn,
     rentalPaid: rentalPaidOf(row.payments, currency),
     currency,
     insuredProductIds: insured.map((mapping) => mapping.productId),
@@ -774,6 +794,7 @@ function withoutPayments(reservation: Reservation): Reservation {
     payments: [],
     refunds: [],
     disputes: [],
+    depositReturn: null,
     stripePaymentMethodId: null,
     // A balance due, a deposit held or a refund on its way are facts about its money.
     archiveBlockers: reservation.archiveBlockers.filter((blocker) => blocker === "open_status"),

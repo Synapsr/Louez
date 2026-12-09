@@ -128,6 +128,7 @@ export const EXPOSED_PROCEDURES: readonly string[] = [
   "dashboard.inbox.acknowledge",
   "dashboard.payments.record",
   "dashboard.payments.recordDepositReturn",
+  "dashboard.payments.listOverdueDepositReturns",
   "dashboard.payments.recordRefund",
   "dashboard.payments.refund",
   "dashboard.payments.getRefund",

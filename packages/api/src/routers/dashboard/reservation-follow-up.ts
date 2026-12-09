@@ -50,6 +50,7 @@ import {
   canSeeTestReservations,
   hidesTestReservation,
 } from "../../platform/test-reservation-visibility";
+import { depositReturnDeadlineDays } from "../../services/deposit-returns";
 import {
   archiveReservation,
   restoreReservation,
@@ -98,6 +99,7 @@ const reader = (context: ProductContext): ReservationReader => ({
   timezone: context.store.settings?.timezone ?? null,
   customers: mayRead(context, "customers"),
   payments: mayRead(context, "payments"),
+  depositReturnDeadlineDays: depositReturnDeadlineDays(context.store.settings),
   testReservations: canSeeTestReservations(context.actor),
 });
 
@@ -302,14 +304,14 @@ const get = storeProcedure
     mcp: {
       name: "reservations_get",
       title: "Get Reservation",
-      description: `Get one reservation with everything its dashboard page shows: status and dates, customer, lines with their products, assigned units and partial returns, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (archivedAt) and what keeps it from being archived (archiveBlockers). ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
+      description: `Get one reservation with everything its dashboard page shows: status and dates, customer, lines with their products, assigned units and partial returns, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (archivedAt) and what keeps it from being archived (archiveBlockers). Once it is returned, when the store keeps a deposit return deadline, depositReturn says what of the deposit was held on a card, collected, kept for damages, given back and is still to give back, and by when (due, overdue or settled); it records nothing. ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
       bundle: "daily",
     },
   })
   .route({
     method: "GET",
     path: "/reservations/{id}",
-    description: `Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products, assigned units and partial returns (\`items[].returns\`), amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (\`archivedAt\`) and what keeps it from being archived (\`archiveBlockers\`). ${REST_LINKS_NOTE} ${REST_CUSTOMER_NOTE}`,
+    description: `Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products, assigned units and partial returns (\`items[].returns\`), amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (\`archivedAt\`) and what keeps it from being archived (\`archiveBlockers\`). Once it is returned, when the store keeps a deposit return deadline (\`depositReturnDeadlineDays\` of \`GET /settings\`), \`depositReturn\` gives its deposit's follow-up, read from its payments: held on a card and not captured, collected, kept (captured, or damages taken from it), given back and still to give back, with \`dueAt\` and \`status\` (\`due\`, \`overdue\` or \`settled\`); null otherwise, and without payments read. ${REST_LINKS_NOTE} ${REST_CUSTOMER_NOTE}`,
   })
   .input(getReservationInput)
   .output(reservationOutput)

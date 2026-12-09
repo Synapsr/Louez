@@ -6,8 +6,11 @@ import { alias } from "drizzle-orm/mysql-core";
 
 import {
   DEPOSIT_RETURN_DEADLINE_DAYS_MAX,
+  OVERDUE_DEPOSIT_RETURNS_PAGE_DEFAULT,
+  depositReturnErrors,
   type DepositReturnFollowUp,
   type DepositReturnStatus,
+  type ListOverdueDepositReturnsInput,
 } from "../contracts/deposit-returns";
 import { fromHundredths, hundredthsOf } from "./payment-amount";
 
@@ -326,4 +329,69 @@ export async function listOverdueDepositReturns(
       a.followUp.dueAt.getTime() - b.followUp.dueAt.getTime() ||
       (a.reservation.id < b.reservation.id ? -1 : a.reservation.id > b.reservation.id ? 1 : 0),
   );
+}
+
+// --- The list --------------------------------------------------------------------
+
+/** A position in the list: the due date, then the reservation's id. */
+interface ListPosition {
+  d: number;
+  r: string;
+}
+
+const positionOf = (entry: OverdueDepositReturn): ListPosition => ({
+  d: entry.followUp.dueAt.getTime(),
+  r: entry.reservation.id,
+});
+
+const isAfter = (entry: OverdueDepositReturn, after: ListPosition) => {
+  const { d, r } = positionOf(entry);
+  return d > after.d || (d === after.d && r > after.r);
+};
+
+const encodeListCursor = (position: ListPosition) =>
+  Buffer.from(JSON.stringify(position)).toString("base64url");
+
+function decodeListCursor(raw: string): ListPosition {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
+  } catch {
+    throw depositReturnErrors.invalidCursor();
+  }
+  const { d, r } = (parsed ?? {}) as Partial<ListPosition>;
+  if (
+    typeof d !== "number" ||
+    !Number.isSafeInteger(d) ||
+    typeof r !== "string" ||
+    r.length === 0 ||
+    r.length > 64
+  ) {
+    throw depositReturnErrors.invalidCursor();
+  }
+  return { d, r };
+}
+
+/**
+ * A page of the store's overdue deposit returns, oldest due first, after the
+ * cursor's position: an entry added or settled since never makes a page skip
+ * the ones after it. A store without a deadline follows nothing: no entry.
+ */
+export async function pageOverdueDepositReturns(
+  store: DepositReturnStore | null,
+  input: ListOverdueDepositReturnsInput,
+  options: { now: Date; testReservations: boolean },
+) {
+  const after = input.cursor ? decodeListCursor(input.cursor) : null;
+  if (!store) return { deadlineDays: null, items: [], nextCursor: null };
+  const overdue = await listOverdueDepositReturns(store, options);
+  const rest = after ? overdue.filter((entry) => isAfter(entry, after)) : overdue;
+  const limit = input.limit ?? OVERDUE_DEPOSIT_RETURNS_PAGE_DEFAULT;
+  const items = rest.slice(0, limit);
+  const last = items.at(-1);
+  return {
+    deadlineDays: store.deadlineDays,
+    items,
+    nextCursor: rest.length > limit && last ? encodeListCursor(positionOf(last)) : null,
+  };
 }

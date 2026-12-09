@@ -18,6 +18,10 @@ import {
   recordRefundOutput,
 } from "../../contracts/payment-records";
 import {
+  listOverdueDepositReturnsInput,
+  listOverdueDepositReturnsOutput,
+} from "../../contracts/deposit-returns";
+import {
   openStripeDashboardInput,
   openStripeDashboardOutput,
   startStripeOnboardingInput,
@@ -32,6 +36,7 @@ import {
   restApprovalAsked,
 } from "../../platform/approval-help";
 import { CONFIRMATION_HEADER, checkConfirmation } from "../../platform/confirmation";
+import { databaseNow } from "../../platform/database-clock";
 import {
   REFUND_REPEAT_WINDOW_MINUTES,
   getRefundInput,
@@ -47,12 +52,20 @@ import {
   recoverOnlineRefund,
   refundOnlinePayment,
 } from "../../services/stripe-refunds";
-import { apiError } from "../../platform/errors";
+import { apiError, platformErrors } from "../../platform/errors";
 import { dashboardPageLinks, reservationLinks } from "../../platform/links";
 import type { ProcedureScope } from "../../platform/permissions";
 import { storeProcedure } from "../../platform/procedures";
-import { hidesTestPayment, hidesTestReservation } from "../../platform/test-reservation-visibility";
+import {
+  canSeeTestReservations,
+  hidesTestPayment,
+  hidesTestReservation,
+} from "../../platform/test-reservation-visibility";
 import { dashboardProcedure } from "../../procedures";
+import {
+  depositReturnDeadlineDays,
+  pageOverdueDepositReturns,
+} from "../../services/deposit-returns";
 import { bookingModeOf } from "../../services/launch";
 import {
   deletePayment,
@@ -267,6 +280,7 @@ const syncStripeStatus = storeProcedure
 // --- Payments recorded by hand -------------------------------------------------
 
 const PAYMENTS_WRITE: ProcedureScope = { domain: "payments", level: "write" };
+const PAYMENTS_READ: ProcedureScope = { domain: "payments", level: "read" };
 
 /**
  * What the payment writes take from their context: the app's writer they
@@ -398,6 +412,70 @@ const recordDepositReturnProcedure = storeProcedure
     return { ...recorded, ...reservationLinksFor(context, recorded.reservationId) };
   });
 
+// --- Deposits to give back -----------------------------------------------------
+
+const OVERDUE_DEPOSIT_RETURNS_HELP =
+  "Each comes with its deposit's breakdown, read from its payments: held on a card and not captured (a card hold is never money to give back), collected by hand or captured from a card hold, kept (what was captured, and the damages recorded, taken from the deposit), given back, and still to give back (`remaining`), with `dueAt`, `daysOverdue` and the store's `deadlineDays`. Oldest due first; `nextCursor` gives the next page, null on the last. `deadlineDays` is null, and the list empty, when the store keeps no deadline.";
+
+const listOverdueDepositReturnsProcedure = storeProcedure
+  .meta({
+    capability: "reservations.listOverdueDepositReturns",
+    scope: PAYMENTS_READ,
+    mcp: {
+      name: "payments_list_overdue_deposit_returns",
+      title: "List Overdue Deposit Returns",
+      description: `The returned reservations whose deposit is overdue: past the store's deadline, a number of calendar days after the return set in the reservation rules, money is still to give back to the customer. ${OVERDUE_DEPOSIT_RETURNS_HELP} It only reads: it refunds and records nothing; once the store has given the deposit back, record_deposit_return records it. Each reservation has \`links\`, its dashboard page to give the user. Needs read access to reservations too; without read access to customers, no name.`,
+      bundle: "daily",
+      annotations: { idempotentHint: true },
+    },
+  })
+  .route({
+    method: "GET",
+    path: "/payments/deposit-returns/overdue",
+    description: `Lists the returned reservations whose deposit is overdue: past the store's deadline (\`depositReturnDeadlineDays\` of \`GET /settings\`, calendar days after the return), money is still to give back to the customer. ${OVERDUE_DEPOSIT_RETURNS_HELP} It only reads: nothing is refunded or recorded; a deposit given back is recorded with \`POST /reservations/{reservationId}/deposit-returns\`. Each reservation comes with \`links.dashboard\`. Refused with \`PERMISSION_DENIED\` for a key that cannot read reservations; with a key that cannot read customers, \`customerName\` is null. A cursor this operation did not return answers \`INVALID_CURSOR\`.`,
+  })
+  .input(listOverdueDepositReturnsInput)
+  .output(listOverdueDepositReturnsOutput)
+  .handler(async ({ context, input }) => {
+    // Each entry is a reservation.
+    if (!mayRead(context, "reservations")) {
+      throw platformErrors.permissionDenied("reservations:read");
+    }
+    const deadlineDays = depositReturnDeadlineDays(context.store.settings);
+    const page = await pageOverdueDepositReturns(
+      deadlineDays === null
+        ? null
+        : {
+            id: context.actor.storeId,
+            deadlineDays,
+            deadlineChangedAt: context.store.depositReturnDeadlineChangedAt,
+            currency: context.store.settings?.currency ?? "EUR",
+          },
+      input,
+      { now: await databaseNow(), testReservations: canSeeTestReservations(context.actor) },
+    );
+    const customers = mayRead(context, "customers");
+    return {
+      deadlineDays: page.deadlineDays,
+      nextCursor: page.nextCursor,
+      items: page.items.map(({ reservation, followUp }) => ({
+        reservation: {
+          id: reservation.id,
+          number: reservation.number,
+          startDate: reservation.startDate,
+          endDate: reservation.endDate,
+          customerName: customers
+            ? reservation.companyName ||
+              [reservation.firstName, reservation.lastName].filter(Boolean).join(" ").trim() ||
+              null
+            : null,
+          links: reservationLinks(context.ports.urls, context.store, reservation),
+        },
+        depositReturn: followUp,
+      })),
+    };
+  });
+
 /**
  * The refusals a refund answers before anything is asked, each with its
  * code: as it is in the tool's text, in backticks in the reference's.
@@ -480,8 +558,6 @@ const deletePaymentProcedure = storeProcedure
   });
 
 // --- Refunds of payments taken online ----------------------------------------------
-
-const PAYMENTS_READ: ProcedureScope = { domain: "payments", level: "read" };
 
 /** An approval's id as presented: 21 characters of the alphabet ids use. */
 const PRESENTED_APPROVAL = /^[A-Za-z0-9_-]{21}$/;
@@ -610,6 +686,7 @@ export const dashboardPaymentsRouter = {
   payouts,
   record,
   recordDepositReturn: recordDepositReturnProcedure,
+  listOverdueDepositReturns: listOverdueDepositReturnsProcedure,
   recordRefund,
   refund,
   getRefund,
