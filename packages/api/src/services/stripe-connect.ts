@@ -20,7 +20,6 @@ import {
   stores,
   users,
 } from "@louez/db";
-import { isPlatformAdmin } from "@louez/auth/platform-admin";
 import { hasPermission } from "@louez/utils";
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
@@ -1207,74 +1206,69 @@ export async function findConnectAccounts(accountId: string): Promise<KnownConne
 
 /**
  * What a member of `storeId` may see of a Connect account beyond the store's own payments
- * on it: its balance and its dashboard are the whole account's, the money of every store
- * it belongs to included. `full` when every other store it belongs to, but a store that
- * only gave up onboarding it (`canceled`, nothing taken there), is one whose settings they
- * manage (`managedStoreIds`), else `shared`.
+ * on it: its balance, payouts and dashboard are the whole account's, the money of every
+ * store it belongs to included. An account no other store shares (but a store that only
+ * gave up onboarding it, `canceled`, nothing taken there) is the store's own: `full`. A
+ * shared one is `full` only for a person who manages the settings of every store it
+ * belongs to but those, `storeId` included (`managedStoreIds`); else `shared`.
  */
 export type ConnectAccountAccess = "full" | "shared";
+
+/** The stores an account is shared with besides `storeId`: none that only gave up onboarding it. */
+const sharingStoresOf = (storeId: string, linkedStores: readonly KnownConnectAccount[]) =>
+  linkedStores.filter((linked) => linked.storeId !== storeId && linked.status !== "canceled");
 
 export const connectAccountAccessOf = (input: {
   readonly storeId: string;
   /** The stores the account belongs to (`findConnectAccounts`). */
   readonly linkedStores: readonly KnownConnectAccount[];
   readonly managedStoreIds: ReadonlySet<string>;
-}): ConnectAccountAccess =>
-  input.linkedStores.every(
-    (linked) =>
-      linked.storeId === input.storeId ||
-      linked.status === "canceled" ||
-      input.managedStoreIds.has(linked.storeId),
+}): ConnectAccountAccess => {
+  const sharing = sharingStoresOf(input.storeId, input.linkedStores);
+  if (sharing.length === 0) return "full";
+  return [input.storeId, ...sharing.map((linked) => linked.storeId)].every((id) =>
+    input.managedStoreIds.has(id),
   )
     ? "full"
     : "shared";
+};
 
 /**
  * Who asks to see a Connect account whole: a signed-in person, and whether they are
- * platform staff (`isPlatformAdmin`), who open every store but a demo one as
- * `platform_admin` where they are no member (apps/web lib/store-context.ts
- * `getUserStores`, platform/actor.ts).
+ * platform staff (`isPlatformAdmin`, for what they do in their own session), who open
+ * every store but a demo one (apps/web lib/store-context.ts `getUserStores`,
+ * platform/actor.ts).
  */
 export interface ConnectAccountViewer {
   readonly userId: string;
   readonly platformAdmin: boolean;
 }
 
-/** `userId` as a `ConnectAccountViewer`: platform staff by the e-mail of their account. */
-export async function connectAccountViewerOf(userId: string): Promise<ConnectAccountViewer> {
-  const [user] = await db
-    .select({ email: users.email })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  return { userId, platformAdmin: isPlatformAdmin(user?.email) };
-}
-
 /**
  * `connectAccountAccessOf` for `viewer` (null: nobody signed in, who manages no store),
  * read now: the stores the account belongs to, and those of them whose settings the
- * viewer manages with their effective role there: their own as a member, else
- * `platform_admin` for platform staff on a store that is not a demo one. Every place
- * that shows a whole account (its balance and payouts, its Stripe dashboard, a payment's
- * Stripe link, a refund's view of the balance), the store's active account as much as
- * one it left, asks this one rule.
+ * viewer manages with the role the dashboard gives them there. Platform staff open every
+ * store but a demo one: their own role where they are a member, else `platform_admin`; a
+ * demo store is never theirs. Anyone else manages only where their own role allows it.
+ * Every place that shows a whole account (its balance and payouts, its Stripe dashboard, a
+ * payment's Stripe link, a refund's view of the balance), the store's active account as
+ * much as one it left, asks this one rule.
  */
 export async function getConnectAccountAccess(input: {
   storeId: string;
   accountId: string;
   viewer: ConnectAccountViewer | null;
 }): Promise<ConnectAccountAccess> {
-  const linkedStores = (await findConnectAccounts(input.accountId)).filter(
-    (linked) => linked.storeId !== input.storeId && linked.status !== "canceled",
-  );
-  if (linkedStores.length === 0) return "full";
+  const linkedStores = await findConnectAccounts(input.accountId);
+  const sharing = sharingStoresOf(input.storeId, linkedStores);
+  if (sharing.length === 0) return "full";
   const { viewer } = input;
   if (!viewer) return "shared";
-  const linkedIds = linkedStores.map((linked) => linked.storeId);
+  const storeIds = [input.storeId, ...sharing.map((linked) => linked.storeId)];
   const memberships = await db
     .select({ storeId: storeMembers.storeId, role: storeMembers.role })
     .from(storeMembers)
-    .where(and(eq(storeMembers.userId, viewer.userId), inArray(storeMembers.storeId, linkedIds)));
+    .where(and(eq(storeMembers.userId, viewer.userId), inArray(storeMembers.storeId, storeIds)));
   const roles = new Map(memberships.map((member) => [member.storeId, member.role]));
   const staffStores = viewer.platformAdmin
     ? new Set(
@@ -1282,14 +1276,15 @@ export async function getConnectAccountAccess(input: {
           await db
             .select({ id: stores.id })
             .from(stores)
-            .where(and(inArray(stores.id, linkedIds), excludeDemoStores()))
+            .where(and(inArray(stores.id, storeIds), excludeDemoStores()))
         ).map((store) => store.id),
       )
-    : new Set<string>();
+    : null;
   const managedStoreIds = new Set(
-    linkedIds.filter((id) => {
-      const role = roles.get(id);
-      return role ? hasPermission(role, "manage_settings") : staffStores.has(id);
+    storeIds.filter((id) => {
+      if (staffStores && !staffStores.has(id)) return false;
+      const role = roles.get(id) ?? (staffStores ? "platform_admin" : null);
+      return role !== null && hasPermission(role, "manage_settings");
     }),
   );
   return connectAccountAccessOf({ storeId: input.storeId, linkedStores, managedStoreIds });

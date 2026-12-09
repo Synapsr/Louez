@@ -30,6 +30,7 @@ import {
   type HandoffView,
   type StepKind,
 } from "../contracts/handoffs";
+import { isPlatformStaffAccount, staffMayOpen } from "../platform/platform-staff";
 import { ASSISTANT_REQUESTER, mayApprove, requesterOf } from "../platform/approval-rule";
 import { databaseNow } from "../platform/database-clock";
 import { isApiError, platformErrors, readAfterCommit } from "../platform/errors";
@@ -39,7 +40,6 @@ import { dashboardPageLinks, type DashboardLinkStore } from "../platform/links";
 import type { ApiPorts, UrlsPort } from "../platform/ports";
 import { API_DOMAINS, type ApiDomain, type ProcedureScope } from "../platform/permissions";
 import {
-  connectAccountViewerOf,
   getConnectAccountAccess,
   startConnectOnboarding,
   syncConnectStatus,
@@ -869,6 +869,23 @@ export async function connectionAlive(
 }
 
 /**
+ * The role `userId` takes the step of `row` with: theirs as a member of its store; for a
+ * step their own session asked for, `platform_admin` for platform staff on a store that is
+ * not a demo one, as the session itself opened it (platform/actor.ts); else none.
+ */
+async function stepRoleOf(row: HandoffRow, userId: string): Promise<MemberRole | null> {
+  const [member] = await db
+    .select({ role: storeMembers.role })
+    .from(storeMembers)
+    .where(and(eq(storeMembers.storeId, row.storeId), eq(storeMembers.userId, userId)));
+  if (member) return member.role;
+  if (row.credentialKind !== "session") return null;
+  return (await isPlatformStaffAccount(userId)) && (await staffMayOpen(row.storeId))
+    ? "platform_admin"
+    : null;
+}
+
+/**
  * Whether `userId` may take the step of `row` now: the step's user, for a
  * connection that still exists, still allowed in the store (`mayActOnStep`).
  * Anyone else gets `NOT_THEIRS` and nothing about the step.
@@ -876,15 +893,15 @@ export async function connectionAlive(
 async function checkUser(row: HandoffRow, userId: string): Promise<HandoffCheck> {
   if (!isStepUser(row, userId)) return NOT_THEIRS;
   if (!(await connectionAlive(row))) return { ok: false, reason: "invalid", row };
-  const [member] = await db
-    .select({ role: storeMembers.role, storeName: stores.name })
-    .from(storeMembers)
-    .innerJoin(stores, eq(stores.id, storeMembers.storeId))
-    .where(and(eq(storeMembers.storeId, row.storeId), eq(storeMembers.userId, userId)));
-  if (!member || !mayActOnStep(row, userId, member.role)) {
+  const role = await stepRoleOf(row, userId);
+  const [store] = await db
+    .select({ name: stores.name })
+    .from(stores)
+    .where(eq(stores.id, row.storeId));
+  if (!role || !store || !mayActOnStep(row, userId, role)) {
     return { ok: false, reason: "not_allowed", row };
   }
-  return { ok: true, row, store: { id: row.storeId, name: member.storeName } };
+  return { ok: true, row, store: { id: row.storeId, name: store.name } };
 }
 
 /**
@@ -1073,10 +1090,15 @@ export async function launchHandoff(input: {
     if (!accountId) return fail("not_available");
     // An account other stores share, the store's active one or one it left: its dashboard
     // shows the whole account, and only a user who manages every one of them goes there.
+    // Platform staff open stores as such only in a step their own session asked for.
     const access = await getConnectAccountAccess({
       storeId: row.storeId,
       accountId,
-      viewer: await connectAccountViewerOf(input.userId),
+      viewer: {
+        userId: input.userId,
+        platformAdmin:
+          row.credentialKind === "session" && (await isPlatformStaffAccount(input.userId)),
+      },
     });
     if (access !== "full") return fail("not_allowed");
     try {

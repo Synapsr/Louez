@@ -356,6 +356,59 @@ describe("agent-ready platform", { skip: skipWithoutTestDatabase() }, () => {
       .where(orm.eq(louezDb.stores.id, "pl_store_0_000000001"));
   });
 
+  test("platform staff never open a demo store as such, named or by default", async () => {
+    const { resolveStoreActor } = await import("./actor");
+    const DEMO = "pl_store_demo_000001";
+    await louezDb.db.insert(louezDb.stores).values({
+      id: DEMO,
+      userId: MEMBER,
+      name: "0 demo, first by name",
+      slug: "pl-store-demo",
+      demoVertical: "bikes",
+    });
+    const staff = {
+      transport: "rpc" as const,
+      isPlatformAdmin: true,
+      credential: {
+        kind: "session" as const,
+        id: null,
+        clientName: null,
+        // Platform staff, member of no store.
+        userId: "pl_staff_user_000001",
+        email: "staff@pl.test",
+        storeId: null,
+        stores: null,
+        scopes: null,
+        confirmSensitive: false,
+        bundles: null,
+      },
+    };
+    try {
+      // By default: the first store of all but the demo one.
+      const landed = await resolveStoreActor(staff, { headers: new Headers() });
+      assert.notEqual(landed.storeId, DEMO);
+      assert.equal(landed.role, "platform_admin");
+      // Its active store a demo one: not opened as platform_admin, the default instead.
+      const fromCookie = await resolveStoreActor(staff, {
+        headers: new Headers({ cookie: `louez_active_store=${DEMO}` }),
+      });
+      assert.equal(fromCookie.storeId, landed.storeId);
+      // Named: refused, as a store they may not open.
+      await rejects(
+        resolveStoreActor(staff, { headers: new Headers(), requestedStoreId: DEMO }),
+        "NO_STORE_ACCESS",
+      );
+      // A store that is not a demo one opens as platform_admin.
+      const named = await resolveStoreActor(staff, {
+        headers: new Headers(),
+        requestedStoreId: OTHER_STORE,
+      });
+      assert.deepEqual([named.storeId, named.role], [OTHER_STORE, "platform_admin"]);
+    } finally {
+      await louezDb.db.delete(louezDb.stores).where(orm.eq(louezDb.stores.id, DEMO));
+    }
+  });
+
   test("a session that names its store reads that one, whatever its active store, and only as a member", async () => {
     const { resolveStoreActor } = await import("./actor");
     const session = (userId: string) => ({

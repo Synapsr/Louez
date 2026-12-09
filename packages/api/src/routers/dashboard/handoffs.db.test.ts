@@ -1649,6 +1649,90 @@ describe("handoffs (database)", { skip: skipWithoutTestDatabase() }, () => {
     }
   });
 
+  test("platform staff take a step their own session asked for on a store they are no member of; a key's step gives them no staff rights", async () => {
+    const { db } = louezDb;
+    const STAFF = "ho_staff_user_000001";
+    const SHARED = "acct_ho_shared_both";
+    const previous = process.env.PLATFORM_ADMIN_EMAILS;
+    // The same e-mail as the test session gives them.
+    process.env.PLATFORM_ADMIN_EMAILS = `${STAFF}@ho.test`;
+    await db.insert(louezDb.users).values({ id: STAFF, email: `${STAFF}@ho.test` });
+    // Both stores take their payments on one account.
+    for (const id of [STORE, OTHER_STORE]) {
+      await db
+        .update(louezDb.stores)
+        .set({ stripeAccountId: SHARED, stripeChargesEnabled: true })
+        .where(orm.eq(louezDb.stores.id, id));
+    }
+    const launchAs = async (started: { url: string }) => {
+      const continued = await continueAs(tokenOf(started.url), STAFF);
+      assert.ok(continued.ok && continued.state, JSON.stringify(continued));
+      return handoffs.launchHandoff({
+        row: continued.row,
+        state: continued.state,
+        userId: STAFF,
+        locale: "en",
+        ports,
+      });
+    };
+    try {
+      stripe.set({ type: "express" });
+      // Their session opened the store as platform_admin: they take its step, and see the
+      // account both stores share, neither of them a demo store.
+      const fromSession = await client(session(STAFF, STORE)).payments.openStripeDashboard({});
+      assert.deepEqual(await launchAs(fromSession), {
+        ok: true,
+        redirect: "https://connect.stripe.test/express/login",
+      });
+
+      // A key of theirs on the store they own: no staff rights in the step it asked for, and
+      // the other store, which they do not manage, shares the account.
+      await db
+        .insert(louezDb.storeMembers)
+        .values({ storeId: STORE, userId: STAFF, role: "owner" });
+      const byKey = await client(
+        (await apiKey(agentRights, STORE, STAFF))(),
+      ).payments.openStripeDashboard({});
+      assert.deepEqual(await launchAs(byKey), {
+        ok: false,
+        failure: "not_allowed",
+        retryable: false,
+      });
+      assert.equal(stripe.calls.loginLinks, 1, "no link made for the key's step");
+    } finally {
+      if (previous === undefined) delete process.env.PLATFORM_ADMIN_EMAILS;
+      else process.env.PLATFORM_ADMIN_EMAILS = previous;
+      await db.delete(louezDb.users).where(orm.eq(louezDb.users.id, STAFF));
+    }
+  });
+
+  test("platform staff take no step on a store that turned into a demo one", async () => {
+    const { db } = louezDb;
+    const STAFF = "ho_staff_user_000002";
+    const previous = process.env.PLATFORM_ADMIN_EMAILS;
+    process.env.PLATFORM_ADMIN_EMAILS = `${STAFF}@ho.test`;
+    await db.insert(louezDb.users).values({ id: STAFF, email: `${STAFF}@ho.test` });
+    await db
+      .update(louezDb.stores)
+      .set({ stripeAccountId: "acct_ho_store", stripeChargesEnabled: true })
+      .where(orm.eq(louezDb.stores.id, STORE));
+    try {
+      // Their own session's step, on a store that is a demo one by the time they continue.
+      const fromSession = await client(session(STAFF, STORE)).payments.openStripeDashboard({});
+      await db
+        .update(louezDb.stores)
+        .set({ demoVertical: "bikes" })
+        .where(orm.eq(louezDb.stores.id, STORE));
+      const continued = await continueAs(tokenOf(fromSession.url), STAFF);
+      assert.equal(continued.ok, false);
+      assert.equal(!continued.ok && continued.reason, "not_allowed");
+    } finally {
+      if (previous === undefined) delete process.env.PLATFORM_ADMIN_EMAILS;
+      else process.env.PLATFORM_ADMIN_EMAILS = previous;
+      await db.delete(louezDb.users).where(orm.eq(louezDb.users.id, STAFF));
+    }
+  });
+
   // --- Billing ------------------------------------------------------------------
 
   test("billing_get_status reads the billing code, the card gate and whether the card can be added", async () => {

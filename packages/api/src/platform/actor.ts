@@ -1,4 +1,4 @@
-import { db, storeMembers, stores } from "@louez/db";
+import { db, excludeDemoStores, storeMembers, stores } from "@louez/db";
 import { isPlatformAdmin } from "@louez/auth/platform-admin";
 import type { MemberRole } from "@louez/utils";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -13,6 +13,7 @@ import {
   type ClientWithholding,
 } from "./agent-clients";
 import { platformErrors } from "./errors";
+import { staffMayOpen } from "./platform-staff";
 import type { McpBundle } from "./meta";
 import { normalizeScopes, presetScopes, type ConnectionScopes } from "./permissions";
 
@@ -337,7 +338,7 @@ export async function resolveStoreActor(
   if (wanted) {
     const role = await memberRole(wanted, credential.userId);
     if (role) return { ...actor, storeId: wanted, role };
-    if (actor.isPlatformAdmin && credential.kind === "session" && (await storeExists(wanted))) {
+    if (actor.isPlatformAdmin && credential.kind === "session" && (await staffMayOpen(wanted))) {
       return { ...actor, storeId: wanted, role: "platform_admin" };
     }
     if (input.requestedStoreId) throw platformErrors.noStore();
@@ -345,11 +346,12 @@ export async function resolveStoreActor(
 
   // No usable choice: the first store by name, as the dashboard's
   // `getCurrentStore` falls back. For platform staff that is the first store
-  // of all, with their own role where they are a member.
+  // of all but demo ones, with their own role where they are a member.
   if (actor.isPlatformAdmin && credential.kind === "session") {
     const [first] = await db
       .select({ id: stores.id })
       .from(stores)
+      .where(excludeDemoStores())
       .orderBy(asc(stores.name))
       .limit(1);
     if (!first) throw platformErrors.noStore();
@@ -416,13 +418,4 @@ async function memberRole(storeId: string, userId: string): Promise<MemberRole |
     .where(and(eq(storeMembers.storeId, storeId), eq(storeMembers.userId, userId)))
     .limit(1);
   return (row?.role as MemberRole | undefined) ?? null;
-}
-
-async function storeExists(storeId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: stores.id })
-    .from(stores)
-    .where(eq(stores.id, storeId))
-    .limit(1);
-  return Boolean(row);
 }
