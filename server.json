@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Synapsr/louez",
+  "title": "Louez",
+  "description": "Run an equipment rental store: reservations, availability, products, customers and payments.",
+  "version": "2.3.1",
+  "websiteUrl": "https://louez.io",
+  "repository": {
+    "url": "https://github.com/Synapsr/Louez",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://app.louez.io/api/mcp"
+    }
+  ]
+}
