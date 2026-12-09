@@ -46,6 +46,7 @@ import {
 } from "../contracts/settings";
 import { platformErrors } from "../platform/errors";
 import type { ApiEvent, ApiEventStore, SettingsSection } from "../platform/ports";
+import { depositReturnDeadlineDays } from "./deposit-returns";
 import { toAppearanceView } from "./online-store";
 import type { ConfirmStep } from "./products";
 import { agentTextToStoredHtml } from "./rich-text";
@@ -217,6 +218,7 @@ export const toReservationRulesView = (settings: StoreSettings) => ({
       }
     : DEFAULT_CANCELLATION_POLICY,
   durationRounding: settings.durationRounding ?? "exact",
+  depositReturnDeadlineDays: depositReturnDeadlineDays(settings),
 });
 type ReservationRules = ReturnType<typeof toReservationRulesView>;
 
@@ -606,9 +608,10 @@ export async function updateLegal(actor: SettingsActor, input: UpdateLegalInput)
 const CHECKOUT_RULES = ["reservationMode", "onlinePaymentDepositPercentage"] as const;
 
 /**
- * Booking mode, durations, notice, buffers and extensions. Payment mode needs
- * Stripe: the dashboard refuses the switch without it, and so does the API.
- * A change of mode or of the share paid online is confirmed with a preview.
+ * Booking mode, durations, notice, buffers, extensions and the deposit
+ * return deadline. Payment mode needs Stripe: the dashboard refuses the
+ * switch without it, and so does the API. A change of mode or of the share
+ * paid online is confirmed with a preview.
  */
 export async function updateReservationRules(
   actor: SettingsActor,
@@ -655,13 +658,20 @@ export async function updateReservationRules(
           await updateSettingsColumn(tx, actor.storeId, { ...settings, ...next });
           // What a unit holds changes with these: the inbox dates the unit
           // conflicts they make from now.
-          if (
+          const rulesChanged =
             next.turnoverBufferMinutes !== current.turnoverBufferMinutes ||
-            next.pendingBlocksAvailability !== current.pendingBlocksAvailability
-          ) {
+            next.pendingBlocksAvailability !== current.pendingBlocksAvailability;
+          // The deposits a new deadline makes overdue count from now in the inbox.
+          const deadlineChanged =
+            next.depositReturnDeadlineDays !== current.depositReturnDeadlineDays;
+          if (rulesChanged || deadlineChanged) {
+            const now = new Date();
             await tx
               .update(stores)
-              .set({ availabilityRulesChangedAt: new Date() })
+              .set({
+                ...(rulesChanged ? { availabilityRulesChangedAt: now } : {}),
+                ...(deadlineChanged ? { depositReturnDeadlineChangedAt: now } : {}),
+              })
               .where(eq(stores.id, actor.storeId));
           }
           return next;

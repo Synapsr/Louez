@@ -16,6 +16,7 @@ import {
 import { z } from "zod";
 
 import { apiError } from "../platform/errors";
+import { DEPOSIT_RETURN_DEADLINE_DAYS_MAX } from "./deposit-returns";
 import { resourceLinksSchema } from "./links";
 import { appearanceView } from "./online-store";
 
@@ -150,6 +151,8 @@ export const reservationRulesView = z.object({
   reservationPreparationEnabled: z.boolean(),
   cancellationPolicy: cancellationPolicySchema,
   durationRounding: z.enum(DURATION_ROUNDING_MODES),
+  /** Calendar days after a return to give back a deposit collected; null: no deadline, nothing followed. */
+  depositReturnDeadlineDays: z.number().int().nullable(),
 });
 
 export const businessHoursView = z.object({
@@ -451,6 +454,16 @@ export const updateReservationRulesInput = z.object({
     .optional()
     .describe(
       'How mixed durations are billed: "exact" (linear proration) or "ceil_day" (round mixed multi-day or daily-base durations up to whole days).',
+    ),
+  depositReturnDeadlineDays: z
+    .number()
+    .int()
+    .min(1)
+    .max(DEPOSIT_RETURN_DEADLINE_DAYS_MAX)
+    .nullable()
+    .optional()
+    .describe(
+      `How many calendar days after a rental's return the store gives back the deposit it collected, 1 to ${DEPOSIT_RETURN_DEADLINE_DAYS_MAX}: past them, what is left to give back shows as overdue on the reservation and in the inbox. null turns the follow-up off; no payment changes either way. Changing it needs write access to payments too.`,
     ),
 });
 export type UpdateReservationRulesInput = z.infer<typeof updateReservationRulesInput>;
