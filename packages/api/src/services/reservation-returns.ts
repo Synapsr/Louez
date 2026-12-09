@@ -1,5 +1,6 @@
 import {
   db,
+  getBlockingReservationStatuses,
   getReservationAvailabilityEnd,
   isReservationChangeBusyError,
   productUnitDowntimes,
@@ -45,6 +46,7 @@ import {
   ReservationTurnoverBufferShortfallError,
   ReservationUnitConflictError,
   checkReturnCancellationInventory,
+  checkReturnedUnitsNow,
 } from "./reservation-inventory";
 import { RETURNS_READ, toReservationReturn } from "./returned-stock";
 import { getUnitConflicts } from "./unit-conflicts";
@@ -887,8 +889,9 @@ export async function cancelReservationReturn(
 
       // From now to the end, the reservation holds again what the return gave
       // back: to the end a live extension checkout holds, as every reader of
-      // the stock counts it. An end already passed holds nothing more:
-      // nothing to check.
+      // the stock counts it. An end already passed asks no stock, but its
+      // units still cannot go back out while another booking or a downtime
+      // holds them now.
       const now = wholeSecondNow();
       const window = {
         start: new Date(Math.max(now.getTime(), locked.startDate.getTime())),
@@ -907,6 +910,21 @@ export async function cancelReservationReturn(
               overrideTurnoverBuffer,
             })
           : null;
+      if (!stock && unitIds.length > 0) {
+        await checkReturnedUnitsNow(tx, {
+          reservationItemId: item.id,
+          units: entry.units.flatMap((unit) =>
+            unit.productUnitId
+              ? [{ productUnitId: unit.productUnitId, identifier: unit.identifierSnapshot }]
+              : [],
+          ),
+          now,
+          blockingStatuses: getBlockingReservationStatuses(
+            locked.store.settings?.pendingBlocksAvailability ?? true,
+          ),
+          turnoverBufferMinutes: locked.store.settings?.turnoverBufferMinutes ?? 0,
+        });
+      }
       const bookedOver = stock?.bookedOver ?? [];
       const pastBuffer = stock?.pastBuffer ?? [];
       const returned = toReservationReturn(entry);

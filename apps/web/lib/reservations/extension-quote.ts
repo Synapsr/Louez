@@ -137,19 +137,24 @@ export const extensionFingerprint = (reservation: ExtensionReservation) =>
         insuranceOptIn: reservation.tulipInsuranceOptIn,
         returnMethod: reservation.returnMethod,
         returnLocationId: reservation.returnLocationId,
-        items: reservation.items.map((item) => ({
-          id: item.id,
-          productId: item.productId,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          totalPrice: item.totalPrice,
-          taxRate: item.taxRate,
-          combinationKey: item.combinationKey,
-          selectedAttributes: item.selectedAttributes,
-          units: item.assignedUnits.map((unit) => unit.productUnitId).sort(),
-          // A return recorded after the quote changes what the extension charges.
-          outstanding: outstandingOf(item).quantity,
-        })),
+        items: reservation.items.map((item) => {
+          const { quantity: outstanding } = outstandingOf(item);
+          return {
+            id: item.id,
+            productId: item.productId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            totalPrice: item.totalPrice,
+            taxRate: item.taxRate,
+            combinationKey: item.combinationKey,
+            selectedAttributes: item.selectedAttributes,
+            units: item.assignedUnits.map((unit) => unit.productUnitId).sort(),
+            // A return recorded after the quote changes what the extension
+            // charges. Named only when one stands: a line with nothing back
+            // keeps the fingerprint its open checkout was quoted with.
+            ...(outstanding < item.quantity ? { outstanding } : {}),
+          };
+        }),
       }),
     )
     .digest("hex");

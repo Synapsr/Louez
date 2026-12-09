@@ -964,6 +964,45 @@ describe("partial returns (database)", { skip: skipWithoutTestDatabase() }, () =
     assert.equal((await busy("2030-06-03T11:30:00Z", "2030-06-03T12:00:00Z")).size, 0);
   });
 
+  test("an overdue rental's undone return still checks its units: one in maintenance stays in", async () => {
+    const bikes = await product({ quantity: 2, trackUnits: true });
+    const damaged = await unit(bikes, "B1");
+    const sound = await unit(bikes, "B2");
+    const now = Date.now();
+    // Due back an hour ago, still out.
+    const { id, items } = await book(
+      [{ productId: bikes, quantity: 2, unitIds: [damaged, sound] }],
+      { start: new Date(now - 2 * 86_400_000), end: new Date(now - 3_600_000) },
+    );
+    const intoMaintenance = await client(session()).recordReturn({
+      id,
+      lines: [{ reservationItemId: items[0]!, unitIds: [damaged] }],
+      maintenanceUnitIds: [damaged],
+      notifyCustomer: false,
+    });
+    await rejects(
+      client(session()).cancelReturn({ id, returnId: intoMaintenance.recorded[0]!.id }),
+      "RESERVATION_UNITS_UNAVAILABLE",
+    );
+    await rejects(
+      client(session()).cancelReturn({
+        id,
+        returnId: intoMaintenance.recorded[0]!.id,
+        allowOverbooking: true,
+      }),
+      "RESERVATION_UNITS_UNAVAILABLE",
+    );
+
+    // A unit free now goes back out, past the end as before.
+    const back = await client(session()).recordReturn({
+      id,
+      lines: [{ reservationItemId: items[0]!, unitIds: [sound] }],
+      notifyCustomer: false,
+    });
+    const undone = await client(session()).cancelReturn({ id, returnId: back.recorded[0]!.id });
+    assert.ok(undone.cancelled.cancelledAt);
+  });
+
   test("a unit goes into maintenance from a return only by the right to declare a downtime", async () => {
     const bikes = await product({ quantity: 1, trackUnits: true });
     const bike = await unit(bikes, "B1");

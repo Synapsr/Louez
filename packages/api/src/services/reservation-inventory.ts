@@ -1265,3 +1265,36 @@ export const checkReturnCancellationInventory = async (
     turnoverBufferMinutes: stock.turnoverBufferMinutes,
   };
 };
+
+/**
+ * The units a partial return undone holds again once the reservation's end
+ * has passed (an overdue rental): no stock is asked past an end, but a unit
+ * still never goes back to the renter while it is retired, in a downtime, or
+ * held by another booking now (S4). Throws `ReservationUnitConflictError`.
+ */
+export const checkReturnedUnitsNow = async (
+  tx: Transaction,
+  params: {
+    reservationItemId: string;
+    units: ReadonlyArray<{ productUnitId: string; identifier: string }>;
+    now: Date;
+    blockingStatuses: BlockingReservationStatus[];
+    turnoverBufferMinutes: number;
+  },
+): Promise<void> => {
+  const { hard } = await findReservationUnitConflicts(tx, {
+    items: [
+      {
+        id: params.reservationItemId,
+        assignedUnits: params.units.map((unit) => ({
+          productUnitId: unit.productUnitId,
+          identifierSnapshot: unit.identifier,
+        })),
+      },
+    ],
+    window: { start: params.now, end: new Date(params.now.getTime() + 1000) },
+    blockingStatuses: params.blockingStatuses,
+    turnoverBufferMinutes: params.turnoverBufferMinutes,
+  });
+  if (hard.length > 0) throw new ReservationUnitConflictError(hard);
+};

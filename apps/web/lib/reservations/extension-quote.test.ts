@@ -1,5 +1,6 @@
 /* oxlint-disable unicorn/no-thenable -- Drizzle query builders are awaitable. */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import * as nodeModule from "node:module";
 import { getTableName } from "drizzle-orm";
@@ -272,6 +273,50 @@ test("fingerprint changes when dates, quantities, assigned units, agreed prices 
     },
   ])
     assert.notEqual(extensionFingerprint(original), extensionFingerprint(updated));
+});
+
+test("with nothing back, the fingerprint is the one an open checkout was quoted with before returns", async () => {
+  const { extensionFingerprint } = await load();
+  const reservation = base();
+  // The fingerprint as it was computed before partial returns existed.
+  const before = createHash("sha256")
+    .update(
+      JSON.stringify({
+        status: reservation.status,
+        start: reservation.startDate,
+        end: reservation.endDate,
+        total: reservation.totalAmount,
+        subtotal: reservation.subtotalAmount,
+        deposit: reservation.depositAmount,
+        tax: reservation.taxRate,
+        discount: reservation.discountAmount,
+        insurance: reservation.tulipContractId,
+        insuranceOptIn: reservation.tulipInsuranceOptIn,
+        returnMethod: reservation.returnMethod,
+        returnLocationId: reservation.returnLocationId,
+        items: reservation.items.map((item) => ({
+          id: item.id,
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          totalPrice: item.totalPrice,
+          taxRate: item.taxRate,
+          combinationKey: item.combinationKey,
+          selectedAttributes: item.selectedAttributes,
+          units: item.assignedUnits.map((unit) => unit.productUnitId).sort(),
+        })),
+      }),
+    )
+    .digest("hex");
+  assert.equal(extensionFingerprint(reservation), before);
+  // An undone return leaves nothing back: the same fingerprint again.
+  assert.equal(
+    extensionFingerprint({
+      ...reservation,
+      items: reservation.items.map((item) => ({ ...item, returns: [] })),
+    }),
+    before,
+  );
 });
 
 test("temporary extension holds participate in shared stock calculations", async () => {

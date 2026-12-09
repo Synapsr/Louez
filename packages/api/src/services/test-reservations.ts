@@ -301,13 +301,13 @@ async function deleteReservationRows(
         eq(inboxAcknowledgements.recordId, reservationId),
       ),
     );
-  // A unit's history names the reservation it was assigned to in its payload, or
-  // only the reservation's line.
+  // A unit's history names the reservation it was assigned to, or came back from,
+  // in its payload, or only the reservation's line.
   const namesThisReservation = sql`JSON_UNQUOTE(JSON_EXTRACT(${productUnitEvents.payload}, '$.reservationId')) = ${reservationId}`;
   await tx.delete(productUnitEvents).where(
     and(
       eq(productUnitEvents.storeId, storeId),
-      inArray(productUnitEvents.type, ["assigned", "unassigned"]),
+      inArray(productUnitEvents.type, ["assigned", "unassigned", "returned", "return_cancelled"]),
       itemIds.length > 0
         ? or(
             namesThisReservation,
