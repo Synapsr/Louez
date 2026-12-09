@@ -3,8 +3,17 @@
   "name": "io.github.Synapsr/louez",
   "title": "Louez",
   "description": "Run an equipment rental store: reservations, availability, products, customers and payments.",
-  "version": "2.3.1",
+  "version": "2.3.2",
   "websiteUrl": "https://louez.io",
+  "icons": [
+    {
+      "src": "https://louez.io/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/Synapsr/Louez",
     "source": "github"
