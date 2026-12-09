@@ -118,7 +118,7 @@ export function ReservationHeader({
 
   const isFullyPaid =
     rentalPaid >= rentalAmount && (depositAmount === 0 || depositCollected >= depositAmount);
-  const canEdit = isReservationEditable(status);
+  const canEdit = isReservationEditable(status) && !readOnly;
 
   const handleGenerateAccessUrl = async (
     action:
@@ -228,8 +228,8 @@ export function ReservationHeader({
     <>
       <div className="flex flex-col gap-4 pb-6 border-b">
         {/* Top row: Back button + Title + Badges */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0 flex-1 basis-48">
             <ReservationBackButton onBack={onBack} readOnly={readOnly} />
 
             <ReservationIdentity
@@ -247,6 +247,13 @@ export function ReservationHeader({
 
           {/* Action buttons */}
           <div className="flex items-center gap-2 shrink-0">
+            {canEdit && (
+              <Button variant="outline" onClick={handleEdit}>
+                <Pencil className="h-4 w-4 mr-2" />
+                {t("edit.button")}
+              </Button>
+            )}
+
             {/* Email button */}
             <Button
               variant="outline"
@@ -291,15 +298,6 @@ export function ReservationHeader({
                   {t("contract.download")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="sm:hidden" />
-
-                {/* Edit reservation */}
-                {canEdit && (
-                  <DropdownMenuItem onClick={handleEdit}>
-                    <Pencil className="h-4 w-4 mr-2" />
-                    {t("edit.button")}
-                  </DropdownMenuItem>
-                )}
-                {canEdit && <DropdownMenuSeparator />}
 
                 {/* Common items */}
                 <DropdownMenuItem onClick={handlePrint}>
