@@ -88,14 +88,14 @@ function assignedUnitReturnedAtSql() {
 }
 
 /**
- * Until when an assignment holds its unit: the reservation's availability end
- * (`reservationAvailabilityEndSql`), or the instant an active partial return
- * gave the unit back, whichever comes first. A return only ever gives back.
- * For a query over `reservation_item_units` joined to its reservation.
+ * Until when an assignment holds its unit: the instant an active partial
+ * return gave the unit back, a late return included (the unit was out until
+ * then), or else the reservation's availability end
+ * (`reservationAvailabilityEndSql`). For a query over `reservation_item_units`
+ * joined to its reservation.
  */
 export function assignmentHoldEndSql() {
-  const end = reservationAvailabilityEndSql();
-  return sql<Date>`LEAST(${end}, COALESCE(${assignedUnitReturnedAtSql()}, ${end}))`.mapWith(
+  return sql<Date>`COALESCE(${assignedUnitReturnedAtSql()}, ${reservationAvailabilityEndSql()})`.mapWith(
     reservations.endDate,
   );
 }
@@ -153,6 +153,13 @@ export function getReservationAvailabilityEnd(
   return new Date(end);
 }
 
+/**
+ * A reservation whose stock a window may meet, widened by the turnover buffer
+ * (ADR 0006): one that starts before the window ends and is held after it
+ * starts, to its availability end or to a partial return made after it (a
+ * late return held what it gave back until then). A reader of its lines
+ * counts what each still asks (`netOfExcludedUnits`).
+ */
 export function buildReservationOverlapPredicate(params: {
   start: Date;
   end: Date;
@@ -163,7 +170,15 @@ export function buildReservationOverlapPredicate(params: {
 
   const predicate = and(
     lt(reservations.startDate, bufferedEnd),
-    gt(reservationAvailabilityEndSql(), bufferedStart),
+    or(
+      gt(reservationAvailabilityEndSql(), bufferedStart),
+      // Named by hand, as `reservationAvailabilityEndSql` does: a relational
+      // query renders every column of its where on its own table's alias.
+      sql`EXISTS (SELECT 1 FROM reservation_item_returns late_return
+        WHERE late_return.reservation_id = ${reservations.id}
+          AND late_return.cancelled_at IS NULL
+          AND late_return.returned_at > ${bufferedStart})`,
+    ),
   );
 
   if (!predicate) {

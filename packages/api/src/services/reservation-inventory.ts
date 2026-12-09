@@ -995,12 +995,14 @@ async function checkConfirmationStock(
   const owedUnits = unbuffered.uncoveredHeldUnits.filter(({ unitId }) => refuses(unitId));
   if (owedUnits.length > 0) {
     throw new ReservationUnitConflictError(
-      owedUnits.map(({ lineIndex, unitId }): ReservationUnitConflict => ({
-        reservationItemId: lineItems[lineIndex]?.id ?? "",
-        unitId,
-        identifier: unitConflicts.identifiers.get(unitId) ?? unitId,
-        reason: "owed_to_other_bookings",
-      })),
+      owedUnits.map(
+        ({ lineIndex, unitId }): ReservationUnitConflict => ({
+          reservationItemId: lineItems[lineIndex]?.id ?? "",
+          unitId,
+          identifier: unitConflicts.identifiers.get(unitId) ?? unitId,
+          reason: "owed_to_other_bookings",
+        }),
+      ),
     );
   }
 
@@ -1204,10 +1206,12 @@ export const checkDateChangeInventory = async (
  * window, with the return counted as cancelled, the units held checked by id.
  *
  * Only what the return gives back to the reservation may refuse: a conflict
- * on one of its units, then a buffer-only shortfall of its line unless
- * `overrideTurnoverBuffer` (`ReservationTurnoverBufferShortfallError`), then a
- * capacity shortfall of its line unless `allowOverbooking`
- * (`ReservationCapacityShortfallError`). A unit's conflict refuses whatever
+ * on one of its units, then a buffer-only shortfall of a line of its product
+ * unless `overrideTurnoverBuffer` (`ReservationTurnoverBufferShortfallError`),
+ * then a capacity shortfall of a line of its product unless
+ * `allowOverbooking` (`ReservationCapacityShortfallError`). Every line of the
+ * product counts: the allocation may serve the line given back first and leave
+ * a sibling line short. A unit's conflict refuses whatever
  * the flags (S4): one put in maintenance when it came back leaves it first.
  * The verdict covers the whole reservation, as every verdict does, so an
  * overbooking of another line stays recorded.
@@ -1218,7 +1222,8 @@ export const checkReturnCancellationInventory = async (
   storeId: string,
   params: {
     returnId: string;
-    reservationItemId: string;
+    /** The product of the line the return gave back. */
+    productId: string;
     unitIds: readonly string[];
     window: { start: Date; end: Date };
     allowOverbooking: boolean;
@@ -1235,8 +1240,7 @@ export const checkReturnCancellationInventory = async (
     cancelledReturnId: params.returnId,
     unitIds: new Set(params.unitIds),
   });
-  const ofLine = (shortfall: CapacityShortfall) =>
-    shortfall.reservationItemId === params.reservationItemId;
+  const ofLine = (shortfall: CapacityShortfall) => shortfall.productId === params.productId;
   const bufferOnly = stock.bufferOnlyShortfalls.filter(ofLine);
   const capacity = stock.capacityShortfalls.filter(ofLine);
   if (bufferOnly.length > 0 && !params.overrideTurnoverBuffer) {

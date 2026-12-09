@@ -287,10 +287,16 @@ export interface ApiEffectPayloads {
     actionKey: string;
     /** When the items came back, ISO 8601. */
     returnedAt: string;
-    /** What came back, line by line, with the tracked units' identifiers. */
-    returned: Array<{ name: string; quantity: number; units: string[] }>;
-    /** What is still out after the return, line by line. */
-    stillOut: Array<{ name: string; quantity: number }>;
+    /**
+     * What came back, line by line, with the tracked units' identifiers: a
+     * line whose return is undone before the receipt goes out is left out.
+     */
+    returned: Array<{ reservationItemId: string; name: string; quantity: number; units: string[] }>;
+    /**
+     * What is still out after the return, line by line (returnable lines
+     * only): a return undone before the receipt goes out is out again.
+     */
+    stillOut: Array<{ reservationItemId: string; name: string; quantity: number }>;
     /** When what is still out is due back, ISO 8601. */
     endDate: string;
     /** A deposit is held until everything is back. */

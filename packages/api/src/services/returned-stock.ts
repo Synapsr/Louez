@@ -105,7 +105,7 @@ export function toReservationReturn(row: {
  * A reservation as the stock sees it once part of it came back, for a reader
  * that counts quantities over time (`calculatePeakReservedQuantities`, the
  * dashboard's availability warnings): what is still out, to its end, then
- * what each return gave back, to that return (never past the end), each a
+ * what each return gave back, to that return (a late one included), each a
  * reservation of its own, so the turnover buffer counts from the return.
  */
 export function splitByReturns<
@@ -117,7 +117,7 @@ export function splitByReturns<
   const returnedByEnd = new Map<number, Omit<Item, "returns">[]>();
   const outstanding = reservation.items.map(({ returns, ...item }) => {
     for (const entry of returns) {
-      const at = Math.min(entry.returnedAt.getTime(), reservation.endDate.getTime());
+      const at = entry.returnedAt.getTime();
       returnedByEnd.set(at, [
         ...(returnedByEnd.get(at) ?? []),
         { ...item, quantity: entry.quantity },

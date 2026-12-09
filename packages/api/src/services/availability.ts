@@ -169,9 +169,9 @@ type NetOfExcludedUnitsParams = {
  * What each reservation asks of the stock, to its availability end: a unit
  * that is out of the stock over the window and absorbs its reservation takes
  * that much off the line, and each rentable unit a line holds counts on its
- * own combination. What a partial return gave back is asked only until its
- * return (never past the availability end), as a reservation of its own: the
- * turnover buffer then counts from the return.
+ * own combination. What a partial return gave back is asked until its
+ * return, as a reservation of its own: the turnover buffer then counts from
+ * the return, also from a return after the end, when it was out until then.
  */
 export function netOfExcludedUnits(params: NetOfExcludedUnitsParams): NetReservation[] {
   return params.reservations.flatMap((reservation) => {
@@ -182,7 +182,7 @@ export function netOfExcludedUnits(params: NetOfExcludedUnitsParams): NetReserva
       const { quantity, assignedUnits } = outstandingOf({ ...item, returns });
       outstanding.push({ ...item, quantity, assignedUnits });
       for (const entry of returns) {
-        const at = Math.min(entry.returnedAt.getTime(), endDate.getTime());
+        const at = entry.returnedAt.getTime();
         returnedByEnd.set(at, [
           ...(returnedByEnd.get(at) ?? []),
           { ...item, quantity: entry.quantity, assignedUnits: [...entry.units] },

@@ -1,5 +1,6 @@
 import {
   db,
+  getReservationAvailabilityEnd,
   isReservationChangeBusyError,
   productUnitDowntimes,
   productUnitEvents,
@@ -32,6 +33,7 @@ import {
 } from "../contracts/reservations";
 import type { Credential, Transport } from "../platform/actor";
 import { raiseConfirmation, type ConfirmationRefusal } from "../platform/confirmation";
+import { platformErrors } from "../platform/errors";
 import { enqueueEffects } from "../platform/effects";
 import { sha256, stableStringify } from "../platform/hash";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
@@ -45,6 +47,7 @@ import {
   checkReturnCancellationInventory,
 } from "./reservation-inventory";
 import { RETURNS_READ, toReservationReturn } from "./returned-stock";
+import { getUnitConflicts } from "./unit-conflicts";
 import { buildUnitEvent } from "./unit-mutations";
 
 /**
@@ -84,6 +87,8 @@ export interface ReturnCaller {
   transport: Transport;
   /** May read customers: the preview and the answer then name where the e-mail goes. */
   customers: boolean;
+  /** May take a unit out of service (products, write): a unit back damaged goes into maintenance. */
+  manageUnits: boolean;
   store: ApiEventStore;
   ports: Pick<ApiPorts, "afterCommit" | "dispatchEffects" | "emailConfigured">;
 }
@@ -101,7 +106,12 @@ export interface RecordReturnPreview {
   /** Null when the caller may not read customers. */
   customer: { name: string; email: string } | null;
   lines: Array<{ line: string; product: string; quantity: number; units: string[] }>;
-  maintenance: { units: string[]; reason: string } | null;
+  maintenance: {
+    units: string[];
+    reason: string;
+    /** The other bookings that hold one of these units from now. */
+    conflicts: Array<{ unit: string; reservationId: string; reservationNumber: string }>;
+  } | null;
   messages: Array<{ message: typeof PARTIAL_RETURN_MESSAGE; channel: "email"; to?: string }>;
   /** Where the message goes and in which language, never shown: the confirmation binds it. */
   recipientsHash: string;
@@ -131,6 +141,16 @@ export interface CancelReturnPreview {
   turnoverBuffer: { shortfalls: CapacityShortfall[]; turnoverBufferMinutes: number } | null;
   /** The reservation's returns as read, never shown: a return since voids the token. */
   returnsHash: string;
+}
+
+/** Another booking that holds a unit put into maintenance at its return, from then on. */
+export interface MaintenanceConflict {
+  unitId: string;
+  identifier: string;
+  reservationId: string;
+  reservationNumber: string;
+  startDate: Date;
+  endDate: Date;
 }
 
 /** Asks the caller under the write's locks: null goes on, a refusal stops, raised after the transaction. */
@@ -172,9 +192,12 @@ async function readLocked(executor: Transaction | typeof db, id: string, storeId
       depositAmount: true,
       locale: true,
       customerId: true,
+      isTest: true,
     },
     with: {
-      store: { columns: { customerNotificationSettings: true } },
+      store: { columns: { customerNotificationSettings: true, settings: true } },
+      // A live extension checkout holds the stock past the end (`getReservationAvailabilityEnd`).
+      activity: { columns: { metadata: true } },
       customer: { columns: { firstName: true, lastName: true, email: true } },
       items: {
         columns: {
@@ -215,15 +238,17 @@ function standingOf(item: LockedItem) {
   return { returned, unitIds, bulk: returned - unitIds.size };
 }
 
-function lineStateOf(item: LockedItem): ReservationReturnLine {
+/** What a line has given back and still has out: nothing once the reservation is returned whole. */
+function lineStateOf(item: LockedItem, status: string): ReservationReturnLine {
   const { returned, unitIds } = standingOf(item);
+  const closed = status === "completed";
   return {
     reservationItemId: item.id,
     productId: item.productId,
     name: nameOf(item),
     quantity: item.quantity,
     returned,
-    outstanding: Math.max(0, item.quantity - returned),
+    outstanding: closed ? 0 : Math.max(0, item.quantity - returned),
     returnable: isReturnable(item),
     units: item.assignedUnits.flatMap((unit) =>
       unit.productUnitId
@@ -231,7 +256,7 @@ function lineStateOf(item: LockedItem): ReservationReturnLine {
             {
               productUnitId: unit.productUnitId,
               identifier: unit.identifierSnapshot,
-              returned: unitIds.has(unit.productUnitId),
+              returned: closed || unitIds.has(unit.productUnitId),
             },
           ]
         : [],
@@ -244,7 +269,7 @@ function stateOf(locked: LockedReservation): ReturnState {
     reservationId: locked.id,
     status: locked.status,
     endDate: locked.endDate,
-    lines: locked.items.map(lineStateOf),
+    lines: locked.items.map((item) => lineStateOf(item, locked.status)),
     returns: locked.items
       .flatMap((item) => item.returns.map(toReservationReturn))
       .sort(
@@ -383,6 +408,7 @@ type RecordOutcome =
       emailStatus: ReturnEmailStatus;
       /** Where the receipt goes, to a caller who may read customers. */
       emailTo: string | null;
+      maintenanceConflicts: MaintenanceConflict[];
       effectIds: string[];
     };
 
@@ -429,6 +455,10 @@ export async function recordReservationReturn(
     .where(and(eq(reservations.id, id), eq(reservations.storeId, storeId)));
   if (!current) throw reservationErrors.notFound(id);
   if (current.status !== "ongoing") throw reservationReturnErrors.notOngoing(id, current.status);
+  // A downtime is the units' to declare: the same right as on the product page.
+  if ((request.maintenanceUnitIds?.length ?? 0) > 0 && !caller.manageUnits) {
+    throw platformErrors.permissionDenied("products:write");
+  }
 
   const actionKey = request.actionKey ?? nanoid();
   let outcome: RecordOutcome;
@@ -457,6 +487,7 @@ export async function recordReservationReturn(
           emailStatus,
           emailTo:
             emailStatus === "queued" && caller.customers ? (locked.customer?.email ?? null) : null,
+          maintenanceConflicts: [],
           effectIds: [],
         };
       }
@@ -477,6 +508,42 @@ export async function recordReservationReturn(
       const maintenanceUnitIds = new Set(request.maintenanceUnitIds ?? []);
       const maintenanceReason = request.maintenanceReason ?? "repair";
       const maintenanceNote = request.maintenanceNote?.trim() || null;
+      // A test reservation holds no stock (TR1): its rehearsal never takes a
+      // real unit out of service.
+      if (maintenanceUnitIds.size > 0 && locked.isTest) {
+        throw reservationReturnErrors.invalid("maintenance_on_test_reservation", {});
+      }
+      const returnedAt = wholeSecondNow();
+      // A unit into maintenance from now: the other bookings that hold it
+      // from then are named, as a downtime declared on the product page names
+      // them, for the store to give them another unit.
+      const maintenanceConflicts: MaintenanceConflict[] = [];
+      for (const { item, units } of planned) {
+        for (const unit of units) {
+          if (!maintenanceUnitIds.has(unit.unitId)) continue;
+          const conflicts = await getUnitConflicts(
+            unit.unitId,
+            { start: returnedAt, end: null },
+            {
+              storeId,
+              executor: tx,
+              pendingBlocksAvailability: locked.store.settings?.pendingBlocksAvailability,
+              turnoverBufferMinutes: locked.store.settings?.turnoverBufferMinutes ?? 0,
+              excludeReservationItemId: item.id,
+            },
+          );
+          for (const conflict of conflicts) {
+            maintenanceConflicts.push({
+              unitId: unit.unitId,
+              identifier: identifierOf.get(unit.unitId) ?? unit.identifier,
+              reservationId: conflict.reservationId,
+              reservationNumber: conflict.reservationNumber,
+              startDate: conflict.startDate,
+              endDate: conflict.endDate,
+            });
+          }
+        }
+      }
 
       const emailStatus = emailStatusOf(caller, locked, notify);
       const messages: RecordReturnPreview["messages"] =
@@ -516,6 +583,14 @@ export async function recordReservationReturn(
           maintenanceUnits.length > 0
             ? `${maintenanceUnits.join(", ")} go into ${maintenanceReason} from now.`
             : null,
+          maintenanceConflicts.length > 0
+            ? `Other bookings hold them from then, and keep them until the store gives them another unit: ${maintenanceConflicts
+                .map(
+                  (conflict) =>
+                    `${conflict.identifier} on reservation #${conflict.reservationNumber}`,
+                )
+                .join(", ")}.`
+            : null,
           messages.length > 0
             ? `${caller.customers && name ? `${name} (${locked.customer?.email})` : "The customer"} gets the return receipt by email.`
             : "No message goes to the customer.",
@@ -528,7 +603,15 @@ export async function recordReservationReturn(
         lines,
         maintenance:
           maintenanceUnits.length > 0
-            ? { units: maintenanceUnits, reason: maintenanceReason }
+            ? {
+                units: maintenanceUnits,
+                reason: maintenanceReason,
+                conflicts: maintenanceConflicts.map((conflict) => ({
+                  unit: conflict.identifier,
+                  reservationId: conflict.reservationId,
+                  reservationNumber: conflict.reservationNumber,
+                })),
+              }
             : null,
         messages,
         recipientsHash: sha256(
@@ -545,7 +628,6 @@ export async function recordReservationReturn(
         if (refusal) return { kind: "confirm", refusal };
       }
 
-      const returnedAt = wholeSecondNow();
       const userId = personOf(caller);
       const unitEvents: Array<typeof productUnitEvents.$inferInsert> = [];
       for (const { item, bulk, units } of planned) {
@@ -627,7 +709,8 @@ export async function recordReservationReturn(
       const after = await readLocked(tx, id, storeId);
       if (!after) return { kind: "not_found" };
       const state = stateOf(after);
-      const outstanding = state.lines.filter((line) => line.outstanding > 0);
+      // What is still out to come back: the returnable lines (a consumable is used up).
+      const outstanding = state.lines.filter((line) => line.returnable && line.outstanding > 0);
       await tx.insert(reservationActivity).values({
         id: nanoid(),
         reservationId: id,
@@ -649,7 +732,17 @@ export async function recordReservationReturn(
             quantity: line.outstanding,
           })),
           ...(maintenanceUnits.length > 0
-            ? { maintenance: { units: maintenanceUnits, reason: maintenanceReason } }
+            ? {
+                maintenance: {
+                  units: maintenanceUnits,
+                  reason: maintenanceReason,
+                  conflicts: maintenanceConflicts.map((conflict) => ({
+                    unit: conflict.identifier,
+                    reservationId: conflict.reservationId,
+                    reservationNumber: conflict.reservationNumber,
+                  })),
+                },
+              }
             : {}),
           customerEmail: emailStatus,
           ...(caller.credential.kind === "session"
@@ -674,11 +767,13 @@ export async function recordReservationReturn(
                   actionKey,
                   returnedAt: returnedAt.toISOString(),
                   returned: lines.map((line) => ({
+                    reservationItemId: line.line,
                     name: line.product,
                     quantity: line.quantity,
                     units: line.units,
                   })),
                   stillOut: outstanding.map((line) => ({
+                    reservationItemId: line.reservationItemId,
                     name: line.name,
                     quantity: line.outstanding,
                   })),
@@ -698,6 +793,7 @@ export async function recordReservationReturn(
         state,
         emailStatus,
         emailTo: emailStatus === "queued" && caller.customers ? (to ?? null) : null,
+        maintenanceConflicts,
         effectIds,
       };
     });
@@ -726,6 +822,7 @@ export async function recordReservationReturn(
     returnedAt: outcome.returnedAt,
     recorded,
     customerEmail: { status: outcome.emailStatus, to: outcome.emailTo },
+    maintenanceConflicts: outcome.maintenanceConflicts,
   };
 }
 
@@ -789,11 +886,13 @@ export async function cancelReservationReturn(
       }
 
       // From now to the end, the reservation holds again what the return gave
-      // back. An end already passed holds nothing more: nothing to check.
+      // back: to the end a live extension checkout holds, as every reader of
+      // the stock counts it. An end already passed holds nothing more:
+      // nothing to check.
       const now = wholeSecondNow();
       const window = {
         start: new Date(Math.max(now.getTime(), locked.startDate.getTime())),
-        end: locked.endDate,
+        end: getReservationAvailabilityEnd(locked),
       };
       const allowOverbooking = request.allowOverbooking === true;
       const overrideTurnoverBuffer = request.overrideTurnoverBuffer === true;
@@ -801,7 +900,7 @@ export async function cancelReservationReturn(
         window.end > window.start
           ? await checkReturnCancellationInventory(tx, id, storeId, {
               returnId,
-              reservationItemId: item.id,
+              productId: item.productId ?? "",
               unitIds,
               window,
               allowOverbooking,

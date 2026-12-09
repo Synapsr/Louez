@@ -95,12 +95,38 @@ test("what came back is asked until its return plus the buffer, the rest until t
   );
 });
 
-test("a return after the end holds nothing past the end", () => {
-  const [, late] = splitByReturns({
-    endDate: END,
-    items: [{ quantity: 2, returns: [returned(1, "2030-06-05T09:00:00Z")] }],
+test("a late return holds what it gave back until it came back, then for the buffer", () => {
+  // Due back at 10:00, back at 11:00, with a 30-minute buffer: busy until 11:30.
+  const end = at("2030-06-03T10:00:00Z");
+  const reservation = {
+    status: "ongoing",
+    startDate: START,
+    endDate: end,
+    items: [
+      {
+        productId: "chairs",
+        quantity: 2,
+        assignedUnits: [],
+        returns: [returned(2, "2030-06-03T11:00:00Z")],
+      },
+    ],
+  };
+  const [, late] = splitByReturns(reservation);
+  assert.equal(late?.endDate.toISOString(), "2030-06-03T11:00:00.000Z");
+  const net = netOfExcludedUnits({
+    reservations: [reservation],
+    excludedProductUnitIds: new Set(),
+    excludedUnitInfo: new Map(),
   });
-  assert.equal(late?.endDate.toISOString(), END.toISOString());
+  const reservedOver = (start: string, finish: string) =>
+    calculatePeakReservedQuantities({
+      reservations: net,
+      startDate: at(start),
+      endDate: at(finish),
+      turnoverBufferMinutes: 30,
+    }).reservedByProduct.get("chairs") ?? 0;
+  assert.equal(reservedOver("2030-06-03T11:15:00Z", "2030-06-03T12:00:00Z"), 2);
+  assert.equal(reservedOver("2030-06-03T11:30:00Z", "2030-06-03T12:00:00Z"), 0);
 });
 
 test("a returned unit counts on its own combination until its return, and no longer on the line", () => {

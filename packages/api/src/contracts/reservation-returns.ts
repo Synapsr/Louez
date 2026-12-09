@@ -165,6 +165,20 @@ export const recordReservationReturnOutput = z.object({
     ),
   returnedAt: z.date(),
   recorded: z.array(reservationReturnSchema).describe("The returns this action recorded."),
+  maintenanceConflicts: z
+    .array(
+      z.object({
+        unitId: z.string(),
+        identifier: z.string(),
+        reservationId: z.string(),
+        reservationNumber: z.string(),
+        startDate: z.date(),
+        endDate: z.date(),
+      }),
+    )
+    .describe(
+      "Other bookings that hold a unit put into maintenance here, from now on: they keep it until the store gives them another unit.",
+    ),
   customerEmail: z.object({
     status: z
       .enum(RETURN_EMAIL_STATUSES)
@@ -221,7 +235,8 @@ export const reservationReturnErrors = {
       | "unit_not_assigned"
       | "unit_repeated"
       | "unit_already_returned"
-      | "maintenance_unit_not_returned",
+      | "maintenance_unit_not_returned"
+      | "maintenance_on_test_reservation",
     details: Record<string, unknown>,
   ) =>
     apiError("BAD_REQUEST", "RESERVATION_RETURN_INVALID", {
@@ -298,4 +313,6 @@ const RETURN_INVALID_SAID = {
   unit_repeated: "a unit is named more than once",
   unit_already_returned: "a unit already came back, in a return that stands",
   maintenance_unit_not_returned: "a unit put into maintenance does not come back with this action",
+  maintenance_on_test_reservation:
+    "a test reservation's return puts no unit into maintenance: it holds no stock, and the unit is a real one",
 } as const;

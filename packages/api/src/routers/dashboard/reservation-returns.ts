@@ -10,7 +10,7 @@ import { reservationErrors } from "../../contracts/reservations";
 import { approvalAsked, restApprovalAsked } from "../../platform/approval-help";
 import type { Consequences } from "../../platform/approval-rule";
 import { reservationLinks } from "../../platform/links";
-import type { ProcedureScope } from "../../platform/permissions";
+import { allows, type ProcedureScope } from "../../platform/permissions";
 import { storeProcedure } from "../../platform/procedures";
 import { hidesTestReservation } from "../../platform/test-reservation-visibility";
 import {
@@ -38,6 +38,10 @@ const returnCaller = (context: ProductContext): ReturnCaller => ({
   credential: { kind: context.actor.credential.kind, id: context.actor.credential.id },
   transport: context.actor.transport,
   customers: mayRead(context, "customers"),
+  manageUnits: allows(context.actor.role, context.actor.credential.scopes, {
+    domain: "products",
+    level: "write",
+  }),
   store: {
     id: context.store.id,
     name: context.store.name,
@@ -124,7 +128,7 @@ const recordReturn = storeProcedure
     mcp: {
       name: "reservations_record_return",
       title: "Record Partial Return",
-      description: `Record that part of an ongoing reservation's items came back before the rest, as the dashboard's “Partial return” does: per line, a quantity of the units no tracked unit names, and the tracked units by unitIds (each counts as one). Several lines come back in one action. The stock they free is bookable from now plus the store's turnover buffer; what is still out stays held to the reservation's end. The rental price, the totals and the deposit stay as they are: the deposit stays held until everything is back, and marking the reservation returned (reservations_update_status to completed) closes it as before. maintenanceUnitIds puts damaged units that come back into maintenance at once (an open downtime). The customer gets one receipt by e-mail for the action (what came back, what is still out, the price unchanged and, when there is one, the deposit still held) when the store's “partial return” e-mail is on and notifyCustomer is not false. Refused with RESERVATION_NOT_ONGOING unless the reservation is ongoing, RESERVATION_ITEM_NOT_RETURNABLE for a consumable, untracked or custom line, RESERVATION_RETURN_EXCEEDS_RENTED when more would come back than is out, RESERVATION_RETURN_INVALID for a unit not assigned to its line or already back. The same actionKey sent again answers what it recorded (replayed: true), and sends nothing more. The first call answers CONFIRMATION_REQUIRED with a preview (what comes back, the maintenance, the message) when the connection asks for confirmations; the same arguments with its confirmationToken then record it. Returns what came back (recorded), every line's state, the customer's e-mail status and the reservation's \`links\`, its dashboard page to give the user. ${LINES_NOTE}`,
+      description: `Record that part of an ongoing reservation's items came back before the rest, as the dashboard's “Partial return” does: per line, a quantity of the units no tracked unit names, and the tracked units by unitIds (each counts as one). Several lines come back in one action. The stock they free is bookable from now plus the store's turnover buffer; what is still out stays held to the reservation's end. The rental price, the totals and the deposit stay as they are: the deposit stays held until everything is back, and marking the reservation returned (reservations_update_status to completed) closes it as before. maintenanceUnitIds puts damaged units that come back into maintenance at once (an open downtime): it needs write access to products, as products_declare_downtime does, is refused on a test reservation, and the answer's maintenanceConflicts names the other bookings that hold such a unit from now, for the user to give them another unit. The customer gets one receipt by e-mail for the action (what came back, what is still out, the price unchanged and, when there is one, the deposit still held) when the store's “partial return” e-mail is on and notifyCustomer is not false. Refused with RESERVATION_NOT_ONGOING unless the reservation is ongoing, RESERVATION_ITEM_NOT_RETURNABLE for a consumable, untracked or custom line, RESERVATION_RETURN_EXCEEDS_RENTED when more would come back than is out, RESERVATION_RETURN_INVALID for a unit not assigned to its line or already back. The same actionKey sent again answers what it recorded (replayed: true), and sends nothing more. The first call answers CONFIRMATION_REQUIRED with a preview (what comes back, the maintenance, the message) when the connection asks for confirmations; the same arguments with its confirmationToken then record it. Returns what came back (recorded), every line's state, the customer's e-mail status and the reservation's \`links\`, its dashboard page to give the user. ${LINES_NOTE}`,
       bundle: "daily",
       effect: "additive",
       reach: "customer",
@@ -138,7 +142,7 @@ const recordReturn = storeProcedure
       "",
       "What comes back is free for other bookings from now plus the store's turnover buffer; what is still out stays held until the reservation's end. The rental price, the totals and the deposit do not change; the deposit stays held until everything is back. `POST /reservations/{id}/status` to `completed` closes the reservation as before.",
       "",
-      "`maintenanceUnitIds` puts units that come back damaged into maintenance at once: each gets an open downtime from the return (`maintenanceReason`, `maintenanceNote`).",
+      "`maintenanceUnitIds` puts units that come back damaged into maintenance at once: each gets an open downtime from the return (`maintenanceReason`, `maintenanceNote`). It needs write access to products, as declaring a downtime does (`PERMISSION_DENIED` otherwise), and is refused on a test reservation. `maintenanceConflicts` names the other bookings that hold such a unit from now: they keep it until the store gives them another unit.",
       "",
       "The customer gets one receipt by e-mail per call (what came back, what is still out, that the price does not change and, when a deposit is held, that it stays held), when the store's “partial return” e-mail is on, the customer has an address and `notifyCustomer` is not `false`. `customerEmail.status` says what happened.",
       "",

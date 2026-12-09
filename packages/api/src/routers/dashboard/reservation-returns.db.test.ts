@@ -174,7 +174,7 @@ describe("partial returns (database)", { skip: skipWithoutTestDatabase() }, () =
     };
   }
 
-  async function agentKey() {
+  async function agentKey(products: "read" | "write" = "read") {
     const created = await apiKeys.createApiKey({
       db: louezDb.db,
       storeId: STORE,
@@ -182,7 +182,7 @@ describe("partial returns (database)", { skip: skipWithoutTestDatabase() }, () =
       name: "Returns agent",
       permissions: {
         reservations: "write",
-        products: "read",
+        products,
         customers: "read",
         categories: "read",
         payments: "read",
@@ -841,6 +841,249 @@ describe("partial returns (database)", { skip: skipWithoutTestDatabase() }, () =
         ),
     );
     assert.deepEqual(verdict.bookedOver, []);
+  });
+
+  // --- Fixes: stock checks of an undo, late returns, maintenance, receipts --------------------
+
+  test("undoing a return is refused when a sibling line of the same product would go short", async () => {
+    const chairs = await product({ quantity: 2 });
+    const now = Date.now();
+    const { id, items } = await book(
+      [
+        { productId: chairs, quantity: 1 },
+        { productId: chairs, quantity: 1 },
+      ],
+      { start: new Date(now - 86_400_000), end: new Date(now + 2 * 86_400_000) },
+    );
+    const recorded = await client(session()).recordReturn({
+      id,
+      lines: [{ reservationItemId: items[0]!, quantity: 1 }],
+      notifyCustomer: false,
+    });
+    // The chair freed is booked by another customer meanwhile.
+    await book([{ productId: chairs, quantity: 1 }], {
+      status: "confirmed",
+      start: new Date(now + 3_600_000),
+      end: new Date(now + 86_400_000),
+    });
+    const returnId = recorded.recorded[0]!.id;
+    await rejects(
+      client(session()).cancelReturn({ id, returnId }),
+      "RESERVATION_INSUFFICIENT_CAPACITY",
+    );
+    const undone = await client(session()).cancelReturn({ id, returnId, allowOverbooking: true });
+    assert.equal(undone.capacity.overbooked, true);
+  });
+
+  test("undoing a return checks the stock to the end a live extension checkout holds", async () => {
+    const chairs = await product({ quantity: 5 });
+    const now = Date.now();
+    const end = new Date(now + 86_400_000);
+    const { id, items } = await book([{ productId: chairs, quantity: 5 }], {
+      start: new Date(now - 86_400_000),
+      end,
+    });
+    // The customer is paying for two more days.
+    await louezDb.db.insert(louezDb.reservationActivity).values({
+      id: nextId("pr_act"),
+      reservationId: id,
+      activityType: "modified",
+      metadata: {
+        kind: "rental_extension",
+        status: "checkout",
+        expiresMs: now + 3_600_000,
+        requestedEndMs: end.getTime() + 2 * 86_400_000,
+      },
+    });
+    const recorded = await client(session()).recordReturn({
+      id,
+      lines: [{ reservationItemId: items[0]!, quantity: 2 }],
+      notifyCustomer: false,
+    });
+    // Two chairs booked after the stored end, inside the extension.
+    await book([{ productId: chairs, quantity: 2 }], {
+      status: "confirmed",
+      start: new Date(end.getTime() + 3_600_000),
+      end: new Date(end.getTime() + 86_400_000),
+    });
+    await rejects(
+      client(session()).cancelReturn({ id, returnId: recorded.recorded[0]!.id }),
+      "RESERVATION_INSUFFICIENT_CAPACITY",
+    );
+  });
+
+  test("a late return holds what came back until it did, then for the buffer: quantities and units", async () => {
+    await setStore({ turnoverBufferMinutes: 30 }, null);
+    const chairs = await product({ quantity: 2 });
+    const bikes = await product({ quantity: 1, trackUnits: true });
+    const bike = await unit(bikes, "B1");
+    const due = at("2030-06-03T10:00:00Z");
+    const { id, items } = await book(
+      [
+        { productId: chairs, quantity: 2 },
+        { productId: bikes, quantity: 1, unitIds: [bike] },
+      ],
+      { end: due },
+    );
+    const recorded = await client(session()).recordReturn({
+      id,
+      lines: [
+        { reservationItemId: items[0]!, quantity: 2 },
+        { reservationItemId: items[1]!, unitIds: [bike] },
+      ],
+      notifyCustomer: false,
+    });
+    // Due back at 10:00, back at 11:00.
+    for (const entry of recorded.recorded) await dateReturn(entry.id, at("2030-06-03T11:00:00Z"));
+
+    assert.equal(
+      await freeOver(
+        chairs,
+        { start: at("2030-06-03T11:15:00Z"), end: at("2030-06-03T12:00:00Z") },
+        2,
+      ),
+      0,
+    );
+    assert.equal(
+      await freeOver(
+        chairs,
+        { start: at("2030-06-03T11:30:00Z"), end: at("2030-06-03T12:00:00Z") },
+        2,
+      ),
+      2,
+    );
+    const busy = (start: string, end: string) =>
+      louezDb.findBusyUnitIds(louezDb.db, {
+        unitIds: [bike],
+        start: at(start),
+        end: at(end),
+        blockingStatuses: ["pending", "confirmed", "ongoing"],
+        turnoverBufferMinutes: 30,
+      });
+    assert.equal((await busy("2030-06-03T11:15:00Z", "2030-06-03T12:00:00Z")).get(bike), "buffer");
+    assert.equal((await busy("2030-06-03T11:30:00Z", "2030-06-03T12:00:00Z")).size, 0);
+  });
+
+  test("a unit goes into maintenance from a return only by the right to declare a downtime", async () => {
+    const bikes = await product({ quantity: 1, trackUnits: true });
+    const bike = await unit(bikes, "B1");
+    const { id, items } = await book([{ productId: bikes, quantity: 1, unitIds: [bike] }]);
+    const input = {
+      id,
+      lines: [{ reservationItemId: items[0]!, unitIds: [bike] }],
+      maintenanceUnitIds: [bike],
+      notifyCustomer: false,
+    };
+    const readOnlyProducts = await agentKey("read");
+    await rejects(
+      client(readOnlyProducts("maintenance-1")).recordReturn(input),
+      "PERMISSION_DENIED",
+    );
+    assert.equal((await louezDb.db.select().from(louezDb.reservationItemReturns)).length, 0);
+    assert.equal((await louezDb.db.select().from(louezDb.productUnitDowntimes)).length, 0);
+
+    const writer = await agentKey("write");
+    const recorded = await client(writer("maintenance-2")).recordReturn(input);
+    assert.ok(recorded.recorded[0]?.units[0]?.downtimeId);
+  });
+
+  test("a unit put into maintenance names the other bookings that hold it from then", async () => {
+    const bikes = await product({ quantity: 1, trackUnits: true });
+    const bike = await unit(bikes, "B1");
+    const now = Date.now();
+    const { id, items } = await book([{ productId: bikes, quantity: 1, unitIds: [bike] }], {
+      start: new Date(now - 86_400_000),
+      end: new Date(now + 3_600_000),
+    });
+    // The same bike is promised to a booking tomorrow.
+    const next = await book([{ productId: bikes, quantity: 1, unitIds: [bike] }], {
+      status: "confirmed",
+      start: new Date(now + 86_400_000),
+      end: new Date(now + 2 * 86_400_000),
+    });
+    const recorded = await client(session()).recordReturn({
+      id,
+      lines: [{ reservationItemId: items[0]!, unitIds: [bike] }],
+      maintenanceUnitIds: [bike],
+      notifyCustomer: false,
+    });
+    assert.deepEqual(
+      recorded.maintenanceConflicts.map((conflict) => [conflict.unitId, conflict.reservationId]),
+      [[bike, next.id]],
+    );
+    const [activity] = await louezDb.db
+      .select({ metadata: louezDb.reservationActivity.metadata })
+      .from(louezDb.reservationActivity)
+      .where(orm.eq(louezDb.reservationActivity.activityType, "partial_return"));
+    const maintenance = activity?.metadata?.maintenance as {
+      conflicts: Array<{ reservationId: string }>;
+    };
+    assert.deepEqual(
+      maintenance.conflicts.map((conflict) => conflict.reservationId),
+      [next.id],
+    );
+  });
+
+  test("a test reservation's return puts no real unit into maintenance", async () => {
+    const bikes = await product({ quantity: 1, trackUnits: true });
+    const bike = await unit(bikes, "B1");
+    const { id, items } = await book([{ productId: bikes, quantity: 1, unitIds: [bike] }]);
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ isTest: true })
+      .where(orm.eq(louezDb.reservations.id, id));
+    const refused = await rejects(
+      client(session()).recordReturn({
+        id,
+        lines: [{ reservationItemId: items[0]!, unitIds: [bike] }],
+        maintenanceUnitIds: [bike],
+        notifyCustomer: false,
+      }),
+      "RESERVATION_RETURN_INVALID",
+    );
+    assert.equal(refused.data.details?.reason, "maintenance_on_test_reservation");
+    assert.equal((await louezDb.db.select().from(louezDb.productUnitDowntimes)).length, 0);
+    // The return itself is recorded.
+    await client(session()).recordReturn({
+      id,
+      lines: [{ reservationItemId: items[0]!, unitIds: [bike] }],
+      notifyCustomer: false,
+    });
+  });
+
+  test("the receipt lists still out the returnable lines only", async () => {
+    const chairs = await product({ quantity: 5 });
+    const cups = await product({ quantity: 50, stockKind: "consumable" });
+    const { id, items } = await book([
+      { productId: chairs, quantity: 3 },
+      { productId: cups, quantity: 10 },
+    ]);
+    await client(session()).recordReturn({
+      id,
+      lines: [{ reservationItemId: items[0]!, quantity: 1 }],
+    });
+    const [email] = await partialEmails();
+    const payload = email?.payload as { stillOut: Array<{ reservationItemId: string }> };
+    assert.deepEqual(
+      payload.stillOut.map((line) => line.reservationItemId),
+      [items[0]],
+    );
+  });
+
+  test("once the reservation is returned whole, nothing is still out", async () => {
+    const chairs = await product({ quantity: 5 });
+    const { id, items } = await book([{ productId: chairs, quantity: 4 }]);
+    await client(session()).recordReturn({
+      id,
+      lines: [{ reservationItemId: items[0]!, quantity: 1 }],
+      notifyCustomer: false,
+    });
+    await client(session()).updateStatus({ id, status: "completed" });
+    const listed = await client(session()).listReturns({ id });
+    assert.deepEqual(
+      listed.lines.map((line) => [line.quantity, line.returned, line.outstanding]),
+      [[4, 1, 0]],
+    );
   });
 
   // --- Reads ----------------------------------------------------------------------------------
