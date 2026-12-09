@@ -38,7 +38,12 @@ import { logProviderError } from "../platform/sanitize-error";
 import { dashboardPageLinks, type DashboardLinkStore } from "../platform/links";
 import type { ApiPorts, UrlsPort } from "../platform/ports";
 import { API_DOMAINS, type ApiDomain, type ProcedureScope } from "../platform/permissions";
-import { startConnectOnboarding, syncConnectStatus, type ConnectStore } from "./stripe-connect";
+import {
+  getConnectAccountAccess,
+  startConnectOnboarding,
+  syncConnectStatus,
+  type ConnectStore,
+} from "./stripe-connect";
 
 /**
  * Handoffs: a step only the human can take, started by an agent (plan,
@@ -1065,8 +1070,19 @@ export async function launchHandoff(input: {
     const onPayment = payment?.accountId ? payment : null;
     const accountId = onPayment?.accountId ?? store.stripeAccountId;
     if (!accountId) return fail("not_available");
+    // A payment's account the store left, which other stores still share: its dashboard
+    // shows the whole account, and only a user who manages every one of them goes there.
+    if (
+      accountId !== store.stripeAccountId &&
+      (await getConnectAccountAccess({ storeId: row.storeId, accountId, userId: input.userId })) !==
+        "full"
+    ) {
+      return fail("not_allowed");
+    }
     try {
       const url = await createDashboardUrl(client, accountId, onPayment ?? undefined);
+      // An account Stripe gives no dashboard: there is nowhere to go.
+      if (!url) return fail("not_available");
       await completeHandoff(row.id, now, attempt);
       return { ok: true, redirect: url };
     } catch (error) {

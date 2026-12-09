@@ -119,7 +119,7 @@ const preview = (patch: Record<string, unknown> = {}) => ({
  * Standard account, or one whose negative balance the platform would advance.
  */
 const withBalance = (available: string | null, platformAdvancesNegativeBalance = false) =>
-  preview({ stripeBalance: { available, platformAdvancesNegativeBalance } });
+  preview({ stripeBalance: { available, platformAdvancesNegativeBalance, withheld: false } });
 
 const refundAnswer = (status: "pending" | "succeeded" | "failed") => ({
   refund: {
@@ -871,6 +871,38 @@ test("refused for the balance by the server: what it holds, nothing refunded, an
   assert.equal(sends.length, 2);
   assert.notEqual(sends[1]?.key, sends[0]?.key);
   assert.match(sends[1]?.body ?? "", /"amount":"30\.00"/);
+});
+
+test("a balance withheld from the person: said, never shown nor blocked; refused, the amount asked only", async () => {
+  previewAnswer = () =>
+    answer(
+      preview({
+        stripeBalance: { available: null, platformAdvancesNegativeBalance: true, withheld: true },
+      }),
+    );
+  const closed = await open();
+  assert.ok(text().includes(words.balanceWithheld), text());
+  assert.ok(!text().includes(blockWords.title));
+  assert.equal(migrationLink(), undefined);
+  typeInto(amountInput(), "45");
+  await settle();
+  submit();
+  await settle();
+  assert.equal(sends.length, 1, "the refund itself checks the balance");
+  sends[0]?.answer.resolve(
+    refusal("REFUND_EXCEEDS_AVAILABLE_BALANCE", {
+      available: null,
+      requested: "45.00",
+      currency: "EUR",
+    }),
+  );
+  await settle();
+  assert.ok(
+    text().includes(words.errors.exceedsWithheldBalance.replace("{amount}", "€45.00")),
+    text(),
+  );
+  assert.equal(closed.count, 0);
+  assert.equal(captured.at(-1)?.outcome, "refused_balance");
 });
 
 test("the server could not read the balance: nothing refunded, try again in a moment, with a new request", async () => {

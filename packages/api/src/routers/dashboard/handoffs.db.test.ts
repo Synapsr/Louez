@@ -1515,6 +1515,120 @@ describe("handoffs (database)", { skip: skipWithoutTestDatabase() }, () => {
     }
   });
 
+  test("a payment on an account the store left, still another store's: its space only for who manages both; an account with no dashboard, none", async () => {
+    const { db } = louezDb;
+    const SHARED = "acct_ho_shared";
+    const CUSTOMER = "ho_customer_00000002";
+    const RESERVATION = "ho_reservation_00002";
+    const PAYMENT = "ho_payment_shared_01";
+    // The store moved to its own account; the other store still takes its payments on the
+    // account it left.
+    await db
+      .update(louezDb.stores)
+      .set({ stripeAccountId: "acct_ho_own", stripeChargesEnabled: true })
+      .where(orm.eq(louezDb.stores.id, STORE));
+    await db
+      .update(louezDb.stores)
+      .set({ stripeAccountId: SHARED, stripeChargesEnabled: true })
+      .where(orm.eq(louezDb.stores.id, OTHER_STORE));
+    await db.insert(louezDb.storeStripeAccounts).values([
+      {
+        id: "ho_ssa_000000000001",
+        storeId: STORE,
+        stripeAccountId: SHARED,
+        status: "legacy_refund_only",
+      },
+      {
+        id: "ho_ssa_000000000002",
+        storeId: STORE,
+        stripeAccountId: "acct_ho_own",
+        status: "active",
+      },
+      {
+        id: "ho_ssa_000000000003",
+        storeId: OTHER_STORE,
+        stripeAccountId: SHARED,
+        status: "active",
+      },
+    ]);
+    await db.insert(louezDb.customers).values({
+      id: CUSTOMER,
+      storeId: STORE,
+      email: "grace@ho.test",
+      firstName: "Grace",
+      lastName: "Hopper",
+    });
+    await db.insert(louezDb.reservations).values({
+      id: RESERVATION,
+      storeId: STORE,
+      customerId: CUSTOMER,
+      number: "2031-0002",
+      status: "confirmed",
+      startDate: new Date("2031-06-01T09:00:00Z"),
+      endDate: new Date("2031-06-03T09:00:00Z"),
+      subtotalAmount: "60.00",
+      depositAmount: "0.00",
+      totalAmount: "60.00",
+    });
+    await db.insert(louezDb.payments).values({
+      id: PAYMENT,
+      reservationId: RESERVATION,
+      amount: "60.00",
+      type: "rental",
+      method: "stripe",
+      status: "completed",
+      stripePaymentIntentId: "pi_ho_shared",
+      stripeChargeId: "ch_ho_shared",
+      stripeAccountId: SHARED,
+    });
+    const launched = async (paymentId: string) => {
+      const started = await client(session()).payments.openStripeDashboard({ paymentId });
+      const continued = await continueAs(tokenOf(started.url), OWNER);
+      assert.ok(continued.ok && continued.state);
+      return handoffs.launchHandoff({
+        row: continued.row,
+        state: continued.state,
+        userId: OWNER,
+        locale: "en",
+        ports,
+      });
+    };
+    try {
+      stripe.set({ type: "express" });
+      // The owner manages this store only: the other store's money is on that account.
+      assert.deepEqual(await launched(PAYMENT), {
+        ok: false,
+        failure: "not_allowed",
+        retryable: false,
+      });
+      assert.equal(stripe.calls.loginLinks, 0, "no login link to the whole account");
+
+      // Once they manage the other store too, its space opens.
+      await db
+        .insert(louezDb.storeMembers)
+        .values({ storeId: OTHER_STORE, userId: OWNER, role: "owner" });
+      assert.deepEqual(await launched(PAYMENT), {
+        ok: true,
+        redirect: "https://connect.stripe.test/express/login",
+      });
+      assert.equal(stripe.calls.loginLinks, 1);
+
+      // An account Stripe gives no dashboard, whatever the page read of it: nowhere to go.
+      stripe.set({ type: "custom" });
+      assert.deepEqual(await launched(PAYMENT), {
+        ok: false,
+        failure: "not_available",
+        retryable: false,
+      });
+      assert.equal(stripe.calls.loginLinks, 1);
+    } finally {
+      await db.delete(louezDb.payments).where(orm.eq(louezDb.payments.reservationId, RESERVATION));
+      await db.delete(louezDb.reservations).where(orm.eq(louezDb.reservations.id, RESERVATION));
+      await db.delete(louezDb.customers).where(orm.eq(louezDb.customers.id, CUSTOMER));
+      await db.delete(louezDb.storeStripeAccounts);
+    }
+  });
+
   // --- Billing ------------------------------------------------------------------
 
   test("billing_get_status reads the billing code, the card gate and whether the card can be added", async () => {

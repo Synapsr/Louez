@@ -3181,6 +3181,7 @@
             "accountMigration": "ご自身の Stripe アカウントでこの制限がなくなるのは、新しい決済のみです。この決済は現在のアカウントに残り、その返金は引き続きそのアカウントの残高から差し引かれます。",
             "refundAvailable": "今すぐ {available} を返金"
           },
+          "balanceWithheld": "この Stripe アカウントは、あなたが管理していない他のストアでも使われているため、ここには残高が表示されません。残高でまかなえない返金は拒否され、何も返金されません。",
           "confirm": "{amount} を返金",
           "confirmNoAmount": "返金",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "この支払いでまだ返金できるのは最大 {amount} です。",
+            "exceedsWithheldBalance": "他のストアと共有しているこのアカウントの Stripe 残高では、この返金（{amount}）をまかなえません。この種類の Stripe アカウントでは、プラットフォームが差額を立て替えることはできません。返金は行われていません。",
             "currencyNotSupported": "{currency} の支払いは Louez から返金できません。",
             "disputed": "この支払いには異議申し立てがあります。終了後に返金できます。",
             "notSettled": "Stripe でこの支払いはまだ確定していません。確定するまで返金するものはありません。",
@@ -10258,6 +10260,7 @@
     "slugTaken": "このアドレスはすでに使用されています",
     "storeNotReady": "ストアの国または通貨が設定されていません。公開する前にストア情報を入力してください。",
     "storeNotFound": "ストアが見つかりません",
+    "activeStoreChanged": "別のタブで別のストアが開かれました。このページを再読み込みして、そのストアで続けてください。",
     "productNotFound": "製品が見つかりません",
     "categoryNotFound": "カテゴリが見つかりません",
     "integrationNotFound": "連携が見つかりません",

@@ -102,6 +102,16 @@ describe("the Stripe dashboard's link", () => {
     assert.equal(await getDashboardKind(stripe, "acct_1"), "full");
   });
 
+  test("an account Stripe gives no dashboard gets no link, the payment unread", async () => {
+    const { stripe, calls } = client("custom");
+    assert.equal(
+      await createDashboardUrl(stripe, "acct_c", { paymentIntentId: "pi_live", chargeId: null }),
+      null,
+    );
+    assert.equal(await createDashboardUrl(stripe, "acct_c"), null);
+    assert.deepEqual(calls, []);
+  });
+
   test("an Express account gets its login link, whatever the payment, and nothing else is read", async () => {
     const { stripe, calls } = client("express");
     assert.equal(

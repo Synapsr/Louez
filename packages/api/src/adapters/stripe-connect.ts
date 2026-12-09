@@ -309,15 +309,18 @@ export function paymentDashboardUrl(payment: {
  * Stripe's own dashboard, created when the person goes there. An Express account gets a
  * login link (single use, short-lived: never made in advance), on its home. A Standard
  * account's owner signs in there: on the payment's page when one is named, as Stripe
- * states its mode on the object read, else on the home.
+ * states its mode on the object read, else on the home. Null for an account Stripe gives
+ * no dashboard (a Custom account): there is nowhere to send anyone, whatever the caller
+ * read of it before.
  */
 export async function createDashboardUrl(
   client: StripeConnectClient,
   accountId: string,
   payment?: DashboardPayment,
-): Promise<string> {
-  const account = await client.accounts.retrieve(accountId);
-  if (dashboardKindOf(account) === "express") {
+): Promise<string | null> {
+  const kind = dashboardKindOf(await client.accounts.retrieve(accountId));
+  if (kind === "none") return null;
+  if (kind === "express") {
     return (await client.accounts.createLoginLink(accountId)).url;
   }
   const options = { stripeAccount: accountId };

@@ -933,6 +933,7 @@ describe(
         stripeBalance: {
           available: string | null;
           platformAdvancesNegativeBalance: boolean;
+          withheld: boolean;
         } | null;
       };
       const preview = (headers: Record<string, string> = {}) =>
@@ -960,7 +961,11 @@ describe(
           card: { brand: "visa", last4: "4242" },
           // The store issues no invoices here.
           creditNote: false,
-          stripeBalance: { available: "500.00", platformAdvancesNegativeBalance: false },
+          stripeBalance: {
+            available: "500.00",
+            platformAdvancesNegativeBalance: false,
+            withheld: false,
+          },
         },
       );
       await rpc(OWNER, "dashboard.payments.refund", { paymentId: paid.paymentId, amount: "45.00" });
@@ -1020,6 +1025,7 @@ describe(
         assert.deepEqual(await balanceOf(), {
           available: "30.00",
           platformAdvancesNegativeBalance: false,
+          withheld: false,
         });
         assert.deepEqual(stripe.balances.asked, [{ accountId, currency: "EUR" }]);
 
@@ -1028,11 +1034,13 @@ describe(
         assert.deepEqual(await balanceOf(), {
           available: "0.00",
           platformAdvancesNegativeBalance: false,
+          withheld: false,
         });
         stripe.balances.answer = { availableMinor: -2_050, platformAdvancesNegativeBalance: true };
         assert.deepEqual(await balanceOf(), {
           available: "-20.50",
           platformAdvancesNegativeBalance: true,
+          withheld: false,
         });
 
         // The balance not told, beside the account told: the dialog holds an account the
@@ -1041,6 +1049,7 @@ describe(
         assert.deepEqual(await balanceOf(), {
           available: null,
           platformAdvancesNegativeBalance: true,
+          withheld: false,
         });
 
         // Stripe cannot tell the account (a timeout, a permission): the dialog opens without it.
@@ -1097,6 +1106,72 @@ describe(
       availableMinor: 50_000,
       platformAdvancesNegativeBalance: false,
     };
+
+    test("an account another store shares, whose settings the member does not manage: never its balance, in the preview or the refusal; the refund is still held to it", async () => {
+      const accountId = freshAccount();
+      const SHARING_STORE = "srf_store_c_00000001";
+      const SHARING_OWNER = "srf_sharer_user_0001";
+      const { db } = louezDb;
+      await db.insert(louezDb.users).values({ id: SHARING_OWNER, email: "sharer@srf.test" });
+      await db.insert(louezDb.stores).values({
+        id: SHARING_STORE,
+        userId: SHARING_OWNER,
+        name: "Sharing store",
+        slug: "srf-store-c",
+        stripeAccountId: accountId,
+      });
+      await db
+        .insert(louezDb.storeMembers)
+        .values({ storeId: SHARING_STORE, userId: SHARING_OWNER, role: "owner" });
+      const paid = await onlinePayment({ accountId });
+      const preview = async () =>
+        (
+          (await rpc(OWNER, "dashboard.payments.previewRefund", {
+            paymentId: paid.paymentId,
+          })) as { stripeBalance: unknown }
+        ).stripeBalance;
+      try {
+        stripe.balances.answer = coveredHolding(3_000);
+        assert.deepEqual(await preview(), {
+          available: null,
+          platformAdvancesNegativeBalance: true,
+          withheld: true,
+        });
+        // Past the balance: refused as before, without telling it; nothing recorded.
+        const refusal = await rpcRefusalOf(
+          rpc(OWNER, "dashboard.payments.refund", { paymentId: paid.paymentId, amount: "45.00" }),
+        );
+        assert.deepEqual(refusal, {
+          code: "REFUND_EXCEEDS_AVAILABLE_BALANCE",
+          retryable: false,
+          details: { available: null, requested: "45.00", currency: "EUR" },
+        });
+        assert.deepEqual(await operationsOf(paid.paymentId), []);
+        // Within it, the store's own payment is refunded.
+        const sent = (await rpc(OWNER, "dashboard.payments.refund", {
+          paymentId: paid.paymentId,
+          amount: "20.00",
+        })) as RefundAnswer;
+        assert.equal(sent.refund.status, "succeeded");
+
+        // Once the member manages the other store too, the balance is theirs to see.
+        await db
+          .insert(louezDb.storeMembers)
+          .values({ storeId: SHARING_STORE, userId: OWNER, role: "owner" });
+        assert.deepEqual(await preview(), {
+          available: "30.00",
+          platformAdvancesNegativeBalance: true,
+          withheld: false,
+        });
+      } finally {
+        stripe.balances.answer = STANDARD_BALANCE;
+        await db
+          .delete(louezDb.storeMembers)
+          .where(orm.eq(louezDb.storeMembers.storeId, SHARING_STORE));
+        await db.delete(louezDb.stores).where(orm.eq(louezDb.stores.id, SHARING_STORE));
+        await db.delete(louezDb.users).where(orm.eq(louezDb.users.id, SHARING_OWNER));
+      }
+    });
 
     test("an account the platform covers: a refund from the dashboard past its balance is refused, nothing recorded or sent; within it, it goes", async () => {
       const paid = await onlinePayment({ accountId: freshAccount() });
@@ -1269,6 +1344,7 @@ describe(
         assert.deepEqual(preview.stripeBalance, {
           available: "20.00",
           platformAdvancesNegativeBalance: true,
+          withheld: false,
         });
         // What is left goes.
         const rest = (await rpc(OWNER, "dashboard.payments.refund", {

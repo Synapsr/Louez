@@ -12,7 +12,6 @@ import {
   STRIPE_MIGRATION_BANNER_DISMISS_DAYS,
   isLegacyStripeAccountVisible,
   isStripeMigrationBannerDismissed,
-  legacyStripeAccountAccess,
   readStripeAccountMigrationOffer,
   readVisibleLegacyStripeAccounts,
   resolveStripeMigrationRefresh,
@@ -250,55 +249,9 @@ describe("an account the store left, in its payment settings", () => {
 });
 
 describe("an account the store left, shared with other stores", () => {
-  const STORE_A = "store_a";
-  const STORE_B = "store_b";
-  const SHARED = "acct_shared";
   // Store A moved to its own account; store B still takes its payments on the shared one.
-  const linkedStores = [
-    { storeId: STORE_B, status: "active" as const },
-    { storeId: STORE_A, status: "legacy_refund_only" as const },
-  ];
-
-  test("the member sees its balance and Stripe space only when they manage every other store on it", () => {
-    const access = (managed: string[]) =>
-      legacyStripeAccountAccess({
-        storeId: STORE_A,
-        linkedStores,
-        managedStoreIds: new Set(managed),
-      });
-    assert.equal(access([STORE_A]), "shared");
-    assert.equal(access([STORE_A, STORE_B]), "full");
-    // Only the store's own: nothing else to guard.
-    assert.equal(
-      legacyStripeAccountAccess({
-        storeId: STORE_A,
-        linkedStores: [{ storeId: STORE_A, status: "legacy_refund_only" }],
-        managedStoreIds: new Set([STORE_A]),
-      }),
-      "full",
-    );
-    // A store that only gave up onboarding it has nothing there.
-    assert.equal(
-      legacyStripeAccountAccess({
-        storeId: STORE_A,
-        linkedStores: [...linkedStores.slice(1), { storeId: STORE_B, status: "canceled" }],
-        managedStoreIds: new Set([STORE_A]),
-      }),
-      "full",
-    );
-    // A store that left it too still has its money there.
-    assert.equal(
-      legacyStripeAccountAccess({
-        storeId: STORE_A,
-        linkedStores: [
-          ...linkedStores.slice(1),
-          { storeId: STORE_B, status: "legacy_refund_only" },
-        ],
-        managedStoreIds: new Set([STORE_A]),
-      }),
-      "shared",
-    );
-  });
+  // Who may see it whole is packages/api's rule (`getConnectAccountAccess`), read here.
+  const SHARED = "acct_shared";
 
   const readShared = async (access: "full" | "shared" | Error, exposed: boolean) => {
     const stripeReads: string[] = [];
@@ -595,11 +548,14 @@ describe("the return from the onboarding of the store's own account", () => {
 describe("the refresh of an expired onboarding link", () => {
   const run = async (options: {
     onboardingAccountId: string | null;
+    /** The store's onboarding once Stripe made the link; the same by default. */
+    onboardingAfterLink?: string | null;
     accountId?: string | null;
     canManageSettings?: boolean;
     linkFails?: boolean;
   }) => {
     const calls: string[] = [];
+    let linked = false;
     const refresh = await resolveStripeMigrationRefresh(
       {
         storeId: "store_a",
@@ -609,15 +565,16 @@ describe("the refresh of an expired onboarding link", () => {
       {
         readState: async (storeId) => {
           calls.push(`state:${storeId}`);
-          return {
-            onboarding: options.onboardingAccountId
-              ? { accountId: options.onboardingAccountId, createdAt: NOW }
-              : null,
-          };
+          const onboarding =
+            linked && options.onboardingAfterLink !== undefined
+              ? options.onboardingAfterLink
+              : options.onboardingAccountId;
+          return { onboarding: onboarding ? { accountId: onboarding, createdAt: NOW } : null };
         },
         createLink: async (accountId) => {
           calls.push(`link:${accountId}`);
           if (options.linkFails) throw new Error("Stripe timed out");
+          linked = true;
           return `https://connect.stripe.test/onboarding/${accountId}`;
         },
         onLinkFailed: () => calls.push("linkFailed"),
@@ -629,7 +586,7 @@ describe("the refresh of an expired onboarding link", () => {
   test("a new link for the onboarding named, while the store still onboards it", async () => {
     assert.deepEqual(await run({ onboardingAccountId: "acct_a" }), {
       refresh: { kind: "link", url: "https://connect.stripe.test/onboarding/acct_a" },
-      calls: ["state:store_a", "link:acct_a"],
+      calls: ["state:store_a", "link:acct_a", "state:store_a"],
     });
   });
 
@@ -649,6 +606,21 @@ describe("the refresh of an expired onboarding link", () => {
         refresh: { kind: "none" },
         calls: [],
       });
+    }
+  });
+
+  test("given up, replaced or switched to while Stripe made the link: the link is dropped", async () => {
+    // Given up from the payment settings, another onboarding started in its place, or the
+    // webhook switched to it: in each, the store no longer onboards it.
+    for (const onboardingAfterLink of [null, "acct_replacement"]) {
+      assert.deepEqual(
+        await run({ onboardingAccountId: "acct_a", onboardingAfterLink }),
+        {
+          refresh: { kind: "none" },
+          calls: ["state:store_a", "link:acct_a", "state:store_a"],
+        },
+        String(onboardingAfterLink),
+      );
     }
   });
 

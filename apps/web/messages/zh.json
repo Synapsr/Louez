@@ -3181,6 +3181,7 @@
             "accountMigration": "您自己的 Stripe 账户仅对新付款取消此限制。此笔付款仍保留在您当前的账户中：其退款仍从该账户的余额中扣除。",
             "refundAvailable": "立即退款 {available}"
           },
+          "balanceWithheld": "您未管理的其他店铺也在使用此 Stripe 账户，因此此处不显示其余额。余额不足以支付的退款将被拒绝，不会退还任何款项。",
           "confirm": "退款 {amount}",
           "confirmNoAmount": "退款",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "这笔付款最多还能退款 {amount}。",
+            "exceedsWithheldBalance": "此账户与其他店铺共用，其 Stripe 余额不足以支付此退款（{amount}）。对于此类 Stripe 账户，平台无法垫付差额：未退还任何款项。",
             "currencyNotSupported": "{currency} 付款无法通过 Louez 退款。",
             "disputed": "这笔付款有未结束的争议：争议结束后才能退款。",
             "notSettled": "Stripe 尚未结算这笔付款：结算前没有可退款的金额。",
@@ -10258,6 +10260,7 @@
     "slugTaken": "该地址已被使用",
     "storeNotReady": "您的店铺缺少国家或货币：请在上线前填写店铺信息。",
     "storeNotFound": "未找到商店",
+    "activeStoreChanged": "已在另一个标签页中打开了另一家店铺：请重新加载此页面，以便继续操作该店铺。",
     "productNotFound": "未找到产品",
     "categoryNotFound": "未找到类别",
     "integrationNotFound": "未找到集成",

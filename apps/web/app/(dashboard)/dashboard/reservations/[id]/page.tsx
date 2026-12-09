@@ -31,6 +31,7 @@ import { logProviderError } from "@louez/api/platform/sanitize-error";
 
 import { apiPorts } from "@/lib/api/ports";
 import { serverApi } from "@/lib/api/server-api";
+import { getStripeAccountAccess } from "@/lib/stripe/account-migration";
 
 import { isSmsConfigured } from "@/lib/sms";
 import { getCurrentStore } from "@/lib/store-context";
@@ -71,9 +72,11 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
   const stripeConfigured = Boolean(store.stripeAccountId);
   // The dashboard Stripe gives each account a payment row can open on (the one it was
   // taken on, else the store's), read once per account for the page: its link says where
-  // it leads, and a payment on an account the store left says so.
+  // it leads, and a payment on an account the store left says so. An account the store
+  // left that other stores the member does not manage share is not opened from here, nor
+  // read: its dashboard shows the whole account (`getStripeAccountAccess`).
   const stripeClient = apiPorts.stripeConnect?.() ?? null;
-  const paymentAccountIds = [
+  const rowAccountIds = [
     ...new Set(
       reservation.payments
         .filter(opensInStripe)
@@ -81,6 +84,18 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
         .filter((accountId) => accountId !== null),
     ),
   ];
+  const sharedAccountIds = (
+    await Promise.all(
+      rowAccountIds
+        .filter((accountId) => accountId !== store.stripeAccountId)
+        .map(async (accountId) =>
+          (await getStripeAccountAccess(store.id, accountId)) === "full" ? null : accountId,
+        ),
+    )
+  ).filter((accountId) => accountId !== null);
+  const paymentAccountIds = rowAccountIds.filter(
+    (accountId) => !sharedAccountIds.includes(accountId),
+  );
   const readDashboardKind = async (accountId: string): Promise<StripeDashboardKind | null> => {
     if (!stripeClient) return null;
     return getDashboardKind(stripeClient, accountId).catch((error: unknown) => {
@@ -280,6 +295,7 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
           canOpenStripe: hasPermission(store.role, "manage_settings"),
           activeStripeAccountId: store.stripeAccountId,
           dashboardKindByAccount,
+          sharedAccountIds,
         }}
         initialItemDetails={itemDetails}
       />

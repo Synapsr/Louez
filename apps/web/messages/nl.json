@@ -3142,6 +3142,7 @@
             "accountMigration": "Uw eigen Stripe-account heft deze grens alleen op voor uw nieuwe betalingen. Deze betaling blijft op uw huidige account: de terugbetaling ervan gaat nog steeds van het saldo van dat account af.",
             "refundAvailable": "Nu {available} terugbetalen"
           },
+          "balanceWithheld": "Dit Stripe-account wordt ook gebruikt door andere winkels die u niet beheert, dus het saldo wordt hier niet getoond. Een terugbetaling die het niet dekt, wordt geweigerd en er wordt niets terugbetaald.",
           "confirm": "{amount} terugbetalen",
           "confirmNoAmount": "Terugbetalen",
           "toast": {
@@ -3164,6 +3165,7 @@
           },
           "errors": {
             "exceedsRefundable": "Op deze betaling kan nog hoogstens {amount} worden terugbetaald.",
+            "exceedsWithheldBalance": "Het Stripe-saldo van dit account, gedeeld met andere winkels, dekt deze terugbetaling ({amount}) niet. Met dit type Stripe-account kan het platform het verschil niet voorschieten: er is niets terugbetaald.",
             "currencyNotSupported": "Betalingen in {currency} kunnen niet via Louez worden terugbetaald.",
             "disputed": "Deze betaling heeft een open geschil: ze kan worden terugbetaald zodra het geschil is afgerond.",
             "notSettled": "Stripe heeft deze betaling nog niet verwerkt: tot dan is er niets terug te betalen.",
@@ -10258,6 +10260,7 @@
     "slugTaken": "Dit adres is al in gebruik",
     "storeNotReady": "Je winkel mist het land of de valuta: vul de gegevens aan voordat je hem online zet.",
     "storeNotFound": "Winkel niet gevonden",
+    "activeStoreChanged": "Er is in een ander tabblad een andere winkel geopend: laad deze pagina opnieuw om daarmee verder te gaan.",
     "productNotFound": "Product niet gevonden",
     "categoryNotFound": "Categorie niet gevonden",
     "integrationNotFound": "Integratie niet gevonden",

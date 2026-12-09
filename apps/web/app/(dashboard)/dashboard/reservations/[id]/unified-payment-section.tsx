@@ -1423,7 +1423,7 @@ export function UnifiedPaymentSection({
                                 disputes,
                                 canRefund: stripeAccess.canRefund,
                               })}
-                              opensInStripe={opensInStripe(payment)}
+                              opensInStripe={opensInStripe(payment) && !stripeAccount.shared}
                               canOpenStripe={stripeAccess.canOpenStripe}
                               dashboardKind={stripeAccount.dashboardKind}
                               legacyAccount={stripeAccount.legacy}

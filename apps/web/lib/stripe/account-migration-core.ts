@@ -6,8 +6,8 @@ import {
 } from "@louez/api/adapters/stripe-connect";
 import { isApiError } from "@louez/api/platform/errors";
 import type {
+  ConnectAccountAccess,
   ConnectMigrationCompletion,
-  KnownConnectAccount,
   LegacyAccountExposure,
   StoreStripeMigrationState,
 } from "@louez/api/services/stripe-connect";
@@ -102,35 +102,11 @@ export const isLegacyStripeAccountVisible = (input: {
   input.balances === null ||
   input.balances.some((balance) => balance.availableAmount !== 0 || balance.pendingAmount !== 0);
 
-/**
- * What the member may see of an account the store left beyond the store's own payments:
- * `full` when every other store the account belongs to is one they manage the settings
- * of (or none), else `shared`. Its balance and its Stripe space are the whole account's,
- * other stores' money included; a store that only gave up onboarding it has none there.
- */
-export type LegacyStripeAccountAccess = "full" | "shared";
-
-export const legacyStripeAccountAccess = (input: {
-  readonly storeId: string;
-  /** The stores the account belongs to (`findConnectAccounts`). */
-  readonly linkedStores: readonly KnownConnectAccount[];
-  /** The stores whose settings the member manages. */
-  readonly managedStoreIds: ReadonlySet<string>;
-}): LegacyStripeAccountAccess =>
-  input.linkedStores.every(
-    (linked) =>
-      linked.storeId === input.storeId ||
-      linked.status === "canceled" ||
-      input.managedStoreIds.has(linked.storeId),
-  )
-    ? "full"
-    : "shared";
-
 /** An account the store left, as its payment settings show it. */
 export interface LegacyStripeAccountView {
   readonly accountId: string;
   /**
-   * Other stores the member does not manage share it (`legacyStripeAccountAccess`): its
+   * Other stores the member does not manage share it (`getConnectAccountAccess`): its
    * balance and its Stripe space are not shown. The store's own payments on it are still
    * refunded from their reservations.
    */
@@ -142,8 +118,8 @@ export interface LegacyStripeAccountView {
 }
 
 export interface LegacyStripeAccountDeps {
-  /** What the member may see of it (`legacyStripeAccountAccess`). */
-  readonly readAccess: (accountId: string) => Promise<LegacyStripeAccountAccess>;
+  /** What the member may see of it (packages/api `getConnectAccountAccess`). */
+  readonly readAccess: (accountId: string) => Promise<ConnectAccountAccess>;
   readonly readExposure: (accountId: string) => Promise<Pick<LegacyAccountExposure, "exposed">>;
   /** Throws when Stripe cannot tell it. */
   readonly readBalances: (accountId: string) => Promise<readonly ConnectedAccountBalance[]>;
@@ -166,7 +142,7 @@ const settledOrNull = <T>(
  * The accounts the store left that its payment settings still show
  * (`isLegacyStripeAccountVisible`), in the order given, each read at once. Stripe is
  * asked an account's balance and dashboard only when the member may see them
- * (`legacyStripeAccountAccess`; an access that could not be read is `shared`): a shared
+ * (`getConnectAccountAccess`; an access that could not be read is `shared`): a shared
  * account shows while the store's own rows tie it there.
  */
 export async function readVisibleLegacyStripeAccounts(
@@ -343,7 +319,9 @@ export interface StripeMigrationRefreshDeps {
 /**
  * A new onboarding link for the onboarding the URL names, and only while the store, which
  * the dashboard has open, still onboards it, for a member who manages its settings: never
- * a link for another store's onboarding, nor one given up or replaced since.
+ * a link for another store's onboarding, nor one given up or replaced since. The store's
+ * onboarding is read again once Stripe made the link: one given up, replaced or switched
+ * to while Stripe answered gets no link either.
  */
 export async function resolveStripeMigrationRefresh(
   input: StripeMigrationAttempt,
@@ -351,12 +329,15 @@ export async function resolveStripeMigrationRefresh(
 ): Promise<StripeMigrationRefresh> {
   const { accountId } = input;
   if (!input.canManageSettings || !accountId) return { kind: "none" };
-  const { onboarding } = await deps.readState(input.storeId);
-  if (onboarding?.accountId !== accountId) return { kind: "none" };
+  const stillOnboarding = async () =>
+    (await deps.readState(input.storeId)).onboarding?.accountId === accountId;
+  if (!(await stillOnboarding())) return { kind: "none" };
+  let url: string;
   try {
-    return { kind: "link", url: await deps.createLink(accountId) };
+    url = await deps.createLink(accountId);
   } catch (error) {
     deps.onLinkFailed?.(error);
     return { kind: "failed" };
   }
+  return (await stillOnboarding()) ? { kind: "link", url } : { kind: "none" };
 }

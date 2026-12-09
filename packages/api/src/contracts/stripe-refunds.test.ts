@@ -24,10 +24,10 @@ const preview = {
 
 test("the balance, positive, empty or already negative, and who covers it once negative", () => {
   for (const stripeBalance of [
-    { available: "30.00", platformAdvancesNegativeBalance: false },
-    { available: "0.00", platformAdvancesNegativeBalance: false },
-    { available: "-20.00", platformAdvancesNegativeBalance: true },
-    { available: "4500", platformAdvancesNegativeBalance: true },
+    { available: "30.00", platformAdvancesNegativeBalance: false, withheld: false },
+    { available: "0.00", platformAdvancesNegativeBalance: false, withheld: false },
+    { available: "-20.00", platformAdvancesNegativeBalance: true, withheld: false },
+    { available: "4500", platformAdvancesNegativeBalance: true, withheld: false },
   ]) {
     assert.deepEqual(
       previewRefundOutput.parse({ ...preview, stripeBalance }).stripeBalance,
@@ -36,13 +36,15 @@ test("the balance, positive, empty or already negative, and who covers it once n
   }
 });
 
-test("a balance Stripe did not tell is null, beside the account it did tell", () => {
+test("a balance Stripe did not tell, or withheld, is null, beside the account it did tell", () => {
   for (const platformAdvancesNegativeBalance of [true, false]) {
-    const stripeBalance = { available: null, platformAdvancesNegativeBalance };
-    assert.deepEqual(
-      previewRefundOutput.parse({ ...preview, stripeBalance }).stripeBalance,
-      stripeBalance,
-    );
+    for (const withheld of [false, true]) {
+      const stripeBalance = { available: null, platformAdvancesNegativeBalance, withheld };
+      assert.deepEqual(
+        previewRefundOutput.parse({ ...preview, stripeBalance }).stripeBalance,
+        stripeBalance,
+      );
+    }
   }
 });
 
@@ -59,5 +61,13 @@ test("an account Stripe did not tell is null, never left out", () => {
       stripeBalance: { platformAdvancesNegativeBalance: true },
     }).success,
     false,
+  );
+  assert.equal(
+    previewRefundOutput.safeParse({
+      ...preview,
+      stripeBalance: { available: "30.00", platformAdvancesNegativeBalance: true },
+    }).success,
+    false,
+    "whether it is withheld is always said",
   );
 });

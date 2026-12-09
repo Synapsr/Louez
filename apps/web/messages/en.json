@@ -3181,6 +3181,7 @@
             "accountMigration": "Your own Stripe account lifts this limit for your new payments only. This payment stays on your current account: its refund is still taken from that account's balance.",
             "refundAvailable": "Refund {available} now"
           },
+          "balanceWithheld": "This Stripe account also serves other stores you don't manage, so its balance isn't shown here. A refund it doesn't cover will be refused, and nothing will be refunded.",
           "confirm": "Refund {amount}",
           "confirmNoAmount": "Refund",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "At most {amount} can still be refunded on this payment.",
+            "exceedsWithheldBalance": "The Stripe balance of this account, shared with other stores, does not cover this refund ({amount}). With this type of Stripe account, the platform cannot advance the difference: nothing was refunded.",
             "currencyNotSupported": "Payments in {currency} cannot be refunded through Louez.",
             "disputed": "This payment has an open dispute: it can be refunded once the dispute ends.",
             "notSettled": "Stripe has not settled this payment yet: there is nothing to refund until it has.",
@@ -10258,6 +10260,7 @@
     "slugTaken": "This address is already in use",
     "storeNotReady": "Your store is missing its country or currency: fill in your store's details before going live.",
     "storeNotFound": "Store not found",
+    "activeStoreChanged": "Another store was opened in another tab: reload this page to continue with it.",
     "productNotFound": "Product not found",
     "categoryNotFound": "Category not found",
     "integrationNotFound": "Integration not found",

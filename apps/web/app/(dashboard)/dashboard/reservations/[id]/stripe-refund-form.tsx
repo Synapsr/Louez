@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertCircleIcon } from "lucide-react";
+import { AlertCircleIcon, InfoIcon } from "lucide-react";
 
 import {
   Alert,
@@ -334,6 +334,13 @@ export const StripeRefundForm = ({
                             : null
                         }
                       />
+                    );
+                  case "withheld":
+                    return (
+                      <Alert variant="info">
+                        <InfoIcon />
+                        <AlertDescription>{t("stripeRefund.balanceWithheld")}</AlertDescription>
+                      </Alert>
                     );
                   case "clear":
                     return null;

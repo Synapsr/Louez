@@ -3190,6 +3190,7 @@
             "accountMigration": "Votre propre compte Stripe lève cette limite pour vos nouveaux paiements uniquement. Ce paiement reste sur votre compte actuel : son remboursement est toujours prélevé sur le solde de ce compte.",
             "refundAvailable": "Rembourser {available} maintenant"
           },
+          "balanceWithheld": "Ce compte Stripe sert aussi à d'autres boutiques que vous ne gérez pas : son solde ne s'affiche donc pas ici. Un remboursement qu'il ne couvre pas sera refusé, et rien ne sera remboursé.",
           "confirm": "Rembourser {amount}",
           "confirmNoAmount": "Rembourser",
           "toast": {
@@ -3212,6 +3213,7 @@
           },
           "errors": {
             "exceedsRefundable": "Au plus {amount} peut encore être remboursé sur ce paiement.",
+            "exceedsWithheldBalance": "Le solde Stripe de ce compte, partagé avec d'autres boutiques, ne couvre pas ce remboursement ({amount}). Avec ce type de compte Stripe, la plateforme ne peut pas avancer la différence : rien n'a été remboursé.",
             "currencyNotSupported": "Les paiements en {currency} ne peuvent pas être remboursés via Louez.",
             "disputed": "Ce paiement fait l’objet d’un litige : il pourra être remboursé une fois le litige clos.",
             "notSettled": "Stripe n’a pas encore réglé ce paiement : il n’y a rien à rembourser tant qu’il ne l’est pas.",
@@ -10258,6 +10260,7 @@
     "slugTaken": "Cette adresse est déjà utilisée",
     "storeNotReady": "Il manque le pays ou la devise de votre boutique : complétez ses informations avant de la mettre en ligne.",
     "storeNotFound": "Boutique introuvable",
+    "activeStoreChanged": "Une autre boutique a été ouverte dans un autre onglet : rechargez cette page pour continuer avec elle.",
     "productNotFound": "Produit introuvable",
     "categoryNotFound": "Catégorie introuvable",
     "integrationNotFound": "Intégration introuvable",

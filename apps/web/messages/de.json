@@ -3181,6 +3181,7 @@
             "accountMigration": "Ihr eigenes Stripe-Konto hebt diese Grenze nur für Ihre neuen Zahlungen auf. Diese Zahlung bleibt auf Ihrem aktuellen Konto: Die Rückerstattung wird weiterhin vom Guthaben dieses Kontos abgezogen.",
             "refundAvailable": "Jetzt {available} erstatten"
           },
+          "balanceWithheld": "Dieses Stripe-Konto wird auch von anderen Shops genutzt, die Sie nicht verwalten: Sein Guthaben wird hier daher nicht angezeigt. Eine Erstattung, die es nicht deckt, wird abgelehnt, und es wird nichts erstattet.",
           "confirm": "{amount} erstatten",
           "confirmNoAmount": "Erstatten",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "Auf diese Zahlung können höchstens noch {amount} erstattet werden.",
+            "exceedsWithheldBalance": "Das Stripe-Guthaben dieses Kontos, das mit anderen Shops geteilt wird, deckt diese Erstattung ({amount}) nicht. Bei diesem Stripe-Kontotyp kann die Plattform die Differenz nicht vorstrecken: Es wurde nichts erstattet.",
             "currencyNotSupported": "Zahlungen in {currency} können nicht über Louez erstattet werden.",
             "disputed": "Diese Zahlung wird angefochten: Sie kann erstattet werden, sobald die Anfechtung abgeschlossen ist.",
             "notSettled": "Stripe hat diese Zahlung noch nicht abgewickelt: Bis dahin gibt es nichts zu erstatten.",
@@ -10258,6 +10260,7 @@
     "slugTaken": "Diese Adresse ist bereits vergeben",
     "storeNotReady": "Bei Ihrem Shop fehlen Land oder Währung: Vervollständigen Sie die Angaben, bevor Sie ihn online stellen.",
     "storeNotFound": "Shop nicht gefunden",
+    "activeStoreChanged": "In einem anderen Tab wurde ein anderer Shop geöffnet: Laden Sie diese Seite neu, um damit fortzufahren.",
     "productNotFound": "Produkt nicht gefunden",
     "categoryNotFound": "Kategorie nicht gefunden",
     "integrationNotFound": "Integration nicht gefunden",

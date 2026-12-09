@@ -91,7 +91,7 @@ test("shown, it counts from the banner and its button starts the move from there
   assert.ok(start);
   act(() => start.click());
   await settle();
-  assert.deepEqual(actions, [["start", { surface: "dashboard_banner" }]]);
+  assert.deepEqual(actions, [["start", { storeId: "store_home", surface: "dashboard_banner" }]]);
   assert.deepEqual(assigned, ["https://connect.stripe.test/onboarding/acct_new"]);
 });
 
@@ -102,7 +102,7 @@ test("an onboarding under way is resumed from the banner", async () => {
   assert.ok(resume);
   act(() => resume.click());
   await settle();
-  assert.deepEqual(actions, [["start", { surface: "dashboard_banner" }]]);
+  assert.deepEqual(actions, [["start", { storeId: "store_home", surface: "dashboard_banner" }]]);
 });
 
 test("closed, it goes away", async () => {

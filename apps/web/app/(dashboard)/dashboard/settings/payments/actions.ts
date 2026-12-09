@@ -8,10 +8,7 @@ import { z } from "zod";
 
 import { isApiError } from "@louez/api/platform/errors";
 import { logProviderError } from "@louez/api/platform/sanitize-error";
-import {
-  createAccountDashboardUrl,
-  createDashboardUrl,
-} from "@louez/api/adapters/stripe-connect";
+import { createAccountDashboardUrl, createDashboardUrl } from "@louez/api/adapters/stripe-connect";
 import {
   type ConnectMigrationCancellation,
   cancelConnectAccountMigration,
@@ -32,7 +29,7 @@ import {
 } from "@/lib/product-analytics/analytics-events";
 import { captureStripeAccountMigrationEvent } from "@/lib/product-analytics/stripe-account-migration";
 import { getCurrentStore, hasPermission, type StoreWithFullData } from "@/lib/store-context";
-import { getLegacyStripeAccountAccess } from "@/lib/stripe/account-migration";
+import { getStripeAccountAccess } from "@/lib/stripe/account-migration";
 import { stripeKeyMode } from "@/lib/stripe/client";
 import { env } from "@/env";
 import {
@@ -111,7 +108,7 @@ export async function getStripeDashboardUrl(): Promise<{
 
   try {
     const url = await createDashboardUrl(requireConnectClient(apiPorts), store.stripeAccountId);
-    return { url };
+    return url ? { url } : { error: "errors.stripe.dashboardLinkFailed" };
   } catch (error) {
     logProviderError("Stripe dashboard link error", error);
     return { error: "errors.stripe.dashboardLinkFailed" };
@@ -196,13 +193,17 @@ const accountIdSchema = z.string().trim().min(1).max(255);
 /**
  * Starts, or resumes, the store's move to a Standard Stripe account of its own and
  * returns the hosted onboarding link, which comes back to the payment settings in
- * migration mode. `surface` is where the member was offered it, for analytics.
+ * migration mode. `storeId` is the store the page showed: when the dashboard has another
+ * open since (another tab switched it), nothing is asked of Stripe and the member is told
+ * to reload. `surface` is where the member was offered it, for analytics.
  */
 export async function startStripeAccountMigration(options: {
+  storeId: string;
   surface: StripeAccountMigrationSurface;
 }): Promise<{ url?: string; error?: string }> {
   const { store, error } = await migrationStore();
   if (!store) return { error };
+  if (options.storeId !== store.id) return { error: "errors.activeStoreChanged" };
   try {
     const started = await startConnectAccountMigration({
       client: requireConnectClient(apiPorts),
@@ -268,7 +269,7 @@ export async function dismissStripeMigrationBanner(): Promise<{
  * The Stripe space of an account the store left, for its refunds and balance: an Express
  * login link, or the account's own pages in its full dashboard. Only an account the store
  * left, and only when the member manages every other store it belongs to
- * (`getLegacyStripeAccountAccess`): its dashboard shows the whole account, other stores'
+ * (`getStripeAccountAccess`): its dashboard shows the whole account, other stores'
  * money included. An account Stripe gives no dashboard has none to open.
  */
 export async function getLegacyStripeDashboardUrl(accountId: string): Promise<{
@@ -285,7 +286,7 @@ export async function getLegacyStripeDashboardUrl(accountId: string): Promise<{
   ) {
     return { error: "errors.noStripeAccount" };
   }
-  if ((await getLegacyStripeAccountAccess(store.id, requested.data)) !== "full") {
+  if ((await getStripeAccountAccess(store.id, requested.data)) !== "full") {
     return { error: "errors.permissionDenied" };
   }
   try {

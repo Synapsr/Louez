@@ -3181,6 +3181,7 @@
             "accountMigration": "Tu propia cuenta de Stripe elimina este límite solo para tus nuevos pagos. Este pago se queda en tu cuenta actual: su reembolso se sigue descontando del saldo de esa cuenta.",
             "refundAvailable": "Reembolsar {available} ahora"
           },
+          "balanceWithheld": "Esta cuenta de Stripe también la usan otras tiendas que no gestionas, por lo que su saldo no se muestra aquí. Un reembolso que no cubra se rechazará y no se reembolsará nada.",
           "confirm": "Reembolsar {amount}",
           "confirmNoAmount": "Reembolsar",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "Como máximo se pueden reembolsar todavía {amount} de este pago.",
+            "exceedsWithheldBalance": "El saldo de Stripe de esta cuenta, compartida con otras tiendas, no cubre este reembolso ({amount}). Con este tipo de cuenta de Stripe, la plataforma no puede adelantar la diferencia: no se ha reembolsado nada.",
             "currencyNotSupported": "Los pagos en {currency} no se pueden reembolsar a través de Louez.",
             "disputed": "Este pago tiene una disputa abierta: podrá reembolsarse cuando termine.",
             "notSettled": "Stripe aún no ha liquidado este pago: no hay nada que reembolsar hasta entonces.",
@@ -10258,6 +10260,7 @@
     "slugTaken": "Esta dirección ya está en uso",
     "storeNotReady": "A tu tienda le falta el país o la moneda: completa sus datos antes de publicarla.",
     "storeNotFound": "Tienda no encontrada",
+    "activeStoreChanged": "Se ha abierto otra tienda en otra pestaña: vuelve a cargar esta página para continuar con ella.",
     "productNotFound": "Producto no encontrado",
     "categoryNotFound": "Categoría no encontrada",
     "integrationNotFound": "Integración no encontrada",

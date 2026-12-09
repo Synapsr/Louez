@@ -14,10 +14,12 @@ import {
   reservationActivity,
   reservations,
   runUnderNamedLock,
+  storeMembers,
   storeStripeAccounts,
   stores,
   users,
 } from "@louez/db";
+import { hasPermission } from "@louez/utils";
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
@@ -1199,6 +1201,68 @@ export async function findConnectAccounts(accountId: string): Promise<KnownConne
       .filter((row) => !holders.has(row.storeId))
       .map((row) => ({ storeId: row.storeId, status: rowStatus(row.status) })),
   ];
+}
+
+/**
+ * What a member of `storeId` may see of a Connect account beyond the store's own payments
+ * on it: its balance and its dashboard are the whole account's, the money of every store
+ * it belongs to included. `full` when every other store it belongs to, but a store that
+ * only gave up onboarding it (`canceled`, nothing taken there), is one whose settings they
+ * manage (`managedStoreIds`), else `shared`.
+ */
+export type ConnectAccountAccess = "full" | "shared";
+
+export const connectAccountAccessOf = (input: {
+  readonly storeId: string;
+  /** The stores the account belongs to (`findConnectAccounts`). */
+  readonly linkedStores: readonly KnownConnectAccount[];
+  readonly managedStoreIds: ReadonlySet<string>;
+}): ConnectAccountAccess =>
+  input.linkedStores.every(
+    (linked) =>
+      linked.storeId === input.storeId ||
+      linked.status === "canceled" ||
+      input.managedStoreIds.has(linked.storeId),
+  )
+    ? "full"
+    : "shared";
+
+/**
+ * `connectAccountAccessOf` for `userId` (null: nobody signed in, who manages no store),
+ * read now: the stores the account belongs to, and those of them whose settings the user
+ * manages as a member (`manage_settings`). Every place that shows a whole account (a
+ * former account's balance and Stripe space, a payment's Stripe link, a refund's view of
+ * the balance) asks this one rule.
+ */
+export async function getConnectAccountAccess(input: {
+  storeId: string;
+  accountId: string;
+  userId: string | null;
+}): Promise<ConnectAccountAccess> {
+  const linkedStores = (await findConnectAccounts(input.accountId)).filter(
+    (linked) => linked.storeId !== input.storeId && linked.status !== "canceled",
+  );
+  if (linkedStores.length === 0) return "full";
+  const memberships = input.userId
+    ? await db
+        .select({ storeId: storeMembers.storeId, role: storeMembers.role })
+        .from(storeMembers)
+        .where(
+          and(
+            eq(storeMembers.userId, input.userId),
+            inArray(
+              storeMembers.storeId,
+              linkedStores.map((linked) => linked.storeId),
+            ),
+          ),
+        )
+    : [];
+  const managedStoreIds = new Set(
+    memberships
+      .filter((member) => hasPermission(member.role, "manage_settings"))
+      .map((member) => member.storeId),
+  );
+  return connectAccountAccessOf({ storeId: input.storeId, linkedStores, managedStoreIds });
 }
 
 /**

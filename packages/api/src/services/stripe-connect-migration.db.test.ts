@@ -1164,6 +1164,81 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     assert.equal((await storeRow())?.stripeChargesEnabled, true);
   });
 
+  test("who may see an account whole: a member who manages every store on it, never of one only", async () => {
+    const { db } = louezDb;
+    const MANAGER = "scm_manager_a";
+    // The store moves to its own account; the other store takes its payments on the
+    // account the store left.
+    const { client } = fakeConnect();
+    const { accountId } = await start(client);
+    await connect.completeConnectAccountMigration({
+      storeId: STORE,
+      accountId,
+      status: status(true),
+    });
+    await connect.writeConnectColumns(OTHER_STORE, { stripeAccountId: EXPRESS });
+    await db.insert(louezDb.users).values({ id: MANAGER, email: "manager@scm.test" });
+    await db
+      .insert(louezDb.storeMembers)
+      .values({ storeId: STORE, userId: MANAGER, role: "owner" });
+    const access = (userId: string | null, storeId = STORE, account = EXPRESS) =>
+      connect.getConnectAccountAccess({ storeId, accountId: account, userId });
+    try {
+      // The store's manager only: the other store's money is on that account.
+      assert.equal(await access(MANAGER), "shared");
+      assert.equal(await access(null), "shared", "nobody signed in manages nothing");
+      // A member of the other store who may not manage its settings: still not theirs.
+      await db
+        .insert(louezDb.storeMembers)
+        .values({ storeId: OTHER_STORE, userId: MANAGER, role: "member" });
+      assert.equal(await access(MANAGER), "shared");
+      // Managing both stores: the whole account.
+      await db
+        .update(louezDb.storeMembers)
+        .set({ role: "owner" })
+        .where(
+          and(
+            eq(louezDb.storeMembers.storeId, OTHER_STORE),
+            eq(louezDb.storeMembers.userId, MANAGER),
+          ),
+        );
+      assert.equal(await access(MANAGER), "full");
+      // An account no other store has: the store's own, whoever may manage it.
+      assert.equal(await access(OWNER, STORE, accountId), "full");
+    } finally {
+      await db.delete(louezDb.storeMembers).where(eq(louezDb.storeMembers.userId, MANAGER));
+      await db.delete(louezDb.users).where(eq(louezDb.users.id, MANAGER));
+    }
+  });
+
+  test("a store that only gave up onboarding an account has nothing there to guard", async () => {
+    const { client } = fakeConnect();
+    const { accountId } = await start(client);
+    assert.equal(
+      await connect.cancelConnectAccountMigration({ storeId: STORE, accountId }),
+      "canceled",
+    );
+    // Another store now holds the account the store gave up onboarding.
+    await connect.writeConnectColumns(OTHER_STORE, { stripeAccountId: accountId });
+    assert.equal(
+      await connect.getConnectAccountAccess({ storeId: OTHER_STORE, accountId, userId: null }),
+      "full",
+    );
+    assert.deepEqual(
+      connect.connectAccountAccessOf({
+        storeId: "a",
+        linkedStores: [
+          { storeId: "a", status: "active" },
+          { storeId: "b", status: "canceled" },
+          { storeId: "c", status: "legacy_refund_only" },
+        ],
+        managedStoreIds: new Set(["a"]),
+      }),
+      "shared",
+      "a store that left it keeps its money there",
+    );
+  });
+
   test("the database's exposure of an account left: money, refunds, holds and disputes", async () => {
     const exposure = () =>
       connect.getLegacyAccountDbExposure({ storeId: STORE, accountId: EXPRESS });

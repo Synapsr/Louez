@@ -3142,6 +3142,7 @@
             "accountMigration": "Własne konto Stripe znosi ten limit tylko dla Twoich nowych płatności. Ta płatność pozostaje na Twoim obecnym koncie: jej zwrot nadal jest pobierany z salda tego konta.",
             "refundAvailable": "Zwróć teraz {available}"
           },
+          "balanceWithheld": "Z tego konta Stripe korzystają też inne sklepy, którymi nie zarządzasz, więc jego saldo nie jest tu pokazywane. Zwrot, którego nie pokrywa, zostanie odrzucony i nic nie zostanie zwrócone.",
           "confirm": "Zwróć {amount}",
           "confirmNoAmount": "Zwróć",
           "toast": {
@@ -3164,6 +3165,7 @@
           },
           "errors": {
             "exceedsRefundable": "Z tej płatności można jeszcze zwrócić najwyżej {amount}.",
+            "exceedsWithheldBalance": "Saldo Stripe tego konta, współdzielonego z innymi sklepami, nie pokrywa tego zwrotu ({amount}). Przy tym typie konta Stripe platforma nie może pokryć różnicy: nic nie zostało zwrócone.",
             "currencyNotSupported": "Płatności w {currency} nie można zwrócić przez Louez.",
             "disputed": "Ta płatność ma otwarty spór: można ją zwrócić po jego zakończeniu.",
             "notSettled": "Stripe nie rozliczył jeszcze tej płatności: do tego czasu nie ma czego zwracać.",
@@ -10258,6 +10260,7 @@
     "slugTaken": "Ten adres jest już używany",
     "storeNotReady": "W Twoim sklepie brakuje kraju lub waluty: uzupełnij jego dane przed opublikowaniem.",
     "storeNotFound": "Nie znaleziono sklepu",
+    "activeStoreChanged": "W innej karcie otwarto inny sklep: odśwież tę stronę, aby kontynuować z nim.",
     "productNotFound": "Nie znaleziono produktu",
     "categoryNotFound": "Nie znaleziono kategorii",
     "integrationNotFound": "Nie znaleziono integracji",

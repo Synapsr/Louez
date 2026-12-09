@@ -117,6 +117,7 @@ const NO_STRIPE_ACCESS = {
   canOpenStripe: false,
   activeStripeAccountId: null,
   dashboardKindByAccount: {},
+  sharedAccountIds: [],
 } as const;
 
 function toDate(value: Date | string | null | undefined) {

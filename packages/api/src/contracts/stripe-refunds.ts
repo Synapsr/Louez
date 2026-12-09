@@ -94,6 +94,11 @@ export const previewRefundOutput = z.object({
         .describe(
           "Whether the platform would advance the account's negative balance (Express and Custom accounts, and any account whose losses the platform carries). True: a refund past the available balance is refused (REFUND_EXCEEDS_AVAILABLE_BALANCE), and so is one whose balance Stripe does not tell (REFUND_BALANCE_UNAVAILABLE). False: Stripe recovers a negative balance from the store directly, and a refund is never refused for it.",
         ),
+      withheld: z
+        .boolean()
+        .describe(
+          "Whether the balance is withheld: the account is shared with another store whose settings the caller does not manage, and its balance is the whole account's. `available` is then null; the refund is still checked against it.",
+        ),
     })
     .nullable()
     .describe(
@@ -173,8 +178,10 @@ export interface StripeBalanceShortfall {
   /**
    * What the balance still covers: what Stripe states available, less the refunds Louez is
    * still sending from the account in that currency; 0 or negative when it covers nothing.
+   * Null when withheld: the account is shared with another store whose settings the caller
+   * does not manage, and its balance is the whole account's.
    */
-  available: string;
+  available: string | null;
   /** The amount refused. */
   requested: string;
   currency: string;
@@ -253,9 +260,11 @@ export const stripeRefundErrors = {
   exceedsAvailableBalance: (shortfall: StripeBalanceShortfall, money: (amount: string) => string) =>
     apiError("CONFLICT", "REFUND_EXCEEDS_AVAILABLE_BALANCE", {
       message:
-        `The store's available Stripe balance, less the refunds still being sent from it (${money(shortfall.available)}), does not cover this refund (${money(shortfall.requested)}). ` +
+        (shortfall.available === null
+          ? `The Stripe balance of the account this payment was taken on, which other stores share, does not cover this refund (${money(shortfall.requested)}). `
+          : `The store's available Stripe balance, less the refunds still being sent from it (${money(shortfall.available)}), does not cover this refund (${money(shortfall.requested)}). `) +
         "With this type of Stripe account, the platform cannot advance the difference: nothing was refunded. " +
-        "Refund at most the available balance, or the store can ask the platform's support to move it to its own Stripe account.",
+        "Refund a smaller amount; a store's own Stripe account, set up from its payment settings, lifts this limit for its new payments.",
       details: { ...shortfall },
     }),
   balanceUnavailable: () =>

@@ -120,7 +120,7 @@ test("the button starts the move from settings and sends the browser to Stripe",
   assert.ok(start);
   act(() => start.click());
   await settle();
-  assert.deepEqual(actions, [["start", { surface: "settings" }]]);
+  assert.deepEqual(actions, [["start", { storeId: "store_card", surface: "settings" }]]);
   assert.deepEqual(assigned, ["https://connect.stripe.test/onboarding/acct_new"]);
 });
 
@@ -140,6 +140,24 @@ test("a refused start says why and stays", async () => {
   assert.deepEqual(toasts, [{ title: messages.errors.permissionDenied, type: "error" }]);
 });
 
+test("another store opened in another tab since: the start is refused, and said, nothing followed", async () => {
+  const toasts: unknown[] = [];
+  mock.method(toastManager, "add", (toast: unknown) => {
+    toasts.push(toast);
+    return "toast";
+  });
+  startAnswer = { error: "errors.activeStoreChanged" };
+  await render(false);
+  const start = buttonNamed(words.start);
+  assert.ok(start);
+  act(() => start.click());
+  await settle();
+  // The store the page shows is the one named to the server.
+  assert.deepEqual(actions, [["start", { storeId: "store_card", surface: "settings" }]]);
+  assert.deepEqual(assigned, []);
+  assert.deepEqual(toasts, [{ title: messages.errors.activeStoreChanged, type: "error" }]);
+});
+
 test("an onboarding under way: its state, its resumption and the way to give it up", async () => {
   await render(true);
   assert.ok(text().includes(words.onboardingStatus));
@@ -148,7 +166,7 @@ test("an onboarding under way: its state, its resumption and the way to give it 
   assert.equal(buttonNamed(words.start), undefined);
   act(() => resume.click());
   await settle();
-  assert.deepEqual(actions, [["start", { surface: "settings" }]]);
+  assert.deepEqual(actions, [["start", { storeId: "store_card", surface: "settings" }]]);
 });
 
 test("giving up names the onboarding shown, confirms it, and reads the page again", async () => {

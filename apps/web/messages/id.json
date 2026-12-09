@@ -3181,6 +3181,7 @@
             "accountMigration": "Akun Stripe Anda sendiri menghapus batas ini hanya untuk pembayaran baru Anda. Pembayaran ini tetap berada di akun Anda saat ini: pengembalian dananya tetap diambil dari saldo akun tersebut.",
             "refundAvailable": "Kembalikan {available} sekarang"
           },
+          "balanceWithheld": "Akun Stripe ini juga digunakan oleh toko lain yang tidak Anda kelola, sehingga saldonya tidak ditampilkan di sini. Pengembalian dana yang tidak tercakup oleh saldonya akan ditolak, dan tidak ada yang dikembalikan.",
           "confirm": "Kembalikan {amount}",
           "confirmNoAmount": "Kembalikan dana",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "Paling banyak {amount} masih dapat dikembalikan dari pembayaran ini.",
+            "exceedsWithheldBalance": "Saldo Stripe akun ini, yang digunakan bersama toko lain, tidak mencukupi pengembalian dana ini ({amount}). Dengan jenis akun Stripe ini, platform tidak dapat menalangi selisihnya: tidak ada yang dikembalikan.",
             "currencyNotSupported": "Pembayaran dalam {currency} tidak dapat dikembalikan melalui Louez.",
             "disputed": "Pembayaran ini memiliki sengketa terbuka: dananya bisa dikembalikan setelah sengketa selesai.",
             "notSettled": "Stripe belum menyelesaikan pembayaran ini: belum ada yang bisa dikembalikan sampai saat itu.",
@@ -10258,6 +10260,7 @@
     "slugTaken": "Alamat ini sudah digunakan",
     "storeNotReady": "Toko Anda belum memiliki negara atau mata uang: lengkapi data toko sebelum menayangkannya.",
     "storeNotFound": "Toko tidak ditemukan",
+    "activeStoreChanged": "Toko lain dibuka di tab lain: muat ulang halaman ini untuk melanjutkan dengan toko tersebut.",
     "productNotFound": "Produk tidak ditemukan",
     "categoryNotFound": "Kategori tidak ditemukan",
     "integrationNotFound": "Integrasi tidak ditemukan",
