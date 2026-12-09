@@ -120,7 +120,7 @@ AUTH_URL="https://locations.exemple.fr"
 
 ### Déploiement en un clic
 
-Vous préférez un panneau d'hébergement à un terminal ? Louez démarre en un clic — l'application, la base de données et le stockage d'images ensemble :
+Vous préférez un panneau d'hébergement à un terminal ? Louez démarre en un clic — l'application et la base de données ensemble (le blueprint Render déploie aussi un stockage d'images MinIO privé ; sur Heroku, l'envoi d'images reste désactivé tant que vous n'avez pas configuré votre propre bucket S3) :
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Synapsr/Louez)
 [![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/Synapsr/Louez)
@@ -245,7 +245,7 @@ Le déploiement docker-compose fourni configure toutes les variables requises po
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` |         | Connexion Google — optionnel                                                       |
 | `STRIPE_*`                              |         | Paiements en ligne — optionnel ; la vitrine bascule en mode demande de réservation |
 
-Les intégrations avancées (fournisseurs d'IA, téléphonie, SMS, analytics, synchronisation calendrier…) sont documentées dans [.env.example](.env.example).
+Les intégrations avancées (fournisseurs d'IA, téléphonie, SMS, analytics, synchronisation calendrier…) sont documentées dans [.env.example](.env.example) et [apps/web/.env.example](apps/web/.env.example).
 
 </details>
 
@@ -279,7 +279,7 @@ louez/
 ```bash
 pnpm dev          # Serveur de développement
 pnpm build        # Build de production
-pnpm start        # Serveur de production
+pnpm --filter @louez/web start  # Serveur de production (après pnpm build)
 pnpm lint         # Linter
 pnpm format       # Formatage du code
 pnpm type-check   # Vérification des types du monorepo
