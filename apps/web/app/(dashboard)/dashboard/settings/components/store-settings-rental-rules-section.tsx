@@ -14,11 +14,13 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez
 import { getFieldError } from "@/hooks/form/form-context";
 
 import type { DurationUnit, StoreSettingsUnitsState } from "../hooks/use-store-settings-units";
+import { StoreSettingsStockRules } from "./store-settings-stock-rules";
 
 interface StoreSettingsRentalRulesSectionProps {
   form: any;
   stripeChargesEnabled: boolean;
   reservationMode: "payment" | "request";
+  pendingBlocksAvailability: boolean;
   onStripeRequired: () => void;
   units: StoreSettingsUnitsState;
 }
@@ -27,6 +29,7 @@ export function StoreSettingsRentalRulesSection({
   form,
   stripeChargesEnabled,
   reservationMode,
+  pendingBlocksAvailability,
   onStripeRequired,
   units,
 }: StoreSettingsRentalRulesSectionProps) {
@@ -155,6 +158,8 @@ export function StoreSettingsRentalRulesSection({
             )}
           </form.Field>
         )}
+
+        <StoreSettingsStockRules pendingBlocksAvailability={pendingBlocksAvailability} />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <form.Field name="minRentalMinutes">

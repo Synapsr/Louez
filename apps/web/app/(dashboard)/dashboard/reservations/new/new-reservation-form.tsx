@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -16,6 +16,7 @@ import { toastManager } from "@louez/ui";
 import { Button } from "@louez/ui";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
 import { InputPrice, StepActions, Tabs, TabsList, TabsTrigger } from "@louez/ui";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import {
   Dialog,
   DialogDescription,
@@ -187,6 +188,7 @@ export function NewReservationForm({
   // Below `lg` the summary aside stacks under every section, far from the
   // sticky action bar — matches the `lg:flex-row` switch on the layout below.
   const isSummaryBelowFold = useMediaQuery("(max-width: 1023px)");
+  const quoteStockHintId = useId();
   const [confirmDrawer, setConfirmDrawer] = useState<{ isOpen: boolean; asQuote: boolean }>({
     isOpen: false,
     asQuote: false,
@@ -1588,20 +1590,34 @@ export function NewReservationForm({
             {/* With the cancel gone on the phone, the two decisions share the
                 whole bar — flex-1 with a zero basis splits it evenly. */}
             <div className="flex min-w-0 items-center gap-3 max-sm:flex-1 max-sm:gap-2">
-              <Button
-                type="submit"
-                variant="outline"
-                size="lg"
-                isPending={isSaving && sendAsQuoteRef.current}
-                disabled={isSaving}
-                onClick={() => {
-                  sendAsQuoteRef.current = true;
-                }}
-                className="max-sm:flex-1 max-sm:px-4"
-              >
-                <FileText data-slot="icon" className="max-sm:hidden" />
-                {t("sendAsQuote")}
-              </Button>
+              {/* The stacked layout says it in the confirmation drawer; here,
+                  where the quote is sent straight away, the hover says it and
+                  the button's description reads it to screen readers. */}
+              <span id={quoteStockHintId} className="sr-only">
+                {t("quoteStockHint")}
+              </span>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      size="lg"
+                      isPending={isSaving && sendAsQuoteRef.current}
+                      disabled={isSaving}
+                      aria-describedby={quoteStockHintId}
+                      onClick={() => {
+                        sendAsQuoteRef.current = true;
+                      }}
+                      className="max-sm:flex-1 max-sm:px-4"
+                    />
+                  }
+                >
+                  <FileText data-slot="icon" className="max-sm:hidden" />
+                  {t("sendAsQuote")}
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">{t("quoteStockHint")}</TooltipContent>
+              </Tooltip>
               <Button
                 type="submit"
                 size="lg"

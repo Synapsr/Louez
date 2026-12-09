@@ -2813,6 +2813,7 @@
         },
         "addItemError": "Please add at least one product or custom item",
         "sendAsQuote": "Send as quote",
+        "quoteStockHint": "Equipment stays available until the quote is accepted. Availability is checked again on acceptance.",
         "quoteSent": "Quote sent to customer",
         "overbooking": {
           "title": "Insufficient capacity",
@@ -4718,6 +4719,16 @@
         "modePaymentDescription": "Customers pay immediately",
         "pendingBlocksAvailability": "Block availability during pending request",
         "pendingBlocksAvailabilityDescription": "When enabled, a pending reservation request immediately blocks product availability. Disable to allow multiple requests for the same dates.",
+        "stockRules": {
+          "title": "When stock is reserved",
+          "quote": "Quotes",
+          "quoteDescription": "Equipment stays available until the quote is accepted. Availability is checked again at that point.",
+          "pending": "Pending request",
+          "pendingBlocks": "Stock is blocked while the request is pending.",
+          "pendingAvailable": "Stock stays available while the request is pending. Availability is checked when it is confirmed.",
+          "confirmed": "Confirmed reservation",
+          "confirmedDescription": "Equipment is reserved for the booked period. Confirmation checks current availability."
+        },
         "depositPercentage": "Deposit amount",
         "depositPercentageDescription": "Percentage of total amount to collect at online booking",
         "depositPercentageFull": "Full payment at booking",

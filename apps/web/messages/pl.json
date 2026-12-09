@@ -2774,6 +2774,7 @@
         },
         "addItemError": "Proszę dodać co najmniej jeden produkt lub niestandardowy przedmiot",
         "sendAsQuote": "Wyślij jako wycenę",
+        "quoteStockHint": "Sprzęt pozostaje dostępny do momentu zaakceptowania wyceny. Dostępność jest sprawdzana ponownie przy akceptacji.",
         "quoteSent": "Wycena wysłana do klienta",
         "overbooking": {
           "title": "Niewystarczająca dostępność",
@@ -4369,6 +4370,16 @@
         "modePaymentDescription": "Klienci płacą od razu",
         "pendingBlocksAvailability": "Blokuj dostępność podczas oczekującego żądania",
         "pendingBlocksAvailabilityDescription": "Po włączeniu oczekujące żądanie rezerwacji natychmiast blokuje dostępność produktu. Wyłącz, aby umożliwić wielokrotne żądania na te same daty.",
+        "stockRules": {
+          "title": "Kiedy zapas jest rezerwowany",
+          "quote": "Wyceny",
+          "quoteDescription": "Sprzęt pozostaje dostępny do momentu zaakceptowania wyceny. Dostępność jest wtedy sprawdzana ponownie.",
+          "pending": "Oczekujące żądanie",
+          "pendingBlocks": "Zapas jest zablokowany, dopóki żądanie oczekuje.",
+          "pendingAvailable": "Zapas pozostaje dostępny, dopóki żądanie oczekuje. Dostępność jest sprawdzana przy potwierdzeniu.",
+          "confirmed": "Potwierdzona rezerwacja",
+          "confirmedDescription": "Sprzęt jest zarezerwowany na okres rezerwacji. Potwierdzenie sprawdza bieżącą dostępność."
+        },
         "depositPercentage": "Kwota zaliczki",
         "depositPercentageDescription": "Procent kwoty całkowitej do pobrania przy rezerwacji online",
         "depositPercentageFull": "Pełna płatność przy rezerwacji",

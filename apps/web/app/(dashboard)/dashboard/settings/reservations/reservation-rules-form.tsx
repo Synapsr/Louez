@@ -113,6 +113,10 @@ export const ReservationRulesForm = ({
 
   const isDirty = useStore(form.store, (state) => state.isDirty);
   const reservationMode = useStore(form.store, (state) => state.values.reservationMode);
+  const pendingBlocksAvailability = useStore(
+    form.store,
+    (state) => state.values.pendingBlocksAvailability,
+  );
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -124,6 +128,7 @@ export const ReservationRulesForm = ({
             form={form}
             stripeChargesEnabled={stripeChargesEnabled}
             reservationMode={reservationMode}
+            pendingBlocksAvailability={pendingBlocksAvailability}
             onStripeRequired={() => setIsStripeRequiredDialogOpen(true)}
             units={units}
           />

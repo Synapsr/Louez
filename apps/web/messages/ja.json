@@ -2813,6 +2813,7 @@
         },
         "addItemError": "少なくとも 1 つの製品またはカスタム項目を追加してください",
         "sendAsQuote": "見積書として送信",
+        "quoteStockHint": "見積もりが承諾されるまで、機材は引き続き予約可能です。承諾時に空き状況が再確認されます。",
         "quoteSent": "見積書を顧客に送信",
         "overbooking": {
           "title": "容量不足",
@@ -4717,6 +4718,16 @@
         "modePaymentDescription": "顧客はすぐに支払います",
         "pendingBlocksAvailability": "保留中のリクエスト中のブロック可用性",
         "pendingBlocksAvailabilityDescription": "有効にすると、保留中の予約リクエストにより製品の利用が直ちにブロックされます。同じ日付に対する複数のリクエストを許可するには無効にします。",
+        "stockRules": {
+          "title": "在庫が確保されるタイミング",
+          "quote": "見積もり",
+          "quoteDescription": "見積もりが承諾されるまで、機材は引き続き予約可能です。承諾時に空き状況が再確認されます。",
+          "pending": "保留中のリクエスト",
+          "pendingBlocks": "リクエストが保留中の間、在庫は確保されます。",
+          "pendingAvailable": "リクエストが保留中の間も、在庫は引き続き予約可能です。確定時に空き状況が確認されます。",
+          "confirmed": "確定した予約",
+          "confirmedDescription": "機材は予約期間中確保されます。確定時に現在の空き状況が確認されます。"
+        },
         "depositPercentage": "入金額",
         "depositPercentageDescription": "オンライン予約時に徴収する合計金額の割合",
         "depositPercentageFull": "予約時に全額支払い",

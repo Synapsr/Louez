@@ -2813,6 +2813,7 @@
         },
         "addItemError": "请添加至少一种产品或定制商品",
         "sendAsQuote": "作为报价发送",
+        "quoteStockHint": "在报价被接受之前，设备仍可供预订。接受报价时会再次检查可用性。",
         "quoteSent": "报价发送给客户",
         "overbooking": {
           "title": "容量不足",
@@ -4717,6 +4718,16 @@
         "modePaymentDescription": "客户立即付款",
         "pendingBlocksAvailability": "待处理请求期间阻止可用性",
         "pendingBlocksAvailabilityDescription": "启用后，待处理的预订请求会立即阻止产品可用性。禁用以允许同一日期的多个请求。",
+        "stockRules": {
+          "title": "库存何时被预留",
+          "quote": "报价",
+          "quoteDescription": "在报价被接受之前，设备仍可供预订。届时会再次检查可用性。",
+          "pending": "待处理请求",
+          "pendingBlocks": "请求待处理期间，库存会被锁定。",
+          "pendingAvailable": "请求待处理期间，库存仍可供预订。确认时会检查可用性。",
+          "confirmed": "已确认的预订",
+          "confirmedDescription": "设备会在预订期间内被预留。确认时会检查当前可用性。"
+        },
         "depositPercentage": "存款金额",
         "depositPercentageDescription": "在线预订时收取的总金额的百分比",
         "depositPercentageFull": "预订时全额付款",

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, FileText, Mail, MailX } from "lucide-react";
+import { AlertTriangle, Check, FileText, Info, Mail, MailX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -27,7 +27,7 @@ import type { ReservationRecapDeliveryLeg, ReservationRecapItemLine } from "../u
 interface NewReservationConfirmDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Quote mode only relabels the sheet — the recap itself is identical. */
+  /** Quote mode relabels the sheet and says the stock is not held yet — the recap itself is identical. */
   asQuote: boolean;
   isSubmitting: boolean;
   onConfirm: () => void;
@@ -311,6 +311,12 @@ export function NewReservationConfirmDrawer({
             )}
             {willSendConfirmationEmail ? t("confirmDrawer.emailOn") : t("confirmDrawer.emailOff")}
           </p>
+          {asQuote && (
+            <p className="text-muted-foreground flex items-start gap-2 text-xs">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              {t("quoteStockHint")}
+            </p>
+          )}
         </DrawerPanel>
 
         <DrawerFooter>

@@ -2813,6 +2813,7 @@
         },
         "addItemError": "Por favor agregue al menos un producto o artículo personalizado",
         "sendAsQuote": "Enviar como presupuesto",
+        "quoteStockHint": "El material sigue disponible hasta que se acepta el presupuesto. La disponibilidad se comprueba de nuevo al aceptarlo.",
         "quoteSent": "Presupuesto enviado al cliente",
         "overbooking": {
           "title": "Capacidad insuficiente",
@@ -4369,6 +4370,16 @@
         "modePaymentDescription": "Los clientes pagan inmediatamente",
         "pendingBlocksAvailability": "Bloquear disponibilidad durante solicitud pendiente",
         "pendingBlocksAvailabilityDescription": "Cuando está activado, una solicitud de reserva pendiente bloquea inmediatamente la disponibilidad del producto. Desactive para permitir múltiples solicitudes para las mismas fechas.",
+        "stockRules": {
+          "title": "Cuándo se reserva el stock",
+          "quote": "Presupuestos",
+          "quoteDescription": "El material sigue disponible hasta que se acepta el presupuesto. La disponibilidad se comprueba de nuevo en ese momento.",
+          "pending": "Solicitud pendiente",
+          "pendingBlocks": "El stock queda bloqueado mientras la solicitud está pendiente.",
+          "pendingAvailable": "El stock sigue disponible mientras la solicitud está pendiente. La disponibilidad se comprueba al confirmarla.",
+          "confirmed": "Reserva confirmada",
+          "confirmedDescription": "El material queda reservado durante el periodo de la reserva. La confirmación comprueba la disponibilidad actual."
+        },
         "depositPercentage": "Importe del depósito",
         "depositPercentageDescription": "Porcentaje del importe total a cobrar en la reserva online",
         "depositPercentageFull": "Pago completo en la reserva",

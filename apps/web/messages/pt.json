@@ -2774,6 +2774,7 @@
         },
         "addItemError": "Por favor, adicione pelo menos um produto ou item personalizado",
         "sendAsQuote": "Enviar como orçamento",
+        "quoteStockHint": "O equipamento continua disponível até o orçamento ser aceite. A disponibilidade é verificada novamente na aceitação.",
         "quoteSent": "Orçamento enviado ao cliente",
         "overbooking": {
           "title": "Capacidade insuficiente",
@@ -4369,6 +4370,16 @@
         "modePaymentDescription": "Os clientes pagam imediatamente",
         "pendingBlocksAvailability": "Bloquear disponibilidade durante solicitação pendente",
         "pendingBlocksAvailabilityDescription": "Quando ativado, uma solicitação de reserva pendente bloqueia imediatamente a disponibilidade do produto. Desative para permitir múltiplas solicitações para as mesmas datas.",
+        "stockRules": {
+          "title": "Quando o stock é reservado",
+          "quote": "Orçamentos",
+          "quoteDescription": "O equipamento continua disponível até o orçamento ser aceite. A disponibilidade é verificada novamente nesse momento.",
+          "pending": "Solicitação pendente",
+          "pendingBlocks": "O stock fica bloqueado enquanto a solicitação está pendente.",
+          "pendingAvailable": "O stock continua disponível enquanto a solicitação está pendente. A disponibilidade é verificada na confirmação.",
+          "confirmed": "Reserva confirmada",
+          "confirmedDescription": "O equipamento fica reservado durante o período da reserva. A confirmação verifica a disponibilidade atual."
+        },
         "depositPercentage": "Valor do sinal",
         "depositPercentageDescription": "Percentagem do valor total a cobrar na reserva online",
         "depositPercentageFull": "Pagamento integral na reserva",

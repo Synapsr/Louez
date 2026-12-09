@@ -2774,6 +2774,7 @@
         },
         "addItemError": "Aggiungi almeno un prodotto o articolo personalizzato",
         "sendAsQuote": "Invia come preventivo",
+        "quoteStockHint": "L'attrezzatura resta disponibile finché il preventivo non viene accettato. La disponibilità viene verificata di nuovo all'accettazione.",
         "quoteSent": "Preventivo inviato al cliente",
         "overbooking": {
           "title": "Capacità insufficiente",
@@ -4369,6 +4370,16 @@
         "modePaymentDescription": "I clienti pagano immediatamente",
         "pendingBlocksAvailability": "Blocca disponibilità durante richiesta in sospeso",
         "pendingBlocksAvailabilityDescription": "Quando abilitato, una richiesta di prenotazione in sospeso blocca immediatamente la disponibilità del prodotto. Disabilita per consentire più richieste per le stesse date.",
+        "stockRules": {
+          "title": "Quando lo stock viene riservato",
+          "quote": "Preventivi",
+          "quoteDescription": "L'attrezzatura resta disponibile finché il preventivo non viene accettato. La disponibilità viene verificata di nuovo in quel momento.",
+          "pending": "Richiesta in sospeso",
+          "pendingBlocks": "Lo stock è bloccato finché la richiesta è in sospeso.",
+          "pendingAvailable": "Lo stock resta disponibile finché la richiesta è in sospeso. La disponibilità viene verificata alla conferma.",
+          "confirmed": "Prenotazione confermata",
+          "confirmedDescription": "L'attrezzatura è riservata per il periodo prenotato. La conferma verifica la disponibilità attuale."
+        },
         "depositPercentage": "Importo dell'acconto",
         "depositPercentageDescription": "Percentuale dell'importo totale da incassare alla prenotazione online",
         "depositPercentageFull": "Pagamento completo alla prenotazione",

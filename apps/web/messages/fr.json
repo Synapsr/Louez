@@ -2822,6 +2822,7 @@
         },
         "addItemError": "Veuillez ajouter au moins un produit ou article personnalisé",
         "sendAsQuote": "Envoyer un devis",
+        "quoteStockHint": "Le matériel reste disponible jusqu'à l'acceptation du devis. La disponibilité est vérifiée de nouveau à l'acceptation.",
         "quoteSent": "Devis envoyé au client",
         "overbooking": {
           "title": "Capacité insuffisante",
@@ -4718,6 +4719,16 @@
         "modePaymentDescription": "Les clients paient immédiatement",
         "pendingBlocksAvailability": "Bloquer la disponibilité pendant une demande",
         "pendingBlocksAvailabilityDescription": "Quand activé, une demande de réservation en attente bloque immédiatement la disponibilité du produit. Désactivez si vous souhaitez permettre plusieurs demandes pour les mêmes dates.",
+        "stockRules": {
+          "title": "Quand le stock est réservé",
+          "quote": "Devis",
+          "quoteDescription": "Le matériel reste disponible jusqu'à l'acceptation du devis. La disponibilité est vérifiée à ce moment-là.",
+          "pending": "Demande en attente",
+          "pendingBlocks": "Le stock est bloqué tant que la demande est en attente.",
+          "pendingAvailable": "Le stock reste disponible tant que la demande est en attente. La disponibilité est vérifiée à sa confirmation.",
+          "confirmed": "Réservation confirmée",
+          "confirmedDescription": "Le matériel est bloqué sur la période réservée. La confirmation vérifie la disponibilité actuelle."
+        },
         "depositPercentage": "Montant de l'acompte",
         "depositPercentageDescription": "Pourcentage du montant total à payer lors de la réservation en ligne",
         "depositPercentageFull": "Paiement intégral à la commande",
