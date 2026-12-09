@@ -1147,7 +1147,9 @@
         "noReturns": "Tidak ada jadwal pengembalian hari ini",
         "noActivityTitle": "Hari yang tenang",
         "noActivityDescription": "Tidak ada operasi yang dijadwalkan hari ini",
-        "overdue": "Terlambat"
+        "overdue": "Terlambat",
+        "prepared": "Sudah disiapkan",
+        "notPrepared": "Belum disiapkan"
       },
       "pending": {
         "title": "Permintaan yang tertunda",
@@ -2892,6 +2894,15 @@
         "contract_signed": "Kontrak ditandatangani",
         "archived": "Reservasi diarsipkan",
         "restored": "Reservasi dipulihkan",
+        "prepared": "Ditandai sudah disiapkan",
+        "preparation_cleared": "Tidak lagi disiapkan",
+        "preparationClearedReasons": {
+          "unmarked": "Tanda dihapus",
+          "items_changed": "Barang diubah",
+          "units_changed": "Unit diubah",
+          "dates_changed": "Tanggal diubah",
+          "details_changed": "Data wajib diubah"
+        },
         "inspection_departure_started": "Pemeriksaan keberangkatan dimulai",
         "inspection_departure_completed": "Pemeriksaan keberangkatan selesai",
         "inspection_return_started": "Pemeriksaan pengembalian dimulai",
@@ -3021,6 +3032,8 @@
         "warningPaymentDescription": "Masih ada {remaining} yang harus dibayar sewa. Pelanggan biasanya harus membayar sebelum mengambil peralatan.",
         "warningDepositTitle": "Uang jaminan belum diterima",
         "warningDepositDescription": "Deposit {amount} belum diambil. Pastikan untuk mengambilnya sebelum menyerahkan peralatan.",
+        "warningPreparationTitle": "Belum ditandai sudah disiapkan",
+        "warningPreparationDescription": "Belum ada yang menandai reservasi ini sudah disiapkan. Anda tetap dapat menyerahkannya, misalnya jika disiapkan di konter.",
         "acknowledgePickupWarnings": "Saya memahami dan ingin melanjutkan meskipun ada peringatan ini",
         "contractUnsigned": "Kontrak belum ditandatangani",
         "warningContractTitle": "Kontrak belum ditandatangani",
@@ -3040,6 +3053,16 @@
         "confirmReturn": "Konfirmasi pengembalian",
         "skipInspectionPickup": "Lewati pemeriksaan dan konfirmasi pengambilan",
         "skipInspectionReturn": "Lewati pemeriksaan dan konfirmasi pengembalian"
+      },
+      "preparation": {
+        "prepared": "Sudah disiapkan",
+        "notPrepared": "Belum disiapkan",
+        "preparedOn": "{date}",
+        "preparedByOn": "Oleh {name}, {date}",
+        "mark": "Tandai sudah disiapkan",
+        "unmark": "Hapus tanda",
+        "marked": "Reservasi ditandai sudah disiapkan",
+        "unmarked": "Tanda persiapan dihapus"
       },
       "activityBy": "oleh",
       "activitySystem": "Tindakan otomatis",
@@ -6833,6 +6856,12 @@
         "required": "Wajib",
         "requiredDescription": "Pengambilan ditolak sampai kontrak ditandatangani, secara online oleh pelanggan atau di toko."
       },
+      "reservationPreparation": {
+        "title": "Persiapan reservasi",
+        "description": "Tim Anda menandai reservasi terkonfirmasi sudah disiapkan sebelum pengambilan, dan keberangkatan hari ini menunjukkan mana yang sudah siap.",
+        "enabled": "Lacak persiapan",
+        "enabledDescription": "Menambahkan tanda \"Sudah disiapkan\" pada reservasi terkonfirmasi. Mengubah barang, unit, tanggal, atau data wajibnya akan menghapus tanda tersebut. Menonaktifkannya menyembunyikan tanda dan menyimpan yang sudah tercatat."
+      },
       "readOnlyNotice": "Hanya baca: hanya pemilik dan administrator yang dapat mengubah pengaturan toko ini.",
       "customerFields": {
         "title": "Data pelanggan",
@@ -10335,6 +10364,9 @@
     "generic": "Terjadi kesalahan",
     "contractNotSignable": "Kontrak ini tidak dapat ditandatangani lagi.",
     "contractSignatureRequired": "Toko ini mewajibkan pelanggan menandatangani kontraknya sebelum pengambilan.",
+    "inspectionRequired": "Toko ini mewajibkan pemeriksaan persediaan sebelum langkah ini. Catat pemeriksaannya terlebih dahulu, lalu coba lagi.",
+    "reservationNotPreparable": "Hanya reservasi terkonfirmasi yang belum diambil yang dapat ditandai sudah disiapkan.",
+    "reservationPreparationDisabled": "Toko ini tidak melacak persiapan reservasi. Aktifkan di pengaturan reservasi.",
     "pageLoadError": "Kami tidak dapat memuat halaman ini. Silakan coba lagi.",
     "notFound": "Halaman tidak ditemukan",
     "notFoundDescription": "Halaman yang Anda cari tidak ada atau telah dipindahkan.",

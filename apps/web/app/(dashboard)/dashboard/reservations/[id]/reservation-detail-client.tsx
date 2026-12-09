@@ -112,6 +112,8 @@ interface ReservationDetailClientProps {
   stripeConfigured: boolean;
   inspectionSettings: InspectionSettingsLike;
   contractSignatureMode?: ContractSignatureMode;
+  /** The store marks confirmed reservations prepared (`reservationPreparationEnabled`). */
+  preparationEnabled?: boolean;
   showStoreLocations: boolean;
   departureInspection: InspectionData | null;
   returnInspection: InspectionData | null;
@@ -158,6 +160,7 @@ export function ReservationDetailClient({
   stripeConfigured,
   inspectionSettings,
   contractSignatureMode = DEFAULT_CONTRACT_SIGNATURE_MODE,
+  preparationEnabled = false,
   showStoreLocations,
   departureInspection,
   returnInspection,
@@ -595,6 +598,15 @@ export function ReservationDetailClient({
             hasReturnInspection={!!returnInspection}
             contractSigned={!!reservation.signedAt}
             contractSignatureMode={contractSignatureMode}
+            preparation={
+              preparationEnabled
+                ? {
+                    preparedAt: toDate(reservation.preparedAt),
+                    preparedByName: reservation.preparedBy?.name ?? null,
+                    token: reservation.preparationToken,
+                  }
+                : null
+            }
             customerName={`${reservation.customer.firstName} ${reservation.customer.lastName}`.trim()}
             onRecordPayment={() => setPaymentModalOpen(true)}
             onPartialReturn={openPartialReturn}

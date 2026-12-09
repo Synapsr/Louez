@@ -1147,7 +1147,9 @@
         "noReturns": "No returns scheduled today",
         "noActivityTitle": "Quiet day",
         "noActivityDescription": "No operations scheduled today",
-        "overdue": "Overdue"
+        "overdue": "Overdue",
+        "prepared": "Prepared",
+        "notPrepared": "Not prepared"
       },
       "pending": {
         "title": "Pending requests",
@@ -2892,6 +2894,15 @@
         "contract_signed": "Contract signed",
         "archived": "Reservation archived",
         "restored": "Reservation restored",
+        "prepared": "Marked as prepared",
+        "preparation_cleared": "No longer prepared",
+        "preparationClearedReasons": {
+          "unmarked": "Unmarked",
+          "items_changed": "Items changed",
+          "units_changed": "Units changed",
+          "dates_changed": "Dates changed",
+          "details_changed": "Required details changed"
+        },
         "inspection_departure_started": "Departure inspection started",
         "inspection_departure_completed": "Departure inspection completed",
         "inspection_return_started": "Return inspection started",
@@ -3021,6 +3032,8 @@
         "warningPaymentDescription": "There is still {remaining} to pay on the rental. The customer should normally pay before picking up the equipment.",
         "warningDepositTitle": "Deposit not collected",
         "warningDepositDescription": "The {amount} deposit has not been collected yet. Make sure to collect it before handing over the equipment.",
+        "warningPreparationTitle": "Not marked as prepared",
+        "warningPreparationDescription": "Nobody has marked this reservation as prepared yet. You can still hand it over, for example if it is prepared at the counter.",
         "acknowledgePickupWarnings": "I understand and wish to continue despite these warnings",
         "contractUnsigned": "Contract not signed",
         "warningContractTitle": "Contract not signed",
@@ -3040,6 +3053,16 @@
         "confirmReturn": "Confirm return",
         "skipInspectionPickup": "Skip and confirm pickup",
         "skipInspectionReturn": "Skip and confirm return"
+      },
+      "preparation": {
+        "prepared": "Prepared",
+        "notPrepared": "Not prepared yet",
+        "preparedOn": "On {date}",
+        "preparedByOn": "By {name}, {date}",
+        "mark": "Mark as prepared",
+        "unmark": "Unmark",
+        "marked": "Reservation marked as prepared",
+        "unmarked": "Preparation mark removed"
       },
       "activityBy": "by",
       "activitySystem": "Automatic action",
@@ -6834,6 +6857,12 @@
         "required": "Required",
         "requiredDescription": "Pickup is refused until the contract is signed, online by the customer or in store."
       },
+      "reservationPreparation": {
+        "title": "Reservation preparation",
+        "description": "Your team marks confirmed reservations as prepared before pickup, and today's departures show which ones are ready.",
+        "enabled": "Track preparation",
+        "enabledDescription": "Adds a \"Prepared\" mark to confirmed reservations. Changing their items, units, dates or required details removes it. Turning this off hides the mark and keeps what was recorded."
+      },
       "customerFields": {
         "title": "Customer record",
         "native": {
@@ -10335,6 +10364,9 @@
     "generic": "An error occurred",
     "contractNotSignable": "This contract can no longer be signed.",
     "contractSignatureRequired": "This store requires the customer to sign their contract before pickup.",
+    "inspectionRequired": "This store requires an inventory inspection before this step. Record it first, then try again.",
+    "reservationNotPreparable": "Only a confirmed reservation that has not been picked up yet can be marked as prepared.",
+    "reservationPreparationDisabled": "This store does not track reservation preparation. Turn it on in the reservation settings.",
     "pageLoadError": "We couldn't load this page. Please try again.",
     "notFound": "Page not found",
     "notFoundDescription": "The page you're looking for doesn't exist or has been moved.",

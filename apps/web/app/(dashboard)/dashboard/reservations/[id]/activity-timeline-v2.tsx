@@ -33,6 +33,8 @@ import {
   FileCheck2,
   PackageMinus,
   Undo2,
+  PackageCheck,
+  PackageX,
 } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@louez/ui'
@@ -40,6 +42,7 @@ import { Badge } from '@louez/ui'
 import { Button } from '@louez/ui'
 import { Avatar, AvatarFallback, AvatarImage } from '@louez/ui'
 import { cn, formatCurrency } from '@louez/utils'
+import { PREPARATION_CLEARED_REASONS } from '@louez/api/contracts/reservations'
 
 import { useFormatLocale } from '@/hooks/use-format-locale'
 import { formatStoreDate } from '@/lib/utils/store-date'
@@ -91,6 +94,8 @@ type ActivityType =
   | 'restored'
   | 'partial_return'
   | 'partial_return_cancelled'
+  | 'prepared'
+  | 'preparation_cleared'
 
 // Done by the customer themselves when no staff member is attached to the activity.
 const CUSTOMER_ACTIVITY_TYPES = new Set<ActivityType>([
@@ -371,6 +376,16 @@ const ACTIVITY_CONFIG: Record<
     bgColor: 'bg-amber-100 dark:bg-amber-950/50',
     iconColor: 'text-amber-600 dark:text-amber-400',
   },
+  prepared: {
+    icon: PackageCheck,
+    bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
+    iconColor: 'text-emerald-600 dark:text-emerald-400',
+  },
+  preparation_cleared: {
+    icon: PackageX,
+    bgColor: 'bg-amber-100 dark:bg-amber-950/50',
+    iconColor: 'text-amber-600 dark:text-amber-400',
+  },
 }
 
 function getUserInitials(name: string | null, email: string): string {
@@ -535,6 +550,11 @@ export function ActivityTimelineV2({
       activity.activityType === 'picked_up' && activity.metadata?.contractUnsigned === true
     // What came back, or the return undone, as the partial return's writer recorded it.
     const partialReturn = partialReturnActivityView(activity.activityType, activity.metadata)
+    // Why it is no longer prepared: unmarked by the team, or a change that cleared it.
+    const preparationClearedReason =
+      activity.activityType === 'preparation_cleared'
+        ? PREPARATION_CLEARED_REASONS.find((reason) => reason === activity.metadata?.reason)
+        : undefined
     // A refund of an online payment, told as one, by the shape its writer gave the line.
     const refundView = refundActivityView(activity, { payments, refunds })
     const refundApprover = refundView?.kind === 'refund' ? refundView.approvedBy : null
@@ -639,6 +659,11 @@ export function ActivityTimelineV2({
               {isPickupWithoutSignature && (
                 <Badge variant="warning" className="text-[10px] px-1.5 py-0 h-4 border-0">
                   {t('activity.contractUnsigned')}
+                </Badge>
+              )}
+              {preparationClearedReason && (
+                <Badge variant="tertiary" className="text-[10px] px-1.5 py-0 h-4 border-0">
+                  {t(`activity.preparationClearedReasons.${preparationClearedReason}`)}
                 </Badge>
               )}
               {/* Stripe badge for online payment activities */}

@@ -1108,7 +1108,9 @@
         "noReturns": "Nenhuma devolução agendada para hoje",
         "noActivityTitle": "Dia tranquilo",
         "noActivityDescription": "Nenhuma operação agendada para hoje",
-        "overdue": "Atrasado"
+        "overdue": "Atrasado",
+        "prepared": "Preparada",
+        "notPrepared": "Não preparada"
       },
       "pending": {
         "title": "Solicitações pendentes",
@@ -2853,6 +2855,15 @@
         "contract_signed": "Contrato assinado",
         "archived": "Reserva arquivada",
         "restored": "Reserva restaurada",
+        "prepared": "Marcada como preparada",
+        "preparation_cleared": "Deixou de estar preparada",
+        "preparationClearedReasons": {
+          "unmarked": "Marca removida",
+          "items_changed": "Itens alterados",
+          "units_changed": "Unidades alteradas",
+          "dates_changed": "Datas alteradas",
+          "details_changed": "Dados obrigatórios alterados"
+        },
         "inspection_departure_started": "Vistoria de retirada iniciada",
         "inspection_departure_completed": "Vistoria de retirada concluída",
         "inspection_return_started": "Vistoria de devolução iniciada",
@@ -2982,6 +2993,8 @@
         "warningPaymentDescription": "Faltam {remaining} a pagar pelo aluguel. O cliente deve pagar antes de retirar o equipamento.",
         "warningDepositTitle": "Caução não coletada",
         "warningDepositDescription": "A caução de {amount} ainda não foi coletada. Certifique-se de coletá-la antes da entrega.",
+        "warningPreparationTitle": "Não marcada como preparada",
+        "warningPreparationDescription": "Ninguém marcou ainda esta reserva como preparada. Pode entregá-la na mesma, por exemplo se for preparada ao balcão.",
         "acknowledgePickupWarnings": "Entendo e desejo continuar apesar destes avisos",
         "contractUnsigned": "Contrato não assinado",
         "warningContractTitle": "Contrato não assinado",
@@ -3001,6 +3014,16 @@
         "confirmReturn": "Confirmar devolução",
         "skipInspectionPickup": "Saltar e confirmar levantamento",
         "skipInspectionReturn": "Saltar e confirmar devolução"
+      },
+      "preparation": {
+        "prepared": "Preparada",
+        "notPrepared": "Ainda não preparada",
+        "preparedOn": "Em {date}",
+        "preparedByOn": "Por {name}, em {date}",
+        "mark": "Marcar como preparada",
+        "unmark": "Remover marca",
+        "marked": "Reserva marcada como preparada",
+        "unmarked": "Marca de preparação removida"
       },
       "activityBy": "por",
       "activitySystem": "Ação automática",
@@ -6834,6 +6857,12 @@
         "required": "Obrigatória",
         "requiredDescription": "O levantamento é recusado enquanto o contrato não estiver assinado, online pelo cliente ou na loja."
       },
+      "reservationPreparation": {
+        "title": "Preparação das reservas",
+        "description": "A sua equipa marca as reservas confirmadas como preparadas antes do levantamento, e as saídas de hoje mostram quais estão prontas.",
+        "enabled": "Acompanhar a preparação",
+        "enabledDescription": "Adiciona uma marca «Preparada» às reservas confirmadas. Alterar os seus itens, unidades, datas ou dados obrigatórios remove-a. Desativar oculta a marca e mantém o que foi registado."
+      },
       "customerFields": {
         "title": "Ficha de cliente",
         "native": {
@@ -10335,6 +10364,9 @@
     "generic": "Ocorreu um erro",
     "contractNotSignable": "Este contrato já não pode ser assinado.",
     "contractSignatureRequired": "Esta loja exige que o cliente assine o contrato antes do levantamento.",
+    "inspectionRequired": "Esta loja exige uma vistoria antes deste passo. Registe-a primeiro e tente novamente.",
+    "reservationNotPreparable": "Só uma reserva confirmada que ainda não foi levantada pode ser marcada como preparada.",
+    "reservationPreparationDisabled": "Esta loja não acompanha a preparação das reservas. Ative-a nas definições de reservas.",
     "pageLoadError": "Não foi possível carregar esta página. Por favor, tente novamente.",
     "notFound": "Página não encontrada",
     "notFoundDescription": "A página que você procura não existe ou foi movida.",

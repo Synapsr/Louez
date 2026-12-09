@@ -38,6 +38,8 @@ export interface HomeReservation {
    * the browser's clock would disagree with the server-rendered markup.
    */
   isOverdue?: boolean;
+  /** When the team marked it prepared for pickup; null while it is not. */
+  preparedAt?: Date | null;
   totalAmount: string;
   /** Frozen at creation; null on older rows, which are in the store's currency. */
   currency?: string | null;
