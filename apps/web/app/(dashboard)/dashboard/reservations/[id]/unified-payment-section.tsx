@@ -60,6 +60,7 @@ import {
   currencyMinorDigits,
   depositHoldRowKind,
   getCurrencySymbol,
+  getSettledPaymentAmount,
   isPaymentReceipt,
   normalizeCurrency,
   getRentalRemaining,
@@ -101,7 +102,6 @@ import { StripeRefundDialog } from "./stripe-refund-dialog";
 import { RequestPaymentModal } from "./request-payment-modal";
 import { useReservationMoney } from "./use-reservation-money";
 import {
-  getNetCompletedPaymentAmount,
   getRemainingRefundableAmount,
   isManualPaymentMethod,
   isManualPaymentRefundEligible,
@@ -366,8 +366,11 @@ export function UnifiedPaymentSection({
   // what a return takes at most, and what the return dialog counts.
   const depositHeld = depositBalance(payments, currency);
   const depositToReturn = depositHeld.returnable / 100;
+  // Money taken for the deposit, by hand or by capturing a card hold: what can be given back.
+  const depositTaken = depositHeld.collected > 0;
 
-  const damagesPaid = getNetCompletedPaymentAmount(payments, "damage");
+  // In the reservation's currency, as the deposit is counted: a damage in another counts for nothing.
+  const damagesPaid = getSettledPaymentAmount(payments, "damage", currency);
 
   const rentalRemaining = getRentalRemaining({ totalAmount }, rentalPaid, currency);
   const depositRemaining = Math.max(0, deposit - depositCollected);
@@ -375,7 +378,7 @@ export function UnifiedPaymentSection({
 
   const isRentalFullyPaid = rentalRemaining === 0;
   const isDepositFullyCollected = depositRemaining === 0;
-  const isDepositFullyReturned = depositToReturn <= 0 && depositCollected > 0;
+  const isDepositFullyReturned = depositToReturn <= 0 && depositTaken;
 
   const isReservationFinished = ["completed", "cancelled", "rejected"].includes(status);
 
@@ -1022,7 +1025,7 @@ export function UnifiedPaymentSection({
               </div>
 
               {/* Deposit Return Status */}
-              {depositCollected > 0 && (
+              {depositTaken && (
                 <div className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50">
                   <div className="flex items-center gap-2">
                     <div
