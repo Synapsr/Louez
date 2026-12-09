@@ -1609,6 +1609,61 @@ describe(
       });
     });
 
+    // --- The prepared mark ------------------------------------------------------------------
+
+    describe("the prepared mark", () => {
+      const markPrepared = (id: string) =>
+        louezDb.db
+          .update(louezDb.reservations)
+          .set({ preparedAt: new Date("2030-05-31T08:00:00Z"), preparedBy: OWNER })
+          .where(orm.eq(louezDb.reservations.id, id));
+      const clearedRows = async (id: string) =>
+        (await activityOf(id)).filter((entry) => entry.activityType === "preparation_cleared");
+
+      test("new dates clear the mark, with the reason in the history; the same dates keep it", async () => {
+        const kayak = await product({ quantity: 9 });
+        const { id } = await book([{ productId: kayak }]);
+        await markPrepared(id);
+
+        const same = await update({ id, endDate: iso(END), notifyCustomer: false }, session());
+        assert.equal(same.changed, false);
+        assert.notEqual(
+          (await reservationRow(id)).preparedAt,
+          null,
+          "nothing moved: still prepared",
+        );
+
+        const moved = await update(move(id, day(END, 1)), session());
+        assert.equal(moved.preparedAt, null, "the answer reads the change's own write");
+        const row = await reservationRow(id);
+        assert.equal(row.preparedAt, null);
+        assert.equal(row.preparedBy, null);
+        const cleared = await clearedRows(id);
+        assert.deepEqual(
+          cleared.map((entry) => [entry.userId, entry.metadata]),
+          [[OWNER, { reason: "dates_changed" }]],
+        );
+      });
+
+      test("a mark committed while the date change waits for the reservation is cleared by it", async () => {
+        const kayak = await product({ quantity: 9 });
+        const { id } = await book([{ productId: kayak }]);
+        await raceOnOpenTransaction(
+          database,
+          async (holder) => {
+            await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [id]);
+            await holder.query(
+              "UPDATE reservations SET prepared_at = NOW(), prepared_by = ? WHERE id = ?",
+              [OWNER, id],
+            );
+          },
+          [() => update(move(id, day(END, 1)), session())],
+        );
+        assert.equal((await reservationRow(id)).preparedAt, null);
+        assert.equal((await clearedRows(id)).length, 1);
+      });
+    });
+
     // --- The message ------------------------------------------------------------------------
 
     describe("the customer's message", () => {

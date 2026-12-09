@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { readInspectionRequiredRefusal } from "./inspection-required-refusal";
+
+const refusal = (data: unknown) => Object.assign(new Error("Not changed"), { data });
+
+test("names the inspection a required-inspection refusal asks for", () => {
+  assert.equal(
+    readInspectionRequiredRefusal(
+      refusal({ code: "INSPECTION_REQUIRED", details: { id: "res", type: "departure" } }),
+    ),
+    "departure",
+  );
+  assert.equal(
+    readInspectionRequiredRefusal(
+      refusal({ code: "INSPECTION_REQUIRED", details: { id: "res", type: "return" } }),
+    ),
+    "return",
+  );
+});
+
+test("reads no other refusal as a required inspection", () => {
+  assert.equal(
+    readInspectionRequiredRefusal(refusal({ code: "CONTRACT_UNSIGNED", details: { id: "res" } })),
+    null,
+  );
+  assert.equal(
+    readInspectionRequiredRefusal(refusal({ code: "INSPECTION_REQUIRED", details: {} })),
+    null,
+  );
+  assert.equal(
+    readInspectionRequiredRefusal(
+      refusal({ code: "INSPECTION_REQUIRED", details: { type: "unknown" } }),
+    ),
+    null,
+  );
+  assert.equal(readInspectionRequiredRefusal(new Error("network")), null);
+  assert.equal(readInspectionRequiredRefusal("INSPECTION_REQUIRED"), null);
+});
