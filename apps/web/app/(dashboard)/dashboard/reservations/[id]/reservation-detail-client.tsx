@@ -16,6 +16,8 @@ import {
   formatNumber,
   isBusinessBilling,
   resolveReservationBilling,
+  getRentalRemaining,
+  getReservationRentalAmount,
 } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -41,10 +43,6 @@ import { describeLineAttributes } from "@/lib/reservations/util.line-attributes"
 import { InspectionStatusCard } from "@/components/dashboard/inspection-status-card";
 import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
 import { storeLegLocationFromSnapshot } from "@/components/dashboard/util.reservation-store-legs";
-import {
-  getRentalRemaining,
-  getReservationRentalAmount,
-} from "@/lib/reservations/util.rental-amount";
 import { InvoiceDocumentsCard, type ReservationInvoiceDocument } from "./invoice-documents-card";
 import { getReservationDeliveryDisplayMode } from "./util.reservation-delivery-display";
 

@@ -1,7 +1,7 @@
 /**
  * One reading of a reservation's payments, shared by the account list and
  * the reservation page. Whether the rental is settled is its balance
- * (`getRentalBalance`, `util.rental-amount.ts`); deposits, holds and refunds
+ * (`getRentalBalance`, `@louez/utils`); deposits, holds and refunds
  * are read here.
  */
 

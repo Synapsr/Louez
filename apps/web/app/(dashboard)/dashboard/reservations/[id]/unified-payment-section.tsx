@@ -26,10 +26,6 @@ import {
   Send,
 } from "lucide-react";
 import { toastManager } from "@louez/ui";
-import {
-  getRentalRemaining,
-  getReservationRentalAmount,
-} from "@/lib/reservations/util.rental-amount";
 import { formatDistanceToNow } from "date-fns";
 
 import { Button } from "@louez/ui";
@@ -65,6 +61,8 @@ import {
   depositHoldRowKind,
   getCurrencySymbol,
   normalizeCurrency,
+  getRentalRemaining,
+  getReservationRentalAmount,
 } from "@louez/utils";
 import {
   currencyMinorOf,

@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { acceptReservationContract } from "@louez/api/services";
 import { db, paymentRequests, reservations, type Transaction } from "@louez/db";
-import { normalizeCurrency, validateStripePaymentAmount } from "@louez/utils";
+import { normalizeCurrency, validateStripePaymentAmount, getRentalBalance } from "@louez/utils";
 
 import { reservationTotalsMinor } from "@/lib/billing-sync/money";
 import { log } from "@/lib/evlog";
@@ -17,7 +17,6 @@ import {
   openRentalCheckoutSession,
   type LockedReservation,
 } from "@/lib/reservations/rental-session-gate";
-import { getRentalBalance } from "@/lib/reservations/util.rental-amount";
 import { buildFeeMetadata, planApplicationFee } from "@/lib/pay-as-you-go";
 import { createReservationInstantAccessUrl } from "@/lib/customer-auth/instant-access";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";

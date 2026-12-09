@@ -4,7 +4,7 @@ import { recordedPaymentAmount } from "@louez/api/services/payment-amount";
 
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import type { PaymentLike } from "@/lib/reservations/util.payment-status";
-import { getRentalBalance } from "@/lib/reservations/util.rental-amount";
+import { getRentalBalance } from "@louez/utils";
 
 export type PaymentRequestTerms =
   | {

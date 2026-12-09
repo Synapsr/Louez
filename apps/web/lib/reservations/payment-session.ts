@@ -3,7 +3,12 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 
 import { db, reservations, stores } from "@louez/db";
-import { roundDownToMinorUnit, validateStripePaymentAmount } from "@louez/utils";
+import {
+  roundDownToMinorUnit,
+  validateStripePaymentAmount,
+  getRentalBalance,
+  rentalChargeRefusal,
+} from "@louez/utils";
 
 import { env } from "@/env";
 import { reservationTotalsMinor } from "@/lib/billing-sync/money";
@@ -17,7 +22,6 @@ import {
 import { productAnalyticsEvents } from "@/lib/product-analytics/analytics-events";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { openRentalCheckoutSession } from "@/lib/reservations/rental-session-gate";
-import { getRentalBalance, rentalChargeRefusal } from "@/lib/reservations/util.rental-amount";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { TEST_RESERVATION_REFUSED_ERROR } from "@/lib/test-reservations/refusal";
 import {

@@ -202,7 +202,7 @@ import { depositHoldDeps } from "@/lib/reservations/deposit-hold-live";
 import { resolveReservationLocationSnapshot } from "@louez/api/services/location-snapshots";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { paymentRequestTerms } from "@/lib/reservations/util.payment-request";
-import { getRentalRemaining } from "@/lib/reservations/util.rental-amount";
+import { getRentalRemaining } from "@louez/utils";
 import {
   compareReservationDemand,
   fingerprintReservationEdit,
