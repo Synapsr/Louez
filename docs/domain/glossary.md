@@ -44,6 +44,10 @@ _Avoid_: Stripe commission
 A Reservation in status `confirmed`, `ongoing` or `completed`, the statuses the Louez commission is charged on. `billable_at` records the first time it entered them; `withdrawn_at` records when a cancellation took it out. A rejected or declined reservation was never billable.
 _Avoid_: paid reservation (a billable reservation may be unpaid), confirmed (alone)
 
+**Prepared reservation**:
+A confirmed Reservation the team marked ready for pickup, apart from its status: `prepared_at` records when, `prepared_by` who. It is the Store's choice (`reservationPreparationEnabled` in its reservation rules, off by default); turned off, the mark is hidden and kept. A change of its lines, assigned Units, dates or a required Custom field before pickup clears it, with the reason in the reservation's history; once picked up, the mark stays as history. It never blocks a pickup: the dashboard only warns. French UI: "Préparée".
+_Avoid_: ready (alone), packed, ready for pickup as a status
+
 **Test reservation**:
 A Reservation a store owner makes on their own Online Store to see the whole journey, from the customer's side then the dashboard's: payment is simulated, nothing is charged, and messages go to that owner alone, tagged "Test", with no text message. It holds no stock, is never a Billable reservation, stays out of every figure, export, calendar and reminder, and only a person in the dashboard sees it, with a "Test" badge. A Store has at most one; it is deleted in one click or after 7 days. Its Customer is a test customer, seen by the same people. Stored as `reservations.is_test` and `customers.is_test`. French UI: "Réservation test".
 _Avoid_: demo reservation, sandbox, fake booking

@@ -137,6 +137,14 @@ _Held_ for the date change of the API and agents: it takes instants with their o
 **T6. Pickup follows the contract's rules.** Validating the contract and signing it are two steps (`services/reservation-contract-validation.ts`); a store that requires a signature refuses a pickup without one (`services/reservation-status.ts`).
 _Held_ for the store's status changes.
 
+**T7. Pickup and return follow the inspection rules.** A store whose inventory inspection is on and `required` refuses a pickup without a departure inspection of the reservation and a return without a return inspection, with `INSPECTION_REQUIRED` and the type in its details (`services/reservation-status.ts`). An inspection counts once it is recorded, as the dashboard counts it; `optional` and `recommended` never refuse.
+_Held_ for the store's status changes, on every transport; `reservation-preparation.db.test.ts` covers both steps, another store's inspection, and the modes that never refuse.
+
+## Preparation
+
+**R1. A prepared mark describes the reservation as it stands.** Only a confirmed reservation is marked or unmarked (`reservations.setPrepared`, `services/reservation-preparation.ts`), under its row lock. Every writer that changes its lines, its assigned units, its dates or a required custom field before pickup clears the mark in its own transaction and records why (`preparation_cleared`, `metadata.reason`): the dashboard's edit (`clearChangedPreparation`, which compares what a preparation covers before and after the write), the unit assignment and the move to another unit, the date change of the API and agents, the extension, the item details (`saveReservationItemDetails`) and the customer record's fields (`saveCustomerFieldValues`, for the reservations a changed required field concerns). A mark sent with the `preparationToken` it read is refused when any of these changed since (`RESERVATION_PREPARATION_CHANGED`).
+_Held_ for those writers. `reservation-preparation.db.test.ts` covers the mark, its refusals, the token, a mark and an edit that wait for each other, and each kind of change; `reservation-dates.db.test.ts` covers the date change, a mark committed while it waits included. The dashboard's edit and unit writes are covered by the helpers they call, not by a test of their own.
+
 ## Promo codes
 
 **P1. A promo code is used as often as its limit says.** Its validity, its limit and what it may combine with are checked when it is applied, and its use is counted in the booking's transaction.
