@@ -105,6 +105,33 @@ test("the staff can still pick another country than the store's", async () => {
   assert.equal(snapshot.value, "+447400123456");
 });
 
+test("a picked country holds while the number is typed digit by digit, then erased", async () => {
+  const view = renderField("US");
+  unmount = view.unmount;
+
+  pointerClick(view.countryTrigger);
+  await settle();
+  const unitedKingdom = [...document.querySelectorAll('[role="option"]')].find((option) =>
+    option.textContent?.includes("United Kingdom"),
+  ) as unknown as HTMLElement | undefined;
+  assert.ok(unitedKingdom, "the country list offers the United Kingdom");
+  pointerClick(unitedKingdom);
+  await settle();
+
+  for (const digit of "7400123456") {
+    typeInto(view.phone, `${view.phone.value}${digit}`);
+    assert.equal(view.countryTrigger.getAttribute("aria-label"), "United Kingdom");
+  }
+  assert.equal(snapshot.value, "+447400123456");
+
+  while (view.phone.value.replace(/\D/g, "").length > 2) {
+    typeInto(view.phone, view.phone.value.slice(0, -1));
+    assert.equal(view.countryTrigger.getAttribute("aria-label"), "United Kingdom");
+  }
+  assert.equal(view.phone.value, "+44");
+  assert.equal(snapshot.value, "");
+});
+
 test("a store without a country keeps the platform's default", () => {
   const view = renderField(undefined);
   unmount = view.unmount;
