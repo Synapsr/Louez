@@ -29,7 +29,7 @@ import {
 } from "@/lib/product-analytics/analytics-events";
 import { captureStripeAccountMigrationEvent } from "@/lib/product-analytics/stripe-account-migration";
 import { getCurrentStore, hasPermission, type StoreWithFullData } from "@/lib/store-context";
-import { getStripeAccountAccess } from "@/lib/stripe/account-migration";
+import { getStripeAccountAccess, signedInConnectViewer } from "@/lib/stripe/account-migration";
 import { stripeKeyMode } from "@/lib/stripe/client";
 import { env } from "@/env";
 import {
@@ -76,6 +76,7 @@ export async function startStripeOnboarding(options?: { next?: string }): Promis
       client: requireConnectClient(apiPorts),
       store,
       urls: apiPorts.urls,
+      viewer: await signedInConnectViewer(),
       returnUrl,
       refreshUrl,
     });

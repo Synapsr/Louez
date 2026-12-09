@@ -4,6 +4,7 @@ import { getDashboardKind } from "@louez/api/adapters/stripe-connect";
 import { logProviderError } from "@louez/api/platform/sanitize-error";
 import {
   type ConnectAccountAccess,
+  type ConnectAccountViewer,
   getConnectAccountAccess,
   getLegacyAccountDbExposure,
   getStoreStripeMigrationState,
@@ -54,6 +55,13 @@ export function getStripeAccountMigrationOffer(store: {
   );
 }
 
+/** The signed-in person, as a Stripe account's rule reads them; null when nobody is. */
+export async function signedInConnectViewer(): Promise<ConnectAccountViewer | null> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  return userId ? { userId, platformAdmin: isPlatformAdmin(session.user.email) } : null;
+}
+
 /**
  * What the signed-in member may see of a Stripe account of the store beyond the store's
  * own payments on it (packages/api services/stripe-connect.ts `getConnectAccountAccess`,
@@ -63,13 +71,7 @@ export async function getStripeAccountAccess(
   storeId: string,
   accountId: string,
 ): Promise<ConnectAccountAccess> {
-  const session = await auth();
-  const userId = session?.user?.id;
-  return getConnectAccountAccess({
-    storeId,
-    accountId,
-    viewer: userId ? { userId, platformAdmin: isPlatformAdmin(session.user.email) } : null,
-  });
+  return getConnectAccountAccess({ storeId, accountId, viewer: await signedInConnectViewer() });
 }
 
 /** The accounts the store left that its payment settings still show, read now. */

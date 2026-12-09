@@ -15,6 +15,7 @@ import { WarningIcon } from "@louez/ui/icons";
 import Link from "next/link";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
+import { getStripeAccountAccess } from "@/lib/stripe/account-migration";
 import { resolveStripeMigrationRefresh } from "@/lib/stripe/account-migration-core";
 
 import {
@@ -24,6 +25,7 @@ import {
   stripeMigrationReturnUrls,
   stripeReturnUrls,
 } from "../stripe-return";
+import { resolveStripeOnboardingRefresh } from "./util.onboarding-refresh";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -77,22 +79,15 @@ export default async function StripeRefreshPage({
       redirect(next ?? "/dashboard/settings/payments");
     }
 
-    // Create new onboarding link
-    let newUrl: string | null = null;
-    try {
-      newUrl = await createOnboardingLink(
-        requireConnectClient(apiPorts),
-        store.stripeAccountId,
-        stripeReturnUrls(next),
-      );
-    } catch {
-      // Failed to create link, show manual option
-    }
-
-    // If we got a new URL, redirect immediately
-    if (newUrl) {
-      redirect(newUrl);
-    }
+    // A new onboarding link, unless other stores the member does not all manage share the
+    // account; otherwise the manual option below.
+    const refresh = await resolveStripeOnboardingRefresh(store.stripeAccountId, {
+      readAccess: (accountId) => getStripeAccountAccess(store.id, accountId),
+      createLink: (accountId) =>
+        createOnboardingLink(requireConnectClient(apiPorts), accountId, stripeReturnUrls(next)),
+    });
+    if (refresh.kind === "none") redirect("/dashboard/settings/payments");
+    if (refresh.kind === "link") redirect(refresh.url);
   }
 
   // Otherwise show error page

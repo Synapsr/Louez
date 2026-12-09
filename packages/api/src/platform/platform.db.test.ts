@@ -356,7 +356,7 @@ describe("agent-ready platform", { skip: skipWithoutTestDatabase() }, () => {
       .where(orm.eq(louezDb.stores.id, "pl_store_0_000000001"));
   });
 
-  test("platform staff never open a demo store as such, named or by default", async () => {
+  test("platform staff never open a demo store, named or by default, not even as its owner", async () => {
     const { resolveStoreActor } = await import("./actor");
     const DEMO = "pl_store_demo_000001";
     await louezDb.db.insert(louezDb.stores).values({
@@ -404,7 +404,29 @@ describe("agent-ready platform", { skip: skipWithoutTestDatabase() }, () => {
         requestedStoreId: OTHER_STORE,
       });
       assert.deepEqual([named.storeId, named.role], [OTHER_STORE, "platform_admin"]);
+
+      // Its owner: the dashboard lists no demo store for platform staff, theirs neither.
+      await louezDb.db
+        .insert(louezDb.storeMembers)
+        .values({ storeId: DEMO, userId: staff.credential.userId, role: "owner" });
+      await rejects(
+        resolveStoreActor(staff, { headers: new Headers(), requestedStoreId: DEMO }),
+        "NO_STORE_ACCESS",
+      );
+      const ownDemoCookie = await resolveStoreActor(staff, {
+        headers: new Headers({ cookie: `louez_active_store=${DEMO}` }),
+      });
+      assert.equal(ownDemoCookie.storeId, landed.storeId);
+      // Anyone else opens their demo store as its owner.
+      const asOwner = await resolveStoreActor(
+        { ...staff, isPlatformAdmin: false },
+        { headers: new Headers(), requestedStoreId: DEMO },
+      );
+      assert.deepEqual([asOwner.storeId, asOwner.role], [DEMO, "owner"]);
     } finally {
+      await louezDb.db
+        .delete(louezDb.storeMembers)
+        .where(orm.eq(louezDb.storeMembers.storeId, DEMO));
       await louezDb.db.delete(louezDb.stores).where(orm.eq(louezDb.stores.id, DEMO));
     }
   });

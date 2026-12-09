@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 
+import { platformErrors } from "@louez/api/platform/errors";
 import { hasPermission } from "@louez/utils";
 
 // The payment settings' actions that reach a whole Stripe account or the store's move to
@@ -15,6 +16,8 @@ let current: Store | null = null;
 const started: Array<{ storeId: string; urls: { returnUrl: string; refreshUrl: string } }> = [];
 const counted: unknown[] = [];
 let access: "full" | "shared" = "full";
+const VIEWER = { userId: "user_1", platformAdmin: false };
+const onboarded: unknown[] = [];
 const dashboardsMade: string[] = [];
 const dismissed: string[] = [];
 
@@ -32,7 +35,10 @@ mock.module("@/lib/store-context", {
 mock.module("@/lib/auth", { namedExports: { auth: async () => ({ user: { id: "user_1" } }) } });
 mock.module("@/lib/api/ports", { namedExports: { apiPorts: { urls: {} } } });
 mock.module("@/lib/stripe/account-migration", {
-  namedExports: { getStripeAccountAccess: async () => access },
+  namedExports: {
+    getStripeAccountAccess: async () => access,
+    signedInConnectViewer: async () => VIEWER,
+  },
 });
 mock.module("@/lib/stripe/client", { namedExports: { stripeKeyMode: () => "test" } });
 mock.module("@/lib/product-analytics/stripe-account-migration", {
@@ -63,7 +69,12 @@ mock.module("@louez/api/services/stripe-connect", {
       legacyAccounts: [],
     }),
     requireConnectClient: () => ({}),
-    startConnectOnboarding: async () => ({ url: "" }),
+    startConnectOnboarding: async (input: { store: Store; viewer: unknown }) => {
+      onboarded.push(input.viewer);
+      // The service's rule (packages/api `accountToOnboard`): a shared account, refused.
+      if (access !== "full") throw platformErrors.permissionDenied("manage_settings");
+      return { url: `https://connect.stripe.test/setup/${input.store.stripeAccountId}` };
+    },
     writeConnectColumns: async () => [],
     startConnectAccountMigration: async (input: {
       store: Store;
@@ -93,6 +104,7 @@ beforeEach(() => {
   counted.length = 0;
   dashboardsMade.length = 0;
   dismissed.length = 0;
+  onboarded.length = 0;
   access = "full";
   current = null;
 });
@@ -157,4 +169,16 @@ test("the store's Stripe dashboard: only for a member who may see its account wh
     url: "https://connect.stripe.test/express/login",
   });
   assert.deepEqual(dashboardsMade, [STORE_B.stripeAccountId]);
+});
+
+test("the store's onboarding goes to Stripe for the signed-in person, refused for an account shared beyond their stores", async () => {
+  const { startStripeOnboarding } = await actions();
+  current = { ...STORE_B, stripeAccountId: "acct_1Pending" };
+  access = "shared";
+  assert.deepEqual(await startStripeOnboarding(), { error: "errors.permissionDenied" });
+  assert.deepEqual(onboarded, [VIEWER], "the service judged it for the signed-in person");
+  access = "full";
+  assert.deepEqual(await startStripeOnboarding(), {
+    url: "https://connect.stripe.test/setup/acct_1Pending",
+  });
 });

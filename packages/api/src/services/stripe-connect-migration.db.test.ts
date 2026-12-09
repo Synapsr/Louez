@@ -1513,6 +1513,49 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     });
   });
 
+  test("an account other stores share: its onboarding only for who manages every one of them, and no other account in its place", async () => {
+    const { db } = louezDb;
+    const MANAGER = "scm_manager_b";
+    // The store still onboards its account, which the other store holds too.
+    await connect.writeConnectColumns(OTHER_STORE, { stripeAccountId: EXPRESS });
+    await db.insert(louezDb.users).values({ id: MANAGER, email: "manager-b@scm.test" });
+    await db
+      .insert(louezDb.storeMembers)
+      .values({ storeId: STORE, userId: MANAGER, role: "owner" });
+    const { client, created, links } = fakeConnect();
+    const onboard = (viewer: { userId: string; platformAdmin: boolean } | null) =>
+      connect.startConnectOnboarding({
+        client,
+        store: store({ stripeChargesEnabled: false }),
+        urls: createTestUrls(),
+        viewer,
+        returnUrl: "https://app.louez.test/return",
+        refreshUrl: "https://app.louez.test/refresh",
+      });
+    try {
+      for (const viewer of [{ userId: MANAGER, platformAdmin: false }, null]) {
+        await assert.rejects(onboard(viewer), refusedWith("PERMISSION_DENIED"));
+      }
+      assert.equal(created.length, 0, "no account opened in its place");
+      assert.equal(links.length, 0, "no link to the shared account");
+      assert.equal((await storeRow())?.stripeAccountId, EXPRESS);
+
+      // Managing the other store too: the onboarding of the account they share.
+      await db
+        .insert(louezDb.storeMembers)
+        .values({ storeId: OTHER_STORE, userId: MANAGER, role: "owner" });
+      const onboarding = await onboard({ userId: MANAGER, platformAdmin: false });
+      assert.equal(onboarding.accountId, EXPRESS);
+      assert.deepEqual(
+        links.map((link) => link.account),
+        [EXPRESS],
+      );
+    } finally {
+      await db.delete(louezDb.storeMembers).where(eq(louezDb.storeMembers.userId, MANAGER));
+      await db.delete(louezDb.users).where(eq(louezDb.users.id, MANAGER));
+    }
+  });
+
   test("an account Stripe deauthorized is replaced by a new onboarding; one connected again is reached again", async () => {
     await connect.recordConnectAccountDeauthorized(EXPRESS);
     const { client, created } = fakeConnect();
@@ -1520,6 +1563,7 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
       client,
       store: store({ stripeChargesEnabled: false }),
       urls: createTestUrls(),
+      viewer: null,
       returnUrl: "https://app.louez.test/return",
       refreshUrl: "https://app.louez.test/refresh",
     });

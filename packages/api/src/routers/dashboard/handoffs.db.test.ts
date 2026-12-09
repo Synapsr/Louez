@@ -1278,6 +1278,7 @@ describe("handoffs (database)", { skip: skipWithoutTestDatabase() }, () => {
     const url = await handoffs.refreshHandoffOnboarding({
       row: checked.row,
       state: continued.state,
+      userId: OWNER,
       ports,
     });
     assert.equal(url, "https://connect.stripe.test/setup/acct_test_1");
@@ -1649,6 +1650,88 @@ describe("handoffs (database)", { skip: skipWithoutTestDatabase() }, () => {
     }
   });
 
+  test("Stripe's onboarding of an account another store shares: only for who manages both, its link refreshed the same", async () => {
+    const { db } = louezDb;
+    const SHARED = "acct_ho_onboarding_shared";
+    // The store has not finished onboarding the account the other store holds too.
+    await db
+      .update(louezDb.stores)
+      .set({ stripeAccountId: SHARED, stripeChargesEnabled: false })
+      .where(orm.eq(louezDb.stores.id, STORE));
+    await db
+      .update(louezDb.stores)
+      .set({ stripeAccountId: SHARED, stripeChargesEnabled: false })
+      .where(orm.eq(louezDb.stores.id, OTHER_STORE));
+    stripe.set({ country: "FR" });
+    const started = await client((await apiKey())()).payments.startStripeOnboarding({});
+    const continued = await continueAs(tokenOf(started.url), OWNER);
+    assert.ok(continued.ok && continued.state);
+    const { row, state } = { row: continued.row, state: continued.state };
+    const launch = () => handoffs.launchHandoff({ row, state, userId: OWNER, locale: "en", ports });
+    const refresh = () => handoffs.refreshHandoffOnboarding({ row, state, userId: OWNER, ports });
+
+    // The owner manages this store only.
+    assert.deepEqual(await launch(), { ok: false, failure: "not_allowed", retryable: false });
+    assert.equal(await refresh(), null);
+    assert.equal(stripe.calls.links.length, 0, "no onboarding link to the shared account");
+    assert.equal(stripe.calls.created.length, 0, "no other account opened in its place");
+  });
+
+  test("Stripe's onboarding link of an account another store shares is refreshed only for who manages both", async () => {
+    const { db } = louezDb;
+    const SHARED = "acct_ho_onboarding_shared";
+    await db
+      .update(louezDb.stores)
+      .set({ stripeAccountId: SHARED, stripeChargesEnabled: false })
+      .where(orm.eq(louezDb.stores.id, STORE));
+    stripe.set({ country: "FR" });
+    const started = await client((await apiKey())()).payments.startStripeOnboarding({});
+    const continued = await continueAs(tokenOf(started.url), OWNER);
+    assert.ok(continued.ok && continued.state);
+    // Not shared yet: the link of the store's own account.
+    const launched = await handoffs.launchHandoff({
+      row: continued.row,
+      state: continued.state,
+      userId: OWNER,
+      locale: "en",
+      ports,
+    });
+    assert.deepEqual(launched, {
+      ok: true,
+      redirect: `https://connect.stripe.test/setup/${SHARED}`,
+    });
+
+    // The other store connects the same account meanwhile: the expired link is not renewed.
+    await db
+      .update(louezDb.stores)
+      .set({ stripeAccountId: SHARED })
+      .where(orm.eq(louezDb.stores.id, OTHER_STORE));
+    const checked = await handoffs.checkHandoffReturn(started.handoff.id, continued.state, OWNER);
+    assert.ok(checked.ok);
+    assert.equal(
+      await handoffs.refreshHandoffOnboarding({
+        row: checked.row,
+        state: continued.state,
+        userId: OWNER,
+        ports,
+      }),
+      null,
+    );
+    // Once the owner manages the other store too, it is.
+    await db
+      .insert(louezDb.storeMembers)
+      .values({ storeId: OTHER_STORE, userId: OWNER, role: "owner" });
+    assert.equal(
+      await handoffs.refreshHandoffOnboarding({
+        row: checked.row,
+        state: continued.state,
+        userId: OWNER,
+        ports,
+      }),
+      `https://connect.stripe.test/setup/${SHARED}`,
+    );
+  });
+
   test("platform staff take a step their own session asked for on a store they are no member of; a key's step gives them no staff rights", async () => {
     const { db } = louezDb;
     const STAFF = "ho_staff_user_000001";
@@ -1706,7 +1789,7 @@ describe("handoffs (database)", { skip: skipWithoutTestDatabase() }, () => {
     }
   });
 
-  test("platform staff take no step on a store that turned into a demo one", async () => {
+  test("platform staff take no step on a store that turned into a demo one, not even as its owner", async () => {
     const { db } = louezDb;
     const STAFF = "ho_staff_user_000002";
     const previous = process.env.PLATFORM_ADMIN_EMAILS;
@@ -1726,6 +1809,12 @@ describe("handoffs (database)", { skip: skipWithoutTestDatabase() }, () => {
       const continued = await continueAs(tokenOf(fromSession.url), STAFF);
       assert.equal(continued.ok, false);
       assert.equal(!continued.ok && continued.reason, "not_allowed");
+      // As its owner too: the dashboard does not list a demo store for platform staff.
+      await db
+        .insert(louezDb.storeMembers)
+        .values({ storeId: STORE, userId: STAFF, role: "owner" });
+      const asOwner = await continueAs(tokenOf(fromSession.url), STAFF);
+      assert.equal(!asOwner.ok && asOwner.reason, "not_allowed");
     } finally {
       if (previous === undefined) delete process.env.PLATFORM_ADMIN_EMAILS;
       else process.env.PLATFORM_ADMIN_EMAILS = previous;

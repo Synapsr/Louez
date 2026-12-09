@@ -334,12 +334,19 @@ export async function resolveStoreActor(
     throw platformErrors.storeRequired();
   }
 
+  // Platform staff in a session open every store but a demo one, as the dashboard's
+  // `getUserStores` lists them: a demo store not even where they are a member.
+  const staffSession = actor.isPlatformAdmin && credential.kind === "session";
   const wanted = input.requestedStoreId ?? cookieValue(input.headers, ACTIVE_STORE_COOKIE);
   if (wanted) {
-    const role = await memberRole(wanted, credential.userId);
-    if (role) return { ...actor, storeId: wanted, role };
-    if (actor.isPlatformAdmin && credential.kind === "session" && (await staffMayOpen(wanted))) {
-      return { ...actor, storeId: wanted, role: "platform_admin" };
+    if (staffSession) {
+      if (await staffMayOpen(wanted)) {
+        const role = (await memberRole(wanted, credential.userId)) ?? "platform_admin";
+        return { ...actor, storeId: wanted, role };
+      }
+    } else {
+      const role = await memberRole(wanted, credential.userId);
+      if (role) return { ...actor, storeId: wanted, role };
     }
     if (input.requestedStoreId) throw platformErrors.noStore();
   }
@@ -347,7 +354,7 @@ export async function resolveStoreActor(
   // No usable choice: the first store by name, as the dashboard's
   // `getCurrentStore` falls back. For platform staff that is the first store
   // of all but demo ones, with their own role where they are a member.
-  if (actor.isPlatformAdmin && credential.kind === "session") {
+  if (staffSession) {
     const [first] = await db
       .select({ id: stores.id })
       .from(stores)

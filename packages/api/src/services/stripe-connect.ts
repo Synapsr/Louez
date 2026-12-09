@@ -33,7 +33,7 @@ import {
   type StripeConnectClient,
 } from "../adapters/stripe-connect";
 import { analyticsEventIdentity, enqueueEffects } from "../platform/effects";
-import { apiError, isApiError } from "../platform/errors";
+import { apiError, isApiError, platformErrors } from "../platform/errors";
 import { logProviderError } from "../platform/sanitize-error";
 import type { ApiPorts, UrlsPort } from "../platform/ports";
 
@@ -612,15 +612,28 @@ async function fitsStoreCountry(
  * or a new one. A Stripe account's country cannot change: a pending account
  * opened for another country is left behind, as its identity checks target
  * the wrong country anyway. So is an account the platform lost access to, which
- * Stripe no longer lets it read.
+ * Stripe no longer lets it read. An account other stores share is theirs too: its
+ * onboarding is refused (PERMISSION_DENIED) to a person who does not manage every one
+ * of them (`getConnectAccountAccess`), and no other account is opened in its place.
  */
 async function accountToOnboard(
   client: StripeConnectClient,
   store: ConnectStore,
   urls: UrlsPort,
+  viewer: ConnectAccountViewer | null,
 ): Promise<string> {
   if (store.stripeAccountId && store.stripeChargesEnabled) {
     throw stripeConnectErrors.alreadyConnected();
+  }
+  if (
+    store.stripeAccountId &&
+    (await getConnectAccountAccess({
+      storeId: store.id,
+      accountId: store.stripeAccountId,
+      viewer,
+    })) !== "full"
+  ) {
+    throw platformErrors.permissionDenied("manage_settings");
   }
   if (
     store.stripeAccountId &&
@@ -637,17 +650,19 @@ async function accountToOnboard(
 /**
  * Opens the store's connected account if it needs one, and returns a hosted
  * onboarding link that comes back to `returnUrl` (or `refreshUrl` when the
- * link expired). Stripe's failures answer STRIPE_UNAVAILABLE.
+ * link expired), for `viewer` (`accountToOnboard`). Stripe's failures answer
+ * STRIPE_UNAVAILABLE.
  */
 export async function startConnectOnboarding(input: {
   client: StripeConnectClient;
   store: ConnectStore;
   urls: UrlsPort;
+  viewer: ConnectAccountViewer | null;
   returnUrl: string;
   refreshUrl: string;
 }): Promise<{ url: string; accountId: string }> {
   try {
-    const accountId = await accountToOnboard(input.client, input.store, input.urls);
+    const accountId = await accountToOnboard(input.client, input.store, input.urls, input.viewer);
     const url = await createOnboardingLink(input.client, accountId, {
       returnUrl: input.returnUrl,
       refreshUrl: input.refreshUrl,
@@ -1372,6 +1387,8 @@ const CONNECT_CODES = new Set([
   "STORE_EMAIL_REQUIRED",
   "NO_STRIPE_ACCOUNT",
   "STRIPE_UNAVAILABLE",
+  // An account other stores share, whose onboarding the person may not take (`accountToOnboard`).
+  "PERMISSION_DENIED",
 ]);
 
 const isConnectError = (error: unknown): boolean =>

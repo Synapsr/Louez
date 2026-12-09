@@ -25,7 +25,7 @@ export async function GET(
 
   const checked = await checkHandoffReturn(id, state, userId);
   const url = checked.ok
-    ? await refreshHandoffOnboarding({ row: checked.row, state, ports: handoffPorts })
+    ? await refreshHandoffOnboarding({ row: checked.row, state, userId, ports: handoffPorts })
     : null;
   return redirectTo(url ?? handoffDonePath(id), 307);
 }
