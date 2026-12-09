@@ -1598,38 +1598,11 @@
         },
         "pricingTiers": {
           "enableTiers": "Diskon jangka panjang",
-          "enableTiersDescription": "Tawarkan diskon otomatis untuk sewa yang lebih lama",
-          "tiersTitle": "Tingkatan diskon",
-          "addTier": "Tambahkan tingkatan",
-          "addFirstTier": "Tambahkan tingkat pertama",
-          "noTiers": "Tidak ada tingkat diskon yang dikonfigurasi",
           "fromDuration": "Dari",
           "discount": "Diskon",
           "insteadOf": "sebagai gantinya",
           "duplicateDurationError": "Setiap tier pasti mempunyai durasi minimum yang berbeda-beda",
-          "preview": "Pratinjau harga",
-          "previewDescription": "Berikut cara penghitungan harga untuk jangka waktu berbeda",
           "previewTooltip": "Diskon diterapkan secara otomatis berdasarkan durasi sewa",
-          "duration": "Durasi",
-          "pricePerUnit": "Harga satuan",
-          "total": "Jumlah",
-          "savings": "Tabungan",
-          "targetPrice": "harga sasaran",
-          "tierTotal": "Jumlah biaya",
-          "progressive": {
-            "label": "Penetapan harga progresif",
-            "description": "Secara otomatis menghitung harga perantara untuk durasi antar tingkatan Anda.",
-            "modal": {
-              "title": "Memahami penetapan harga progresif",
-              "intro": "Ketika pelanggan menyewa untuk jangka waktu antara dua tingkatan Anda, bagaimana cara menghitung harganya?",
-              "withoutTitle": "Tanpa — Tingkatan tetap",
-              "withoutText": "Pelanggan harus memilih durasi yang tepat dari tingkatan Anda. Untuk durasi menengah, mereka membayar harga tingkat berikutnya yang lebih tinggi.",
-              "withoutExample": "Tingkatan: 1 hari seharga €50, 3 hari seharga €120. Sewa 2 hari → pelanggan membayar €120 (tingkat 3 hari).",
-              "withTitle": "Dengan — Penetapan harga progresif",
-              "withText": "Harga dihitung secara proporsional antara dua tingkatan terdekat. Pelanggan membayar harga yang wajar untuk durasi pastinya.",
-              "withExample": "Tingkatan: 1 hari seharga €50, 3 hari seharga €120. Sewa 2 hari → pelanggan membayar ~€85 (diinterpolasi)."
-            }
-          },
           "chart": {
             "strictLine": "Seluruh periode",
             "progressiveLine": "Diprorata",

@@ -1598,38 +1598,11 @@
         },
         "pricingTiers": {
           "enableTiers": "长期折扣",
-          "enableTiersDescription": "为长期租赁提供自动折扣",
-          "tiersTitle": "折扣等级",
-          "addTier": "添加一个层级",
-          "addFirstTier": "添加第一层",
-          "noTiers": "未配置折扣等级",
           "fromDuration": "来自",
           "discount": "折扣",
           "insteadOf": "而不是",
           "duplicateDurationError": "每个等级必须有不同的最短持续时间",
-          "preview": "价格预览",
-          "previewDescription": "以下是不同时长的价格计算方式",
           "previewTooltip": "根据租赁期限自动应用折扣",
-          "duration": "持续时间",
-          "pricePerUnit": "单价",
-          "total": "总计",
-          "savings": "储蓄",
-          "targetPrice": "目标价",
-          "tierTotal": "总成本",
-          "progressive": {
-            "label": "累进定价",
-            "description": "自动计算各层之间持续时间的中间价格。",
-            "modal": {
-              "title": "了解累进定价",
-              "intro": "当客户在您的两个级别之间租用一段时间时，价格是如何计算的？",
-              "withoutTitle": "没有 - 固定层",
-              "withoutText": "客户必须从您的等级中选择准确的持续时间。在中间期限内，他们支付下一个更高级别的价格。",
-              "withoutExample": "等级：1 天 50 欧元，3 天 120 欧元。 2 天租赁 → 客户支付 120 欧元（3 天等级）。",
-              "withTitle": "与 — 累进定价",
-              "withText": "价格按最接近的两个等级之间的比例计算。客户在其确切的期限内支付合理的价格。",
-              "withExample": "等级：1 天 50 欧元，3 天 120 欧元。 2 天租赁 → 客户支付约 85 欧元（插值）。"
-            }
-          },
           "chart": {
             "strictLine": "整个时期",
             "progressiveLine": "按比例分配",

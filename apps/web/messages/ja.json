@@ -1598,38 +1598,11 @@
         },
         "pricingTiers": {
           "enableTiers": "長期割引",
-          "enableTiersDescription": "長期レンタルには自動割引を提供します",
-          "tiersTitle": "割引レベル",
-          "addTier": "層を追加する",
-          "addFirstTier": "最初の層を追加",
-          "noTiers": "割引レベルが設定されていません",
           "fromDuration": "から",
           "discount": "割引",
           "insteadOf": "代わりに",
           "duplicateDurationError": "各階層には異なる最小期間が必要です",
-          "preview": "価格プレビュー",
-          "previewDescription": "さまざまな期間における料金の計算方法は次のとおりです。",
           "previewTooltip": "レンタル期間に応じて割引が自動的に適用されます",
-          "duration": "期間",
-          "pricePerUnit": "単価",
-          "total": "合計",
-          "savings": "貯蓄",
-          "targetPrice": "目標価格",
-          "tierTotal": "総コスト",
-          "progressive": {
-            "label": "段階的な価格設定",
-            "description": "ティア間の期間の中間価格を自動的に計算します。",
-            "modal": {
-              "title": "累進的な価格設定を理解する",
-              "intro": "顧客が 2 つの段階の間で一定期間レンタルする場合、価格はどのように計算されますか?",
-              "withoutTitle": "なし - 固定階層",
-              "withoutText": "顧客はレベルから正確な期間を選択する必要があります。中間の期間では、次の上位層の料金を支払います。",
-              "withoutExample": "レベル: 1 日で 50 ユーロ、3 日で 120 ユーロ。 2 日間のレンタル → お客様は 120 ユーロ (3 日間の範囲) を支払います。",
-              "withTitle": "あり - 段階的な価格設定",
-              "withText": "価格は、最も近い 2 つの層間で比例して計算されます。顧客は正確な期間に対して公正な価格を支払います。",
-              "withExample": "レベル: 1 日で 50 ユーロ、3 日で 120 ユーロ。 2 日間のレンタル → お客様は最大 €85 (補間) を支払います。"
-            }
-          },
           "chart": {
             "strictLine": "全期間",
             "progressiveLine": "日割り計算",

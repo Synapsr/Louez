@@ -39,6 +39,8 @@ export interface HomeReservation {
    */
   isOverdue?: boolean;
   totalAmount: string;
+  /** Frozen at creation; null on older rows, which are in the store's currency. */
+  currency?: string | null;
   customer: {
     firstName: string;
     lastName: string;

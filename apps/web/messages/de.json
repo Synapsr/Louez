@@ -1598,38 +1598,11 @@
         },
         "pricingTiers": {
           "enableTiers": "Langzeitrabatte",
-          "enableTiersDescription": "Bieten Sie automatische Rabatte für längere Mieten an",
-          "tiersTitle": "Rabattstufen",
-          "addTier": "Stufe hinzufügen",
-          "addFirstTier": "Erste Stufe hinzufügen",
-          "noTiers": "Keine Rabattstufen konfiguriert",
           "fromDuration": "Ab",
           "discount": "Rabatt",
           "insteadOf": "statt",
           "duplicateDurationError": "Jede Stufe muss eine andere Mindestdauer haben",
-          "preview": "Preisvorschau",
-          "previewDescription": "So werden die Preise für verschiedene Dauern berechnet",
           "previewTooltip": "Rabatte werden automatisch basierend auf der Mietdauer angewendet",
-          "duration": "Dauer",
-          "pricePerUnit": "Stückpreis",
-          "total": "Gesamt",
-          "savings": "Ersparnis",
-          "targetPrice": "Zielpreis",
-          "tierTotal": "Gesamtkosten",
-          "progressive": {
-            "label": "Progressive Preisgestaltung",
-            "description": "Berechnet automatisch einen Zwischenpreis für Dauern zwischen Ihren Stufen.",
-            "modal": {
-              "title": "Progressive Preisgestaltung verstehen",
-              "intro": "Wenn ein Kunde für eine Dauer zwischen zwei Ihrer Stufen mietet — wie wird der Preis berechnet?",
-              "withoutTitle": "Ohne — Feste Stufen",
-              "withoutText": "Der Kunde muss eine genaue Dauer aus Ihren Stufen wählen. Bei einer Zwischendauer zahlt er den Preis der nächsthöheren Stufe.",
-              "withoutExample": "Stufen: 1 Tag für 50 €, 3 Tage für 120 €. Miete 2 Tage → Kunde zahlt 120 € (Stufe 3 Tage).",
-              "withTitle": "Mit — Progressive Preisgestaltung",
-              "withText": "Der Preis wird anteilig zwischen den beiden nächsten Stufen berechnet. Der Kunde zahlt einen fairen Preis für seine genaue Dauer.",
-              "withExample": "Stufen: 1 Tag für 50 €, 3 Tage für 120 €. Miete 2 Tage → Kunde zahlt ~85 € (interpoliert)."
-            }
-          },
           "chart": {
             "strictLine": "Ganze Zeiträume",
             "progressiveLine": "Anteilig",

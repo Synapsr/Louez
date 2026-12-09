@@ -1559,38 +1559,11 @@
         },
         "pricingTiers": {
           "enableTiers": "Langdurige kortingen",
-          "enableTiersDescription": "Bied automatische kortingen voor langere verhuur",
-          "tiersTitle": "Kortingsniveaus",
-          "addTier": "Niveau toevoegen",
-          "addFirstTier": "Eerste niveau toevoegen",
-          "noTiers": "Geen kortingsniveaus geconfigureerd",
           "fromDuration": "Vanaf",
           "discount": "Korting",
           "insteadOf": "in plaats van",
           "duplicateDurationError": "Elk niveau moet een andere minimale duur hebben",
-          "preview": "Prijsvoorbeeld",
-          "previewDescription": "Zo worden prijzen berekend voor verschillende duur",
           "previewTooltip": "Kortingen worden automatisch toegepast op basis van de huurduur",
-          "duration": "Duur",
-          "pricePerUnit": "Eenheidsprijs",
-          "total": "Totaal",
-          "savings": "Besparing",
-          "targetPrice": "Doelprijs",
-          "tierTotal": "Totale kosten",
-          "progressive": {
-            "label": "Progressieve prijsstelling",
-            "description": "Berekent automatisch een tussenprijs voor duurwaarden tussen je niveaus.",
-            "modal": {
-              "title": "Progressieve prijsstelling begrijpen",
-              "intro": "Wanneer een klant huurt voor een duur tussen twee van je niveaus — hoe wordt de prijs berekend?",
-              "withoutTitle": "Zonder — Vaste stappen",
-              "withoutText": "De klant moet een exacte duur uit je niveaus kiezen. Bij een tussenliggende duur betaalt hij de prijs van het eerstvolgende hogere niveau.",
-              "withoutExample": "Niveaus: 1 dag voor 50 €, 3 dagen voor 120 €. Huur 2 dagen → klant betaalt 120 € (niveau 3 dagen).",
-              "withTitle": "Met — Progressieve prijsstelling",
-              "withText": "De prijs wordt evenredig berekend tussen de twee dichtstbijzijnde niveaus. De klant betaalt een eerlijke prijs voor zijn exacte duur.",
-              "withExample": "Niveaus: 1 dag voor 50 €, 3 dagen voor 120 €. Huur 2 dagen → klant betaalt ~85 € (geïnterpoleerd)."
-            }
-          },
           "chart": {
             "strictLine": "Hele periodes",
             "progressiveLine": "Naar verhouding",
