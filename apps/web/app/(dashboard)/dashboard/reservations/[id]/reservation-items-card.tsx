@@ -20,9 +20,8 @@ import {
 import { ShieldSolidIcon } from "@louez/ui/icons";
 import type { ReservationReturn } from "@louez/api/contracts/reservations";
 import type { BookingAttributeAxis } from "@louez/types";
-import { formatCurrency, formatNumber } from "@louez/utils";
+import { describeLineAttributes, formatCurrency, formatNumber } from "@louez/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { describeLineAttributes } from "@/lib/reservations/util.line-attributes";
 import {
   getReservationTotalsRows,
   toReservationTotalsAmounts,
