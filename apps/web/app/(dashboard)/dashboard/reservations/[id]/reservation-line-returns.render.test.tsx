@@ -116,3 +116,16 @@ test("only a standing return can be cancelled, and only while the page allows it
   assert.equal(render(true).match(/Annuler le retour/g)?.length, 1);
   assert.doesNotMatch(render(false), /Annuler le retour/);
 });
+
+test("on a phone, a return wraps in its cell and stacks its cancel button under the details", () => {
+  const html = render(true);
+  // The table's cells never wrap: the list lets its text wrap again.
+  assert.match(html, /<ul class="[^"]*whitespace-normal[^"]*" aria-label=/);
+  // Stacked at the start of the line on a phone, side by side from `sm` up.
+  const rows = html.match(/<li class="[^"]*"/g) ?? [];
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    assert.match(row, /\bflex-col items-start\b/);
+    assert.match(row, /\bsm:flex-row sm:items-center sm:justify-between\b/);
+  }
+});

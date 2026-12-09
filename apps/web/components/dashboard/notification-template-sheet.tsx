@@ -16,10 +16,9 @@ import { cn } from "@louez/utils";
 import { SMS_TEMPLATE_MAX_LENGTH } from "@louez/validations";
 
 import { replaceSmsVariables } from "./sms-preview";
-import {
-  customerNotificationOffersSms,
-  type CustomerNotificationEventType,
-  type CustomerNotificationTemplate,
+import type {
+  CustomerNotificationTemplate,
+  CustomerTemplateNotificationEventType,
 } from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
 
@@ -34,7 +33,7 @@ interface NotificationTemplateSheetProps {
   renderSmsPreview?: (message: string) => ReactNode
   open: boolean
   onOpenChange: (open: boolean) => void
-  eventType: CustomerNotificationEventType | 'thank_you_review'
+  eventType: CustomerTemplateNotificationEventType | 'thank_you_review'
   template?: CustomerNotificationTemplate
   onSave: (template: CustomerNotificationTemplate) => void
   locale: EmailLocale
@@ -173,27 +172,6 @@ const EVENT_LABELS: Record<string, Record<EmailLocale, string>> = {
     ru: supplementalMessages.ru.notification_template_sheet_EVENT_LABELS_customer_reminder_return,
     id: supplementalMessages.id.notification_template_sheet_EVENT_LABELS_customer_reminder_return,
     ko: supplementalMessages.ko.notification_template_sheet_EVENT_LABELS_customer_reminder_return,
-  },
-  customer_partial_return: {
-    fr: "Retour partiel",
-    en: "Partial return",
-    de: "Teilrückgabe",
-    es: "Devolución parcial",
-    it: "Restituzione parziale",
-    nl: "Gedeeltelijke retour",
-    pl: "Częściowy zwrot",
-    pt: "Devolução parcial",
-
-    zh: supplementalMessages.zh
-      .notification_template_sheet_EVENT_LABELS_customer_partial_return,
-    ja: supplementalMessages.ja
-      .notification_template_sheet_EVENT_LABELS_customer_partial_return,
-    ru: supplementalMessages.ru
-      .notification_template_sheet_EVENT_LABELS_customer_partial_return,
-    id: supplementalMessages.id
-      .notification_template_sheet_EVENT_LABELS_customer_partial_return,
-    ko: supplementalMessages.ko
-      .notification_template_sheet_EVENT_LABELS_customer_partial_return,
   },
   thank_you_review: {
     fr: "Demande d'avis",
@@ -336,27 +314,6 @@ const EMAIL_TITLES: Record<string, Record<EmailLocale, string>> = {
     ru: supplementalMessages.ru.notification_template_sheet_EMAIL_TITLES_customer_reminder_return,
     id: supplementalMessages.id.notification_template_sheet_EMAIL_TITLES_customer_reminder_return,
     ko: supplementalMessages.ko.notification_template_sheet_EMAIL_TITLES_customer_reminder_return,
-  },
-  customer_partial_return: {
-    fr: "Retour enregistré",
-    en: "Return recorded",
-    de: "Rückgabe erfasst",
-    es: "Devolución registrada",
-    it: "Restituzione registrata",
-    nl: "Retour geregistreerd",
-    pl: "Zwrot zarejestrowany",
-    pt: "Devolução registrada",
-
-    zh: supplementalMessages.zh
-      .notification_template_sheet_EMAIL_TITLES_customer_partial_return,
-    ja: supplementalMessages.ja
-      .notification_template_sheet_EMAIL_TITLES_customer_partial_return,
-    ru: supplementalMessages.ru
-      .notification_template_sheet_EMAIL_TITLES_customer_partial_return,
-    id: supplementalMessages.id
-      .notification_template_sheet_EMAIL_TITLES_customer_partial_return,
-    ko: supplementalMessages.ko
-      .notification_template_sheet_EMAIL_TITLES_customer_partial_return,
   },
   thank_you_review: {
     fr: "Merci pour votre location !",
@@ -525,27 +482,6 @@ const EMAIL_BODY_DESCRIPTIONS: Record<string, Record<EmailLocale, string>> = {
     ko: supplementalMessages.ko
       .notification_template_sheet_EMAIL_BODY_DESCRIPTIONS_customer_reminder_return,
   },
-  customer_partial_return: {
-    fr: "Une partie du matériel est revenue. Retrouvez ci-dessous ce qui a été rendu, ce qui reste en location et la date de retour prévue. Le montant de la location ne change pas.",
-    en: "Part of the equipment has come back. Below is what was returned, what is still out on rental and when it is due back. The rental amount does not change.",
-    de: "Ein Teil der Ausrüstung ist zurück. Nachfolgend finden Sie, was zurückgegeben wurde, was noch gemietet ist und bis wann es zurückzugeben ist. Der Mietbetrag ändert sich nicht.",
-    es: "Ha vuelto una parte del material. A continuación encontrará lo que se ha devuelto, lo que sigue en alquiler y cuándo debe devolverse. El importe del alquiler no cambia.",
-    it: "Una parte dell'attrezzatura è rientrata. Di seguito trovi cosa è stato restituito, cosa resta a noleggio e quando va restituito. L'importo del noleggio non cambia.",
-    nl: "Een deel van het materiaal is teruggebracht. Hieronder ziet u wat is teruggebracht, wat nog in huur is en wanneer het terug moet. Het huurbedrag verandert niet.",
-    pl: "Część sprzętu została zwrócona. Poniżej znajdziesz, co zwrócono, co jest nadal wypożyczone i do kiedy należy to zwrócić. Kwota wynajmu się nie zmienia.",
-    pt: "Parte do equipamento foi devolvida. Abaixo você encontra o que foi devolvido, o que continua alugado e quando deve ser devolvido. O valor do aluguel não muda.",
-
-    zh: supplementalMessages.zh
-      .notification_template_sheet_EMAIL_BODY_DESCRIPTIONS_customer_partial_return,
-    ja: supplementalMessages.ja
-      .notification_template_sheet_EMAIL_BODY_DESCRIPTIONS_customer_partial_return,
-    ru: supplementalMessages.ru
-      .notification_template_sheet_EMAIL_BODY_DESCRIPTIONS_customer_partial_return,
-    id: supplementalMessages.id
-      .notification_template_sheet_EMAIL_BODY_DESCRIPTIONS_customer_partial_return,
-    ko: supplementalMessages.ko
-      .notification_template_sheet_EMAIL_BODY_DESCRIPTIONS_customer_partial_return,
-  },
   thank_you_review: {
     fr: "Nous espérons que votre location s'est bien passée ! Votre avis est précieux et nous aide à améliorer nos services.",
     en: "We hope your rental went well! Your review is valuable and helps us improve our services.",
@@ -625,19 +561,13 @@ export function NotificationTemplateSheet({
     if (eventType === "thank_you_review") {
       return THANK_YOU_SUBJECTS[locale] || THANK_YOU_SUBJECTS["en"];
     }
-    return (
-      DEFAULT_SUBJECTS[locale]?.[eventType as CustomerNotificationEventType] ||
-      DEFAULT_SUBJECTS["en"][eventType as CustomerNotificationEventType]
-    );
+    return DEFAULT_SUBJECTS[locale]?.[eventType] || DEFAULT_SUBJECTS["en"][eventType];
   }, [locale, eventType]);
 
-  // An event sent by e-mail only (the partial return's receipt) has no SMS to edit.
-  const offersSms = eventType === "thank_you_review" || customerNotificationOffersSms(eventType);
   const defaultSms = useMemo(() => {
     if (eventType === "thank_you_review") {
       return THANK_YOU_SMS[locale] || THANK_YOU_SMS["en"];
     }
-    if (!customerNotificationOffersSms(eventType)) return "";
     return DEFAULT_SMS_TEMPLATES[locale]?.[eventType] || DEFAULT_SMS_TEMPLATES["en"][eventType];
   }, [locale, eventType]);
 
@@ -665,7 +595,7 @@ export function NotificationTemplateSheet({
     onSave({
       subject: isSubjectCustomized ? subject : undefined,
       emailMessage: emailMessage.trim() || undefined,
-      smsMessage: offersSms && isSmsCustomized ? smsMessage : undefined,
+      smsMessage: isSmsCustomized ? smsMessage : undefined,
     });
     onOpenChange(false);
   };
@@ -803,21 +733,19 @@ export function NotificationTemplateSheet({
               <Mail className="h-3.5 w-3.5" />
               Email
             </button>
-            {offersSms && (
-              <button
-                data-demo-target="notification-template-sms"
-                onClick={() => setActiveTab('sms')}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                  activeTab === "sms"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Smartphone className="h-3.5 w-3.5" />
-                SMS
-              </button>
-            )}
+            <button
+              data-demo-target="notification-template-sms"
+              onClick={() => setActiveTab('sms')}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                activeTab === "sms"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              SMS
+            </button>
           </div>
         </div>
 

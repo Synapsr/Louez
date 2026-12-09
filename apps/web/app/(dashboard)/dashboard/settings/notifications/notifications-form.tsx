@@ -42,7 +42,9 @@ import {
   type CustomerNotificationEventType,
   type CustomerNotificationTemplate,
   type AdminReminderMode,
+  type CustomerTemplateNotificationEventType,
   customerNotificationOffersSms,
+  customerNotificationOffersTemplate,
 } from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
 
@@ -168,9 +170,8 @@ export const NotificationsForm = ({
   // Customer notification state
   const [customerSettings, setCustomerSettings] = useState(initialCustomerSettings);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
-  const [editingEventType, setEditingEventType] = useState<CustomerNotificationEventType | null>(
-    null,
-  );
+  const [editingEventType, setEditingEventType] =
+    useState<CustomerTemplateNotificationEventType | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<CustomerNotificationTemplate | null>(null);
 
   // Reminder timing state
@@ -317,7 +318,7 @@ export const NotificationsForm = ({
     }
   };
 
-  const handleOpenTemplateModal = async (eventType: CustomerNotificationEventType) => {
+  const handleOpenTemplateModal = async (eventType: CustomerTemplateNotificationEventType) => {
     setEditingEventType(eventType);
     if (readOnly) {
       setEditingTemplate(customerSettings.templates[eventType] ?? null);
@@ -337,6 +338,12 @@ export const NotificationsForm = ({
       setTemplateModalOpen(true);
     }
   };
+
+  // The partial return's receipt is not customizable: its row offers no template.
+  const templateEditor = (eventType: CustomerNotificationEventType) =>
+    customerNotificationOffersTemplate(eventType)
+      ? () => void handleOpenTemplateModal(eventType)
+      : undefined;
 
   const handleSaveTemplate = async (template: CustomerNotificationTemplate) => {
     if (!editingEventType) return;
@@ -970,7 +977,7 @@ export const NotificationsForm = ({
                       description={t(`customerEvents.${event.type}.description`)}
                       config={customerSettings[event.type]}
                       onToggle={handleCustomerToggle}
-                      onEditTemplate={() => handleOpenTemplateModal(event.type)}
+                      onEditTemplate={templateEditor(event.type)}
                       smsDisabled={!offersSms || smsLimitReached}
                       smsTooltip={
                         !offersSms
@@ -1111,7 +1118,7 @@ export const NotificationsForm = ({
                     description={t(`customerEvents.${event.type}.description`)}
                     config={customerSettings[event.type]}
                     onToggle={handleCustomerToggle}
-                    onEditTemplate={() => handleOpenTemplateModal(event.type)}
+                    onEditTemplate={templateEditor(event.type)}
                     smsDisabled={smsLimitReached}
                     smsTooltip={smsLimitReached ? t("sms.limitReached") : undefined}
                     isPending={isTogglePending}
@@ -1279,7 +1286,8 @@ interface CustomerNotificationRowProps {
     channel: "email" | "sms",
     enabled: boolean,
   ) => void;
-  onEditTemplate: () => void;
+  /** Absent for a message the store cannot customize. */
+  onEditTemplate?: () => void;
   smsDisabled?: boolean;
   smsTooltip?: string;
   isPending?: boolean;
@@ -1331,16 +1339,18 @@ const CustomerNotificationRow = ({
           )}
         </div>
         <div className="w-8 flex justify-center">
-          <Button
-            data-demo-target={`${eventType}-template`}
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={onEditTemplate}
-            title="Customize template"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-          </Button>
+          {onEditTemplate && (
+            <Button
+              data-demo-target={`${eventType}-template`}
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              onClick={onEditTemplate}
+              title="Customize template"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </Button>
+          )}
         </div>
       </div>
     </div>

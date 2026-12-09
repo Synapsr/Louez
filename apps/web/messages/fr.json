@@ -3453,7 +3453,7 @@
       "partialReturn": {
         "action": "Retour partiel",
         "title": "Retour partiel",
-        "description": "Sélectionnez ce qui revient maintenant. Le reste reste sorti jusqu'au {date}.",
+        "description": "Sélectionnez ce qui revient maintenant. Les autres articles restent en location jusqu'au {date}.",
         "stillOut": "{outstanding} sur {quantity} encore sorti(s)",
         "unitsLabel": "Unités",
         "withoutUnitLabel": "Sans unité affectée",

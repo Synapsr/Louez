@@ -18,17 +18,16 @@ import { Textarea } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Badge } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
-import {
-  customerNotificationOffersSms,
-  type CustomerNotificationEventType,
-  type CustomerNotificationTemplate,
+import type {
+  CustomerNotificationTemplate,
+  CustomerTemplateNotificationEventType,
 } from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
 
 interface CustomerTemplateModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  eventType: CustomerNotificationEventType;
+  eventType: CustomerTemplateNotificationEventType;
   template?: CustomerNotificationTemplate;
   onSave: (template: CustomerNotificationTemplate) => void;
   locale: EmailLocale;
@@ -54,11 +53,7 @@ export function CustomerTemplateModal({
     [locale, eventType],
   );
   const defaultSms = useMemo(
-    () =>
-      // An event sent by e-mail only (the partial return's receipt) has no SMS.
-      customerNotificationOffersSms(eventType)
-        ? DEFAULT_SMS_TEMPLATES[locale]?.[eventType] || DEFAULT_SMS_TEMPLATES["en"][eventType]
-        : "",
+    () => DEFAULT_SMS_TEMPLATES[locale]?.[eventType] || DEFAULT_SMS_TEMPLATES["en"][eventType],
     [locale, eventType],
   );
 

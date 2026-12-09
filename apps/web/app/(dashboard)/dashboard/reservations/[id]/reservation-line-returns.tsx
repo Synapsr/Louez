@@ -30,14 +30,17 @@ export const ReservationLineReturns = ({
   if (returns.length === 0) return null;
   const at = (date: Date) => formatStoreDate(date, storeTimezone, "SHORT_DATETIME", formatLocale);
 
+  // The items table scrolls sideways on a phone and its cells never wrap: each
+  // return wraps on its own and stacks its button under the details, so
+  // "Annuler le retour" stays in view at the start of the line.
   return (
-    <ul className="mt-2 space-y-1.5" aria-label={t("returnsTitle")}>
+    <ul className="mt-2 space-y-1.5 whitespace-normal" aria-label={t("returnsTitle")}>
       {returns.map((entry) => {
         const cancelled = entry.cancelledAt !== null;
         return (
           <li
             key={entry.id}
-            className="bg-muted/40 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md px-2.5 py-1.5 text-xs"
+            className="bg-muted/40 flex flex-col items-start gap-x-3 gap-y-1 rounded-md px-2.5 py-1.5 text-xs sm:flex-row sm:items-center sm:justify-between"
             data-return-cancelled={cancelled || undefined}
           >
             <div className="min-w-0 space-y-0.5">

@@ -1006,6 +1006,17 @@ export const customerNotificationOffersSms = (
   eventType: CustomerNotificationEventType,
 ): eventType is CustomerSmsNotificationEventType => eventType !== "customer_partial_return";
 
+/** The customer events whose message a store may customize: all but the partial return's receipt, fixed for now. */
+export type CustomerTemplateNotificationEventType = Exclude<
+  CustomerNotificationEventType,
+  "customer_partial_return"
+>;
+
+/** Whether a store may customize a customer event's message. */
+export const customerNotificationOffersTemplate = (
+  eventType: CustomerNotificationEventType,
+): eventType is CustomerTemplateNotificationEventType => eventType !== "customer_partial_return";
+
 export interface CustomerNotificationChannelConfig {
   enabled: boolean;
   email: boolean;

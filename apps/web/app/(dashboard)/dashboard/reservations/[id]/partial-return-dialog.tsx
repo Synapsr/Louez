@@ -130,7 +130,9 @@ export const PartialReturnDialog = ({
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-3">
+          {/* As a bottom sheet the panel ends tight on the actions: room under
+              the last note keeps it clear of the scroll fade. */}
+          <div className="space-y-3 max-sm:pb-6">
             {lines.map((line) => (
               <PartialReturnLineRow
                 key={line.id}
