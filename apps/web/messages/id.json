@@ -2358,6 +2358,23 @@
           "copied": "Disalin"
         }
       },
+      "depositReturn": {
+        "title": "Pengembalian deposit",
+        "status": {
+          "due": "Jatuh tempo {date}",
+          "overdue": "{days, plural, other {Terlambat # hari}}",
+          "settled": "Lunas"
+        },
+        "dueOn": "Harus dikembalikan paling lambat {date}, {days, plural, other {# hari}} setelah sewa dikembalikan pada {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Penahanan di kartu (tidak ditagih)",
+          "collected": "Diterima",
+          "retained": "Ditahan untuk kerusakan",
+          "returned": "Sudah dikembalikan",
+          "remaining": "Sisa yang harus dikembalikan"
+        },
+        "hint": "Louez tidak pernah mengembalikan dana secara otomatis: kembalikan deposit, lalu catat pengembaliannya di Pembayaran."
+      },
       "subtotal": "Subtotal",
       "source": "Sumber",
       "sourceOnline": "Daring",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "Catatan tambahan (opsional)",
         "customNotePlaceholder": "Mis. Pengembalian penuh atau voucher berlaku 1 tahun…",
         "customNoteHelp": "Ditampilkan di bawah kebijakan pembatalan di toko Anda."
+      },
+      "depositReturn": {
+        "title": "Batas waktu pengembalian deposit",
+        "description": "Dapatkan pengingat saat deposit yang diterima tidak dikembalikan tepat waktu setelah sewa dikembalikan.",
+        "enableLabel": "Pantau pengembalian deposit",
+        "daysLabel": "Hari untuk mengembalikan deposit",
+        "daysHelp": "Hari kalender setelah sewa ditandai dikembalikan, dari 1 hingga {max}. Penahanan di kartu yang tidak pernah ditagih tidak dihitung: penahanan itu dilepas, bukan dikembalikan.",
+        "offHelp": "Nonaktif secara default. Menonaktifkannya menyembunyikan pemantauan dan pengingatnya; tidak ada pembayaran atau riwayat yang dihapus."
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "Nota kredit",
         "invoice": "Faktur",
         "channel": "Saluran",
-        "reference": "Referensi"
+        "reference": "Referensi",
+        "dueDate": "Jatuh tempo",
+        "heldOnCard": "Penahanan di kartu (tidak ditagih)",
+        "collected": "Diterima",
+        "retained": "Ditahan untuk kerusakan",
+        "returned": "Sudah dikembalikan"
       },
       "refundUnconfirmed": {
         "title": "Pengembalian dana belum dikonfirmasi",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "Deposit mungkin masih ditahan",
         "summary": "Stripe belum mengonfirmasi pelepasan penahanan deposit kedua sebesar {amount} pada pemesanan #{number}: kartu pelanggan mungkin masih menanggungnya. Louez terus meminta; jika masih ditahan di Stripe, batalkan di sana."
+      },
+      "depositReturnOverdue": {
+        "title": "Deposit belum dikembalikan",
+        "summary": "Sisa deposit {amount} pada pemesanan #{number} seharusnya dikembalikan pada {day}. Kembalikan kepada pelanggan.",
+        "record": "Setelah dikembalikan, catat pengembaliannya di pemesanan: Louez tidak pernah mengembalikan dana secara otomatis."
       },
       "disputeOpen": {
         "title": "Pembayaran disengketakan",

@@ -2358,6 +2358,23 @@
           "copied": "Copié"
         }
       },
+      "depositReturn": {
+        "title": "Restitution de la caution",
+        "status": {
+          "due": "À rendre le {date}",
+          "overdue": "{days, plural, one {# jour de retard} other {# jours de retard}}",
+          "settled": "Soldée"
+        },
+        "dueOn": "À rendre au plus tard le {date}, {days, plural, one {# jour} other {# jours}} après le retour du {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Empreinte bancaire (non encaissée)",
+          "collected": "Encaissé",
+          "retained": "Retenu pour dommages",
+          "returned": "Déjà rendu",
+          "remaining": "Reste à rendre"
+        },
+        "hint": "Louez ne rembourse jamais de lui-même : rendez la caution, puis enregistrez la restitution dans Paiements."
+      },
       "subtotal": "Sous-total",
       "source": "Source",
       "sourceOnline": "En ligne",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "Précision complémentaire (optionnel)",
         "customNotePlaceholder": "Ex. Remboursement intégral hors frais de dossier, avoir valable 1 an…",
         "customNoteHelp": "Texte affiché sous la politique d'annulation sur votre boutique."
+      },
+      "depositReturn": {
+        "title": "Délai de restitution des cautions",
+        "description": "Soyez alerté quand une caution encaissée n'est pas rendue à temps après le retour de la location.",
+        "enableLabel": "Suivre la restitution des cautions",
+        "daysLabel": "Jours pour rendre une caution",
+        "daysHelp": "Jours calendaires après le retour de la location, de 1 à {max}. Une empreinte bancaire jamais encaissée n'est pas comptée : elle est libérée, pas rendue.",
+        "offHelp": "Désactivé par défaut. Le désactiver masque le suivi et ses alertes ; aucun paiement ni historique n'est supprimé."
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "Avoir",
         "invoice": "Facture",
         "channel": "Canal",
-        "reference": "Référence"
+        "reference": "Référence",
+        "dueDate": "Échéance",
+        "heldOnCard": "Empreinte bancaire (non encaissée)",
+        "collected": "Encaissé",
+        "retained": "Retenu pour dommages",
+        "returned": "Déjà rendu"
       },
       "refundUnconfirmed": {
         "title": "Remboursement non confirmé",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "Caution peut-être encore bloquée",
         "summary": "Stripe n'a pas confirmé la libération d'une seconde empreinte de caution de {amount} sur la réservation #{number} : la carte du client peut encore la porter. Louez continue de demander ; si elle est toujours bloquée dans Stripe, annulez-la là-bas."
+      },
+      "depositReturnOverdue": {
+        "title": "Caution non rendue",
+        "summary": "La caution de {amount} restant sur la réservation #{number} devait être rendue le {day}. Rendez-la au client.",
+        "record": "Une fois rendue, enregistrez la restitution sur la réservation : Louez ne rembourse jamais de lui-même."
       },
       "disputeOpen": {
         "title": "Paiement contesté",

@@ -49,6 +49,7 @@ import { PartialReturnDialog } from "./partial-return-dialog";
 import { ReservationLineReturns } from "./reservation-line-returns";
 import { canReturnInPart, lineName } from "./util.partial-returns";
 import { AdvisorConversationCard } from "./advisor-conversation-card";
+import { DepositReturnFollowUpCard } from "./deposit-return-follow-up-card";
 import { EmailContactPopover } from "@/components/dashboard/email-contact-popover";
 import { PhoneContactPopover } from "@/components/dashboard/phone-contact-popover";
 import { ReservationItemsCard } from "./reservation-items-card";
@@ -620,6 +621,13 @@ export function ReservationDetailClient({
             onRecordPayment={() => setPaymentModalOpen(true)}
             onPartialReturn={openPartialReturn}
           />
+
+          {reservation.depositReturn && (
+            <DepositReturnFollowUpCard
+              followUp={reservation.depositReturn}
+              timezone={storeTimezone}
+            />
+          )}
 
           <ReservationCustomerNotes notes={reservation.customerNotes || ""} />
 

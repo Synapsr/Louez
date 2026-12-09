@@ -2358,6 +2358,23 @@
           "copied": "コピーしました"
         }
       },
+      "depositReturn": {
+        "title": "デポジットの返却",
+        "status": {
+          "due": "{date}までに返却",
+          "overdue": "{days, plural, other {#日超過}}",
+          "settled": "精算済み"
+        },
+        "dueOn": "返却期限は{date}です（{returnedAt}の返却から{days, plural, other {#日}}後）。",
+        "rows": {
+          "heldOnCard": "カードの仮押さえ（未請求）",
+          "collected": "受領済み",
+          "retained": "損害のため留保",
+          "returned": "返却済み",
+          "remaining": "返却残額"
+        },
+        "hint": "Louez が自動で返金することはありません。デポジットを返却してから、「支払い」で返却を記録してください。"
+      },
       "subtotal": "小計",
       "source": "ソース",
       "sourceOnline": "オンライン",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "補足メモ（任意）",
         "customNotePlaceholder": "例：全額返金、または1年間有効のクレジット発行…",
         "customNoteHelp": "ストアのキャンセルポリシーの下に表示されます。"
+      },
+      "depositReturn": {
+        "title": "デポジットの返却期限",
+        "description": "レンタルの返却後、受け取ったデポジットが期限内に返却されていない場合にお知らせします。",
+        "enableLabel": "デポジットの返却を追跡する",
+        "daysLabel": "デポジットを返却するまでの日数",
+        "daysHelp": "レンタルが返却済みになってからの暦日数（1〜{max}日）。請求されなかったカードの仮押さえは含まれません。返却ではなく解除されます。",
+        "offHelp": "初期設定はオフです。オフにすると追跡とその通知が非表示になりますが、支払いや履歴は削除されません。"
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "クレジットノート",
         "invoice": "請求書",
         "channel": "チャネル",
-        "reference": "参照番号"
+        "reference": "参照番号",
+        "dueDate": "返却期限",
+        "heldOnCard": "カードの仮押さえ（未請求）",
+        "collected": "受領済み",
+        "retained": "損害のため留保",
+        "returned": "返却済み"
       },
       "refundUnconfirmed": {
         "title": "返金が未確認",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "デポジットがまだ押さえられている可能性",
         "summary": "予約 #{number} の 2 件目の {amount} のデポジット仮押さえの解除を Stripe がまだ確認していません。お客様のカードにまだ残っている可能性があります。Louez は依頼を続けます。Stripe でまだ押さえられていれば、そこで取り消してください。"
+      },
+      "depositReturnOverdue": {
+        "title": "デポジット未返却",
+        "summary": "予約 #{number} に残っている {amount} のデポジットの返却期限は {day} でした。お客様に返却してください。",
+        "record": "返却したら、予約で返却を記録してください。Louez が自動で返金することはありません。"
       },
       "disputeOpen": {
         "title": "支払いに異議",

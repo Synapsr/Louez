@@ -2319,6 +2319,23 @@
           "copied": "Gekopieerd"
         }
       },
+      "depositReturn": {
+        "title": "Teruggave van de borg",
+        "status": {
+          "due": "Uiterlijk {date}",
+          "overdue": "{days, plural, one {# dag te laat} other {# dagen te laat}}",
+          "settled": "Afgehandeld"
+        },
+        "dueOn": "Terug te geven uiterlijk {date}, {days, plural, one {# dag} other {# dagen}} na de inlevering op {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Reservering op de kaart (niet geïnd)",
+          "collected": "Geïnd",
+          "retained": "Ingehouden voor schade",
+          "returned": "Al teruggegeven",
+          "remaining": "Nog terug te geven"
+        },
+        "hint": "Louez betaalt nooit uit zichzelf terug: geef de borg terug en registreer de teruggave daarna onder Betalingen."
+      },
       "subtotal": "Subtotaal",
       "source": "Bron",
       "sourceOnline": "Online",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "Aanvullende toelichting (optioneel)",
         "customNotePlaceholder": "Bijv. Volledige terugbetaling of tegoedbon 1 jaar geldig…",
         "customNoteHelp": "Wordt onder het annuleringsbeleid op uw winkel getoond."
+      },
+      "depositReturn": {
+        "title": "Termijn voor teruggave van de borg",
+        "description": "Krijg een herinnering als een geïnde borg na de inlevering van de huur niet op tijd wordt teruggegeven.",
+        "enableLabel": "Teruggave van borgen opvolgen",
+        "daysLabel": "Dagen om een borg terug te geven",
+        "daysHelp": "Kalenderdagen nadat de huur als ingeleverd is gemarkeerd, van 1 tot {max}. Een reservering op de kaart die nooit is geïnd telt niet mee: die wordt vrijgegeven, niet teruggegeven.",
+        "offHelp": "Standaard uit. Uitzetten verbergt de opvolging en de meldingen; er wordt geen betaling of geschiedenis verwijderd."
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "Creditnota",
         "invoice": "Factuur",
         "channel": "Kanaal",
-        "reference": "Referentie"
+        "reference": "Referentie",
+        "dueDate": "Uiterste datum",
+        "heldOnCard": "Reservering op de kaart (niet geïnd)",
+        "collected": "Geïnd",
+        "retained": "Ingehouden voor schade",
+        "returned": "Al teruggegeven"
       },
       "refundUnconfirmed": {
         "title": "Terugbetaling niet bevestigd",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "Borg mogelijk nog geblokkeerd",
         "summary": "Stripe heeft de vrijgave van een tweede borgreservering van {amount} voor reservering #{number} niet bevestigd: de kaart van de klant kan die nog dragen. Louez blijft het vragen; staat die in Stripe nog vast, annuleer die daar."
+      },
+      "depositReturnOverdue": {
+        "title": "Borg niet teruggegeven",
+        "summary": "De resterende borg van {amount} voor reservering #{number} moest op {day} terug. Geef die terug aan de klant.",
+        "record": "Registreer de teruggave daarna bij de reservering: Louez betaalt nooit uit zichzelf terug."
       },
       "disputeOpen": {
         "title": "Betaling betwist",
