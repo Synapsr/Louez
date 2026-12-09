@@ -7,7 +7,7 @@ import {
   Mail,
   FileText,
   MoreHorizontal,
-  Printer,
+  ClipboardList,
   Copy,
   ExternalLink,
   Check,
@@ -228,11 +228,12 @@ export function ReservationHeader({
     router.push(`/dashboard/reservations/${reservationId}/edit`);
   };
 
-  const handlePrint = () => {
-    const action = reservationAnalyticsActions.printReservation;
-    captureReservationActionStarted({ reservationId, reservationStatus: status, action });
-    window.print();
-    captureReservationActionSucceeded({ reservationId, reservationStatus: status, action });
+  const handleOpenPreparationSheet = () => {
+    captureReservationActionStarted({
+      reservationId,
+      reservationStatus: status,
+      action: reservationAnalyticsActions.openPreparationSheet,
+    });
   };
 
   return (
@@ -311,9 +312,18 @@ export function ReservationHeader({
                 <DropdownMenuSeparator className="sm:hidden" />
 
                 {/* Common items */}
-                <DropdownMenuItem onClick={handlePrint}>
-                  <Printer className="h-4 w-4 mr-2" />
-                  {t("actions.print")}
+                <DropdownMenuItem
+                  onClick={handleOpenPreparationSheet}
+                  render={
+                    <a
+                      href={`/dashboard/reservations/${reservationId}/preparation-sheet`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  }
+                >
+                  <ClipboardList className="h-4 w-4 mr-2" />
+                  {t("preparationSheet.open")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleCopyLink}>

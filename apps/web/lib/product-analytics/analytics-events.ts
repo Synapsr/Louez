@@ -136,7 +136,7 @@ export const reservationAnalyticsActions = {
   updateNotes: "update_notes",
   sendEmail: "send_email",
   downloadContract: "download_contract",
-  printReservation: "print_reservation",
+  openPreparationSheet: "open_preparation_sheet",
   copyAccessLink: "copy_access_link",
   viewAsCustomer: "view_as_customer",
   requestPayment: "request_payment",
