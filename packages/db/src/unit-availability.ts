@@ -21,6 +21,8 @@ import {
   marketplaceBookingAttempts,
   productUnitDowntimes,
   productUnits,
+  reservationItemReturnUnits,
+  reservationItemReturns,
   reservationItemUnits,
   reservationItems,
   reservations,
@@ -57,12 +59,72 @@ export function reservationAvailabilityEndSql() {
 
 /**
  * An assigned unit still belongs to its reservation while the rental has not
- * ended, or while it is `ongoing` (an overdue return is still out). A pending or
- * confirmed reservation whose end has passed was simply never closed; it must
- * not lock the unit in the catalogue forever.
+ * ended, or while it is `ongoing` (an overdue return is still out), unless a
+ * partial return gave it back. A pending or confirmed reservation whose end has
+ * passed was simply never closed; it must not lock the unit in the catalogue
+ * forever. For a query over `reservation_item_units` joined to its reservation.
  */
 export function reservationStillHoldsUnitsSql(now: Date = new Date()): SQL | undefined {
-  return or(eq(reservations.status, "ongoing"), gte(reservationAvailabilityEndSql(), now));
+  return and(
+    or(eq(reservations.status, "ongoing"), gte(reservationAvailabilityEndSql(), now)),
+    not(assignedUnitReturnedSql()),
+  );
+}
+
+/**
+ * When an active partial return gave an assigned unit back, or null while the
+ * unit is still out: for a query over `reservation_item_units`.
+ */
+function assignedUnitReturnedAtSql() {
+  return sql`(
+    SELECT MIN(${reservationItemReturns.returnedAt})
+    FROM ${reservationItemReturnUnits}
+    INNER JOIN ${reservationItemReturns}
+      ON ${reservationItemReturns.id} = ${reservationItemReturnUnits.returnId}
+    WHERE ${reservationItemReturns.reservationItemId} = ${reservationItemUnits.reservationItemId}
+      AND ${reservationItemReturnUnits.productUnitId} = ${reservationItemUnits.productUnitId}
+      AND ${reservationItemReturns.cancelledAt} IS NULL
+  )`;
+}
+
+/**
+ * Until when an assignment holds its unit: the reservation's availability end
+ * (`reservationAvailabilityEndSql`), or the instant an active partial return
+ * gave the unit back, whichever comes first. A return only ever gives back.
+ * For a query over `reservation_item_units` joined to its reservation.
+ */
+export function assignmentHoldEndSql() {
+  const end = reservationAvailabilityEndSql();
+  return sql<Date>`LEAST(${end}, COALESCE(${assignedUnitReturnedAtSql()}, ${end}))`.mapWith(
+    reservations.endDate,
+  );
+}
+
+/** Whether an active partial return gave an assigned unit back (`reservation_item_units`). */
+export function assignedUnitReturnedSql() {
+  return sql`${assignedUnitReturnedAtSql()} IS NOT NULL`;
+}
+
+/**
+ * An assignment whose hold overlaps a window widened by the turnover buffer,
+ * with strict bounds (ADR 0006): `buildReservationOverlapPredicate` with the
+ * assignment's own end (`assignmentHoldEndSql`).
+ */
+export function buildAssignmentOverlapPredicate(params: {
+  start: Date;
+  end: Date;
+  turnoverBufferMinutes: number;
+}) {
+  const bufferedStart = applyTurnoverBuffer(params.start, params.turnoverBufferMinutes, -1);
+  const bufferedEnd = applyTurnoverBuffer(params.end, params.turnoverBufferMinutes, 1);
+  const predicate = and(
+    lt(reservations.startDate, bufferedEnd),
+    gt(assignmentHoldEndSql(), bufferedStart),
+  );
+  if (!predicate) {
+    throw new Error("Failed to build assignment overlap predicate");
+  }
+  return predicate;
 }
 
 export function getReservationAvailabilityEnd(
@@ -197,7 +259,8 @@ export async function findBusyUnitIds(
     inArray(reservationItemUnits.productUnitId, params.unitIds),
     inArray(reservations.status, [...params.blockingStatuses]),
     buildReservationAvailabilityPredicate(database),
-    buildReservationOverlapPredicate({
+    // A unit a partial return gave back is held only until then.
+    buildAssignmentOverlapPredicate({
       start: params.start,
       end: params.end,
       turnoverBufferMinutes: params.turnoverBufferMinutes,
@@ -212,7 +275,7 @@ export async function findBusyUnitIds(
     .select({
       productUnitId: reservationItemUnits.productUnitId,
       reservationStart: reservations.startDate,
-      reservationEnd: reservationAvailabilityEndSql(),
+      reservationEnd: assignmentHoldEndSql(),
     })
     .from(reservationItemUnits)
     .innerJoin(reservationItems, eq(reservationItemUnits.reservationItemId, reservationItems.id))

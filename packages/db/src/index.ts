@@ -100,6 +100,8 @@ export {
 } from "./payment-receipts";
 export {
   BLOCKING_RESERVATION_STATUSES,
+  assignmentHoldEndSql,
+  buildAssignmentOverlapPredicate,
   buildReservationAvailabilityPredicate,
   buildReservationOverlapPredicate,
   reservationAvailabilityEndSql,
