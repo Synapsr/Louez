@@ -3442,7 +3442,8 @@
         "cancelDescription": "{quantity} × {product} zostanie ponownie zajęte przez ten wynajem do {date}. Klient nie zostanie powiadomiony.",
         "cancelConfirm": "Anuluj zwrot",
         "keepReturn": "Zachowaj",
-        "cancelSuccess": "Zwrot anulowany"
+        "cancelSuccess": "Zwrot anulowany",
+        "maintenanceConflicts": "Już zarezerwowana: przypisz inną jednostkę do {numbers}, zwrócona jest teraz w konserwacji."
       }
     },
     "customers": {

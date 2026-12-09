@@ -255,7 +255,7 @@ test("the supplement is quoted in the reservation's currency, not the store's of
   assert.equal(await quoted(null), "USD");
 });
 
-test("fingerprint changes when dates, quantities, assigned units or agreed prices change", async () => {
+test("fingerprint changes when dates, quantities, assigned units, agreed prices or returns change", async () => {
   const { extensionFingerprint } = await load();
   const original = base();
   for (const updated of [
@@ -263,6 +263,13 @@ test("fingerprint changes when dates, quantities, assigned units or agreed price
     { ...original, totalAmount: "30" },
     { ...original, status: "cancelled" as const },
     { ...original, items: original.items.map((item) => ({ ...item, quantity: 2 })) },
+    {
+      ...original,
+      items: original.items.map((item) => ({
+        ...item,
+        returns: [{ quantity: 1, returnedAt: new Date("2030-06-09"), units: [] }],
+      })),
+    },
   ])
     assert.notEqual(extensionFingerprint(original), extensionFingerprint(updated));
 });

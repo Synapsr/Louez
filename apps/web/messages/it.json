@@ -3442,7 +3442,8 @@
         "cancelDescription": "{quantity} × {product} sarà di nuovo occupato da questo noleggio fino al {date}. Il cliente non viene avvisato.",
         "cancelConfirm": "Annulla la restituzione",
         "keepReturn": "Mantienila",
-        "cancelSuccess": "Restituzione annullata"
+        "cancelSuccess": "Restituzione annullata",
+        "maintenanceConflicts": "Già prenotata: assegna un'altra unità a {numbers}, quella rientrata ora è in manutenzione."
       }
     },
     "customers": {

@@ -3481,7 +3481,8 @@
         "cancelDescription": "{quantity} × {product} wird wieder bis {date} von dieser Vermietung belegt. Der Kunde wird nicht benachrichtigt.",
         "cancelConfirm": "Rückgabe stornieren",
         "keepReturn": "Behalten",
-        "cancelSuccess": "Rückgabe storniert"
+        "cancelSuccess": "Rückgabe storniert",
+        "maintenanceConflicts": "Bereits gebucht: Weisen Sie {numbers} eine andere Einheit zu, die zurückgegebene ist jetzt in Wartung."
       }
     },
     "customers": {

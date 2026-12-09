@@ -3481,7 +3481,8 @@
         "cancelDescription": "{quantity} × {product} akan kembali ditahan oleh sewa ini sampai {date}. Pelanggan tidak diberi tahu.",
         "cancelConfirm": "Batalkan pengembalian",
         "keepReturn": "Biarkan",
-        "cancelSuccess": "Pengembalian dibatalkan"
+        "cancelSuccess": "Pengembalian dibatalkan",
+        "maintenanceConflicts": "Sudah dipesan: tetapkan unit lain untuk {numbers}, unit yang dikembalikan kini dalam perawatan."
       }
     },
     "customers": {

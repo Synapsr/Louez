@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import type {
@@ -88,13 +88,16 @@ const PAYLOADS: { [K in MessageEffectType]: z.ZodType<ApiEffectPayloads[K]> } = 
     returned: z
       .array(
         z.object({
+          reservationItemId: id,
           name: lineName,
           quantity: z.number().int().positive(),
           units: z.array(z.string().min(1).max(255)),
         }),
       )
       .min(1),
-    stillOut: z.array(z.object({ name: lineName, quantity: z.number().int().positive() })),
+    stillOut: z.array(
+      z.object({ reservationItemId: id, name: lineName, quantity: z.number().int().positive() }),
+    ),
     endDate: instant,
     depositHeld: z.boolean(),
     locale: z.string().max(10).nullable(),
@@ -299,31 +302,71 @@ const reservationContext = (reservation: LoadedReservation) => ({
   currency: reservation.currency,
 });
 
-/** Whether a return of the action still stands: once all are undone, the receipt is untrue. */
-async function returnActionStands(reservationId: string, actionKey: string) {
-  const [standing] = await db
-    .select({ id: reservationItemReturns.id })
+/**
+ * The receipt as it stands now: only the lines whose return of the action
+ * still stands came back, and what an undone one gave back is out again. Null
+ * once every return of the action is undone: the receipt is untrue.
+ */
+async function standingReceipt(payload: ApiEffectPayloads["reservation.partialReturnEmail"]) {
+  const rows = await db
+    .select({
+      reservationItemId: reservationItemReturns.reservationItemId,
+      quantity: reservationItemReturns.quantity,
+      cancelledAt: reservationItemReturns.cancelledAt,
+    })
     .from(reservationItemReturns)
     .where(
       and(
-        eq(reservationItemReturns.reservationId, reservationId),
-        eq(reservationItemReturns.actionKey, actionKey),
-        isNull(reservationItemReturns.cancelledAt),
+        eq(reservationItemReturns.reservationId, payload.reservationId),
+        eq(reservationItemReturns.actionKey, payload.actionKey),
       ),
-    )
-    .limit(1);
-  return Boolean(standing);
+    );
+  const standing = new Set(
+    rows.flatMap((row) => (row.cancelledAt === null ? [row.reservationItemId] : [])),
+  );
+  if (standing.size === 0) return null;
+  const undone = rows.filter((row) => row.cancelledAt !== null);
+  const stillOut = payload.stillOut.map((line) => ({
+    ...line,
+    quantity:
+      line.quantity +
+      undone
+        .filter((row) => row.reservationItemId === line.reservationItemId)
+        .reduce((sum, row) => sum + row.quantity, 0),
+  }));
+  for (const row of undone) {
+    if (stillOut.some((line) => line.reservationItemId === row.reservationItemId)) continue;
+    const line = payload.returned.find(
+      (entry) => entry.reservationItemId === row.reservationItemId,
+    );
+    if (line)
+      stillOut.push({
+        reservationItemId: line.reservationItemId,
+        name: line.name,
+        quantity: row.quantity,
+      });
+  }
+  return {
+    returned: payload.returned.filter((line) => standing.has(line.reservationItemId)),
+    stillOut,
+  };
 }
 
 /**
  * The reservation's activity row of a partial return's receipt, as its
- * timeline shows the modification e-mail's: keyed on the outbox row, so a run
- * that finds the e-mail already sent writes it once.
+ * timeline shows the modification e-mail's: one row per outbox row, keyed on
+ * it, which says `failed` while a send failed and `sent` once it went out.
  */
 async function recordPartialReturnEmailActivity(
   payload: ApiEffectPayloads["reservation.partialReturnEmail"],
   effectId: string,
+  outcome: "sent" | "failed",
 ) {
+  const metadata = {
+    templateId: "partial_return",
+    to: payload.to,
+    customerEmailNotification: outcome,
+  };
   await db
     .insert(reservationActivity)
     .values({
@@ -331,13 +374,9 @@ async function recordPartialReturnEmailActivity(
       reservationId: payload.reservationId,
       userId: payload.userId,
       activityType: "note_updated",
-      metadata: {
-        templateId: "partial_return",
-        to: payload.to,
-        customerEmailNotification: "sent",
-      },
+      metadata,
     })
-    .onDuplicateKeyUpdate({ set: { id: effectId } });
+    .onDuplicateKeyUpdate({ set: { metadata } });
 }
 
 const datesOf = (dates: { startDate: string; endDate: string }) => ({
@@ -430,12 +469,11 @@ export function createReservationMessageEffectSenders(
             context,
           );
           if (gate) return gate;
-          if (!(await returnActionStands(payload.reservationId, payload.actionKey))) {
-            return { skipped: "obsolete: every return of this action was undone" };
-          }
         }
         if (!reservation) return { skipped: "reservation_gone: the reservation is gone" };
         if (!delivered) {
+          const receipt = await standingReceipt(payload);
+          if (!receipt) return { skipped: "obsolete: every return of this action was undone" };
           const { store, customer } = reservation;
           const outcome = await sendCustomerNotificationChannel(
             "customer_partial_return",
@@ -452,8 +490,8 @@ export function createReservationMessageEffectSenders(
               reservation: { ...reservationContext(reservation), locale: payload.locale },
               partialReturn: {
                 returnedAt: new Date(payload.returnedAt),
-                returned: payload.returned,
-                stillOut: payload.stillOut,
+                returned: receipt.returned,
+                stillOut: receipt.stillOut,
                 endDate: new Date(payload.endDate),
                 depositHeld: payload.depositHeld,
               },
@@ -461,10 +499,14 @@ export function createReservationMessageEffectSenders(
             "email",
             () => context.assertClaim(),
             context.effectId,
-          );
+          ).catch(async (error: unknown) => {
+            // The outbox tries again; the history says it has not gone out yet.
+            await recordPartialReturnEmailActivity(payload, context.effectId, "failed");
+            throw error;
+          });
           if (outcome) return outcome;
         }
-        await recordPartialReturnEmailActivity(payload, context.effectId);
+        await recordPartialReturnEmailActivity(payload, context.effectId, "sent");
         return undefined;
       },
     ),

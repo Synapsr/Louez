@@ -303,6 +303,11 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
         initialItemDetails={itemDetails}
         canWrite={hasPermission(store.role, "write")}
         partialReturnEmailEnabled={partialReturnEmail.enabled && partialReturnEmail.email}
+        // A unit goes into maintenance by the units' own right, and never from
+        // a test reservation: its rehearsal holds no stock.
+        partialReturnMaintenanceAllowed={
+          hasPermission(store.role, "write") && testReservation.reservation?.id !== id
+        }
       />
     </>
   );

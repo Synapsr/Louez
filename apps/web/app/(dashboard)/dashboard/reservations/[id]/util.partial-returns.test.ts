@@ -9,6 +9,7 @@ import {
   buildRecordReturnInput,
   canReturnInPart,
   lineReturnState,
+  maintenanceConflictNumbers,
   newReturnActionKey,
   partialReturnEmailOption,
   returnableLines,
@@ -206,4 +207,15 @@ test("a line's quantity cell counts what its standing returns gave back", () => 
     { returned: 3, quantity: 5 },
   );
   assert.equal(returnedSummary({ quantity: 2 }), null);
+});
+
+test("the bookings of a unit put into maintenance are each named once", () => {
+  assert.equal(
+    maintenanceConflictNumbers([
+      { reservationNumber: "2030-0007" },
+      { reservationNumber: "2030-0009" },
+      { reservationNumber: "2030-0007" },
+    ]),
+    "#2030-0007, #2030-0009",
+  );
 });

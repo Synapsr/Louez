@@ -3481,7 +3481,8 @@
         "cancelDescription": "{product} × {quantity} は {date} まで再びこのレンタルで確保されます。お客様には通知されません。",
         "cancelConfirm": "返却を取り消す",
         "keepReturn": "そのままにする",
-        "cancelSuccess": "返却を取り消しました"
+        "cancelSuccess": "返却を取り消しました",
+        "maintenanceConflicts": "予約済み：{numbers} に別のユニットを割り当ててください。返却されたユニットはメンテナンス中です。"
       }
     },
     "customers": {

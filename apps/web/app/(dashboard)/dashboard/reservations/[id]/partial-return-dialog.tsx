@@ -28,6 +28,7 @@ import { PartialReturnLineRow } from "./partial-return-line-row";
 import {
   EMPTY_SELECTION,
   buildRecordReturnInput,
+  maintenanceConflictNumbers,
   newReturnActionKey,
   partialReturnEmailOption,
   returnableLines,
@@ -44,6 +45,8 @@ interface PartialReturnDialogProps {
   items: readonly PartialReturnItem[];
   /** The store's partial return e-mail is on (Settings > Notifications). */
   emailEnabled: boolean;
+  /** A unit coming back damaged may go into maintenance: the units' right, never on a test reservation. */
+  maintenanceAllowed: boolean;
   customerEmail: string | null;
   onClose: () => void;
 }
@@ -59,6 +62,7 @@ export const PartialReturnDialog = ({
   endDate,
   items,
   emailEnabled,
+  maintenanceAllowed,
   customerEmail,
   onClose,
 }: PartialReturnDialogProps) => {
@@ -95,6 +99,14 @@ export const PartialReturnDialog = ({
           result.customerEmail.status === "queued" ? t("emailQueued") : t("emailNotSent"),
         type: "success",
       });
+      if (result.maintenanceConflicts.length > 0) {
+        toastManager.add({
+          title: t("maintenanceConflicts", {
+            numbers: maintenanceConflictNumbers(result.maintenanceConflicts),
+          }),
+          type: "warning",
+        });
+      }
       await invalidateReservationAll(queryClient, reservationId);
       onClose();
     } catch (error) {
@@ -126,6 +138,7 @@ export const PartialReturnDialog = ({
                 bulk={selection.bulk[line.id] ?? 0}
                 selectedUnitIds={selection.units[line.id] ?? []}
                 maintenanceUnitIds={selection.maintenance}
+                maintenanceAllowed={maintenanceAllowed}
                 disabled={pending}
                 onBulkChange={(quantity) =>
                   setSelection((current) => setBulk(current, line.id, quantity))

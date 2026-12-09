@@ -129,6 +129,8 @@ interface ReservationDetailClientProps {
   storeId?: string;
   /** The store's partial return e-mail is on (Settings > Notifications). */
   partialReturnEmailEnabled?: boolean;
+  /** Whether a unit coming back damaged may go into maintenance from the partial return. */
+  partialReturnMaintenanceAllowed?: boolean;
   onBack?: () => void;
   onPreviewEmail?: () => void;
 }
@@ -168,6 +170,7 @@ export function ReservationDetailClient({
   canWrite = false,
   storeId,
   partialReturnEmailEnabled = false,
+  partialReturnMaintenanceAllowed = false,
   onBack,
   onPreviewEmail,
 }: ReservationDetailClientProps) {
@@ -503,6 +506,7 @@ export function ReservationDetailClient({
               endDate={endDate}
               items={items}
               emailEnabled={partialReturnEmailEnabled}
+              maintenanceAllowed={partialReturnMaintenanceAllowed}
               customerEmail={reservation.customer?.email ?? null}
               onClose={() => setPartialReturnOpen(false)}
             />

@@ -14,6 +14,8 @@ interface PartialReturnLineRowProps {
   selectedUnitIds: readonly string[];
   /** The units coming back damaged, into maintenance. */
   maintenanceUnitIds: readonly string[];
+  /** Whether a unit may go into maintenance from here. */
+  maintenanceAllowed: boolean;
   disabled: boolean;
   onBulkChange: (quantity: number) => void;
   onUnitChange: (unitId: string, selected: boolean) => void;
@@ -29,6 +31,7 @@ export const PartialReturnLineRow = ({
   bulk,
   selectedUnitIds,
   maintenanceUnitIds,
+  maintenanceAllowed,
   disabled,
   onBulkChange,
   onUnitChange,
@@ -64,7 +67,7 @@ export const PartialReturnLineRow = ({
                     />
                     <span className="font-mono text-sm">{unit.identifier}</span>
                   </Label>
-                  {selected && (
+                  {selected && maintenanceAllowed && (
                     <Label className="text-muted-foreground flex min-h-11 items-center gap-2 text-xs sm:min-h-9">
                       <Checkbox
                         checked={maintenanceUnitIds.includes(unit.productUnitId)}

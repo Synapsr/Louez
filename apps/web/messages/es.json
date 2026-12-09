@@ -3481,7 +3481,8 @@
         "cancelDescription": "{quantity} × {product} volverá a quedar ocupado por este alquiler hasta el {date}. No se avisa al cliente.",
         "cancelConfirm": "Anular la devolución",
         "keepReturn": "Mantenerla",
-        "cancelSuccess": "Devolución anulada"
+        "cancelSuccess": "Devolución anulada",
+        "maintenanceConflicts": "Ya reservada: asigna otra unidad a {numbers}, la que se devolvió está ahora en mantenimiento."
       }
     },
     "customers": {

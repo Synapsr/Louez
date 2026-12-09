@@ -190,6 +190,14 @@ export function buildRecordReturnInput(params: {
 }
 
 /**
+ * The other bookings that hold a unit put into maintenance, each named once by
+ * its number, for the store to give them another unit.
+ */
+export const maintenanceConflictNumbers = (
+  conflicts: ReadonlyArray<{ reservationNumber: string }>,
+) => [...new Set(conflicts.map((conflict) => `#${conflict.reservationNumber}`))].join(", ");
+
+/**
  * The key of one return action: one per opening of the dialog, so a double
  * click or a retry records it, and e-mails the customer, once.
  */

@@ -3481,7 +3481,8 @@
         "cancelDescription": "{quantity} × {product} will be held again by this rental until {date}. The customer is not notified.",
         "cancelConfirm": "Cancel the return",
         "keepReturn": "Keep it",
-        "cancelSuccess": "Return cancelled"
+        "cancelSuccess": "Return cancelled",
+        "maintenanceConflicts": "Booked again: give {numbers} another unit, the one that came back is now in maintenance."
       }
     },
     "customers": {

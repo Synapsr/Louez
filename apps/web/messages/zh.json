@@ -3481,7 +3481,8 @@
         "cancelDescription": "{product} × {quantity} 将重新被此租赁占用，直到 {date}。不会通知客户。",
         "cancelConfirm": "取消归还",
         "keepReturn": "保留",
-        "cancelSuccess": "归还已取消"
+        "cancelSuccess": "归还已取消",
+        "maintenanceConflicts": "已被预订：请为 {numbers} 分配其他单元，已归还的单元正在维护中。"
       }
     },
     "customers": {

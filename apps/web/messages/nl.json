@@ -3442,7 +3442,8 @@
         "cancelDescription": "{quantity} × {product} wordt weer door deze verhuur bezet tot {date}. De klant wordt niet op de hoogte gebracht.",
         "cancelConfirm": "Retour annuleren",
         "keepReturn": "Behouden",
-        "cancelSuccess": "Retour geannuleerd"
+        "cancelSuccess": "Retour geannuleerd",
+        "maintenanceConflicts": "Al geboekt: wijs {numbers} een andere eenheid toe, de teruggebrachte is nu in onderhoud."
       }
     },
     "customers": {

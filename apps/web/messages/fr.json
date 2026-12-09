@@ -3481,7 +3481,8 @@
         "cancelDescription": "{quantity} × {product} sera de nouveau bloqué par cette location jusqu'au {date}. Le client n'est pas prévenu.",
         "cancelConfirm": "Annuler le retour",
         "keepReturn": "Le garder",
-        "cancelSuccess": "Retour annulé"
+        "cancelSuccess": "Retour annulé",
+        "maintenanceConflicts": "Déjà réservé : attribuez une autre unité à {numbers}, celle qui est revenue est en maintenance."
       }
     },
     "customers": {

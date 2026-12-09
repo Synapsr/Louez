@@ -186,6 +186,76 @@ describe(
       await refused(extend(rental.id));
     });
 
+    test("the added day is charged on what is still out only, and on all once the return is undone", async () => {
+      // The supplement is charged online: the store takes payments.
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ stripeAccountId: "acct_returns_ext", stripeChargesEnabled: true })
+        .where(eq(louezDb.stores.id, STORE));
+      // 10.00 a chair a day: five chairs for the two booked days, paid.
+      const chairs = await product(5, false);
+      const rental = { id: nextId("res"), itemId: nextId("itm") };
+      await louezDb.db.insert(louezDb.reservations).values({
+        id: rental.id,
+        storeId: STORE,
+        customerId: "customer",
+        number: rental.id,
+        status: "ongoing",
+        startDate: START,
+        endDate: END,
+        subtotalAmount: "100.00",
+        depositAmount: "0.00",
+        totalAmount: "100.00",
+        currency: "EUR",
+        taxDisplayMode: "inclusive",
+        source: "manual",
+      });
+      await louezDb.db.insert(louezDb.reservationItems).values({
+        id: rental.itemId,
+        reservationId: rental.id,
+        productId: chairs,
+        quantity: 5,
+        unitPrice: "20.00",
+        depositPerUnit: "0.00",
+        totalPrice: "100.00",
+        taxExempt: false,
+        productSnapshot: { name: "Chair", description: null, images: [] },
+      });
+      await louezDb.db.insert(louezDb.payments).values({
+        id: nextId("pay"),
+        reservationId: rental.id,
+        amount: "100.00",
+        type: "rental",
+        method: "cash",
+        status: "completed",
+        currency: "EUR",
+      });
+      const back = await returned(rental, 3);
+
+      const quote = () =>
+        extension.runExtensionQuote(
+          { storeId: STORE, reservationId: rental.id },
+          (tx, reservation) =>
+            extension.quoteExtension(tx, reservation, new Date(END.getTime() + DAY)),
+        );
+      // Two chairs still out, one more day: 20.00 more.
+      const quoted = await quote();
+      assert.equal(quoted.preview.mode, "automatic", JSON.stringify(quoted.preview));
+      assert.equal(quoted.preview.mode === "automatic" && quoted.preview.supplement, 20);
+      assert.equal(quoted.plan?.totalAmount, "120.00");
+      assert.equal(quoted.plan?.subtotalAmount, "120.00");
+      assert.deepEqual(
+        quoted.plan?.items.map((item) => [item.id, item.totalPrice]),
+        [[rental.itemId, "120.00"]],
+      );
+
+      // Undone, the five are out: the added day costs five chairs.
+      await undo(back);
+      const all = await quote();
+      assert.equal(all.preview.mode === "automatic" && all.preview.supplement, 50);
+      assert.equal(all.plan?.totalAmount, "150.00");
+    });
+
     test("a tracked unit that came back is not checked again: another booking may hold it", async () => {
       const bikes = await product(2, true);
       const [first, second] = [nextId("unt"), nextId("unt")];

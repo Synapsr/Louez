@@ -3481,7 +3481,8 @@
         "cancelDescription": "{quantity} × {product} снова будет занято этой арендой до {date}. Клиент не будет уведомлён.",
         "cancelConfirm": "Отменить возврат",
         "keepReturn": "Оставить",
-        "cancelSuccess": "Возврат отменён"
+        "cancelSuccess": "Возврат отменён",
+        "maintenanceConflicts": "Уже забронировано: назначьте другую единицу для {numbers}, возвращённая сейчас на обслуживании."
       }
     },
     "customers": {

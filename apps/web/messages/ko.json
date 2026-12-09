@@ -3481,7 +3481,8 @@
         "cancelDescription": "{product} × {quantity}이(가) {date}까지 다시 이 대여에 묶입니다. 고객에게는 알리지 않습니다.",
         "cancelConfirm": "반납 취소",
         "keepReturn": "유지",
-        "cancelSuccess": "반납이 취소되었습니다"
+        "cancelSuccess": "반납이 취소되었습니다",
+        "maintenanceConflicts": "이미 예약됨: {numbers}에 다른 유닛을 배정하세요. 반납된 유닛은 현재 정비 중입니다."
       }
     },
     "customers": {

@@ -100,6 +100,7 @@ const QUOTE = "res_msg_outbox_quote";
 const CONFIRMED = "res_msg_outbox_conf1";
 const ONGOING = "res_msg_outbox_ongo1";
 const ONGOING_LINE = "rit_msg_outbox_ongo1";
+const ONGOING_PARASOL = "rit_msg_outbox_ongo2";
 const TO = "ada@outbox.test";
 // Another store's booking, which a row of the first store must never send about.
 const OTHER_STORE = "store_msg_outbox_002";
@@ -565,8 +566,16 @@ describe(
           to: TO,
           actionKey: ACTION,
           returnedAt: "2030-06-05T09:30:00.000Z",
-          returned: [{ name: "Folding chair", quantity: 3, units: ["CH-01", "CH-02"] }],
-          stillOut: [{ name: "Folding chair", quantity: 2 }],
+          returned: [
+            {
+              reservationItemId: ONGOING_LINE,
+              name: "Folding chair",
+              quantity: 3,
+              units: ["CH-01", "CH-02"],
+            },
+            { reservationItemId: ONGOING_PARASOL, name: "Beach parasol", quantity: 1, units: [] },
+          ],
+          stillOut: [{ reservationItemId: ONGOING_LINE, name: "Folding chair", quantity: 2 }],
           endDate: B.endDate,
           depositHeld: true,
           locale: "en",
@@ -607,6 +616,16 @@ describe(
           totalPrice: "50.00",
           productSnapshot: { name: "Folding chair" } as never,
         });
+        await louezDb.db.insert(louezDb.reservationItems).values({
+          id: ONGOING_PARASOL,
+          reservationId: ONGOING,
+          isCustomItem: true,
+          quantity: 1,
+          unitPrice: "5.00",
+          depositPerUnit: "0.00",
+          totalPrice: "5.00",
+          productSnapshot: { name: "Beach parasol" } as never,
+        });
       });
 
       beforeEach(async () => {
@@ -615,15 +634,26 @@ describe(
           .update(louezDb.reservations)
           .set({ status: "ongoing" })
           .where(eq(louezDb.reservations.id, ONGOING));
-        await louezDb.db.insert(louezDb.reservationItemReturns).values({
-          storeId: STORE,
-          reservationId: ONGOING,
-          reservationItemId: ONGOING_LINE,
-          actionKey: ACTION,
-          quantity: 3,
-          returnedAt: new Date("2030-06-05T09:30:00.000Z"),
-          returnedByUserId: USER,
-        });
+        await louezDb.db.insert(louezDb.reservationItemReturns).values([
+          {
+            storeId: STORE,
+            reservationId: ONGOING,
+            reservationItemId: ONGOING_LINE,
+            actionKey: ACTION,
+            quantity: 3,
+            returnedAt: new Date("2030-06-05T09:30:00.000Z"),
+            returnedByUserId: USER,
+          },
+          {
+            storeId: STORE,
+            reservationId: ONGOING,
+            reservationItemId: ONGOING_PARASOL,
+            actionKey: ACTION,
+            quantity: 1,
+            returnedAt: new Date("2030-06-05T09:30:00.000Z"),
+            returnedByUserId: USER,
+          },
+        ]);
       });
 
       test("goes out once, with what came back, what is still out and the deposit held, and adds its activity row", async () => {
@@ -654,6 +684,41 @@ describe(
         assert.equal((await row(id)).status, "sent");
         assert.equal(transport.sent.length, 1);
         assert.equal((await receiptActivity()).length, 1);
+      });
+
+      test("a failed send is in the history until the retry delivers it, on one row", async () => {
+        transport.failNext = 1;
+        const failed = await dispatchOne(receipt());
+        assert.equal(failed.status, "failed");
+        assert.deepEqual(await receiptActivity(), [
+          {
+            id: failed.id,
+            metadata: { templateId: "partial_return", to: TO, customerEmailNotification: "failed" },
+          },
+        ]);
+
+        await retryNow(failed.id);
+        assert.equal((await row(failed.id)).status, "sent");
+        assert.equal(transport.sent.length, 1);
+        assert.deepEqual(await receiptActivity(), [
+          {
+            id: failed.id,
+            metadata: { templateId: "partial_return", to: TO, customerEmailNotification: "sent" },
+          },
+        ]);
+      });
+
+      test("a line whose return was undone before the receipt goes out is out again, not back", async () => {
+        await louezDb.db
+          .update(louezDb.reservationItemReturns)
+          .set({ cancelledAt: new Date() })
+          .where(eq(louezDb.reservationItemReturns.reservationItemId, ONGOING_PARASOL));
+        assert.equal((await dispatchOne(receipt())).status, "sent");
+        const html = transport.sent[0]?.html ?? "";
+        const [returnedPart, stillOutPart] = html.split("Still out on rental");
+        assert.match(returnedPart ?? "", /Folding chair/);
+        assert.doesNotMatch(returnedPart ?? "", /Beach parasol/);
+        assert.match(stillOutPart ?? "", /Beach parasol/);
       });
 
       test("nothing goes out once every return of the action was undone, or the store turned it off", async () => {
