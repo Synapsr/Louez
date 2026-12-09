@@ -2945,7 +2945,9 @@
           "title": "没有已归档的预订",
           "description": "在预订页面归档已完成、已取消、已拒绝或已婉拒的预订，让日常列表保持简洁。",
           "filteredTitle": "没有匹配的已归档预订",
-          "filteredDescription": "请尝试其他搜索或其他年份。"
+          "filteredDescription": "请尝试其他搜索或其他年份。",
+          "pastLastPage": "此页面已没有内容。",
+          "firstPage": "返回第一页"
         },
         "card": {
           "title": "归档",
@@ -10299,6 +10301,7 @@
     "reservationArchiveBalanceDue": "仍有款项未结清：租金尚未全部付清，或仍有未完成的付款请求。",
     "reservationArchiveDepositHeld": "押金仍被保留，或其银行卡预授权尚未结清。",
     "reservationArchiveRefundPending": "仍有退款正在处理中。",
+    "reservationArchived": "此预订已归档。请先恢复，然后重试。",
     "consumableInsufficientStock": "消耗品库存不足",
     "requiredAccessoriesMissing": "所需配件缺失或数量不正确",
     "emailAlreadyExists": "使用此电子邮件地址的客户已存在",

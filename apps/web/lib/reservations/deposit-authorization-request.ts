@@ -1,7 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
-import { type Database, reservationActivity, reservations, verificationCodes } from "@louez/db";
+import {
+  type Database,
+  type Transaction,
+  reservationActivity,
+  reservations,
+  verificationCodes,
+} from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 
 import { log } from "@/lib/evlog";
@@ -22,7 +28,7 @@ const LINK_VALIDITY_MS = 7 * 24 * 60 * 60 * 1000;
  * the deposit is held there on the store's connected account of today.
  */
 export async function createDepositAuthorizationLink(
-  database: Database,
+  database: Database | Transaction,
   input: {
     readonly storeId: string;
     readonly storeSlug: string;

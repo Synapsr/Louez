@@ -2945,7 +2945,9 @@
           "title": "보관된 예약이 없습니다",
           "description": "완료, 취소, 거절 또는 거부된 예약은 해당 예약 페이지에서 보관해 일일 목록을 간결하게 유지할 수 있습니다.",
           "filteredTitle": "일치하는 보관된 예약이 없습니다",
-          "filteredDescription": "다른 검색어나 다른 연도를 시도해 보세요."
+          "filteredDescription": "다른 검색어나 다른 연도를 시도해 보세요.",
+          "pastLastPage": "이 페이지에는 더 이상 내용이 없습니다.",
+          "firstPage": "첫 페이지로 돌아가기"
         },
         "card": {
           "title": "보관",
@@ -10299,6 +10301,7 @@
     "reservationArchiveBalanceDue": "아직 미결제 금액이 있습니다. 대여료가 모두 결제되지 않았거나 결제 요청이 아직 열려 있습니다.",
     "reservationArchiveDepositHeld": "보증금이 아직 보류 중이거나 카드 승인이 아직 정산되지 않았습니다.",
     "reservationArchiveRefundPending": "환불이 아직 진행 중입니다.",
+    "reservationArchived": "이 예약은 보관되어 있습니다. 먼저 복원한 다음 다시 시도하세요.",
     "consumableInsufficientStock": "소모품 재고가 부족합니다.",
     "requiredAccessoriesMissing": "필수 액세서리가 누락되었거나 수량이 정확하지 않습니다.",
     "emailAlreadyExists": "이 이메일을 받은 고객이 이미 존재합니다.",

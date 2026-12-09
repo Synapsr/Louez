@@ -91,6 +91,7 @@ describe("reservation archive (database)", { skip: skipWithoutTestDatabase() }, 
     search: typeof import("./search").dashboardSearchRouter;
     products: typeof import("./products").dashboardProductsRouter;
     analytics: typeof import("./analytics").dashboardAnalyticsRouter;
+    payments: typeof import("./payments").dashboardPaymentsRouter;
   };
 
   const events: ApiEvent[] = [];
@@ -102,6 +103,8 @@ describe("reservation archive (database)", { skip: skipWithoutTestDatabase() }, 
       events.push(event);
     },
     runReservationEffects: async () => {},
+    // A payment deleted is written by the service itself: the port is never called.
+    paymentRecords: {} as never,
     insurance: {
       createContract: async () => null,
       cancelContract: async () => {},
@@ -134,6 +137,7 @@ describe("reservation archive (database)", { skip: skipWithoutTestDatabase() }, 
       search: (await import("./search")).dashboardSearchRouter,
       products: (await import("./products")).dashboardProductsRouter,
       analytics: (await import("./analytics")).dashboardAnalyticsRouter,
+      payments: (await import("./payments")).dashboardPaymentsRouter,
     };
 
     await louezDb.db.insert(louezDb.users).values({ id: OWNER, email: "owner@ra.test" });
@@ -240,6 +244,11 @@ describe("reservation archive (database)", { skip: skipWithoutTestDatabase() }, 
       context,
       path: ["dashboard", "analytics"],
     }) as RouterClient<Routers["analytics"]>;
+  const paymentsClient = (context = session()) =>
+    orpc.createRouterClient(routers.payments, {
+      context,
+      path: ["dashboard", "payments"],
+    }) as RouterClient<Routers["payments"]>;
 
   async function rejects(promise: Promise<unknown>, code: string) {
     let caught: unknown;
@@ -399,6 +408,14 @@ describe("reservation archive (database)", { skip: skipWithoutTestDatabase() }, 
     return row;
   }
 
+  async function updatedAtOf(id: string) {
+    const [row] = await louezDb.db
+      .select({ updatedAt: louezDb.reservations.updatedAt })
+      .from(louezDb.reservations)
+      .where(orm.eq(louezDb.reservations.id, id));
+    return row?.updatedAt;
+  }
+
   async function activityOf(id: string) {
     return (
       louezDb.db
@@ -448,6 +465,7 @@ describe("reservation archive (database)", { skip: skipWithoutTestDatabase() }, 
     );
     for (const id of [completed, ...closed]) {
       const before = await rowOf(id);
+      const updatedAt = await updatedAtOf(id);
       const archived = await reservations().archive({ id });
       assert.equal(archived.changed, true);
       assert.ok(archived.archivedAt instanceof Date);
@@ -471,6 +489,8 @@ describe("reservation archive (database)", { skip: skipWithoutTestDatabase() }, 
 
       const notArchived = await reservations().restore({ id });
       assert.equal(notArchived.changed, false);
+      // Nothing of the booking changed: its stored contract, dated against it, stays current.
+      assert.deepEqual(await updatedAtOf(id), updatedAt);
 
       assert.deepEqual(
         (await activityOf(id)).map(({ activityType, userId, metadata }) => ({
@@ -788,14 +808,20 @@ describe("reservation archive (database)", { skip: skipWithoutTestDatabase() }, 
       end: new Date("2031-03-02T09:00:00Z"),
     });
     const notArchived = await settled({ number: "2030-0011" });
-    for (const id of [firstOfJanuary, lateDecember, declined]) {
+    // Before the first year the list's `year` takes: never offered.
+    const longAgo = await settled({
+      number: "1999-0001",
+      start: new Date("1999-06-01T09:00:00Z"),
+      end: new Date("1999-06-02T09:00:00Z"),
+    });
+    for (const id of [firstOfJanuary, lateDecember, declined, longAgo]) {
       await reservations().archive({ id });
     }
 
     const archive = await reservations().list({ archived: "only" });
     assert.deepEqual(
       archive.items.map((item) => item.id).sort(),
-      [firstOfJanuary, lateDecember, declined].sort(),
+      [firstOfJanuary, lateDecember, declined, longAgo].sort(),
       "closed statuses too, without asking for them",
     );
     for (const item of archive.items) assert.ok(item.archivedAt instanceof Date);
@@ -818,13 +844,13 @@ describe("reservation archive (database)", { skip: skipWithoutTestDatabase() }, 
       [lateDecember],
     );
     const byName = await reservations().list({ archived: "only", search: "Ada Love" });
-    assert.equal(byName.totalCount, 3);
+    assert.equal(byName.totalCount, 4);
 
     // Every reservation, archived or not, by default: the API's list as it was.
     const all = await reservations().list({ status: "completed" });
     assert.deepEqual(
       all.items.map((item) => item.id).sort(),
-      [firstOfJanuary, lateDecember, notArchived].sort(),
+      [firstOfJanuary, lateDecember, longAgo, notArchived].sort(),
     );
     assert.equal(all.items.find((item) => item.id === notArchived)?.archivedAt, null);
 
@@ -862,6 +888,53 @@ describe("reservation archive (database)", { skip: skipWithoutTestDatabase() }, 
       }),
       [],
     );
+  });
+
+  test("a caller who may not read payments learns nothing of the money, and does not archive", async () => {
+    const owing = await reservation("completed");
+    const [charge] = (await moneyOf(owing)).paymentRows;
+    assert.equal(charge, undefined);
+    const refunding = await settled();
+    const [paid] = (await moneyOf(refunding)).paymentRows;
+    assert.ok(paid);
+    await refundOperation(refunding, paid.id, "pending");
+    const open = await reservation("ongoing");
+
+    const noPayments = await apiKey({ ...reservationsWrite, payments: "none" });
+    for (const id of [owing, refunding]) {
+      assert.deepEqual((await reservations(noPayments).get({ id })).archiveBlockers, []);
+      // The dashboard, which reads payments, says why.
+      assert.notDeepEqual((await reservations().get({ id })).archiveBlockers, []);
+    }
+    assert.deepEqual((await reservations(noPayments).get({ id: open })).archiveBlockers, [
+      "open_status",
+    ]);
+    const refused = await rejects(
+      reservations(noPayments).archive({ id: refunding }),
+      "PERMISSION_DENIED",
+    );
+    assert.deepEqual(refused.data.details, { required: "payments:read" });
+    assert.equal((await rowOf(refunding))?.archivedAt, null);
+
+    // Restoring tells nothing of the money: it needs no payments.
+    const closed = await reservation("cancelled");
+    await reservations().archive({ id: closed });
+    assert.equal((await reservations(noPayments).restore({ id: closed })).changed, true);
+  });
+
+  test("a payment of an archived reservation is not deleted until it is restored", async () => {
+    const id = await settled();
+    const [paid] = (await moneyOf(id)).paymentRows;
+    assert.ok(paid);
+    await reservations().archive({ id });
+
+    await rejects(paymentsClient().delete({ paymentId: paid.id }), "RESERVATION_ARCHIVED");
+    assert.equal((await moneyOf(id)).paymentRows.length, 1, "the payment stays");
+
+    await reservations().restore({ id });
+    await paymentsClient().delete({ paymentId: paid.id });
+    assert.equal((await moneyOf(id)).paymentRows.length, 0);
+    assert.deepEqual((await reservations().get({ id })).archiveBlockers, ["balance_due"]);
   });
 
   test("an archived reservation stays read by the API, the search, the statistics and its detail", async () => {

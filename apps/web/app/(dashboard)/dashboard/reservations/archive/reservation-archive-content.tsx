@@ -83,7 +83,15 @@ export const ReservationArchiveContent = ({
         onYearChange={(value) => void setQuery({ year: value, page: null })}
       />
 
-      {page && page.items.length > 0 ? (
+      {page && page.items.length === 0 && page.totalCount > 0 ? (
+        // A page past the last one: a reservation restored from it, or an old link.
+        <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-12 text-center">
+          <p className="text-muted-foreground max-w-sm text-sm">{t("empty.pastLastPage")}</p>
+          <Button variant="outline" className="mt-4" onClick={() => void setQuery({ page: null })}>
+            {t("empty.firstPage")}
+          </Button>
+        </div>
+      ) : page && page.items.length > 0 ? (
         <>
           <ReservationArchiveList items={page.items} timezone={timezone} returnTo={returnTo} />
           <ReservationsPagination

@@ -11,6 +11,7 @@ import { buildLoginPath } from "@/lib/customer-auth/util.account-redirect";
 import { log } from "@/lib/evlog";
 import type { SupportedLocale } from "@/lib/pdf/contract";
 import { generateContract, getContractPdfBuffer } from "@/lib/pdf/generate";
+import { readArchivedContract } from "@/lib/pdf/stored-contract";
 import { getReservationActions } from "@/lib/reservations/util.reservation-actions";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -100,6 +101,17 @@ export async function GET(
   });
   if (!canDownloadContract) {
     return new NextResponse("Contract not available for this status", { status: 400 });
+  }
+
+  // An archived reservation's contract is a record: served as it was stored.
+  const archived = await readArchivedContract(reservationId);
+  if (archived?.pdf) {
+    return new NextResponse(new Uint8Array(archived.pdf), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${archived.document.fileName}"`,
+      },
+    });
   }
 
   const langParam = new URL(request.url).searchParams.get("lang");

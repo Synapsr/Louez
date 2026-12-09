@@ -2906,7 +2906,9 @@
           "title": "Geen gearchiveerde reserveringen",
           "description": "Archiveer een voltooide, geannuleerde, afgewezen of geweigerde reservering vanaf de pagina ervan om de dagelijkse lijst overzichtelijk te houden.",
           "filteredTitle": "Geen gearchiveerde reservering gevonden",
-          "filteredDescription": "Probeer een andere zoekopdracht of een ander jaar."
+          "filteredDescription": "Probeer een andere zoekopdracht of een ander jaar.",
+          "pastLastPage": "Er staat niets meer op deze pagina.",
+          "firstPage": "Terug naar de eerste pagina"
         },
         "card": {
           "title": "Archiveren",
@@ -10299,6 +10301,7 @@
     "reservationArchiveBalanceDue": "Er staat nog geld open: de huur is niet volledig betaald, of een betaalverzoek staat nog open.",
     "reservationArchiveDepositHeld": "Er wordt nog een borg vastgehouden, of de kaartautorisatie ervan is nog niet afgehandeld.",
     "reservationArchiveRefundPending": "Er is nog een terugbetaling in behandeling.",
+    "reservationArchived": "Deze reservering is gearchiveerd. Herstel haar eerst en probeer het dan opnieuw.",
     "consumableInsufficientStock": "Onvoldoende voorraad van het verbruiksartikel",
     "requiredAccessoriesMissing": "Verplichte accessoires ontbreken of hebben een onjuiste hoeveelheid",
     "emailAlreadyExists": "Er bestaat al een klant met dit e-mailadres",

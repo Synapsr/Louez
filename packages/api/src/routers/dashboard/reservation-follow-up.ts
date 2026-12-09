@@ -32,6 +32,7 @@ import {
   type PlanningEntry,
 } from "../../contracts/reservations";
 import { ANSWER_PAGE_MCP_DEFAULT, answerPage } from "../../platform/answer-pages";
+import { platformErrors } from "../../platform/errors";
 import { customerLinks, productLinks, reservationLinks } from "../../platform/links";
 import { storeProcedure } from "../../platform/procedures";
 import {
@@ -659,7 +660,7 @@ const archive = storeProcedure
     mcp: {
       name: "reservations_archive",
       title: "Archive Reservation",
-      description: `Archive a closed reservation (completed, cancelled, rejected or declined): it leaves the dashboard's daily list, the calendar and the planning, and stays in the archive, the customer's page, the exports, the invoices, the statistics and the API (reservations_list with archived: only lists the archive). ${ARCHIVE_NOTE} Refused with RESERVATION_NOT_ARCHIVABLE, nothing written, while it is open or while money about it is: details.blockers says why (open_status, balance_due, deposit_held, refund_pending), as reservations_get's archiveBlockers does. An archived one answers changed: false. Returns its status, archivedAt and its \`links\`, its dashboard page to give the user.`,
+      description: `Archive a closed reservation (completed, cancelled, rejected or declined): it leaves the dashboard's daily list, the calendar and the planning, and stays in the archive, the customer's page, the exports, the invoices, the statistics and the API (reservations_list with archived: only lists the archive). ${ARCHIVE_NOTE} Needs read access to payments, as whether it may be archived depends on its money. Refused with RESERVATION_NOT_ARCHIVABLE, nothing written, while it is open or while money about it is: details.blockers says why (open_status, balance_due, deposit_held, refund_pending), as reservations_get's archiveBlockers does. An archived one answers changed: false. Returns its status, archivedAt and its \`links\`, its dashboard page to give the user.`,
       bundle: "daily",
       effect: "overwrite",
       annotations: { idempotentHint: true },
@@ -668,11 +669,13 @@ const archive = storeProcedure
   .route({
     method: "POST",
     path: "/reservations/{id}/archive",
-    description: `Archives a closed reservation (completed, cancelled, rejected or declined): it leaves the dashboard's daily list, the calendar and the planning, and stays in the archive, the customer's page, the exports, the invoices, the statistics and the API (\`GET /reservations?archived=only\`). ${ARCHIVE_NOTE} Refused with \`RESERVATION_NOT_ARCHIVABLE\` and nothing written while it is open, its rental is not fully paid or a payment asked of the customer is open, a deposit is held or a refund is on its way: \`details.blockers\` lists the reasons (\`open_status\`, \`balance_due\`, \`deposit_held\`, \`refund_pending\`), as \`GET /reservations/{id}\` gives them in \`archiveBlockers\`. An archived reservation answers \`changed: false\`. Returns its status, \`archivedAt\` and \`links.dashboard\`.`,
+    description: `Archives a closed reservation (completed, cancelled, rejected or declined): it leaves the dashboard's daily list, the calendar and the planning, and stays in the archive, the customer's page, the exports, the invoices, the statistics and the API (\`GET /reservations?archived=only\`). ${ARCHIVE_NOTE} It needs a key that can read payments, as whether it may be archived depends on its money. Refused with \`RESERVATION_NOT_ARCHIVABLE\` and nothing written while it is open, its rental is not fully paid or a payment asked of the customer is open, a deposit is held or a refund is on its way: \`details.blockers\` lists the reasons (\`open_status\`, \`balance_due\`, \`deposit_held\`, \`refund_pending\`), as \`GET /reservations/{id}\` gives them in \`archiveBlockers\`. An archived reservation answers \`changed: false\`. Returns its status, \`archivedAt\` and \`links.dashboard\`.`,
   })
   .input(reservationArchiveInput)
   .output(reservationArchiveOutput)
   .handler(async ({ context, input }) => {
+    // Whether it may be archived is a fact about its money: the caller reads it.
+    if (!mayRead(context, "payments")) throw platformErrors.permissionDenied("payments:read");
     await refuseHiddenTestReservation(context, input.id);
     return linker(context).reservation(await archiveReservation(archiveCaller(context), input.id));
   });

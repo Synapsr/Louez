@@ -930,5 +930,22 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       authorization: reader,
     });
     assert.equal(readerRestore.status, 403);
+
+    // A key that cannot read payments learns nothing of the money, and does not archive.
+    const owedRead = output(await mcpCall(authorization, "reservations_get", { id: owing }));
+    assert.deepEqual(owedRead.archiveBlockers, ["balance_due"]);
+    const blind = await key({ ...readOnly, reservations: "write", payments: "none" });
+    const blindTool = output(await mcpCall(blind, "reservations_get", { id: owing }));
+    assert.deepEqual(blindTool.archiveBlockers, []);
+    const blindRest = (await (
+      await openApi("GET", `/reservations/${owing}`, null, { authorization: blind })
+    ).json()) as Json;
+    assert.deepEqual(blindRest.archiveBlockers, []);
+    const blindArchive = await mcpCall(blind, "reservations_archive", { id: owing });
+    assert.equal(toolError(blindArchive)?.code, "PERMISSION_DENIED");
+    const blindRestArchive = await openApi("POST", `/reservations/${owing}/archive`, null, {
+      authorization: blind,
+    });
+    assert.equal(blindRestArchive.status, 403);
   });
 });

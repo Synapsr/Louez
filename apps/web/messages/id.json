@@ -2945,7 +2945,9 @@
           "title": "Tidak ada reservasi yang diarsipkan",
           "description": "Arsipkan reservasi yang selesai, dibatalkan, ditolak, atau tidak disetujui dari halamannya agar daftar harian tetap ringkas.",
           "filteredTitle": "Tidak ada reservasi arsip yang cocok",
-          "filteredDescription": "Coba pencarian lain atau tahun lain."
+          "filteredDescription": "Coba pencarian lain atau tahun lain.",
+          "pastLastPage": "Tidak ada apa pun lagi di halaman ini.",
+          "firstPage": "Kembali ke halaman pertama"
         },
         "card": {
           "title": "Arsipkan",
@@ -10299,6 +10301,7 @@
     "reservationArchiveBalanceDue": "Masih ada uang yang terutang: sewa belum lunas, atau permintaan pembayaran masih terbuka.",
     "reservationArchiveDepositHeld": "Deposit masih ditahan, atau otorisasi kartunya belum selesai.",
     "reservationArchiveRefundPending": "Pengembalian dana masih diproses.",
+    "reservationArchived": "Reservasi ini diarsipkan. Pulihkan terlebih dahulu, lalu coba lagi.",
     "consumableInsufficientStock": "Stok bahan habis pakai tidak mencukupi",
     "requiredAccessoriesMissing": "Aksesori yang diperlukan tidak ada atau jumlahnya salah",
     "emailAlreadyExists": "Pelanggan dengan email ini sudah ada",

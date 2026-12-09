@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import { RESERVATION_SEARCH_MAX } from "@louez/api/contracts/reservations";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 
 import { SearchInput } from "@/components/ui/search-input";
@@ -39,6 +40,7 @@ export const ReservationArchiveFilters = ({
           placeholder={t("searchPlaceholder")}
           clearLabel={t("clearSearch")}
           aria-label={t("searchPlaceholder")}
+          maxLength={RESERVATION_SEARCH_MAX}
         />
       </div>
       <Select

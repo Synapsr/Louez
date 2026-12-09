@@ -2906,7 +2906,9 @@
           "title": "Brak zarchiwizowanych rezerwacji",
           "description": "Zarchiwizuj zakończoną, anulowaną, odrzuconą lub odrzuconą przez klienta rezerwację z jej strony, aby lista bieżąca była przejrzysta.",
           "filteredTitle": "Brak pasujących zarchiwizowanych rezerwacji",
-          "filteredDescription": "Spróbuj innego wyszukiwania lub innego roku."
+          "filteredDescription": "Spróbuj innego wyszukiwania lub innego roku.",
+          "pastLastPage": "Na tej stronie nie ma już nic.",
+          "firstPage": "Wróć do pierwszej strony"
         },
         "card": {
           "title": "Archiwizuj",
@@ -10299,6 +10301,7 @@
     "reservationArchiveBalanceDue": "Pozostaje kwota do zapłaty: wynajem nie jest w pełni opłacony lub prośba o płatność jest nadal otwarta.",
     "reservationArchiveDepositHeld": "Kaucja jest nadal zatrzymana albo jej autoryzacja na karcie nie została jeszcze rozliczona.",
     "reservationArchiveRefundPending": "Zwrot jest nadal w toku.",
+    "reservationArchived": "Ta rezerwacja jest zarchiwizowana. Najpierw ją przywróć, a potem spróbuj ponownie.",
     "consumableInsufficientStock": "Niewystarczający zapas materiału eksploatacyjnego",
     "requiredAccessoriesMissing": "Brakuje wymaganych akcesoriów lub ich ilość jest nieprawidłowa",
     "emailAlreadyExists": "Klient z tym emailem już istnieje",

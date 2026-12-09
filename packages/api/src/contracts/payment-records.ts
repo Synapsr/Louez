@@ -188,6 +188,17 @@ export const paymentRecordErrors = {
       message: `Cannot record payment on a ${status} reservation.`,
       details: { status },
     }),
+  /**
+   * The payment's reservation is archived: deleting the payment could leave a
+   * balance due the archive would hide. Nothing was written; restored, it may be.
+   */
+  reservationArchived: (reservationId: string) =>
+    apiError("CONFLICT", "RESERVATION_ARCHIVED", {
+      message:
+        "Not deleted: this payment's reservation is archived. Restore the reservation first, then delete the payment. Nothing was written.",
+      i18nKey: "errors.reservationArchived",
+      details: { reservationId },
+    }),
   stripePaymentNotDeletable: () =>
     apiError("CONFLICT", "PAYMENT_STRIPE_NOT_DELETABLE", {
       message:

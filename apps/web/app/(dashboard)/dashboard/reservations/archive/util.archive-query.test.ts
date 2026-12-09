@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { RESERVATION_SEARCH_MAX, listReservationsInput } from "@louez/api/contracts/reservations";
+
 import {
   ARCHIVE_PAGE_SIZE,
   archiveListInput,
@@ -52,6 +54,14 @@ test("what the list cannot take reads as its default", () => {
       assert.equal(input[key as keyof typeof input], value, JSON.stringify(params));
     }
   }
+});
+
+test("a search longer than the list takes, from an old link, is cut rather than refused", () => {
+  const long = `  ${"Lovelace ".repeat(20)}`;
+  const input = archiveListInput(loadArchiveQuery(new URLSearchParams({ search: long })));
+  assert.equal(input.search?.length, RESERVATION_SEARCH_MAX);
+  assert.equal(input.search, long.trim().slice(0, RESERVATION_SEARCH_MAX));
+  assert.ok(listReservationsInput.safeParse(input).success, "the list takes it");
 });
 
 test("the server's first page is the client's only for the same input", () => {

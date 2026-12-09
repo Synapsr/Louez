@@ -4345,13 +4345,13 @@ export async function deletePayment(paymentId: string) {
     return { error: "errors.cannotDeleteStripePayment" };
   }
 
-  dispatchApiEffects(
-    await deleteRecordedPayment({
-      paymentId,
-      reservationId: payment.reservationId,
-      storeId: store.id,
-    }),
-  );
+  const deleted = await deleteRecordedPayment({
+    paymentId,
+    reservationId: payment.reservationId,
+    storeId: store.id,
+  });
+  if (deleted.archived) return { error: "errors.reservationArchived" };
+  dispatchApiEffects(deleted.effectIds);
 
   // Log activity
   await logReservationActivity(payment.reservationId, "payment_updated", {
@@ -5271,40 +5271,53 @@ export async function requestPayment(
     // Build URLs
     const baseUrl = getStorefrontUrl(store.slug);
 
-    let paymentUrl: string;
+    // Written under the reservation's lock, which the archive takes too: an
+    // archived reservation asks the customer for no money (the archive never
+    // hides money owed), and one archived meanwhile is read as archived here.
+    const paymentUrl = await runReservationOnlyChange(
+      { reservationId, storeId: store.id },
+      async (tx) => {
+        const [locked] = await tx
+          .select({ archivedAt: reservations.archivedAt })
+          .from(reservations)
+          .where(and(eq(reservations.id, reservationId), eq(reservations.storeId, store.id)));
+        if (!locked || locked.archivedAt) return null;
 
-    if (data.type === "deposit") {
-      // For deposit, a link to the authorize-deposit page, valid seven days.
-      const link = await createDepositAuthorizationLink(db, {
-        storeId: store.id,
-        storeSlug: store.slug,
-        reservationId,
-        customerEmail: reservation.customer.email,
-      });
-      paymentUrl = link.url;
-    } else {
-      // For rental/custom, create a persistent payment request.
-      // The customer receives a link to /pay/ which creates a fresh
-      // Stripe Checkout Session on demand (no 24h expiry issue).
-      const token = nanoid(64);
-      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
+        if (data.type === "deposit") {
+          // For deposit, a link to the authorize-deposit page, valid seven days.
+          const link = await createDepositAuthorizationLink(tx, {
+            storeId: store.id,
+            storeSlug: store.slug,
+            reservationId,
+            customerEmail: reservation.customer.email,
+          });
+          return link.url;
+        }
 
-      await db.insert(paymentRequests).values({
-        id: nanoid(),
-        storeId: store.id,
-        reservationId,
-        token,
-        amount: amount.toFixed(2),
-        currency,
-        description,
-        type: data.type as "rental" | "custom",
-        status: "pending",
-        expiresAt,
-        createdAt: new Date(),
-      });
+        // For rental/custom, create a persistent payment request.
+        // The customer receives a link to /pay/ which creates a fresh
+        // Stripe Checkout Session on demand (no 24h expiry issue).
+        const token = nanoid(64);
+        const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
 
-      paymentUrl = `${baseUrl}/pay/${reservationId}?token=${token}`;
-    }
+        await tx.insert(paymentRequests).values({
+          id: nanoid(),
+          storeId: store.id,
+          reservationId,
+          token,
+          amount: amount.toFixed(2),
+          currency,
+          description,
+          type: data.type as "rental" | "custom",
+          status: "pending",
+          expiresAt,
+          createdAt: new Date(),
+        });
+
+        return `${baseUrl}/pay/${reservationId}?token=${token}`;
+      },
+    );
+    if (paymentUrl === null) return { error: "errors.reservationArchived" };
 
     // Send notifications. A channel counts as sent only when its message
     // really went out; the request and its link stay whatever happened.

@@ -8,6 +8,7 @@ import {
 import {
   RESERVATION_PAGE_MAX,
   RESERVATION_PAGE_NUMBER_MAX,
+  RESERVATION_SEARCH_MAX,
   type ListReservationsInput,
 } from "@louez/api/contracts/reservations";
 
@@ -34,13 +35,16 @@ export interface ArchiveQuery {
 const within = (value: number, min: number, max: number, fallback: number) =>
   Number.isInteger(value) && value >= min && value <= max ? value : fallback;
 
+/** A search as the list takes it: trimmed, and cut at its longest. */
+export const archiveSearch = (search: string) => search.trim().slice(0, RESERVATION_SEARCH_MAX);
+
 /**
  * The list the archive asks for: archived reservations only, newest rental
  * first, with the URL's search, year and page, each kept within what the list
- * takes (a year out of range reads as every year).
+ * takes (a year out of range reads as every year, a search too long is cut).
  */
 export function archiveListInput(query: ArchiveQuery): ListReservationsInput {
-  const search = query.search.trim();
+  const search = archiveSearch(query.search);
   const year =
     query.year !== null && within(query.year, RESERVATION_YEAR_MIN, RESERVATION_YEAR_MAX, 0)
       ? query.year

@@ -296,9 +296,11 @@ async function moveArchive(
       const now = wholeSecondNow();
       const archivedAt = to === "archived" ? now : null;
       // The archive is no column the billing snapshots read: no mark (DL-13).
+      // `updatedAt` stays: nothing of the booking changed, and its stored
+      // contract, dated against it, stays current.
       await tx
         .update(reservations)
-        .set({ archivedAt, updatedAt: now })
+        .set({ archivedAt })
         .where(and(eq(reservations.id, id), eq(reservations.storeId, storeId)));
       await tx.insert(reservationActivity).values({
         id: nanoid(),

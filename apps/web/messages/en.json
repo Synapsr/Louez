@@ -2945,7 +2945,9 @@
           "title": "No archived reservations",
           "description": "Archive a completed, cancelled, rejected or declined reservation from its page to keep the daily list focused.",
           "filteredTitle": "No archived reservation matches",
-          "filteredDescription": "Try another search or another year."
+          "filteredDescription": "Try another search or another year.",
+          "pastLastPage": "There is nothing on this page any more.",
+          "firstPage": "Back to the first page"
         },
         "card": {
           "title": "Archive",
@@ -10299,6 +10301,7 @@
     "reservationArchiveBalanceDue": "Money is still owed: the rental isn't fully paid, or a payment request is still open.",
     "reservationArchiveDepositHeld": "A deposit is still held, or its card authorization isn't settled yet.",
     "reservationArchiveRefundPending": "A refund is still in progress.",
+    "reservationArchived": "This reservation is archived. Restore it first, then try again.",
     "consumableInsufficientStock": "Insufficient consumable stock",
     "requiredAccessoriesMissing": "Required accessories are missing or have an incorrect quantity",
     "emailAlreadyExists": "A customer with this email already exists",

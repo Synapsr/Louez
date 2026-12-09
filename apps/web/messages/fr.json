@@ -2954,7 +2954,9 @@
           "title": "Aucune réservation archivée",
           "description": "Archivez une réservation terminée, annulée, refusée ou déclinée depuis sa page pour alléger la liste du quotidien.",
           "filteredTitle": "Aucune réservation archivée ne correspond",
-          "filteredDescription": "Essayez une autre recherche ou une autre année."
+          "filteredDescription": "Essayez une autre recherche ou une autre année.",
+          "pastLastPage": "Il n'y a plus rien sur cette page.",
+          "firstPage": "Revenir à la première page"
         },
         "card": {
           "title": "Archiver",
@@ -10299,6 +10301,7 @@
     "reservationArchiveBalanceDue": "Un montant reste dû : la location n'est pas entièrement payée, ou une demande de paiement est encore ouverte.",
     "reservationArchiveDepositHeld": "Une caution est encore détenue, ou son empreinte bancaire n'est pas encore réglée.",
     "reservationArchiveRefundPending": "Un remboursement est encore en cours.",
+    "reservationArchived": "Cette réservation est archivée. Restaurez-la d'abord, puis réessayez.",
     "consumableInsufficientStock": "Stock de consommable insuffisant",
     "requiredAccessoriesMissing": "Des accessoires requis sont absents ou en quantité incorrecte",
     "emailAlreadyExists": "Un client avec cet email existe déjà",

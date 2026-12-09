@@ -473,6 +473,7 @@ function selectStorePayment(executor: Database | Transaction, storeId: string, i
       stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
       number: reservations.number,
       reservationCurrency: reservations.currency,
+      reservationArchivedAt: reservations.archivedAt,
     })
     .from(payments)
     .innerJoin(reservations, eq(payments.reservationId, reservations.id))
@@ -505,6 +506,9 @@ export async function deletePayment(caller: PaymentRecordCaller, input: DeletePa
     // Refused whatever anyone answers: before asking.
     if (payment.method === "stripe")
       return refused(paymentRecordErrors.stripePaymentNotDeletable());
+    // The archive never hides money owed: the reservation is restored first.
+    if (payment.reservationArchivedAt !== null)
+      return refused(paymentRecordErrors.reservationArchived(payment.reservationId));
 
     // The payment as read: one record, whatever case its id was sent in.
     const details = {

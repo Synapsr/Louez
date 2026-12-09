@@ -56,7 +56,11 @@ import {
   type listOverdueInput,
   type listUpcomingInput,
 } from "../contracts/reservations";
-import type { ReservationArchivedFilter } from "../contracts/reservation-archive";
+import {
+  RESERVATION_YEAR_MAX,
+  RESERVATION_YEAR_MIN,
+  type ReservationArchivedFilter,
+} from "../contracts/reservation-archive";
 import type { Transport } from "../platform/actor";
 import { analyticsEventIdentity, enqueueEffects } from "../platform/effects";
 import { platformErrors } from "../platform/errors";
@@ -541,15 +545,21 @@ export async function listReservations(reader: ReservationReader, input: ListRes
 
 /**
  * The years the archive holds rentals of, newest first: the year each archived
- * reservation starts in, in the store's time zone. Its year filter offers them.
- * The years are cut at instants (a CASE on the start date), so no time zone
- * table of MySQL is read.
+ * reservation starts in, in the store's time zone, within the years the list's
+ * `year` takes (`RESERVATION_YEAR_MIN` to `RESERVATION_YEAR_MAX`). Its year
+ * filter offers them. The years are cut at instants (a CASE on the start
+ * date), so no time zone table of MySQL is read.
  */
 export async function listArchivedReservationYears(
   reader: Pick<ReservationReader, "storeId" | "testReservations" | "timezone">,
 ): Promise<number[]> {
   const zone = resolveTimezone(reader.timezone);
-  const archived = and(readerStore(reader), isNotNull(reservations.archivedAt));
+  const archived = and(
+    readerStore(reader),
+    isNotNull(reservations.archivedAt),
+    gte(reservations.startDate, yearStart(RESERVATION_YEAR_MIN, zone)),
+    lt(reservations.startDate, yearStart(RESERVATION_YEAR_MAX + 1, zone)),
+  );
   const [bounds] = await db
     .select({ first: min(reservations.startDate), last: max(reservations.startDate) })
     .from(reservations)
@@ -754,6 +764,8 @@ function withoutPayments(reservation: Reservation): Reservation {
     refunds: [],
     disputes: [],
     stripePaymentMethodId: null,
+    // A balance due, a deposit held or a refund on its way are facts about its money.
+    archiveBlockers: reservation.archiveBlockers.filter((blocker) => blocker === "open_status"),
     activity: reservation.activity.map((entry) => ({
       ...entry,
       description: isPaymentActivity(entry.activityType) ? null : entry.description,

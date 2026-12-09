@@ -22,6 +22,7 @@ const ARCHIVE_PATHS = [
   "dashboard.breadcrumbs.reservationsArchive",
   "dashboard.reservations.activity.archived",
   "dashboard.reservations.activity.restored",
+  "errors.reservationArchived",
   ...Object.values(ARCHIVE_BLOCKER_TEXTS).map((text) => text.i18nKey),
 ];
 

@@ -2945,7 +2945,9 @@
           "title": "アーカイブ済みの予約はありません",
           "description": "完了・キャンセル・却下・辞退された予約は、その予約のページからアーカイブして日々の一覧をすっきり保てます。",
           "filteredTitle": "一致するアーカイブ済みの予約はありません",
-          "filteredDescription": "別の検索語または別の年をお試しください。"
+          "filteredDescription": "別の検索語または別の年をお試しください。",
+          "pastLastPage": "このページにはもう何もありません。",
+          "firstPage": "最初のページに戻る"
         },
         "card": {
           "title": "アーカイブ",
@@ -10299,6 +10301,7 @@
     "reservationArchiveBalanceDue": "未払いの金額があります。レンタル料金が全額支払われていないか、支払いリクエストがまだ未完了です。",
     "reservationArchiveDepositHeld": "保証金がまだ保持されているか、カードの仮売上がまだ確定していません。",
     "reservationArchiveRefundPending": "返金がまだ処理中です。",
+    "reservationArchived": "この予約はアーカイブされています。先に復元してから、もう一度お試しください。",
     "consumableInsufficientStock": "消耗品の在庫が不足しています",
     "requiredAccessoriesMissing": "必要な付属品が不足している、または数量が正しくありません",
     "emailAlreadyExists": "このメールを受け取った顧客はすでに存在します",

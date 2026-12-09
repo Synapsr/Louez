@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import {
   createTestDatabase,
   raceOnLockedRow,
+  raceOnOpenTransaction,
   skipWithoutTestDatabase,
   type TestDatabase,
 } from "@louez/db/testing";
@@ -914,6 +915,25 @@ describe("dashboard reservation actions (database)", { skip: skipWithoutTestData
       assert.equal(await countPayments(reservationId), 1);
       assert.equal(await readMarkVersion(reservationId), null);
     });
+
+    test("a payment of an archived reservation is not deleted, and nothing is marked", async () => {
+      const reservationId = await createReservation();
+      const paymentId = paymentIdOf(
+        await actions.recordPayment(reservationId, { type: "damage", amount: "5", method: "cash" }),
+      );
+      const marked = await readMarkVersion(reservationId);
+      // The archive never hides money owed: a deletion waits for the restore.
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ archivedAt: new Date("2026-05-01T10:00:00.000Z") })
+        .where(eq(louezDb.reservations.id, reservationId));
+
+      assert.deepEqual(await actions.deletePayment(paymentId), {
+        error: "errors.reservationArchived",
+      });
+      assert.equal(await countPayments(reservationId), 1);
+      assert.equal(await readMarkVersion(reservationId), marked);
+    });
   });
 
   describe("updateReservation", () => {
@@ -1310,6 +1330,71 @@ describe("dashboard reservation actions (database)", { skip: skipWithoutTestData
           .update(louezDb.customers)
           .set({ phone: null })
           .where(eq(louezDb.customers.id, "customer_actions"));
+      }
+    });
+
+    test("an archived reservation is asked for no money, and one archived while the request waits for its lock is read as archived", async () => {
+      const store = Reflect.get(globalThis, STORE_KEY);
+      Reflect.set(globalThis, STORE_KEY, {
+        ...store,
+        settings: { currency: "eur", country: "FR" },
+        stripeAccountId: "acct_actions",
+        stripeChargesEnabled: true,
+      });
+      Reflect.set(globalThis, SENT_KEY, []);
+      const ask = (reservationId: string, type: "rental" | "custom" | "deposit") =>
+        actions.requestPayment(reservationId, {
+          type,
+          ...(type === "custom" ? { amount: "20.00" } : {}),
+          channels: { email: true, sms: false },
+        });
+      const requestsOf = (reservationId: string) =>
+        louezDb.db
+          .select({ id: louezDb.paymentRequests.id })
+          .from(louezDb.paymentRequests)
+          .where(eq(louezDb.paymentRequests.reservationId, reservationId));
+      const linksOf = (reservationId: string) =>
+        louezDb.db
+          .select({ id: louezDb.verificationCodes.id })
+          .from(louezDb.verificationCodes)
+          .where(eq(louezDb.verificationCodes.reservationId, reservationId));
+      try {
+        const archived = await createReservation({ currency: "EUR" });
+        await louezDb.db
+          .update(louezDb.reservations)
+          .set({ archivedAt: new Date("2026-05-01T10:00:00.000Z") })
+          .where(eq(louezDb.reservations.id, archived));
+        for (const type of ["rental", "custom", "deposit"] as const) {
+          assert.deepEqual(
+            await ask(archived, type),
+            { error: "errors.reservationArchived" },
+            type,
+          );
+        }
+        assert.deepEqual(await requestsOf(archived), [], "no request is created");
+        assert.deepEqual(await linksOf(archived), [], "no deposit link is created");
+        assert.deepEqual(Reflect.get(globalThis, SENT_KEY), [], "nothing is sent");
+
+        // The archive holds the reservation's lock while it archives: the request,
+        // waiting for it, reads the reservation as archived and creates nothing.
+        const meanwhile = await createReservation({ currency: "EUR" });
+        const [answer] = await raceOnOpenTransaction(
+          database,
+          async (holder) => {
+            await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [meanwhile]);
+            await holder.query(
+              "UPDATE reservations SET archived_at = UTC_TIMESTAMP() WHERE id = ?",
+              [meanwhile],
+            );
+          },
+          [() => ask(meanwhile, "custom")],
+        );
+        assert.deepEqual(answer, { error: "errors.reservationArchived" });
+        assert.deepEqual(await requestsOf(meanwhile), []);
+        assert.deepEqual(Reflect.get(globalThis, SENT_KEY), []);
+      } finally {
+        Reflect.set(globalThis, STORE_KEY, store);
+        Reflect.deleteProperty(globalThis, SENT_KEY);
       }
     });
 

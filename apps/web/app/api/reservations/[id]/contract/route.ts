@@ -5,7 +5,7 @@ import { getCurrentStore } from '@/lib/store-context'
 import { reservations } from '@louez/db'
 import { eq, and } from 'drizzle-orm'
 import { generateContract, getContractPdfBuffer } from '@/lib/pdf/generate'
-import { storedPdfBuffer } from '@/lib/pdf/util.stored-pdf'
+import { readArchivedContract } from '@/lib/pdf/stored-contract'
 import type { SupportedLocale } from '@/lib/pdf/contract'
 import {
   captureProductServerEvent,
@@ -70,21 +70,18 @@ export async function GET(
 
   // An archived reservation's contract is a record: the PDF stored for it is
   // served as it is, never rendered again. Without one, it is rendered once below.
-  const storedContract = reservation.archivedAt
-    ? reservation.documents.find((document) => document.type === 'contract')
-    : undefined
-  const storedPdf = storedContract ? storedPdfBuffer(storedContract) : null
-  if (storedContract && storedPdf) {
+  const archived = await readArchivedContract(reservationId)
+  if (archived?.pdf) {
     await captureReservationActionSucceeded({
       distinctId: store.userId,
       storeId: store.id,
       reservationId,
       action: reservationAnalyticsActions.downloadContract,
     })
-    return new NextResponse(new Uint8Array(storedPdf), {
+    return new NextResponse(new Uint8Array(archived.pdf), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${storedContract.fileName}"`,
+        'Content-Disposition': `attachment; filename="${archived.document.fileName}"`,
       },
     })
   }
@@ -103,13 +100,9 @@ export async function GET(
     locale = getPreferredLocale(acceptLanguage)
   }
 
-  // Regenerate the contract to ensure latest data with correct locale; an
-  // archived reservation's is rendered only when none was stored.
-  const contract = await generateContract({
-    reservationId,
-    regenerate: !reservation.archivedAt,
-    locale,
-  })
+  // Always regenerate contract to ensure latest data with correct locale (an
+  // archived reservation's stored one is kept: `generateContract` returns it)
+  const contract = await generateContract({ reservationId, regenerate: true, locale })
   if (!contract) {
     await captureProductServerEvent({
       distinctId: store.userId,

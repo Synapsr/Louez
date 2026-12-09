@@ -2906,7 +2906,9 @@
           "title": "Nenhuma reserva arquivada",
           "description": "Arquive uma reserva concluída, cancelada, rejeitada ou recusada a partir da sua página para manter a lista diária organizada.",
           "filteredTitle": "Nenhuma reserva arquivada corresponde",
-          "filteredDescription": "Experimente outra pesquisa ou outro ano."
+          "filteredDescription": "Experimente outra pesquisa ou outro ano.",
+          "pastLastPage": "Já não há nada nesta página.",
+          "firstPage": "Voltar à primeira página"
         },
         "card": {
           "title": "Arquivar",
@@ -10299,6 +10301,7 @@
     "reservationArchiveBalanceDue": "Ainda há dinheiro em dívida: o aluguer não está totalmente pago, ou um pedido de pagamento ainda está aberto.",
     "reservationArchiveDepositHeld": "Ainda há uma caução retida, ou a sua autorização no cartão ainda não foi resolvida.",
     "reservationArchiveRefundPending": "Ainda há um reembolso em curso.",
+    "reservationArchived": "Esta reserva está arquivada. Restaure-a primeiro e tente novamente.",
     "consumableInsufficientStock": "Stock insuficiente do consumível",
     "requiredAccessoriesMissing": "Faltam acessórios obrigatórios ou a quantidade está incorreta",
     "emailAlreadyExists": "Já existe um cliente com este email",

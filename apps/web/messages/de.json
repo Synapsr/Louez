@@ -2945,7 +2945,9 @@
           "title": "Keine archivierten Reservierungen",
           "description": "Archivieren Sie eine abgeschlossene, stornierte, abgelehnte oder ausgeschlagene Reservierung auf ihrer Seite, um die Tagesliste übersichtlich zu halten.",
           "filteredTitle": "Keine archivierte Reservierung gefunden",
-          "filteredDescription": "Versuchen Sie eine andere Suche oder ein anderes Jahr."
+          "filteredDescription": "Versuchen Sie eine andere Suche oder ein anderes Jahr.",
+          "pastLastPage": "Auf dieser Seite ist nichts mehr.",
+          "firstPage": "Zurück zur ersten Seite"
         },
         "card": {
           "title": "Archivieren",
@@ -10299,6 +10301,7 @@
     "reservationArchiveBalanceDue": "Es ist noch Geld offen: Die Miete ist nicht vollständig bezahlt, oder eine Zahlungsanforderung ist noch offen.",
     "reservationArchiveDepositHeld": "Eine Kaution wird noch gehalten, oder ihre Kartenautorisierung ist noch nicht abgeschlossen.",
     "reservationArchiveRefundPending": "Eine Rückerstattung ist noch in Bearbeitung.",
+    "reservationArchived": "Diese Reservierung ist archiviert. Stellen Sie sie zuerst wieder her und versuchen Sie es dann erneut.",
     "consumableInsufficientStock": "Unzureichender Bestand an Verbrauchsartikeln",
     "requiredAccessoriesMissing": "Erforderliches Zubehör fehlt oder hat eine falsche Menge",
     "emailAlreadyExists": "Ein Kunde mit dieser E-Mail existiert bereits",

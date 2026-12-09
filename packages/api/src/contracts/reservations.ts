@@ -33,6 +33,8 @@ import { STRIPE_REFUND_STATUSES } from "./stripe-refunds";
  * from `ports.urls`).
  */
 
+/** Longest search `reservations.list` takes, in characters. */
+export const RESERVATION_SEARCH_MAX = 100;
 /** Largest page `reservations.list` returns, and its default. */
 export const RESERVATION_PAGE_MAX = 100;
 export const RESERVATION_PAGE_DEFAULT = 25;
@@ -170,7 +172,7 @@ export const listReservationsInput = z.object({
   search: z
     .string()
     .trim()
-    .max(100)
+    .max(RESERVATION_SEARCH_MAX)
     .optional()
     .describe(
       "Part of the reservation number, or of the customer's name (only when the connection may read customers).",
@@ -341,7 +343,11 @@ export const reservationSchema = z.object({
    * status, amounts, payments and documents as they were. Null while it is not.
    */
   archivedAt: z.date().nullable(),
-  /** What keeps it from being archived now; empty when it can be (`reservations.archive`). */
+  /**
+   * What keeps it from being archived now; empty when it can be
+   * (`reservations.archive`). Without read access to payments, only
+   * `open_status`: the others tell of its money.
+   */
   archiveBlockers: z.array(z.enum(RESERVATION_ARCHIVE_BLOCKERS)),
   ...contractSignatureShape,
   subtotalAmount: moneySchema,
@@ -899,8 +905,8 @@ export const updateReservationNotesOutput = z.object({
 export const listArchiveYearsInput = z.object({});
 
 export const listArchiveYearsOutput = z.object({
-  /** The years archived rentals start in, newest first, in the store's time zone. */
-  years: z.array(z.number().int()),
+  /** The years archived rentals start in, newest first, in the store's time zone; each one `year` takes. */
+  years: z.array(z.number().int().min(RESERVATION_YEAR_MIN).max(RESERVATION_YEAR_MAX)),
   /** The store's time zone, which sets where a year starts. */
   timezone: z.string(),
 });

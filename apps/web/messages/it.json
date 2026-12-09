@@ -2906,7 +2906,9 @@
           "title": "Nessuna prenotazione archiviata",
           "description": "Archivia una prenotazione completata, annullata, rifiutata o declinata dalla sua pagina per mantenere ordinato l'elenco quotidiano.",
           "filteredTitle": "Nessuna prenotazione archiviata corrisponde",
-          "filteredDescription": "Prova un'altra ricerca o un altro anno."
+          "filteredDescription": "Prova un'altra ricerca o un altro anno.",
+          "pastLastPage": "Non c'è più nulla in questa pagina.",
+          "firstPage": "Torna alla prima pagina"
         },
         "card": {
           "title": "Archivia",
@@ -10299,6 +10301,7 @@
     "reservationArchiveBalanceDue": "C'è ancora un importo dovuto: il noleggio non è interamente pagato oppure una richiesta di pagamento è ancora aperta.",
     "reservationArchiveDepositHeld": "Una cauzione è ancora trattenuta, oppure la sua autorizzazione sulla carta non è ancora conclusa.",
     "reservationArchiveRefundPending": "Un rimborso è ancora in corso.",
+    "reservationArchived": "Questa prenotazione è archiviata. Ripristinala prima, poi riprova.",
     "consumableInsufficientStock": "Scorte insufficienti del consumabile",
     "requiredAccessoriesMissing": "Mancano accessori obbligatori o la quantità non è corretta",
     "emailAlreadyExists": "Esiste già un cliente con questa email",
