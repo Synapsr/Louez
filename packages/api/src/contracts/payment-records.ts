@@ -143,6 +143,18 @@ export function tooPreciseMessage(currency: string, decimals: number): string {
  * tools answered with; `money` writes an amount in the currency it is in
  * (`€25.00`, `¥2,500`).
  */
+/** What an archived reservation refuses to write about its money. */
+type ArchivedMoneyAction = "record" | "refund" | "delete";
+
+const ARCHIVED_MONEY_REFUSALS: Record<ArchivedMoneyAction, string> = {
+  record:
+    "Not recorded: this reservation is archived. Restore it first, then record the payment. Nothing was written.",
+  refund:
+    "Not refunded: this payment's reservation is archived. Restore the reservation first, then record the refund. Nothing was written.",
+  delete:
+    "Not deleted: this payment's reservation is archived. Restore the reservation first, then delete the payment. Nothing was written.",
+};
+
 export const paymentRecordErrors = {
   reservationNotFound: (id: string) =>
     apiError("NOT_FOUND", "RESERVATION_NOT_FOUND", {
@@ -189,13 +201,13 @@ export const paymentRecordErrors = {
       details: { status },
     }),
   /**
-   * The payment's reservation is archived: deleting the payment could leave a
-   * balance due the archive would hide. Nothing was written; restored, it may be.
+   * The reservation is archived: its money stays as it is, so a payment, a refund
+   * or a deletion never leaves a balance, a deposit or a refund the archive would
+   * hide. Nothing was written; restored, it may be.
    */
-  reservationArchived: (reservationId: string) =>
+  reservationArchived: (reservationId: string, action: ArchivedMoneyAction) =>
     apiError("CONFLICT", "RESERVATION_ARCHIVED", {
-      message:
-        "Not deleted: this payment's reservation is archived. Restore the reservation first, then delete the payment. Nothing was written.",
+      message: ARCHIVED_MONEY_REFUSALS[action],
       i18nKey: "errors.reservationArchived",
       details: { reservationId },
     }),

@@ -3223,6 +3223,7 @@
             "notRefundable": "Diese Zahlung kann nicht online erstattet werden.",
             "chargeShared": "Diese Stripe-Zahlung gehört zu mehreren Reservierungen: Erstatten Sie sie im Stripe-Dashboard.",
             "noStripeAccount": "Der Shop hat kein Stripe-Konto, von dem erstattet werden kann.",
+            "archived": "Diese Reservierung ist archiviert: Stellen Sie sie zuerst wieder her und erstatten Sie dann die Zahlung.",
             "amountInvalid": "Geben Sie einen Betrag über null ein, mit nicht mehr Nachkommastellen, als die Währung erlaubt.",
             "takenByHand": "Diese Zahlung wurde manuell erfasst: Erfassen Sie stattdessen die Erstattung, die Sie geleistet haben.",
             "notFound": "Diese Zahlung existiert nicht mehr. Laden Sie die Seite neu.",

@@ -78,7 +78,22 @@ export interface ArchiveFacts {
   pendingRefundOperations: number;
   /** Refunds of a rental extension's payment asked of Stripe and not confirmed. */
   pendingExtensionRefunds: number;
+  /** The PaymentIntents Louez handed the customer to authorize the deposit with. */
+  customerIntents: readonly ArchiveCustomerIntent[];
 }
+
+/** A PaymentIntent Louez handed the customer on the store's authorize-deposit page. */
+export interface ArchiveCustomerIntent {
+  paymentIntentId: string;
+  createdAt: Date;
+}
+
+/**
+ * How long a PaymentIntent handed to the customer for the deposit may still be
+ * confirmed: the life of the link that opens its page (apps/web
+ * lib/reservations/deposit-authorization-request.ts), counted from when it was handed.
+ */
+export const CUSTOMER_INTENT_CONFIRMABLE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** An amount in whole hundredths, so sums of decimals compare exactly. */
 const hundredths = (amount: number) => Math.round(amount * 100);
@@ -97,8 +112,11 @@ const stillValid = (expiresAt: Date | null, now: Date) => !expiresAt || expiresA
  *   rejected or declined reservation owes no rental.
  * - `deposit_held`: deposit money received and not given back, as the
  *   cancellation's preview counts it; the reservation's card authorization
- *   while it is valid; or a hold row Stripe holds or has not settled yet
- *   (`depositHoldRowKind`: unconfirmed, held, release pending).
+ *   while it is valid; a hold row Stripe holds or has not settled yet
+ *   (`depositHoldRowKind`: unconfirmed, held, release pending); or a
+ *   PaymentIntent handed to the customer for the deposit that they may still
+ *   confirm (`CUSTOMER_INTENT_CONFIRMABLE_MS`), with no hold row for it but a
+ *   failed one, which they may try again.
  * - `refund_pending`: a refund of an online payment without Stripe's final
  *   word (requested, unresolved or pending), a refund row still pending, or
  *   a rental extension's refund not confirmed.
@@ -128,7 +146,20 @@ export function archiveBlockers(
       (kind === "held" || kind === "release_pending") && stillValid(row.authorizationExpiresAt, now)
     );
   });
-  if (depositMoneyHeld || authorizationHeld || holdRowOpen) blockers.push("deposit_held");
+  // A hold row for the PaymentIntent says where it stands; a failed one may be tried again.
+  const holdRowOf = (paymentIntentId: string) =>
+    facts.payments.some((row) => {
+      const kind = depositHoldRowKind(row);
+      return row.stripePaymentIntentId === paymentIntentId && kind !== null && kind !== "failed";
+    });
+  const customerIntentOpen = facts.customerIntents.some(
+    (intent) =>
+      intent.createdAt.getTime() + CUSTOMER_INTENT_CONFIRMABLE_MS > now.getTime() &&
+      !holdRowOf(intent.paymentIntentId),
+  );
+  if (depositMoneyHeld || authorizationHeld || holdRowOpen || customerIntentOpen) {
+    blockers.push("deposit_held");
+  }
 
   const refundRowPending = facts.payments.some(
     (row) => row.status === "pending" && (row.refundOfPaymentId !== null || isStripeRefundRow(row)),
@@ -156,7 +187,7 @@ export async function readArchiveBlockers(
   reservation: ArchiveReservationFacts,
 ): Promise<ReservationArchiveBlocker[]> {
   const { id } = reservation;
-  const [paymentRows, [requests], [operations], [extensions]] = await Promise.all([
+  const [paymentRows, [requests], [operations], [extensions], intentLines] = await Promise.all([
     executor
       .select({
         id: payments.id,
@@ -208,6 +239,23 @@ export async function readArchiveBlockers(
           sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.status')) = 'refund_pending'`,
         ),
       ),
+    // The customer's own authorization of the deposit keeps the PaymentIntent Louez
+    // handed them in a history line (apps/web lib/reservations/deposit-hold-writes.ts).
+    executor
+      .select({
+        paymentIntentId: sql<
+          string | null
+        >`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.paymentIntentId'))`,
+        createdAt: reservationActivity.createdAt,
+      })
+      .from(reservationActivity)
+      .where(
+        and(
+          eq(reservationActivity.reservationId, id),
+          eq(reservationActivity.activityType, "payment_initiated"),
+          sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'deposit_customer_intent'`,
+        ),
+      ),
   ]);
   return archiveBlockers({
     ...reservation,
@@ -215,6 +263,11 @@ export async function readArchiveBlockers(
     openPaymentRequests: requests?.count ?? 0,
     pendingRefundOperations: operations?.count ?? 0,
     pendingExtensionRefunds: extensions?.count ?? 0,
+    customerIntents: intentLines.flatMap((line) =>
+      line.paymentIntentId
+        ? [{ paymentIntentId: line.paymentIntentId, createdAt: line.createdAt }]
+        : [],
+    ),
   });
 }
 

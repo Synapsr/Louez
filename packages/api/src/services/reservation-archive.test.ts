@@ -13,7 +13,7 @@ for (const name of ["@louez/types", "@louez/utils"]) {
   mock.module(name, { namedExports });
 }
 
-const { archiveBlockers } = await import("./reservation-archive");
+const { archiveBlockers, CUSTOMER_INTENT_CONFIRMABLE_MS } = await import("./reservation-archive");
 
 // What keeps a reservation out of the archive, decided on its facts alone: the
 // database test (routers/dashboard/reservation-archive.db.test.ts) reads them
@@ -48,6 +48,7 @@ const facts = (values: Partial<ArchiveFacts> = {}): ArchiveFacts => ({
   openPaymentRequests: 0,
   pendingRefundOperations: 0,
   pendingExtensionRefunds: 0,
+  customerIntents: [],
   ...values,
 });
 
@@ -161,6 +162,51 @@ describe("archiveBlockers", () => {
     for (const status of ["failed", "completed", "cancelled"]) {
       assert.deepEqual(archiveBlockers(hold({ status }), NOW), [], status);
     }
+  });
+
+  test("a PaymentIntent handed to the customer for the deposit holds while they may confirm it", () => {
+    // Handed an hour before now.
+    const handed = {
+      paymentIntentId: "pi_customer",
+      createdAt: new Date(NOW.getTime() - 3_600_000),
+    };
+    const withIntent = (payments: ArchivePaymentRow[]) =>
+      facts({
+        payments: [row({ type: "rental", amount: "70.00" }), ...payments],
+        customerIntents: [handed],
+      });
+    assert.deepEqual(archiveBlockers(withIntent([]), NOW), ["deposit_held"]);
+    const end = handed.createdAt.getTime() + CUSTOMER_INTENT_CONFIRMABLE_MS;
+    assert.deepEqual(archiveBlockers(withIntent([]), new Date(end - 1)), ["deposit_held"]);
+    assert.deepEqual(
+      archiveBlockers(withIntent([]), new Date(end)),
+      [],
+      "its page no longer hands it out or confirms it",
+    );
+    const holdOf = (status: string) =>
+      row({
+        type: "deposit_hold",
+        amount: "50.00",
+        method: "stripe",
+        status,
+        stripePaymentIntentId: handed.paymentIntentId,
+      });
+    assert.deepEqual(
+      archiveBlockers(withIntent([holdOf("failed")]), NOW),
+      ["deposit_held"],
+      "a declined card may be tried again on the same PaymentIntent",
+    );
+    for (const status of ["completed", "cancelled"]) {
+      assert.deepEqual(archiveBlockers(withIntent([holdOf(status)]), NOW), [], status);
+    }
+    assert.deepEqual(
+      archiveBlockers(
+        withIntent([{ ...holdOf("failed"), stripePaymentIntentId: "pi_other" }]),
+        NOW,
+      ),
+      ["deposit_held"],
+      "another PaymentIntent's row says nothing of this one",
+    );
   });
 
   test("a refund on its way: an operation, a pending refund row, an extension's refund", () => {

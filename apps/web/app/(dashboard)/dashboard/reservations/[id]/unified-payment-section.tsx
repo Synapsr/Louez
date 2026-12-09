@@ -60,6 +60,7 @@ import {
   currencyMinorDigits,
   depositHoldRowKind,
   getCurrencySymbol,
+  isPaymentReceipt,
   normalizeCurrency,
   getRentalRemaining,
   getReservationRentalAmount,
@@ -134,6 +135,7 @@ const HOLD_REQUEST_ERRORS = new Set([
   "errors.stripe.noSavedCard",
   "errors.stripe.noDepositRequired",
   "errors.depositAttempt.needsStripe",
+  "errors.reservationArchived",
 ]);
 
 interface PaymentMethodInfo {
@@ -391,6 +393,8 @@ export function UnifiedPaymentSection({
       p.method === "stripe" &&
       p.type === "rental" &&
       p.status === "pending" &&
+      // Money on its way in: a refund still pending at Stripe is no checkout.
+      isPaymentReceipt(p) &&
       new Date(p.createdAt).getTime() + CHECKOUT_SESSION_TTL_MS > Date.now(),
   );
 

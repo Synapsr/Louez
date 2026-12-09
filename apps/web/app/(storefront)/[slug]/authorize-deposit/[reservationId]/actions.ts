@@ -112,6 +112,12 @@ const loadDepositContext = async (
     return { ok: false as const, error: "invalid_token" as const };
   }
 
+  // An archived reservation is asked no new deposit: its link no longer opens the
+  // page. A PaymentIntent the customer already confirmed is still recorded.
+  if (use === "new_authorization" && reservation.archivedAt) {
+    return { ok: false as const, error: "invalid_token" as const };
+  }
+
   // A test reservation holds nothing on a card (lib/test-reservations): for it,
   // online payment is not available, before Stripe is asked anything.
   const chargeable = Boolean(store.stripeAccountId && store.stripeChargesEnabled);
@@ -203,13 +209,27 @@ export const createDepositPaymentIntent = async (
       reservationNumber: reservation.number,
       customerName: `${reservation.customer.firstName} ${reservation.customer.lastName}`,
     });
-    await recordCustomerIntent(db, {
+    const recorded = await recordCustomerIntent(db, {
       reservationId: reservation.id,
       accountId,
       paymentIntentId: intent.paymentIntentId,
       amountMinor,
       currency,
     });
+    if (recorded !== "recorded") {
+      // Archived (or gone) since the page opened: the customer never gets the
+      // PaymentIntent, and Stripe is asked to cancel it. Nothing is held on it yet.
+      await stripeDepositHold.release(accountId, intent.paymentIntentId).catch((error) => {
+        log.warn(
+          "authorize-deposit",
+          `unused payment intent ${intent.paymentIntentId} not cancelled: ${describeError(error)}`,
+        );
+      });
+      return {
+        ok: false,
+        error: recorded === "archived" ? "invalid_token" : "reservation_not_found",
+      };
+    }
     return { ok: true, clientSecret: intent.clientSecret, stripeAccountId: accountId };
   } catch (error) {
     log.error("authorize-deposit", `payment intent failed: ${describeError(error)}`);

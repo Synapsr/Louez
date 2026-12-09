@@ -19,6 +19,7 @@ import {
   resolveReservationBilling,
   getRentalRemaining,
   getReservationRentalAmount,
+  isPaymentReceipt,
 } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -218,7 +219,8 @@ export function ReservationDetailClient({
   );
 
   const hasOnlinePaymentPending = (reservation.payments || []).some(
-    (p: any) => p.method === "stripe" && p.type === "rental" && p.status === "pending",
+    (p: any) =>
+      p.method === "stripe" && p.type === "rental" && p.status === "pending" && isPaymentReceipt(p),
   );
 
   const insuredProductIds = new Set<string>(

@@ -99,8 +99,8 @@ export type DepositAuthorizationRequest =
  * store's page, which holds it on the store's account of today: a link valid seven
  * days, emailed when the customer has an email and this Louez sends emails, and an
  * activity line on the reservation. Nothing is asked while the deposit has not failed,
- * while the card lives on the store's account of today, or while that account takes
- * no charges, as its page would refuse.
+ * while the card lives on the store's account of today, while that account takes
+ * no charges, as its page would refuse, or once the reservation is archived.
  */
 export async function requestDepositAuthorizationAfterLeftAccountFailure(
   deps: DepositAuthorizationRequestDeps,
@@ -144,12 +144,23 @@ export async function requestDepositAuthorizationAfterLeftAccountFailure(
   });
   if (cardAccount === store.stripeAccountId) return { requested: false };
 
-  const link = await createDepositAuthorizationLink(database, {
-    storeId: store.id,
-    storeSlug: store.slug,
-    reservationId,
-    customerEmail: reservation.customer.email,
+  // Under the reservation's lock, which archiving takes too: an archived reservation is
+  // sent no link.
+  const link = await database.transaction(async (tx) => {
+    const [locked] = await tx
+      .select({ archivedAt: reservations.archivedAt })
+      .from(reservations)
+      .where(and(eq(reservations.id, reservationId), eq(reservations.storeId, store.id)))
+      .for("update");
+    if (!locked || locked.archivedAt) return null;
+    return createDepositAuthorizationLink(tx, {
+      storeId: store.id,
+      storeSlug: store.slug,
+      reservationId,
+      customerEmail: reservation.customer.email,
+    });
   });
+  if (!link) return { requested: false };
 
   let emailSent = false;
   if (reservation.customer.email && deps.emailConfigured()) {

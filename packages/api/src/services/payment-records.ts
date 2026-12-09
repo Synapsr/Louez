@@ -183,6 +183,7 @@ async function lockedReservation(tx: Transaction, storeId: string, id: string) {
       id: reservations.id,
       number: reservations.number,
       status: reservations.status,
+      archivedAt: reservations.archivedAt,
     })
     .from(reservations)
     .where(and(eq(reservations.id, id), eq(reservations.storeId, storeId)));
@@ -278,6 +279,11 @@ export async function recordPayment(caller: PaymentRecordCaller, input: RecordPa
     if (textRefusal) return refused(textRefusal);
     if (reservation.status === "cancelled" || reservation.status === "rejected") {
       return refused(paymentRecordErrors.reservationClosed(reservation.status));
+    }
+    // The archive keeps its money as it is: a payment recorded now could leave a
+    // deposit held, a balance due or money owed back that the archive would hide.
+    if (reservation.archivedAt !== null) {
+      return refused(paymentRecordErrors.reservationArchived(reservation.id, "record"));
     }
 
     const facts = await factsOf(tx, caller, reservation.id, input);
@@ -508,7 +514,7 @@ export async function deletePayment(caller: PaymentRecordCaller, input: DeletePa
       return refused(paymentRecordErrors.stripePaymentNotDeletable());
     // The archive never hides money owed: the reservation is restored first.
     if (payment.reservationArchivedAt !== null)
-      return refused(paymentRecordErrors.reservationArchived(payment.reservationId));
+      return refused(paymentRecordErrors.reservationArchived(payment.reservationId, "delete"));
 
     // The payment as read: one record, whatever case its id was sent in.
     const details = {
@@ -736,6 +742,10 @@ export async function recordPaymentRefund(
     // Refused whatever anyone answers: before asking.
     const paymentRefusal = refundablePaymentRefusal(payment);
     if (paymentRefusal) return refused(paymentRefusal);
+    // The archive never hides a refund: none starts until the reservation is restored.
+    if (payment.reservationArchivedAt !== null) {
+      return refused(paymentRecordErrors.reservationArchived(payment.reservationId, "refund"));
+    }
 
     const refunds = await tx
       .select({ id: payments.id, amount: payments.amount })

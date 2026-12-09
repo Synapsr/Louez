@@ -3223,6 +3223,7 @@
             "notRefundable": "Pembayaran ini tidak dapat dikembalikan secara online.",
             "chargeShared": "Pembayaran Stripe ini dibagi dengan reservasi lain: kembalikan dananya dari dasbor Stripe.",
             "noStripeAccount": "Toko tidak memiliki akun Stripe untuk mengembalikan dana.",
+            "archived": "Reservasi ini diarsipkan: pulihkan terlebih dahulu, lalu kembalikan pembayarannya.",
             "amountInvalid": "Masukkan jumlah di atas nol, dengan desimal tidak lebih dari yang diizinkan mata uang.",
             "takenByHand": "Pembayaran ini diterima secara manual: catat saja pengembalian dana yang telah Anda berikan.",
             "notFound": "Pembayaran ini sudah tidak ada. Muat ulang halaman.",

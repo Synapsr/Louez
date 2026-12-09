@@ -23,6 +23,7 @@ const ARCHIVE_PATHS = [
   "dashboard.reservations.activity.archived",
   "dashboard.reservations.activity.restored",
   "errors.reservationArchived",
+  "dashboard.reservations.payment.stripeRefund.errors.archived",
   ...Object.values(ARCHIVE_BLOCKER_TEXTS).map((text) => text.i18nKey),
 ];
 

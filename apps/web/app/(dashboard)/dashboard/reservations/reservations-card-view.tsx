@@ -12,7 +12,7 @@ import {
 } from "@louez/ui/icons";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { cn, getCurrencySymbol } from "@louez/utils";
+import { cn, getCurrencySymbol, isPaymentReceipt } from "@louez/utils";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -120,7 +120,11 @@ export function ReservationsCardView({
           );
 
           const hasPendingOnlinePayment = reservation.payments.some(
-            (p) => p.method === "stripe" && p.status === "pending" && p.type === "rental",
+            (p) =>
+              p.method === "stripe" &&
+              p.status === "pending" &&
+              p.type === "rental" &&
+              isPaymentReceipt(p),
           );
 
           return (

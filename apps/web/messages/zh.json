@@ -3223,6 +3223,7 @@
             "notRefundable": "这笔付款无法在线退款。",
             "chargeShared": "这笔 Stripe 付款与另一个预订共用：请在 Stripe 控制台中退款。",
             "noStripeAccount": "店铺没有可用于退款的 Stripe 账户。",
+            "archived": "此预订已归档：请先恢复，然后再退款。",
             "amountInvalid": "请输入大于零的金额，小数位数不能超过该货币允许的位数。",
             "takenByHand": "这笔付款是手动收取的：请改为记录您已完成的退款。",
             "notFound": "这笔付款已不存在。请刷新页面。",

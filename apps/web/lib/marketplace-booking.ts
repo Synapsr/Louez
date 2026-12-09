@@ -5,7 +5,7 @@ import type {
   MarketplaceCheckoutAdapter,
   MarketplaceHoldAdapter,
 } from "@louez/api/services";
-import { db, markReservationIds, payments } from "@louez/db";
+import { db, isPaymentReceiptSql, markReservationIds, payments } from "@louez/db";
 
 import { describeWebhookError } from "@/app/api/webhooks/stripe/connect/webhook-error";
 import { env } from "@/env";
@@ -128,6 +128,8 @@ export const marketplaceCancellationAdapter: MarketplaceCancellationAdapter = {
         eq(payments.type, "rental"),
         eq(payments.method, "stripe"),
         eq(payments.status, "pending"),
+        // Money on its way in only: a refund still pending at Stripe is left as it is.
+        isPaymentReceiptSql(),
       ),
       columns: { id: true, stripeCheckoutSessionId: true, stripeAccountId: true },
     });

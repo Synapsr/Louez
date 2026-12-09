@@ -9,6 +9,7 @@ import {
   getRentalPaid,
   getSettledPaymentAmount,
   isCustomerDepositHoldRow,
+  isPaymentReceipt,
   isStripeRefundRow,
   refundRowCounts,
 } from "@louez/utils";
@@ -147,9 +148,15 @@ export const refundedPaymentState = (
   return allMade ? "done" : "issued";
 };
 
-/** A rental payment still `pending` (3DS, webhook lag). */
+/**
+ * A rental payment still `pending` (3DS, webhook lag): money on its way in, never a
+ * refund still pending at Stripe.
+ */
 export const hasRentalPaymentInProgress = (payments: readonly PaymentLike[]): boolean =>
-  payments.some((payment) => payment.type === "rental" && payment.status === "pending");
+  payments.some(
+    (payment) =>
+      payment.type === "rental" && payment.status === "pending" && isPaymentReceipt(payment),
+  );
 
 /** A Stripe Checkout Session id as a payment's landing names it: `cs_` and its characters, at most 255. */
 const CHECKOUT_SESSION_ID = /^cs_[A-Za-z0-9_]{1,252}$/;

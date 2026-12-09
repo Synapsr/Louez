@@ -10,6 +10,7 @@ import { createTestUrls, TEST_APP_URL } from "@louez/api/platform/test-urls";
 import {
   createTestDatabase,
   raceOnLockedRow,
+  raceOnOpenTransaction,
   skipWithoutTestDatabase,
   type TestDatabase,
 } from "@louez/db/testing";
@@ -799,6 +800,64 @@ describe(
         (await refundsOf(rental)).map((row) => row.amount),
         ["5.00"],
       );
+    });
+
+    test("an archived reservation's payment gets no refund recorded, even one approved before it was archived", async () => {
+      const authorization = await key();
+      const { id } = await reservation();
+      const paid = await payment(id, { amount: "80.00" });
+      const args = { paymentId: paid, amount: "30.00", method: "cash" };
+      const { id: token } = approval(await mcpCall(authorization, "record_refund", args));
+      await approve(token);
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ status: "completed", archivedAt: new Date() })
+        .where(orm.eq(louezDb.reservations.id, id));
+      const asked = await approvalCount();
+
+      const archived = {
+        code: "RESERVATION_ARCHIVED",
+        message:
+          "Not refunded: this payment's reservation is archived. Restore the reservation first, then record the refund. Nothing was written.",
+        details: { reservationId: id },
+      };
+      assert.deepEqual(refusal(await mcpCall(authorization, "record_refund", args)), archived);
+      assert.deepEqual(
+        refusal(
+          await mcpCall(authorization, "record_refund", { ...args, confirmationToken: token }),
+        ),
+        archived,
+      );
+      assert.equal(await approvalCount(), asked, "nothing was asked");
+      assert.deepEqual(recorded, []);
+      assert.deepEqual(await refundsOf(paid), []);
+      assert.deepEqual(creditNotes, []);
+    });
+
+    test("a refund approved before the archive and waiting on its lock is refused once it commits", async () => {
+      const authorization = await key();
+      const { id } = await reservation();
+      const paid = await payment(id, { amount: "80.00" });
+      const args = { paymentId: paid, amount: "30.00", method: "cash" };
+      const { id: token } = approval(await mcpCall(authorization, "record_refund", args));
+      await approve(token);
+
+      const [result] = await raceOnOpenTransaction(
+        database,
+        async (holder) => {
+          // The archive's write, under the reservation's lock, not committed yet.
+          await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [id]);
+          await holder.query(
+            "UPDATE reservations SET reservation_status = 'completed', archived_at = NOW() WHERE id = ?",
+            [id],
+          );
+        },
+        [() => mcpCall(authorization, "record_refund", { ...args, confirmationToken: token })],
+      );
+      assert.ok(result);
+      assert.equal(refusal(result).code, "RESERVATION_ARCHIVED");
+      assert.deepEqual(recorded, []);
+      assert.deepEqual(await refundsOf(paid), []);
     });
 
     test("two refunds of the whole payment sent together: one is recorded, the other refused under the lock", async () => {

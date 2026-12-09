@@ -3223,6 +3223,7 @@
             "notRefundable": "Este pago no se puede reembolsar en línea.",
             "chargeShared": "Este pago de Stripe se comparte con otra reserva: reembólsalo desde el panel de Stripe.",
             "noStripeAccount": "La tienda no tiene una cuenta de Stripe desde la que reembolsar.",
+            "archived": "Esta reserva está archivada: restáurala primero y luego reembolsa el pago.",
             "amountInvalid": "Introduce un importe mayor que cero, sin más decimales de los que permite la moneda.",
             "takenByHand": "Este pago se registró a mano: registra en su lugar el reembolso que hiciste.",
             "notFound": "Este pago ya no existe. Recarga la página.",

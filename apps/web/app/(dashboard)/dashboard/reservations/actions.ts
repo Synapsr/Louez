@@ -4164,10 +4164,14 @@ export async function recordPayment(reservationId: string, data: RecordPaymentDa
         .select({
           totalAmount: reservations.totalAmount,
           depositAmount: reservations.depositAmount,
+          archivedAt: reservations.archivedAt,
         })
         .from(reservations)
         .where(and(eq(reservations.id, reservationId), eq(reservations.storeId, store.id)));
       if (!locked) return { error: "errors.reservationNotFound" };
+      // The archive keeps its money as it is: a payment recorded now could leave a
+      // deposit held, a balance due or money owed back that the archive would hide.
+      if (locked.archivedAt) return { error: "errors.reservationArchived" };
       const rows = await tx
         .select()
         .from(payments)

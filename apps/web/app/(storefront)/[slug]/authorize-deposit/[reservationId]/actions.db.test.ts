@@ -8,7 +8,12 @@ import { after, before, beforeEach, describe, test } from "node:test";
 
 import { eq } from "drizzle-orm";
 
-import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
+import {
+  createTestDatabase,
+  raceOnOpenTransaction,
+  skipWithoutTestDatabase,
+  type TestDatabase,
+} from "@louez/db/testing";
 
 import type { DepositIntent } from "@/lib/reservations/util.deposit-hold-transition";
 
@@ -36,6 +41,10 @@ const STUBBED = new Set([
 const intents = new Map<string, DepositIntent>();
 const created: Array<{ accountId: string; amount: number }> = [];
 const readOn: string[] = [];
+/** The PaymentIntents Stripe was asked to cancel, by account. */
+const cancelled: string[] = [];
+/** Runs once Stripe created a PaymentIntent, before the action records it. */
+let afterCreate: ((reservationId: string) => Promise<void>) | null = null;
 let louezDbForStubs: typeof import("@louez/db") | null = null;
 
 const stubs = {
@@ -56,6 +65,14 @@ const stubs = {
       const intent = intents.get(`${accountId}:${paymentIntentId}`);
       if (!intent) throw new Error("No such payment_intent");
       return intent;
+    },
+    release: async (accountId: string, paymentIntentId: string) => {
+      cancelled.push(`${accountId}:${paymentIntentId}`);
+      const intent = intents.get(`${accountId}:${paymentIntentId}`);
+      if (!intent) throw new Error("No such payment_intent");
+      const canceled = { ...intent, status: "canceled" };
+      intents.set(`${accountId}:${paymentIntentId}`, canceled);
+      return canceled;
     },
   },
   toStripeCents: (amount: number) => Math.round(amount * 100),
@@ -81,6 +98,7 @@ const stubs = {
       attemptId: null,
       reservationId: input.reservationId,
     });
+    await afterCreate?.(input.reservationId);
     return {
       paymentIntentId,
       clientSecret: `${paymentIntentId}_secret`,
@@ -156,6 +174,8 @@ describe(
       intents.clear();
       created.length = 0;
       readOn.length = 0;
+      cancelled.length = 0;
+      afterCreate = null;
     });
 
     const moveStore = (stripeAccountId: string | null) =>
@@ -163,6 +183,24 @@ describe(
         .update(louezDb.stores)
         .set({ stripeAccountId, stripeChargesEnabled: stripeAccountId !== null })
         .where(eq(louezDb.stores.id, STORE));
+
+    const archive = async (reservationId: string) => {
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ status: "cancelled", archivedAt: new Date() })
+        .where(eq(louezDb.reservations.id, reservationId));
+    };
+
+    /** The PaymentIntents the page recorded as handed to the customer. */
+    const handedOut = async (reservationId: string) =>
+      (
+        await louezDb.db
+          .select({ metadata: louezDb.reservationActivity.metadata })
+          .from(louezDb.reservationActivity)
+          .where(eq(louezDb.reservationActivity.reservationId, reservationId))
+      ).flatMap(({ metadata }) =>
+        metadata?.kind === "deposit_customer_intent" ? [String(metadata.paymentIntentId)] : [],
+      );
 
     /** A reservation whose deposit the customer is asked to authorize, and its link's token. */
     async function reservationToAuthorize() {
@@ -241,6 +279,134 @@ describe(
           .where(eq(louezDb.payments.reservationId, reservationId));
         assert.deepEqual(holds, [{ status: "authorized", account: FIRST_ACCOUNT }]);
       }
+    });
+
+    test("an archived reservation's link opens no page and creates no PaymentIntent; one the customer confirmed before is still recorded", async () => {
+      await moveStore(FIRST_ACCOUNT);
+      const { reservationId, token } = await reservationToAuthorize();
+      const input = { slug: SLUG, reservationId, token };
+      // Handed out while the reservation was in use, and confirmed at Stripe.
+      const started = await actions.createDepositPaymentIntent(input);
+      assert.ok(started.ok, JSON.stringify(started));
+      const paymentIntentId = started.clientSecret.replace(/_secret$/, "");
+      const intent = intents.get(`${FIRST_ACCOUNT}:${paymentIntentId}`);
+      assert.ok(intent);
+      intents.set(`${FIRST_ACCOUNT}:${paymentIntentId}`, {
+        ...intent,
+        status: "requires_capture",
+        paymentMethodId: "pm_customer",
+        chargeId: "ch_customer",
+      });
+      await archive(reservationId);
+
+      assert.deepEqual(await actions.getDepositAuthorizationData(input), {
+        ok: false,
+        error: "invalid_token",
+      });
+      assert.deepEqual(await actions.createDepositPaymentIntent(input), {
+        ok: false,
+        error: "invalid_token",
+      });
+      assert.equal(created.length, 1, "no other PaymentIntent");
+      assert.deepEqual(await handedOut(reservationId), [paymentIntentId]);
+
+      // The money the customer already authorized is recorded as Stripe holds it.
+      const confirmed = await actions.confirmDepositAuthorization({ ...input, paymentIntentId });
+      assert.equal(confirmed.ok, true, JSON.stringify(confirmed));
+      const [reservation] = await louezDb.db
+        .select({ status: louezDb.reservations.depositStatus })
+        .from(louezDb.reservations)
+        .where(eq(louezDb.reservations.id, reservationId));
+      assert.equal(reservation?.status, "authorized");
+    });
+
+    test("archived while its PaymentIntent is created: the customer gets nothing, and Stripe is asked to cancel it", async () => {
+      await moveStore(FIRST_ACCOUNT);
+      const { reservationId, token } = await reservationToAuthorize();
+      afterCreate = archive;
+      assert.deepEqual(
+        await actions.createDepositPaymentIntent({ slug: SLUG, reservationId, token }),
+        { ok: false, error: "invalid_token" },
+      );
+      assert.deepEqual(cancelled, [`${FIRST_ACCOUNT}:pi_customer_1`]);
+      assert.deepEqual(await handedOut(reservationId), []);
+
+      // The archive holds the reservation's lock while it archives: the record of the
+      // PaymentIntent, waiting for it, reads the reservation as archived.
+      afterCreate = null;
+      const meanwhile = await reservationToAuthorize();
+      const [answer] = await raceOnOpenTransaction(
+        database,
+        async (holder) => {
+          await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [
+            meanwhile.reservationId,
+          ]);
+          await holder.query(
+            "UPDATE reservations SET reservation_status = 'cancelled', archived_at = UTC_TIMESTAMP() WHERE id = ?",
+            [meanwhile.reservationId],
+          );
+        },
+        [() => actions.createDepositPaymentIntent({ slug: SLUG, ...meanwhile })],
+      );
+      assert.deepEqual(answer, { ok: false, error: "invalid_token" });
+      assert.deepEqual(cancelled, [
+        `${FIRST_ACCOUNT}:pi_customer_1`,
+        `${FIRST_ACCOUNT}:pi_customer_2`,
+      ]);
+      assert.deepEqual(await handedOut(meanwhile.reservationId), []);
+    });
+
+    test("the archive waits while the customer may still confirm the PaymentIntent handed to them", async () => {
+      // packages/api is ES modules: its services need the CommonJS packages' names by hand.
+      await import("@louez/mcp/testing/cjs-named-exports");
+      const { readArchiveBlockers, CUSTOMER_INTENT_CONFIRMABLE_MS } =
+        await import("@louez/api/services/reservation-archive");
+      await moveStore(FIRST_ACCOUNT);
+      const { reservationId, token } = await reservationToAuthorize();
+      // Cancelled, so no rental is owed: the deposit alone keeps it out.
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ status: "cancelled" })
+        .where(eq(louezDb.reservations.id, reservationId));
+      const blockers = () =>
+        readArchiveBlockers(louezDb.db, {
+          id: reservationId,
+          status: "cancelled",
+          totalAmount: "100.00",
+          currency: "EUR",
+          depositStatus: "pending",
+          depositAuthorizationExpiresAt: null,
+        });
+      assert.deepEqual(await blockers(), []);
+
+      const started = await actions.createDepositPaymentIntent({
+        slug: SLUG,
+        reservationId,
+        token,
+      });
+      assert.ok(started.ok, JSON.stringify(started));
+      const paymentIntentId = started.clientSecret.replace(/_secret$/, "");
+      assert.deepEqual(await blockers(), ["deposit_held"], "the customer may confirm it");
+
+      // A declined card leaves a failed row: the customer may try again on it.
+      await louezDb.db.insert(louezDb.payments).values({
+        id: `pay_authorize_${counter}`,
+        reservationId,
+        amount: "50.00",
+        type: "deposit_hold",
+        method: "stripe",
+        status: "failed",
+        stripePaymentIntentId: paymentIntentId,
+        currency: "EUR",
+      });
+      assert.deepEqual(await blockers(), ["deposit_held"]);
+
+      // Past the life of its page, no one confirms it any more.
+      await louezDb.db
+        .update(louezDb.reservationActivity)
+        .set({ createdAt: new Date(Date.now() - CUSTOMER_INTENT_CONFIRMABLE_MS - 60_000) })
+        .where(eq(louezDb.reservationActivity.reservationId, reservationId));
+      assert.deepEqual(await blockers(), []);
     });
 
     test("a store that takes no charges opens no authorization", async () => {

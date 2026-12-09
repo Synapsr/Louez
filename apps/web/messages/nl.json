@@ -3184,6 +3184,7 @@
             "notRefundable": "Deze betaling kan niet online worden terugbetaald.",
             "chargeShared": "Deze Stripe-betaling wordt gedeeld met een andere reservering: betaal ze terug via het Stripe-dashboard.",
             "noStripeAccount": "De winkel heeft geen Stripe-account om vanaf terug te betalen.",
+            "archived": "Deze reservering is gearchiveerd: herstel haar eerst en betaal de betaling daarna terug.",
             "amountInvalid": "Voer een bedrag boven nul in, met niet meer decimalen dan de valuta toestaat.",
             "takenByHand": "Deze betaling is handmatig ontvangen: registreer in plaats daarvan de terugbetaling die u hebt gedaan.",
             "notFound": "Deze betaling bestaat niet meer. Laad de pagina opnieuw.",

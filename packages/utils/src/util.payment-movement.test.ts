@@ -5,6 +5,7 @@ import {
   type SettledPaymentRow,
   getSettledPaymentAmount,
   isPaymentInCurrency,
+  isPaymentReceipt,
   refundRowCounts,
 } from "./util.payment-movement";
 
@@ -94,4 +95,27 @@ test("a refund row counts once completed, or while Stripe states it pending, as 
     row({ status, method: "cash", stripePaymentIntentId: null, refundOfPaymentId: "p" });
   assert.equal(refundRowCounts(byHand("completed")), true);
   assert.equal(refundRowCounts(byHand("pending")), false);
+});
+
+test("a receipt is money on its way in: no refund row, whether Stripe's or recorded by hand", () => {
+  assert.equal(isPaymentReceipt(row({ status: "pending", stripeCheckoutSessionId: "cs_1" })), true);
+  assert.equal(isPaymentReceipt(row({ method: "cash", stripePaymentIntentId: null })), true);
+  // A Stripe refund still pending at Stripe, with or without the payment it gives back named.
+  for (const refundOfPaymentId of ["p", null]) {
+    assert.equal(
+      isPaymentReceipt(
+        row({
+          status: "pending",
+          stripeRefundId: "re_1",
+          stripePaymentIntentId: null,
+          refundOfPaymentId,
+        }),
+      ),
+      false,
+    );
+  }
+  assert.equal(
+    isPaymentReceipt(row({ method: "cash", stripePaymentIntentId: null, refundOfPaymentId: "p" })),
+    false,
+  );
 });

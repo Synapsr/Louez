@@ -316,6 +316,43 @@ describe("dashboard reservation actions (database)", { skip: skipWithoutTestData
       assert.equal(await countPayments(reservationId), 1);
     });
 
+    test("an archived reservation records no payment, and one archived while the payment waits for its lock is read as archived", async () => {
+      const archived = await createReservation();
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ archivedAt: new Date("2026-05-01T10:00:00.000Z") })
+        .where(eq(louezDb.reservations.id, archived));
+      for (const [type, amount] of [
+        ["deposit", "20"],
+        ["rental", "20"],
+        ["damage", "20"],
+        ["adjustment", "-20"],
+      ] as const) {
+        assert.deepEqual(
+          await actions.recordPayment(archived, { type, amount, method: "cash" }),
+          { error: "errors.reservationArchived" },
+          type,
+        );
+      }
+      assert.equal(await countPayments(archived), 0);
+
+      // The archive holds the reservation's lock while it archives: the deposit,
+      // waiting for it, reads the reservation as archived and writes nothing.
+      const meanwhile = await createReservation();
+      const [answer] = await raceOnOpenTransaction(
+        database,
+        async (holder) => {
+          await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [meanwhile]);
+          await holder.query("UPDATE reservations SET archived_at = UTC_TIMESTAMP() WHERE id = ?", [
+            meanwhile,
+          ]);
+        },
+        [() => actions.recordPayment(meanwhile, { type: "deposit", amount: "20", method: "cash" })],
+      );
+      assert.deepEqual(answer, { error: "errors.reservationArchived" });
+      assert.equal(await countPayments(meanwhile), 0);
+    });
+
     test("a rental payment carries its facts, in the store's currency, and marks the reservation", async () => {
       const reservationId = await createReservation({ withItems: true });
 

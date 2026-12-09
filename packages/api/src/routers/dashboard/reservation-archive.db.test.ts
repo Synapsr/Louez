@@ -620,6 +620,36 @@ describe("reservation archive (database)", { skip: skipWithoutTestDatabase() }, 
       ),
       ["deposit_held"],
     );
+
+    // A PaymentIntent handed to the customer on the store's authorize-deposit page
+    // (apps/web lib/reservations/deposit-hold-writes.ts), which they may still confirm.
+    const customerIntent = await settled();
+    const intentLine = nextId("ra_act");
+    await louezDb.db.insert(louezDb.reservationActivity).values({
+      id: intentLine,
+      reservationId: customerIntent,
+      activityType: "payment_initiated",
+      metadata: {
+        kind: "deposit_customer_intent",
+        paymentIntentId: "pi_ra_customer",
+        stripeAccountId: "acct_test",
+        amount: 50,
+        currency: "EUR",
+      },
+      createdAt: new Date(),
+    });
+    assert.deepEqual(
+      blockersOf(
+        await rejects(reservations().archive({ id: customerIntent }), "RESERVATION_NOT_ARCHIVABLE"),
+      ),
+      ["deposit_held"],
+    );
+    // Past the life of its page.
+    await louezDb.db
+      .update(louezDb.reservationActivity)
+      .set({ createdAt: new Date(Date.now() - 8 * 86_400_000) })
+      .where(orm.eq(louezDb.reservationActivity.id, intentLine));
+    assert.equal((await reservations().archive({ id: customerIntent })).changed, true);
   });
 
   test("a refund on its way keeps it out until it has its outcome", async () => {

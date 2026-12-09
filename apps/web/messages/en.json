@@ -3223,6 +3223,7 @@
             "notRefundable": "This payment cannot be refunded online.",
             "chargeShared": "This Stripe payment is shared with another reservation: refund it from the Stripe dashboard.",
             "noStripeAccount": "The store has no Stripe account to refund from.",
+            "archived": "This reservation is archived: restore it first, then refund the payment.",
             "amountInvalid": "Enter an amount above zero, with no more decimals than the currency allows.",
             "takenByHand": "This payment was taken by hand: record the refund you gave instead.",
             "notFound": "This payment no longer exists. Reload the page.",

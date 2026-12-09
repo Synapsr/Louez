@@ -10,6 +10,7 @@ import type { ApiEffectSenders, EffectSendContext } from "@louez/api/platform/ef
 import {
   createTestDatabase,
   raceOnLockedRow,
+  raceOnOpenTransaction,
   skipWithoutTestDatabase,
   type TestDatabase,
 } from "@louez/db/testing";
@@ -1427,6 +1428,71 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
   });
 
   // ---------------------------------------------------------------------------
+  // An archived reservation
+  // ---------------------------------------------------------------------------
+
+  const archive = (reservationId: string) =>
+    louezDb.db
+      .update(louezDb.reservations)
+      .set({ status: "completed", archivedAt: new Date() })
+      .where(eq(louezDb.reservations.id, reservationId));
+
+  test("an archived reservation's payment is refunded by no new request, and Stripe's reports of a refund made elsewhere still apply", async () => {
+    const fake = fakeStripe();
+    const { reservationId, paymentId, chargeId } = await createPayment(fake);
+    // The charge as a request read it before the reservation was archived.
+    const read = await service.readChargeForRefund(deps(fake), { storeId: STORE, paymentId });
+    assert.ok(read.ok);
+    await archive(reservationId);
+
+    for (const call of [refund, requestOnly]) {
+      const refused = await call(fake, request(paymentId, 1_000));
+      assert.equal(!refused.ok && refused.code, "RESERVATION_ARCHIVED");
+    }
+    const preview = await service.previewStripeRefund(louezDb.db, {
+      storeId: STORE,
+      charge: read.charge,
+    });
+    assert.equal(!preview.ok && preview.code, "RESERVATION_ARCHIVED");
+    // Under the lock, with the charge read before: refused before anything is written.
+    const locked = await louezDb.db.transaction(
+      (tx) =>
+        service.requestStripeRefund(tx, { ...request(paymentId, 1_000), charge: read.charge }),
+      writes.REFUND_TRANSACTION,
+    );
+    assert.equal(!locked.ok && locked.code, "RESERVATION_ARCHIVED");
+    assert.deepEqual(await operationsOf(paymentId), [], "no operation");
+    assert.deepEqual(fake.charges.get(chargeId)?.refunds, [], "nothing asked of Stripe");
+    assert.deepEqual(await refundRowsOf(paymentId), []);
+
+    // Money Stripe already gave back, from its dashboard: recorded as Stripe says it.
+    const byHand = fake.refundInDashboard(chargeId, 2_000);
+    await webhook.handleChargeRefunded(fake.refundedEvent(chargeId), ACCOUNT, fake.webhookPort);
+    assert.deepEqual(await statusOfRow(byHand.id), ["completed"]);
+    assert.equal((await readPayment(paymentId))?.amount, "80.00");
+  });
+
+  test("a request that waits on the archive's lock is refused once the archive commits", async () => {
+    const fake = fakeStripe();
+    const { reservationId, paymentId, chargeId } = await createPayment(fake);
+    const [refused] = await raceOnOpenTransaction(
+      database,
+      async (holder) => {
+        // The archive's write, under the reservation's lock, not committed yet.
+        await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [reservationId]);
+        await holder.query(
+          "UPDATE reservations SET reservation_status = 'completed', archived_at = NOW() WHERE id = ?",
+          [reservationId],
+        );
+      },
+      [() => requestOnly(fake, request(paymentId, 1_000))],
+    );
+    assert.equal(refused && !refused.ok && refused.code, "RESERVATION_ARCHIVED");
+    assert.deepEqual(await operationsOf(paymentId), []);
+    assert.deepEqual(fake.charges.get(chargeId)?.refunds, []);
+  });
+
+  // ---------------------------------------------------------------------------
   // The credit note is owed durably
   // ---------------------------------------------------------------------------
 
@@ -1610,7 +1676,7 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
     assert.equal(operation.stripeRefundId, made.id);
     const ids = { reservationId, paymentId, operationId: operation.id };
     // The money follows Stripe's count: one row, pending as Stripe states it, the payment
-    // netted, one credit note owed.
+    // netted. Its credit note waits for Stripe's word: none is owed yet.
     assert.deepEqual(await stateOf(fake, ids), {
       operation: "pending",
       rows: [["60.00", "pending"]],
@@ -1620,7 +1686,7 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
     });
     const [row] = await refundRowsOf(paymentId);
     assert.equal(operation.refundPaymentId, row?.id);
-    assert.equal((await creditNoteRowsOf(row?.id ?? "")).length, 1);
+    assert.deepEqual(await creditNoteRowsOf(row?.id ?? ""), []);
     // What is left is counted once: 41.00 is refused, 40.00 is not.
     const over = await requestOnly(fake, request(paymentId, 4_100));
     assert.equal(!over.ok && over.code, "REFUND_EXCEEDS_REFUNDABLE");
@@ -1656,9 +1722,55 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
       ["60.00"],
     );
     // Its row follows Stripe's word, and an older report of it pending never moves it back.
+    // Its credit note is owed once, from the report that said it succeeded.
     assert.deepEqual(await statusOfRow(made.id), ["completed"]);
     assert.equal((await readPayment(paymentId))?.amount, "40.00");
     assert.equal((await creditNoteRowsOf(row?.id ?? "")).length, 1);
+  });
+
+  test("a refund Stripe holds pending past the outbox's retention still gets its credit note once it succeeds", async () => {
+    const fake = fakeStripe();
+    fake.makes.status = "pending";
+    const { reservationId, paymentId, chargeId } = await createPayment(fake);
+    await expectOk(await refund(fake, request(paymentId, 2_500)));
+    await webhook.handleChargeRefunded(fake.refundedEvent(chargeId), ACCOUNT, fake.webhookPort);
+    const [row] = await refundRowsOf(paymentId);
+    assert.ok(row);
+    assert.deepEqual(await creditNoteRowsOf(row.id), []);
+
+    // Thirty-one days on, Stripe still pending: the outbox's purge runs over every
+    // finished row of the reservation from then.
+    await louezDb.db.execute(
+      sql`UPDATE api_effects SET status = 'sent', created_at = NOW() - INTERVAL 31 DAY WHERE reservation_id = ${reservationId}`,
+    );
+    await outbox.pruneEffects();
+
+    const made = lastRefund(fake, chargeId);
+    made.status = "succeeded";
+    for (let delivery = 0; delivery < 2; delivery++) {
+      await webhook.handleRefundUpdated(refundEvent(chargeId, made), ACCOUNT, fake.webhookPort);
+      await webhook.handleChargeRefunded(fake.refundedEvent(chargeId), ACCOUNT, fake.webhookPort);
+    }
+    assert.deepEqual(await statusOfRow(made.id), ["completed"]);
+    const notes = await creditNoteRowsOf(row.id);
+    assert.deepEqual(
+      notes.map((note) => note.status),
+      ["pending"],
+      "one credit note owed, from the report that said it succeeded",
+    );
+
+    const issued: string[] = [];
+    const { createRefundCreditNoteEffectSenders } =
+      await import("@/lib/invoicing/refund-credit-note-effects");
+    const senders = createRefundCreditNoteEffectSenders({
+      issue: async (request) => {
+        issued.push(request.refundId);
+        return { status: "issued" } as never;
+      },
+    }) as unknown as ApiEffectSenders;
+    await outbox.dispatchEffects([notes[0]?.id ?? ""], senders);
+    assert.deepEqual(issued, [row.id]);
+    assert.equal((await creditNoteRowsOf(row.id))[0]?.status, "sent");
   });
 
   test("a refund awaiting an action that then fails is undone by the failure path, and a later report of it pending changes nothing", async () => {
@@ -1805,6 +1917,12 @@ describe("refund of an online payment (database)", { skip: skipWithoutTestDataba
     );
     const [rewritten] = await refundRowsOf(paymentId);
     assert.equal((await readOperation(operation.id))?.refundPaymentId, rewritten?.id);
+    assert.deepEqual(await creditNoteRowsOf(rewritten?.id ?? ""), [], "still pending: none owed");
+
+    const made = lastRefund(fake, chargeId);
+    made.status = "succeeded";
+    await webhook.handleChargeRefunded(fake.refundedEvent(chargeId), ACCOUNT, fake.webhookPort);
+    assert.deepEqual(await statusOfRow(made.id), ["completed"]);
     assert.equal((await creditNoteRowsOf(rewritten?.id ?? "")).length, 1);
   });
 

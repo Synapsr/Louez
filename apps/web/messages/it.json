@@ -3184,6 +3184,7 @@
             "notRefundable": "Questo pagamento non può essere rimborsato online.",
             "chargeShared": "Questo pagamento Stripe è condiviso con un’altra prenotazione: rimborsalo dalla dashboard Stripe.",
             "noStripeAccount": "Il negozio non ha un account Stripe da cui rimborsare.",
+            "archived": "Questa prenotazione è archiviata: ripristinala prima, poi rimborsa il pagamento.",
             "amountInvalid": "Inserisci un importo superiore a zero, senza più decimali di quelli consentiti dalla valuta.",
             "takenByHand": "Questo pagamento è stato registrato a mano: registra invece il rimborso che hai effettuato.",
             "notFound": "Questo pagamento non esiste più. Ricarica la pagina.",

@@ -21,6 +21,17 @@ export const isStripeRefundRow = (payment: StripeRefundIds): boolean =>
   payment.stripeCheckoutSessionId === null;
 
 /**
+ * Money received: never a row that gives money back, whether a refund linked to
+ * the payment it gives back or a Stripe refund. A refund still pending at Stripe
+ * is `pending` too: whoever reads "a payment on its way" (a Checkout Session
+ * waiting, 3DS) reads receipts only. `isPaymentReceiptSql` in
+ * `packages/db/src/payment-receipts.ts` applies the same rule in SQL.
+ */
+export const isPaymentReceipt = (
+  row: StripeRefundIds & { refundOfPaymentId?: string | null },
+): boolean => !row.refundOfPaymentId && !isStripeRefundRow(row);
+
+/**
  * Whether a refund row counts the money it gives back, as the totals and Stripe
  * count it: `completed`, or a Stripe refund Stripe still states pending, which
  * Stripe already counts on its charge (the charge row is netted by it). A

@@ -3184,6 +3184,7 @@
             "notRefundable": "Este pagamento não pode ser reembolsado online.",
             "chargeShared": "Este pagamento Stripe é partilhado com outra reserva: reembolse-o a partir do painel do Stripe.",
             "noStripeAccount": "A loja não tem uma conta Stripe a partir da qual reembolsar.",
+            "archived": "Esta reserva está arquivada: restaure-a primeiro e depois reembolse o pagamento.",
             "amountInvalid": "Introduza um montante superior a zero, sem mais casas decimais do que a moeda permite.",
             "takenByHand": "Este pagamento foi registado manualmente: registe antes o reembolso que fez.",
             "notFound": "Este pagamento já não existe. Recarregue a página.",

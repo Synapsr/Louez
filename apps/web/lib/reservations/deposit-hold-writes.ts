@@ -602,6 +602,11 @@ const customerIntentLineSchema = z.object({
  * reservation's activity (`payment_initiated`): the customer started the deposit's
  * authorization, for that amount. No hold row: the customer may never confirm it, and
  * a hold row is what the store's attempts, its inbox and its exposure read.
+ *
+ * Written under the reservation's lock, which archiving takes too: an archived
+ * reservation gets no line (`archived`), and the page hands nothing to the customer.
+ * The line keeps the reservation out of the archive while the customer may still
+ * confirm the PaymentIntent (packages/api services/reservation-archive.ts).
  */
 export async function recordCustomerIntent(
   database: Database,
@@ -612,20 +617,30 @@ export async function recordCustomerIntent(
     readonly amountMinor: number;
     readonly currency: string;
   },
-): Promise<void> {
-  await database.insert(reservationActivity).values({
-    id: nanoid(),
-    reservationId: input.reservationId,
-    userId: null,
-    activityType: "payment_initiated",
-    metadata: {
-      kind: CUSTOMER_INTENT_ACTIVITY,
-      paymentIntentId: input.paymentIntentId,
-      stripeAccountId: input.accountId,
-      amount: fromStripeCents(input.amountMinor, input.currency),
-      currency: input.currency.toUpperCase(),
-    },
-    createdAt: new Date(),
+): Promise<"recorded" | "archived" | "reservation_not_found"> {
+  return database.transaction(async (tx) => {
+    const [reservation] = await tx
+      .select({ archivedAt: reservations.archivedAt })
+      .from(reservations)
+      .where(eq(reservations.id, input.reservationId))
+      .for("update");
+    if (!reservation) return "reservation_not_found";
+    if (reservation.archivedAt) return "archived";
+    await tx.insert(reservationActivity).values({
+      id: nanoid(),
+      reservationId: input.reservationId,
+      userId: null,
+      activityType: "payment_initiated",
+      metadata: {
+        kind: CUSTOMER_INTENT_ACTIVITY,
+        paymentIntentId: input.paymentIntentId,
+        stripeAccountId: input.accountId,
+        amount: fromStripeCents(input.amountMinor, input.currency),
+        currency: input.currency.toUpperCase(),
+      },
+      createdAt: new Date(),
+    });
+    return "recorded";
   });
 }
 

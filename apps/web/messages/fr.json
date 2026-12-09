@@ -3232,6 +3232,7 @@
             "notRefundable": "Ce paiement ne peut pas être remboursé en ligne.",
             "chargeShared": "Ce paiement Stripe est partagé avec une autre réservation : remboursez-le depuis le tableau de bord Stripe.",
             "noStripeAccount": "La boutique n’a pas de compte Stripe d’où rembourser.",
+            "archived": "Cette réservation est archivée : restaurez-la d’abord, puis remboursez le paiement.",
             "amountInvalid": "Saisissez un montant supérieur à zéro, sans plus de décimales que la devise n’en permet.",
             "takenByHand": "Ce paiement a été encaissé à la main : enregistrez plutôt le remboursement que vous avez fait.",
             "notFound": "Ce paiement n’existe plus. Rechargez la page.",

@@ -74,6 +74,27 @@ describe("getReservationPaymentStatus", () => {
     );
   });
 
+  test("a Stripe refund still pending is no rental payment in progress", () => {
+    const pendingRefund = {
+      type: "rental",
+      status: "pending",
+      amount: "10",
+      stripeRefundId: "re_pending",
+      stripePaymentIntentId: null,
+      stripeCheckoutSessionId: null,
+      refundOfPaymentId: "pay_charge",
+    };
+    assert.equal(hasRentalPaymentInProgress([pendingRefund]), false);
+    assert.equal(
+      hasRentalPaymentInProgress([{ ...pendingRefund, refundOfPaymentId: null }]),
+      false,
+    );
+    assert.equal(
+      hasRentalPaymentInProgress([pendingRefund, ofSession("pending", { stripeRefundId: null })]),
+      true,
+    );
+  });
+
   test("only the session the landing names counts: a deposit received earlier never reads as the payment just made", () => {
     const payments = [
       { type: "rental", status: "completed", amount: "9", stripeCheckoutSessionId: "cs_deposit" },
