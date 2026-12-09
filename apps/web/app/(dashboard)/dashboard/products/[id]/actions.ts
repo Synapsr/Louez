@@ -35,6 +35,7 @@ import {
   reserveInventory,
 } from '@louez/api/services/reservation-inventory';
 import { ACTIVE_RETURNS } from '@louez/api/services';
+import { clearReservationPreparation } from '@louez/api/services/reservation-preparation';
 import {
   resolveUnitAssignmentScope,
   unitMatchesAssignmentScope,
@@ -478,6 +479,13 @@ export async function reassignReservationItemUnit(
           },
         }),
       ]);
+      // Another unit than the one prepared: the team checks it again.
+      await clearReservationPreparation(tx, {
+        storeId: store.id,
+        reservationIds: [currentItem.reservationId],
+        reason: 'units_changed',
+        userId: actorUserId,
+      });
 
       return {
         success: true,

@@ -4,6 +4,10 @@ import {
   customerFieldValues,
   customers,
   db,
+  productCategories,
+  products,
+  reservationItems,
+  reservations,
 } from "@louez/db";
 import type { Transaction } from "@louez/db";
 import {
@@ -15,10 +19,55 @@ import {
   type CustomerFieldType,
   type CustomerFieldValues,
 } from "@louez/types";
-import { toCustomerFieldSearchValue } from "@louez/validations";
-import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
+import { fieldAppliesToProduct, toCustomerFieldSearchValue } from "@louez/validations";
+import { and, asc, count, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+
+import { RESERVATION_PREPARABLE_STATUSES } from "../contracts/reservations";
+import { clearReservationPreparation } from "./reservation-preparation";
 
 type Executor = typeof db | Transaction;
+
+/**
+ * A field the store requires: on the customer record (`isRequired`, customer
+ * fields only), or at checkout (`collectMode` required). A change of one
+ * clears the "Prepared" mark of the reservations it concerns.
+ */
+export const isRequiredCustomerField = (
+  definition: Pick<CustomerFieldDefinition, "isRequired" | "collectMode">,
+): boolean => definition.isRequired || definition.collectMode === "required";
+
+/**
+ * Every category of each product of the store: the primary `category_id` and
+ * the extra `product_categories` links. Products of another store are absent.
+ */
+export async function getProductCategoryIds(
+  storeId: string,
+  productIds: readonly string[],
+  executor: Executor = db,
+): Promise<Map<string, string[]>> {
+  const ids = [...new Set(productIds)];
+  const byProduct = new Map<string, string[]>();
+  if (ids.length === 0) return byProduct;
+
+  const rows = await executor
+    .select({ id: products.id, categoryId: products.categoryId })
+    .from(products)
+    .where(and(eq(products.storeId, storeId), inArray(products.id, ids)));
+  for (const row of rows) {
+    byProduct.set(row.id, row.categoryId ? [row.categoryId] : []);
+  }
+  if (byProduct.size === 0) return byProduct;
+
+  const links = await executor
+    .select({ productId: productCategories.productId, categoryId: productCategories.categoryId })
+    .from(productCategories)
+    .where(inArray(productCategories.productId, [...byProduct.keys()]));
+  for (const link of links) {
+    const current = byProduct.get(link.productId);
+    if (current && !current.includes(link.categoryId)) current.push(link.categoryId);
+  }
+  return byProduct;
+}
 
 /** Types worth finding a customer by: an identifier, a number, a phone, an e-mail. */
 const SEARCHABLE_TYPES: readonly CustomerFieldType[] = ["text", "number", "phone", "email"];
@@ -227,7 +276,11 @@ export function planCustomerFieldValuesSave(params: {
   };
 }
 
-/** Writes already-validated values following `planCustomerFieldValuesSave`. */
+/**
+ * Writes already-validated values following `planCustomerFieldValuesSave`.
+ * A required field whose value changes clears the "Prepared" mark of the
+ * customer's reservations it concerns (`clearPreparationOnCustomerFields`).
+ */
 export async function saveCustomerFieldValues(
   tx: Transaction,
   params: {
@@ -239,6 +292,24 @@ export async function saveCustomerFieldValues(
   },
 ): Promise<void> {
   const plan = planCustomerFieldValuesSave(params);
+  const written = [...plan.cleared, ...plan.upserts.map((upsert) => upsert.definitionId)];
+  const before =
+    written.length > 0
+      ? await tx
+          .select({
+            definitionId: customerFieldValues.definitionId,
+            value: customerFieldValues.value,
+          })
+          .from(customerFieldValues)
+          .where(
+            and(
+              eq(customerFieldValues.storeId, params.storeId),
+              eq(customerFieldValues.customerId, params.customerId),
+              inArray(customerFieldValues.definitionId, written),
+            ),
+          )
+          .then((rows) => new Map(rows.map((row) => [row.definitionId, row.value])))
+      : new Map<string, string>();
 
   if (plan.cleared.length > 0) {
     await tx
@@ -272,6 +343,93 @@ export async function saveCustomerFieldValues(
           : { value: sql`${customerFieldValues.value}` },
       });
   }
+
+  // What each written field holds now, as the writes above leave it.
+  const after = new Map(
+    plan.upserts.map(({ definitionId, value }) => [
+      definitionId,
+      plan.replaceExisting ? value : (before.get(definitionId) ?? value),
+    ]),
+  );
+  const changed = written.filter(
+    (definitionId) => (after.get(definitionId) ?? "") !== (before.get(definitionId) ?? ""),
+  );
+  if (changed.length > 0) {
+    await clearPreparationOnCustomerFields(tx, {
+      storeId: params.storeId,
+      customerId: params.customerId,
+      definitionIds: changed,
+    });
+  }
+}
+
+/**
+ * Fields of the customer record changed: the customer's reservations marked
+ * prepared before pickup that a changed required field concerns (by their
+ * products, as the checkout asks it) are no longer prepared. Locks those
+ * reservations, so a mark made meanwhile is seen and cleared.
+ */
+async function clearPreparationOnCustomerFields(
+  tx: Transaction,
+  params: { storeId: string; customerId: string; definitionIds: readonly string[] },
+): Promise<void> {
+  const marked = await tx
+    .select({ id: reservations.id })
+    .from(reservations)
+    .where(
+      and(
+        eq(reservations.storeId, params.storeId),
+        eq(reservations.customerId, params.customerId),
+        isNotNull(reservations.preparedAt),
+        inArray(reservations.status, [...RESERVATION_PREPARABLE_STATUSES]),
+      ),
+    )
+    .orderBy(asc(reservations.id))
+    .for("update");
+  if (marked.length === 0) return;
+
+  const required = (
+    await listCustomerFieldDefinitions(params.storeId, { scope: "customer" }, tx)
+  ).filter(
+    (definition) =>
+      params.definitionIds.includes(definition.id) && isRequiredCustomerField(definition),
+  );
+  if (required.length === 0) return;
+
+  const lines = await tx
+    .select({
+      reservationId: reservationItems.reservationId,
+      productId: reservationItems.productId,
+    })
+    .from(reservationItems)
+    .where(
+      and(
+        inArray(
+          reservationItems.reservationId,
+          marked.map((row) => row.id),
+        ),
+        isNotNull(reservationItems.productId),
+      ),
+    );
+  const categoryIds = await getProductCategoryIds(
+    params.storeId,
+    lines.flatMap((line) => (line.productId ? [line.productId] : [])),
+    tx,
+  );
+  const concerned = new Set<string>();
+  for (const { reservationId, productId } of lines) {
+    if (!productId) continue;
+    const product = { id: productId, categoryIds: categoryIds.get(productId) ?? [] };
+    if (required.some((definition) => fieldAppliesToProduct(definition, product))) {
+      concerned.add(reservationId);
+    }
+  }
+  await clearReservationPreparation(tx, {
+    storeId: params.storeId,
+    reservationIds: [...concerned],
+    reason: "details_changed",
+    userId: null,
+  });
 }
 
 export interface CustomerFieldDuplicate {

@@ -105,6 +105,8 @@ let feeInputs: ApplicationFeeInput[] = [];
 let sessionParams: Stripe.Checkout.SessionCreateParams[] = [];
 let intentResponse: Record<string, unknown> = { id: "pi_test", latest_charge: "ch_test" };
 let marks: string[] = [];
+/** Each "Prepared" mark an applied extension clears: the reservation and why. */
+let preparationClears: Array<{ reservationIds: readonly string[]; reason: string }> = [];
 let serial = Promise.resolve();
 class ExtensionError extends Error {}
 const fingerprint = () => `${reservation.status}:${reservation.endDate.toISOString()}`;
@@ -201,6 +203,13 @@ const dependencies = {
   markReservation: async (_tx: unknown, row: { id: string }) => {
     marks.push(row.id);
   },
+  clearReservationPreparation: async (
+    _tx: unknown,
+    params: { reservationIds: readonly string[]; reason: string },
+  ) => {
+    preparationClears.push({ reservationIds: params.reservationIds, reason: params.reason });
+    return [];
+  },
   // From @louez/db too: no deadlock here, the operation runs once.
   retryOnceOnDeadlock: <T>(operation: () => Promise<T>) => operation(),
   getStorefrontUrl: (_slug: string, path = "") => `https://example.invalid${path}`,
@@ -275,6 +284,7 @@ const intercepted = new Set([
   "@/lib/evlog",
   "@/lib/stripe/connected-accounts",
   "@louez/api/services/date-change-requests",
+  "@louez/api/services/reservation-preparation",
   "./extension-quote",
 ]);
 Reflect.get(
@@ -312,6 +322,7 @@ const reset = () => {
   sessionParams = [];
   intentResponse = { id: "pi_test", latest_charge: "ch_test" };
   marks = [];
+  preparationClears = [];
   storeAccounts = new Set(["acct_test"]);
   sessionAccounts = [];
   accountAtCreate = undefined;
@@ -356,6 +367,10 @@ test("payment is required before applying dates; return and webhook replay write
   );
   assert.equal(paymentRows.length, 1);
   assert.equal(reservation.endDate.getTime(), requestedEnd.getTime());
+  // The new end clears a "Prepared" mark, in the extension's own transaction, once.
+  assert.deepEqual(preparationClears, [
+    { reservationIds: ["reservation"], reason: "dates_changed" },
+  ]);
   assert.equal(emailCalls, 2);
   assert.equal(contractCalls, 1);
 });
