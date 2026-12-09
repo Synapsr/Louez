@@ -21,6 +21,7 @@ import { resolveReservationBilling } from "@louez/utils";
 import { getContractTestWatermark, getContractTranslations } from "./contract-i18n";
 import { isLocale } from "@/lib/i18n/format-locale";
 import { formatStoreDate } from "@/lib/utils/store-date";
+import { storedPdfBuffer } from "./util.stored-pdf";
 
 interface GenerateContractOptions {
   reservationId: string;
@@ -380,17 +381,5 @@ export async function getContractPdfBuffer(reservationId: string): Promise<Buffe
     where: and(eq(documents.reservationId, reservationId), eq(documents.type, "contract")),
   });
 
-  if (!contract || !contract.fileUrl) {
-    return null;
-  }
-
-  // If it's a base64 data URL
-  if (contract.fileUrl.startsWith("data:application/pdf;base64,")) {
-    const base64 = contract.fileUrl.replace("data:application/pdf;base64,", "");
-    return Buffer.from(base64, "base64");
-  }
-
-  // In production, fetch from R2/S3
-  // For now, return null for URLs
-  return null;
+  return contract ? storedPdfBuffer(contract) : null;
 }

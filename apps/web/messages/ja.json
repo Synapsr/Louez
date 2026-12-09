@@ -2928,6 +2928,40 @@
         "stripeRefundCount": "Stripeはこの支払いに{amount}の返金を計上しています",
         "stripeRefundCountFull": "Stripeはこの支払いを全額返金として計上しています"
       },
+      "archive": {
+        "open": "アーカイブ済みの予約",
+        "title": "アーカイブ",
+        "description": "日々の一覧とスケジュールから外した、終了済みの予約です。金額、支払い、書類は変更されません。",
+        "back": "予約に戻る",
+        "searchPlaceholder": "番号または顧客で検索",
+        "clearSearch": "検索をクリア",
+        "yearLabel": "レンタル年",
+        "allYears": "すべての年",
+        "statusColumn": "ステータス",
+        "archivedOn": "アーカイブ日",
+        "archivedOnDate": "{date} にアーカイブ",
+        "paid": "支払済み {amount}",
+        "empty": {
+          "title": "アーカイブ済みの予約はありません",
+          "description": "完了・キャンセル・却下・辞退された予約は、その予約のページからアーカイブして日々の一覧をすっきり保てます。",
+          "filteredTitle": "一致するアーカイブ済みの予約はありません",
+          "filteredDescription": "別の検索語または別の年をお試しください。"
+        },
+        "card": {
+          "title": "アーカイブ",
+          "description": "この終了済みの予約を日々の一覧とスケジュールから外します。ステータス、金額、支払い、書類はそのまま残り、いつでも復元できます。",
+          "blockedTitle": "まだアーカイブできません",
+          "action": "予約をアーカイブ"
+        },
+        "archived": "予約をアーカイブしました",
+        "restored": "予約を復元しました",
+        "restore": "復元",
+        "banner": {
+          "title": "{date} にアーカイブ",
+          "description": "この予約は日々の一覧とスケジュールに表示されなくなりました。ステータス、金額、支払い、残高、書類は変更されません。",
+          "openArchive": "アーカイブを開く"
+        }
+      },
       "unitAssignment": {
         "title": "単位の割り当て",
         "optionsLabel": "オプション",
@@ -7291,6 +7325,7 @@
       "productsNew": "新製品",
       "reservations": "予約",
       "reservationsNew": "新規予約",
+      "reservationsArchive": "アーカイブ",
       "customers": "お客様",
       "customersNew": "新規のお客様",
       "calendar": "カレンダー",

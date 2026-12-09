@@ -2928,6 +2928,40 @@
         "stripeRefundCount": "Stripe cuenta {amount} de reembolsos en este pago",
         "stripeRefundCountFull": "Stripe cuenta este pago como reembolsado por completo"
       },
+      "archive": {
+        "open": "Reservas archivadas",
+        "title": "Archivo",
+        "description": "Reservas cerradas retiradas de la lista diaria y de la planificación. Sus importes, pagos y documentos no cambian.",
+        "back": "Volver a las reservas",
+        "searchPlaceholder": "Buscar por número o cliente",
+        "clearSearch": "Borrar búsqueda",
+        "yearLabel": "Año de alquiler",
+        "allYears": "Todos los años",
+        "statusColumn": "Estado",
+        "archivedOn": "Archivada el",
+        "archivedOnDate": "Archivada el {date}",
+        "paid": "Pagado {amount}",
+        "empty": {
+          "title": "No hay reservas archivadas",
+          "description": "Archiva una reserva completada, cancelada, rechazada o declinada desde su página para mantener ordenada la lista diaria.",
+          "filteredTitle": "Ninguna reserva archivada coincide",
+          "filteredDescription": "Prueba otra búsqueda u otro año."
+        },
+        "card": {
+          "title": "Archivar",
+          "description": "Retira esta reserva cerrada de la lista diaria y de la planificación. Su estado, importes, pagos y documentos se mantienen, y puedes restaurarla en cualquier momento.",
+          "blockedTitle": "Todavía no se puede archivar",
+          "action": "Archivar reserva"
+        },
+        "archived": "Reserva archivada",
+        "restored": "Reserva restaurada",
+        "restore": "Restaurar",
+        "banner": {
+          "title": "Archivada el {date}",
+          "description": "Esta reserva ya no aparece en la lista diaria ni en la planificación. Su estado, importes, pagos, saldo y documentos no cambian.",
+          "openArchive": "Abrir el archivo"
+        }
+      },
       "unitAssignment": {
         "title": "Asignación de unidades",
         "assignUnits": "Asignar unidades",
@@ -7291,6 +7325,7 @@
       "productsNew": "Nuevo producto",
       "reservations": "Reservas",
       "reservationsNew": "Nueva reserva",
+      "reservationsArchive": "Archivo",
       "customers": "Clientes",
       "customersNew": "Nuevo cliente",
       "calendar": "Calendario",

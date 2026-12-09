@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -22,6 +22,7 @@ export function ReservationsPagination({
 }: ReservationsPaginationProps) {
   const t = useTranslations('dashboard.reservations')
   const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
 
   const totalPages = totalCount != null ? Math.ceil(totalCount / currentPageSize) : 1
@@ -38,9 +39,9 @@ export function ReservationsPagination({
           params.set(key, value)
         }
       }
-      router.push(`/dashboard/reservations?${params.toString()}`)
+      router.push(`${pathname}?${params.toString()}`)
     },
-    [searchParams, router]
+    [pathname, searchParams, router]
   )
 
   const handlePageChange = (newPage: number) => {

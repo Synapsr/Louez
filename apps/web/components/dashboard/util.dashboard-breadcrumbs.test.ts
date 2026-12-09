@@ -14,6 +14,7 @@ test("covers every static dashboard breadcrumb route", () => {
     ["/dashboard/products/new", ["products", "productsNew"]],
     ["/dashboard/reservations", ["reservations"]],
     ["/dashboard/reservations/new", ["reservations", "reservationsNew"]],
+    ["/dashboard/reservations/archive", ["reservations", "reservationsArchive"]],
     ["/dashboard/customers", ["customers"]],
     ["/dashboard/customers/new", ["customers", "customersNew"]],
     ["/dashboard/purchase-invoices", ["purchaseInvoices"]],

@@ -2889,6 +2889,40 @@
         "stripeRefundCount": "Stripe conta {amount} di rimborsi su questo pagamento",
         "stripeRefundCountFull": "Stripe conta questo pagamento come rimborsato per intero"
       },
+      "archive": {
+        "open": "Prenotazioni archiviate",
+        "title": "Archivio",
+        "description": "Prenotazioni chiuse tolte dall'elenco quotidiano e dalla pianificazione. Importi, pagamenti e documenti restano invariati.",
+        "back": "Torna alle prenotazioni",
+        "searchPlaceholder": "Cerca per numero o cliente",
+        "clearSearch": "Cancella ricerca",
+        "yearLabel": "Anno di noleggio",
+        "allYears": "Tutti gli anni",
+        "statusColumn": "Stato",
+        "archivedOn": "Archiviata il",
+        "archivedOnDate": "Archiviata il {date}",
+        "paid": "Pagato {amount}",
+        "empty": {
+          "title": "Nessuna prenotazione archiviata",
+          "description": "Archivia una prenotazione completata, annullata, rifiutata o declinata dalla sua pagina per mantenere ordinato l'elenco quotidiano.",
+          "filteredTitle": "Nessuna prenotazione archiviata corrisponde",
+          "filteredDescription": "Prova un'altra ricerca o un altro anno."
+        },
+        "card": {
+          "title": "Archivia",
+          "description": "Toglie questa prenotazione chiusa dall'elenco quotidiano e dalla pianificazione. Stato, importi, pagamenti e documenti restano invariati, e puoi ripristinarla in qualsiasi momento.",
+          "blockedTitle": "Non può ancora essere archiviata",
+          "action": "Archivia prenotazione"
+        },
+        "archived": "Prenotazione archiviata",
+        "restored": "Prenotazione ripristinata",
+        "restore": "Ripristina",
+        "banner": {
+          "title": "Archiviata il {date}",
+          "description": "Questa prenotazione non compare più nell'elenco quotidiano né nella pianificazione. Stato, importi, pagamenti, saldo e documenti restano invariati.",
+          "openArchive": "Apri l'archivio"
+        }
+      },
       "unitAssignment": {
         "title": "Assegnazione unità",
         "assignUnits": "Assegna unità",
@@ -7291,6 +7325,7 @@
       "productsNew": "Nuovo prodotto",
       "reservations": "Prenotazioni",
       "reservationsNew": "Nuova prenotazione",
+      "reservationsArchive": "Archivio",
       "customers": "Clienti",
       "customersNew": "Nuovo cliente",
       "calendar": "Calendario",

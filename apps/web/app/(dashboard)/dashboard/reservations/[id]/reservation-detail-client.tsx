@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { Building2, ExternalLink, MapPin, Pencil, Store, Truck, Shield, User } from "lucide-react";
 
+import { isArchivableReservationStatus } from "@louez/api/contracts/reservation-archive";
 import type { ReservationItemDetailsView } from "@louez/api/services/customer-fields-online";
 import { DEFAULT_CONTRACT_SIGNATURE_MODE, type ContractSignatureMode } from "@louez/types";
 import { Button } from "@louez/ui";
@@ -30,6 +31,8 @@ import { EmailContactPopover } from "@/components/dashboard/email-contact-popove
 import { PhoneContactPopover } from "@/components/dashboard/phone-contact-popover";
 import { ReservationItemsCard } from "./reservation-items-card";
 import { ReservationItemDetailsCard } from "./reservation-item-details-card";
+import { ReservationArchiveCard } from "./reservation-archive-card";
+import { ReservationArchivedBanner } from "./reservation-archived-banner";
 import { ReservationHeader } from "./reservation-header";
 import { ReservationBillingDialog } from "./reservation-billing-dialog";
 import { ReservationCustomerNotes, ReservationNotes } from "./reservation-notes";
@@ -104,6 +107,8 @@ interface ReservationDetailClientProps {
   /** What the member may do with a payment taken online; nothing when not given. */
   stripeAccess?: ComponentProps<typeof UnifiedPaymentSection>["stripeAccess"];
   readOnly?: boolean;
+  /** The member may write: the archive's actions show. */
+  canWrite?: boolean;
   /** The dashboard's store: shows the reservation's partner card (Liens partenaires). */
   storeId?: string;
   onBack?: () => void;
@@ -142,6 +147,7 @@ export function ReservationDetailClient({
   initialItemDetails,
   stripeAccess = NO_STRIPE_ACCESS,
   readOnly = false,
+  canWrite = false,
   storeId,
   onBack,
   onPreviewEmail,
@@ -289,6 +295,15 @@ export function ReservationDetailClient({
         currency={currency}
         sentEmails={reservation.sentEmails || []}
       />
+
+      {reservation.archivedAt && (
+        <ReservationArchivedBanner
+          reservationId={reservation.id}
+          archivedAt={reservation.archivedAt}
+          storeTimezone={storeTimezone}
+          canRestore={canWrite && !readOnly}
+        />
+      )}
 
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0">
@@ -505,6 +520,16 @@ export function ReservationDetailClient({
             customerName={`${reservation.customer.firstName} ${reservation.customer.lastName}`.trim()}
             onRecordPayment={() => setPaymentModalOpen(true)}
           />
+
+          {!readOnly &&
+            canWrite &&
+            !reservation.archivedAt &&
+            isArchivableReservationStatus(status) && (
+              <ReservationArchiveCard
+                reservationId={reservation.id}
+                blockers={reservation.archiveBlockers ?? []}
+              />
+            )}
 
           <ReservationCustomerNotes notes={reservation.customerNotes || ""} />
 

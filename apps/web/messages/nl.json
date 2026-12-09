@@ -2889,6 +2889,40 @@
         "stripeRefundCount": "Stripe telt {amount} aan terugbetalingen op deze betaling",
         "stripeRefundCountFull": "Stripe telt deze betaling als volledig terugbetaald"
       },
+      "archive": {
+        "open": "Gearchiveerde reserveringen",
+        "title": "Archief",
+        "description": "Afgesloten reserveringen die uit de dagelijkse lijst en de planning zijn gehaald. Hun bedragen, betalingen en documenten blijven ongewijzigd.",
+        "back": "Terug naar reserveringen",
+        "searchPlaceholder": "Zoeken op nummer of klant",
+        "clearSearch": "Zoekopdracht wissen",
+        "yearLabel": "Huurjaar",
+        "allYears": "Alle jaren",
+        "statusColumn": "Status",
+        "archivedOn": "Gearchiveerd op",
+        "archivedOnDate": "Gearchiveerd op {date}",
+        "paid": "Betaald {amount}",
+        "empty": {
+          "title": "Geen gearchiveerde reserveringen",
+          "description": "Archiveer een voltooide, geannuleerde, afgewezen of geweigerde reservering vanaf de pagina ervan om de dagelijkse lijst overzichtelijk te houden.",
+          "filteredTitle": "Geen gearchiveerde reservering gevonden",
+          "filteredDescription": "Probeer een andere zoekopdracht of een ander jaar."
+        },
+        "card": {
+          "title": "Archiveren",
+          "description": "Haalt deze afgesloten reservering uit de dagelijkse lijst en de planning. De status, bedragen, betalingen en documenten blijven zoals ze zijn, en u kunt haar op elk moment herstellen.",
+          "blockedTitle": "Ze kan nog niet worden gearchiveerd",
+          "action": "Reservering archiveren"
+        },
+        "archived": "Reservering gearchiveerd",
+        "restored": "Reservering hersteld",
+        "restore": "Herstellen",
+        "banner": {
+          "title": "Gearchiveerd op {date}",
+          "description": "Deze reservering staat niet meer in de dagelijkse lijst en de planning. De status, bedragen, betalingen, het saldo en de documenten blijven ongewijzigd.",
+          "openArchive": "Archief openen"
+        }
+      },
       "unitAssignment": {
         "title": "Eenheid toewijzing",
         "assignUnits": "Eenheden toewijzen",
@@ -7291,6 +7325,7 @@
       "productsNew": "Nieuw product",
       "reservations": "Reserveringen",
       "reservationsNew": "Nieuwe reservering",
+      "reservationsArchive": "Archief",
       "customers": "Klanten",
       "customersNew": "Nieuwe klant",
       "calendar": "Kalender",

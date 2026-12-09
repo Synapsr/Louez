@@ -297,6 +297,7 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
           sharedAccountIds,
         }}
         initialItemDetails={itemDetails}
+        canWrite={hasPermission(store.role, "write")}
       />
     </>
   );

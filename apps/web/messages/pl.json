@@ -2889,6 +2889,40 @@
         "stripeRefundCount": "Stripe liczy {amount} zwrotów dla tej płatności",
         "stripeRefundCountFull": "Stripe liczy tę płatność jako zwróconą w całości"
       },
+      "archive": {
+        "open": "Zarchiwizowane rezerwacje",
+        "title": "Archiwum",
+        "description": "Zamknięte rezerwacje usunięte z listy bieżącej i z harmonogramu. Ich kwoty, płatności i dokumenty pozostają bez zmian.",
+        "back": "Wróć do rezerwacji",
+        "searchPlaceholder": "Szukaj po numerze lub kliencie",
+        "clearSearch": "Wyczyść wyszukiwanie",
+        "yearLabel": "Rok wynajmu",
+        "allYears": "Wszystkie lata",
+        "statusColumn": "Status",
+        "archivedOn": "Zarchiwizowano",
+        "archivedOnDate": "Zarchiwizowano {date}",
+        "paid": "Zapłacono {amount}",
+        "empty": {
+          "title": "Brak zarchiwizowanych rezerwacji",
+          "description": "Zarchiwizuj zakończoną, anulowaną, odrzuconą lub odrzuconą przez klienta rezerwację z jej strony, aby lista bieżąca była przejrzysta.",
+          "filteredTitle": "Brak pasujących zarchiwizowanych rezerwacji",
+          "filteredDescription": "Spróbuj innego wyszukiwania lub innego roku."
+        },
+        "card": {
+          "title": "Archiwizuj",
+          "description": "Usuwa tę zamkniętą rezerwację z listy bieżącej i z harmonogramu. Jej status, kwoty, płatności i dokumenty pozostają bez zmian i w każdej chwili możesz ją przywrócić.",
+          "blockedTitle": "Nie można jej jeszcze zarchiwizować",
+          "action": "Archiwizuj rezerwację"
+        },
+        "archived": "Rezerwacja zarchiwizowana",
+        "restored": "Rezerwacja przywrócona",
+        "restore": "Przywróć",
+        "banner": {
+          "title": "Zarchiwizowano {date}",
+          "description": "Ta rezerwacja nie jest już widoczna na liście bieżącej ani w harmonogramie. Jej status, kwoty, płatności, saldo i dokumenty pozostają bez zmian.",
+          "openArchive": "Otwórz archiwum"
+        }
+      },
       "unitAssignment": {
         "title": "Przypisanie jednostek",
         "assignUnits": "Przypisz jednostki",
@@ -7291,6 +7325,7 @@
       "productsNew": "Nowy produkt",
       "reservations": "Rezerwacje",
       "reservationsNew": "Nowa rezerwacja",
+      "reservationsArchive": "Archiwum",
       "customers": "Klienci",
       "customersNew": "Nowy klient",
       "calendar": "Kalendarz",

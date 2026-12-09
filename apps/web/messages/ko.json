@@ -2928,6 +2928,40 @@
         "stripeRefundCount": "Stripe가 이 결제에 {amount}의 환불을 집계함",
         "stripeRefundCountFull": "Stripe가 이 결제를 전액 환불로 집계함"
       },
+      "archive": {
+        "open": "보관된 예약",
+        "title": "보관함",
+        "description": "일일 목록과 일정에서 제외된 종료된 예약입니다. 금액, 결제 내역, 문서는 변경되지 않습니다.",
+        "back": "예약으로 돌아가기",
+        "searchPlaceholder": "번호 또는 고객으로 검색",
+        "clearSearch": "검색 지우기",
+        "yearLabel": "대여 연도",
+        "allYears": "전체 연도",
+        "statusColumn": "상태",
+        "archivedOn": "보관일",
+        "archivedOnDate": "{date}에 보관됨",
+        "paid": "결제됨 {amount}",
+        "empty": {
+          "title": "보관된 예약이 없습니다",
+          "description": "완료, 취소, 거절 또는 거부된 예약은 해당 예약 페이지에서 보관해 일일 목록을 간결하게 유지할 수 있습니다.",
+          "filteredTitle": "일치하는 보관된 예약이 없습니다",
+          "filteredDescription": "다른 검색어나 다른 연도를 시도해 보세요."
+        },
+        "card": {
+          "title": "보관",
+          "description": "이 종료된 예약을 일일 목록과 일정에서 제외합니다. 상태, 금액, 결제 내역, 문서는 그대로 유지되며 언제든지 복원할 수 있습니다.",
+          "blockedTitle": "아직 보관할 수 없습니다",
+          "action": "예약 보관"
+        },
+        "archived": "예약을 보관했습니다",
+        "restored": "예약을 복원했습니다",
+        "restore": "복원",
+        "banner": {
+          "title": "{date}에 보관됨",
+          "description": "이 예약은 더 이상 일일 목록과 일정에 표시되지 않습니다. 상태, 금액, 결제 내역, 잔액, 문서는 변경되지 않습니다.",
+          "openArchive": "보관함 열기"
+        }
+      },
       "unitAssignment": {
         "title": "단위 할당",
         "optionsLabel": "옵션",
@@ -7291,6 +7325,7 @@
       "productsNew": "신제품",
       "reservations": "예약",
       "reservationsNew": "신규 예약",
+      "reservationsArchive": "보관함",
       "customers": "고객",
       "customersNew": "신규 고객",
       "calendar": "달력",

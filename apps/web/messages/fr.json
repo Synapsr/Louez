@@ -2937,6 +2937,40 @@
         "stripeRefundCount": "Stripe compte {amount} de remboursements sur ce paiement",
         "stripeRefundCountFull": "Stripe compte ce paiement comme entièrement remboursé"
       },
+      "archive": {
+        "open": "Réservations archivées",
+        "title": "Archives",
+        "description": "Les réservations clôturées retirées de la liste du quotidien et du planning. Leurs montants, paiements et documents restent inchangés.",
+        "back": "Retour aux réservations",
+        "searchPlaceholder": "Rechercher par numéro ou client",
+        "clearSearch": "Effacer la recherche",
+        "yearLabel": "Année de location",
+        "allYears": "Toutes les années",
+        "statusColumn": "Statut",
+        "archivedOn": "Archivée le",
+        "archivedOnDate": "Archivée le {date}",
+        "paid": "Payé {amount}",
+        "empty": {
+          "title": "Aucune réservation archivée",
+          "description": "Archivez une réservation terminée, annulée, refusée ou déclinée depuis sa page pour alléger la liste du quotidien.",
+          "filteredTitle": "Aucune réservation archivée ne correspond",
+          "filteredDescription": "Essayez une autre recherche ou une autre année."
+        },
+        "card": {
+          "title": "Archiver",
+          "description": "Retire cette réservation clôturée de la liste du quotidien et du planning. Son statut, ses montants, ses paiements et ses documents restent tels quels, et vous pouvez la restaurer à tout moment.",
+          "blockedTitle": "Elle ne peut pas encore être archivée",
+          "action": "Archiver la réservation"
+        },
+        "archived": "Réservation archivée",
+        "restored": "Réservation restaurée",
+        "restore": "Restaurer",
+        "banner": {
+          "title": "Archivée le {date}",
+          "description": "Cette réservation n'apparaît plus dans la liste du quotidien ni dans le planning. Son statut, ses montants, ses paiements, son solde et ses documents restent inchangés.",
+          "openArchive": "Ouvrir les archives"
+        }
+      },
       "unitAssignment": {
         "title": "Assignation des unités",
         "optionsLabel": "Options",
@@ -7291,6 +7325,7 @@
       "productsNew": "Nouveau produit",
       "reservations": "Réservations",
       "reservationsNew": "Nouvelle réservation",
+      "reservationsArchive": "Archives",
       "customers": "Clients",
       "customersNew": "Nouveau client",
       "calendar": "Calendrier",

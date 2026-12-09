@@ -2889,6 +2889,40 @@
         "stripeRefundCount": "O Stripe conta {amount} de reembolsos neste pagamento",
         "stripeRefundCountFull": "O Stripe conta este pagamento como totalmente reembolsado"
       },
+      "archive": {
+        "open": "Reservas arquivadas",
+        "title": "Arquivo",
+        "description": "Reservas encerradas retiradas da lista diária e do planeamento. Os seus valores, pagamentos e documentos não mudam.",
+        "back": "Voltar às reservas",
+        "searchPlaceholder": "Pesquisar por número ou cliente",
+        "clearSearch": "Limpar pesquisa",
+        "yearLabel": "Ano de aluguer",
+        "allYears": "Todos os anos",
+        "statusColumn": "Estado",
+        "archivedOn": "Arquivada em",
+        "archivedOnDate": "Arquivada em {date}",
+        "paid": "Pago {amount}",
+        "empty": {
+          "title": "Nenhuma reserva arquivada",
+          "description": "Arquive uma reserva concluída, cancelada, rejeitada ou recusada a partir da sua página para manter a lista diária organizada.",
+          "filteredTitle": "Nenhuma reserva arquivada corresponde",
+          "filteredDescription": "Experimente outra pesquisa ou outro ano."
+        },
+        "card": {
+          "title": "Arquivar",
+          "description": "Retira esta reserva encerrada da lista diária e do planeamento. O estado, os valores, os pagamentos e os documentos mantêm-se, e pode restaurá-la a qualquer momento.",
+          "blockedTitle": "Ainda não pode ser arquivada",
+          "action": "Arquivar reserva"
+        },
+        "archived": "Reserva arquivada",
+        "restored": "Reserva restaurada",
+        "restore": "Restaurar",
+        "banner": {
+          "title": "Arquivada em {date}",
+          "description": "Esta reserva já não aparece na lista diária nem no planeamento. O estado, os valores, os pagamentos, o saldo e os documentos não mudam.",
+          "openArchive": "Abrir o arquivo"
+        }
+      },
       "unitAssignment": {
         "title": "Atribuição de unidades",
         "assignUnits": "Atribuir unidades",
@@ -7291,6 +7325,7 @@
       "productsNew": "Novo produto",
       "reservations": "Reservas",
       "reservationsNew": "Nova reserva",
+      "reservationsArchive": "Arquivo",
       "customers": "Clientes",
       "customersNew": "Novo cliente",
       "calendar": "Calendário",

@@ -2928,6 +2928,40 @@
         "stripeRefundCount": "Stripe zählt {amount} an Rückerstattungen auf diese Zahlung",
         "stripeRefundCountFull": "Stripe zählt diese Zahlung als vollständig erstattet"
       },
+      "archive": {
+        "open": "Archivierte Reservierungen",
+        "title": "Archiv",
+        "description": "Abgeschlossene Reservierungen, die aus der Tagesliste und der Planung genommen wurden. Ihre Beträge, Zahlungen und Dokumente bleiben unverändert.",
+        "back": "Zurück zu den Reservierungen",
+        "searchPlaceholder": "Nach Nummer oder Kunde suchen",
+        "clearSearch": "Suche löschen",
+        "yearLabel": "Mietjahr",
+        "allYears": "Alle Jahre",
+        "statusColumn": "Status",
+        "archivedOn": "Archiviert am",
+        "archivedOnDate": "Archiviert am {date}",
+        "paid": "Bezahlt {amount}",
+        "empty": {
+          "title": "Keine archivierten Reservierungen",
+          "description": "Archivieren Sie eine abgeschlossene, stornierte, abgelehnte oder ausgeschlagene Reservierung auf ihrer Seite, um die Tagesliste übersichtlich zu halten.",
+          "filteredTitle": "Keine archivierte Reservierung gefunden",
+          "filteredDescription": "Versuchen Sie eine andere Suche oder ein anderes Jahr."
+        },
+        "card": {
+          "title": "Archivieren",
+          "description": "Nimmt diese abgeschlossene Reservierung aus der Tagesliste und der Planung. Status, Beträge, Zahlungen und Dokumente bleiben unverändert, und Sie können sie jederzeit wiederherstellen.",
+          "blockedTitle": "Sie kann noch nicht archiviert werden",
+          "action": "Reservierung archivieren"
+        },
+        "archived": "Reservierung archiviert",
+        "restored": "Reservierung wiederhergestellt",
+        "restore": "Wiederherstellen",
+        "banner": {
+          "title": "Archiviert am {date}",
+          "description": "Diese Reservierung erscheint nicht mehr in der Tagesliste und der Planung. Status, Beträge, Zahlungen, Saldo und Dokumente bleiben unverändert.",
+          "openArchive": "Archiv öffnen"
+        }
+      },
       "unitAssignment": {
         "title": "Einheitenzuweisung",
         "assignUnits": "Einheiten zuweisen",
@@ -7291,6 +7325,7 @@
       "productsNew": "Neues Produkt",
       "reservations": "Reservierungen",
       "reservationsNew": "Neue Reservierung",
+      "reservationsArchive": "Archiv",
       "customers": "Kunden",
       "customersNew": "Neuer Kunde",
       "calendar": "Kalender",

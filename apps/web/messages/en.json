@@ -2928,6 +2928,40 @@
         "stripeRefundCount": "Stripe counts {amount} of refunds on this payment",
         "stripeRefundCountFull": "Stripe counts this payment as fully refunded"
       },
+      "archive": {
+        "open": "Archived reservations",
+        "title": "Archive",
+        "description": "Closed reservations taken out of the daily list and the planning. Their amounts, payments and documents are unchanged.",
+        "back": "Back to reservations",
+        "searchPlaceholder": "Search by number or customer",
+        "clearSearch": "Clear search",
+        "yearLabel": "Rental year",
+        "allYears": "All years",
+        "statusColumn": "Status",
+        "archivedOn": "Archived on",
+        "archivedOnDate": "Archived on {date}",
+        "paid": "Paid {amount}",
+        "empty": {
+          "title": "No archived reservations",
+          "description": "Archive a completed, cancelled, rejected or declined reservation from its page to keep the daily list focused.",
+          "filteredTitle": "No archived reservation matches",
+          "filteredDescription": "Try another search or another year."
+        },
+        "card": {
+          "title": "Archive",
+          "description": "Takes this closed reservation out of the daily list and the planning. Its status, amounts, payments and documents stay as they are, and you can restore it at any time.",
+          "blockedTitle": "It can't be archived yet",
+          "action": "Archive reservation"
+        },
+        "archived": "Reservation archived",
+        "restored": "Reservation restored",
+        "restore": "Restore",
+        "banner": {
+          "title": "Archived on {date}",
+          "description": "This reservation is out of the daily list and the planning. Its status, amounts, payments, balance and documents are unchanged.",
+          "openArchive": "Open the archive"
+        }
+      },
       "unitAssignment": {
         "title": "Unit assignment",
         "optionsLabel": "Options",
@@ -7291,6 +7325,7 @@
       "productsNew": "New product",
       "reservations": "Reservations",
       "reservationsNew": "New reservation",
+      "reservationsArchive": "Archive",
       "customers": "Customers",
       "customersNew": "New customer",
       "calendar": "Calendar",

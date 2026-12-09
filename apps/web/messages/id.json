@@ -2928,6 +2928,40 @@
         "stripeRefundCount": "Stripe mencatat {amount} pengembalian dana untuk pembayaran ini",
         "stripeRefundCountFull": "Stripe mencatat pembayaran ini sebagai dikembalikan sepenuhnya"
       },
+      "archive": {
+        "open": "Reservasi yang diarsipkan",
+        "title": "Arsip",
+        "description": "Reservasi yang sudah ditutup dan dikeluarkan dari daftar harian serta jadwal. Jumlah, pembayaran, dan dokumennya tidak berubah.",
+        "back": "Kembali ke reservasi",
+        "searchPlaceholder": "Cari menurut nomor atau pelanggan",
+        "clearSearch": "Hapus pencarian",
+        "yearLabel": "Tahun sewa",
+        "allYears": "Semua tahun",
+        "statusColumn": "Status",
+        "archivedOn": "Diarsipkan pada",
+        "archivedOnDate": "Diarsipkan pada {date}",
+        "paid": "Dibayar {amount}",
+        "empty": {
+          "title": "Tidak ada reservasi yang diarsipkan",
+          "description": "Arsipkan reservasi yang selesai, dibatalkan, ditolak, atau tidak disetujui dari halamannya agar daftar harian tetap ringkas.",
+          "filteredTitle": "Tidak ada reservasi arsip yang cocok",
+          "filteredDescription": "Coba pencarian lain atau tahun lain."
+        },
+        "card": {
+          "title": "Arsipkan",
+          "description": "Mengeluarkan reservasi yang sudah ditutup ini dari daftar harian dan jadwal. Status, jumlah, pembayaran, dan dokumennya tetap seperti semula, dan Anda dapat memulihkannya kapan saja.",
+          "blockedTitle": "Belum dapat diarsipkan",
+          "action": "Arsipkan reservasi"
+        },
+        "archived": "Reservasi diarsipkan",
+        "restored": "Reservasi dipulihkan",
+        "restore": "Pulihkan",
+        "banner": {
+          "title": "Diarsipkan pada {date}",
+          "description": "Reservasi ini tidak lagi tampil di daftar harian maupun jadwal. Status, jumlah, pembayaran, saldo, dan dokumennya tidak berubah.",
+          "openArchive": "Buka arsip"
+        }
+      },
       "unitAssignment": {
         "title": "Penugasan satuan",
         "optionsLabel": "Pilihan",
@@ -7291,6 +7325,7 @@
       "productsNew": "Produk baru",
       "reservations": "Reservasi",
       "reservationsNew": "Reservasi baru",
+      "reservationsArchive": "Arsip",
       "customers": "Pelanggan",
       "customersNew": "Pelanggan baru",
       "calendar": "Kalender",
