@@ -399,6 +399,8 @@ export async function connectionStores(actor: AccountActor): Promise<ReachableSt
   const { credential } = actor;
   const only = credential.storeId ? [credential.storeId] : credential.stores;
   if (only && only.length === 0) return [];
+  // Platform staff in a session open no demo store, not even one they are a member of.
+  const staffSession = actor.isPlatformAdmin && credential.kind === "session";
   const rows = await db
     .select({
       id: stores.id,
@@ -410,9 +412,11 @@ export async function connectionStores(actor: AccountActor): Promise<ReachableSt
     .from(storeMembers)
     .innerJoin(stores, eq(stores.id, storeMembers.storeId))
     .where(
-      only
-        ? and(eq(storeMembers.userId, credential.userId), inArray(storeMembers.storeId, [...only]))
-        : eq(storeMembers.userId, credential.userId),
+      and(
+        eq(storeMembers.userId, credential.userId),
+        only ? inArray(storeMembers.storeId, [...only]) : undefined,
+        staffSession ? excludeDemoStores() : undefined,
+      ),
     )
     .orderBy(asc(stores.name), asc(stores.id));
   return rows.map((row) => ({ ...row, role: row.role as MemberRole }));

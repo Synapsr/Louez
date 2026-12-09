@@ -1536,6 +1536,18 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
       for (const viewer of [{ userId: MANAGER, platformAdmin: false }, null]) {
         await assert.rejects(onboard(viewer), refusedWith("PERMISSION_DENIED"));
       }
+      // Whether the account takes charges or not: never told it is connected either.
+      await assert.rejects(
+        connect.startConnectOnboarding({
+          client,
+          store: store({ stripeChargesEnabled: true }),
+          urls: createTestUrls(),
+          viewer: { userId: MANAGER, platformAdmin: false },
+          returnUrl: "https://app.louez.test/return",
+          refreshUrl: "https://app.louez.test/refresh",
+        }),
+        refusedWith("PERMISSION_DENIED"),
+      );
       assert.equal(created.length, 0, "no account opened in its place");
       assert.equal(links.length, 0, "no link to the shared account");
       assert.equal((await storeRow())?.stripeAccountId, EXPRESS);

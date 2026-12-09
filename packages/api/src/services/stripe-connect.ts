@@ -622,9 +622,6 @@ async function accountToOnboard(
   urls: UrlsPort,
   viewer: ConnectAccountViewer | null,
 ): Promise<string> {
-  if (store.stripeAccountId && store.stripeChargesEnabled) {
-    throw stripeConnectErrors.alreadyConnected();
-  }
   if (
     store.stripeAccountId &&
     (await getConnectAccountAccess({
@@ -634,6 +631,9 @@ async function accountToOnboard(
     })) !== "full"
   ) {
     throw platformErrors.permissionDenied("manage_settings");
+  }
+  if (store.stripeAccountId && store.stripeChargesEnabled) {
+    throw stripeConnectErrors.alreadyConnected();
   }
   if (
     store.stripeAccountId &&

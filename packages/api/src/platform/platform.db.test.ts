@@ -423,6 +423,18 @@ describe("agent-ready platform", { skip: skipWithoutTestDatabase() }, () => {
         { headers: new Headers(), requestedStoreId: DEMO },
       );
       assert.deepEqual([asOwner.storeId, asOwner.role], [DEMO, "owner"]);
+
+      // The stores a session lists (`stores.list`): never the demo store for staff, as they
+      // never open it; anyone else lists it among their own.
+      const { connectionStores } = await import("./actor");
+      assert.deepEqual(
+        (await connectionStores(staff)).map((store) => store.id),
+        [],
+      );
+      assert.deepEqual(
+        (await connectionStores({ ...staff, isPlatformAdmin: false })).map((store) => store.id),
+        [DEMO],
+      );
     } finally {
       await louezDb.db
         .delete(louezDb.storeMembers)

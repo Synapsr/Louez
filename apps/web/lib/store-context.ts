@@ -377,34 +377,28 @@ export async function currentUserHasPermission(permission: Permission): Promise<
 }
 
 /**
- * Verify user has access to a specific store
- * Platform admins always have access with role 'platform_admin'
+ * The role the signed-in user opens `storeId` with, or null when they may not open it.
+ * Platform staff open every store but a demo one, as `getUserStores` lists them: their
+ * own role where they are a member, else `platform_admin`; a demo store, or one that does
+ * not exist, never, not even one they are a member of. Anyone else opens the stores they
+ * are a member of, with their role there.
  */
 export async function verifyStoreAccess(storeId: string): Promise<MemberRole | null> {
   const session = await auth();
   if (!session?.user?.id) return null;
 
-  // Check natural membership first
+  const staff = isPlatformAdmin(session.user.email);
+  if (staff) {
+    const store = await db.query.stores.findFirst({
+      where: and(eq(stores.id, storeId), excludeDemoStores()),
+      columns: { id: true },
+    });
+    if (!store) return null;
+  }
+
   const membership = await db.query.storeMembers.findFirst({
     where: and(eq(storeMembers.storeId, storeId), eq(storeMembers.userId, session.user.id)),
   });
-
-  if (membership) {
-    return membership.role as MemberRole;
-  }
-
-  // If no membership, check if user is platform admin
-  if (isPlatformAdmin(session.user.email)) {
-    // Verify the store exists
-    const store = await db.query.stores.findFirst({
-      where: eq(stores.id, storeId),
-      columns: { id: true },
-    });
-
-    if (store) {
-      return "platform_admin";
-    }
-  }
-
-  return null;
+  if (membership) return membership.role as MemberRole;
+  return staff ? "platform_admin" : null;
 }
