@@ -33,10 +33,10 @@ export const ReservationIdentity = ({
 }: ReservationIdentityProps) => {
   const t = useTranslations("dashboard.reservations");
   return (
-    <div className="space-y-1">
+    <div className="min-w-0 space-y-1">
       {/* Reservation number + Status badges */}
       <div className="flex items-center gap-2 flex-wrap">
-        <h1 className="text-2xl font-bold tracking-tight">#{reservationNumber}</h1>
+        <h1 className="text-2xl font-bold tracking-tight wrap-anywhere">#{reservationNumber}</h1>
         <Badge variant={STATUS_CONFIG[status].badgeVariant} className="font-medium">
           {t(`status.${status}`)}
         </Badge>
