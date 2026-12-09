@@ -197,6 +197,7 @@ describe("OpenAPI document", () => {
         "GET /settings/customer-notifications": "settings_get_customer_notifications",
         "PATCH /settings/customer-notifications/{eventType}":
           "settings_update_customer_notification",
+        "POST /reservations/{id}/preparation": "reservations_set_prepared",
         "POST /reservations": "reservations_create",
         "POST /reservations/{reservationId}/payments": "record_payment",
         "POST /reservations/{reservationId}/deposit-returns": "record_deposit_return",

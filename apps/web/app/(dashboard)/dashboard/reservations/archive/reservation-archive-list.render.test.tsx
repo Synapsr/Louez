@@ -45,6 +45,7 @@ const archived = (values: Partial<ArchivedReservation>): ArchivedReservation => 
   signedAt: null,
   signatureMethod: null,
   archivedAt: new Date("2030-07-01T10:00:00.000Z"),
+  preparedAt: null,
   customer: {
     id: "cus_archived",
     firstName: "Ada",

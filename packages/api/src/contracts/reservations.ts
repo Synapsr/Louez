@@ -218,6 +218,39 @@ const contractSignatureShape = {
   signatureMethod: z.enum(CONTRACT_SIGNATURE_METHODS).nullable(),
 };
 
+// --- Preparation ---------------------------------------------------------------
+
+/** The statuses a reservation is marked, or unmarked, prepared in: confirmed, not yet picked up. */
+export const RESERVATION_PREPARABLE_STATUSES = [
+  "confirmed",
+] as const satisfies readonly ReservationStatus[];
+
+/**
+ * Why a reservation stopped being marked prepared, as its history records it:
+ * the team unmarked it, or its lines, assigned units, dates or required
+ * details changed before pickup.
+ */
+export const PREPARATION_CLEARED_REASONS = [
+  "unmarked",
+  "items_changed",
+  "units_changed",
+  "dates_changed",
+  "details_changed",
+] as const;
+export type PreparationClearedReason = (typeof PREPARATION_CLEARED_REASONS)[number];
+
+const preparedAtSchema = z
+  .date()
+  .nullable()
+  .describe(
+    "When the team marked the reservation prepared, ready for pickup; null while it is not. Cleared when its lines, assigned units, dates or required details change before pickup.",
+  );
+
+const preparedBySchema = z
+  .object({ id: z.string(), name: z.string().nullable() })
+  .nullable()
+  .describe("The team member who marked it prepared; null while it is not marked.");
+
 const reservationListItemSchema = z.object({
   id: z.string(),
   number: z.string(),
@@ -232,6 +265,7 @@ const reservationListItemSchema = z.object({
   ...contractSignatureShape,
   /** When the store archived it; null while it is not archived. */
   archivedAt: z.date().nullable(),
+  preparedAt: preparedAtSchema,
   customer: customerSummarySchema.nullable(),
   /** What was paid toward the rental, refunds taken off. */
   rentalPaid: moneySchema,
@@ -385,6 +419,13 @@ export const reservationSchema = z.object({
    */
   archiveBlockers: z.array(z.enum(RESERVATION_ARCHIVE_BLOCKERS)),
   ...contractSignatureShape,
+  preparedAt: preparedAtSchema,
+  preparedBy: preparedBySchema,
+  preparationToken: z
+    .string()
+    .describe(
+      "What a preparation covers as it stands (the dates, each line and its assigned units). Send it back when marking the reservation prepared: a change made since is refused instead of being marked prepared unseen.",
+    ),
   subtotalAmount: moneySchema,
   depositAmount: moneySchema,
   totalAmount: moneySchema,
@@ -806,6 +847,7 @@ const agendaEntrySchema = z.object({
   startDate: z.date(),
   endDate: z.date(),
   totalAmount: moneySchema,
+  preparedAt: preparedAtSchema,
   customer: customerSummarySchema.nullable(),
 });
 const agendaEntryOutput = agendaEntrySchema.extend({
@@ -964,6 +1006,30 @@ export const reservationArchiveSchema = z.object({
 export type ReservationArchiveChange = z.infer<typeof reservationArchiveSchema>;
 
 export const reservationArchiveOutput = reservationArchiveSchema.extend(linksShape);
+
+export const setReservationPreparedInput = z.object({
+  id: idSchema,
+  prepared: z.boolean().describe("true marks the reservation prepared; false clears the mark."),
+  preparationToken: z
+    .string()
+    .max(64)
+    .optional()
+    .describe(
+      "The reservation's preparationToken as last read. When marking it prepared, a reservation whose dates, lines or assigned units changed since is refused with RESERVATION_PREPARATION_CHANGED.",
+    ),
+});
+
+export const setReservationPreparedOutput = z.object({
+  id: z.string(),
+  number: z.string(),
+  prepared: z.boolean(),
+  preparedAt: preparedAtSchema,
+  preparedBy: preparedBySchema,
+  /** False when the reservation already was as asked: nothing was written. */
+  changed: z.boolean(),
+  ...linksShape,
+});
+export type SetReservationPreparedOutput = z.infer<typeof setReservationPreparedOutput>;
 
 // --- Dates -------------------------------------------------------------------
 
@@ -1338,6 +1404,42 @@ export const reservationErrors = {
       message:
         "Not changed: this store is not taking new reservations right now. The dashboard shows the store owner why.",
       i18nKey,
+    }),
+  /**
+   * The store requires an inventory inspection (`inspection.mode` required):
+   * a departure one before pickup, a return one before the return.
+   */
+  inspectionRequired: (id: string, type: "departure" | "return") =>
+    apiError("CONFLICT", "INSPECTION_REQUIRED", {
+      message:
+        type === "departure"
+          ? "Not changed: this store requires a departure inspection before pickup, and none was recorded for this reservation. The team records it from the reservation's page in the dashboard."
+          : "Not changed: this store requires a return inspection before the return, and none was recorded for this reservation. The team records it from the reservation's page in the dashboard.",
+      i18nKey: "errors.inspectionRequired",
+      details: { id, type },
+    }),
+  /** The store does not mark reservations prepared (`reservationPreparationEnabled`). */
+  preparationDisabled: (id: string) =>
+    apiError("CONFLICT", "RESERVATION_PREPARATION_DISABLED", {
+      message:
+        "Not changed: this store does not mark reservations prepared. It is turned on with reservationPreparationEnabled in the store's reservation rules.",
+      i18nKey: "errors.reservationPreparationDisabled",
+      details: { id },
+    }),
+  /** Only a confirmed reservation, before pickup, is marked or unmarked prepared. */
+  notPreparable: (id: string, status: ReservationStatus) =>
+    apiError("CONFLICT", "RESERVATION_NOT_PREPARABLE", {
+      message: `Not changed: a ${status} reservation is not marked prepared. Only a confirmed one, before pickup, is.`,
+      i18nKey: "errors.reservationNotPreparable",
+      details: { id, status, preparable: [...RESERVATION_PREPARABLE_STATUSES] },
+    }),
+  /** Marked with a token read before a change of its dates, lines or units. */
+  preparationChanged: (id: string) =>
+    apiError("CONFLICT", "RESERVATION_PREPARATION_CHANGED", {
+      message:
+        "Not marked prepared: its dates, lines or assigned units changed since its preparationToken was read. Read the reservation again, check what it holds, then mark it with the new token.",
+      i18nKey: "errors.reservationChangedMeanwhile",
+      details: { id },
     }),
   /** The store requires the signed contract before pickup (`contractSignatureMode`). */
   contractUnsigned: (id: string) =>

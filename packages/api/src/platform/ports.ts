@@ -816,6 +816,8 @@ export type ApiEvent =
   | { type: "reservation.archiveChanged"; store: ApiEventStore; reservationId: string }
   /** Part of a reservation's items came back, or such a return was undone: its pages are revalidated. */
   | { type: "reservation.returnsChanged"; store: ApiEventStore; reservationId: string }
+  /** Marked prepared, or the mark cleared by the team: its page and the home's departures. */
+  | { type: "reservation.preparationChanged"; store: ApiEventStore; reservationId: string }
   /** A reservation the store created (`reservations.create`): its pages, and the analytics event. */
   | {
       type: "reservation.created";

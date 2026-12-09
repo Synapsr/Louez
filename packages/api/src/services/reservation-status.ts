@@ -7,6 +7,7 @@ import {
   readReservationStockDemand,
   reservationStatusStockAction,
   getAllowedReservationStatusTransitions,
+  inspections,
   isFeeVoidingReservationStatus,
   isReservationChangeBusyError,
   isStoreNotAcceptingReservationsError,
@@ -26,6 +27,7 @@ import {
   STORE_NOT_ACCEPTING_RESERVATIONS_ERROR,
   withCustomerNotificationDefaults,
   type CustomerNotificationSettings,
+  type StoreSettings,
 } from "@louez/types";
 import {
   evaluateReservationRules,
@@ -580,6 +582,43 @@ async function buildPreview(
   };
 }
 
+/**
+ * The inspection the store requires before a change (Settings > Inventory
+ * inspection, mode `required`): a departure one before pickup, a return one
+ * before the return. `optional` and `recommended` require none.
+ */
+function requiredInspectionOf(
+  settings: StoreSettings | null,
+  to: ReservationStatus,
+): "departure" | "return" | null {
+  const inspection = settings?.inspection;
+  if (!inspection?.enabled || inspection.mode !== "required") return null;
+  if (to === "ongoing") return "departure";
+  if (to === "completed") return "return";
+  return null;
+}
+
+/** Whether the reservation has an inspection of this type, as the dashboard counts one. */
+async function hasInspection(
+  tx: Transaction,
+  reservationId: string,
+  storeId: string,
+  type: "departure" | "return",
+): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: inspections.id })
+    .from(inspections)
+    .where(
+      and(
+        eq(inspections.reservationId, reservationId),
+        eq(inspections.storeId, storeId),
+        eq(inspections.type, type),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
 /** Why a change was refused, as the contract's error. */
 function refusalError(locked: LockedReservation, to: ReservationStatus) {
   if (to === "cancelled") return reservationErrors.notCancellable(locked.status);
@@ -650,6 +689,11 @@ export async function changeStoreReservationStatus(
           locked.snapshot.store.settings?.contractSignatureMode === "required"
         ) {
           return { kind: "refused", error: reservationErrors.contractUnsigned(id) };
+        }
+        // An inspection the store requires is recorded first: no override.
+        const inspection = requiredInspectionOf(locked.snapshot.store.settings, to);
+        if (inspection && !(await hasInspection(tx, id, storeId, inspection))) {
+          return { kind: "refused", error: reservationErrors.inspectionRequired(id, inspection) };
         }
 
         // Checks before the confirmation, so a caller is never asked to

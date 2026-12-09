@@ -207,6 +207,7 @@ export const toReservationRulesView = (settings: StoreSettings) => ({
   automaticExtensions: settings.automaticExtensions ?? true,
   maxExtensionDays: settings.maxExtensionDays ?? null,
   contractSignatureMode: settings.contractSignatureMode ?? DEFAULT_CONTRACT_SIGNATURE_MODE,
+  reservationPreparationEnabled: settings.reservationPreparationEnabled ?? false,
   cancellationPolicy: settings.cancellationPolicy
     ? {
         enabled: settings.cancellationPolicy.enabled,

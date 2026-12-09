@@ -53,6 +53,7 @@ import {
   listUpcoming,
   poll,
   restore,
+  setPrepared,
   update,
   updateNotes,
   updateStatus,
@@ -752,6 +753,7 @@ export const dashboardReservationsRouter = {
   recordReturn,
   cancelReturn,
   listReturns,
+  setPrepared,
   // The store's creation (reservation-create.ts): on every transport.
   create,
   getEditContext,

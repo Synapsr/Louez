@@ -275,6 +275,7 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       "reservations_poll",
       "reservations_record_return",
       "reservations_restore",
+      "reservations_set_prepared",
       "reservations_update",
       "reservations_update_notes",
       "reservations_update_status",
@@ -685,6 +686,107 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
     const missing = await openApi("GET", "/reservations/rt_missing", null, headers);
     assert.equal(missing.status, 404);
   });
+  test("the store turns preparation on, then an agent and a script mark a reservation prepared", async (t) => {
+    const authorization = await key({ ...readOnly, reservations: "write", settings: "write" });
+    t.after(async () => {
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ settings: null })
+        .where(orm.eq(louezDb.stores.id, STORE));
+    });
+    const id = await reservation("confirmed");
+
+    // Off by default: the rules say so, and a mark is refused.
+    const before = output(await mcpCall(authorization, "settings_get", {}));
+    assert.equal((before.reservationRules as Json).reservationPreparationEnabled, false);
+    const refused = await mcpCall(authorization, "reservations_set_prepared", {
+      id,
+      prepared: true,
+    });
+    assert.equal(toolError(refused)?.code, "RESERVATION_PREPARATION_DISABLED");
+
+    const turnedOn = output(
+      await mcpCall(authorization, "settings_update_reservation_rules", {
+        reservationPreparationEnabled: true,
+      }),
+    );
+    assert.equal((turnedOn.reservationRules as Json).reservationPreparationEnabled, true);
+
+    // An agent marks it, with the token reservations_get gave.
+    const got = output(await mcpCall(authorization, "reservations_get", { id }));
+    assert.equal(got.preparedAt, null);
+    assert.equal(got.preparedBy, null);
+    assert.equal(typeof got.preparationToken, "string");
+    const marked = output(
+      await mcpCall(authorization, "reservations_set_prepared", {
+        id,
+        prepared: true,
+        preparationToken: got.preparationToken,
+      }),
+    );
+    assert.equal(marked.prepared, true);
+    assert.equal(marked.changed, true);
+    assert.deepEqual(marked.preparedBy, { id: OWNER, name: null });
+    assert.equal(
+      (marked.links as Json).dashboard,
+      `${TEST_APP_URL}/dashboard/reservations/${id}?store=${STORE}`,
+    );
+    const read = output(await mcpCall(authorization, "reservations_get", { id }));
+    assert.equal(read.preparedAt, marked.preparedAt);
+
+    // A script reads the rules and clears the mark over REST.
+    const settings = await openApi("GET", "/settings", null, { authorization });
+    assert.equal(
+      ((await settings.json()) as { reservationRules: Json }).reservationRules
+        .reservationPreparationEnabled,
+      true,
+    );
+    const cleared = await openApi(
+      "POST",
+      `/reservations/${id}/preparation`,
+      { prepared: false },
+      { authorization },
+    );
+    assert.equal(cleared.status, 200, await cleared.clone().text());
+    const body = (await cleared.json()) as Json;
+    assert.equal(body.prepared, false);
+    assert.equal(body.preparedAt, null);
+    assert.equal(body.changed, true);
+
+    const history = await louezDb.db
+      .select({
+        type: louezDb.reservationActivity.activityType,
+        userId: louezDb.reservationActivity.userId,
+        metadata: louezDb.reservationActivity.metadata,
+      })
+      .from(louezDb.reservationActivity)
+      .where(orm.eq(louezDb.reservationActivity.reservationId, id));
+    // Both may fall in the same second: compared by their type.
+    assert.deepEqual(
+      history
+        .map((row) => [row.type, row.userId, row.metadata])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+      [
+        ["preparation_cleared", OWNER, { actor: "api", reason: "unmarked" }],
+        ["prepared", OWNER, { actor: "mcp" }],
+      ],
+    );
+
+    // Only a confirmed reservation is marked.
+    const pending = await reservation("pending");
+    const notPreparable = await openApi(
+      "POST",
+      `/reservations/${pending}/preparation`,
+      { prepared: true },
+      { authorization },
+    );
+    assert.equal(notPreparable.status, 409);
+    assert.equal(
+      ((await notPreparable.json()) as { data: { code: string } }).data.code,
+      "RESERVATION_NOT_PREPARABLE",
+    );
+  });
+
   test("a reservation tool's answer carries its links, on their own line too", async () => {
     const authorization = await key();
     const id = await reservation("pending");
