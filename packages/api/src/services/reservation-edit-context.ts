@@ -22,6 +22,7 @@ import {
   type SeasonalPricingTierRow,
 } from "./catalogue-line-pricing";
 import { isReservationEditable } from "./reservation-editable";
+import { ACTIVE_RETURNS, splitByReturns } from "./returned-stock";
 import { reservationEditToken } from "./util.reservation-edit";
 
 const AVAILABILITY_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
@@ -161,21 +162,25 @@ async function getActiveReservations(
     with: {
       items: {
         columns: { productId: true, quantity: true, consumedQuantity: true },
-        with: { product: { columns: { stockKind: true } } },
+        with: { product: { columns: { stockKind: true } }, returns: ACTIVE_RETURNS },
       },
     },
     columns: { id: true, startDate: true, endDate: true, status: true },
   });
 
-  return activeReservations.map((reservation) => ({
-    ...reservation,
-    items: reservation.items.map((item) => ({
-      productId: item.productId,
-      quantity: item.quantity,
-      consumedQuantity: item.consumedQuantity,
-      stockKind: item.product?.stockKind ?? "returnable",
-    })),
-  }));
+  // What came back early is free from its return (S7).
+  return activeReservations.flatMap((reservation) =>
+    splitByReturns({
+      ...reservation,
+      items: reservation.items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        consumedQuantity: item.consumedQuantity,
+        stockKind: item.product?.stockKind ?? "returnable",
+        returns: item.returns,
+      })),
+    }),
+  );
 }
 
 /**

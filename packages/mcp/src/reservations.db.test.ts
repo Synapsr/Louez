@@ -262,6 +262,7 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
     assert.deepEqual(tools.map((entry) => entry.meta.mcp.name).sort(), [
       "reservations_archive",
       "reservations_cancel",
+      "reservations_cancel_return",
       "reservations_create",
       "reservations_get",
       "reservations_get_planning_timeline",
@@ -269,8 +270,10 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       "reservations_list_archive_years",
       "reservations_list_calendar_period",
       "reservations_list_overdue",
+      "reservations_list_returns",
       "reservations_list_upcoming",
       "reservations_poll",
+      "reservations_record_return",
       "reservations_restore",
       "reservations_update",
       "reservations_update_notes",

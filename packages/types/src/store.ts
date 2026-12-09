@@ -977,7 +977,8 @@ export type CustomerNotificationEventType =
   | "customer_payment_requested"
   | "customer_deposit_authorization_requested"
   | "customer_quote_sent"
-  | "customer_quote_accepted";
+  | "customer_quote_accepted"
+  | "customer_partial_return";
 
 export const CUSTOMER_NOTIFICATION_EVENT_TYPES: CustomerNotificationEventType[] = [
   "customer_request_received",
@@ -991,7 +992,19 @@ export const CUSTOMER_NOTIFICATION_EVENT_TYPES: CustomerNotificationEventType[] 
   "customer_deposit_authorization_requested",
   "customer_quote_sent",
   "customer_quote_accepted",
+  "customer_partial_return",
 ];
+
+/** The customer events a store may also send by SMS: all but the partial return's receipt, e-mail only. */
+export type CustomerSmsNotificationEventType = Exclude<
+  CustomerNotificationEventType,
+  "customer_partial_return"
+>;
+
+/** Whether a customer event is offered by SMS as well as by e-mail. */
+export const customerNotificationOffersSms = (
+  eventType: CustomerNotificationEventType,
+): eventType is CustomerSmsNotificationEventType => eventType !== "customer_partial_return";
 
 export interface CustomerNotificationChannelConfig {
   enabled: boolean;
@@ -1019,6 +1032,8 @@ export interface CustomerNotificationSettings {
   customer_deposit_authorization_requested: CustomerNotificationChannelConfig;
   customer_quote_sent: CustomerNotificationChannelConfig;
   customer_quote_accepted: CustomerNotificationChannelConfig;
+  /** Part of the items came back during the rental: the receipt. By e-mail only. */
+  customer_partial_return: CustomerNotificationChannelConfig;
 
   // Custom templates
   templates: {
@@ -1033,6 +1048,7 @@ export interface CustomerNotificationSettings {
     customer_deposit_authorization_requested?: CustomerNotificationTemplate;
     customer_quote_sent?: CustomerNotificationTemplate;
     customer_quote_accepted?: CustomerNotificationTemplate;
+    customer_partial_return?: CustomerNotificationTemplate;
   };
 
   // Automatic reminder settings
@@ -1067,6 +1083,9 @@ export const DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS: CustomerNotificationSetting
   // Quotes - email enabled by default
   customer_quote_sent: { enabled: true, email: true, sms: false },
   customer_quote_accepted: { enabled: true, email: true, sms: false },
+
+  // Partial return receipt - email only, enabled by default
+  customer_partial_return: { enabled: true, email: true, sms: false },
 
   // No custom templates by default
   templates: {},

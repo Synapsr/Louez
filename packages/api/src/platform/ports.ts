@@ -814,6 +814,8 @@ export type ApiEvent =
   | { type: "reservation.notesUpdated"; store: ApiEventStore; reservationId: string }
   /** A reservation entered or left the archive: its page, the daily list and the archive. */
   | { type: "reservation.archiveChanged"; store: ApiEventStore; reservationId: string }
+  /** Part of a reservation's items came back, or such a return was undone: its pages are revalidated. */
+  | { type: "reservation.returnsChanged"; store: ApiEventStore; reservationId: string }
   /** A reservation the store created (`reservations.create`): its pages, and the analytics event. */
   | {
       type: "reservation.created";

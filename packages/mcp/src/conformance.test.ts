@@ -302,6 +302,11 @@ describe("MCP directory conformance", () => {
       reservations_restore: "overwrite",
       reservations_update: "overwrite/customer",
       reservations_update_notes: "overwrite",
+      reservations_record_return: "additive/customer",
+      reservations_cancel_return: "overwrite",
+      reservations_list_returns: "read",
+      settings_get_customer_notifications: "read",
+      settings_update_customer_notification: "overwrite",
       reservations_create: "additive/customer",
       reservations_update_status: "overwrite/customer",
       search_global: "read",
@@ -476,6 +481,7 @@ describe("MCP directory conformance", () => {
       "reservations_update_status",
       "reservations_create",
       "reservations_update",
+      "reservations_cancel_return",
     ];
     for (const tool of tools) {
       const argument = (tool.inputSchema.properties as Record<string, unknown> | undefined)

@@ -1,6 +1,8 @@
 import { db, mergeStoreRow, stores, type StoreJson, type StoreRowUpdate } from "@louez/db";
 import {
+  CUSTOMER_NOTIFICATION_EVENT_TYPES,
   DEFAULT_NOTIFICATION_SETTINGS,
+  customerNotificationOffersSms,
   withCustomerNotificationDefaults,
   type AdminReminderMode,
   type CustomerNotificationSettings,
@@ -96,6 +98,22 @@ export const updateSingleNotificationPreference = async ({
 
     return { notificationSettings: updatedSettings };
   });
+};
+
+/**
+ * Each message the store's customers may get, and how: whether it goes, by
+ * e-mail, by SMS, and whether SMS is offered for it at all.
+ */
+export const listCustomerNotificationPreferences = async (storeId: string) => {
+  const store = await getNotificationSettings(storeId);
+  const settings = withCustomerNotificationDefaults(store.customerNotificationSettings);
+  return CUSTOMER_NOTIFICATION_EVENT_TYPES.map((event) => ({
+    event,
+    enabled: settings[event].enabled,
+    email: settings[event].email,
+    sms: settings[event].sms,
+    smsOffered: customerNotificationOffersSms(event),
+  }));
 };
 
 export const updateCustomerNotificationPreference = async ({

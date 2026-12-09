@@ -52,6 +52,7 @@
     "./services/reservation-create": "./src/services/reservation-create.ts",
     "./services/reservation-failure": "./src/services/reservation-failure.ts",
     "./services/reservation-dates": "./src/services/reservation-dates.ts",
+    "./services/reservation-returns": "./src/services/reservation-returns.ts",
     "./services/reservation-edit-pricing": "./src/services/reservation-edit-pricing.ts",
     "./services/reservation-editable": "./src/services/reservation-editable.ts",
     "./services/reservation-inventory": "./src/services/reservation-inventory.ts",

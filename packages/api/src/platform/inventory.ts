@@ -304,6 +304,30 @@ export const capabilities = [
     plan: { lot: "2a" },
     migrated: true,
   },
+  // --- Reservations: partial returns --------------------------------------
+  {
+    id: "reservations.recordReturn",
+    sources: [procedure("reservations", "recordReturn")],
+    kind: "write",
+    sensitive: "send",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
+    id: "reservations.cancelReturn",
+    sources: [procedure("reservations", "cancelReturn")],
+    kind: "write",
+    sensitive: "destructive",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
+    id: "reservations.listReturns",
+    sources: [procedure("reservations", "listReturns")],
+    kind: "read",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
   {
     // A closed reservation in and out of the archive: its money is never touched.
     id: "reservations.archive",
@@ -1459,10 +1483,18 @@ export const capabilities = [
     plan: { lot: "6" },
   },
   {
+    id: "settings.getCustomerNotificationPreferences",
+    sources: [procedure("notifications", "getCustomerPreferences")],
+    kind: "read",
+    plan: { lot: "6" },
+    migrated: true,
+  },
+  {
     id: "settings.updateCustomerNotificationPreference",
     sources: [procedure("notifications", "updateCustomerPreference")],
     kind: "write",
     plan: { lot: "6" },
+    migrated: true,
   },
   {
     id: "settings.updateCustomerReminders",

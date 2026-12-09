@@ -2,33 +2,38 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  SMS_TEMPLATE_MAX_LENGTH,
-  customerNotificationTemplateSchema,
+  updateCustomerPreferenceInputSchema,
   updateCustomerTemplateInputSchema,
 } from "./notifications";
-import { reviewBoosterTemplateSchema } from "./review-booster";
 
-const eventType = "customer_reservation_cancelled";
-
-test("a saved SMS text takes at most 480 characters, about three SMS", () => {
-  assert.equal(SMS_TEMPLATE_MAX_LENGTH, 480);
-  const fits = "a".repeat(SMS_TEMPLATE_MAX_LENGTH);
-  const over = `${fits}a`;
+test("the partial return's receipt is turned on or off by e-mail, never by SMS", () => {
+  const preference = (channel: "email" | "sms", enabled: boolean) =>
+    updateCustomerPreferenceInputSchema.safeParse({
+      eventType: "customer_partial_return",
+      channel,
+      enabled,
+    }).success;
+  assert.equal(preference("email", true), true);
+  assert.equal(preference("email", false), true);
+  assert.equal(preference("sms", false), true);
+  assert.equal(preference("sms", true), false);
+  // Every other event keeps its SMS.
   assert.equal(
-    updateCustomerTemplateInputSchema.safeParse({ eventType, template: { smsMessage: fits } })
-      .success,
+    updateCustomerPreferenceInputSchema.safeParse({
+      eventType: "customer_reservation_cancelled",
+      channel: "sms",
+      enabled: true,
+    }).success,
     true,
   );
-  assert.equal(
-    updateCustomerTemplateInputSchema.safeParse({ eventType, template: { smsMessage: over } })
-      .success,
-    false,
-  );
-  assert.equal(reviewBoosterTemplateSchema.safeParse({ smsMessage: fits }).success, true);
-  assert.equal(reviewBoosterTemplateSchema.safeParse({ smsMessage: over }).success, false);
 });
 
-test("a template saved before the bound is still read as it is", () => {
-  const long = "a".repeat(SMS_TEMPLATE_MAX_LENGTH + 100);
-  assert.equal(customerNotificationTemplateSchema.safeParse({ smsMessage: long }).success, true);
+test("the partial return's template takes a subject and a message, never an SMS text", () => {
+  const template = (smsMessage?: string) =>
+    updateCustomerTemplateInputSchema.safeParse({
+      eventType: "customer_partial_return",
+      template: { subject: "Return #{number}", emailMessage: "Thanks", smsMessage },
+    }).success;
+  assert.equal(template(), true);
+  assert.equal(template("{storeName} #{number}"), false);
 });

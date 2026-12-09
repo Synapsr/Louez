@@ -23,7 +23,11 @@ import { ANALYTICS_PERIODS } from "@louez/api/contracts/analytics";
 import { customerLinks, reservationLinks } from "@louez/api/platform/links";
 import type { ApiKeyPermissions } from "@louez/db/schema";
 import type { RouterClient } from "@orpc/server";
-import { computeReservedNetOfExcludedUnits, loadExcludedUnitInfo } from "@louez/api/services";
+import {
+  ACTIVE_RETURNS,
+  computeReservedNetOfExcludedUnits,
+  loadExcludedUnitInfo,
+} from "@louez/api/services";
 import { depositHoldRowKind, describeDepositHoldRow } from "@louez/utils";
 import {
   customerFieldSearchCondition,
@@ -1051,6 +1055,7 @@ export function createAITools(ctx: AIChatContext) {
               },
               with: {
                 assignedUnits: true,
+                returns: ACTIVE_RETURNS,
               },
             },
           },

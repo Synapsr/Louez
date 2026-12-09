@@ -29,6 +29,7 @@ import {
   normalizeTimezone,
   type ExcludedUnitInfo,
 } from "./availability";
+import { ACTIVE_RETURNS, type ActiveReturn } from "./returned-stock";
 import { ApiServiceError } from "./errors";
 
 const DAY_MS = 86_400_000;
@@ -105,6 +106,7 @@ export interface CalendarReservation {
     combinationKey?: string | null;
     quantity: number;
     assignedUnits: Array<{ productUnitId: string | null }>;
+    returns: readonly ActiveReturn[];
   }>;
 }
 
@@ -242,6 +244,7 @@ async function loadCalendarInventory(params: {
               productUnitId: true,
             },
           },
+          returns: ACTIVE_RETURNS,
         },
       },
     },

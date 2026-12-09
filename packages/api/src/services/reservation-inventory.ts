@@ -46,6 +46,7 @@ import {
 import type { PricingCatalog } from "./catalogue-line-pricing";
 import { validateRequiredAccessoryLines } from "./required-accessories";
 import { failReservation, type ReservationFailure } from "./reservation-failure";
+import { ACTIVE_RETURNS, outstandingOf } from "./returned-stock";
 
 /**
  * One line of the stock a status change takes, in the canonical form its
@@ -333,7 +334,10 @@ export async function reserveInventory({
         turnoverBufferMinutes,
       }),
     ),
-    with: { activity: { columns: { metadata: true } }, items: { with: { assignedUnits: true } } },
+    with: {
+      activity: { columns: { metadata: true } },
+      items: { with: { assignedUnits: true, returns: ACTIVE_RETURNS } },
+    },
   });
   const excludedItemIds = new Set(excludeReservationItemIds ?? []);
   const overlappingReservations =
@@ -887,8 +891,14 @@ async function checkConfirmationStock(
   tx: Transaction,
   reservationId: string,
   storeId: string,
-  /** The window to check, when it is not the stored one: new dates (`checkDateChangeInventory`). */
-  newWindow?: { start: Date; end: Date },
+  options: {
+    /** The window to check, when it is not the stored one: new dates (`checkDateChangeInventory`). */
+    window?: { start: Date; end: Date };
+    /** A partial return counted as cancelled: the reservation holds again what it gave back. */
+    cancelledReturnId?: string;
+    /** The only units whose conflict refuses: those the change holds again. */
+    unitIds?: ReadonlySet<string>;
+  } = {},
 ) {
   const reservation = await tx.query.reservations.findFirst({
     where: and(eq(reservations.id, reservationId), eq(reservations.storeId, storeId)),
@@ -896,14 +906,25 @@ async function checkConfirmationStock(
       // The lines in a fixed order: the allocation places them in turn, so
       // the verdict is the same whichever order the rows are read in.
       items: {
-        with: { assignedUnits: true },
+        with: {
+          assignedUnits: true,
+          returns: { ...ACTIVE_RETURNS, columns: { ...ACTIVE_RETURNS.columns, id: true } },
+        },
         orderBy: (item, { asc }) => [asc(item.createdAt), asc(item.id)],
       },
       store: { columns: { settings: true } },
     },
   });
   if (!reservation) throw new ReservationInventoryError("errors.reservationNotFound");
-  const lineItems = reservation.items.filter((item) => item.productId);
+  // What each line still has out: a partial return gave its part back (S7).
+  const outstandingItems = reservation.items.flatMap((item) => {
+    const outstanding = outstandingOf({
+      ...item,
+      returns: item.returns.filter((entry) => entry.id !== options.cancelledReturnId),
+    });
+    return outstanding.quantity > 0 ? [{ ...item, ...outstanding }] : [];
+  });
+  const lineItems = outstandingItems.filter((item) => item.productId);
   const lines = lineItems.flatMap((item) =>
     item.productId
       ? [
@@ -927,7 +948,7 @@ async function checkConfirmationStock(
     storeId,
     lines.map((line) => line.productId),
   );
-  const window = newWindow ?? { start: reservation.startDate, end: reservation.endDate };
+  const window = options.window ?? { start: reservation.startDate, end: reservation.endDate };
   const turnoverBufferMinutes = reservation.store.settings?.turnoverBufferMinutes ?? 0;
   const blockingStatuses = getBlockingReservationStatuses(
     reservation.store.settings?.pendingBlocksAvailability ?? true,
@@ -958,27 +979,28 @@ async function checkConfirmationStock(
       })
     : unbuffered;
   const unitConflicts = await findReservationUnitConflicts(tx, {
-    items: reservation.items,
+    items: outstandingItems,
     window,
     blockingStatuses,
     turnoverBufferMinutes,
   });
-  if (unitConflicts.hard.length > 0) {
-    throw new ReservationUnitConflictError(unitConflicts.hard);
+  const refuses = (unitId: string) => !options.unitIds || options.unitIds.has(unitId);
+  const hardConflicts = unitConflicts.hard.filter((conflict) => refuses(conflict.unitId));
+  if (hardConflicts.length > 0) {
+    throw new ReservationUnitConflictError(hardConflicts);
   }
   if (!unbuffered.ok || !split.ok) throw new ReservationInventoryError(STOCK_GONE);
   // A held unit the other bookings need, counted without the buffer: like a
   // unit another booking holds, no override books over it.
-  if (unbuffered.uncoveredHeldUnits.length > 0) {
+  const owedUnits = unbuffered.uncoveredHeldUnits.filter(({ unitId }) => refuses(unitId));
+  if (owedUnits.length > 0) {
     throw new ReservationUnitConflictError(
-      unbuffered.uncoveredHeldUnits.map(
-        ({ lineIndex, unitId }): ReservationUnitConflict => ({
-          reservationItemId: lineItems[lineIndex]?.id ?? "",
-          unitId,
-          identifier: unitConflicts.identifiers.get(unitId) ?? unitId,
-          reason: "owed_to_other_bookings",
-        }),
-      ),
+      owedUnits.map(({ lineIndex, unitId }): ReservationUnitConflict => ({
+        reservationItemId: lineItems[lineIndex]?.id ?? "",
+        unitId,
+        identifier: unitConflicts.identifiers.get(unitId) ?? unitId,
+        reason: "owed_to_other_bookings",
+      })),
     );
   }
 
@@ -1140,7 +1162,7 @@ export const checkDateChangeInventory = async (
 }> => {
   let stock: Awaited<ReturnType<typeof checkConfirmationStock>>;
   try {
-    stock = await checkConfirmationStock(tx, reservationId, storeId, window);
+    stock = await checkConfirmationStock(tx, reservationId, storeId, { window });
   } catch (error) {
     // A window inside the stored one asks nothing more of a unit than
     // before: a conflict it finds was there already. It refuses nothing,
@@ -1169,6 +1191,72 @@ export const checkDateChangeInventory = async (
       passesBuffer ? { shortfalls: pastBuffer, minutes: stock.turnoverBufferMinutes } : null,
     ),
     bookedOver: stock.capacityShortfalls,
+    pastBuffer,
+    turnoverBufferMinutes: stock.turnoverBufferMinutes,
+  };
+};
+
+/**
+ * The stock check of a partial return undone (`cancelReservationReturn`,
+ * services/reservation-returns.ts): the reservation holds again, from now to
+ * its end, what the return gave back, so the stock it freed may have been
+ * booked since. The confirmation's check (`checkConfirmationStock`) over that
+ * window, with the return counted as cancelled, the units held checked by id.
+ *
+ * Only what the return gives back to the reservation may refuse: a conflict
+ * on one of its units, then a buffer-only shortfall of its line unless
+ * `overrideTurnoverBuffer` (`ReservationTurnoverBufferShortfallError`), then a
+ * capacity shortfall of its line unless `allowOverbooking`
+ * (`ReservationCapacityShortfallError`). A unit's conflict refuses whatever
+ * the flags (S4): one put in maintenance when it came back leaves it first.
+ * The verdict covers the whole reservation, as every verdict does, so an
+ * overbooking of another line stays recorded.
+ */
+export const checkReturnCancellationInventory = async (
+  tx: Transaction,
+  reservationId: string,
+  storeId: string,
+  params: {
+    returnId: string;
+    reservationItemId: string;
+    unitIds: readonly string[];
+    window: { start: Date; end: Date };
+    allowOverbooking: boolean;
+    overrideTurnoverBuffer: boolean;
+  },
+): Promise<{
+  verdict: ConfirmationStockVerdict;
+  bookedOver: CapacityShortfall[];
+  pastBuffer: CapacityShortfall[];
+  turnoverBufferMinutes: number;
+}> => {
+  const stock = await checkConfirmationStock(tx, reservationId, storeId, {
+    window: params.window,
+    cancelledReturnId: params.returnId,
+    unitIds: new Set(params.unitIds),
+  });
+  const ofLine = (shortfall: CapacityShortfall) =>
+    shortfall.reservationItemId === params.reservationItemId;
+  const bufferOnly = stock.bufferOnlyShortfalls.filter(ofLine);
+  const capacity = stock.capacityShortfalls.filter(ofLine);
+  if (bufferOnly.length > 0 && !params.overrideTurnoverBuffer) {
+    throw new ReservationTurnoverBufferShortfallError(bufferOnly);
+  }
+  if (capacity.length > 0 && !params.allowOverbooking) {
+    throw new ReservationCapacityShortfallError(capacity);
+  }
+  const pastBuffer = params.overrideTurnoverBuffer ? bufferOnly : [];
+  return {
+    verdict: await confirmationVerdict(
+      tx,
+      reservationId,
+      stock.capacityShortfalls,
+      stock.bufferOnlyUnitIds,
+      params.overrideTurnoverBuffer
+        ? { shortfalls: pastBuffer, minutes: stock.turnoverBufferMinutes }
+        : null,
+    ),
+    bookedOver: capacity,
     pastBuffer,
     turnoverBufferMinutes: stock.turnoverBufferMinutes,
   };
