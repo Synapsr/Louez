@@ -605,6 +605,8 @@ export const SCHEMA_NAMES = {
     "post_logout_redirect_uris",
     "postal_code",
     "preceding_invoice_id",
+    "prepared_at",
+    "prepared_by",
     "preset",
     "price",
     "price_excl_tax",
