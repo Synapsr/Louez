@@ -35,6 +35,7 @@ import { StripeRequiredDialog } from "../components/stripe-required-dialog";
 import { useStoreSettingsUnits } from "../hooks/use-store-settings-units";
 import { CancellationPolicyCard } from "./cancellation-policy-card";
 import { DepositReturnDeadlineCard } from "./deposit-return-deadline-card";
+import { buildReservationRulesUpdate } from "./util.reservation-rules";
 
 const reservationRulesSchema = z.object({
   reservationMode: z.enum(["payment", "request"]),
@@ -110,7 +111,9 @@ export const ReservationRulesForm = ({
     onSubmit: async ({ value }) => {
       setRootError(null);
       try {
-        await updateRules.mutateAsync(value);
+        await updateRules.mutateAsync(
+          buildReservationRulesUpdate(value, settings?.depositReturnDeadlineDays ?? null),
+        );
       } catch (error) {
         const key = apiErrorKey(error);
         setRootError(key && tErrors.has(key) ? tErrors(key) : tErrors("generic"));
