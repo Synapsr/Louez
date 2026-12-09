@@ -63,6 +63,7 @@ const RELEASE = [
   "0124_reservation_archive",
   "0125_partial_returns",
   "0126_reservation_preparation",
+  "0127_deposit_return_deadline",
 ];
 
 interface Journal {
