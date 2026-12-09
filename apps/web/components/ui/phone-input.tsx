@@ -37,6 +37,7 @@ export interface PhoneInputProps extends Omit<
 > {
   value?: string;
   onChange?: (value: string) => void;
+  /** ISO-2 country selected while no number is typed; the platform's default when left out. */
   defaultCountry?: string;
 }
 
@@ -50,7 +51,7 @@ export interface PhoneInputProps extends Omit<
  * - Handles various input formats (0612..., +33612..., 0033612...)
  */
 const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
-  ({ className, value = "", onChange, defaultCountry = "FR", disabled, ...props }, ref) => {
+  ({ className, value = "", onChange, defaultCountry, disabled, ...props }, ref) => {
     const t = useTranslations("common.phoneInput");
     const countries = React.useMemo(() => getCountriesSortedForDisplay(), []);
     const initialParsed = React.useMemo(
@@ -65,10 +66,20 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
       initialParsed.displayValue || getPhoneCountryPrefix(initialParsed.country),
     );
 
+    // The last value this field emitted, and the default country it last synced.
+    const emittedValue = React.useRef<string | null>(null);
+    const syncedDefaultCountry = React.useRef(defaultCountry);
+
     // Update internal state when value or defaultCountry changes externally.
     // While no number is typed, keep the default country selected so the field
     // stays aligned with the country and currency defaults from the form.
     React.useEffect(() => {
+      const defaultCountryChanged = syncedDefaultCountry.current !== defaultCountry;
+      syncedDefaultCountry.current = defaultCountry;
+      // The field's own change coming back: the picked country stands, even
+      // while the number is too short to tell its country, or erased.
+      if (!defaultCountryChanged && value === emittedValue.current) return;
+
       const parsed = parsePhoneInput(value, defaultCountry);
       if (value.trim()) {
         setSelectedCountry(parsed.country);
@@ -87,12 +98,13 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
     const emitChange = React.useCallback(
       (country: string, national: string) => {
         const rawPhone = national.trim();
-        if (!rawPhone || rawPhone === getPhoneCountryPrefix(country)) {
-          onChange?.("");
-          return;
-        }
+        const nextValue =
+          !rawPhone || rawPhone === getPhoneCountryPrefix(country)
+            ? ""
+            : (normalizePhoneNumber(rawPhone, country) ?? rawPhone);
 
-        onChange?.(normalizePhoneNumber(rawPhone, country) ?? rawPhone);
+        emittedValue.current = nextValue;
+        onChange?.(nextValue);
       },
       [onChange],
     );

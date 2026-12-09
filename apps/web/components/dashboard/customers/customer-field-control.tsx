@@ -18,6 +18,7 @@ import {
 import { hasSuspiciousIdentityValue } from "@louez/validations";
 
 import { PhoneInput } from "@/components/ui/phone-input";
+import { useStoreCountry } from "@/contexts/store-context";
 
 import { CustomerFieldDuplicateHint } from "./customer-field-duplicate-hint";
 
@@ -71,6 +72,7 @@ export const CustomerFieldControl = ({
   inputId,
 }: CustomerFieldControlProps) => {
   const t = useTranslations("dashboard.customers.fields");
+  const storeCountry = useStoreCountry();
   const id = inputId ?? `custom-field-${definition.id}`;
   const label = definition.isRequired ? `${definition.label} *` : definition.label;
   const sensitive = definition.isSensitive ? { "data-openreplay-obscured": true } : {};
@@ -133,6 +135,7 @@ export const CustomerFieldControl = ({
           <PhoneInput
             id={id}
             value={value}
+            defaultCountry={storeCountry}
             aria-invalid={Boolean(error)}
             onChange={onChange}
             onBlur={onBlur}

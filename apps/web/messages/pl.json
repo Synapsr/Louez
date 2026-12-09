@@ -1559,38 +1559,11 @@
         },
         "pricingTiers": {
           "enableTiers": "Zniżki długoterminowe",
-          "enableTiersDescription": "Oferuj automatyczne zniżki przy dłuższym wynajmie",
-          "tiersTitle": "Progi zniżkowe",
-          "addTier": "Dodaj próg",
-          "addFirstTier": "Dodaj pierwszy próg",
-          "noTiers": "Brak skonfigurowanych progów zniżkowych",
           "fromDuration": "Od",
           "discount": "Zniżka",
           "insteadOf": "zamiast",
           "duplicateDurationError": "Każdy próg musi mieć inny minimalny czas trwania",
-          "preview": "Podgląd cen",
-          "previewDescription": "Zobacz jak ceny będą obliczane dla różnych okresów",
           "previewTooltip": "Zniżki są automatycznie stosowane na podstawie czasu wynajmu",
-          "duration": "Czas trwania",
-          "pricePerUnit": "Cena jednostkowa",
-          "total": "Suma",
-          "savings": "Oszczędności",
-          "targetPrice": "Cena docelowa",
-          "tierTotal": "Koszt całkowity",
-          "progressive": {
-            "label": "Progresywna wycena",
-            "description": "Automatycznie oblicza cenę pośrednią dla okresów między progami.",
-            "modal": {
-              "title": "Zrozumienie progresywnej wyceny",
-              "intro": "Gdy klient wynajmuje na okres między dwoma progami — jak obliczana jest cena?",
-              "withoutTitle": "Bez — Stałe progi",
-              "withoutText": "Klient musi wybrać dokładny okres z progów. W przypadku okresu pośredniego płaci cenę najbliższego wyższego progu.",
-              "withoutExample": "Progi: 1 dzień za 50 €, 3 dni za 120 €. Wynajem 2 dni → klient płaci 120 € (próg 3 dni).",
-              "withTitle": "Z — Progresywna wycena",
-              "withText": "Cena jest obliczana proporcjonalnie między dwoma najbliższymi progami. Klient płaci uczciwą cenę za swój dokładny okres.",
-              "withExample": "Progi: 1 dzień za 50 €, 3 dni za 120 €. Wynajem 2 dni → klient płaci ~85 € (interpolowane)."
-            }
-          },
           "chart": {
             "strictLine": "Pełne okresy",
             "progressiveLine": "Proporcjonalnie",

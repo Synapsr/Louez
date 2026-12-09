@@ -1559,38 +1559,11 @@
         },
         "pricingTiers": {
           "enableTiers": "Descontos de longa duração",
-          "enableTiersDescription": "Ofereça descontos automáticos para aluguéis mais longos",
-          "tiersTitle": "Níveis de desconto",
-          "addTier": "Adicionar um nível",
-          "addFirstTier": "Adicionar primeiro nível",
-          "noTiers": "Nenhum nível de desconto configurado",
           "fromDuration": "A partir de",
           "discount": "Desconto",
           "insteadOf": "em vez de",
           "duplicateDurationError": "Cada nível deve ter uma duração mínima diferente",
-          "preview": "Prévia de preços",
-          "previewDescription": "Veja como os preços serão calculados para diferentes durações",
           "previewTooltip": "Os descontos são aplicados automaticamente com base na duração do aluguel",
-          "duration": "Duração",
-          "pricePerUnit": "Preço unitário",
-          "total": "Total",
-          "savings": "Economia",
-          "targetPrice": "Preço alvo",
-          "tierTotal": "Custo total",
-          "progressive": {
-            "label": "Precificação progressiva",
-            "description": "Calcula automaticamente um preço intermediário para durações entre seus níveis.",
-            "modal": {
-              "title": "Entender a precificação progressiva",
-              "intro": "Quando um cliente aluga por uma duração entre dois dos seus níveis — como o preço é calculado?",
-              "withoutTitle": "Sem — Níveis fixos",
-              "withoutText": "O cliente deve escolher uma duração exata dos seus níveis. Para uma duração intermediária, paga o preço do nível superior mais próximo.",
-              "withoutExample": "Níveis: 1 dia a 50 €, 3 dias a 120 €. Aluguel 2 dias → cliente paga 120 € (nível 3 dias).",
-              "withTitle": "Com — Precificação progressiva",
-              "withText": "O preço é calculado proporcionalmente entre os dois níveis mais próximos. O cliente paga um preço justo pela sua duração exata.",
-              "withExample": "Níveis: 1 dia a 50 €, 3 dias a 120 €. Aluguel 2 dias → cliente paga ~85 € (interpolado)."
-            }
-          },
           "chart": {
             "strictLine": "Períodos completos",
             "progressiveLine": "Proporcional",

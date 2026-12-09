@@ -80,15 +80,6 @@ const KNOWN_FIGURES = new Map([
   ["apps/web/messages:contract.legal.text2", NOT_A_FEE],
   // An example of the commission a store sets for its own partners (Liens partenaires).
   ["apps/web/messages:dashboard.partners.empty.steps.add", NOT_A_FEE],
-  // A product's price tiers, as an example.
-  [
-    "apps/web/messages:dashboard.products.form.pricingTiers.progressive.modal.withExample",
-    NOT_A_FEE,
-  ],
-  [
-    "apps/web/messages:dashboard.products.form.pricingTiers.progressive.modal.withoutExample",
-    NOT_A_FEE,
-  ],
   ["apps/web/messages:dashboard.settings.admin.discountPercentDescription", NOT_A_FEE],
   ["apps/web/messages:dashboard.settings.promoCodes.validation.maxPercentage", NOT_A_FEE],
   ["apps/web/messages:storefront.hero.securePaymentDesc", NOT_A_FEE],

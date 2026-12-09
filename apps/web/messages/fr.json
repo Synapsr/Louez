@@ -1598,38 +1598,11 @@
         },
         "pricingTiers": {
           "enableTiers": "Réductions longue durée",
-          "enableTiersDescription": "Proposez des réductions automatiques pour les locations plus longues",
-          "tiersTitle": "Paliers de réduction",
-          "addTier": "Ajouter un palier",
-          "addFirstTier": "Ajouter un premier palier",
-          "noTiers": "Aucun palier de réduction configuré",
           "fromDuration": "À partir de",
           "discount": "Réduction",
           "insteadOf": "au lieu de",
           "duplicateDurationError": "Chaque palier doit avoir une durée minimum différente",
-          "preview": "Aperçu des tarifs",
-          "previewDescription": "Voici comment les prix seront calculés pour différentes durées",
           "previewTooltip": "Les réductions s'appliquent automatiquement en fonction de la durée de location",
-          "duration": "Durée",
-          "pricePerUnit": "Prix unitaire",
-          "total": "Total",
-          "savings": "Économie",
-          "targetPrice": "Prix cible",
-          "tierTotal": "Coût total",
-          "progressive": {
-            "label": "Tarification progressive",
-            "description": "Calcule automatiquement un prix intermédiaire pour les durées entre vos paliers.",
-            "modal": {
-              "title": "Comprendre la tarification progressive",
-              "intro": "Quand un client loue pour une durée entre deux de vos paliers, comment le prix est-il calculé ?",
-              "withoutTitle": "Sans — Paliers fixes",
-              "withoutText": "Le client doit choisir une durée exacte parmi vos paliers. Pour une durée intermédiaire, il paye le prix du palier supérieur.",
-              "withoutExample": "Paliers : 1 jour à 50 €, 3 jours à 120 €. Location 2 jours → le client paye 120 € (palier 3 jours).",
-              "withTitle": "Avec — Tarification progressive",
-              "withText": "Le prix est calculé proportionnellement entre les deux paliers les plus proches. Le client paye un prix juste pour sa durée exacte.",
-              "withExample": "Paliers : 1 jour à 50 €, 3 jours à 120 €. Location 2 jours → le client paye ~85 € (interpolé)."
-            }
-          },
           "chart": {
             "strictLine": "Par périodes entières",
             "progressiveLine": "Au prorata",

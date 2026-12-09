@@ -1598,38 +1598,11 @@
         },
         "pricingTiers": {
           "enableTiers": "장기 할인",
-          "enableTiersDescription": "장기 렌트 시 자동 할인 제공",
-          "tiersTitle": "할인 등급",
-          "addTier": "등급 추가",
-          "addFirstTier": "첫 번째 계층 추가",
-          "noTiers": "구성된 할인 등급이 없습니다.",
           "fromDuration": "에서",
           "discount": "할인",
           "insteadOf": "대신에",
           "duplicateDurationError": "각 등급에는 최소 기간이 달라야 합니다.",
-          "preview": "가격 미리보기",
-          "previewDescription": "다양한 기간에 대한 가격이 계산되는 방법은 다음과 같습니다.",
           "previewTooltip": "대여 기간에 따라 자동으로 할인이 적용됩니다.",
-          "duration": "기간",
-          "pricePerUnit": "단가",
-          "total": "합계",
-          "savings": "절약",
-          "targetPrice": "목표주가",
-          "tierTotal": "총 비용",
-          "progressive": {
-            "label": "점진적인 가격 책정",
-            "description": "등급 간 기간에 대한 중간 가격을 자동으로 계산합니다.",
-            "modal": {
-              "title": "점진적 가격 책정 이해",
-              "intro": "고객이 두 계층 사이의 기간 동안 임대하는 경우 가격은 어떻게 계산됩니까?",
-              "withoutTitle": "없음 — 고정 계층",
-              "withoutText": "고객은 계층에서 정확한 기간을 선택해야 합니다. 중간 기간 동안에는 다음으로 높은 계층의 가격을 지불합니다.",
-              "withoutExample": "등급: 1일 €50, 3일 €120. 2일 렌탈 → 고객이 €120(3일 등급) 지불.",
-              "withTitle": "포함 — 점진적인 가격 책정",
-              "withText": "가격은 가장 가까운 두 계층 사이에서 비례적으로 계산됩니다. 고객은 정확한 기간 동안 공정한 가격을 지불합니다.",
-              "withExample": "등급: 1일 €50, 3일 €120. 2일 렌탈 → 고객 지불 ~€85(보간)"
-            }
-          },
           "chart": {
             "strictLine": "전체 기간",
             "progressiveLine": "일할 계산됨",

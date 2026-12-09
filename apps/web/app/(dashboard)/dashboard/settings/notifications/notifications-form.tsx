@@ -30,6 +30,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez
 import { PhoneInput } from "@/components/ui/phone-input";
 import { NotificationTemplateSheet } from "@/components/dashboard/notification-template-sheet";
 import { PushManageCard } from "@/components/dashboard/push-manage-card";
+import { useStoreCountry } from "@/contexts/store-context";
 import { orpc } from "@/lib/orpc/react";
 import { updateDiscordWebhook, updateOwnerPhone, testDiscordWebhook } from "./actions";
 import {
@@ -127,6 +128,7 @@ export const NotificationsForm = ({
 }: NotificationsFormProps) => {
   const t = useTranslations("dashboard.settings.notifications");
   const tc = useTranslations("common");
+  const storeCountry = useStoreCountry();
   const queryClient = useQueryClient();
 
   const updateSinglePreferenceMutation = useMutation(
@@ -494,6 +496,7 @@ export const NotificationsForm = ({
                     placeholder={t("phone.placeholder")}
                     value={ownerPhone}
                     onChange={setOwnerPhone}
+                    defaultCountry={storeCountry}
                     className="flex-1"
                   />
                   <Button onClick={handleSavePhone} isPending={updateOwnerPhoneMutation.isPending}>

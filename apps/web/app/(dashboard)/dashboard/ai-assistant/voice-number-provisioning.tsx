@@ -421,7 +421,7 @@ export const VoiceNumberProvisioning = ({
                       id="voice-manual-number"
                       value={manualNumber}
                       onChange={setManualNumber}
-                      defaultCountry={country}
+                      defaultCountry={defaultCountry}
                       className="min-w-0 flex-1"
                     />
                     <Button

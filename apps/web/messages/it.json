@@ -1559,38 +1559,11 @@
         },
         "pricingTiers": {
           "enableTiers": "Sconti a lungo termine",
-          "enableTiersDescription": "Offri sconti automatici per noleggi più lunghi",
-          "tiersTitle": "Livelli di sconto",
-          "addTier": "Aggiungi un livello",
-          "addFirstTier": "Aggiungi primo livello",
-          "noTiers": "Nessun livello di sconto configurato",
           "fromDuration": "Da",
           "discount": "Sconto",
           "insteadOf": "invece di",
           "duplicateDurationError": "Ogni livello deve avere una durata minima diversa",
-          "preview": "Anteprima prezzi",
-          "previewDescription": "Ecco come saranno calcolati i prezzi per diverse durate",
           "previewTooltip": "Gli sconti vengono applicati automaticamente in base alla durata del noleggio",
-          "duration": "Durata",
-          "pricePerUnit": "Prezzo unitario",
-          "total": "Totale",
-          "savings": "Risparmio",
-          "targetPrice": "Prezzo obiettivo",
-          "tierTotal": "Costo totale",
-          "progressive": {
-            "label": "Tariffazione progressiva",
-            "description": "Calcola automaticamente un prezzo intermedio per le durate tra i tuoi livelli.",
-            "modal": {
-              "title": "Capire la tariffazione progressiva",
-              "intro": "Quando un cliente noleggia per una durata tra due dei tuoi livelli, come viene calcolato il prezzo?",
-              "withoutTitle": "Senza — Livelli fissi",
-              "withoutText": "Il cliente deve scegliere una durata esatta tra i tuoi livelli. Per una durata intermedia, paga il prezzo del livello superiore più vicino.",
-              "withoutExample": "Livelli: 1 giorno a 50 €, 3 giorni a 120 €. Noleggio 2 giorni → il cliente paga 120 € (livello 3 giorni).",
-              "withTitle": "Con — Tariffazione progressiva",
-              "withText": "Il prezzo viene calcolato proporzionalmente tra i due livelli più vicini. Il cliente paga un prezzo equo per la sua durata esatta.",
-              "withExample": "Livelli: 1 giorno a 50 €, 3 giorni a 120 €. Noleggio 2 giorni → il cliente paga ~85 € (interpolato)."
-            }
-          },
           "chart": {
             "strictLine": "Periodi interi",
             "progressiveLine": "Proporzionale",

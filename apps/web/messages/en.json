@@ -1598,38 +1598,11 @@
         },
         "pricingTiers": {
           "enableTiers": "Long-term discounts",
-          "enableTiersDescription": "Offer automatic discounts for longer rentals",
-          "tiersTitle": "Discount tiers",
-          "addTier": "Add a tier",
-          "addFirstTier": "Add first tier",
-          "noTiers": "No discount tiers configured",
           "fromDuration": "From",
           "discount": "Discount",
           "insteadOf": "instead of",
           "duplicateDurationError": "Each tier must have a different minimum duration",
-          "preview": "Price preview",
-          "previewDescription": "Here's how prices will be calculated for different durations",
           "previewTooltip": "Discounts are automatically applied based on rental duration",
-          "duration": "Duration",
-          "pricePerUnit": "Unit price",
-          "total": "Total",
-          "savings": "Savings",
-          "targetPrice": "Target price",
-          "tierTotal": "Total cost",
-          "progressive": {
-            "label": "Progressive pricing",
-            "description": "Automatically calculates an intermediate price for durations between your tiers.",
-            "modal": {
-              "title": "Understanding progressive pricing",
-              "intro": "When a customer rents for a duration between two of your tiers, how is the price calculated?",
-              "withoutTitle": "Without — Fixed tiers",
-              "withoutText": "The customer must choose an exact duration from your tiers. For an intermediate duration, they pay the price of the next higher tier.",
-              "withoutExample": "Tiers: 1 day at €50, 3 days at €120. 2-day rental → customer pays €120 (3-day tier).",
-              "withTitle": "With — Progressive pricing",
-              "withText": "The price is calculated proportionally between the two closest tiers. The customer pays a fair price for their exact duration.",
-              "withExample": "Tiers: 1 day at €50, 3 days at €120. 2-day rental → customer pays ~€85 (interpolated)."
-            }
-          },
           "chart": {
             "strictLine": "Whole periods",
             "progressiveLine": "Prorated",

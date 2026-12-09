@@ -30,7 +30,7 @@ import { CheckoutStepActions } from "./checkout-step-actions";
 const IS_DEVELOPMENT = process.env.NODE_ENV === "development";
 interface CheckoutContactStepProps {
   storeId: string;
-  /** ISO-2 country of the store — drives the company identifier fields. */
+  /** ISO-2 country of the store — drives the phone prefix and the company identifier fields. */
   storeCountry: string;
   /** Whether the store requires the customer address. */
   showAddressFields: boolean;
@@ -198,6 +198,7 @@ export const CheckoutContactStep = withForm({
                 label={t("phone")}
                 placeholder={t("phonePlaceholder")}
                 autoComplete="tel"
+                defaultCountry={storeCountry}
               />
             )}
           </form.AppField>
