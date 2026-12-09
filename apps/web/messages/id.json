@@ -2067,7 +2067,9 @@
             "reinstated": "Unit diaktifkan kembali",
             "assigned": "Ditugaskan untuk reservasi",
             "unassigned": "Dibatalkan dari reservasi",
-            "updated": "Unit diperbarui"
+            "updated": "Unit diperbarui",
+            "returned": "Dikembalikan sebelum sewa berakhir",
+            "return_cancelled": "Pengembalian dibatalkan"
           }
         },
         "customerFields": {
@@ -2260,7 +2262,9 @@
           "assigned": "Satuan ditugaskan",
           "unassigned": "Unit belum ditetapkan",
           "updated": "Unit diperbarui",
-          "assignment": "Ditugaskan ke reservasi {number}"
+          "assignment": "Ditugaskan ke reservasi {number}",
+          "returned": "Dikembalikan sebelum sewa berakhir",
+          "return_cancelled": "Pengembalian dibatalkan"
         }
       },
       "toasts": {
@@ -2828,7 +2832,10 @@
           "bufferTitle": "Buffer turnover tidak cukup",
           "bufferDescription": "Baris ini muat dalam stok Anda, tetapi tidak dengan buffer turnover yang Anda sisakan di antara dua penyewaan. Anda tetap dapat mengonfirmasi reservasi dengan jeda yang lebih singkat di antara penyewaan, dan pilihan ini akan terlihat di riwayat.",
           "bufferShortfall": "Diminta: {requested} · Tersedia dengan buffer: {available}",
-          "confirmPastBuffer": "Tetap konfirmasi"
+          "confirmPastBuffer": "Tetap konfirmasi",
+          "undoReturnDescription": "Stok yang dibebaskan oleh pengembalian ini sudah dipesan sejak itu. Anda tetap bisa membatalkan pengembalian dan menahan barang melebihi stok yang tersedia: pilihan ini akan terlihat di riwayat.",
+          "undoReturnBufferDescription": "Barang kembali muat di stok Anda, tetapi tidak dengan jeda yang Anda jaga di antara dua sewa. Anda tetap bisa membatalkan pengembalian dengan jeda antarsewa yang lebih singkat: pilihan ini akan terlihat di riwayat.",
+          "undoReturnAnyway": "Tetap batalkan pengembalian"
         },
         "addUnavailable": {
           "title": "Produk tidak tersedia",
@@ -2926,7 +2933,23 @@
         "approvedBy": "Disetujui oleh",
         "refundIssued": "Pengembalian dana diterbitkan di Stripe",
         "stripeRefundCount": "Stripe mencatat {amount} pengembalian dana untuk pembayaran ini",
-        "stripeRefundCountFull": "Stripe mencatat pembayaran ini sebagai dikembalikan sepenuhnya"
+        "stripeRefundCountFull": "Stripe mencatat pembayaran ini sebagai dikembalikan sepenuhnya",
+        "partial_return": "Pengembalian sebagian",
+        "partial_return_cancelled": "Pengembalian sebagian dibatalkan",
+        "partialReturn": {
+          "returned": "Kembali: {items}",
+          "stillOut": "Masih keluar: {items}",
+          "nothingStillOut": "Tidak ada lagi yang keluar",
+          "maintenance": "Masuk perawatan: {units}",
+          "undone": "{line}, dikembalikan pada {date}",
+          "email": {
+            "queued": "Tanda terima dikirim ke pelanggan lewat email",
+            "not_requested": "Pelanggan tidak diberi tahu",
+            "turned_off": "Email dinonaktifkan di pengaturan notifikasi",
+            "no_email": "Pelanggan tidak punya alamat email",
+            "email_not_configured": "Pengiriman email belum dikonfigurasi"
+          }
+        }
       },
       "archive": {
         "open": "Reservasi yang diarsipkan",
@@ -3426,7 +3449,40 @@
         "planning": "Perencanaan"
       },
       "displayCards": "Tampilan kartu",
-      "displayTable": "Tampilan tabel"
+      "displayTable": "Tampilan tabel",
+      "partialReturn": {
+        "action": "Pengembalian sebagian",
+        "title": "Pengembalian sebagian",
+        "description": "Pilih apa yang kembali sekarang. Sisanya tetap keluar sampai {date}.",
+        "stillOut": "{outstanding} dari {quantity} masih keluar",
+        "unitsLabel": "Unit",
+        "withoutUnitLabel": "Tanpa unit yang ditetapkan",
+        "quantityLabel": "Jumlah",
+        "quantityAria": "Jumlah yang dikembalikan: {product}",
+        "damaged": "Rusak: masukkan ke perawatan",
+        "priceUnchanged": "Harga sewa dan deposit tidak berubah. Tandai reservasi sudah dikembalikan setelah semuanya kembali.",
+        "notifyCustomer": "Beri tahu pelanggan lewat email",
+        "notifyHelp": "Pelanggan menerima apa yang sudah kembali, apa yang masih keluar, dan kapan harus dikembalikan.",
+        "notifyTurnedOff": "Email ini dinonaktifkan di pengaturan Anda.",
+        "notifySettingsLink": "Pengaturan notifikasi",
+        "notifyNoEmail": "Pelanggan tidak punya alamat email.",
+        "submit": "Catat pengembalian",
+        "selectedCount": "{count, plural, =0 {Belum ada yang dipilih} other {# barang dipilih}}",
+        "success": "Pengembalian sebagian dicatat",
+        "emailQueued": "Pelanggan akan menerima tanda terima lewat email.",
+        "emailNotSent": "Tidak ada email yang dikirim ke pelanggan.",
+        "returnedCount": "{returned} dari {quantity} dikembalikan",
+        "returnsTitle": "Pengembalian",
+        "returnedOn": "{quantity} dikembalikan pada {date}",
+        "cancelledOn": "Dibatalkan pada {date}",
+        "maintenance": "Perawatan",
+        "cancelReturn": "Batalkan pengembalian",
+        "cancelTitle": "Batalkan pengembalian ini?",
+        "cancelDescription": "{quantity} × {product} akan kembali ditahan oleh sewa ini sampai {date}. Pelanggan tidak diberi tahu.",
+        "cancelConfirm": "Batalkan pengembalian",
+        "keepReturn": "Biarkan",
+        "cancelSuccess": "Pengembalian dibatalkan"
+      }
     },
     "customers": {
       "title": "Pelanggan",
@@ -5051,7 +5107,12 @@
             "label": "Pengingat pengembalian",
             "description": "Dikirim sebelum tanggal pengembalian"
           },
-          "reminderDescription": "Konfigurasikan kapan dan bagaimana pelanggan Anda menerima pengingat"
+          "reminderDescription": "Konfigurasikan kapan dan bagaimana pelanggan Anda menerima pengingat",
+          "customer_partial_return": {
+            "label": "Pengembalian sebagian",
+            "description": "Tanda terima saat sebagian barang kembali selama masa sewa"
+          },
+          "emailOnly": "Hanya dikirim lewat email"
         },
         "reminderTiming": {
           "pickupLabel": "Penundaan pengingat penjemputan",
@@ -10518,7 +10579,22 @@
     "partnerReservationNotAttributed": "Pemesanan ini tidak dicatat untuk mitra mana pun.",
     "partnerPerkNotFound": "Kode promo ini tidak ada di toko Anda.",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "Keuntungan mitra sudah tidak tersedia, jadi kami menghapusnya. Periksa totalnya, lalu pesan lagi."
+    "partnerPerkUnavailable": "Keuntungan mitra sudah tidak tersedia, jadi kami menghapusnya. Periksa totalnya, lalu pesan lagi.",
+    "partialReturn": {
+      "notOngoing": "Pengembalian sebagian hanya bisa dilakukan selama sewa berlangsung.",
+      "invalid": "Pengembalian ini tidak valid: periksa baris dan unit yang dipilih.",
+      "notReturnable": "Barang ini tidak bisa dikembalikan sebagian (barang habis pakai, tidak dilacak, atau barang khusus).",
+      "exceedsRented": "Anda tidak bisa mengembalikan lebih dari yang masih keluar.",
+      "actionReused": "Pengembalian ini sudah dicatat dengan barang lain. Muat ulang halaman lalu coba lagi.",
+      "notFound": "Pengembalian ini sudah tidak ada.",
+      "alreadyCancelled": "Pengembalian ini sudah dibatalkan.",
+      "unitsUnavailable": "Unit dari pengembalian ini sudah tidak tersedia (disewakan untuk pemesanan lain, sedang dirawat, atau dipensiunkan). Kosongkan dulu.",
+      "insufficientCapacity": "Stok yang dibebaskan oleh pengembalian ini sudah dipesan sejak itu.",
+      "quantityBelowReturned": "Jumlah sebuah baris tidak boleh kurang dari yang sudah dikembalikan. Batalkan pengembaliannya dulu.",
+      "lineHasReturns": "Baris dengan pengembalian yang tercatat tidak bisa dihapus. Batalkan pengembaliannya dulu.",
+      "unitReturned": "Unit ini sudah dikembalikan dan tidak bisa dilepas atau diganti. Batalkan pengembaliannya dulu.",
+      "tooManyUnits": "Unit yang ditetapkan lebih banyak daripada jumlah yang masih keluar pada baris ini."
+    }
   },
   "welcome": {
     "greeting": "Selamat datang di Louez.io",
@@ -11015,7 +11091,11 @@
           "moveDatesWithinRules": "Pindahkan tanggal pemesanan?",
           "moveDatesPastBuffer": "Pindahkan tanggal pemesanan meski melanggar jeda antarsewa Anda?",
           "moveDatesBeyondStock": "Pindahkan tanggal pemesanan melebihi stok Anda?",
-          "moveDatesBeyondStockAndBuffer": "Pindahkan tanggal pemesanan melebihi stok dan jeda antarsewa Anda?"
+          "moveDatesBeyondStockAndBuffer": "Pindahkan tanggal pemesanan melebihi stok dan jeda antarsewa Anda?",
+          "undoReturnWithinRules": "Batalkan pengembalian sebagian?",
+          "undoReturnPastBuffer": "Batalkan pengembalian sebagian meski melanggar jeda antarsewa Anda?",
+          "undoReturnBeyondStock": "Batalkan pengembalian sebagian melebihi stok Anda?",
+          "undoReturnBeyondStockAndBuffer": "Batalkan pengembalian sebagian melebihi stok dan jeda antarsewa Anda?"
         },
         "facts": {
           "booking": "Pemesanan #<v>{number}</v> · <v>{customer}</v>",
@@ -11057,7 +11137,8 @@
           "bookingLine": "{quantity} × <v>{product}</v>",
           "bookingLines": "{quantity} × <v>{product}</v> dan {others, plural, other {# baris lagi}}",
           "datesMoved": "Tanggal: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "Total baru: <v>{total}</v> (selisih: <v>{difference}</v>). Tidak ada yang ditagih atau dikembalikan."
+          "newTotal": "Total baru: <v>{total}</v> (selisih: <v>{difference}</v>). Tidak ada yang ditagih atau dikembalikan.",
+          "returnUndone": "Pengembalian dibatalkan: {quantity} × <v>{product}</v>, dicatat pada <v>{atDate}</v> pukul <v>{atTime}</v>"
         },
         "choices": {
           "paymentType": {

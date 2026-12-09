@@ -2,7 +2,7 @@
 
 import { Button } from "@louez/ui";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
-import { ArrowDownRight, ArrowUpRight, Check } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, PackageMinus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -23,6 +23,8 @@ interface MobileReservationQuickActionsProps {
   currency: string;
   disabled: boolean;
   onRecordPayment: () => void;
+  /** Given while something can come back in part: opens the partial return. */
+  onPartialReturn?: () => void;
   onStatusAction: () => void;
 }
 
@@ -34,6 +36,7 @@ export const MobileReservationQuickActions = ({
   currency,
   disabled,
   onRecordPayment,
+  onPartialReturn,
   onStatusAction,
 }: MobileReservationQuickActionsProps) => {
   const t = useTranslations("dashboard.reservations");
@@ -45,6 +48,7 @@ export const MobileReservationQuickActions = ({
     status,
     rentalRemaining,
     hasOnlinePaymentPending,
+    canReturnInPart: onPartialReturn !== undefined,
   });
 
   const statusAnalyticsAction =
@@ -140,6 +144,19 @@ export const MobileReservationQuickActions = ({
             <span className="truncate">
               {t("payment.record")} {formattedRemaining}
             </span>
+          </Button>
+        )}
+
+        {actions.showPartialReturnAction && onPartialReturn && (
+          <Button
+            size="lg"
+            variant="outline"
+            className="h-12 min-w-0 flex-1 rounded-xl px-4 text-sm font-semibold"
+            disabled={disabled}
+            onClick={onPartialReturn}
+          >
+            <PackageMinus data-slot="icon" />
+            <span className="truncate">{t("partialReturn.action")}</span>
           </Button>
         )}
 

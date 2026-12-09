@@ -4,7 +4,17 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
-import { Building2, ExternalLink, MapPin, Pencil, Store, Truck, Shield, User } from "lucide-react";
+import {
+  Building2,
+  ExternalLink,
+  MapPin,
+  PackageMinus,
+  Pencil,
+  Store,
+  Truck,
+  Shield,
+  User,
+} from "lucide-react";
 
 import { isArchivableReservationStatus } from "@louez/api/contracts/reservation-archive";
 import type { ReservationItemDetailsView } from "@louez/api/services/customer-fields-online";
@@ -26,7 +36,13 @@ import { useFormatLocale } from "@/hooks/use-format-locale";
 import { reservationsQueries } from "@/lib/queries/reservations.queries";
 import { captureReservationViewed } from "@/lib/product-analytics/reservation-analytics-client";
 
+import type { ReservationReturn } from "@louez/api/contracts/reservations";
+
 import { ActivityTimelineV2 } from "./activity-timeline-v2";
+import { CancelReturnDialog } from "./cancel-return-dialog";
+import { PartialReturnDialog } from "./partial-return-dialog";
+import { ReservationLineReturns } from "./reservation-line-returns";
+import { canReturnInPart, lineName } from "./util.partial-returns";
 import { AdvisorConversationCard } from "./advisor-conversation-card";
 import { EmailContactPopover } from "@/components/dashboard/email-contact-popover";
 import { PhoneContactPopover } from "@/components/dashboard/phone-contact-popover";
@@ -111,6 +127,8 @@ interface ReservationDetailClientProps {
   canWrite?: boolean;
   /** The dashboard's store: shows the reservation's partner card (Liens partenaires). */
   storeId?: string;
+  /** The store's partial return e-mail is on (Settings > Notifications). */
+  partialReturnEmailEnabled?: boolean;
   onBack?: () => void;
   onPreviewEmail?: () => void;
 }
@@ -149,6 +167,7 @@ export function ReservationDetailClient({
   readOnly = false,
   canWrite = false,
   storeId,
+  partialReturnEmailEnabled = false,
   onBack,
   onPreviewEmail,
 }: ReservationDetailClientProps) {
@@ -157,6 +176,12 @@ export function ReservationDetailClient({
   const hasCapturedReservationView = useRef(false);
   const [isBillingDialogOpen, setIsBillingDialogOpen] = useState(false);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [partialReturnOpen, setPartialReturnOpen] = useState(false);
+  // The partial return the store is undoing, with its line's name.
+  const [returnToCancel, setReturnToCancel] = useState<{
+    entry: ReservationReturn;
+    productName: string;
+  } | null>(null);
 
   const reservationQuery = useQuery({
     ...reservationsQueries.detail(reservationId),
@@ -258,10 +283,14 @@ export function ReservationDetailClient({
     reservation.depositStatus === "authorized" &&
     (!depositAuthorizationExpiresAt || depositAuthorizationExpiresAt > new Date());
   const rentalRemaining = getRentalRemaining(reservation, rentalPaid, currency);
+  const items = Array.isArray(reservation.items) ? reservation.items : [];
+  const openPartialReturn =
+    !readOnly && canReturnInPart(status, items) ? () => setPartialReturnOpen(true) : undefined;
   const showMobileQuickActions = hasMobileReservationQuickActions({
     status,
     rentalRemaining,
     hasOnlinePaymentPending,
+    canReturnInPart: openPartialReturn !== undefined,
   });
 
   return (
@@ -426,6 +455,25 @@ export function ReservationDetailClient({
             currency={currency}
             rental={rental}
             insuredProductIds={insuredProductIds}
+            headerAction={
+              openPartialReturn && (
+                <Button variant="outline" size="sm" onClick={openPartialReturn}>
+                  <PackageMinus data-slot="icon" />
+                  {t("partialReturn.action")}
+                </Button>
+              )
+            }
+            renderLineReturns={(item) => (
+              <ReservationLineReturns
+                returns={item.returns ?? []}
+                storeTimezone={storeTimezone}
+                onCancel={
+                  !readOnly && status === "ongoing"
+                    ? (entry) => setReturnToCancel({ entry, productName: lineName(item) })
+                    : undefined
+                }
+              />
+            )}
             renderUnitAssignment={(item) =>
               !readOnly && item.product?.trackUnits ? (
                 <UnitAssignmentSelector
@@ -448,6 +496,26 @@ export function ReservationDetailClient({
               ) : null
             }
           />
+
+          {partialReturnOpen && (
+            <PartialReturnDialog
+              reservationId={reservation.id}
+              endDate={endDate}
+              items={items}
+              emailEnabled={partialReturnEmailEnabled}
+              customerEmail={reservation.customer?.email ?? null}
+              onClose={() => setPartialReturnOpen(false)}
+            />
+          )}
+          {returnToCancel && (
+            <CancelReturnDialog
+              reservationId={reservation.id}
+              entry={returnToCancel.entry}
+              productName={returnToCancel.productName}
+              endDate={endDate}
+              onClose={() => setReturnToCancel(null)}
+            />
+          )}
 
           {/* Landing demos render this page without a session to read the details with. */}
           {!readOnly && (
@@ -525,6 +593,7 @@ export function ReservationDetailClient({
             contractSignatureMode={contractSignatureMode}
             customerName={`${reservation.customer.firstName} ${reservation.customer.lastName}`.trim()}
             onRecordPayment={() => setPaymentModalOpen(true)}
+            onPartialReturn={openPartialReturn}
           />
 
           <ReservationCustomerNotes notes={reservation.customerNotes || ""} />

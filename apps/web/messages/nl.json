@@ -2028,7 +2028,9 @@
             "reinstated": "Eenheid hersteld",
             "assigned": "Toegewezen aan een reservering",
             "unassigned": "Losgekoppeld van een reservering",
-            "updated": "Eenheid bijgewerkt"
+            "updated": "Eenheid bijgewerkt",
+            "returned": "Geretourneerd voor het einde van de verhuur",
+            "return_cancelled": "Retour geannuleerd"
           }
         },
         "customerFields": {
@@ -2221,7 +2223,9 @@
           "assigned": "Eenheid toegewezen",
           "unassigned": "Eenheid losgekoppeld",
           "updated": "Eenheid bijgewerkt",
-          "assignment": "Toegewezen aan reservering {number}"
+          "assignment": "Toegewezen aan reservering {number}",
+          "returned": "Geretourneerd voor het einde van de verhuur",
+          "return_cancelled": "Retour geannuleerd"
         }
       },
       "toasts": {
@@ -2789,7 +2793,10 @@
           "bufferTitle": "Omlooptijdbuffer te kort",
           "bufferDescription": "Deze regels passen in je voorraad, maar niet met de omlooptijdbuffer die je tussen twee verhuringen aanhoudt. Je kunt de reservering toch bevestigen met minder tijd tussen de verhuringen; deze keuze wordt zichtbaar in de tijdlijn.",
           "bufferShortfall": "Gevraagd: {requested} · Vrij met buffer: {available}",
-          "confirmPastBuffer": "Toch bevestigen"
+          "confirmPastBuffer": "Toch bevestigen",
+          "undoReturnDescription": "De voorraad die deze retour vrijmaakte, is inmiddels geboekt. Je kunt de retour toch annuleren en de artikelen boven de beschikbare voorraad bezetten: deze keuze is zichtbaar in de geschiedenis.",
+          "undoReturnBufferDescription": "De artikelen passen weer in je voorraad, maar niet met de tijd die je tussen twee verhuren aanhoudt. Je kunt de retour toch annuleren met minder tijd tussen verhuren: deze keuze is zichtbaar in de geschiedenis.",
+          "undoReturnAnyway": "Retour toch annuleren"
         },
         "addUnavailable": {
           "title": "Product niet beschikbaar",
@@ -2887,7 +2894,23 @@
         "approvedBy": "Goedgekeurd door",
         "refundIssued": "Terugbetaling uitgegeven bij Stripe",
         "stripeRefundCount": "Stripe telt {amount} aan terugbetalingen op deze betaling",
-        "stripeRefundCountFull": "Stripe telt deze betaling als volledig terugbetaald"
+        "stripeRefundCountFull": "Stripe telt deze betaling als volledig terugbetaald",
+        "partial_return": "Gedeeltelijke retour",
+        "partial_return_cancelled": "Gedeeltelijke retour geannuleerd",
+        "partialReturn": {
+          "returned": "Terug: {items}",
+          "stillOut": "Nog uit: {items}",
+          "nothingStillOut": "Er is niets meer uit",
+          "maintenance": "In onderhoud: {units}",
+          "undone": "{line}, geretourneerd op {date}",
+          "email": {
+            "queued": "Bewijs per e-mail naar de klant gestuurd",
+            "not_requested": "Klant niet op de hoogte gebracht",
+            "turned_off": "E-mail uitgeschakeld in de meldingsinstellingen",
+            "no_email": "De klant heeft geen e-mailadres",
+            "email_not_configured": "E-mail verzenden is niet ingesteld"
+          }
+        }
       },
       "archive": {
         "open": "Gearchiveerde reserveringen",
@@ -3387,7 +3410,40 @@
         "planning": "Planning"
       },
       "displayCards": "Kaartweergave",
-      "displayTable": "Tabelweergave"
+      "displayTable": "Tabelweergave",
+      "partialReturn": {
+        "action": "Gedeeltelijke retour",
+        "title": "Gedeeltelijke retour",
+        "description": "Selecteer wat nu terugkomt. De rest blijft uit tot {date}.",
+        "stillOut": "{outstanding} van {quantity} nog uit",
+        "unitsLabel": "Eenheden",
+        "withoutUnitLabel": "Zonder toegewezen eenheid",
+        "quantityLabel": "Aantal",
+        "quantityAria": "Geretourneerd aantal: {product}",
+        "damaged": "Beschadigd: in onderhoud zetten",
+        "priceUnchanged": "De huurprijs en de borg veranderen niet. Markeer de reservering als geretourneerd zodra alles terug is.",
+        "notifyCustomer": "De klant per e-mail op de hoogte brengen",
+        "notifyHelp": "De klant ontvangt wat terug is, wat nog uit is en wanneer het terug moet zijn.",
+        "notifyTurnedOff": "Deze e-mail is uitgeschakeld in je instellingen.",
+        "notifySettingsLink": "Meldingsinstellingen",
+        "notifyNoEmail": "De klant heeft geen e-mailadres.",
+        "submit": "Retour registreren",
+        "selectedCount": "{count, plural, =0 {Niets geselecteerd} one {# artikel geselecteerd} other {# artikelen geselecteerd}}",
+        "success": "Gedeeltelijke retour geregistreerd",
+        "emailQueued": "De klant ontvangt het bewijs per e-mail.",
+        "emailNotSent": "Er is geen e-mail naar de klant gestuurd.",
+        "returnedCount": "{returned} van {quantity} terug",
+        "returnsTitle": "Retouren",
+        "returnedOn": "{quantity} geretourneerd op {date}",
+        "cancelledOn": "Geannuleerd op {date}",
+        "maintenance": "Onderhoud",
+        "cancelReturn": "Retour annuleren",
+        "cancelTitle": "Deze retour annuleren?",
+        "cancelDescription": "{quantity} × {product} wordt weer door deze verhuur bezet tot {date}. De klant wordt niet op de hoogte gebracht.",
+        "cancelConfirm": "Retour annuleren",
+        "keepReturn": "Behouden",
+        "cancelSuccess": "Retour geannuleerd"
+      }
     },
     "customers": {
       "title": "Klanten",
@@ -4703,7 +4759,12 @@
             "label": "Terugbrengherinnering",
             "description": "Verzonden voor de terugbrengdatum"
           },
-          "reminderDescription": "Configureer wanneer en hoe uw klanten herinneringen ontvangen"
+          "reminderDescription": "Configureer wanneer en hoe uw klanten herinneringen ontvangen",
+          "customer_partial_return": {
+            "label": "Gedeeltelijke retour",
+            "description": "Bewijs wanneer een deel van de artikelen tijdens de verhuur terugkomt"
+          },
+          "emailOnly": "Alleen per e-mail verzonden"
         },
         "reminderTiming": {
           "pickupLabel": "Ophaalherinnering voorlooptijd",
@@ -10518,7 +10579,22 @@
     "partnerReservationNotAttributed": "Deze reservering is aan geen enkele partner toegekend.",
     "partnerPerkNotFound": "Deze actiecode bestaat niet in je winkel.",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "Het partnervoordeel is niet meer beschikbaar, dus we hebben het verwijderd. Controleer het totaal en reserveer opnieuw."
+    "partnerPerkUnavailable": "Het partnervoordeel is niet meer beschikbaar, dus we hebben het verwijderd. Controleer het totaal en reserveer opnieuw.",
+    "partialReturn": {
+      "notOngoing": "Een gedeeltelijke retour kan alleen tijdens een lopende verhuur.",
+      "invalid": "Deze retour is niet geldig: controleer de geselecteerde regels en eenheden.",
+      "notReturnable": "Dit artikel kan niet gedeeltelijk worden geretourneerd (verbruiksartikel, niet bijgehouden of eigen artikel).",
+      "exceedsRented": "Je kunt niet meer retourneren dan er nog uit is.",
+      "actionReused": "Deze retour is al met andere artikelen geregistreerd. Herlaad de pagina en probeer het opnieuw.",
+      "notFound": "Deze retour bestaat niet meer.",
+      "alreadyCancelled": "Deze retour is al geannuleerd.",
+      "unitsUnavailable": "Een eenheid van deze retour is niet meer beschikbaar (verhuurd voor een andere boeking, in onderhoud of uit gebruik). Maak ze eerst vrij.",
+      "insufficientCapacity": "De voorraad die deze retour vrijmaakte, is inmiddels geboekt.",
+      "quantityBelowReturned": "Het aantal van een regel kan niet lager worden dan wat al is geretourneerd. Annuleer eerst de retour.",
+      "lineHasReturns": "Een regel met geregistreerde retouren kan niet worden verwijderd. Annuleer eerst de retouren.",
+      "unitReturned": "Deze eenheid is al geretourneerd en kan niet worden verwijderd of vervangen. Annuleer eerst de retour.",
+      "tooManyUnits": "Er zijn meer eenheden toegewezen dan er op deze regel nog uit zijn."
+    }
   },
   "welcome": {
     "greeting": "Welkom bij Louez.io",
@@ -11015,7 +11091,11 @@
           "moveDatesWithinRules": "De data van de boeking verplaatsen?",
           "moveDatesPastBuffer": "De data van de boeking verplaatsen ondanks je tijd tussen twee verhuren?",
           "moveDatesBeyondStock": "De data van de boeking verplaatsen boven je voorraad?",
-          "moveDatesBeyondStockAndBuffer": "De data van de boeking verplaatsen boven je voorraad en je tijd tussen twee verhuren?"
+          "moveDatesBeyondStockAndBuffer": "De data van de boeking verplaatsen boven je voorraad en je tijd tussen twee verhuren?",
+          "undoReturnWithinRules": "De gedeeltelijke retour ongedaan maken?",
+          "undoReturnPastBuffer": "De gedeeltelijke retour ongedaan maken ondanks je tijd tussen twee verhuren?",
+          "undoReturnBeyondStock": "De gedeeltelijke retour ongedaan maken boven je voorraad?",
+          "undoReturnBeyondStockAndBuffer": "De gedeeltelijke retour ongedaan maken boven je voorraad en je tijd tussen twee verhuren?"
         },
         "facts": {
           "booking": "Boeking #<v>{number}</v> · <v>{customer}</v>",
@@ -11057,7 +11137,8 @@
           "bookingLine": "{quantity} × <v>{product}</v>",
           "bookingLines": "{quantity} × <v>{product}</v> en {others, plural, one {nog # regel} other {nog # regels}}",
           "datesMoved": "Data: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "Nieuw totaal: <v>{total}</v> (verschil: <v>{difference}</v>). Er wordt niets afgeschreven of terugbetaald."
+          "newTotal": "Nieuw totaal: <v>{total}</v> (verschil: <v>{difference}</v>). Er wordt niets afgeschreven of terugbetaald.",
+          "returnUndone": "Retour ongedaan gemaakt: {quantity} × <v>{product}</v>, geregistreerd op <v>{atDate}</v> om <v>{atTime}</v>"
         },
         "choices": {
           "paymentType": {

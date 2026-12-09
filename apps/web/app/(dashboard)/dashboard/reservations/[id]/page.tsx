@@ -21,7 +21,7 @@ import { and, desc, eq, gt, inArray, isNull, ne, notInArray } from "drizzle-orm"
 import { redirect, notFound } from "next/navigation";
 
 import { listReservationItemDetails } from "@louez/api/services/customer-fields-online";
-import { DEFAULT_INSPECTION_SETTINGS } from "@louez/types";
+import { DEFAULT_INSPECTION_SETTINGS, withCustomerNotificationDefaults } from "@louez/types";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { TestReservationGuide } from "@/components/dashboard/test-reservation/test-reservation-guide";
@@ -69,6 +69,10 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
   const currency = reservation.currency;
   const storeTimezone = store.settings?.timezone;
   const smsConfigured = isSmsConfigured();
+  // The partial return dialog offers the customer's receipt only when the store sends it.
+  const partialReturnEmail = withCustomerNotificationDefaults(
+    store.customerNotificationSettings,
+  ).customer_partial_return;
   const stripeConfigured = Boolean(store.stripeAccountId);
   // The dashboard Stripe gives each account a payment row can open on (the one it was
   // taken on, else the store's), read once per account for the page: its link says where
@@ -298,6 +302,7 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
         }}
         initialItemDetails={itemDetails}
         canWrite={hasPermission(store.role, "write")}
+        partialReturnEmailEnabled={partialReturnEmail.enabled && partialReturnEmail.email}
       />
     </>
   );

@@ -2067,7 +2067,9 @@
             "reinstated": "Unit reinstated",
             "assigned": "Assigned to reservation",
             "unassigned": "Unassigned from reservation",
-            "updated": "Unit updated"
+            "updated": "Unit updated",
+            "returned": "Returned before the end of the rental",
+            "return_cancelled": "Return cancelled"
           }
         },
         "customerFields": {
@@ -2260,7 +2262,9 @@
           "assigned": "Unit assigned",
           "unassigned": "Unit unassigned",
           "updated": "Unit updated",
-          "assignment": "Assigned to reservation {number}"
+          "assignment": "Assigned to reservation {number}",
+          "returned": "Returned before the end of the rental",
+          "return_cancelled": "Return cancelled"
         }
       },
       "toasts": {
@@ -2828,7 +2832,10 @@
           "bufferTitle": "Not enough time between rentals",
           "bufferDescription": "These lines fit your stock, but not the turnover buffer you keep between two rentals. You can still confirm the reservation with less time between rentals: this choice will show in the timeline.",
           "bufferShortfall": "Requested: {requested} · Free with the buffer: {available}",
-          "confirmPastBuffer": "Confirm anyway"
+          "confirmPastBuffer": "Confirm anyway",
+          "undoReturnDescription": "The stock freed by this return has been booked since. You can still cancel the return and hold the items beyond the available stock: this choice will show in the timeline.",
+          "undoReturnBufferDescription": "The items fit your stock again, but not the turnover buffer you keep between two rentals. You can still cancel the return with less time between rentals: this choice will show in the timeline.",
+          "undoReturnAnyway": "Cancel the return anyway"
         },
         "addUnavailable": {
           "title": "Product unavailable",
@@ -2926,7 +2933,23 @@
         "approvedBy": "Approved by",
         "refundIssued": "Refund issued at Stripe",
         "stripeRefundCount": "Stripe counts {amount} of refunds on this payment",
-        "stripeRefundCountFull": "Stripe counts this payment as fully refunded"
+        "stripeRefundCountFull": "Stripe counts this payment as fully refunded",
+        "partial_return": "Partial return",
+        "partial_return_cancelled": "Partial return cancelled",
+        "partialReturn": {
+          "returned": "Back: {items}",
+          "stillOut": "Still out: {items}",
+          "nothingStillOut": "Nothing is still out",
+          "maintenance": "Into maintenance: {units}",
+          "undone": "{line}, returned on {date}",
+          "email": {
+            "queued": "Receipt emailed to the customer",
+            "not_requested": "Customer not notified",
+            "turned_off": "Email turned off in the notification settings",
+            "no_email": "The customer has no email address",
+            "email_not_configured": "Email sending is not configured"
+          }
+        }
       },
       "archive": {
         "open": "Archived reservations",
@@ -3426,7 +3449,40 @@
         "planning": "Planning"
       },
       "displayCards": "Card view",
-      "displayTable": "Table view"
+      "displayTable": "Table view",
+      "partialReturn": {
+        "action": "Partial return",
+        "title": "Partial return",
+        "description": "Select what comes back now. The rest stays out until {date}.",
+        "stillOut": "{outstanding} of {quantity} still out",
+        "unitsLabel": "Units",
+        "withoutUnitLabel": "Without an assigned unit",
+        "quantityLabel": "Quantity",
+        "quantityAria": "Quantity returned: {product}",
+        "damaged": "Damaged: put into maintenance",
+        "priceUnchanged": "The rental price and the deposit do not change. Mark the reservation as returned once everything is back.",
+        "notifyCustomer": "Notify the customer by email",
+        "notifyHelp": "They receive what came back, what is still out and when it is due back.",
+        "notifyTurnedOff": "This email is turned off in your settings.",
+        "notifySettingsLink": "Notification settings",
+        "notifyNoEmail": "The customer has no email address.",
+        "submit": "Record the return",
+        "selectedCount": "{count, plural, =0 {Nothing selected} one {# item selected} other {# items selected}}",
+        "success": "Partial return recorded",
+        "emailQueued": "The customer will receive the receipt by email.",
+        "emailNotSent": "No email was sent to the customer.",
+        "returnedCount": "{returned} of {quantity} returned",
+        "returnsTitle": "Returns",
+        "returnedOn": "{quantity} returned on {date}",
+        "cancelledOn": "Cancelled on {date}",
+        "maintenance": "Maintenance",
+        "cancelReturn": "Cancel return",
+        "cancelTitle": "Cancel this return?",
+        "cancelDescription": "{quantity} × {product} will be held again by this rental until {date}. The customer is not notified.",
+        "cancelConfirm": "Cancel the return",
+        "keepReturn": "Keep it",
+        "cancelSuccess": "Return cancelled"
+      }
     },
     "customers": {
       "title": "Customers",
@@ -5052,7 +5108,12 @@
             "label": "Return reminder",
             "description": "Sent before return date"
           },
-          "reminderDescription": "Configure when and how your customers receive reminders"
+          "reminderDescription": "Configure when and how your customers receive reminders",
+          "customer_partial_return": {
+            "label": "Partial return",
+            "description": "Receipt when part of the items comes back during the rental"
+          },
+          "emailOnly": "Sent by email only"
         },
         "reminderTiming": {
           "pickupLabel": "Pickup reminder delay",
@@ -10518,7 +10579,22 @@
     "partnerReservationNotAttributed": "This booking is not credited to any partner.",
     "partnerPerkNotFound": "This promo code does not exist in your store.",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "The partner offer is no longer available, so we removed it. Check the total, then book again."
+    "partnerPerkUnavailable": "The partner offer is no longer available, so we removed it. Check the total, then book again.",
+    "partialReturn": {
+      "notOngoing": "Items can only be returned in part while the rental is ongoing.",
+      "invalid": "This return is not valid: check the lines and units selected.",
+      "notReturnable": "This item cannot be returned in part (consumable, untracked or custom item).",
+      "exceedsRented": "You cannot return more than is still out.",
+      "actionReused": "This return was already recorded with other items. Reload the page and try again.",
+      "notFound": "This return no longer exists.",
+      "alreadyCancelled": "This return was already cancelled.",
+      "unitsUnavailable": "A unit of this return is no longer available (rented to another booking, in maintenance or retired). Free it first.",
+      "insufficientCapacity": "The stock freed by this return has been booked since.",
+      "quantityBelowReturned": "A line's quantity cannot go below what has already been returned. Cancel the return first.",
+      "lineHasReturns": "A line with recorded returns cannot be removed. Cancel its returns first.",
+      "unitReturned": "This unit has already been returned and cannot be removed or replaced. Cancel its return first.",
+      "tooManyUnits": "More units are assigned than the quantity still out on this line."
+    }
   },
   "welcome": {
     "greeting": "Welcome to Louez.io",
@@ -11015,7 +11091,11 @@
           "moveDatesWithinRules": "Move the booking’s dates?",
           "moveDatesPastBuffer": "Move the booking’s dates despite your turnover buffer?",
           "moveDatesBeyondStock": "Move the booking’s dates beyond your stock?",
-          "moveDatesBeyondStockAndBuffer": "Move the booking’s dates beyond your stock and your turnover buffer?"
+          "moveDatesBeyondStockAndBuffer": "Move the booking’s dates beyond your stock and your turnover buffer?",
+          "undoReturnWithinRules": "Undo the partial return?",
+          "undoReturnPastBuffer": "Undo the partial return despite your turnover buffer?",
+          "undoReturnBeyondStock": "Undo the partial return beyond your stock?",
+          "undoReturnBeyondStockAndBuffer": "Undo the partial return beyond your stock and your turnover buffer?"
         },
         "facts": {
           "booking": "Booking #<v>{number}</v> · <v>{customer}</v>",
@@ -11057,7 +11137,8 @@
           "bookingLine": "{quantity} × <v>{product}</v>",
           "bookingLines": "{quantity} × <v>{product}</v> and {others, plural, one {# more line} other {# more lines}}",
           "datesMoved": "Dates: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "New total: <v>{total}</v> (difference: <v>{difference}</v>). Nothing is charged or refunded."
+          "newTotal": "New total: <v>{total}</v> (difference: <v>{difference}</v>). Nothing is charged or refunded.",
+          "returnUndone": "Return undone: {quantity} × <v>{product}</v>, recorded on <v>{atDate}</v> at <v>{atTime}</v>"
         },
         "choices": {
           "paymentType": {

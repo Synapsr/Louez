@@ -2028,7 +2028,9 @@
             "reinstated": "Jednostka przywrócona",
             "assigned": "Przypisana do rezerwacji",
             "unassigned": "Odpięta od rezerwacji",
-            "updated": "Jednostka zaktualizowana"
+            "updated": "Jednostka zaktualizowana",
+            "returned": "Zwrócony przed końcem wynajmu",
+            "return_cancelled": "Zwrot anulowany"
           }
         },
         "customerFields": {
@@ -2221,7 +2223,9 @@
           "assigned": "Jednostka przypisana",
           "unassigned": "Jednostka odpięta",
           "updated": "Jednostka zaktualizowana",
-          "assignment": "Przypisana do rezerwacji {number}"
+          "assignment": "Przypisana do rezerwacji {number}",
+          "returned": "Zwrócony przed końcem wynajmu",
+          "return_cancelled": "Zwrot anulowany"
         }
       },
       "toasts": {
@@ -2789,7 +2793,10 @@
           "bufferTitle": "Za krótki bufor rotacji",
           "bufferDescription": "Te pozycje mieszczą się w stanie magazynowym, ale nie z buforem rotacji, który zachowujesz między dwoma wynajmami. Możesz mimo to potwierdzić rezerwację z krótszym czasem między wynajmami; ta decyzja będzie widoczna w historii.",
           "bufferShortfall": "Żądane: {requested} · Wolne z buforem: {available}",
-          "confirmPastBuffer": "Potwierdź mimo to"
+          "confirmPastBuffer": "Potwierdź mimo to",
+          "undoReturnDescription": "Stan zwolniony przez ten zwrot został w międzyczasie zarezerwowany. Możesz mimo to anulować zwrot i zająć sprzęt ponad dostępny stan: ten wybór będzie widoczny w historii.",
+          "undoReturnBufferDescription": "Sprzęt znów mieści się w Twoim stanie, ale nie z przerwą, którą zachowujesz między dwoma wynajmami. Możesz mimo to anulować zwrot z krótszą przerwą między wynajmami: ten wybór będzie widoczny w historii.",
+          "undoReturnAnyway": "Anuluj zwrot mimo to"
         },
         "addUnavailable": {
           "title": "Produkt niedostępny",
@@ -2887,7 +2894,23 @@
         "approvedBy": "Zatwierdził(a)",
         "refundIssued": "Zwrot wystawiony w Stripe",
         "stripeRefundCount": "Stripe liczy {amount} zwrotów dla tej płatności",
-        "stripeRefundCountFull": "Stripe liczy tę płatność jako zwróconą w całości"
+        "stripeRefundCountFull": "Stripe liczy tę płatność jako zwróconą w całości",
+        "partial_return": "Częściowy zwrot",
+        "partial_return_cancelled": "Częściowy zwrot anulowany",
+        "partialReturn": {
+          "returned": "Zwrócono: {items}",
+          "stillOut": "Nadal wydane: {items}",
+          "nothingStillOut": "Nic nie jest już wydane",
+          "maintenance": "Do serwisu: {units}",
+          "undone": "{line}, zwrócono {date}",
+          "email": {
+            "queued": "Potwierdzenie wysłane klientowi e-mailem",
+            "not_requested": "Klient nie został powiadomiony",
+            "turned_off": "E-mail wyłączony w ustawieniach powiadomień",
+            "no_email": "Klient nie ma adresu e-mail",
+            "email_not_configured": "Wysyłka e-maili nie jest skonfigurowana"
+          }
+        }
       },
       "archive": {
         "open": "Zarchiwizowane rezerwacje",
@@ -3387,7 +3410,40 @@
         "planning": "Planning"
       },
       "displayCards": "Widok kart",
-      "displayTable": "Widok tabeli"
+      "displayTable": "Widok tabeli",
+      "partialReturn": {
+        "action": "Częściowy zwrot",
+        "title": "Częściowy zwrot",
+        "description": "Wybierz, co wraca teraz. Reszta pozostaje wydana do {date}.",
+        "stillOut": "Nadal wydane: {outstanding} z {quantity}",
+        "unitsLabel": "Egzemplarze",
+        "withoutUnitLabel": "Bez przypisanego egzemplarza",
+        "quantityLabel": "Ilość",
+        "quantityAria": "Zwrócona ilość: {product}",
+        "damaged": "Uszkodzony: oddaj do serwisu",
+        "priceUnchanged": "Cena wynajmu i kaucja się nie zmieniają. Oznacz rezerwację jako zwróconą, gdy wszystko wróci.",
+        "notifyCustomer": "Powiadom klienta e-mailem",
+        "notifyHelp": "Otrzyma informację, co wróciło, co jest nadal wydane i do kiedy ma to zwrócić.",
+        "notifyTurnedOff": "Ten e-mail jest wyłączony w Twoich ustawieniach.",
+        "notifySettingsLink": "Ustawienia powiadomień",
+        "notifyNoEmail": "Klient nie ma adresu e-mail.",
+        "submit": "Zapisz zwrot",
+        "selectedCount": "{count, plural, =0 {Nic nie wybrano} one {Wybrano # przedmiot} few {Wybrano # przedmioty} many {Wybrano # przedmiotów} other {Wybrano # przedmiotu}}",
+        "success": "Częściowy zwrot zapisany",
+        "emailQueued": "Klient otrzyma potwierdzenie e-mailem.",
+        "emailNotSent": "Do klienta nie wysłano żadnego e-maila.",
+        "returnedCount": "Zwrócono {returned} z {quantity}",
+        "returnsTitle": "Zwroty",
+        "returnedOn": "Zwrócono {quantity}: {date}",
+        "cancelledOn": "Anulowano {date}",
+        "maintenance": "Serwis",
+        "cancelReturn": "Anuluj zwrot",
+        "cancelTitle": "Anulować ten zwrot?",
+        "cancelDescription": "{quantity} × {product} zostanie ponownie zajęte przez ten wynajem do {date}. Klient nie zostanie powiadomiony.",
+        "cancelConfirm": "Anuluj zwrot",
+        "keepReturn": "Zachowaj",
+        "cancelSuccess": "Zwrot anulowany"
+      }
     },
     "customers": {
       "title": "Klienci",
@@ -4703,7 +4759,12 @@
             "label": "Przypomnienie o zwrocie",
             "description": "Wysłane przed datą zwrotu"
           },
-          "reminderDescription": "Skonfiguruj kiedy i jak Twoi klienci otrzymują przypomnienia"
+          "reminderDescription": "Skonfiguruj kiedy i jak Twoi klienci otrzymują przypomnienia",
+          "customer_partial_return": {
+            "label": "Częściowy zwrot",
+            "description": "Potwierdzenie, gdy część sprzętu wraca w trakcie wynajmu"
+          },
+          "emailOnly": "Wysyłane tylko e-mailem"
         },
         "reminderTiming": {
           "pickupLabel": "Wyprzedzenie przypomnienia o odbiorze",
@@ -10518,7 +10579,22 @@
     "partnerReservationNotAttributed": "Ta rezerwacja nie jest przypisana do żadnego partnera.",
     "partnerPerkNotFound": "Ten kod promocyjny nie istnieje w twoim sklepie.",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "Korzyść partnera nie jest już dostępna, więc ją usunęliśmy. Sprawdź sumę i zarezerwuj ponownie."
+    "partnerPerkUnavailable": "Korzyść partnera nie jest już dostępna, więc ją usunęliśmy. Sprawdź sumę i zarezerwuj ponownie.",
+    "partialReturn": {
+      "notOngoing": "Częściowy zwrot jest możliwy tylko w trakcie trwającego wynajmu.",
+      "invalid": "Ten zwrot jest nieprawidłowy: sprawdź wybrane pozycje i egzemplarze.",
+      "notReturnable": "Tego przedmiotu nie można zwrócić częściowo (materiał eksploatacyjny, bez śledzenia lub pozycja własna).",
+      "exceedsRented": "Nie możesz zwrócić więcej, niż jest jeszcze wydane.",
+      "actionReused": "Ten zwrot został już zapisany z innymi przedmiotami. Odśwież stronę i spróbuj ponownie.",
+      "notFound": "Ten zwrot już nie istnieje.",
+      "alreadyCancelled": "Ten zwrot został już anulowany.",
+      "unitsUnavailable": "Egzemplarz z tego zwrotu nie jest już dostępny (wynajęty w innej rezerwacji, w serwisie lub wycofany). Najpierw go zwolnij.",
+      "insufficientCapacity": "Stan zwolniony przez ten zwrot został w międzyczasie zarezerwowany.",
+      "quantityBelowReturned": "Ilość pozycji nie może spaść poniżej tego, co już zwrócono. Najpierw anuluj zwrot.",
+      "lineHasReturns": "Pozycji z zapisanymi zwrotami nie można usunąć. Najpierw anuluj jej zwroty.",
+      "unitReturned": "Ten egzemplarz został już zwrócony i nie można go usunąć ani zastąpić. Najpierw anuluj jego zwrot.",
+      "tooManyUnits": "Przypisano więcej egzemplarzy, niż jest jeszcze wydanych w tej pozycji."
+    }
   },
   "welcome": {
     "greeting": "Witamy w Louez.io",
@@ -11015,7 +11091,11 @@
           "moveDatesWithinRules": "Przesunąć daty rezerwacji?",
           "moveDatesPastBuffer": "Przesunąć daty rezerwacji mimo przerwy między wynajmami?",
           "moveDatesBeyondStock": "Przesunąć daty rezerwacji ponad stan magazynu?",
-          "moveDatesBeyondStockAndBuffer": "Przesunąć daty rezerwacji ponad stan magazynu i mimo przerwy między wynajmami?"
+          "moveDatesBeyondStockAndBuffer": "Przesunąć daty rezerwacji ponad stan magazynu i mimo przerwy między wynajmami?",
+          "undoReturnWithinRules": "Cofnąć częściowy zwrot?",
+          "undoReturnPastBuffer": "Cofnąć częściowy zwrot mimo przerwy między wynajmami?",
+          "undoReturnBeyondStock": "Cofnąć częściowy zwrot ponad stan magazynu?",
+          "undoReturnBeyondStockAndBuffer": "Cofnąć częściowy zwrot ponad stan magazynu i mimo przerwy między wynajmami?"
         },
         "facts": {
           "booking": "Rezerwacja #<v>{number}</v> · <v>{customer}</v>",
@@ -11057,7 +11137,8 @@
           "bookingLine": "{quantity} × <v>{product}</v>",
           "bookingLines": "{quantity} × <v>{product}</v> i {others, plural, one {jeszcze # pozycja} few {jeszcze # pozycje} other {jeszcze # pozycji}}",
           "datesMoved": "Daty: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "Nowa suma: <v>{total}</v> (różnica: <v>{difference}</v>). Nic nie jest pobierane ani zwracane."
+          "newTotal": "Nowa suma: <v>{total}</v> (różnica: <v>{difference}</v>). Nic nie jest pobierane ani zwracane.",
+          "returnUndone": "Zwrot cofnięty: {quantity} × <v>{product}</v>, zapisany <v>{atDate}</v> o <v>{atTime}</v>"
         },
         "choices": {
           "paymentType": {

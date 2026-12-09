@@ -6,6 +6,7 @@ import { ArrowRight, Calendar, Package, Tag, Truck } from "lucide-react";
 import {
   Badge,
   Card,
+  CardAction,
   CardContent,
   CardHeader,
   CardTitle,
@@ -17,6 +18,7 @@ import {
   TableCell,
 } from "@louez/ui";
 import { ShieldSolidIcon } from "@louez/ui/icons";
+import type { ReservationReturn } from "@louez/api/contracts/reservations";
 import type { BookingAttributeAxis } from "@louez/types";
 import { formatCurrency, formatNumber } from "@louez/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -27,6 +29,7 @@ import {
   type ReservationTotalsRowKind,
 } from "@/lib/reservations/util.reservation-totals-rows";
 import { formatStoreDate } from "@/lib/utils/store-date";
+import { returnedSummary } from "./util.partial-returns";
 
 export interface ReservationDisplayItem {
   id: string;
@@ -44,6 +47,8 @@ export interface ReservationDisplayItem {
     trackUnits?: boolean | null;
   } | null;
   assignedUnits?: { productUnitId: string }[];
+  /** Its partial returns, the undone ones included. */
+  returns?: readonly ReservationReturn[];
 }
 export interface ReservationItemsDisplay {
   items?: ReservationDisplayItem[];
@@ -72,6 +77,8 @@ export const ReservationItemsCard = ({
   rental,
   insuredProductIds,
   renderUnitAssignment,
+  renderLineReturns,
+  headerAction,
 }: {
   reservation: ReservationItemsDisplay;
   startDate: Date;
@@ -83,6 +90,10 @@ export const ReservationItemsCard = ({
   rental: number;
   insuredProductIds: ReadonlySet<string>;
   renderUnitAssignment?: (item: ReservationDisplayItem) => ReactNode;
+  /** A line's partial returns, beneath its units. */
+  renderLineReturns?: (item: ReservationDisplayItem) => ReactNode;
+  /** An action beside the card's title (the partial return). */
+  headerAction?: ReactNode;
 }) => {
   const t = useTranslations("dashboard.reservations");
   const tCommon = useTranslations("common");
@@ -131,6 +142,7 @@ export const ReservationItemsCard = ({
           <Package className="h-4 w-4" />
           {t("items")}
         </CardTitle>
+        {headerAction && <CardAction>{headerAction}</CardAction>}
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 text-sm">
@@ -162,6 +174,7 @@ export const ReservationItemsCard = ({
                 const itemProductId = typeof item.productId === "string" ? item.productId : null;
                 const isTulipInsured =
                   itemProductId !== null && insuredProductIds.has(itemProductId);
+                const returned = returnedSummary(item);
                 const lineAttributes = describeLineAttributes({
                   selectedAttributes:
                     item.selectedAttributes || item.productSnapshot?.selectedAttributes,
@@ -210,9 +223,17 @@ export const ReservationItemsCard = ({
                         </div>
 
                         {renderUnitAssignment?.(item)}
+                        {renderLineReturns?.(item)}
                       </div>
                     </TableCell>
-                    <TableCell className="text-center align-top pt-4">{item.quantity}</TableCell>
+                    <TableCell className="text-center align-top pt-4">
+                      <span>{item.quantity}</span>
+                      {returned && (
+                        <span className="text-muted-foreground mt-1 block text-xs whitespace-nowrap">
+                          {t("partialReturn.returnedCount", returned)}
+                        </span>
+                      )}
+                    </TableCell>
                     <TableCell className="text-right text-muted-foreground align-top pt-4">
                       {formatCurrency(parseFloat(item.unitPrice), currency, formatLocale)}
                     </TableCell>

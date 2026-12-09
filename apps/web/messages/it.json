@@ -2028,7 +2028,9 @@
             "reinstated": "Unità reintegrata nel parco",
             "assigned": "Assegnata a una prenotazione",
             "unassigned": "Disassegnata da una prenotazione",
-            "updated": "Unità aggiornata"
+            "updated": "Unità aggiornata",
+            "returned": "Restituita prima della fine del noleggio",
+            "return_cancelled": "Restituzione annullata"
           }
         },
         "customerFields": {
@@ -2221,7 +2223,9 @@
           "assigned": "Unità assegnata",
           "unassigned": "Unità disassegnata",
           "updated": "Unità aggiornata",
-          "assignment": "Assegnata alla prenotazione {number}"
+          "assignment": "Assegnata alla prenotazione {number}",
+          "returned": "Restituita prima della fine del noleggio",
+          "return_cancelled": "Restituzione annullata"
         }
       },
       "toasts": {
@@ -2789,7 +2793,10 @@
           "bufferTitle": "Margine di rotazione insufficiente",
           "bufferDescription": "Queste righe rientrano nel tuo stock, ma non con il margine di rotazione che tieni tra due noleggi. Puoi comunque confermare la prenotazione con meno tempo tra i noleggi: la scelta sarà visibile nella cronologia.",
           "bufferShortfall": "Richiesto: {requested} · Libero con il margine: {available}",
-          "confirmPastBuffer": "Conferma comunque"
+          "confirmPastBuffer": "Conferma comunque",
+          "undoReturnDescription": "La disponibilità liberata da questa restituzione è stata prenotata nel frattempo. Puoi comunque annullare la restituzione e occupare il materiale oltre la disponibilità: questa scelta sarà visibile nella cronologia.",
+          "undoReturnBufferDescription": "Il materiale rientra di nuovo nella tua disponibilità, ma non nel margine che mantieni tra due noleggi. Puoi comunque annullare la restituzione con meno tempo tra i noleggi: questa scelta sarà visibile nella cronologia.",
+          "undoReturnAnyway": "Annulla comunque la restituzione"
         },
         "addUnavailable": {
           "title": "Prodotto non disponibile",
@@ -2887,7 +2894,23 @@
         "approvedBy": "Approvato da",
         "refundIssued": "Rimborso emesso su Stripe",
         "stripeRefundCount": "Stripe conta {amount} di rimborsi su questo pagamento",
-        "stripeRefundCountFull": "Stripe conta questo pagamento come rimborsato per intero"
+        "stripeRefundCountFull": "Stripe conta questo pagamento come rimborsato per intero",
+        "partial_return": "Restituzione parziale",
+        "partial_return_cancelled": "Restituzione parziale annullata",
+        "partialReturn": {
+          "returned": "Rientrato: {items}",
+          "stillOut": "Ancora fuori: {items}",
+          "nothingStillOut": "Non resta più nulla fuori",
+          "maintenance": "In manutenzione: {units}",
+          "undone": "{line}, restituito il {date}",
+          "email": {
+            "queued": "Ricevuta inviata al cliente via e-mail",
+            "not_requested": "Cliente non avvisato",
+            "turned_off": "E-mail disattivata nelle impostazioni delle notifiche",
+            "no_email": "Il cliente non ha un indirizzo e-mail",
+            "email_not_configured": "L'invio di e-mail non è configurato"
+          }
+        }
       },
       "archive": {
         "open": "Prenotazioni archiviate",
@@ -3387,7 +3410,40 @@
         "planning": "Planning"
       },
       "displayCards": "Vista schede",
-      "displayTable": "Vista tabella"
+      "displayTable": "Vista tabella",
+      "partialReturn": {
+        "action": "Restituzione parziale",
+        "title": "Restituzione parziale",
+        "description": "Seleziona cosa rientra adesso. Il resto rimane fuori fino al {date}.",
+        "stillOut": "{outstanding} di {quantity} ancora fuori",
+        "unitsLabel": "Unità",
+        "withoutUnitLabel": "Senza unità assegnata",
+        "quantityLabel": "Quantità",
+        "quantityAria": "Quantità restituita: {product}",
+        "damaged": "Danneggiato: metti in manutenzione",
+        "priceUnchanged": "Il prezzo del noleggio e la cauzione non cambiano. Segna la prenotazione come restituita quando tutto è rientrato.",
+        "notifyCustomer": "Avvisa il cliente via e-mail",
+        "notifyHelp": "Riceve cosa è rientrato, cosa è ancora fuori e quando va restituito.",
+        "notifyTurnedOff": "Questa e-mail è disattivata nelle tue impostazioni.",
+        "notifySettingsLink": "Impostazioni delle notifiche",
+        "notifyNoEmail": "Il cliente non ha un indirizzo e-mail.",
+        "submit": "Registra la restituzione",
+        "selectedCount": "{count, plural, =0 {Nulla selezionato} one {# articolo selezionato} other {# articoli selezionati}}",
+        "success": "Restituzione parziale registrata",
+        "emailQueued": "Il cliente riceverà la ricevuta via e-mail.",
+        "emailNotSent": "Nessuna e-mail è stata inviata al cliente.",
+        "returnedCount": "{returned} di {quantity} restituiti",
+        "returnsTitle": "Restituzioni",
+        "returnedOn": "{quantity} restituiti il {date}",
+        "cancelledOn": "Annullata il {date}",
+        "maintenance": "Manutenzione",
+        "cancelReturn": "Annulla la restituzione",
+        "cancelTitle": "Annullare questa restituzione?",
+        "cancelDescription": "{quantity} × {product} sarà di nuovo occupato da questo noleggio fino al {date}. Il cliente non viene avvisato.",
+        "cancelConfirm": "Annulla la restituzione",
+        "keepReturn": "Mantienila",
+        "cancelSuccess": "Restituzione annullata"
+      }
     },
     "customers": {
       "title": "Clienti",
@@ -4703,7 +4759,12 @@
             "label": "Promemoria restituzione",
             "description": "Inviato prima della data di restituzione"
           },
-          "reminderDescription": "Configura quando e come i tuoi clienti ricevono i promemoria"
+          "reminderDescription": "Configura quando e come i tuoi clienti ricevono i promemoria",
+          "customer_partial_return": {
+            "label": "Restituzione parziale",
+            "description": "Ricevuta quando parte del materiale rientra durante il noleggio"
+          },
+          "emailOnly": "Inviata solo via e-mail"
         },
         "reminderTiming": {
           "pickupLabel": "Anticipo promemoria ritiro",
@@ -10518,7 +10579,22 @@
     "partnerReservationNotAttributed": "Questa prenotazione non è attribuita a nessun partner.",
     "partnerPerkNotFound": "Questo codice promozionale non esiste nel tuo negozio.",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "Il vantaggio partner non è più disponibile: lo abbiamo rimosso. Controlla il totale, poi prenota di nuovo."
+    "partnerPerkUnavailable": "Il vantaggio partner non è più disponibile: lo abbiamo rimosso. Controlla il totale, poi prenota di nuovo.",
+    "partialReturn": {
+      "notOngoing": "Una restituzione parziale è possibile solo mentre il noleggio è in corso.",
+      "invalid": "Questa restituzione non è valida: controlla le righe e le unità selezionate.",
+      "notReturnable": "Questo articolo non può essere restituito in parte (consumabile, non tracciato o articolo personalizzato).",
+      "exceedsRented": "Non puoi restituire più di quanto è ancora fuori.",
+      "actionReused": "Questa restituzione è già stata registrata con altri articoli. Ricarica la pagina e riprova.",
+      "notFound": "Questa restituzione non esiste più.",
+      "alreadyCancelled": "Questa restituzione è già stata annullata.",
+      "unitsUnavailable": "Un'unità di questa restituzione non è più disponibile (noleggiata su un'altra prenotazione, in manutenzione o ritirata). Liberala prima.",
+      "insufficientCapacity": "La disponibilità liberata da questa restituzione è stata prenotata nel frattempo.",
+      "quantityBelowReturned": "La quantità di una riga non può scendere sotto quanto già restituito. Annulla prima la restituzione.",
+      "lineHasReturns": "Una riga con restituzioni registrate non può essere rimossa. Annulla prima le sue restituzioni.",
+      "unitReturned": "Questa unità è già stata restituita e non può essere rimossa né sostituita. Annulla prima la sua restituzione.",
+      "tooManyUnits": "Sono assegnate più unità della quantità ancora fuori su questa riga."
+    }
   },
   "welcome": {
     "greeting": "Benvenuto su Louez.io",
@@ -11015,7 +11091,11 @@
           "moveDatesWithinRules": "Spostare le date della prenotazione?",
           "moveDatesPastBuffer": "Spostare le date della prenotazione nonostante il tuo margine tra due noleggi?",
           "moveDatesBeyondStock": "Spostare le date della prenotazione oltre la tua disponibilità?",
-          "moveDatesBeyondStockAndBuffer": "Spostare le date della prenotazione oltre la tua disponibilità e il tuo margine tra due noleggi?"
+          "moveDatesBeyondStockAndBuffer": "Spostare le date della prenotazione oltre la tua disponibilità e il tuo margine tra due noleggi?",
+          "undoReturnWithinRules": "Annullare la restituzione parziale?",
+          "undoReturnPastBuffer": "Annullare la restituzione parziale nonostante il tuo margine tra due noleggi?",
+          "undoReturnBeyondStock": "Annullare la restituzione parziale oltre la tua disponibilità?",
+          "undoReturnBeyondStockAndBuffer": "Annullare la restituzione parziale oltre la tua disponibilità e il tuo margine tra due noleggi?"
         },
         "facts": {
           "booking": "Prenotazione #<v>{number}</v> · <v>{customer}</v>",
@@ -11057,7 +11137,8 @@
           "bookingLine": "{quantity} × <v>{product}</v>",
           "bookingLines": "{quantity} × <v>{product}</v> e {others, plural, one {# altra riga} other {altre # righe}}",
           "datesMoved": "Date: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "Nuovo totale: <v>{total}</v> (differenza: <v>{difference}</v>). Nulla viene addebitato o rimborsato."
+          "newTotal": "Nuovo totale: <v>{total}</v> (differenza: <v>{difference}</v>). Nulla viene addebitato o rimborsato.",
+          "returnUndone": "Restituzione annullata: {quantity} × <v>{product}</v>, registrata il <v>{atDate}</v> alle <v>{atTime}</v>"
         },
         "choices": {
           "paymentType": {
