@@ -317,6 +317,19 @@
     "browseEquipment": "浏览我们的目录",
     "thankYou": "感谢您的理解。"
   },
+  "partialReturn": {
+    "subject": "已登记归还：预订 #{number} — {storeName}",
+    "title": "已登记归还",
+    "body": "我们已登记您的预订 #{number} 中部分设备的归还。以下是当前情况。",
+    "returnedNowLabel": "本次归还",
+    "returnedAtLabel": "归还时间",
+    "stillOutLabel": "仍在租用中",
+    "dueBackLabel": "归还截止时间",
+    "nothingStillOut": "所有设备均已归还。",
+    "priceUnchanged": "您的租金金额不变。",
+    "depositHeld": "在所有设备归还之前，您的押金将继续保留。",
+    "contactForQuestions": "如有任何疑问，请随时与我们联系。"
+  },
   "reservationCompleted": {
     "subject": "预订#{number} 已完成",
     "title": "出租完毕！",

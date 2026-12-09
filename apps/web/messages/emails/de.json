@@ -298,6 +298,19 @@
     "browseEquipment": "Katalog durchsuchen",
     "thankYou": "Vielen Dank für Ihr Verständnis."
   },
+  "partialReturn": {
+    "subject": "Rückgabe erfasst: Reservierung #{number} — {storeName}",
+    "title": "Rückgabe erfasst",
+    "body": "Wir haben die Rückgabe eines Teils der Ausrüstung Ihrer Reservierung #{number} erfasst. Hier der aktuelle Stand.",
+    "returnedNowLabel": "Soeben zurückgegeben",
+    "returnedAtLabel": "Zurückgegeben am",
+    "stillOutLabel": "Weiterhin gemietet",
+    "dueBackLabel": "Rückgabe bis",
+    "nothingStillOut": "Die gesamte Ausrüstung wurde nun zurückgegeben.",
+    "priceUnchanged": "Ihr Mietbetrag ändert sich nicht.",
+    "depositHeld": "Ihre Kaution bleibt bestehen, bis die gesamte Ausrüstung zurückgegeben ist.",
+    "contactForQuestions": "Bei Fragen können Sie uns gerne kontaktieren."
+  },
   "reservationCompleted": {
     "subject": "Reservierung #{number} abgeschlossen",
     "title": "Vermietung abgeschlossen!",

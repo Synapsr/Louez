@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import type {
@@ -7,9 +7,15 @@ import type {
   EffectSendContext,
   EffectSendOutcome,
 } from "@louez/api/platform/effects";
-import { db, reservationItems, reservations } from "@louez/db";
+import {
+  db,
+  reservationActivity,
+  reservationItemReturns,
+  reservationItems,
+  reservations,
+} from "@louez/db";
 import { isEmailConfigured } from "@louez/email";
-import { withCustomerNotificationDefaults } from "@louez/types";
+import { withCustomerNotificationDefaults, type CustomerNotificationEventType } from "@louez/types";
 
 import { NO_EMAIL } from "@/lib/api/effect-outcomes";
 import { withEffectSignal } from "@/lib/api/effect-signal";
@@ -22,9 +28,9 @@ import { sendReservationModificationEmailForStore } from "@/lib/reservations/mod
 import { getStorefrontUrl } from "@/lib/storefront-url";
 
 // The senders of the messages a reservation write promises (packages/api
-// platform/effects.ts): the customer's e-mail of a date change, of a quote
-// and of a booking the store created confirmed, and the platform's notice of
-// a new reservation.
+// platform/effects.ts): the customer's e-mail of a date change, of a quote,
+// of a booking the store created confirmed and of a partial return, and the
+// platform's notice of a new reservation.
 //
 // - A row sends only about its own store, reservation and customer: a
 //   payload that names others is abandoned, never sent.
@@ -45,6 +51,7 @@ type MessageEffectType =
   | "reservation.modifiedEmail"
   | "reservation.quoteEmail"
   | "reservation.confirmationEmail"
+  | "reservation.partialReturnEmail"
   | "reservation.createdPlatformNotification";
 
 type EmailEffectType = Exclude<MessageEffectType, "reservation.createdPlatformNotification">;
@@ -58,6 +65,8 @@ const period = z.object({ startDate: instant, endDate: instant });
 /** A reservation's total as its `decimal(10,2)` column holds it, not negative. */
 const amount = z.string().regex(/^\d{1,8}(?:\.\d{1,2})?$/);
 const creationEmail = z.object({ storeId: id, reservationId: id, to: address });
+/** A product's name as a line of a receipt states it. */
+const lineName = z.string().min(1).max(255);
 
 const PAYLOADS: { [K in MessageEffectType]: z.ZodType<ApiEffectPayloads[K]> } = {
   "reservation.modifiedEmail": z.object({
@@ -70,6 +79,27 @@ const PAYLOADS: { [K in MessageEffectType]: z.ZodType<ApiEffectPayloads[K]> } = 
   }),
   "reservation.quoteEmail": creationEmail,
   "reservation.confirmationEmail": creationEmail,
+  "reservation.partialReturnEmail": z.object({
+    storeId: id,
+    reservationId: id,
+    to: address,
+    actionKey: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+    returnedAt: instant,
+    returned: z
+      .array(
+        z.object({
+          name: lineName,
+          quantity: z.number().int().positive(),
+          units: z.array(z.string().min(1).max(255)),
+        }),
+      )
+      .min(1),
+    stillOut: z.array(z.object({ name: lineName, quantity: z.number().int().positive() })),
+    endDate: instant,
+    depositHeld: z.boolean(),
+    locale: z.string().max(10).nullable(),
+    userId: id.nullable(),
+  }),
   "reservation.createdPlatformNotification": z.object({
     channel: z.enum(["discord", "fromhello"]),
     storeId: id,
@@ -91,14 +121,15 @@ const STILL_TRUE: Record<EmailEffectType, ReadonlySet<string>> = {
   "reservation.confirmationEmail": new Set(["confirmed", "ongoing", "completed"]),
   // A booking that ends without happening needs no word of its new dates.
   "reservation.modifiedEmail": new Set(["pending", "quote", "confirmed", "ongoing", "completed"]),
+  // What came back stays true once the rest comes back too.
+  "reservation.partialReturnEmail": new Set(["ongoing", "completed"]),
 };
 
 /** The store setting that turns each e-mail off; the modification e-mail has none. */
-const SETTING: Partial<
-  Record<EmailEffectType, "customer_quote_sent" | "customer_reservation_confirmed">
-> = {
+const SETTING: Partial<Record<EmailEffectType, CustomerNotificationEventType>> = {
   "reservation.quoteEmail": "customer_quote_sent",
   "reservation.confirmationEmail": "customer_reservation_confirmed",
+  "reservation.partialReturnEmail": "customer_partial_return",
 };
 
 /** The store's columns a customer e-mail shows. */
@@ -268,6 +299,47 @@ const reservationContext = (reservation: LoadedReservation) => ({
   currency: reservation.currency,
 });
 
+/** Whether a return of the action still stands: once all are undone, the receipt is untrue. */
+async function returnActionStands(reservationId: string, actionKey: string) {
+  const [standing] = await db
+    .select({ id: reservationItemReturns.id })
+    .from(reservationItemReturns)
+    .where(
+      and(
+        eq(reservationItemReturns.reservationId, reservationId),
+        eq(reservationItemReturns.actionKey, actionKey),
+        isNull(reservationItemReturns.cancelledAt),
+      ),
+    )
+    .limit(1);
+  return Boolean(standing);
+}
+
+/**
+ * The reservation's activity row of a partial return's receipt, as its
+ * timeline shows the modification e-mail's: keyed on the outbox row, so a run
+ * that finds the e-mail already sent writes it once.
+ */
+async function recordPartialReturnEmailActivity(
+  payload: ApiEffectPayloads["reservation.partialReturnEmail"],
+  effectId: string,
+) {
+  await db
+    .insert(reservationActivity)
+    .values({
+      id: effectId,
+      reservationId: payload.reservationId,
+      userId: payload.userId,
+      activityType: "note_updated",
+      metadata: {
+        templateId: "partial_return",
+        to: payload.to,
+        customerEmailNotification: "sent",
+      },
+    })
+    .onDuplicateKeyUpdate({ set: { id: effectId } });
+}
+
 const datesOf = (dates: { startDate: string; endDate: string }) => ({
   startDate: new Date(dates.startDate),
   endDate: new Date(dates.endDate),
@@ -342,6 +414,59 @@ export function createReservationMessageEffectSenders(
     ),
     "reservation.confirmationEmail": reading("reservation.confirmationEmail", (payload, context) =>
       sendCreationEmail("reservation.confirmationEmail", payload, context),
+    ),
+    "reservation.partialReturnEmail": reading(
+      "reservation.partialReturnEmail",
+      async (payload, context) => {
+        const reservation = await loadReservation(payload.storeId, payload.reservationId);
+        // Sent by an earlier run: only its activity row is left to write.
+        const delivered = await isEmailDelivered(context.effectId);
+        if (!delivered) {
+          if (!isEmailConfigured()) return NO_EMAIL;
+          const gate = emailGate(
+            "reservation.partialReturnEmail",
+            reservation,
+            payload.to,
+            context,
+          );
+          if (gate) return gate;
+          if (!(await returnActionStands(payload.reservationId, payload.actionKey))) {
+            return { skipped: "obsolete: every return of this action was undone" };
+          }
+        }
+        if (!reservation) return { skipped: "reservation_gone: the reservation is gone" };
+        if (!delivered) {
+          const { store, customer } = reservation;
+          const outcome = await sendCustomerNotificationChannel(
+            "customer_partial_return",
+            {
+              store,
+              customer: {
+                id: customer.id,
+                firstName: customer.firstName,
+                lastName: customer.lastName,
+                email: payload.to,
+                phone: customer.phone,
+              },
+              // The language the write froze with the receipt.
+              reservation: { ...reservationContext(reservation), locale: payload.locale },
+              partialReturn: {
+                returnedAt: new Date(payload.returnedAt),
+                returned: payload.returned,
+                stillOut: payload.stillOut,
+                endDate: new Date(payload.endDate),
+                depositHeld: payload.depositHeld,
+              },
+            },
+            "email",
+            () => context.assertClaim(),
+            context.effectId,
+          );
+          if (outcome) return outcome;
+        }
+        await recordPartialReturnEmailActivity(payload, context.effectId);
+        return undefined;
+      },
     ),
     "reservation.createdPlatformNotification": reading(
       "reservation.createdPlatformNotification",

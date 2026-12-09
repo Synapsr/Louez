@@ -24,6 +24,8 @@ import {
   ReservationModifiedEmail,
   getReservationModifiedEmailSubject,
   ReservationCancelledEmail,
+  PartialReturnEmail,
+  getPartialReturnEmailSubject,
   ReservationCompletedEmail,
   RequestReceivedEmail,
   RequestAcceptedEmail,
@@ -107,6 +109,15 @@ interface Customer {
  */
 const currencyOf = (store: Store, reservation: { currency?: string | null }) =>
   currencyOfReservation(reservation.currency ?? null, store.settings ?? null);
+
+/** What a partial return's receipt states: what came back, what is still out, until when. */
+export interface PartialReturnDetails {
+  returnedAt: Date;
+  returned: Array<{ name: string; quantity: number; units: string[] }>;
+  stillOut: Array<{ name: string; quantity: number }>;
+  endDate: Date;
+  depositHeld: boolean;
+}
 
 interface ReservationItem {
   name: string;
@@ -2057,6 +2068,88 @@ export async function sendReservationCancelledEmail({
       to,
       subject,
       templateType: "reservation_cancelled",
+      status: "failed",
+      error: String(error),
+    });
+    throw error;
+  }
+}
+
+// Partial Return Email
+/**
+ * Part of the items came back during the rental: the customer's receipt of
+ * what came back, what is still out and until when.
+ */
+export async function sendPartialReturnEmail({
+  to,
+  store,
+  customer,
+  reservation,
+  partialReturn,
+  customContent,
+  locale = "fr",
+  logId,
+}: {
+  to: string;
+  store: Store;
+  customer: Customer;
+  reservation: { id: string; number: string };
+  partialReturn: PartialReturnDetails;
+  /** The store's own subject, greeting and message (notification settings). */
+  customContent?: EmailCustomContent;
+  locale?: EmailLocale;
+  /** The id of the e-mail's `sent` log row (`logEmail`). */
+  logId?: string;
+}) {
+  const subject = customContent?.subject
+    ? customContent.subject.replace("{number}", reservation.number)
+    : getPartialReturnEmailSubject(locale, reservation.number, store.name);
+
+  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
+  const html = await render(
+    PartialReturnEmail({
+      storeName: store.name,
+      logoUrl: logo.url,
+      primaryColor: store.theme?.primaryColor || "#0066FF",
+      storeAddress: store.address,
+      storeEmail: store.email,
+      storePhone: store.phone,
+      storeTimezone: store.settings?.timezone,
+      storeCountry: store.settings?.country,
+      customerFirstName: customer.firstName,
+      reservationNumber: reservation.number,
+      ...partialReturn,
+      customContent,
+      locale,
+    }),
+  );
+
+  try {
+    const result = await sendEmail({
+      to,
+      subject,
+      html,
+      attachments: logo.attachments,
+      fromName: store.name,
+    });
+    await logEmail({
+      id: logId,
+      storeId: store.id,
+      reservationId: reservation.id,
+      to,
+      subject,
+      templateType: "partial_return",
+      status: "sent",
+      messageId: result.messageId,
+    });
+    return { success: true };
+  } catch (error) {
+    await logEmail({
+      storeId: store.id,
+      reservationId: reservation.id,
+      to,
+      subject,
+      templateType: "partial_return",
       status: "failed",
       error: String(error),
     });

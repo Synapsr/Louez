@@ -307,6 +307,19 @@
     "browseEquipment": "Ver nuestro catálogo",
     "thankYou": "Gracias por su comprensión."
   },
+  "partialReturn": {
+    "subject": "Devolución registrada: reserva #{number} — {storeName}",
+    "title": "Devolución registrada",
+    "body": "Hemos registrado la devolución de una parte del material de su reserva #{number}. Este es el estado actual.",
+    "returnedNowLabel": "Devuelto ahora",
+    "returnedAtLabel": "Devuelto el",
+    "stillOutLabel": "Todavía en alquiler",
+    "dueBackLabel": "A devolver antes del",
+    "nothingStillOut": "Ya se ha devuelto todo el material.",
+    "priceUnchanged": "El importe de su alquiler no cambia.",
+    "depositHeld": "Su fianza se mantiene hasta la devolución de todo el material.",
+    "contactForQuestions": "Si tiene alguna pregunta, no dude en contactarnos."
+  },
   "reservationCompleted": {
     "subject": "Reserva #{number} completada",
     "title": "¡Alquiler completado!",

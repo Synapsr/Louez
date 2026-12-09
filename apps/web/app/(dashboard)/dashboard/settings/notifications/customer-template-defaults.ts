@@ -1,4 +1,7 @@
-import type { CustomerNotificationEventType } from "@louez/types";
+import type {
+  CustomerNotificationEventType,
+  CustomerSmsNotificationEventType,
+} from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
 import { supplementalMessages } from "@/lib/i18n/supplemental-messages";
 
@@ -17,6 +20,7 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
       "Autorisation de caution pour la réservation #{number}",
     customer_quote_sent: "Devis pour la réservation #{number}",
     customer_quote_accepted: "Votre devis #{number} a été accepté",
+    customer_partial_return: "Retour enregistré : réservation #{number}",
   },
   en: {
     customer_request_received: "Reservation request received",
@@ -30,6 +34,7 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
     customer_deposit_authorization_requested: "Deposit authorization for reservation #{number}",
     customer_quote_sent: "Quote for reservation #{number}",
     customer_quote_accepted: "Your quote #{number} has been accepted",
+    customer_partial_return: "Return recorded: reservation #{number}",
   },
   de: {
     customer_request_received: "Reservierungsanfrage erhalten",
@@ -43,6 +48,7 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
     customer_deposit_authorization_requested: "Kaution-Autorisierung für Reservierung #{number}",
     customer_quote_sent: "Angebot für Reservierung #{number}",
     customer_quote_accepted: "Ihr Angebot #{number} wurde angenommen",
+    customer_partial_return: "Rückgabe erfasst: Reservierung #{number}",
   },
   es: {
     customer_request_received: "Solicitud de reserva recibida",
@@ -56,6 +62,7 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
     customer_deposit_authorization_requested: "Autorización de depósito para la reserva #{number}",
     customer_quote_sent: "Presupuesto para la reserva #{number}",
     customer_quote_accepted: "Su presupuesto #{number} ha sido aceptado",
+    customer_partial_return: "Devolución registrada: reserva #{number}",
   },
   it: {
     customer_request_received: "Richiesta di prenotazione ricevuta",
@@ -70,6 +77,7 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
       "Autorizzazione deposito per la prenotazione #{number}",
     customer_quote_sent: "Preventivo per la prenotazione #{number}",
     customer_quote_accepted: "Il tuo preventivo #{number} è stato accettato",
+    customer_partial_return: "Restituzione registrata: prenotazione #{number}",
   },
   nl: {
     customer_request_received: "Reserveringsaanvraag ontvangen",
@@ -83,6 +91,7 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
     customer_deposit_authorization_requested: "Borgautorisatie voor reservering #{number}",
     customer_quote_sent: "Offerte voor reservering #{number}",
     customer_quote_accepted: "Uw offerte #{number} is geaccepteerd",
+    customer_partial_return: "Retour geregistreerd: reservering #{number}",
   },
   pl: {
     customer_request_received: "Otrzymano prośbę o rezerwację",
@@ -96,6 +105,7 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
     customer_deposit_authorization_requested: "Autoryzacja kaucji dla rezerwacji #{number}",
     customer_quote_sent: "Wycena dla rezerwacji #{number}",
     customer_quote_accepted: "Twoja wycena #{number} została zaakceptowana",
+    customer_partial_return: "Zwrot zarejestrowany: rezerwacja #{number}",
   },
   pt: {
     customer_request_received: "Pedido de reserva recebido",
@@ -109,6 +119,7 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
     customer_deposit_authorization_requested: "Autorização de caução para a reserva #{number}",
     customer_quote_sent: "Orçamento para a reserva #{number}",
     customer_quote_accepted: "Seu orçamento #{number} foi aceito",
+    customer_partial_return: "Devolução registrada: reserva #{number}",
   },
 
   zh: {
@@ -137,6 +148,8 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
       supplementalMessages.zh.customer_template_modal_DEFAULT_SUBJECTS_customer_quote_sent,
     customer_quote_accepted:
       supplementalMessages.zh.customer_template_modal_DEFAULT_SUBJECTS_customer_quote_accepted,
+    customer_partial_return:
+      supplementalMessages.zh.customer_template_modal_DEFAULT_SUBJECTS_customer_partial_return,
   },
   ja: {
     customer_request_received:
@@ -164,6 +177,8 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
       supplementalMessages.ja.customer_template_modal_DEFAULT_SUBJECTS_customer_quote_sent,
     customer_quote_accepted:
       supplementalMessages.ja.customer_template_modal_DEFAULT_SUBJECTS_customer_quote_accepted,
+    customer_partial_return:
+      supplementalMessages.ja.customer_template_modal_DEFAULT_SUBJECTS_customer_partial_return,
   },
   ru: {
     customer_request_received:
@@ -191,6 +206,8 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
       supplementalMessages.ru.customer_template_modal_DEFAULT_SUBJECTS_customer_quote_sent,
     customer_quote_accepted:
       supplementalMessages.ru.customer_template_modal_DEFAULT_SUBJECTS_customer_quote_accepted,
+    customer_partial_return:
+      supplementalMessages.ru.customer_template_modal_DEFAULT_SUBJECTS_customer_partial_return,
   },
   id: {
     customer_request_received:
@@ -218,6 +235,8 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
       supplementalMessages.id.customer_template_modal_DEFAULT_SUBJECTS_customer_quote_sent,
     customer_quote_accepted:
       supplementalMessages.id.customer_template_modal_DEFAULT_SUBJECTS_customer_quote_accepted,
+    customer_partial_return:
+      supplementalMessages.id.customer_template_modal_DEFAULT_SUBJECTS_customer_partial_return,
   },
   ko: {
     customer_request_received:
@@ -245,11 +264,17 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
       supplementalMessages.ko.customer_template_modal_DEFAULT_SUBJECTS_customer_quote_sent,
     customer_quote_accepted:
       supplementalMessages.ko.customer_template_modal_DEFAULT_SUBJECTS_customer_quote_accepted,
+    customer_partial_return:
+      supplementalMessages.ko.customer_template_modal_DEFAULT_SUBJECTS_customer_partial_return,
   },
 };
 
 // SMS templates per locale
-export const DEFAULT_SMS_TEMPLATES: Record<EmailLocale, Record<CustomerNotificationEventType, string>> = {
+// The partial return's receipt is sent by e-mail only: it has no SMS text.
+export const DEFAULT_SMS_TEMPLATES: Record<
+  EmailLocale,
+  Record<CustomerSmsNotificationEventType, string>
+> = {
   fr: {
     customer_request_received:
       "{storeName}\nDemande reçue #{number}\nNous reviendrons vers vous rapidement.",

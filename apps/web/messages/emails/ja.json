@@ -317,6 +317,19 @@
     "browseEquipment": "カタログを閲覧する",
     "thankYou": "ご理解いただきありがとうございます。"
   },
+  "partialReturn": {
+    "subject": "返却を記録しました：予約 #{number} — {storeName}",
+    "title": "返却を記録しました",
+    "body": "ご予約 #{number} の機材の一部の返却を記録しました。現在の状況は以下のとおりです。",
+    "returnedNowLabel": "今回返却されたもの",
+    "returnedAtLabel": "返却日時",
+    "stillOutLabel": "レンタル中のもの",
+    "dueBackLabel": "返却期限",
+    "nothingStillOut": "すべての機材が返却されました。",
+    "priceUnchanged": "レンタル料金は変わりません。",
+    "depositHeld": "保証金は、すべての機材が返却されるまでお預かりしたままとなります。",
+    "contactForQuestions": "ご不明な点がございましたら、お気軽にお問い合わせください。"
+  },
   "reservationCompleted": {
     "subject": "予約#{number}が完了しました",
     "title": "レンタル完了しました！",

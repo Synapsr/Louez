@@ -276,6 +276,7 @@ function generateCustomerNotificationSettings(): CustomerNotificationSettings {
     },
     customer_quote_sent: { enabled: true, email: true, sms: false },
     customer_quote_accepted: { enabled: true, email: true, sms: false },
+    customer_partial_return: { enabled: true, email: true, sms: false },
     templates: {},
     reminderSettings: {
       pickupReminderHours: 24,

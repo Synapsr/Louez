@@ -42,6 +42,7 @@ import {
   type CustomerNotificationEventType,
   type CustomerNotificationTemplate,
   type AdminReminderMode,
+  customerNotificationOffersSms,
 } from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
 
@@ -110,6 +111,7 @@ const CUSTOMER_NOTIFICATION_EVENTS: CustomerNotificationEvent[] = [
   { type: "customer_request_rejected", category: "reservation" },
   { type: "customer_reservation_confirmed", category: "reservation" },
   { type: "customer_reservation_cancelled", category: "reservation" },
+  { type: "customer_partial_return", category: "reservation" },
   { type: "customer_reminder_pickup", category: "reminder" },
   { type: "customer_reminder_return", category: "reminder" },
 ];
@@ -957,20 +959,30 @@ export const NotificationsForm = ({
                     <span className="w-8"></span>
                   </div>
                 </div>
-                {customerReservationEvents.map((event) => (
-                  <CustomerNotificationRow
-                    key={event.type}
-                    eventType={event.type}
-                    label={t(`customerEvents.${event.type}.label`)}
-                    description={t(`customerEvents.${event.type}.description`)}
-                    config={customerSettings[event.type]}
-                    onToggle={handleCustomerToggle}
-                    onEditTemplate={() => handleOpenTemplateModal(event.type)}
-                    smsDisabled={smsLimitReached}
-                    smsTooltip={smsLimitReached ? t("sms.limitReached") : undefined}
-                    isPending={isTogglePending}
-                  />
-                ))}
+                {customerReservationEvents.map((event) => {
+                  // The partial return's receipt goes by e-mail only.
+                  const offersSms = customerNotificationOffersSms(event.type);
+                  return (
+                    <CustomerNotificationRow
+                      key={event.type}
+                      eventType={event.type}
+                      label={t(`customerEvents.${event.type}.label`)}
+                      description={t(`customerEvents.${event.type}.description`)}
+                      config={customerSettings[event.type]}
+                      onToggle={handleCustomerToggle}
+                      onEditTemplate={() => handleOpenTemplateModal(event.type)}
+                      smsDisabled={!offersSms || smsLimitReached}
+                      smsTooltip={
+                        !offersSms
+                          ? t("customerEvents.emailOnly")
+                          : smsLimitReached
+                            ? t("sms.limitReached")
+                            : undefined
+                      }
+                      isPending={isTogglePending}
+                    />
+                  );
+                })}
               </div>
             </CardContent>
           </Card>

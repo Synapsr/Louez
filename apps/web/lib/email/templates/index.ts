@@ -7,6 +7,7 @@ export {
   getReservationModifiedEmailSubject,
 } from "./reservation-modified";
 export { ReservationCancelledEmail } from "./reservation-cancelled";
+export { PartialReturnEmail, getPartialReturnEmailSubject } from "./partial-return";
 export { ReservationCompletedEmail } from "./reservation-completed";
 export { RequestReceivedEmail } from "./request-received";
 export { RequestAcceptedEmail } from "./request-accepted";

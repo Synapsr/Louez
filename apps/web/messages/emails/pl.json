@@ -298,6 +298,19 @@
     "browseEquipment": "Przeglądaj nasz katalog",
     "thankYou": "Dziękujemy za zrozumienie."
   },
+  "partialReturn": {
+    "subject": "Zwrot zarejestrowany: rezerwacja #{number} — {storeName}",
+    "title": "Zwrot zarejestrowany",
+    "body": "Zarejestrowaliśmy zwrot części sprzętu z Twojej rezerwacji #{number}. Oto aktualny stan.",
+    "returnedNowLabel": "Właśnie zwrócono",
+    "returnedAtLabel": "Data zwrotu",
+    "stillOutLabel": "Nadal wypożyczone",
+    "dueBackLabel": "Do zwrotu do",
+    "nothingStillOut": "Cały sprzęt został już zwrócony.",
+    "priceUnchanged": "Kwota Twojego wynajmu się nie zmienia.",
+    "depositHeld": "Twoja kaucja pozostaje zablokowana do zwrotu całego sprzętu.",
+    "contactForQuestions": "W razie pytań prosimy o kontakt."
+  },
   "reservationCompleted": {
     "subject": "Rezerwacja #{number} zakończona",
     "title": "Wynajem zakończony!",

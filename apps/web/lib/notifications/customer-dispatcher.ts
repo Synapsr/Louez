@@ -25,6 +25,8 @@ import {
   sendPaymentRequestEmail,
   sendDepositAuthorizationRequestEmail,
   sendQuoteSentEmail,
+  sendPartialReturnEmail,
+  type PartialReturnDetails,
 } from "@/lib/email/send";
 import {
   sendReservationConfirmationSms,
@@ -153,6 +155,8 @@ export interface CustomerNotificationContext {
   depositAuthorizationUrl?: string;
   documentAttachments?: EmailAttachment[];
   contractSignatureUrl?: string;
+  /** A partial return's receipt: what came back, what is still out, until when. */
+  partialReturn?: PartialReturnDetails;
 }
 
 export interface CustomerNotificationResult {
@@ -184,6 +188,7 @@ function mergeTemplateWithLegacy(
     customer_deposit_authorization_requested: null, // No legacy mapping
     customer_quote_sent: null, // No legacy mapping
     customer_quote_accepted: null, // No legacy mapping
+    customer_partial_return: null, // No legacy mapping
   };
 
   const legacyKey = legacyKeyMap[eventType];
@@ -504,6 +509,17 @@ async function sendCustomerEmail(
         logId,
       });
 
+    case "customer_partial_return":
+      if (!ctx.partialReturn) {
+        throw new Error("Partial return context missing required fields");
+      }
+      return sendPartialReturnEmail({
+        ...emailParams,
+        partialReturn: ctx.partialReturn,
+        customContent,
+        logId,
+      });
+
     case "customer_quote_accepted":
       // Re-use request accepted email for quote accepted (same content: confirmed reservation)
       return sendRequestAcceptedEmail({
@@ -592,7 +608,8 @@ async function sendCustomerSms(
 
     case "customer_quote_sent":
     case "customer_quote_accepted":
-      // SMS not implemented for quote events
+    case "customer_partial_return":
+      // SMS not implemented for quote events; a partial return's receipt is e-mail only
       return;
 
     default:
@@ -622,6 +639,7 @@ export function shouldSendCustomerNotification(
     customer_deposit_authorization_requested: { enabled: true, email: true, sms: false },
     customer_quote_sent: { enabled: true, email: true, sms: false },
     customer_quote_accepted: { enabled: true, email: true, sms: false },
+    customer_partial_return: { enabled: true, email: true, sms: false },
     templates: {},
   };
 
