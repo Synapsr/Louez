@@ -3,6 +3,7 @@
 import { useContext, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
+  Archive,
   Mail,
   FileText,
   MoreHorizontal,
@@ -13,6 +14,7 @@ import {
   Pencil,
   Loader2,
 } from "lucide-react";
+import type { ReservationArchiveBlocker } from "@louez/api/contracts/reservation-archive";
 import { isReservationEditable } from "@louez/api/services/reservation-editable";
 import { toastManager } from "@louez/ui";
 import { useRouter } from "next/navigation";
@@ -30,6 +32,7 @@ import { ReservationIdentity, type ReservationIdentityProps } from "./reservatio
 import { ContractDownloadContext } from "@/lib/document-previews/contract-download-context";
 import { SendEmailModal } from "./send-email-modal";
 import { generateAccessUrl } from "@/app/(dashboard)/dashboard/reservations/actions";
+import { ReservationArchiveDialog } from "./reservation-archive-dialog";
 import { ReservationBackButton } from "./reservation-back-button";
 import { reservationAnalyticsActions } from "@/lib/product-analytics/analytics-events";
 import {
@@ -76,6 +79,12 @@ interface ReservationHeaderProps {
   sentEmails?: string[];
   currency?: string;
   readOnly?: boolean;
+  /**
+   * Given when the member may archive this closed reservation, not archived
+   * yet: the menu offers it. What keeps it out of the archive now, as the
+   * server reads it (`archiveBlockers`).
+   */
+  archiveBlockers?: readonly ReservationArchiveBlocker[];
   onBack?: () => void;
   onDownloadContract?: () => void;
   /** Opens the caller's own email window, which a read-only file cannot send from. */
@@ -101,6 +110,7 @@ export function ReservationHeader({
   sentEmails = [],
   currency: _currency = "EUR",
   readOnly = false,
+  archiveBlockers,
   onBack,
   onDownloadContract,
   onPreviewEmail,
@@ -113,6 +123,7 @@ export function ReservationHeader({
   const router = useRouter();
 
   const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
 
@@ -321,6 +332,16 @@ export function ReservationHeader({
                   )}
                   {t("actions.viewAsCustomer")}
                 </DropdownMenuItem>
+
+                {archiveBlockers && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setArchiveDialogOpen(true)}>
+                      <Archive className="h-4 w-4 mr-2" />
+                      {t("archive.action")}
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -338,6 +359,15 @@ export function ReservationHeader({
           status={status}
           isFullyPaid={isFullyPaid}
           sentEmails={sentEmails}
+        />
+      )}
+
+      {archiveBlockers && (
+        <ReservationArchiveDialog
+          open={archiveDialogOpen}
+          onOpenChange={setArchiveDialogOpen}
+          reservationId={reservationId}
+          blockers={archiveBlockers}
         />
       )}
     </>

@@ -2910,11 +2910,11 @@
           "pastLastPage": "Já não há nada nesta página.",
           "firstPage": "Voltar à primeira página"
         },
-        "card": {
-          "title": "Arquivar",
+        "action": "Arquivar",
+        "dialog": {
+          "title": "Arquivar esta reserva?",
           "description": "Retira esta reserva encerrada da lista diária e do planeamento. O estado, os valores, os pagamentos e os documentos mantêm-se, e pode restaurá-la a qualquer momento.",
-          "blockedTitle": "Ainda não pode ser arquivada",
-          "action": "Arquivar reserva"
+          "blockedTitle": "Ainda não pode ser arquivada"
         },
         "archived": "Reserva arquivada",
         "restored": "Reserva restaurada",

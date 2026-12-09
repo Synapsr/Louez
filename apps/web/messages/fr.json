@@ -2958,11 +2958,11 @@
           "pastLastPage": "Il n'y a plus rien sur cette page.",
           "firstPage": "Revenir à la première page"
         },
-        "card": {
-          "title": "Archiver",
+        "action": "Archiver",
+        "dialog": {
+          "title": "Archiver cette réservation ?",
           "description": "Retire cette réservation clôturée de la liste du quotidien et du planning. Son statut, ses montants, ses paiements et ses documents restent tels quels, et vous pouvez la restaurer à tout moment.",
-          "blockedTitle": "Elle ne peut pas encore être archivée",
-          "action": "Archiver la réservation"
+          "blockedTitle": "Elle ne peut pas encore être archivée"
         },
         "archived": "Réservation archivée",
         "restored": "Réservation restaurée",

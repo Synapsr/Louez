@@ -14,15 +14,30 @@ import { mount, settle } from "@/lib/testing/dom";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
 
-import { ReservationArchiveCard } from "./reservation-archive-card";
+import type { ReservationArchiveBlocker } from "@louez/api/contracts/reservation-archive";
+
 import { ReservationArchivedBanner } from "./reservation-archived-banner";
 
-// The reservation page's archive: its card archives a closed reservation, or
-// stays disabled and says why while money about it is open; once archived, the
-// banner says since when, and restores it for a member who may write.
+// The reservation page's archive: the header's menu offers it for a closed
+// reservation, and its dialog archives it, or says why and keeps the button
+// disabled while money about it is open; once archived, the banner says since
+// when, and restores it for a member who may write.
 
-// A `next/link` schedules its prefetch on `self`.
-Object.assign(globalThis, { self: window });
+// A `next/link` schedules its prefetch on `self`; the header's product analytics
+// read `location` when they load.
+Object.assign(globalThis, { self: window, location: window.location });
+
+mock.module("next/navigation", {
+  namedExports: {
+    useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
+    useSearchParams: () => new URLSearchParams(),
+  },
+});
+// Server actions, which a test does not reach.
+mock.module("../actions", {
+  namedExports: { generateAccessUrl: async () => ({ url: "https://shop.test/access" }) },
+});
+const loadHeader = async () => (await import("./reservation-header")).ReservationHeader;
 
 const words = messages.dashboard.reservations.archive;
 const RESERVATION = "res_archive_controls";
@@ -127,10 +142,63 @@ const buttonNamed = (container: HTMLElement, name: string) => {
   return button;
 };
 
-test("a closed reservation with nothing open is archived from its card", async () => {
-  const container = render(<ReservationArchiveCard reservationId={RESERVATION} blockers={[]} />);
-  assert.ok(text(container).includes(words.card.description));
-  const button = buttonNamed(container, words.card.action);
+const renderHeader = async (archiveBlockers?: readonly ReservationArchiveBlocker[]) => {
+  const ReservationHeader = await loadHeader();
+  return render(
+    <ReservationHeader
+      reservationId={RESERVATION}
+      reservationNumber="2030-0042"
+      status="completed"
+      createdAt={new Date("2030-06-01T10:00:00.000Z")}
+      startDate={new Date("2030-06-10T10:00:00.000Z")}
+      endDate={new Date("2030-06-12T10:00:00.000Z")}
+      customer={{ id: "cus_1", firstName: "Ada", lastName: "Lovelace", email: "ada@shop.test" }}
+      storeSlug="shop"
+      rentalAmount={100}
+      rentalPaid={100}
+      depositAmount={0}
+      depositCollected={0}
+      depositReturned={0}
+      totalAmount={100}
+      archiveBlockers={archiveBlockers}
+    />,
+  );
+};
+
+/** Opens the header's "•••" menu; it and the dialogs it opens show in the page's body. */
+const openMenu = async (container: HTMLElement) => {
+  act(() => buttonNamed(container, messages.common.actions).click());
+  await settle();
+};
+const menuItemNamed = (name: string) =>
+  [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) =>
+    item.textContent?.includes(name),
+  );
+const openArchiveDialog = async (container: HTMLElement) => {
+  await openMenu(container);
+  const item = menuItemNamed(words.action);
+  assert.ok(item, "the menu's archive entry");
+  act(() => item.click());
+  await settle();
+  const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+  assert.ok(dialog, "the archive dialog");
+  return dialog;
+};
+
+test("the menu offers no archive when the reservation may not be archived", async () => {
+  const container = await renderHeader();
+  await openMenu(container);
+  assert.ok(menuItemNamed(messages.dashboard.reservations.actions.print), "the menu is open");
+  assert.equal(menuItemNamed(words.action), undefined);
+});
+
+test("a closed reservation with nothing open is archived from the menu's dialog", async () => {
+  const container = await renderHeader([]);
+  const dialog = await openArchiveDialog(container);
+  assert.ok(text(dialog).includes(words.dialog.title));
+  assert.ok(text(dialog).includes(words.dialog.description));
+  assert.equal(text(dialog).includes(words.dialog.blockedTitle), false);
+  const button = buttonNamed(dialog, words.action);
   assert.equal(button.disabled, false);
 
   act(() => button.click());
@@ -140,19 +208,16 @@ test("a closed reservation with nothing open is archived from its card", async (
   assert.ok(archive, "the archive procedure is called");
   assert.ok(archive.body.includes(RESERVATION));
   assert.deepEqual(toasts, [{ title: words.archived, type: "success" }]);
+  assert.equal(document.body.querySelector('[role="dialog"]'), null, "the dialog closes");
 });
 
-test("money still open keeps the button disabled, and each reason is said", () => {
-  const container = render(
-    <ReservationArchiveCard
-      reservationId={RESERVATION}
-      blockers={["balance_due", "deposit_held", "refund_pending"]}
-    />,
-  );
-  const button = buttonNamed(container, words.card.action);
+test("money still open keeps the dialog's button disabled, and each reason is said", async () => {
+  const container = await renderHeader(["balance_due", "deposit_held", "refund_pending"]);
+  const dialog = await openArchiveDialog(container);
+  const button = buttonNamed(dialog, words.action);
   assert.equal(button.disabled, true);
-  const shown = text(container);
-  assert.ok(shown.includes(words.card.blockedTitle));
+  const shown = text(dialog);
+  assert.ok(shown.includes(words.dialog.blockedTitle));
   for (const key of [
     "reservationArchiveBalanceDue",
     "reservationArchiveDepositHeld",
@@ -161,13 +226,19 @@ test("money still open keeps the button disabled, and each reason is said", () =
     assert.ok(shown.includes(messages.errors[key]), key);
   }
   act(() => button.click());
-  assert.equal(calls.length, 0, "a disabled button asks nothing");
+  await settle();
+  assert.equal(
+    calls.some((call) => call.endpoint === "archive"),
+    false,
+    "a disabled button asks nothing",
+  );
 });
 
 test("a refusal of the server is said in the dashboard's words", async () => {
   archiveAnswer = () => refusal("errors.reservationArchiveRefundPending");
-  const container = render(<ReservationArchiveCard reservationId={RESERVATION} blockers={[]} />);
-  act(() => buttonNamed(container, words.card.action).click());
+  const container = await renderHeader([]);
+  const dialog = await openArchiveDialog(container);
+  act(() => buttonNamed(dialog, words.action).click());
   await settle();
   assert.deepEqual(toasts, [
     { title: messages.errors.reservationArchiveRefundPending, type: "error" },

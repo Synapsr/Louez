@@ -2910,11 +2910,11 @@
           "pastLastPage": "Na tej stronie nie ma już nic.",
           "firstPage": "Wróć do pierwszej strony"
         },
-        "card": {
-          "title": "Archiwizuj",
+        "action": "Archiwizuj",
+        "dialog": {
+          "title": "Zarchiwizować tę rezerwację?",
           "description": "Usuwa tę zamkniętą rezerwację z listy bieżącej i z harmonogramu. Jej status, kwoty, płatności i dokumenty pozostają bez zmian i w każdej chwili możesz ją przywrócić.",
-          "blockedTitle": "Nie można jej jeszcze zarchiwizować",
-          "action": "Archiwizuj rezerwację"
+          "blockedTitle": "Nie można jej jeszcze zarchiwizować"
         },
         "archived": "Rezerwacja zarchiwizowana",
         "restored": "Rezerwacja przywrócona",

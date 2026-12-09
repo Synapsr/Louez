@@ -2910,11 +2910,11 @@
           "pastLastPage": "Er staat niets meer op deze pagina.",
           "firstPage": "Terug naar de eerste pagina"
         },
-        "card": {
-          "title": "Archiveren",
+        "action": "Archiveren",
+        "dialog": {
+          "title": "Deze reservering archiveren?",
           "description": "Haalt deze afgesloten reservering uit de dagelijkse lijst en de planning. De status, bedragen, betalingen en documenten blijven zoals ze zijn, en u kunt haar op elk moment herstellen.",
-          "blockedTitle": "Ze kan nog niet worden gearchiveerd",
-          "action": "Reservering archiveren"
+          "blockedTitle": "Ze kan nog niet worden gearchiveerd"
         },
         "archived": "Reservering gearchiveerd",
         "restored": "Reservering hersteld",

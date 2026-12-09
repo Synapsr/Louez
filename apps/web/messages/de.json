@@ -2949,11 +2949,11 @@
           "pastLastPage": "Auf dieser Seite ist nichts mehr.",
           "firstPage": "Zurück zur ersten Seite"
         },
-        "card": {
-          "title": "Archivieren",
+        "action": "Archivieren",
+        "dialog": {
+          "title": "Diese Reservierung archivieren?",
           "description": "Nimmt diese abgeschlossene Reservierung aus der Tagesliste und der Planung. Status, Beträge, Zahlungen und Dokumente bleiben unverändert, und Sie können sie jederzeit wiederherstellen.",
-          "blockedTitle": "Sie kann noch nicht archiviert werden",
-          "action": "Reservierung archivieren"
+          "blockedTitle": "Sie kann noch nicht archiviert werden"
         },
         "archived": "Reservierung archiviert",
         "restored": "Reservierung wiederhergestellt",

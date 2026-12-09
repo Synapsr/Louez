@@ -32,7 +32,6 @@ import { EmailContactPopover } from "@/components/dashboard/email-contact-popove
 import { PhoneContactPopover } from "@/components/dashboard/phone-contact-popover";
 import { ReservationItemsCard } from "./reservation-items-card";
 import { ReservationItemDetailsCard } from "./reservation-item-details-card";
-import { ReservationArchiveCard } from "./reservation-archive-card";
 import { ReservationArchivedBanner } from "./reservation-archived-banner";
 import { ReservationHeader } from "./reservation-header";
 import { ReservationBillingDialog } from "./reservation-billing-dialog";
@@ -269,6 +268,11 @@ export function ReservationDetailClient({
     <div className={cn("space-y-4 sm:space-y-6", showMobileQuickActions && "pb-28 md:pb-0")}>
       <ReservationHeader
         readOnly={readOnly}
+        archiveBlockers={
+          !readOnly && canWrite && !reservation.archivedAt && isArchivableReservationStatus(status)
+            ? (reservation.archiveBlockers ?? [])
+            : undefined
+        }
         onBack={onBack}
         onPreviewEmail={onPreviewEmail}
         reservationId={reservation.id}
@@ -522,16 +526,6 @@ export function ReservationDetailClient({
             customerName={`${reservation.customer.firstName} ${reservation.customer.lastName}`.trim()}
             onRecordPayment={() => setPaymentModalOpen(true)}
           />
-
-          {!readOnly &&
-            canWrite &&
-            !reservation.archivedAt &&
-            isArchivableReservationStatus(status) && (
-              <ReservationArchiveCard
-                reservationId={reservation.id}
-                blockers={reservation.archiveBlockers ?? []}
-              />
-            )}
 
           <ReservationCustomerNotes notes={reservation.customerNotes || ""} />
 

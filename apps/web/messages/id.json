@@ -2949,11 +2949,11 @@
           "pastLastPage": "Tidak ada apa pun lagi di halaman ini.",
           "firstPage": "Kembali ke halaman pertama"
         },
-        "card": {
-          "title": "Arsipkan",
+        "action": "Arsipkan",
+        "dialog": {
+          "title": "Arsipkan reservasi ini?",
           "description": "Mengeluarkan reservasi yang sudah ditutup ini dari daftar harian dan jadwal. Status, jumlah, pembayaran, dan dokumennya tetap seperti semula, dan Anda dapat memulihkannya kapan saja.",
-          "blockedTitle": "Belum dapat diarsipkan",
-          "action": "Arsipkan reservasi"
+          "blockedTitle": "Belum dapat diarsipkan"
         },
         "archived": "Reservasi diarsipkan",
         "restored": "Reservasi dipulihkan",

@@ -2949,11 +2949,11 @@
           "pastLastPage": "Ya no hay nada en esta página.",
           "firstPage": "Volver a la primera página"
         },
-        "card": {
-          "title": "Archivar",
+        "action": "Archivar",
+        "dialog": {
+          "title": "¿Archivar esta reserva?",
           "description": "Retira esta reserva cerrada de la lista diaria y de la planificación. Su estado, importes, pagos y documentos se mantienen, y puedes restaurarla en cualquier momento.",
-          "blockedTitle": "Todavía no se puede archivar",
-          "action": "Archivar reserva"
+          "blockedTitle": "Todavía no se puede archivar"
         },
         "archived": "Reserva archivada",
         "restored": "Reserva restaurada",

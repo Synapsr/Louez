@@ -2910,11 +2910,11 @@
           "pastLastPage": "Non c'è più nulla in questa pagina.",
           "firstPage": "Torna alla prima pagina"
         },
-        "card": {
-          "title": "Archivia",
+        "action": "Archivia",
+        "dialog": {
+          "title": "Archiviare questa prenotazione?",
           "description": "Toglie questa prenotazione chiusa dall'elenco quotidiano e dalla pianificazione. Stato, importi, pagamenti e documenti restano invariati, e puoi ripristinarla in qualsiasi momento.",
-          "blockedTitle": "Non può ancora essere archiviata",
-          "action": "Archivia prenotazione"
+          "blockedTitle": "Non può ancora essere archiviata"
         },
         "archived": "Prenotazione archiviata",
         "restored": "Prenotazione ripristinata",

@@ -2949,11 +2949,11 @@
           "pastLastPage": "此页面已没有内容。",
           "firstPage": "返回第一页"
         },
-        "card": {
-          "title": "归档",
+        "action": "归档",
+        "dialog": {
+          "title": "归档这条预订？",
           "description": "将这条已结束的预订从日常列表和排期中移出。其状态、金额、付款和文件保持不变，您可以随时恢复。",
-          "blockedTitle": "暂时无法归档",
-          "action": "归档预订"
+          "blockedTitle": "暂时无法归档"
         },
         "archived": "预订已归档",
         "restored": "预订已恢复",
