@@ -360,12 +360,12 @@ export function UnifiedPaymentSection({
 
   const rentalPaid = getRentalPaid(payments, currency);
 
-  // The deposit by the shared refund rule, as the cancellation preview reads it.
-  const {
-    collected: depositCollected,
-    returned: depositReturned,
-    held: depositToReturn,
-  } = getDepositTotals(payments);
+  // The deposit received by hand, by the shared refund rule, as the cancellation preview reads it.
+  const { collected: depositCollected } = getDepositTotals(payments);
+  // The deposit still held, received by hand or captured from a card hold (`depositBalance`):
+  // what a return takes at most, and what the return dialog counts.
+  const depositHeld = depositBalance(payments, currency);
+  const depositToReturn = depositHeld.returnable / 100;
 
   const damagesPaid = getNetCompletedPaymentAmount(payments, "damage");
 
@@ -563,7 +563,7 @@ export function UnifiedPaymentSection({
 
   const handleReturnDeposit = async () => {
     const amount = typedAmount(paymentAmount) ?? "";
-    const verdict = depositReturnAmount(amount, currency, depositBalance(payments).returnable);
+    const verdict = depositReturnAmount(amount, currency, depositHeld.returnable);
     if (!verdict.ok) {
       toastManager.add({ title: amountRefusal(verdict.refusal), type: "error" });
       return;
@@ -1636,12 +1636,12 @@ export function UnifiedPaymentSection({
               <div className="p-3 rounded-lg bg-muted space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span>{t("payment.depositCollected")}</span>
-                  <span className="font-medium">{money(depositCollected)}</span>
+                  <span className="font-medium">{money(depositHeld.collected / 100)}</span>
                 </div>
-                {depositReturned > 0 && (
+                {depositHeld.returned > 0 && (
                   <div className="flex justify-between text-muted-foreground">
                     <span>{t("payment.alreadyReturned")}</span>
-                    <span>-{money(depositReturned)}</span>
+                    <span>-{money(depositHeld.returned / 100)}</span>
                   </div>
                 )}
                 {damagesPaid > 0 && (

@@ -657,12 +657,13 @@ describe("inbox procedures (database)", { skip: skipWithoutTestDatabase() }, () 
       assert.deepEqual(await overdue(), []);
     });
 
-    test("never for a card hold, a capture, a deposit still due, or a rental not returned", async () => {
+    test("never for a card hold, a capture kept for damages, a deposit still due, or a rental not returned", async () => {
       await setDeadline(7, ago(60 * DAY));
       const held = await returned(20);
       await money(held, "deposit_hold", "300.00", { status: "authorized" });
-      const captured = await returned(20);
-      await money(captured, "deposit_capture", "300.00");
+      const kept = await returned(20);
+      await money(kept, "deposit_capture", "300.00");
+      await money(kept, "damage", "300.00");
       const due = await returned(3);
       await money(due, "deposit", "300.00");
       const ongoing = await reservation("ongoing", { start: ago(30 * DAY), end: ago(20 * DAY) });
@@ -672,17 +673,27 @@ describe("inbox procedures (database)", { skip: skipWithoutTestDatabase() }, () 
       await money(settled, "deposit_return", "300.00");
       assert.deepEqual(await overdue(), []);
 
+      // A capture neither kept for damages nor refunded is owed back, as cash is.
+      const captured = await returned(20);
+      await money(captured, "deposit_capture", "120.00");
+      const [item] = await overdue();
+      assert.equal(item?.reservation?.id, captured);
+      assert.equal(item?.details.amount, "120.00");
+      assert.equal(item?.details.collected, "120.00");
+      await money(captured, "damage", "120.00");
+      assert.deepEqual(await overdue(), []);
+
       // Turned off: the item goes, the payments stay as they are.
       const late = await returned(20);
       await money(late, "deposit", "300.00");
       assert.equal((await overdue()).length, 1);
       await setDeadline(null, ago(MINUTE));
       assert.deepEqual(await overdue(), []);
-      const kept = await louezDb.db
+      const stayed = await louezDb.db
         .select({ id: louezDb.payments.id })
         .from(louezDb.payments)
         .where(orm.eq(louezDb.payments.reservationId, late));
-      assert.equal(kept.length, 1);
+      assert.equal(stayed.length, 1);
     });
 
     test("a deadline set or shortened later counts from then, so a cursor read before it still gets the item", async () => {

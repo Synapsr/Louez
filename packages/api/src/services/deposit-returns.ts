@@ -1,6 +1,13 @@
 import { customers, db, excludeTestReservations, payments, reservations } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
-import { depositHoldRowKind, getSettledPaymentAmount, isStripeRefundRow } from "@louez/utils";
+import {
+  depositHoldRowKind,
+  getSettledPaymentAmount,
+  isPaymentInCurrency,
+  isStripeRefundRow,
+} from "@louez/utils";
+import { addDays } from "date-fns";
+import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import { and, eq, exists, inArray, isNotNull, lt, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 
@@ -12,23 +19,21 @@ import {
   type DepositReturnStatus,
   type ListOverdueDepositReturnsInput,
 } from "../contracts/deposit-returns";
-import { fromHundredths, hundredthsOf } from "./payment-amount";
+import { depositBalance, fromHundredths, hundredthsOf } from "./payment-amount";
 
 /**
  * The follow-up of a deposit's return, read from the reservation's payments
  * as they are: nothing is stored apart, nothing is recorded, and no money
  * moves. A store that sets a deadline (`settings.depositReturnDeadlineDays`)
  * gives back what it collected within that many calendar days of the
- * return; past them, what is left to give back is overdue. Without a
- * deadline, nothing is followed.
+ * return, in its time zone; past them, what is left to give back is overdue.
+ * Without a deadline, nothing is followed.
  *
- * What is left to give back is what the dashboard's return dialog suggests:
- * the deposit received by hand held by the shared refund rule
- * (`getSettledPaymentAmount`, as `getDepositTotals` reads it), less the
- * damages recorded on the reservation, which the store takes from it. A card
- * hold is no money: an authorization still held is released, never returned,
- * and what the store captured from one is the store's to keep (a capture
- * covers damages or a loss), unless it refunds it.
+ * Its money is the deposit's balance (`depositBalance`, the ceiling of a
+ * deposit return): what was collected, by hand or by capturing a card hold,
+ * what was given back, and what is still held. Of what is held, the store
+ * keeps the damages recorded on the reservation; the rest is left to give
+ * back. A card hold still held is no money: it is released, never returned.
  */
 
 const DAY_MS = 86_400_000;
@@ -40,6 +45,9 @@ export interface DepositLedgerRow {
   status: string;
   /** As stored (`decimal(10,2)`). */
   amount: string;
+  /** With `currency`, tells a Stripe payment, whose currency is its own. */
+  method: string;
+  currency: string | null;
   refundOfPaymentId: string | null;
   stripeRefundId: string | null;
   stripePaymentIntentId: string | null;
@@ -54,7 +62,7 @@ export interface DepositLedger {
   heldOnCard: number;
   /** Taken for the deposit, by hand or captured from a card hold, before anything was given back. */
   collected: number;
-  /** Kept by the store: captured from a card hold, and the damages taken from the deposit received by hand. */
+  /** Kept by the store for damages: the damages recorded, up to what is held. */
   retained: number;
   /** Given back to the customer. */
   returned: number;
@@ -62,59 +70,41 @@ export interface DepositLedger {
   remaining: number;
 }
 
-const sumOf = (rows: readonly DepositLedgerRow[]) =>
-  rows.reduce((total, row) => total + hundredthsOf(row.amount), 0);
-
-/** Completed money of one type, refunds of it taken off (`getSettledPaymentAmount`), in hundredths. */
-const settledOf = (rows: readonly DepositLedgerRow[], type: string) =>
-  Math.round(getSettledPaymentAmount(rows, type) * 100);
-
 /**
- * The deposit of one reservation, from all its payment rows:
+ * The deposit of one reservation, from all its payment rows, in its
+ * `currency` (a payment in another currency counts for nothing):
  * - `heldOnCard`: its card authorization still held (`depositHoldRowKind`
  *   `held`), which is no money;
- * - `collected`: its completed `deposit` and `deposit_capture` rows, with the
- *   Stripe refunds of them added back, as a Stripe refund is taken off the
- *   charge it gives back;
- * - `returned`: its completed `deposit_return` rows, by hand or through
- *   Stripe; one given back against a payment counts once that payment is
- *   completed;
- * - `retained`: what it keeps of its captures, and the damages taken from the
- *   deposit received by hand, up to it;
- * - `remaining`: the deposit received by hand still held, less those damages.
+ * - `collected`, `returned`: as `depositBalance` counts them;
+ * - `retained`: the damages recorded (`getSettledPaymentAmount`), which the
+ *   store takes from the deposit still held, up to it;
+ * - `remaining`: the deposit still held, less those damages.
+ * What was collected is kept, given back or left to give back.
  */
-export function depositLedger(rows: readonly DepositLedgerRow[]): DepositLedger {
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  const completed = rows.filter((row) => row.status === "completed");
-  const taken = completed.filter(
-    (row) =>
-      (row.type === "deposit" || row.type === "deposit_capture") &&
-      !row.refundOfPaymentId &&
-      !isStripeRefundRow(row),
+export function depositLedger(rows: readonly DepositLedgerRow[], currency: string): DepositLedger {
+  const balance = depositBalance(rows, currency);
+  const damages = Math.min(
+    Math.max(0, Math.round(getSettledPaymentAmount(rows, "damage", currency) * 100)),
+    balance.returnable,
   );
-  const returns = completed.filter((row) => {
-    if (row.type !== "deposit_return") return false;
-    if (isStripeRefundRow(row) || !row.refundOfPaymentId) return true;
-    return byId.get(row.refundOfPaymentId)?.status === "completed";
-  });
-  const refundedOnline = returns.filter((row) => isStripeRefundRow(row));
-  const heldByHand = Math.max(0, settledOf(rows, "deposit") - settledOf(rows, "deposit_return"));
-  const damages = Math.min(Math.max(0, settledOf(rows, "damage")), heldByHand);
   return {
-    heldOnCard: sumOf(rows.filter((row) => depositHoldRowKind(row) === "held")),
-    collected: sumOf(taken) + sumOf(refundedOnline),
-    retained: Math.max(0, settledOf(rows, "deposit_capture")) + damages,
-    returned: sumOf(returns),
-    remaining: heldByHand - damages,
+    heldOnCard: rows
+      .filter((row) => depositHoldRowKind(row) === "held" && isPaymentInCurrency(row, currency))
+      .reduce((total, row) => total + hundredthsOf(row.amount), 0),
+    collected: balance.collected,
+    retained: damages,
+    returned: balance.returned,
+    remaining: balance.returnable - damages,
   };
 }
 
 /**
  * When the rows last raised what is left to give back: the latest deposit
- * received, or damage or return given back again. Null when none did. Only
- * one added after the due date moves when the deposit is overdue from.
+ * received or captured, or damage or return given back again. Null when
+ * none did. Only one added after the due date moves when the deposit is
+ * overdue from.
  */
-function owedRaisedAt(rows: readonly DepositLedgerRow[]): Date | null {
+function owedRaisedAt(rows: readonly DepositLedgerRow[], currency: string): Date | null {
   const byId = new Map(rows.map((row) => [row.id, row]));
   let latest: Date | null = null;
   for (const row of rows) {
@@ -122,8 +112,10 @@ function owedRaisedAt(rows: readonly DepositLedgerRow[]): Date | null {
     const original = row.refundOfPaymentId ? byId.get(row.refundOfPaymentId) : undefined;
     const raises = row.refundOfPaymentId
       ? original?.status === "completed" &&
-        (original.type === "damage" || original.type === "deposit_return")
-      : row.type === "deposit";
+        (original.type === "damage" || original.type === "deposit_return") &&
+        isPaymentInCurrency(original, currency)
+      : (row.type === "deposit" || row.type === "deposit_capture") &&
+        isPaymentInCurrency(row, currency);
     if (raises && (!latest || row.createdAt > latest)) latest = row.createdAt;
   }
   return latest;
@@ -142,9 +134,45 @@ export function depositReturnDeadlineDays(
     : null;
 }
 
-/** When a deposit is due back: the return, plus the deadline in calendar days. */
-export const depositReturnDueAt = (returnedAt: Date, deadlineDays: number) =>
-  new Date(returnedAt.getTime() + deadlineDays * DAY_MS);
+/** A store's deposit return deadline: its calendar days, and the time zone they are counted in. */
+export interface DepositReturnDeadline {
+  days: number;
+  /** The store's (`settings.timezone`); null counts in UTC. */
+  timezone: string | null;
+}
+
+/** The store's deadline and its time zone, or null when it keeps none. */
+export function depositReturnDeadlineOf(
+  settings: Pick<StoreSettings, "depositReturnDeadlineDays" | "timezone"> | null | undefined,
+): DepositReturnDeadline | null {
+  const days = depositReturnDeadlineDays(settings);
+  return days === null ? null : { days, timezone: settings?.timezone ?? null };
+}
+
+/** A time zone Intl knows, or UTC. */
+function zoneOf(timezone: string | null | undefined): string {
+  if (!timezone) return "UTC";
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: timezone });
+    return timezone;
+  } catch {
+    return "UTC";
+  }
+}
+
+/**
+ * When a deposit is due back: the return, plus the deadline in calendar days
+ * of the store's time zone, at the same time of day there (a day across a
+ * change of clocks lasts 23 or 25 hours).
+ */
+export const depositReturnDueAt = (
+  returnedAt: Date,
+  deadlineDays: number,
+  timezone: string | null | undefined,
+) => {
+  const zone = zoneOf(timezone);
+  return fromZonedTime(addDays(toZonedTime(returnedAt, zone), deadlineDays), zone);
+};
 
 /**
  * The follow-up of a returned reservation's deposit at `now`; null when its
@@ -154,13 +182,13 @@ export const depositReturnDueAt = (returnedAt: Date, deadlineDays: number) =>
 export function depositReturnFollowUp(input: {
   rows: readonly DepositLedgerRow[];
   returnedAt: Date;
-  deadlineDays: number;
+  deadline: DepositReturnDeadline;
   currency: string;
   now: Date;
 }): DepositReturnFollowUp | null {
-  const ledger = depositLedger(input.rows);
+  const ledger = depositLedger(input.rows, input.currency);
   if (ledger.collected === 0 && ledger.heldOnCard === 0 && ledger.returned === 0) return null;
-  const dueAt = depositReturnDueAt(input.returnedAt, input.deadlineDays);
+  const dueAt = depositReturnDueAt(input.returnedAt, input.deadline.days, input.deadline.timezone);
   const lateMs = input.now.getTime() - dueAt.getTime();
   const status: DepositReturnStatus =
     ledger.remaining <= 0 ? "settled" : lateMs > 0 ? "overdue" : "due";
@@ -175,7 +203,7 @@ export function depositReturnFollowUp(input: {
     returnedAt: input.returnedAt,
     dueAt,
     daysOverdue: status === "overdue" ? Math.ceil(lateMs / DAY_MS) : 0,
-    deadlineDays: input.deadlineDays,
+    deadlineDays: input.deadline.days,
   };
 }
 
@@ -187,6 +215,8 @@ export const depositLedgerColumns = {
   type: payments.type,
   status: payments.status,
   amount: payments.amount,
+  method: payments.method,
+  currency: payments.currency,
   refundOfPaymentId: payments.refundOfPaymentId,
   stripeRefundId: payments.stripeRefundId,
   stripePaymentIntentId: payments.stripePaymentIntentId,
@@ -195,14 +225,13 @@ export const depositLedgerColumns = {
   createdAt: payments.createdAt,
 };
 
-/** A deposit received by hand, in the query that keeps the reservations that may hold one. */
-const received = alias(payments, "deposit_received");
+/** Money taken for a deposit, in the query that keeps the reservations that may hold one. */
+const taken = alias(payments, "deposit_taken");
 
 /** A store whose overdue deposit returns are read. */
 export interface DepositReturnStore {
   id: string;
-  /** Its deadline (`depositReturnDeadlineDays`). */
-  deadlineDays: number;
+  deadline: DepositReturnDeadline;
   /** When it last set or changed its deadline; null when never. */
   deadlineChangedAt: Date | null;
   /** Its currency, for a reservation made before reservations kept their own. */
@@ -230,31 +259,35 @@ export interface OverdueDepositReturn {
 
 /**
  * The store's returned reservations whose deposit is overdue at `now`, by
- * due date then id. Read whole, then counted by `depositLedger`: the query
- * keeps only what may hold a deposit to give back (returned before the
- * deadline ran out, with a deposit received by hand), and the ledger decides.
- * `reservationIds` narrows it to those reservations.
+ * due date then id; never a test reservation, which nobody owes anything.
+ * Read whole, then counted by `depositLedger`: the query keeps only what may
+ * hold a deposit to give back (returned before the deadline ran out, a day
+ * of margin for a change of clocks, with a deposit received or captured),
+ * and the ledger decides. `reservationIds` narrows it to those reservations.
  */
 export async function listOverdueDepositReturns(
   store: DepositReturnStore,
-  options: { now: Date; testReservations: boolean; reservationIds?: readonly string[] },
+  options: { now: Date; reservationIds?: readonly string[] },
 ): Promise<OverdueDepositReturn[]> {
   if (options.reservationIds?.length === 0) return [];
   const candidates = and(
     eq(reservations.storeId, store.id),
-    options.testReservations ? undefined : excludeTestReservations(),
+    excludeTestReservations(),
     eq(reservations.status, "completed"),
     isNotNull(reservations.returnedAt),
-    lt(reservations.returnedAt, new Date(options.now.getTime() - store.deadlineDays * DAY_MS)),
+    lt(
+      reservations.returnedAt,
+      new Date(options.now.getTime() - (store.deadline.days - 1) * DAY_MS),
+    ),
     exists(
       db
         .select({ one: sql`1` })
-        .from(received)
+        .from(taken)
         .where(
           and(
-            eq(received.reservationId, reservations.id),
-            eq(received.type, "deposit"),
-            eq(received.status, "completed"),
+            eq(taken.reservationId, reservations.id),
+            inArray(taken.type, ["deposit", "deposit_capture"]),
+            eq(taken.status, "completed"),
           ),
         ),
     ),
@@ -295,15 +328,16 @@ export async function listOverdueDepositReturns(
   for (const row of rows) {
     if (!row.returnedAt) continue;
     const ledger = rowsByReservation.get(row.id) ?? [];
+    const currency = row.currency ?? store.currency;
     const followUp = depositReturnFollowUp({
       rows: ledger,
       returnedAt: row.returnedAt,
-      deadlineDays: store.deadlineDays,
-      currency: row.currency ?? store.currency,
+      deadline: store.deadline,
+      currency,
       now: options.now,
     });
     if (followUp?.status !== "overdue") continue;
-    const raisedAt = owedRaisedAt(ledger);
+    const raisedAt = owedRaisedAt(ledger, currency);
     overdue.push({
       reservation: {
         id: row.id,
@@ -380,7 +414,7 @@ function decodeListCursor(raw: string): ListPosition {
 export async function pageOverdueDepositReturns(
   store: DepositReturnStore | null,
   input: ListOverdueDepositReturnsInput,
-  options: { now: Date; testReservations: boolean },
+  options: { now: Date },
 ) {
   const after = input.cursor ? decodeListCursor(input.cursor) : null;
   if (!store) return { deadlineDays: null, items: [], nextCursor: null };
@@ -390,7 +424,7 @@ export async function pageOverdueDepositReturns(
   const items = rest.slice(0, limit);
   const last = items.at(-1);
   return {
-    deadlineDays: store.deadlineDays,
+    deadlineDays: store.deadline.days,
     items,
     nextCursor: rest.length > limit && last ? encodeListCursor(positionOf(last)) : null,
   };

@@ -34,19 +34,23 @@ export const depositReturnFollowUpSchema = z.object({
     "A card authorization (Stripe hold) still held and not captured: no money was taken, so none of it is to give back; it is released, not returned.",
   ),
   collected: amountSchema.describe(
-    "Money taken for the deposit: received by hand (cash, transfer, card terminal, check or other) and captured from a card hold, before anything was given back.",
+    "Money taken for the deposit: received by hand (cash, transfer, card terminal, check or other) and captured from a card hold, before anything was given back. A payment in another currency than the reservation's counts in none of these amounts.",
   ),
   retained: amountSchema.describe(
-    "Kept by the store: what it captured from a card hold, and the damages recorded on the reservation, taken from the deposit received by hand up to its amount.",
+    "Kept by the store for damages: the damages recorded on the reservation, taken from the deposit still held up to its amount.",
   ),
   returned: amountSchema.describe(
-    "Given back to the customer: the deposit returns recorded by hand and the refunds of a captured deposit.",
+    "Given back to the customer: the deposit returns recorded by hand and the refunds of a capture through Stripe.",
   ),
   remaining: amountSchema.describe(
-    "Still to give back: the deposit received by hand, less what was given back and the damages taken from it.",
+    "Still to give back: the deposit still held (received by hand or captured from a card hold, less what was given back), less the damages kept. A deposit return records at most what is still held.",
   ),
   returnedAt: z.date().describe("When the rental was marked returned."),
-  dueAt: z.date().describe("returnedAt plus deadlineDays, in calendar days."),
+  dueAt: z
+    .date()
+    .describe(
+      "returnedAt plus deadlineDays calendar days in the store's time zone, at the same time of day.",
+    ),
   daysOverdue: z
     .number()
     .int()

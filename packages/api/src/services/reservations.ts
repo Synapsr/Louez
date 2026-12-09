@@ -66,7 +66,7 @@ import { analyticsEventIdentity, enqueueEffects } from "../platform/effects";
 import { platformErrors } from "../platform/errors";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import { customerFieldSearchCondition } from "./customer-fields";
-import { depositReturnFollowUp } from "./deposit-returns";
+import { depositReturnFollowUp, type DepositReturnDeadline } from "./deposit-returns";
 import { readArchiveBlockers } from "./reservation-archive";
 import { preparationToken } from "./reservation-preparation";
 import { RETURNS_READ, toReservationReturn } from "./returned-stock";
@@ -95,10 +95,10 @@ export interface ReservationReader {
   /** The same for payments: their rows, notes and Stripe ids. */
   payments: boolean;
   /**
-   * The store's deposit return deadline in days (`depositReturnDeadlineDays`):
-   * a returned reservation's deposit is followed against it. Null: none.
+   * The store's deposit return deadline (`depositReturnDeadlineOf`): a
+   * returned reservation's deposit is followed against it. Null: none.
    */
-  depositReturnDeadlineDays: number | null;
+  depositReturnDeadline: DepositReturnDeadline | null;
   /**
    * The reader sees the store's test reservation: a person in the dashboard
    * only (`canSeeTestReservations`, platform/test-reservation-visibility.ts).
@@ -751,11 +751,11 @@ export async function getReservation(
 
   // A returned rental's deposit, against the store's deadline.
   const depositReturn =
-    reader.depositReturnDeadlineDays !== null && row.status === "completed" && row.returnedAt
+    reader.depositReturnDeadline && row.status === "completed" && row.returnedAt
       ? depositReturnFollowUp({
           rows: row.payments,
           returnedAt: row.returnedAt,
-          deadlineDays: reader.depositReturnDeadlineDays,
+          deadline: reader.depositReturnDeadline,
           currency,
           now: new Date(),
         })

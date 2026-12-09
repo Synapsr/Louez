@@ -256,7 +256,11 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
     reservationId: string,
     type: "deposit" | "deposit_return" | "deposit_hold" | "deposit_capture" | "damage",
     amount: string,
-    options: { method?: "cash" | "transfer" | "stripe"; status?: "completed" | "authorized" } = {},
+    options: {
+      method?: "cash" | "transfer" | "stripe";
+      status?: "completed" | "authorized";
+      currency?: string;
+    } = {},
   ) {
     await louezDb.db.insert(louezDb.payments).values({
       id: nextId("dr_pay"),
@@ -269,7 +273,7 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
       status: options.status ?? "completed",
       stripePaymentIntentId:
         type === "deposit_hold" || type === "deposit_capture" ? "pi_test" : null,
-      currency: "EUR",
+      currency: options.currency ?? "EUR",
       paidAt: ago(20 * DAY),
     });
   }
@@ -318,7 +322,7 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
     assert.equal((await get(settled)).depositReturn?.status, "settled");
   });
 
-  test("a card hold is no money to give back; a capture is kept", async () => {
+  test("a card hold is no money to give back; a capture is, unless kept for damages", async () => {
     await setDeadline(7);
     const held = await reservation({ returnedDaysAgo: 20 });
     await payment(held, "deposit_hold", "300.00", { status: "authorized" });
@@ -328,11 +332,50 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
     assert.equal(heldRead?.collected, "0.00");
 
     const captured = await reservation({ returnedDaysAgo: 20 });
+    await payment(captured, "deposit_hold", "300.00", { status: "completed" });
     await payment(captured, "deposit_capture", "90.00");
     const capturedRead = (await get(captured)).depositReturn;
-    assert.equal(capturedRead?.status, "settled");
+    assert.equal(capturedRead?.status, "overdue");
     assert.equal(capturedRead?.collected, "90.00");
-    assert.equal(capturedRead?.retained, "90.00");
+    assert.equal(capturedRead?.retained, "0.00");
+    assert.equal(capturedRead?.remaining, "90.00");
+
+    // The damages recorded are what the store keeps of it.
+    await payment(captured, "damage", "90.00");
+    const keptRead = (await get(captured)).depositReturn;
+    assert.equal(keptRead?.status, "settled");
+    assert.equal(keptRead?.retained, "90.00");
+  });
+
+  test("a payment in another currency than the reservation's counts for nothing", async () => {
+    await setDeadline(7);
+    const id = await reservation({ returnedDaysAgo: 20 });
+    await payment(id, "deposit", "100.00");
+    await payment(id, "deposit_capture", "90.00", { currency: "USD" });
+    const read = (await get(id)).depositReturn;
+    assert.equal(read?.currency, "EUR");
+    assert.equal(read?.collected, "100.00");
+    assert.equal(read?.remaining, "100.00");
+  });
+
+  test("the due date counts calendar days in the store's time zone", async () => {
+    await setDeadline(1);
+    await louezDb.db
+      .update(louezDb.stores)
+      .set({ settings: { ...SETTINGS, timezone: "Europe/Paris", depositReturnDeadlineDays: 1 } })
+      .where(orm.eq(louezDb.stores.id, STORE));
+    const id = await reservation();
+    // Saturday 28 March 2026, 23:30 in Paris; the clocks go forward that night.
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ returnedAt: new Date("2026-03-28T22:30:00Z") })
+      .where(orm.eq(louezDb.reservations.id, id));
+    await payment(id, "deposit", "100.00");
+    assert.equal(
+      (await get(id)).depositReturn?.dueAt.toISOString(),
+      "2026-03-29T21:30:00.000Z",
+      "Sunday 29 March, 23:30 in Paris",
+    );
   });
 
   test("no follow-up before the return, without a deposit, or without payments read", async () => {
@@ -363,7 +406,7 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
     const later = await reservation({ returnedDaysAgo: 30 });
     await payment(later, "deposit", "200.00");
     await payment(later, "deposit_return", "50.00");
-    // Due, settled, a card hold, a capture, not returned, another store's, a test reservation.
+    // Due, settled, a card hold, not returned, another store's, a test reservation.
     const due = await reservation({ returnedDaysAgo: 5 });
     await payment(due, "deposit", "300.00");
     const settled = await reservation({ returnedDaysAgo: 20 });
@@ -373,6 +416,12 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
     await payment(held, "deposit_hold", "300.00", { status: "authorized" });
     const captured = await reservation({ returnedDaysAgo: 20 });
     await payment(captured, "deposit_capture", "300.00");
+    // A capture kept for damages, and one in another currency than the reservation's.
+    const kept = await reservation({ returnedDaysAgo: 20 });
+    await payment(kept, "deposit_capture", "300.00");
+    await payment(kept, "damage", "300.00");
+    const dollars = await reservation({ returnedDaysAgo: 20 });
+    await payment(dollars, "deposit_capture", "300.00", { currency: "USD" });
     const ongoing = await reservation({ status: "ongoing" });
     await payment(ongoing, "deposit", "300.00");
     await setDeadline(14, OTHER_STORE);
@@ -384,9 +433,10 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
     const key = await apiKey();
     const page = await listOverdue(key());
     assert.equal(page.deadlineDays, 14);
+    // A capture neither kept for damages nor refunded is owed back, as cash is.
     assert.deepEqual(
       page.items.map((item) => item.reservation.id),
-      [later, late],
+      [later, late, captured],
     );
     const [first] = page.items;
     assert.equal(first?.depositReturn.remaining, "150.00");
@@ -399,11 +449,10 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
     );
     assert.equal(page.nextCursor, null);
 
-    // A person in the dashboard also sees the store's test reservation.
-    assert.deepEqual(
-      (await listOverdue()).items.map((item) => item.reservation.id),
-      [later, late, testBooking],
-    );
+    // Nobody owes a test reservation's deposit: not even the dashboard lists it.
+    const fromDashboard = (await listOverdue()).items.map((item) => item.reservation.id);
+    assert.deepEqual(fromDashboard, [later, late, captured]);
+    assert.ok(!fromDashboard.includes(testBooking));
 
     // The other store's key reads its own.
     const otherKey = await apiKey(reader, OTHER_STORE);

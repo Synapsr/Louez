@@ -1062,7 +1062,7 @@ describe(
                 timezone: null,
                 customers: true,
                 payments: true,
-                depositReturnDeadlineDays: null,
+                depositReturnDeadline: null,
                 testReservations: true,
               },
               store: { id: STORE, name: "A store", slug: "rd-store-a", ownerUserId: OWNER },

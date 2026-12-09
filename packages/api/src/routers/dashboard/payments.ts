@@ -56,16 +56,9 @@ import { apiError, platformErrors } from "../../platform/errors";
 import { dashboardPageLinks, reservationLinks } from "../../platform/links";
 import type { ProcedureScope } from "../../platform/permissions";
 import { storeProcedure } from "../../platform/procedures";
-import {
-  canSeeTestReservations,
-  hidesTestPayment,
-  hidesTestReservation,
-} from "../../platform/test-reservation-visibility";
+import { hidesTestPayment, hidesTestReservation } from "../../platform/test-reservation-visibility";
 import { dashboardProcedure } from "../../procedures";
-import {
-  depositReturnDeadlineDays,
-  pageOverdueDepositReturns,
-} from "../../services/deposit-returns";
+import { depositReturnDeadlineOf, pageOverdueDepositReturns } from "../../services/deposit-returns";
 import { bookingModeOf } from "../../services/launch";
 import {
   deletePayment,
@@ -388,7 +381,7 @@ const recordDepositReturnProcedure = storeProcedure
     mcp: {
       name: "record_deposit_return",
       title: "Record Deposit Return",
-      description: `Record a deposit return the store has already made: adds it to the reservation's payments, as the amount given back and how (cash, card, transfer, check or other). It moves no money: nothing is refunded or released, through Stripe or otherwise. Refused above the deposit collected and not yet returned, for an amount with more decimals than the reservation's currency (none in yen), and for a reservation in a three-decimal currency. ${approvalAsked("a preview showing that balance")} ${LINKS_NOTE}`,
+      description: `Record a deposit return the store has already made: adds it to the reservation's payments, as the amount given back and how (cash, card, transfer, check or other). It moves no money: nothing is refunded or released, through Stripe or otherwise. Refused above the deposit still held: received by hand or captured from a card hold, less what was already given back or refunded (a card hold not captured is not money held); for an amount with more decimals than the reservation's currency (none in yen), and for a reservation in a three-decimal currency. ${approvalAsked("a preview showing that balance")} ${LINKS_NOTE}`,
       bundle: "daily",
       effect: "additive",
     },
@@ -396,7 +389,7 @@ const recordDepositReturnProcedure = storeProcedure
   .route({
     method: "POST",
     path: "/reservations/{reservationId}/deposit-returns",
-    description: `Records a deposit the store has already given back: the amount and how (cash, card, transfer, check or other). It moves no money: nothing is refunded or released, through Stripe or otherwise. Refused with \`DEPOSIT_RETURN_AMOUNT_INVALID\` for an amount that is zero, negative, not a plain decimal with at most 8 digits before the point and 2 after, or with more decimals than the reservation's currency (its \`details\` then give the currency and its decimals), with \`PAYMENT_CURRENCY_NOT_SUPPORTED\` for a reservation in a three-decimal currency, and with \`DEPOSIT_RETURN_EXCEEDS_BALANCE\` above the returnable balance: the reservation's completed \`deposit\` rows minus its completed \`deposit_return\` rows. Stripe deposit holds and captures are not in that balance. The check is this operation's own: a \`deposit_return\` recorded with \`POST /reservations/{reservationId}/payments\` is not checked. ${restApprovalAsked("a preview showing that balance")} ${REST_LINKS_NOTE}`,
+    description: `Records a deposit the store has already given back: the amount and how (cash, card, transfer, check or other). It moves no money: nothing is refunded or released, through Stripe or otherwise. Refused with \`DEPOSIT_RETURN_AMOUNT_INVALID\` for an amount that is zero, negative, not a plain decimal with at most 8 digits before the point and 2 after, or with more decimals than the reservation's currency (its \`details\` then give the currency and its decimals), with \`PAYMENT_CURRENCY_NOT_SUPPORTED\` for a reservation in a three-decimal currency, and with \`DEPOSIT_RETURN_EXCEEDS_BALANCE\` above the deposit still held: the reservation's completed \`deposit\` rows and captures of a card hold (\`deposit_capture\`), net of the refunds of them, less the \`deposit_return\` rows recorded apart, in the reservation's currency (a payment in another currency counts for nothing). A card hold that was not captured is not in it. The check is this operation's own: a \`deposit_return\` recorded with \`POST /reservations/{reservationId}/payments\` is not checked. ${restApprovalAsked("a preview showing that balance")} ${REST_LINKS_NOTE}`,
   })
   .input(recordDepositReturnInput)
   .output(recordDepositReturnOutput)
@@ -415,7 +408,7 @@ const recordDepositReturnProcedure = storeProcedure
 // --- Deposits to give back -----------------------------------------------------
 
 const OVERDUE_DEPOSIT_RETURNS_HELP =
-  "Each comes with its deposit's breakdown, read from its payments: held on a card and not captured (a card hold is never money to give back), collected by hand or captured from a card hold, kept (what was captured, and the damages recorded, taken from the deposit), given back, and still to give back (`remaining`), with `dueAt`, `daysOverdue` and the store's `deadlineDays`. Oldest due first; `nextCursor` gives the next page, null on the last. `deadlineDays` is null, and the list empty, when the store keeps no deadline.";
+  "Each comes with its deposit's breakdown, read from its payments: held on a card and not captured (a card hold is never money to give back), collected by hand or captured from a card hold (a capture is money to give back unless kept for damages or refunded), kept for the damages recorded, given back, and still to give back (`remaining`), with `dueAt`, `daysOverdue` and the store's `deadlineDays`. Oldest due first; `nextCursor` gives the next page, null on the last. `deadlineDays` is null, and the list empty, when the store keeps no deadline.";
 
 const listOverdueDepositReturnsProcedure = storeProcedure
   .meta({
@@ -441,18 +434,16 @@ const listOverdueDepositReturnsProcedure = storeProcedure
     if (!mayRead(context, "reservations")) {
       throw platformErrors.permissionDenied("reservations:read");
     }
-    const deadlineDays = depositReturnDeadlineDays(context.store.settings);
+    const deadline = depositReturnDeadlineOf(context.store.settings);
     const page = await pageOverdueDepositReturns(
-      deadlineDays === null
-        ? null
-        : {
-            id: context.actor.storeId,
-            deadlineDays,
-            deadlineChangedAt: context.store.depositReturnDeadlineChangedAt,
-            currency: context.store.settings?.currency ?? "EUR",
-          },
+      deadline && {
+        id: context.actor.storeId,
+        deadline,
+        deadlineChangedAt: context.store.depositReturnDeadlineChangedAt,
+        currency: context.store.settings?.currency ?? "EUR",
+      },
       input,
-      { now: await databaseNow(), testReservations: canSeeTestReservations(context.actor) },
+      { now: await databaseNow() },
     );
     const customers = mayRead(context, "customers");
     return {

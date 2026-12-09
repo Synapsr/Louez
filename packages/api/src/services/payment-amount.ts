@@ -1,4 +1,11 @@
-import { currencyMinorDigits, refundRowCounts, type StripeRefundIds } from "@louez/utils";
+import {
+  currencyMinorDigits,
+  getSettledPaymentAmount,
+  isPaymentInCurrency,
+  isStripeRefundRow,
+  refundRowCounts,
+  type SettledPaymentRow,
+} from "@louez/utils";
 
 /**
  * The amount a payment written by hand takes (`dashboard.payments.record`,
@@ -84,9 +91,8 @@ export type DepositReturnVerdict =
  * The amount of a deposit return (`dashboard.payments.recordDepositReturn`,
  * and the dashboard's own return), as the write judges it before it asks:
  * `paymentAmount`, above zero; then, in the reservation's `currency`,
- * `currencyFit`; then within `returnableHundredths`, the deposit collected
- * and not yet returned (`depositBalance`) as the write counts it under the
- * reservation's lock. Its display judges it the same way.
+ * `currencyFit`; then within `returnableHundredths`, the deposit still held
+ * (`depositBalance`) as the write counts it under the reservation's lock. Its display judges it the same way.
  */
 export function depositReturnAmount(
   raw: string,
@@ -106,32 +112,79 @@ export function depositReturnAmount(
   return { ok: true, amount };
 }
 
-/** A reservation's deposit, in hundredths: collected, returned, and still returnable. */
+/** A reservation's deposit, in hundredths: taken, given back, and still held to give back. */
 export interface DepositBalanceHundredths {
   collected: number;
   returned: number;
   returnable: number;
 }
 
+/** Money taken for a deposit: one received by hand, or the capture of a card hold. */
+const isDepositTaken = (row: SettledPaymentRow) =>
+  (row.type === "deposit" || row.type === "deposit_capture") &&
+  !row.refundOfPaymentId &&
+  !isStripeRefundRow(row);
+
 /**
- * The deposit a reservation's payments hold, counted in hundredths, as exact
- * integers (`hundredthsOf`): its completed `deposit` rows, its completed
- * `deposit_return` rows, and the difference. Never in floating point, where
- * €0.30 less €0.10 is 0.19999999999999998 and a return of €0.20 would not
- * fit. Hundredths are the unit the rows hold (`decimal(10,2)`), whatever
- * their currency, as for the refund's ceiling: a yen is a hundred of them.
+ * The deposit a reservation's payments hold, in hundredths of its `currency`,
+ * as exact integers:
+ * - `collected`: what was taken for it, its completed `deposit` rows and the
+ *   captures of a card hold (`deposit_capture`), with the Stripe refunds of
+ *   them added back, as a Stripe refund is taken off the charge it gives back;
+ * - `returned`: what was given back, its completed `deposit_return` rows, by
+ *   hand or through Stripe, and a Stripe refund still pending at Stripe, which
+ *   Stripe already takes off its charge (`refundRowCounts`); one given back
+ *   against a payment counts once that payment is completed;
+ * - `returnable`: what is still held, the deposits and captures net of the
+ *   refunds of them, less the returns recorded apart, by the shared refund
+ *   rule (`getSettledPaymentAmount`), never below zero.
+ *
+ * A card hold that was not captured is no money: it is in none of them. A
+ * payment in another currency than the reservation's, and a refund of one,
+ * counts for nothing (`isPaymentInCurrency`). The ceiling of a deposit
+ * return (`recordDepositReturn`, and the dashboard's), and what the deposit's
+ * follow-up counts (services/deposit-returns.ts). Hundredths are the unit the
+ * rows hold (`decimal(10,2)`), whatever their currency, as for the refund's
+ * ceiling: a yen is a hundred of them.
  */
 export function depositBalance(
-  rows: ReadonlyArray<StripeRefundIds & { type: string; status: string; amount: string }>,
+  rows: readonly SettledPaymentRow[],
+  currency: string,
 ): DepositBalanceHundredths {
-  const sumOf = (type: string, counts: (row: (typeof rows)[number]) => boolean) =>
-    rows
-      .filter((row) => row.type === type && counts(row))
-      .reduce((sum, row) => sum + hundredthsOf(row.amount), 0);
-  const collected = sumOf("deposit", (row) => row.status === "completed");
-  // A Stripe refund of the deposit still pending at Stripe counts, as Stripe counts it.
-  const returned = sumOf("deposit_return", refundRowCounts);
-  return { collected, returned, returnable: collected - returned };
+  const byId = new Map(rows.flatMap((row) => (row.id ? [[row.id, row]] : [])));
+  const inCurrency = (row: SettledPaymentRow) => isPaymentInCurrency(row, currency);
+  let collected = 0;
+  let returned = 0;
+  for (const row of rows) {
+    // A Stripe refund still pending at Stripe counts, as Stripe counts it on its charge.
+    if (!refundRowCounts(row)) continue;
+    const amount = hundredthsOf(String(row.amount));
+    if (isDepositTaken(row)) {
+      if (inCurrency(row)) collected += amount;
+      continue;
+    }
+    if (row.type !== "deposit_return") continue;
+    const original = row.refundOfPaymentId ? byId.get(row.refundOfPaymentId) : undefined;
+    if (isStripeRefundRow(row)) {
+      // Taken off the charge it gives back: it was taken, and it was given back.
+      const ofDeposit = !original || isDepositTaken(original);
+      if (ofDeposit && inCurrency(row)) {
+        collected += amount;
+        returned += amount;
+      }
+      continue;
+    }
+    const counts = original
+      ? original.status === "completed" && isDepositTaken(original) && inCurrency(original)
+      : !row.refundOfPaymentId && inCurrency(row);
+    if (counts) returned += amount;
+  }
+  const held = (type: string) => Math.round(getSettledPaymentAmount(rows, type, currency) * 100);
+  return {
+    collected,
+    returned,
+    returnable: Math.max(0, held("deposit") + held("deposit_capture") - held("deposit_return")),
+  };
 }
 
 /**

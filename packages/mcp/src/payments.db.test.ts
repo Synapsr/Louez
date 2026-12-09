@@ -849,6 +849,57 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
     assert.deepEqual(await historyOf(id), [], "no history line");
   });
 
+  test("record_deposit_return takes the cash deposit back when a capture of the card hold was refunded through Stripe", async () => {
+    const authorization = await key();
+    const { id, number } = await reservation();
+    await payment(id, { type: "deposit", amount: "100.00" });
+    // A capture of CHF 100 refunded in full through Stripe: the webhook brought the
+    // capture down to zero and wrote the refund's own row, linked to it.
+    const [capture] = await louezDb.db
+      .insert(louezDb.payments)
+      .values({
+        reservationId: id,
+        type: "deposit_capture",
+        amount: "0.00",
+        method: "stripe",
+        status: "refunded",
+        currency: "CHF",
+        stripePaymentIntentId: "pi_capture_refunded",
+      })
+      .$returningId();
+    await louezDb.db.insert(louezDb.payments).values({
+      reservationId: id,
+      type: "deposit_return",
+      amount: "100.00",
+      method: "stripe",
+      status: "completed",
+      currency: "CHF",
+      stripeRefundId: "re_capture_refunded",
+      refundOfPaymentId: capture.id,
+    });
+
+    const args = { reservationId: id, amount: "100.00", method: "cash" };
+    const asked = approval(await mcpCall(authorization, "record_deposit_return", args));
+    assert.equal((asked.preview as { details: Json }).details.returnable, "100.00");
+    await approve(asked.id);
+    const done = await mcpCall(authorization, "record_deposit_return", {
+      ...args,
+      confirmationToken: asked.id,
+    });
+    assert.equal(answer(done).number, number);
+    assert.deepEqual(
+      recorded.map((entry) => [entry.type, entry.amount]),
+      [["deposit_return", "100.00"]],
+    );
+
+    // Nothing more is held: a further return is refused.
+    const refused = await mcpCall(authorization, "record_deposit_return", {
+      ...args,
+      amount: "0.01",
+    });
+    assert.equal(refusal(refused).code, "DEPOSIT_RETURN_EXCEEDS_BALANCE");
+  });
+
   test("delete_payment previews the row, binds its amount and status, and deletes it with the billing mark", async () => {
     const authorization = await key();
     const { id, number } = await reservation();

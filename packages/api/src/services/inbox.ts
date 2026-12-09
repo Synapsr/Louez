@@ -81,7 +81,7 @@ import {
   handoffUrl,
   handoffView,
 } from "./handoffs";
-import { depositReturnDeadlineDays, listOverdueDepositReturns } from "./deposit-returns";
+import { depositReturnDeadlineOf, listOverdueDepositReturns } from "./deposit-returns";
 import { IMAGE_JOB_KINDS, imageOperationOf } from "./product-images";
 import { getLaunchChecklist } from "./launch";
 import { readDuePartnerMonths } from "./partner-space";
@@ -902,28 +902,30 @@ const unreleasedDeposits: Source = async (window, shaper) => {
 };
 
 /**
- * A deposit collected on a returned rental and not given back past the store's
- * deadline (`settings.depositReturnDeadlineDays`, calendar days after the
- * return), as the reservation's follow-up counts it from its payments
- * (services/deposit-returns.ts): a card hold is never in it, and a capture is
- * the store's to keep. Nothing without a deadline. Read whole for the store,
+ * A deposit collected on a returned rental, by hand or by capturing a card
+ * hold, and not given back past the store's deadline
+ * (`settings.depositReturnDeadlineDays`, calendar days after the return in
+ * the store's time zone), as the reservation's follow-up counts it from its
+ * payments (services/deposit-returns.ts): what is left to give back is at
+ * most what `record_deposit_return` takes, and a card hold not captured is
+ * never in it. Nothing without a deadline. Read whole for the store,
  * then put in the inbox's order here. It shows from its due date, or from the
  * store's last change of its deadline, or from the last payment that raised
  * what is owed, whichever is last; it leaves once nothing is left to give back.
  */
 const overdueDepositReturns: Source = async (window, shaper) => {
   const { store } = shaper.reader;
-  const deadlineDays = depositReturnDeadlineDays(store.settings);
-  if (deadlineDays === null) return [];
+  const deadline = depositReturnDeadlineOf(store.settings);
+  if (!deadline) return [];
   const records = window.records ? new Set(window.records) : null;
   const overdue = await listOverdueDepositReturns(
     {
       id: window.storeId,
-      deadlineDays,
+      deadline,
       deadlineChangedAt: store.depositReturnDeadlineChangedAt,
       currency: shaper.currency,
     },
-    { now: window.now, testReservations: false, reservationIds: window.records },
+    { now: window.now, reservationIds: window.records },
   );
   const placed = overdue
     .filter((entry) => !records || records.has(entry.reservation.id))
