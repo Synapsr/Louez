@@ -14,6 +14,7 @@ import {
   runReservationTransaction,
   type Transaction,
 } from "@louez/db";
+import { ACTIVE_RETURNS, outstandingOf } from "@louez/api/services";
 import { loadPricingCatalog } from "@louez/api/services/pricing-catalog";
 import {
   NOT_RECORDED,
@@ -63,7 +64,10 @@ const readExtensionReservation = async (
       customer: true,
       payments: true,
       activity: true,
-      items: { orderBy: [reservationItems.id], with: { assignedUnits: true } },
+      items: {
+        orderBy: [reservationItems.id],
+        with: { assignedUnits: true, returns: ACTIVE_RETURNS },
+      },
     },
   });
   if (!reservation) throw new ExtensionError("notFound");
@@ -225,11 +229,17 @@ export const checkExtensionInventory = async (
     reservation.store.settings?.pendingBlocksAvailability ?? true,
   );
   const turnoverBufferMinutes = reservation.store.settings?.turnoverBufferMinutes ?? 0;
+  // What each line still has out: what came back before the rest is not
+  // extended, and asks nothing of the stock (S7).
+  const items = reservation.items.flatMap((item) => {
+    const outstanding = outstandingOf(item);
+    return outstanding.quantity > 0 ? [{ ...item, ...outstanding }] : [];
+  });
   const stock = await reserveInventory({
     tx,
     storeId: reservation.storeId,
     lockedProductsById,
-    lines: reservation.items.flatMap((item) =>
+    lines: items.flatMap((item) =>
       item.productId
         ? [
             {
@@ -260,7 +270,7 @@ export const checkExtensionInventory = async (
     throw new ExtensionError(
       stock.details?.code === "required_accessories_missing" ? "manualRequired" : "unavailable",
     );
-  for (const item of reservation.items) {
+  for (const item of items) {
     const ids = item.assignedUnits.flatMap((unit) =>
       unit.productUnitId ? [unit.productUnitId] : [],
     );

@@ -1393,4 +1393,173 @@ describe("updateReservation (database)", { skip: skipWithoutTestDatabase() }, ()
       });
     });
   });
+
+  describe("a reservation part of which came back (S7)", () => {
+    const RETURNED_AT = new Date(START.getTime() + 3_600_000);
+    /** A 21-character id, as the unit assignment's input takes them. */
+    const id21 = (prefix: string) =>
+      `${prefix}_${String(++counter).padStart(20 - prefix.length, "0")}`;
+
+    /** A standing partial return of a line: `quantity` units, the tracked ones named. */
+    async function returned(
+      booking: { id: string; itemId: string },
+      quantity: number,
+      unitIds: string[] = [],
+    ) {
+      const returnId = nextId("ret");
+      await louezDb.db.insert(louezDb.reservationItemReturns).values({
+        id: returnId,
+        storeId: STORE,
+        reservationId: booking.id,
+        reservationItemId: booking.itemId,
+        actionKey: nextId("action"),
+        quantity,
+        returnedAt: RETURNED_AT,
+      });
+      for (const unitId of unitIds) {
+        await louezDb.db.insert(louezDb.reservationItemReturnUnits).values({
+          id: nextId("rtu"),
+          returnId,
+          productUnitId: unitId,
+          identifierSnapshot: unitId,
+        });
+      }
+      return returnId;
+    }
+
+    const undo = (returnId: string) =>
+      louezDb.db
+        .update(louezDb.reservationItemReturns)
+        .set({ cancelledAt: new Date() })
+        .where(eq(louezDb.reservationItemReturns.id, returnId));
+
+    test("a line keeps at least what came back, and nothing is written", async () => {
+      const bikes = await product("Bike", 5);
+      const booking = await reservation({ productId: bikes, quantity: 5 }, { status: "ongoing" });
+      await returned(booking, 3);
+      const before = await rowsOf(booking.id);
+
+      assert.deepEqual(
+        await actions.updateReservation(booking.id, { items: [submitted(booking, 2)] }),
+        { error: "errors.partialReturn.quantityBelowReturned", reservationItemId: booking.itemId },
+      );
+      assert.deepEqual(await rowsOf(booking.id), before);
+
+      const lowered = await actions.updateReservation(booking.id, {
+        items: [submitted(booking, 3)],
+      });
+      assert.equal(lowered.error, undefined);
+    });
+
+    test("a line with a standing return is not removed; once it is undone, it is", async () => {
+      const bikes = await product("Bike", 5);
+      const helmets = await product("Helmet", 5);
+      const booking = await reservation({ productId: bikes, quantity: 1 }, { status: "ongoing" });
+      const helmetLine = nextId("itm");
+      await louezDb.db.insert(louezDb.reservationItems).values({
+        id: helmetLine,
+        reservationId: booking.id,
+        productId: helmets,
+        quantity: 2,
+        unitPrice: "10.00",
+        depositPerUnit: "0.00",
+        totalPrice: "40.00",
+        productSnapshot: { name: "Helmet", description: null, images: [] },
+      });
+      const back = await returned({ id: booking.id, itemId: helmetLine }, 1);
+      const before = await rowsOf(booking.id);
+
+      // The form sends the bike line alone: the helmets' line would go.
+      assert.deepEqual(
+        await actions.updateReservation(booking.id, { items: [submitted(booking, 1)] }),
+        { error: "errors.partialReturn.lineHasReturns", reservationItemId: helmetLine },
+      );
+      assert.deepEqual(await rowsOf(booking.id), before);
+
+      await undo(back);
+      const removed = await actions.updateReservation(booking.id, {
+        items: [submitted(booking, 1)],
+      });
+      assert.equal(removed.error, undefined);
+      assert.deepEqual(
+        (await rowsOf(booking.id)).items.map((item) => item.id),
+        [booking.itemId],
+      );
+    });
+
+    test("a later end asks the stock only for what is still out", async () => {
+      const bikes = await product("Bike", 5);
+      const booking = await reservation({ productId: bikes, quantity: 5 }, { status: "ongoing" });
+      // Three bikes booked from the end: the three that came back.
+      await reservation(
+        { productId: bikes, quantity: 3 },
+        { start: END, end: new Date(END.getTime() + 2 * DAY) },
+      );
+      const back = await returned(booking, 3);
+
+      const extended = await actions.updateReservation(booking.id, {
+        endDate: new Date(END.getTime() + DAY),
+      });
+      assert.equal(extended.error, undefined);
+
+      // Undone, the five are out again: the stock no longer covers a later end.
+      await undo(back);
+      const refused = await actions.updateReservation(booking.id, {
+        endDate: new Date(END.getTime() + 2 * DAY),
+      });
+      assert.equal(refused.error, "errors.insufficientCapacity");
+    });
+
+    test("a unit that came back stays on its line, beside what came back in bulk", async () => {
+      const productId = id21("prd");
+      await louezDb.db.insert(louezDb.products).values({
+        id: productId,
+        storeId: STORE,
+        name: "Kayak",
+        price: "10.00",
+        pricingMode: "day",
+        trackUnits: true,
+        quantity: 3,
+      });
+      const [first, second, third] = [id21("unt"), id21("unt"), id21("unt")];
+      await louezDb.db.insert(louezDb.productUnits).values([
+        { id: first, productId, identifier: "K-1" },
+        { id: second, productId, identifier: "K-2" },
+        { id: third, productId, identifier: "K-3" },
+      ]);
+      const booking = await reservation({ productId, quantity: 3 }, { status: "ongoing" });
+      // The line's id as the assignment's input takes it.
+      const itemId = id21("itm");
+      await louezDb.db
+        .update(louezDb.reservationItems)
+        .set({ id: itemId })
+        .where(eq(louezDb.reservationItems.id, booking.itemId));
+      await louezDb.db.insert(louezDb.reservationItemUnits).values([
+        {
+          id: nextId("asg"),
+          reservationItemId: itemId,
+          productUnitId: first,
+          identifierSnapshot: "K-1",
+        },
+        {
+          id: nextId("asg"),
+          reservationItemId: itemId,
+          productUnitId: second,
+          identifierSnapshot: "K-2",
+        },
+      ]);
+      // K-1 came back, and one more that no unit names.
+      await returned({ id: booking.id, itemId }, 2, [first]);
+
+      assert.deepEqual(await actions.assignUnitsToReservationItem(itemId, [second]), {
+        error: "errors.partialReturn.unitReturned",
+        failedUnitIds: [first],
+      });
+      assert.deepEqual(await actions.assignUnitsToReservationItem(itemId, [first, second, third]), {
+        error: "errors.partialReturn.tooManyUnits",
+      });
+      const kept = await actions.assignUnitsToReservationItem(itemId, [first, second]);
+      assert.equal(kept.error, undefined);
+    });
+  });
 });

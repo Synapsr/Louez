@@ -49,6 +49,7 @@ const base = () =>
         unitPrice: "20.00",
         totalPrice: "20.00",
         assignedUnits: [],
+        returns: [],
       },
     ],
     payments: [{ id: "payment", type: "rental", status: "completed", amount: "20.00" }],
@@ -291,7 +292,7 @@ test("temporary extension holds participate in shared stock calculations", async
             },
           },
         ],
-        items: [{ productId: "product", quantity: 1, assignedUnits: [] }],
+        items: [{ productId: "product", quantity: 1, assignedUnits: [], returns: [] }],
       },
     ],
   };

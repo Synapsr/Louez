@@ -13,12 +13,15 @@ import {
 } from "@louez/api/services/reservation-inventory";
 
 import {
+  ACTIVE_RETURNS,
   isReservationEditable,
   linePricingKind,
+  outstandingOf,
   NOT_RECORDED,
   pricingBasisOf,
   recordedTaxDisplayMode,
   validateReservationContract,
+  type ActiveReturn,
 } from "@louez/api/services";
 import {
   cataloguePriceWithRecordedPromotion,
@@ -460,6 +463,38 @@ async function getActorUserId(): Promise<string | null> {
   const session = await auth();
   return session?.user?.id || null;
 }
+
+/**
+ * The standing partial returns of these lines (S7, docs/domain/reservation-invariants.md),
+ * by line; a line with none is left out. Read under the reservation's lock,
+ * which every writer of a return takes first.
+ */
+async function readStandingReturns(
+  tx: Transaction,
+  itemIds: readonly string[],
+): Promise<Map<string, ActiveReturn[]>> {
+  if (itemIds.length === 0) return new Map();
+  const lines = await tx.query.reservationItems.findMany({
+    where: inArray(reservationItems.id, [...itemIds]),
+    columns: { id: true },
+    with: { returns: ACTIVE_RETURNS },
+  });
+  return new Map(
+    lines.flatMap((line) => (line.returns.length > 0 ? [[line.id, line.returns] as const] : [])),
+  );
+}
+
+/** The tracked units standing returns gave back. */
+const returnedUnitIdsOf = (returns: readonly ActiveReturn[]) =>
+  new Set(
+    returns.flatMap((entry) =>
+      entry.units.flatMap((unit) => (unit.productUnitId ? [unit.productUnitId] : [])),
+    ),
+  );
+
+/** What standing returns gave back that no tracked unit names. */
+const returnedInBulkOf = (returns: readonly ActiveReturn[]) =>
+  returns.reduce((sum, entry) => sum + entry.quantity, 0) - returnedUnitIdsOf(returns).size;
 
 async function logReservationActivity(
   reservationId: string,
@@ -3513,17 +3548,54 @@ export async function updateReservation(
 
         const itemIdsToDelete = [...removedReservationItemIds, ...extraInsuranceItemIdsToDelete];
         const itemIdsToDeleteSet = new Set(itemIdsToDelete);
+
+        // What came back before the rest (S7): a line keeps its standing
+        // returns, so it is not removed and keeps at least the units still
+        // assigned to it and what came back in bulk beside them.
+        const returnsByItemId = await readStandingReturns(
+          tx,
+          lockedItems.map((item) => item.id),
+        );
+        for (const reservationItemId of returnsByItemId.keys()) {
+          if (itemIdsToDeleteSet.has(reservationItemId)) {
+            return { error: "errors.partialReturn.lineHasReturns", reservationItemId };
+          }
+        }
+        for (const item of data.items ?? []) {
+          const returns = item.id ? returnsByItemId.get(item.id) : undefined;
+          if (!item.id || !returns) continue;
+          const assignedUnitCount = currentAssignments.filter(
+            (assignment) => assignment.reservationItemId === item.id && assignment.productUnitId,
+          ).length;
+          if (item.quantity < assignedUnitCount + returnedInBulkOf(returns)) {
+            return {
+              error: "errors.partialReturn.quantityBelowReturned",
+              reservationItemId: item.id,
+            };
+          }
+        }
+        const returnedUnitKeys = new Set(
+          [...returnsByItemId].flatMap(([reservationItemId, returns]) =>
+            [...returnedUnitIdsOf(returns)].map((unitId) => `${reservationItemId}:${unitId}`),
+          ),
+        );
+
         const assignmentsToRemove = currentAssignments.filter((assignment) =>
           itemIdsToDeleteSet.has(assignment.reservationItemId),
         );
         const assignmentsToKeep = currentAssignments.filter(
           (assignment) => !itemIdsToDeleteSet.has(assignment.reservationItemId),
         );
+        // A unit that came back holds nothing over the new dates: it is not checked again.
+        const unitsStillOut = assignmentsToKeep.filter(
+          (assignment) =>
+            !returnedUnitKeys.has(`${assignment.reservationItemId}:${assignment.productUnitId}`),
+        );
 
-        if (dateChanged && assignmentsToKeep.some((assignment) => assignment.productUnitId)) {
+        if (dateChanged && unitsStillOut.some((assignment) => assignment.productUnitId)) {
           const assignedUnitIds = [
             ...new Set(
-              assignmentsToKeep.flatMap((assignment) =>
+              unitsStillOut.flatMap((assignment) =>
                 assignment.productUnitId ? [assignment.productUnitId] : [],
               ),
             ),
@@ -3539,7 +3611,7 @@ export async function updateReservation(
             .orderBy(productUnits.id)
             .for("update");
           const unitIdentifierById = new Map(lockedUnits.map((unit) => [unit.id, unit.identifier]));
-          for (const assignment of assignmentsToKeep) {
+          for (const assignment of unitsStillOut) {
             if (!assignment.productUnitId) {
               continue;
             }
@@ -3561,7 +3633,7 @@ export async function updateReservation(
           const rentableUnitIds = new Set(rentableUnits.map((unit) => unit.id));
           const hardConflictKeys = new Set<string>();
           const hardConflicts: UpdateReservationConflict[] = [];
-          const pushHardConflict = (assignment: (typeof assignmentsToKeep)[number]) => {
+          const pushHardConflict = (assignment: (typeof unitsStillOut)[number]) => {
             if (!assignment.productUnitId) {
               return;
             }
@@ -3579,7 +3651,7 @@ export async function updateReservation(
             });
           };
 
-          for (const assignment of assignmentsToKeep) {
+          for (const assignment of unitsStillOut) {
             if (!assignment.productUnitId) {
               continue;
             }
@@ -3589,8 +3661,8 @@ export async function updateReservation(
             }
           }
 
-          const assignmentsByItemId = new Map<string, typeof assignmentsToKeep>();
-          for (const assignment of assignmentsToKeep) {
+          const assignmentsByItemId = new Map<string, typeof unitsStillOut>();
+          for (const assignment of unitsStillOut) {
             assignmentsByItemId.set(assignment.reservationItemId, [
               ...(assignmentsByItemId.get(assignment.reservationItemId) ?? []),
               assignment,
@@ -3655,24 +3727,39 @@ export async function updateReservation(
             quantityByUpdatedItemId.set(itemWrite.id, itemWrite.values.quantity);
           }
         }
+        // What a line still has out: an ongoing reservation's edit asks the
+        // stock only for that, never for what came back (S7).
+        const stillOut = (item: { id: string; quantity: number }) =>
+          outstandingOf({
+            quantity: item.quantity,
+            assignedUnits: (assignedUnitIdsByItemId.get(item.id) ?? []).map((productUnitId) => ({
+              productUnitId,
+            })),
+            returns: returnsByItemId.get(item.id) ?? [],
+          });
         const finalLines = [
-          ...lockedItems.flatMap((item) =>
-            item.productId && !itemIdsToDeleteSet.has(item.id)
-              ? [
-                  {
-                    productId: item.productId,
-                    quantity: quantityByUpdatedItemId.get(item.id) ?? item.quantity,
-                    selectedAttributes: item.selectedAttributes ?? undefined,
-                    combinationKey: item.combinationKey,
-                    assignedUnitIds: assignedUnitIdsByItemId.get(item.id) ?? [],
-                    // A booked line with no exact combination is served by any
-                    // unit that matches what it chose (resolveUnitAssignmentScope):
-                    // the units it holds count on their own combinations.
-                    pooled: item.combinationKey === null,
-                  },
-                ]
-              : [],
-          ),
+          ...lockedItems.flatMap((item) => {
+            if (!item.productId || itemIdsToDeleteSet.has(item.id)) return [];
+            const outstanding = stillOut({
+              id: item.id,
+              quantity: quantityByUpdatedItemId.get(item.id) ?? item.quantity,
+            });
+            return [
+              {
+                productId: item.productId,
+                quantity: outstanding.quantity,
+                selectedAttributes: item.selectedAttributes ?? undefined,
+                combinationKey: item.combinationKey,
+                assignedUnitIds: outstanding.assignedUnits.flatMap((unit) =>
+                  unit.productUnitId ? [unit.productUnitId] : [],
+                ),
+                // A booked line with no exact combination is served by any
+                // unit that matches what it chose (resolveUnitAssignmentScope):
+                // the units it holds count on their own combinations.
+                pooled: item.combinationKey === null,
+              },
+            ];
+          }),
           // A line the edit adds chooses no combination: any unit serves it.
           ...itemWrites.flatMap((itemWrite) =>
             itemWrite.type === "insert" && itemWrite.values.productId
@@ -3695,7 +3782,7 @@ export async function updateReservation(
           {
             start: lockedReservation.startDate,
             end: lockedReservation.endDate,
-            lines: lockedItems,
+            lines: lockedItems.map((item) => ({ ...item, quantity: stillOut(item).quantity })),
           },
           { start: newStartDate, end: newEndDate, lines: finalLines },
           (productId) => lockedProductsById.get(productId)?.bookingAttributeAxes,
@@ -5658,6 +5745,22 @@ export async function assignUnitsToReservationItem(
       const unassignedUnitIds = [...existingUnitIds].filter((unitId) => !nextUnitIds.has(unitId));
       const addedUnitIds = selectedUnitIds.filter((unitId) => !existingUnitIds.has(unitId));
 
+      // A unit that came back stays on its line while its return stands, and
+      // what came back in bulk keeps its place beside the units (S7).
+      const returns = (await readStandingReturns(tx, [reservationItemId])).get(reservationItemId);
+      const returnedUnitIds = returnedUnitIdsOf(returns ?? []);
+      const returnedUnitsRemoved = [...returnedUnitIds].filter(
+        (unitId) => !nextUnitIds.has(unitId),
+      );
+      if (returnedUnitsRemoved.length > 0) {
+        return { error: "errors.partialReturn.unitReturned", failedUnitIds: returnedUnitsRemoved };
+      }
+      if (selectedUnitIds.length + returnedInBulkOf(returns ?? []) > currentItem.quantity) {
+        return { error: "errors.partialReturn.tooManyUnits" };
+      }
+      // The units still out: one that came back holds nothing any more.
+      const unitsStillOut = selectedUnitIds.filter((unitId) => !returnedUnitIds.has(unitId));
+
       const units =
         selectedUnitIds.length > 0
           ? await tx
@@ -5747,10 +5850,10 @@ export async function assignUnitsToReservationItem(
                 productId,
                 // Only the units being assigned are checked: a line booked
                 // with an explicit overbooking keeps its uncovered remainder.
-                quantity: selectedUnitIds.length,
+                quantity: unitsStillOut.length,
                 selectedAttributes: currentItem.selectedAttributes ?? undefined,
                 combinationKey: currentItem.combinationKey,
-                assignedUnitIds: selectedUnitIds,
+                assignedUnitIds: unitsStillOut,
                 pooled: true,
               },
             ],
