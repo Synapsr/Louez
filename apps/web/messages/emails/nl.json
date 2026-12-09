@@ -427,5 +427,12 @@
       "title": "Uw overzicht van {month}",
       "body": "{bookings, plural, one {# reservering} other {# reserveringen}} dankzij u. Verschuldigd: {due}. Al betaald: {paid}. Nog te betalen: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: uw betalingen komen nu binnen op uw eigen Stripe-account",
+    "title": "Uw nieuwe betalingen komen nu binnen op uw eigen Stripe-account.",
+    "firstPayout": "Stripe houdt de eerste uitbetaling van een nieuw account enige tijd aan, vaak 7 tot 14 dagen afhankelijk van uw land en activiteit; de datum staat in uw Stripe-dashboard.",
+    "payoutsPending": "Stripe moet uw bankrekening nog valideren voor uw uitbetalingen.",
+    "cta": "Mijn betalingsinstellingen bekijken"
   }
 }

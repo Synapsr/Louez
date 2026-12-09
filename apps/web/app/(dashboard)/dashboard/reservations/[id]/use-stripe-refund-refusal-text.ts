@@ -38,6 +38,10 @@ export const useStripeRefundRefusalText = () => {
             amount: money(refusal.requested),
           });
         }
+        case "exceedsWithheldBalance":
+          return t("errors.exceedsWithheldBalance", {
+            amount: formatMoney(Number(refusal.requested), { currency: refusal.currency }),
+          });
         case "currencyNotSupported":
           return t("errors.currencyNotSupported", { currency: refusal.currency });
         case "repeatUnconfirmed": {

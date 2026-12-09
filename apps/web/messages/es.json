@@ -3178,9 +3178,10 @@
           "balanceBlock": {
             "title": "Saldo de Stripe insuficiente",
             "description": "Tu saldo de Stripe disponible ({available}) no cubre este reembolso ({amount}). Con tu tipo de cuenta de Stripe, la plataforma no puede adelantar la diferencia.",
-            "refundAvailable": "Reembolsar {available} ahora",
-            "contactSupport": "Contactar con el soporte para pasar a tu propia cuenta de Stripe"
+            "accountMigration": "Tu propia cuenta de Stripe elimina este límite solo para tus nuevos pagos. Este pago se queda en tu cuenta actual: su reembolso se sigue descontando del saldo de esa cuenta.",
+            "refundAvailable": "Reembolsar {available} ahora"
           },
+          "balanceWithheld": "Esta cuenta de Stripe también la usan otras tiendas que no gestionas, por lo que su saldo no se muestra aquí. Un reembolso que no cubra se rechazará y no se reembolsará nada.",
           "confirm": "Reembolsar {amount}",
           "confirmNoAmount": "Reembolsar",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "Como máximo se pueden reembolsar todavía {amount} de este pago.",
+            "exceedsWithheldBalance": "El saldo de Stripe de esta cuenta, compartida con otras tiendas, no cubre este reembolso ({amount}). Con este tipo de cuenta de Stripe, la plataforma no puede adelantar la diferencia: no se ha reembolsado nada.",
             "currencyNotSupported": "Los pagos en {currency} no se pueden reembolsar a través de Louez.",
             "disputed": "Este pago tiene una disputa abierta: podrá reembolsarse cuando termine.",
             "notSettled": "Stripe aún no ha liquidado este pago: no hay nada que reembolsar hasta entonces.",
@@ -5895,6 +5897,7 @@
         "connectStripe": "Conectar Stripe",
         "completeSetup": "Completar configuración",
         "openDashboard": "Panel de Stripe",
+        "sharedAccount": "Otras tiendas que no gestionas también usan esta cuenta de Stripe: su saldo y su espacio de Stripe solo se muestran a los miembros que las gestionan todas. Los pagos de esta tienda recibidos en ella se siguen reembolsando desde sus reservas.",
         "sync": "Sincronizar",
         "synced": "Estado sincronizado",
         "disconnect": "Desconectar",
@@ -8003,6 +8006,29 @@
         "none": "Ningún socio"
       },
       "readOnly": "Solo lectura: solo el propietario y los administradores gestionan los socios y sus pagos."
+    },
+    "stripeAccountMigration": {
+      "title": "Pásate a tu propia cuenta de Stripe",
+      "description": "Tendrás tu propio panel de Stripe completo y los reembolsos de tus nuevos pagos ya no se bloquearán cuando superen tu saldo disponible. Tus pagos continúan durante el registro: nada cambia para tus clientes. Stripe te pedirá que verifiques tu identidad y tu cuenta bancaria.",
+      "start": "Pasar a mi propia cuenta de Stripe",
+      "onboardingStatus": "Registro en curso",
+      "resume": "Reanudar el registro en Stripe",
+      "cancel": "Cancelar el cambio",
+      "canceled": "Cambio cancelado: tu cuenta de Stripe actual sigue recibiendo tus pagos.",
+      "cancelGone": "Este registro ya no estaba en curso: no se ha cancelado nada.",
+      "dismiss": "Ocultar durante 30 días",
+      "inProgress": "Tu cuenta de Stripe actual sigue recibiendo tus pagos: nada cambia para tus clientes. Reanuda el registro cuando quieras.",
+      "switched": {
+        "title": "Tus nuevos pagos llegan ahora a tu propia cuenta de Stripe.",
+        "firstPayout": "Stripe aplica un plazo al primer pago de una cuenta nueva, a menudo de 7 a 14 días según tu país y tu actividad; la fecha aparece en tu panel de Stripe.",
+        "payoutsPending": "Stripe aún debe validar tu cuenta bancaria para tus transferencias."
+      },
+      "legacy": {
+        "title": "Antigua cuenta de Stripe (solo reembolsos)",
+        "description": "Los pagos recibidos en esta cuenta se quedan en ella: sus reembolsos salen de su saldo. Tus nuevos pagos llegan a tu propia cuenta de Stripe.",
+        "open": "Abrir mi antiguo espacio de Stripe",
+        "badge": "Antigua cuenta de Stripe"
+      }
     }
   },
   "storefront": {
@@ -10234,6 +10260,7 @@
     "slugTaken": "Esta dirección ya está en uso",
     "storeNotReady": "A tu tienda le falta el país o la moneda: completa sus datos antes de publicarla.",
     "storeNotFound": "Tienda no encontrada",
+    "activeStoreChanged": "Se ha abierto otra tienda en otra pestaña: vuelve a cargar esta página para continuar con ella.",
     "productNotFound": "Producto no encontrado",
     "categoryNotFound": "Categoría no encontrada",
     "integrationNotFound": "Integración no encontrada",

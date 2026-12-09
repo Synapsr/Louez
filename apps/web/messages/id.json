@@ -3178,9 +3178,10 @@
           "balanceBlock": {
             "title": "Saldo Stripe tidak cukup",
             "description": "Saldo Stripe Anda yang tersedia ({available}) tidak mencukupi pengembalian dana ini ({amount}). Dengan jenis akun Stripe Anda, platform tidak dapat menalangi selisihnya.",
-            "refundAvailable": "Kembalikan {available} sekarang",
-            "contactSupport": "Hubungi dukungan untuk beralih ke akun Stripe Anda sendiri"
+            "accountMigration": "Akun Stripe Anda sendiri menghapus batas ini hanya untuk pembayaran baru Anda. Pembayaran ini tetap berada di akun Anda saat ini: pengembalian dananya tetap diambil dari saldo akun tersebut.",
+            "refundAvailable": "Kembalikan {available} sekarang"
           },
+          "balanceWithheld": "Akun Stripe ini juga digunakan oleh toko lain yang tidak Anda kelola, sehingga saldonya tidak ditampilkan di sini. Pengembalian dana yang tidak tercakup oleh saldonya akan ditolak, dan tidak ada yang dikembalikan.",
           "confirm": "Kembalikan {amount}",
           "confirmNoAmount": "Kembalikan dana",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "Paling banyak {amount} masih dapat dikembalikan dari pembayaran ini.",
+            "exceedsWithheldBalance": "Saldo Stripe akun ini, yang digunakan bersama toko lain, tidak mencukupi pengembalian dana ini ({amount}). Dengan jenis akun Stripe ini, platform tidak dapat menalangi selisihnya: tidak ada yang dikembalikan.",
             "currencyNotSupported": "Pembayaran dalam {currency} tidak dapat dikembalikan melalui Louez.",
             "disputed": "Pembayaran ini memiliki sengketa terbuka: dananya bisa dikembalikan setelah sengketa selesai.",
             "notSettled": "Stripe belum menyelesaikan pembayaran ini: belum ada yang bisa dikembalikan sampai saat itu.",
@@ -6031,6 +6033,7 @@
         "connectStripe": "Hubungkan Stripe",
         "completeSetup": "Selesaikan penyiapan",
         "openDashboard": "Dasbor Stripe",
+        "sharedAccount": "Toko lain yang tidak Anda kelola juga menggunakan akun Stripe ini: saldo dan ruang Stripe-nya hanya ditampilkan kepada anggota yang mengelola semua toko tersebut. Pembayaran toko ini di akun tersebut tetap dapat dikembalikan dari reservasinya.",
         "sync": "Sinkronisasi",
         "synced": "Status disinkronkan",
         "disconnect": "Putuskan sambungan",
@@ -8003,6 +8006,29 @@
         "none": "Tanpa mitra"
       },
       "readOnly": "Hanya baca: hanya pemilik dan administrator yang mengelola mitra dan pembayarannya."
+    },
+    "stripeAccountMigration": {
+      "title": "Beralih ke akun Stripe Anda sendiri",
+      "description": "Anda akan memiliki dasbor Stripe lengkap sendiri, dan pengembalian dana untuk pembayaran baru Anda tidak akan diblokir lagi saat melebihi saldo yang tersedia. Pembayaran Anda tetap berjalan selama pendaftaran: tidak ada yang berubah bagi pelanggan Anda. Stripe akan meminta Anda memverifikasi identitas dan rekening bank Anda.",
+      "start": "Beralih ke akun Stripe saya sendiri",
+      "onboardingStatus": "Pendaftaran sedang berlangsung",
+      "resume": "Lanjutkan pendaftaran Stripe",
+      "cancel": "Batalkan peralihan",
+      "canceled": "Peralihan dibatalkan: akun Stripe Anda saat ini tetap menerima pembayaran Anda.",
+      "cancelGone": "Pendaftaran ini sudah tidak berjalan: tidak ada yang dibatalkan.",
+      "dismiss": "Sembunyikan selama 30 hari",
+      "inProgress": "Akun Stripe Anda saat ini tetap menerima pembayaran Anda: tidak ada yang berubah bagi pelanggan Anda. Lanjutkan pendaftaran kapan saja Anda mau.",
+      "switched": {
+        "title": "Pembayaran baru Anda kini masuk ke akun Stripe Anda sendiri.",
+        "firstPayout": "Stripe menerapkan jeda pada pencairan pertama akun baru, sering kali 7 hingga 14 hari tergantung negara dan aktivitas Anda; tanggalnya tercantum di dasbor Stripe Anda.",
+        "payoutsPending": "Stripe masih perlu memvalidasi rekening bank Anda untuk pencairan dana."
+      },
+      "legacy": {
+        "title": "Akun Stripe lama (hanya pengembalian dana)",
+        "description": "Pembayaran yang diterima di akun ini tetap di sana: pengembalian dananya diambil dari saldo akun tersebut. Pembayaran baru Anda masuk ke akun Stripe Anda sendiri.",
+        "open": "Buka ruang Stripe lama saya",
+        "badge": "Akun Stripe lama"
+      }
     }
   },
   "storefront": {
@@ -10234,6 +10260,7 @@
     "slugTaken": "Alamat ini sudah digunakan",
     "storeNotReady": "Toko Anda belum memiliki negara atau mata uang: lengkapi data toko sebelum menayangkannya.",
     "storeNotFound": "Toko tidak ditemukan",
+    "activeStoreChanged": "Toko lain dibuka di tab lain: muat ulang halaman ini untuk melanjutkan dengan toko tersebut.",
     "productNotFound": "Produk tidak ditemukan",
     "categoryNotFound": "Kategori tidak ditemukan",
     "integrationNotFound": "Integrasi tidak ditemukan",

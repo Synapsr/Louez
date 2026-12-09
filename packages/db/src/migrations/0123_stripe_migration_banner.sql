@@ -1,0 +1,1 @@
+ALTER TABLE `stores` ADD `stripe_migration_banner_dismissed_at` timestamp;

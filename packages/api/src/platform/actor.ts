@@ -1,4 +1,4 @@
-import { db, storeMembers, stores } from "@louez/db";
+import { db, excludeDemoStores, storeMembers, stores } from "@louez/db";
 import { isPlatformAdmin } from "@louez/auth/platform-admin";
 import type { MemberRole } from "@louez/utils";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -13,6 +13,7 @@ import {
   type ClientWithholding,
 } from "./agent-clients";
 import { platformErrors } from "./errors";
+import { staffMayOpen } from "./platform-staff";
 import type { McpBundle } from "./meta";
 import { normalizeScopes, presetScopes, type ConnectionScopes } from "./permissions";
 
@@ -333,23 +334,31 @@ export async function resolveStoreActor(
     throw platformErrors.storeRequired();
   }
 
+  // Platform staff in a session open every store but a demo one, as the dashboard's
+  // `getUserStores` lists them: a demo store not even where they are a member.
+  const staffSession = actor.isPlatformAdmin && credential.kind === "session";
   const wanted = input.requestedStoreId ?? cookieValue(input.headers, ACTIVE_STORE_COOKIE);
   if (wanted) {
-    const role = await memberRole(wanted, credential.userId);
-    if (role) return { ...actor, storeId: wanted, role };
-    if (actor.isPlatformAdmin && credential.kind === "session" && (await storeExists(wanted))) {
-      return { ...actor, storeId: wanted, role: "platform_admin" };
+    if (staffSession) {
+      if (await staffMayOpen(wanted)) {
+        const role = (await memberRole(wanted, credential.userId)) ?? "platform_admin";
+        return { ...actor, storeId: wanted, role };
+      }
+    } else {
+      const role = await memberRole(wanted, credential.userId);
+      if (role) return { ...actor, storeId: wanted, role };
     }
     if (input.requestedStoreId) throw platformErrors.noStore();
   }
 
   // No usable choice: the first store by name, as the dashboard's
   // `getCurrentStore` falls back. For platform staff that is the first store
-  // of all, with their own role where they are a member.
-  if (actor.isPlatformAdmin && credential.kind === "session") {
+  // of all but demo ones, with their own role where they are a member.
+  if (staffSession) {
     const [first] = await db
       .select({ id: stores.id })
       .from(stores)
+      .where(excludeDemoStores())
       .orderBy(asc(stores.name))
       .limit(1);
     if (!first) throw platformErrors.noStore();
@@ -390,6 +399,8 @@ export async function connectionStores(actor: AccountActor): Promise<ReachableSt
   const { credential } = actor;
   const only = credential.storeId ? [credential.storeId] : credential.stores;
   if (only && only.length === 0) return [];
+  // Platform staff in a session open no demo store, not even one they are a member of.
+  const staffSession = actor.isPlatformAdmin && credential.kind === "session";
   const rows = await db
     .select({
       id: stores.id,
@@ -401,9 +412,11 @@ export async function connectionStores(actor: AccountActor): Promise<ReachableSt
     .from(storeMembers)
     .innerJoin(stores, eq(stores.id, storeMembers.storeId))
     .where(
-      only
-        ? and(eq(storeMembers.userId, credential.userId), inArray(storeMembers.storeId, [...only]))
-        : eq(storeMembers.userId, credential.userId),
+      and(
+        eq(storeMembers.userId, credential.userId),
+        only ? inArray(storeMembers.storeId, [...only]) : undefined,
+        staffSession ? excludeDemoStores() : undefined,
+      ),
     )
     .orderBy(asc(stores.name), asc(stores.id));
   return rows.map((row) => ({ ...row, role: row.role as MemberRole }));
@@ -416,13 +429,4 @@ async function memberRole(storeId: string, userId: string): Promise<MemberRole |
     .where(and(eq(storeMembers.storeId, storeId), eq(storeMembers.userId, userId)))
     .limit(1);
   return (row?.role as MemberRole | undefined) ?? null;
-}
-
-async function storeExists(storeId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: stores.id })
-    .from(stores)
-    .where(eq(stores.id, storeId))
-    .limit(1);
-  return Boolean(row);
 }

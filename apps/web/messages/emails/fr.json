@@ -437,5 +437,12 @@
       "title": "Votre relevé de {month}",
       "body": "{bookings, plural, one {# réservation} other {# réservations}} grâce à vous. Dû : {due}. Déjà payé : {paid}. Reste à payer : {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName} : vos paiements arrivent maintenant sur votre propre compte Stripe",
+    "title": "Vos nouveaux paiements arrivent maintenant sur votre propre compte Stripe.",
+    "firstPayout": "Stripe applique un délai au premier versement d'un nouveau compte, souvent de 7 à 14 jours selon votre pays et votre activité ; la date figure dans votre tableau de bord Stripe.",
+    "payoutsPending": "Stripe doit encore valider votre compte bancaire pour vos versements.",
+    "cta": "Voir mes paramètres de paiement"
   }
 }

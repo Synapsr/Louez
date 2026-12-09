@@ -3139,9 +3139,10 @@
           "balanceBlock": {
             "title": "Saldo Stripe insuficiente",
             "description": "O seu saldo Stripe disponível ({available}) não cobre este reembolso ({amount}). Com o seu tipo de conta Stripe, a plataforma não pode adiantar a diferença.",
-            "refundAvailable": "Reembolsar {available} agora",
-            "contactSupport": "Contactar o suporte para passar para a sua própria conta Stripe"
+            "accountMigration": "A sua própria conta Stripe levanta este limite apenas para os seus novos pagamentos. Este pagamento fica na sua conta atual: o respetivo reembolso continua a sair do saldo dessa conta.",
+            "refundAvailable": "Reembolsar {available} agora"
           },
+          "balanceWithheld": "Esta conta Stripe também é usada por outras lojas que não gere, por isso o saldo não é mostrado aqui. Um reembolso que não cubra será recusado e nada será reembolsado.",
           "confirm": "Reembolsar {amount}",
           "confirmNoAmount": "Reembolsar",
           "toast": {
@@ -3164,6 +3165,7 @@
           },
           "errors": {
             "exceedsRefundable": "Ainda pode ser reembolsado no máximo {amount} deste pagamento.",
+            "exceedsWithheldBalance": "O saldo Stripe desta conta, partilhada com outras lojas, não cobre este reembolso ({amount}). Com este tipo de conta Stripe, a plataforma não pode adiantar a diferença: nada foi reembolsado.",
             "currencyNotSupported": "Os pagamentos em {currency} não podem ser reembolsados através do Louez.",
             "disputed": "Este pagamento tem uma disputa aberta: poderá ser reembolsado quando a disputa terminar.",
             "notSettled": "O Stripe ainda não liquidou este pagamento: não há nada a reembolsar até lá.",
@@ -5895,6 +5897,7 @@
         "connectStripe": "Conectar Stripe",
         "completeSetup": "Concluir configuração",
         "openDashboard": "Painel Stripe",
+        "sharedAccount": "Outras lojas que não gere também usam esta conta Stripe: o saldo e o espaço Stripe desta conta só são mostrados aos membros que as gerem todas. Os pagamentos desta loja recebidos nesta conta continuam a poder ser reembolsados a partir das respetivas reservas.",
         "sync": "Sincronizar",
         "synced": "Status sincronizado",
         "disconnect": "Desconectar",
@@ -8003,6 +8006,29 @@
         "none": "Nenhum parceiro"
       },
       "readOnly": "Apenas leitura: só o proprietário e os administradores gerem os parceiros e os seus pagamentos."
+    },
+    "stripeAccountMigration": {
+      "title": "Passe para a sua própria conta Stripe",
+      "description": "Terá o seu próprio painel Stripe completo, e os reembolsos dos seus novos pagamentos deixarão de ser bloqueados quando ultrapassarem o seu saldo disponível. Os seus pagamentos continuam durante o registo: nada muda para os seus clientes. A Stripe pedir-lhe-á que verifique a sua identidade e a sua conta bancária.",
+      "start": "Passar para a minha própria conta Stripe",
+      "onboardingStatus": "Registo em curso",
+      "resume": "Retomar o registo na Stripe",
+      "cancel": "Cancelar a mudança",
+      "canceled": "Mudança cancelada: a sua conta Stripe atual continua a receber os seus pagamentos.",
+      "cancelGone": "Este registo já não estava em curso: nada foi cancelado.",
+      "dismiss": "Ocultar durante 30 dias",
+      "inProgress": "A sua conta Stripe atual continua a receber os seus pagamentos: nada muda para os seus clientes. Retome o registo quando quiser.",
+      "switched": {
+        "title": "Os seus novos pagamentos chegam agora à sua própria conta Stripe.",
+        "firstPayout": "A Stripe aplica um prazo ao primeiro pagamento de uma conta nova, muitas vezes de 7 a 14 dias consoante o seu país e a sua atividade; a data consta do seu painel Stripe.",
+        "payoutsPending": "A Stripe ainda tem de validar a sua conta bancária para as suas transferências."
+      },
+      "legacy": {
+        "title": "Conta Stripe antiga (apenas reembolsos)",
+        "description": "Os pagamentos recebidos nesta conta ficam nela: os respetivos reembolsos saem do saldo desta conta. Os seus novos pagamentos chegam à sua própria conta Stripe.",
+        "open": "Abrir o meu antigo espaço Stripe",
+        "badge": "Conta Stripe antiga"
+      }
     }
   },
   "storefront": {
@@ -10234,6 +10260,7 @@
     "slugTaken": "Este endereço já está em uso",
     "storeNotReady": "Falta o país ou a moeda da sua loja: complete os dados dela antes de a publicar.",
     "storeNotFound": "Loja não encontrada",
+    "activeStoreChanged": "Foi aberta outra loja noutro separador: recarregue esta página para continuar com ela.",
     "productNotFound": "Produto não encontrado",
     "categoryNotFound": "Categoria não encontrada",
     "integrationNotFound": "Integração não encontrada",

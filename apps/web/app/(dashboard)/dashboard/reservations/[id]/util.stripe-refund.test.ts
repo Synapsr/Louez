@@ -9,10 +9,12 @@ import {
   type ReservationPayment,
   type StripeRefundContext,
   type StripeRefundOperation,
+  isLegacyStripePayment,
   opensInStripe,
   pendingStripeRefunds,
   stripeBalanceCheck,
   stripeBalanceVerdict,
+  stripePaymentAccountOf,
   stripeRefundAttemptOf,
   stripeRefundAvailability,
   stripeRefundFailureKey,
@@ -316,6 +318,15 @@ describe("stripeRefundRefusalOf", () => {
       }),
       { key: "exceedsAvailableBalance", available: "-20.00", requested: "120.00", currency: "EUR" },
     );
+    // Withheld: the amount asked, never the balance.
+    assert.deepEqual(
+      refusal("REFUND_EXCEEDS_AVAILABLE_BALANCE", {
+        available: null,
+        requested: "120.00",
+        currency: "EUR",
+      }),
+      { key: "exceedsWithheldBalance", requested: "120.00", currency: "EUR" },
+    );
     assert.deepEqual(refusal("REFUND_BALANCE_UNAVAILABLE"), { key: "balanceUnavailable" });
     assert.deepEqual(refusal("REFUND_ALREADY_IN_PROGRESS"), { key: "alreadyInProgress" });
     assert.deepEqual(refusal("PAYMENT_DISPUTED"), { key: "disputed" });
@@ -507,10 +518,12 @@ describe("stripeBalanceVerdict", () => {
   const standard = (available: string | null) => ({
     available,
     platformAdvancesNegativeBalance: false,
+    withheld: false,
   });
   const covered = (available: string | null) => ({
     available,
     platformAdvancesNegativeBalance: true,
+    withheld: false,
   });
 
   test("a Standard account: within the balance nothing, past it a box to tick, never a block", () => {
@@ -583,5 +596,83 @@ describe("stripeBalanceVerdict", () => {
   test("without a valid amount, nothing to say of a balance told", () => {
     assert.deepEqual(stripeBalanceVerdict(null, covered("0.00"), "EUR"), { state: "clear" });
     assert.deepEqual(stripeBalanceVerdict(null, standard("0.00"), "EUR"), { state: "clear" });
+  });
+
+  test("a balance withheld from the person: only said, never blocked or guessed; the refund checks it", () => {
+    for (const amount of ["0.01", "45.00", "9999.00", null]) {
+      assert.deepEqual(
+        stripeBalanceVerdict(amount, { ...covered(null), withheld: true }, "EUR"),
+        { state: "withheld" },
+        String(amount),
+      );
+      assert.deepEqual(
+        stripeBalanceVerdict(amount, { ...standard(null), withheld: true }, "EUR"),
+        { state: "clear" },
+        String(amount),
+      );
+    }
+  });
+});
+
+describe("the account a payment was taken on, in its history", () => {
+  const access = {
+    activeStripeAccountId: "acct_standard",
+    dashboardKindByAccount: { acct_standard: "full", acct_express: "express" } as const,
+    sharedAccountIds: [],
+  };
+
+  test("an account the store left: the row says so, with that account's dashboard", () => {
+    assert.deepEqual(stripePaymentAccountOf({ stripeAccountId: "acct_express" }, access), {
+      legacy: true,
+      dashboardKind: "express",
+      shared: false,
+    });
+  });
+
+  test("an account the store left that other stores the member does not manage share: still left, not theirs to open", () => {
+    assert.deepEqual(
+      stripePaymentAccountOf(
+        { stripeAccountId: "acct_shared" },
+        { ...access, sharedAccountIds: ["acct_shared"] },
+      ),
+      { legacy: true, dashboardKind: null, shared: true },
+    );
+  });
+
+  test("the store's active account that another store the member does not manage shares: not theirs to open either", () => {
+    assert.deepEqual(
+      stripePaymentAccountOf(
+        { stripeAccountId: null },
+        { ...access, sharedAccountIds: ["acct_standard"] },
+      ),
+      { legacy: false, dashboardKind: "full", shared: true },
+    );
+  });
+
+  test("the store's active account, named or not: not left, its dashboard", () => {
+    for (const stripeAccountId of ["acct_standard", null]) {
+      assert.deepEqual(
+        stripePaymentAccountOf({ stripeAccountId }, access),
+        { legacy: false, dashboardKind: "full", shared: false },
+        String(stripeAccountId),
+      );
+    }
+  });
+
+  test("an account whose dashboard could not be read: unknown, still left", () => {
+    assert.deepEqual(
+      stripePaymentAccountOf(
+        { stripeAccountId: "acct_old" },
+        { ...access, dashboardKindByAccount: { acct_old: null } },
+      ),
+      { legacy: true, dashboardKind: null, shared: false },
+    );
+  });
+
+  test("left only when the payment names an account and the store has another active", () => {
+    assert.equal(isLegacyStripePayment("acct_express", "acct_standard"), true);
+    assert.equal(isLegacyStripePayment("acct_standard", "acct_standard"), false);
+    assert.equal(isLegacyStripePayment(null, "acct_standard"), false);
+    assert.equal(isLegacyStripePayment("acct_express", null), false);
   });
 });

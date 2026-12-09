@@ -3178,9 +3178,10 @@
           "balanceBlock": {
             "title": "Stripe 잔액 부족",
             "description": "사용 가능한 Stripe 잔액({available})으로는 이 환불({amount})을 처리할 수 없습니다. 사용 중인 Stripe 계정 유형에서는 플랫폼이 차액을 대신 부담할 수 없습니다.",
-            "refundAvailable": "지금 {available} 환불",
-            "contactSupport": "지원팀에 문의하여 내 Stripe 계정으로 전환"
+            "accountMigration": "내 Stripe 계정은 새 결제에 대해서만 이 제한을 없앱니다. 이 결제는 현재 계정에 남아 있으며, 환불은 계속 해당 계정의 잔액에서 차감됩니다.",
+            "refundAvailable": "지금 {available} 환불"
           },
+          "balanceWithheld": "이 Stripe 계정은 내가 관리하지 않는 다른 스토어에서도 사용하므로 여기에는 잔액이 표시되지 않습니다. 잔액으로 처리할 수 없는 환불은 거부되며 아무것도 환불되지 않습니다.",
           "confirm": "{amount} 환불",
           "confirmNoAmount": "환불",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "이 결제에서 아직 환불할 수 있는 금액은 최대 {amount}입니다.",
+            "exceedsWithheldBalance": "다른 스토어와 공유하는 이 계정의 Stripe 잔액으로는 이 환불({amount})을 처리할 수 없습니다. 이 유형의 Stripe 계정에서는 플랫폼이 차액을 대신 부담할 수 없습니다. 환불된 것은 없습니다.",
             "currencyNotSupported": "{currency} 결제는 Louez를 통해 환불할 수 없습니다.",
             "disputed": "이 결제에는 진행 중인 분쟁이 있습니다. 분쟁이 끝나면 환불할 수 있습니다.",
             "notSettled": "Stripe가 아직 이 결제를 정산하지 않았습니다. 그때까지는 환불할 금액이 없습니다.",
@@ -6031,6 +6033,7 @@
         "connectStripe": "Stripe 연결",
         "completeSetup": "설정 완료",
         "openDashboard": "Stripe 대시보드",
+        "sharedAccount": "내가 관리하지 않는 다른 스토어도 이 Stripe 계정을 사용합니다. 잔액과 Stripe 공간은 해당 스토어를 모두 관리하는 멤버에게만 표시됩니다. 이 계정으로 받은 이 스토어의 결제는 각 예약에서 계속 환불할 수 있습니다.",
         "sync": "동기화",
         "synced": "상태가 동기화되었습니다.",
         "disconnect": "연결 끊기",
@@ -8003,6 +8006,29 @@
         "none": "파트너 없음"
       },
       "readOnly": "읽기 전용: 소유자와 관리자만 파트너와 그 지급을 관리할 수 있습니다."
+    },
+    "stripeAccountMigration": {
+      "title": "내 Stripe 계정으로 전환하세요",
+      "description": "나만의 완전한 Stripe 대시보드를 사용할 수 있으며, 새 결제의 환불 금액이 사용 가능한 잔액을 초과해도 더 이상 차단되지 않습니다. 가입하는 동안에도 결제는 계속되며 고객에게는 달라지는 것이 없습니다. Stripe에서 신원과 은행 계좌 확인을 요청합니다.",
+      "start": "내 Stripe 계정으로 전환",
+      "onboardingStatus": "가입 진행 중",
+      "resume": "Stripe 가입 계속하기",
+      "cancel": "전환 취소",
+      "canceled": "전환이 취소되었습니다. 현재 Stripe 계정에서 계속 결제를 받습니다.",
+      "cancelGone": "이 가입 절차는 이미 진행 중이 아니었습니다. 취소된 것은 없습니다.",
+      "dismiss": "30일 동안 숨기기",
+      "inProgress": "현재 Stripe 계정에서 계속 결제를 받고 있으며 고객에게는 달라지는 것이 없습니다. 원할 때 언제든지 가입을 계속할 수 있습니다.",
+      "switched": {
+        "title": "이제 새 결제가 내 Stripe 계정으로 들어옵니다.",
+        "firstPayout": "Stripe는 새 계정의 첫 지급에 대기 기간을 둡니다(국가와 업종에 따라 보통 7~14일). 날짜는 Stripe 대시보드에서 확인할 수 있습니다.",
+        "payoutsPending": "지급을 받으려면 Stripe가 아직 은행 계좌를 확인해야 합니다."
+      },
+      "legacy": {
+        "title": "이전 Stripe 계정(환불 전용)",
+        "description": "이 계정으로 받은 결제는 이 계정에 남아 있으며, 해당 환불은 이 계정의 잔액에서 처리됩니다. 새 결제는 내 Stripe 계정으로 들어옵니다.",
+        "open": "이전 Stripe 공간 열기",
+        "badge": "이전 Stripe 계정"
+      }
     }
   },
   "storefront": {
@@ -10234,6 +10260,7 @@
     "slugTaken": "이 주소는 이미 사용 중입니다.",
     "storeNotReady": "스토어의 국가 또는 통화가 없습니다. 공개하기 전에 스토어 정보를 입력하세요.",
     "storeNotFound": "매장을 찾을 수 없습니다",
+    "activeStoreChanged": "다른 탭에서 다른 스토어가 열렸습니다. 이 페이지를 새로고침한 뒤 해당 스토어로 계속하세요.",
     "productNotFound": "제품을 찾을 수 없습니다",
     "categoryNotFound": "카테고리를 찾을 수 없습니다",
     "integrationNotFound": "연동을 찾을 수 없습니다.",

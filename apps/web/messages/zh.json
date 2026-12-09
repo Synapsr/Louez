@@ -3178,9 +3178,10 @@
           "balanceBlock": {
             "title": "Stripe 余额不足",
             "description": "您的可用 Stripe 余额（{available}）不足以支付此退款（{amount}）。对于您的 Stripe 账户类型，平台无法垫付差额。",
-            "refundAvailable": "立即退款 {available}",
-            "contactSupport": "联系支持团队，切换到您自己的 Stripe 账户"
+            "accountMigration": "您自己的 Stripe 账户仅对新付款取消此限制。此笔付款仍保留在您当前的账户中：其退款仍从该账户的余额中扣除。",
+            "refundAvailable": "立即退款 {available}"
           },
+          "balanceWithheld": "您未管理的其他店铺也在使用此 Stripe 账户，因此此处不显示其余额。余额不足以支付的退款将被拒绝，不会退还任何款项。",
           "confirm": "退款 {amount}",
           "confirmNoAmount": "退款",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "这笔付款最多还能退款 {amount}。",
+            "exceedsWithheldBalance": "此账户与其他店铺共用，其 Stripe 余额不足以支付此退款（{amount}）。对于此类 Stripe 账户，平台无法垫付差额：未退还任何款项。",
             "currencyNotSupported": "{currency} 付款无法通过 Louez 退款。",
             "disputed": "这笔付款有未结束的争议：争议结束后才能退款。",
             "notSettled": "Stripe 尚未结算这笔付款：结算前没有可退款的金额。",
@@ -6031,6 +6033,7 @@
         "connectStripe": "连接Stripe",
         "completeSetup": "完成设置",
         "openDashboard": "Stripe 仪表板",
+        "sharedAccount": "您未管理的其他店铺也在使用此 Stripe 账户：其余额和 Stripe 空间仅对管理所有这些店铺的成员显示。本店铺在该账户上收到的付款仍可从各自的预订中退款。",
         "sync": "同步",
         "synced": "状态已同步",
         "disconnect": "断开连接",
@@ -8003,6 +8006,29 @@
         "none": "无合作伙伴"
       },
       "readOnly": "只读：只有所有者和管理员才能管理合作伙伴及其付款。"
+    },
+    "stripeAccountMigration": {
+      "title": "切换到您自己的 Stripe 账户",
+      "description": "您将拥有自己完整的 Stripe 控制台，新付款的退款超出可用余额时也不会再被阻止。注册期间收款照常进行，您的客户不会受到任何影响。Stripe 会要求您验证身份和银行账户。",
+      "start": "切换到我自己的 Stripe 账户",
+      "onboardingStatus": "注册进行中",
+      "resume": "继续 Stripe 注册",
+      "cancel": "取消切换",
+      "canceled": "已取消切换：您当前的 Stripe 账户将继续接收您的付款。",
+      "cancelGone": "此注册已不在进行中：没有取消任何内容。",
+      "dismiss": "30 天内不再显示",
+      "inProgress": "您当前的 Stripe 账户将继续接收您的付款，您的客户不会受到任何影响。您可以随时继续注册。",
+      "switched": {
+        "title": "您的新付款现在将进入您自己的 Stripe 账户。",
+        "firstPayout": "Stripe 对新账户的首次打款设有等待期（视国家和业务情况，通常为 7 至 14 天）；具体日期可在您的 Stripe 控制台中查看。",
+        "payoutsPending": "Stripe 仍需验证您的银行账户才能向您打款。"
+      },
+      "legacy": {
+        "title": "原 Stripe 账户（仅限退款）",
+        "description": "在此账户收到的付款仍保留在该账户中，其退款从该账户的余额中扣除。您的新付款将进入您自己的 Stripe 账户。",
+        "open": "打开我原来的 Stripe 空间",
+        "badge": "原 Stripe 账户"
+      }
     }
   },
   "storefront": {
@@ -10234,6 +10260,7 @@
     "slugTaken": "该地址已被使用",
     "storeNotReady": "您的店铺缺少国家或货币：请在上线前填写店铺信息。",
     "storeNotFound": "未找到商店",
+    "activeStoreChanged": "已在另一个标签页中打开了另一家店铺：请重新加载此页面，以便继续操作该店铺。",
     "productNotFound": "未找到产品",
     "categoryNotFound": "未找到类别",
     "integrationNotFound": "未找到集成",

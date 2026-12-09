@@ -427,5 +427,12 @@
       "title": "Ihre Abrechnung für {month}",
       "body": "{bookings, plural, one {# Buchung} other {# Buchungen}} dank Ihnen. Fällig: {due}. Bereits bezahlt: {paid}. Noch zu zahlen: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: Ihre Zahlungen gehen jetzt auf Ihr eigenes Stripe-Konto",
+    "title": "Ihre neuen Zahlungen gehen jetzt auf Ihr eigenes Stripe-Konto.",
+    "firstPayout": "Stripe hält die erste Auszahlung eines neuen Kontos eine Zeit lang zurück, oft 7 bis 14 Tage je nach Land und Tätigkeit; das Datum finden Sie in Ihrem Stripe-Dashboard.",
+    "payoutsPending": "Stripe muss Ihr Bankkonto für Ihre Auszahlungen noch bestätigen.",
+    "cta": "Meine Zahlungseinstellungen ansehen"
   }
 }

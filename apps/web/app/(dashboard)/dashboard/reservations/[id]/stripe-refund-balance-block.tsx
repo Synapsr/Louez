@@ -2,12 +2,10 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
-import Gleap from "gleap";
+import Link from "next/link";
 import { AlertCircleIcon } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle, Button } from "@louez/ui";
-
-import { usePublicEnv } from "@/components/shared/public-env-provider";
 
 import { useReservationMoney } from "./use-reservation-money";
 import type { StripeBalanceVerdict } from "./util.stripe-refund";
@@ -20,18 +18,30 @@ interface StripeRefundBalanceBlockProps {
   onRefundAvailable: (amount: string) => void;
   /** The block shown past the balance, for `amount` past `available`: on each new amount. */
   onShown: (amount: string, available: string) => void;
-  /** The person asked the support for their own Stripe account. */
-  onContactSupport: () => void;
+  /**
+   * The store's own Stripe account, offered past the balance to a member who may move the
+   * store to it (payment settings); null when it is not offered.
+   */
+  accountMigration: {
+    /** The offer shown. */
+    onShown: () => void;
+    /** The person went to take it. */
+    onOpen: () => void;
+  } | null;
 }
+
+/** Where the store moves to its own Stripe account. */
+const PAYMENT_SETTINGS_PATH = "/dashboard/settings/payments";
 
 /**
  * A refund the platform would have to advance, on a store whose negative balance it covers
  * (an Express or Custom account): it cannot be sent. Past the balance, it says so, offers
  * to refund the balance available instead when there is some (the amount is then the
- * person's to send, through the summary as any other), and the support, to move to the
- * store's own Stripe account: the in-app chat where this instance has one, else the
- * sentence alone. Without the balance, it asks to try again in a moment, as the refund's
- * own refusal does.
+ * person's to send, through the summary as any other), and, to a member who may, the move
+ * to the store's own Stripe account, in the payment settings: the payments it takes then
+ * are no longer held to the balance, while this one stays on the account it was taken on,
+ * its refund coming out of that account's balance. Without the balance, it asks to try
+ * again in a moment, as the refund's own refusal does.
  */
 export const StripeRefundBalanceBlock = ({
   verdict,
@@ -39,17 +49,22 @@ export const StripeRefundBalanceBlock = ({
   disabled,
   onRefundAvailable,
   onShown,
-  onContactSupport,
+  accountMigration,
 }: StripeRefundBalanceBlockProps) => {
   const t = useTranslations("dashboard.reservations.payment.stripeRefund");
+  const tMigration = useTranslations("dashboard.stripeAccountMigration");
   const money = useReservationMoney(currency);
-  const { NEXT_PUBLIC_GLEAP_API_KEY: gleapApiKey } = usePublicEnv();
   const pastAmount = verdict.reason === "exceeds" ? verdict.amount : null;
   const pastAvailable = verdict.reason === "exceeds" ? verdict.available : null;
+  const onMigrationShown = verdict.reason === "exceeds" ? accountMigration?.onShown : undefined;
 
   useEffect(() => {
     if (pastAmount !== null && pastAvailable !== null) onShown(pastAmount, pastAvailable);
   }, [pastAmount, pastAvailable, onShown]);
+
+  useEffect(() => {
+    onMigrationShown?.();
+  }, [onMigrationShown]);
 
   if (verdict.reason === "unavailable") {
     return (
@@ -72,6 +87,7 @@ export const StripeRefundBalanceBlock = ({
             amount: money(verdict.amount),
           })}
         </p>
+        {accountMigration && <p>{t("balanceBlock.accountMigration")}</p>}
         <div className="flex flex-wrap items-center gap-2">
           {refundNow !== null && (
             <Button
@@ -84,21 +100,15 @@ export const StripeRefundBalanceBlock = ({
               {t("balanceBlock.refundAvailable", { available: money(refundNow) })}
             </Button>
           )}
-          {gleapApiKey ? (
+          {accountMigration && (
             <Button
-              type="button"
               size="sm"
               variant="link"
               className="h-auto px-0 whitespace-normal text-start"
-              onClick={() => {
-                onContactSupport();
-                Gleap.open();
-              }}
+              render={<Link href={PAYMENT_SETTINGS_PATH} onClick={accountMigration.onOpen} />}
             >
-              {t("balanceBlock.contactSupport")}
+              {tMigration("start")}
             </Button>
-          ) : (
-            <p>{t("balanceBlock.contactSupport")}</p>
           )}
         </div>
       </AlertDescription>

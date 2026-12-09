@@ -92,7 +92,6 @@ import {
   captureReservationActionFailed,
   captureReservationActionStarted,
 } from "@/lib/product-analytics/reservation-analytics-client";
-import type { StripeDashboardKind } from "@louez/api/adapters/stripe-connect";
 
 import { DepositAttemptDialog } from "./deposit-attempt-dialog";
 import { DepositAuthorizationLinkDialog } from "./deposit-authorization-link-dialog";
@@ -114,8 +113,11 @@ import {
   type ReservationPayment,
   type StripePaymentDispute,
   type StripeRefundOperation,
+  type StripeAccountsAccess,
   cardBrandLabel,
+  isLegacyStripePayment,
   opensInStripe,
+  stripePaymentAccountOf,
   paymentTypeKey,
   stripeRefundAvailability,
   stripeRefundFailureOf,
@@ -167,13 +169,12 @@ interface UnifiedPaymentSectionProps {
   refunds: readonly StripeRefundOperation[];
   /** The disputes on its online payments (`reservation.disputes`): an open one stops a refund. */
   disputes: readonly StripePaymentDispute[];
-  /** What the member may do with a payment taken online, and the store's Stripe dashboard. */
-  stripeAccess: {
+  /** What the member may do with a payment taken online, and the store's Stripe accounts. */
+  stripeAccess: StripeAccountsAccess & {
     /** Refund it: the right a refund given by hand needs (`write`). */
     canRefund: boolean;
-    /** Open the store's Stripe dashboard (`manage_settings`). */
+    /** Open the store's Stripe dashboard, and move it to its own account (`manage_settings`). */
     canOpenStripe: boolean;
-    dashboardKind: StripeDashboardKind | null;
   };
   status: string;
   currency?: string;
@@ -274,6 +275,7 @@ export function UnifiedPaymentSection({
   const { intl: formatLocale, dateFns: dateLocale } = useFormatLocale();
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
+  const tMigration = useTranslations("dashboard.stripeAccountMigration");
   const timezone = useStoreTimezone();
   const currencySymbol = getCurrencySymbol(currency);
   // Every amount the section and its dialogs show, as the items card writes them.
@@ -1273,6 +1275,7 @@ export function UnifiedPaymentSection({
                     const reading = readRow(payment);
                     const refundState = reading.kind === "refund" ? reading.state : null;
                     const refundFailure = stripeRefundFailureOf(payment, refunds);
+                    const stripeAccount = stripePaymentAccountOf(payment, stripeAccess);
                     return (
                       <div
                         key={payment.id}
@@ -1350,6 +1353,12 @@ export function UnifiedPaymentSection({
                                   {t("payment.statusCancelled")}
                                 </Badge>
                               )}
+                              {/* Taken on the account the store left for its own: refunded from it. */}
+                              {stripeAccount.legacy && (
+                                <Badge variant="tertiary" className="h-4 px-1 text-[9px] border-0">
+                                  {tMigration("legacy.badge")}
+                                </Badge>
+                              )}
                             </div>
                             <p className="text-[10px] text-muted-foreground">
                               {payment.paidAt
@@ -1414,9 +1423,10 @@ export function UnifiedPaymentSection({
                                 disputes,
                                 canRefund: stripeAccess.canRefund,
                               })}
-                              opensInStripe={opensInStripe(payment)}
+                              opensInStripe={opensInStripe(payment) && !stripeAccount.shared}
                               canOpenStripe={stripeAccess.canOpenStripe}
-                              dashboardKind={stripeAccess.dashboardKind}
+                              dashboardKind={stripeAccount.dashboardKind}
+                              legacyAccount={stripeAccount.legacy}
                               readOnly={readOnly}
                               onRefund={() => setOnlinePaymentToRefund(payment.id)}
                             />
@@ -1821,6 +1831,16 @@ export function UnifiedPaymentSection({
           reservationId={reservationId}
           reservationStatus={status}
           customerName={`${customer.firstName} ${customer.lastName}`.trim()}
+          // The move to the store's own account answers a refund on its active account
+          // only: one taken on an account it left already is refunded from that one.
+          canMoveStripeAccount={
+            stripeAccess.canOpenStripe &&
+            !isLegacyStripePayment(
+              payments.find((payment) => payment.id === onlinePaymentToRefund)?.stripeAccountId ??
+                null,
+              stripeAccess.activeStripeAccountId,
+            )
+          }
           onClose={() => setOnlinePaymentToRefund(null)}
         />
       )}

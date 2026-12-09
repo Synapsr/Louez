@@ -16,5 +16,6 @@ export {
 } from "./util.next-step";
 export { ShareModal } from "./share-modal";
 export { StorefrontWidget } from "./storefront-widget";
+export { StripeMigrationBannerSection } from "./stripe-migration-banner-section";
 export { TodayActivity } from "./today-activity";
 export type { HomeReservation, StoreMetrics, StoreState } from "./home-types";

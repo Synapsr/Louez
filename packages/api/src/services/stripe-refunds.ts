@@ -41,6 +41,7 @@ import {
   storePayment,
   unconfirmed,
 } from "./payment-records";
+import { type ConnectAccountViewer, getConnectAccountAccess } from "./stripe-connect";
 
 /**
  * The refund of a payment taken online, through Stripe, back to the means that paid it
@@ -75,6 +76,8 @@ import {
 /** Who refunds: the store, the app's service, the confirmation, and who asks. */
 export interface StripeRefundCaller extends PaymentWriteCaller<StripeRefundsPort> {
   requestedBy: { userId: string | null; credentialId: string | null };
+  /** Who sees the account's balance in a refusal (`getConnectAccountAccess`); null: nobody. */
+  viewer: ConnectAccountViewer | null;
   /** The approval this call carries out, as presented; null when none is. */
   approvalId: string | null;
   /**
@@ -219,12 +222,16 @@ export async function readCoverableBalance(
  * refused a refund past what the balance covers (`REFUND_EXCEEDS_AVAILABLE_BALANCE`), and
  * any refund while Stripe does not tell that balance (`REFUND_BALANCE_UNAVAILABLE`).
  * Stripe not telling which account it is (`balance` null) refuses as well: an account the
- * platform covers must not pass unchecked while Stripe is down.
+ * platform covers must not pass unchecked while Stripe is down. A refusal past the balance
+ * of an account the caller may not see whole (`withheld`) checks the same, and does not
+ * tell the balance.
  */
 export function balanceRefusal(
   balance: StripeRefundBalance | null,
   amountMinor: number,
   currency: string,
+  /** The caller may not see the account's balance (`getConnectAccountAccess`): not told. */
+  withheld = false,
 ): Error | null {
   if (balance === null) return stripeRefundErrors.balanceUnavailable();
   if (!balance.platformAdvancesNegativeBalance) return null;
@@ -232,7 +239,7 @@ export function balanceRefusal(
   if (amountMinor <= balance.availableMinor) return null;
   return stripeRefundErrors.exceedsAvailableBalance(
     {
-      available: decimalOfMinor(balance.availableMinor, currency),
+      available: withheld ? null : decimalOfMinor(balance.availableMinor, currency),
       requested: decimalOfMinor(amountMinor, currency),
       currency,
     },
@@ -353,6 +360,14 @@ export async function refundOnlinePayment(
     charge,
   };
   const account = { accountId: charge.accountId, currency };
+  // The account's balance is the whole account's: a refusal tells it only to a caller who
+  // manages every store sharing the account.
+  const balanceWithheld =
+    (await getConnectAccountAccess({
+      storeId,
+      accountId: charge.accountId,
+      viewer: caller.viewer,
+    })) !== "full";
 
   // Every check, the approval, and the operation recorded, in one transaction under the
   // reservation's lock (on `lockedDb`, the account lock's connection, when given), held to
@@ -379,7 +394,7 @@ export async function refundOnlinePayment(
         if (!checking.ok) return refused(refusalError(checking.refusal, input.paymentId));
         // Before anything is asked: no approval is created for it, and one being carried out
         // is not consumed, so it stays approved and nothing leaves the store.
-        const short = balanceRefusal(held, amountMinor, currency);
+        const short = balanceRefusal(held, amountMinor, currency, balanceWithheld);
         if (short) return refused(short);
         const { checked } = checking;
         const left = checked.ceiling.refundableMinor - amountMinor;
@@ -531,12 +546,14 @@ async function readBalanceOrNull(
  * refundable, whether a credit note follows, and the store's Stripe account and what its
  * balance still covers in the payment's currency (`readCoverableBalance`; null when Stripe did
  * not tell which account it is), which the dialog holds the refund to as `balanceRefusal`
- * does. Read without a lock, writing nothing; refused, as the refund would be whatever its
- * amount, with the refund's own errors. The refund reads and checks everything again,
- * under the reservation's lock.
+ * does. The balance is withheld from a person who may not see the account whole
+ * (`getConnectAccountAccess`: another store they do not manage shares it): the refund
+ * still checks it. Read without a lock, writing nothing; refused, as the refund would be
+ * whatever its amount, with the refund's own errors. The refund reads and checks
+ * everything again, under the reservation's lock.
  */
 export async function previewOnlineRefund(
-  caller: { storeId: string; port: StripeRefundsPort },
+  caller: { storeId: string; viewer: ConnectAccountViewer | null; port: StripeRefundsPort },
   input: PreviewRefundInput,
 ): Promise<PreviewRefundOutput> {
   const { storeId, port } = caller;
@@ -551,7 +568,11 @@ export async function previewOnlineRefund(
   }
   if (!read.ok) throw refusalError(read.refusal, input.paymentId);
   const { currency, card, ceiling, creditNote, accountId } = read.preview;
-  const stripeBalance = await readCoverableBalance(port, db, { accountId, currency });
+  const [stripeBalance, access] = await Promise.all([
+    readCoverableBalance(port, db, { accountId, currency }),
+    getConnectAccountAccess({ storeId, accountId, viewer: caller.viewer }),
+  ]);
+  const withheld = access !== "full";
   return {
     paymentId: found.id,
     reservationId: found.reservationId,
@@ -567,10 +588,11 @@ export async function previewOnlineRefund(
     creditNote,
     stripeBalance: stripeBalance && {
       available:
-        stripeBalance.availableMinor === null
+        withheld || stripeBalance.availableMinor === null
           ? null
           : decimalOfMinor(stripeBalance.availableMinor, currency),
       platformAdvancesNegativeBalance: stripeBalance.platformAdvancesNegativeBalance,
+      withheld,
     },
   };
 }

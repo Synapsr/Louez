@@ -87,6 +87,16 @@ describe("balanceRefusal", () => {
     });
   });
 
+  test("withheld from a caller who may not see the account whole: refused the same, its balance untold", () => {
+    assert.equal(balanceRefusal(covered(50_000), 12_000, "EUR", true), null);
+    const refusal = refusalOf(balanceRefusal(covered(3_000), 12_000, "EUR", true));
+    assert.ok(refusal);
+    assert.equal(refusal.code, "REFUND_EXCEEDS_AVAILABLE_BALANCE");
+    assert.deepEqual(refusal.details, { available: null, requested: "120.00", currency: "EUR" });
+    assert.doesNotMatch(refusal.message, /30[.,]00/);
+    assert.match(refusal.message, /nothing was refunded/);
+  });
+
   test("its balance not told, or the account not told: refused, retryable, nothing refunded", () => {
     for (const balance of [covered(null), null]) {
       const refusal = refusalOf(balanceRefusal(balance, 100, "EUR"));

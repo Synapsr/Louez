@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertCircleIcon } from "lucide-react";
+import { AlertCircleIcon, InfoIcon } from "lucide-react";
 
 import {
   Alert,
@@ -57,6 +57,8 @@ interface StripeRefundFormProps {
   reservationId: string;
   reservationStatus: string;
   customerName: string;
+  /** A refund blocked past the balance offers the store's own Stripe account. */
+  canMoveStripeAccount: boolean;
   onClose: () => void;
 }
 
@@ -87,6 +89,7 @@ export const StripeRefundForm = ({
   reservationId,
   reservationStatus,
   customerName,
+  canMoveStripeAccount,
   onClose,
 }: StripeRefundFormProps) => {
   const t = useTranslations("dashboard.reservations.payment");
@@ -322,8 +325,22 @@ export const StripeRefundForm = ({
                         disabled={refundMutation.isPending}
                         onRefundAvailable={refundAvailable}
                         onShown={balanceBlocked.shown}
-                        onContactSupport={balanceBlocked.contactedSupport}
+                        accountMigration={
+                          canMoveStripeAccount
+                            ? {
+                                onShown: balanceBlocked.migrationOffered,
+                                onOpen: balanceBlocked.migrationOpened,
+                              }
+                            : null
+                        }
                       />
+                    );
+                  case "withheld":
+                    return (
+                      <Alert variant="info">
+                        <InfoIcon />
+                        <AlertDescription>{t("stripeRefund.balanceWithheld")}</AlertDescription>
+                      </Alert>
                     );
                   case "clear":
                     return null;

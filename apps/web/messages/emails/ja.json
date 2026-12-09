@@ -437,5 +437,12 @@
       "title": "{month}の明細",
       "body": "あなたの紹介による予約：{bookings, plural, other {#件}}。支払額：{due}。支払い済み：{paid}。未払い：{remaining}。"
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}：新しい決済はご自身の Stripe アカウントに入金されるようになりました",
+    "title": "新しい決済は、ご自身の Stripe アカウントに入金されるようになりました。",
+    "firstPayout": "Stripe では新しいアカウントの初回入金まで一定の期間がかかります（国や事業内容により、通常 7〜14 日）。日付は Stripe ダッシュボードで確認できます。",
+    "payoutsPending": "入金を受け取るには、Stripe による銀行口座の確認がまだ必要です。",
+    "cta": "決済設定を表示"
   }
 }

@@ -1792,6 +1792,35 @@ export const capabilities = [
     sensitive: "destructive",
     plan: { lot: "6" },
   },
+  // A store on an account the platform manages moving to a Standard account of its
+  // own: the dashboard sends the browser to Stripe's onboarding, as for the first one.
+  {
+    id: "payments.startStripeAccountMigration",
+    sources: [action(SA.payments, "startStripeAccountMigration")],
+    kind: "write",
+    plan: { handoff: "stripe", lot: "6" },
+  },
+  {
+    id: "payments.cancelStripeAccountMigration",
+    sources: [action(SA.payments, "cancelStripeAccountMigration")],
+    kind: "write",
+    plan: { lot: "6" },
+  },
+  {
+    // The Stripe dashboard of an account the store left, opened in a new tab.
+    id: "payments.getLegacyStripeDashboardUrl",
+    sources: [action(SA.payments, "getLegacyStripeDashboardUrl")],
+    kind: "write",
+    plan: { handoff: "stripe", lot: "6" },
+  },
+  {
+    // The home's banner that offers the move; the payment settings keep offering it.
+    id: "payments.dismissStripeMigrationBanner",
+    sources: [action(SA.payments, "dismissStripeMigrationBanner")],
+    kind: "write",
+    plan: { exclude: UI_ONLY },
+    actors: ["session"],
+  },
 
   // --- Integrations, purchase invoices, SMS, AI (7) -----------------------
   {

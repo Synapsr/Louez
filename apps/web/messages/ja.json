@@ -3178,9 +3178,10 @@
           "balanceBlock": {
             "title": "Stripe 残高が不足しています",
             "description": "利用可能な Stripe 残高（{available}）では、この返金（{amount}）をまかなえません。お使いの Stripe アカウントの種類では、プラットフォームが差額を立て替えることはできません。",
-            "refundAvailable": "今すぐ {available} を返金",
-            "contactSupport": "サポートに連絡して自分の Stripe アカウントに切り替える"
+            "accountMigration": "ご自身の Stripe アカウントでこの制限がなくなるのは、新しい決済のみです。この決済は現在のアカウントに残り、その返金は引き続きそのアカウントの残高から差し引かれます。",
+            "refundAvailable": "今すぐ {available} を返金"
           },
+          "balanceWithheld": "この Stripe アカウントは、あなたが管理していない他のストアでも使われているため、ここには残高が表示されません。残高でまかなえない返金は拒否され、何も返金されません。",
           "confirm": "{amount} を返金",
           "confirmNoAmount": "返金",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "この支払いでまだ返金できるのは最大 {amount} です。",
+            "exceedsWithheldBalance": "他のストアと共有しているこのアカウントの Stripe 残高では、この返金（{amount}）をまかなえません。この種類の Stripe アカウントでは、プラットフォームが差額を立て替えることはできません。返金は行われていません。",
             "currencyNotSupported": "{currency} の支払いは Louez から返金できません。",
             "disputed": "この支払いには異議申し立てがあります。終了後に返金できます。",
             "notSettled": "Stripe でこの支払いはまだ確定していません。確定するまで返金するものはありません。",
@@ -6031,6 +6033,7 @@
         "connectStripe": "Stripeを接続する",
         "completeSetup": "セットアップを完了する",
         "openDashboard": "Stripe ダッシュボード",
+        "sharedAccount": "この Stripe アカウントは、あなたが管理していない他のストアでも使われています。残高と Stripe の管理画面は、それらすべてのストアを管理するメンバーにのみ表示されます。このアカウントで受け取ったこのストアの決済は、引き続き各予約から返金できます。",
         "sync": "同期",
         "synced": "ステータスが同期されました",
         "disconnect": "切断する",
@@ -8003,6 +8006,29 @@
         "none": "パートナーなし"
       },
       "readOnly": "読み取り専用: パートナーとその支払いを管理できるのは所有者と管理者のみです。"
+    },
+    "stripeAccountMigration": {
+      "title": "ご自身の Stripe アカウントに切り替えましょう",
+      "description": "ご自身専用の Stripe ダッシュボードをすべて利用できるようになり、新しい決済の返金は利用可能残高を超えてもブロックされなくなります。登録中も決済はそのまま続き、お客様にとっては何も変わりません。Stripe から本人確認と銀行口座の確認を求められます。",
+      "start": "自分の Stripe アカウントに切り替える",
+      "onboardingStatus": "登録手続き中",
+      "resume": "Stripe の登録を再開",
+      "cancel": "切り替えをキャンセル",
+      "canceled": "切り替えをキャンセルしました。現在の Stripe アカウントで引き続き決済を受け付けます。",
+      "cancelGone": "この登録手続きはすでに進行していませんでした。キャンセルされたものはありません。",
+      "dismiss": "30日間表示しない",
+      "inProgress": "現在の Stripe アカウントで引き続き決済を受け付けており、お客様にとっては何も変わりません。いつでも登録を再開できます。",
+      "switched": {
+        "title": "新しい決済は、ご自身の Stripe アカウントに入金されるようになりました。",
+        "firstPayout": "Stripe では新しいアカウントの初回入金まで一定の期間がかかります（国や事業内容により、通常 7〜14 日）。日付は Stripe ダッシュボードで確認できます。",
+        "payoutsPending": "入金を受け取るには、Stripe による銀行口座の確認がまだ必要です。"
+      },
+      "legacy": {
+        "title": "以前の Stripe アカウント（返金専用）",
+        "description": "このアカウントで受け取った決済はこのアカウントに残り、その返金はこのアカウントの残高から行われます。新しい決済はご自身の Stripe アカウントに入金されます。",
+        "open": "以前の Stripe 管理画面を開く",
+        "badge": "以前の Stripe アカウント"
+      }
     }
   },
   "storefront": {
@@ -10234,6 +10260,7 @@
     "slugTaken": "このアドレスはすでに使用されています",
     "storeNotReady": "ストアの国または通貨が設定されていません。公開する前にストア情報を入力してください。",
     "storeNotFound": "ストアが見つかりません",
+    "activeStoreChanged": "別のタブで別のストアが開かれました。このページを再読み込みして、そのストアで続けてください。",
     "productNotFound": "製品が見つかりません",
     "categoryNotFound": "カテゴリが見つかりません",
     "integrationNotFound": "連携が見つかりません",

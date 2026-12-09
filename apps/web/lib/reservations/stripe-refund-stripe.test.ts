@@ -71,52 +71,6 @@ describe("availableMinorIn", () => {
   });
 });
 
-describe("platformAdvancesNegativeBalance", () => {
-  test("Express and Custom accounts: the platform covers a negative balance first", async () => {
-    const { platformAdvancesNegativeBalance } = await load();
-    assert.equal(platformAdvancesNegativeBalance({ type: "express" }), true);
-    assert.equal(platformAdvancesNegativeBalance({ type: "custom" }), true);
-  });
-
-  test("an account whose losses the platform carries, whatever its type", async () => {
-    const { platformAdvancesNegativeBalance } = await load();
-    assert.equal(
-      platformAdvancesNegativeBalance({
-        type: "none",
-        controller: { losses: { payments: "application" } },
-      }),
-      true,
-    );
-    assert.equal(
-      platformAdvancesNegativeBalance({
-        type: "standard",
-        controller: { losses: { payments: "application" } },
-      }),
-      true,
-    );
-  });
-
-  test("Standard accounts, and losses Stripe carries: Stripe recovers it from the store", async () => {
-    const { platformAdvancesNegativeBalance } = await load();
-    assert.equal(platformAdvancesNegativeBalance({ type: "standard" }), false);
-    assert.equal(
-      platformAdvancesNegativeBalance({
-        type: "standard",
-        controller: { losses: { payments: "stripe" } },
-      }),
-      false,
-    );
-    assert.equal(
-      platformAdvancesNegativeBalance({
-        type: "none",
-        controller: { losses: { payments: "stripe" } },
-      }),
-      false,
-    );
-    assert.equal(platformAdvancesNegativeBalance({ type: "none", controller: {} }), false);
-  });
-});
-
 describe("readBalance", () => {
   test("reads the balance on the connected account and the account from the platform, at once, briefly", async () => {
     const { REFUND_BALANCE_TIMEOUT_MS, stripeRefunds } = await load();

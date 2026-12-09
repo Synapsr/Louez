@@ -11,31 +11,32 @@ import {
   CardHeader,
   CardTitle,
 } from "@louez/ui";
-import { WalletIcon, WarningIcon } from "@louez/ui/icons";
+import { InfoCircleIcon, WalletIcon, WarningIcon } from "@louez/ui/icons";
 
 import type { ConnectedAccountFinances } from "@/lib/stripe/connected-account-finances";
 
+import { formatStripeAmount } from "./format-stripe-amount";
 import { StripePayoutList } from "./stripe-payout-list";
 import { StripePayoutsDrawer } from "./stripe-payouts-drawer";
 
 interface StripeFinancesCardProps {
   defaultCurrency: string;
   finances: ConnectedAccountFinances | null;
+  /**
+   * Other stores the member does not manage share the account: its balance and payouts,
+   * the whole account's, are not shown.
+   */
+  shared: boolean;
 }
 
-const formatStripeAmount = (amount: number, currency: string, locale: string) => {
-  const formatter = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-  });
-  const fractionDigits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-
-  return formatter.format(amount / 10 ** fractionDigits);
-};
-
-export const StripeFinancesCard = ({ defaultCurrency, finances }: StripeFinancesCardProps) => {
+export const StripeFinancesCard = ({
+  defaultCurrency,
+  finances,
+  shared,
+}: StripeFinancesCardProps) => {
   const locale = useLocale();
   const t = useTranslations("dashboard.settings.payments.finances");
+  const tPayments = useTranslations("dashboard.settings.payments");
 
   const balances = finances?.balances.length
     ? finances.balances
@@ -52,7 +53,12 @@ export const StripeFinancesCard = ({ defaultCurrency, finances }: StripeFinances
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {!finances ? (
+        {shared ? (
+          <Alert variant="info">
+            <InfoCircleIcon />
+            <AlertDescription>{tPayments("sharedAccount")}</AlertDescription>
+          </Alert>
+        ) : !finances ? (
           <Alert variant="warning">
             <WarningIcon />
             <AlertDescription>{t("unavailable")}</AlertDescription>

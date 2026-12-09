@@ -3187,9 +3187,10 @@
           "balanceBlock": {
             "title": "Solde Stripe insuffisant",
             "description": "Votre solde Stripe disponible ({available}) ne couvre pas ce remboursement ({amount}). Avec votre type de compte Stripe, la plateforme ne peut pas avancer la différence.",
-            "refundAvailable": "Rembourser {available} maintenant",
-            "contactSupport": "Contacter le support pour passer sur votre propre compte Stripe"
+            "accountMigration": "Votre propre compte Stripe lève cette limite pour vos nouveaux paiements uniquement. Ce paiement reste sur votre compte actuel : son remboursement est toujours prélevé sur le solde de ce compte.",
+            "refundAvailable": "Rembourser {available} maintenant"
           },
+          "balanceWithheld": "Ce compte Stripe sert aussi à d'autres boutiques que vous ne gérez pas : son solde ne s'affiche donc pas ici. Un remboursement qu'il ne couvre pas sera refusé, et rien ne sera remboursé.",
           "confirm": "Rembourser {amount}",
           "confirmNoAmount": "Rembourser",
           "toast": {
@@ -3212,6 +3213,7 @@
           },
           "errors": {
             "exceedsRefundable": "Au plus {amount} peut encore être remboursé sur ce paiement.",
+            "exceedsWithheldBalance": "Le solde Stripe de ce compte, partagé avec d'autres boutiques, ne couvre pas ce remboursement ({amount}). Avec ce type de compte Stripe, la plateforme ne peut pas avancer la différence : rien n'a été remboursé.",
             "currencyNotSupported": "Les paiements en {currency} ne peuvent pas être remboursés via Louez.",
             "disputed": "Ce paiement fait l’objet d’un litige : il pourra être remboursé une fois le litige clos.",
             "notSettled": "Stripe n’a pas encore réglé ce paiement : il n’y a rien à rembourser tant qu’il ne l’est pas.",
@@ -6032,6 +6034,7 @@
         "connectStripe": "Connecter Stripe",
         "completeSetup": "Terminer la configuration",
         "openDashboard": "Tableau de bord Stripe",
+        "sharedAccount": "D'autres boutiques que vous ne gérez pas utilisent aussi ce compte Stripe : son solde et son espace Stripe ne s'affichent qu'aux membres qui les gèrent toutes. Les paiements de cette boutique reçus sur ce compte restent remboursables depuis leurs réservations.",
         "sync": "Synchroniser",
         "synced": "Statut synchronisé",
         "disconnect": "Déconnecter",
@@ -8003,6 +8006,29 @@
         "none": "Aucun partenaire"
       },
       "readOnly": "Lecture seule : seuls le propriétaire et les administrateurs gèrent les partenaires et leurs paiements."
+    },
+    "stripeAccountMigration": {
+      "title": "Passez sur votre propre compte Stripe",
+      "description": "Vous aurez votre propre tableau de bord Stripe complet, et les remboursements de vos nouveaux paiements ne seront plus bloqués quand ils dépassent votre solde disponible. Vos paiements continuent pendant l'inscription : rien ne change pour vos clients. Stripe vous demandera de vérifier votre identité et votre compte bancaire.",
+      "start": "Passer sur mon propre compte Stripe",
+      "onboardingStatus": "Inscription en cours",
+      "resume": "Reprendre l'inscription Stripe",
+      "cancel": "Annuler le changement",
+      "canceled": "Changement annulé : votre compte Stripe actuel continue de recevoir vos paiements.",
+      "cancelGone": "Cette inscription n'était plus en cours : rien n'a été annulé.",
+      "dismiss": "Masquer pendant 30 jours",
+      "inProgress": "Votre compte Stripe actuel continue de recevoir vos paiements : rien ne change pour vos clients. Reprenez l'inscription quand vous le souhaitez.",
+      "switched": {
+        "title": "Vos nouveaux paiements arrivent maintenant sur votre propre compte Stripe.",
+        "firstPayout": "Stripe applique un délai au premier versement d'un nouveau compte, souvent de 7 à 14 jours selon votre pays et votre activité ; la date figure dans votre tableau de bord Stripe.",
+        "payoutsPending": "Stripe doit encore valider votre compte bancaire pour vos versements."
+      },
+      "legacy": {
+        "title": "Ancien compte Stripe (remboursements uniquement)",
+        "description": "Les paiements reçus sur ce compte y restent : leurs remboursements partent de son solde. Vos nouveaux paiements arrivent sur votre propre compte Stripe.",
+        "open": "Ouvrir mon ancien espace Stripe",
+        "badge": "Ancien compte Stripe"
+      }
     }
   },
   "storefront": {
@@ -10234,6 +10260,7 @@
     "slugTaken": "Cette adresse est déjà utilisée",
     "storeNotReady": "Il manque le pays ou la devise de votre boutique : complétez ses informations avant de la mettre en ligne.",
     "storeNotFound": "Boutique introuvable",
+    "activeStoreChanged": "Une autre boutique a été ouverte dans un autre onglet : rechargez cette page pour continuer avec elle.",
     "productNotFound": "Produit introuvable",
     "categoryNotFound": "Catégorie introuvable",
     "integrationNotFound": "Intégration introuvable",

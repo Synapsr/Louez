@@ -95,7 +95,7 @@ venues de reeent : `sales_channel = marketplace`.
 | Événement                       | Quand                                                                                                            | Propriétés clés                                                                                                                                                                                                 |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `stripe_refund_requested`       | Réponse à chaque remboursement envoyé (`stripe-refund-form.tsx`)                                                 | `outcome` (`succeeded`, `pending`, `failed`, `refused_balance`, ou le code du refus : `PAYMENT_DISPUTED`, `REFUND_EXCEEDS_REFUNDABLE`…), `refund_scope` (`full` / `partial`), `refund_reason`, `reservation_id` |
-| `stripe_refund_balance_blocked` | Fermeture d'un dialogue qui a bloqué un montant au-delà du solde Stripe (`use-stripe-refund-balance-blocked.ts`) | `currency`, `requested_minor`, `available_minor`, `outcome` (`partial_refund`, `support_contacted`, `closed`), `reservation_id`                                                                                 |
+| `stripe_refund_balance_blocked` | Fermeture d'un dialogue qui a bloqué un montant au-delà du solde Stripe (`use-stripe-refund-balance-blocked.ts`) | `currency`, `requested_minor`, `available_minor`, `outcome` (`partial_refund`, `account_migration_opened`, `closed`), `reservation_id`                                                                          |
 
 `refused_balance` : le serveur a refusé un remboursement plus grand que ce que couvre le solde
 Stripe d'un compte dont la plateforme avancerait le solde négatif (refus
@@ -106,9 +106,11 @@ dialogue quand le solde a baissé depuis son ouverture (un autre onglet, un autr
 solde d'un tel compte. Un seul événement par ouverture du dialogue, émis quand il se ferme, quel que
 soit le nombre de montants saisis : `requested_minor` et `available_minor` (unités mineures de
 `currency`) sont ceux du premier blocage. `outcome` vaut `partial_refund` si la personne a cliqué
-« Rembourser {solde} maintenant », sinon `support_contacted` si elle a cliqué le bouton du support,
-sinon `closed`. Aucun événement pour un compte Standard, un montant couvert par le solde, ou un
-solde que Stripe n'a pas indiqué.
+« Rembourser {solde} maintenant », sinon `account_migration_opened` si elle a suivi le lien
+« Passer sur mon propre compte Stripe » vers Réglages → Paiements (montré au membre qui a le droit
+`manage_settings`, pour un paiement du compte actif ; voir
+[stripe-account-migration.md](stripe-account-migration.md)), sinon `closed`. Aucun événement pour
+un compte Standard, un montant couvert par le solde, ou un solde que Stripe n'a pas indiqué.
 
 Aucune donnée du client ni de l'équipe : `stripe_refund_balance_blocked` ne porte que les montants du blocage.
 

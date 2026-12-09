@@ -50,6 +50,7 @@ import { dispatchApiEffects } from "@/lib/api/effects";
 import { readFeeMetadata } from "@/lib/billing-sync/fee-metadata";
 import { paygFeeOfPayment } from "@/lib/pay-as-you-go/payg-fee-analytics";
 import { queueStoreLifecycleEvent } from "@/lib/product-analytics/lifecycle-events";
+import { captureStripeAccountMigrationSwitchFailed } from "@/lib/product-analytics/stripe-account-migration";
 import { isStoreConnectedAccount } from "@/lib/stripe/connected-accounts";
 
 import { handleChargeDispute } from "./charge-dispute";
@@ -1116,8 +1117,11 @@ async function completeAccountMigration(storeId: string, account: Stripe.Account
         ...describeWebhookError(error),
       },
     });
+    await captureStripeAccountMigrationSwitchFailed({ storeId, error });
     throw error;
   }
+  // The owner's e-mail and the completed event, queued by the switch: sent once, whether
+  // this event or the return from Stripe's onboarding switched.
   if (completion.switched) dispatchApiEffects(completion.effectIds);
   log.info({
     stripeWebhook: {

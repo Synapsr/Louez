@@ -33,8 +33,13 @@ interface StripePaymentRowActionsProps {
   opensInStripe: boolean;
   /** The member may open the store's Stripe dashboard (`manage_settings`). */
   canOpenStripe: boolean;
-  /** The dashboard Stripe gives the store's account; null when it could not be read. */
+  /**
+   * The dashboard Stripe gives the account the payment was taken on; null when it could not
+   * be read. An account Stripe gives none (`none`) has no page to open the payment on.
+   */
   dashboardKind: StripeDashboardKind | null;
+  /** The payment was taken on an account the store left for its own. */
+  legacyAccount: boolean;
   readOnly: boolean;
   onRefund: () => void;
 }
@@ -46,16 +51,29 @@ const BLOCK_KEYS: Record<StripeRefundBlock, string> = {
 };
 
 /** The Stripe link's label: honest about where it leads, for each kind of account. */
-const OPEN_LABELS: Record<StripeDashboardKind | "unknown", string> = {
+const OPEN_LABELS: Record<Exclude<StripeDashboardKind, "none"> | "unknown", string> = {
   full: "viewInStripe",
   express: "openStripeSpace",
   unknown: "openInStripe",
 };
 
+/** The Stripe link's words: an Express account the store left is its former space. */
+const useOpenLabel = (
+  dashboardKind: Exclude<StripeDashboardKind, "none"> | null,
+  legacyAccount: boolean,
+) => {
+  const t = useTranslations("dashboard.reservations.payment.stripeRefund");
+  const tMigration = useTranslations("dashboard.stripeAccountMigration.legacy");
+  return legacyAccount && dashboardKind === "express"
+    ? tMigration("open")
+    : t(OPEN_LABELS[dashboardKind ?? "unknown"]);
+};
+
 /**
  * A Stripe payment row's actions, behind one "⋯" button the row shows on hover and on
- * keyboard focus (always on touch): refund it, and open it in Stripe. A refund that
- * cannot be sent yet stays in the menu, disabled, with why.
+ * keyboard focus (always on touch): refund it, and open it in Stripe, on the account it
+ * was taken on (the server reads it from the payment). A refund that cannot be sent yet
+ * stays in the menu, disabled, with why.
  */
 export const StripePaymentRowActions = ({
   paymentId,
@@ -63,14 +81,17 @@ export const StripePaymentRowActions = ({
   opensInStripe,
   canOpenStripe,
   dashboardKind,
+  legacyAccount,
   readOnly,
   onRefund,
 }: StripePaymentRowActionsProps) => {
   const t = useTranslations("dashboard.reservations.payment.stripeRefund");
+  const opens = opensInStripe && dashboardKind !== "none";
+  const openLabel = useOpenLabel(dashboardKind === "none" ? null : dashboardKind, legacyAccount);
   const refusalText = useStripeRefundRefusalText();
   const openMutation = useMutation(stripeRefundsMutations.openInStripe());
 
-  if (refund.state === "hidden" && !opensInStripe) return null;
+  if (refund.state === "hidden" && !opens) return null;
 
   const openInStripe = async () => {
     // Opened at once, from the click: a tab opened once the answer is back is blocked.
@@ -124,11 +145,11 @@ export const StripePaymentRowActions = ({
             <TooltipContent>{t(`blockedHint.${BLOCK_KEYS[refund.reason]}`)}</TooltipContent>
           </Tooltip>
         )}
-        {opensInStripe &&
+        {opens &&
           (canOpenStripe ? (
             <MenuItem onClick={openInStripe} disabled={openMutation.isPending}>
               <ExternalLink />
-              {t(OPEN_LABELS[dashboardKind ?? "unknown"])}
+              {openLabel}
             </MenuItem>
           ) : (
             <Tooltip>
@@ -136,7 +157,7 @@ export const StripePaymentRowActions = ({
                 render={<MenuItem disabled className="data-disabled:pointer-events-auto" />}
               >
                 <ExternalLink />
-                {t(OPEN_LABELS[dashboardKind ?? "unknown"])}
+                {openLabel}
               </TooltipTrigger>
               <TooltipContent>{t("blockedHint.stripePermission")}</TooltipContent>
             </Tooltip>

@@ -3178,9 +3178,10 @@
           "balanceBlock": {
             "title": "Stripe balance too low",
             "description": "Your available Stripe balance ({available}) does not cover this refund ({amount}). With your type of Stripe account, the platform cannot advance the difference.",
-            "refundAvailable": "Refund {available} now",
-            "contactSupport": "Contact support to move to your own Stripe account"
+            "accountMigration": "Your own Stripe account lifts this limit for your new payments only. This payment stays on your current account: its refund is still taken from that account's balance.",
+            "refundAvailable": "Refund {available} now"
           },
+          "balanceWithheld": "This Stripe account also serves other stores you don't manage, so its balance isn't shown here. A refund it doesn't cover will be refused, and nothing will be refunded.",
           "confirm": "Refund {amount}",
           "confirmNoAmount": "Refund",
           "toast": {
@@ -3203,6 +3204,7 @@
           },
           "errors": {
             "exceedsRefundable": "At most {amount} can still be refunded on this payment.",
+            "exceedsWithheldBalance": "The Stripe balance of this account, shared with other stores, does not cover this refund ({amount}). With this type of Stripe account, the platform cannot advance the difference: nothing was refunded.",
             "currencyNotSupported": "Payments in {currency} cannot be refunded through Louez.",
             "disputed": "This payment has an open dispute: it can be refunded once the dispute ends.",
             "notSettled": "Stripe has not settled this payment yet: there is nothing to refund until it has.",
@@ -6032,6 +6034,7 @@
         "connectStripe": "Connect Stripe",
         "completeSetup": "Complete Setup",
         "openDashboard": "Stripe Dashboard",
+        "sharedAccount": "Other stores you don't manage also use this Stripe account: its balance and Stripe space are only shown to members who manage all of them. Payments of this store taken on it are still refunded from their reservations.",
         "sync": "Sync",
         "synced": "Status synced",
         "disconnect": "Disconnect",
@@ -8003,6 +8006,29 @@
         "none": "No partner"
       },
       "readOnly": "Read-only: only the owner and administrators manage partners and their payments."
+    },
+    "stripeAccountMigration": {
+      "title": "Switch to your own Stripe account",
+      "description": "You'll get your own full Stripe dashboard, and refunds of your new payments will no longer be blocked when they exceed your available balance. Your payments keep working during sign-up: nothing changes for your customers. Stripe will ask you to verify your identity and your bank account.",
+      "start": "Switch to my own Stripe account",
+      "onboardingStatus": "Sign-up in progress",
+      "resume": "Resume Stripe sign-up",
+      "cancel": "Cancel the switch",
+      "canceled": "Switch canceled: your current Stripe account keeps receiving your payments.",
+      "cancelGone": "This sign-up was no longer in progress: nothing was canceled.",
+      "dismiss": "Hide for 30 days",
+      "inProgress": "Your current Stripe account keeps receiving your payments: nothing changes for your customers. Resume the sign-up whenever you like.",
+      "switched": {
+        "title": "Your new payments now go to your own Stripe account.",
+        "firstPayout": "Stripe holds the first payout of a new account for a while, often 7 to 14 days depending on your country and business; the date is shown in your Stripe dashboard.",
+        "payoutsPending": "Stripe still needs to verify your bank account for your payouts."
+      },
+      "legacy": {
+        "title": "Former Stripe account (refunds only)",
+        "description": "Payments received on this account stay there: their refunds come out of its balance. Your new payments go to your own Stripe account.",
+        "open": "Open my former Stripe space",
+        "badge": "Former Stripe account"
+      }
     }
   },
   "storefront": {
@@ -10234,6 +10260,7 @@
     "slugTaken": "This address is already in use",
     "storeNotReady": "Your store is missing its country or currency: fill in your store's details before going live.",
     "storeNotFound": "Store not found",
+    "activeStoreChanged": "Another store was opened in another tab: reload this page to continue with it.",
     "productNotFound": "Product not found",
     "categoryNotFound": "Category not found",
     "integrationNotFound": "Integration not found",

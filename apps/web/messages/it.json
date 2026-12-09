@@ -3139,9 +3139,10 @@
           "balanceBlock": {
             "title": "Saldo Stripe insufficiente",
             "description": "Il tuo saldo Stripe disponibile ({available}) non copre questo rimborso ({amount}). Con il tuo tipo di account Stripe, la piattaforma non può anticipare la differenza.",
-            "refundAvailable": "Rimborsa {available} ora",
-            "contactSupport": "Contatta l’assistenza per passare al tuo account Stripe"
+            "accountMigration": "Il tuo account Stripe elimina questo limite solo per i tuoi nuovi pagamenti. Questo pagamento resta sul tuo account attuale: il suo rimborso viene ancora prelevato dal saldo di quell'account.",
+            "refundAvailable": "Rimborsa {available} ora"
           },
+          "balanceWithheld": "Questo account Stripe è usato anche da altri negozi che non gestisci, quindi il suo saldo non è mostrato qui. Un rimborso che non copre verrà rifiutato e non verrà rimborsato nulla.",
           "confirm": "Rimborsa {amount}",
           "confirmNoAmount": "Rimborsa",
           "toast": {
@@ -3164,6 +3165,7 @@
           },
           "errors": {
             "exceedsRefundable": "Su questo pagamento si possono ancora rimborsare al massimo {amount}.",
+            "exceedsWithheldBalance": "Il saldo Stripe di questo account, condiviso con altri negozi, non copre questo rimborso ({amount}). Con questo tipo di account Stripe, la piattaforma non può anticipare la differenza: non è stato rimborsato nulla.",
             "currencyNotSupported": "I pagamenti in {currency} non possono essere rimborsati tramite Louez.",
             "disputed": "Questo pagamento ha una contestazione aperta: potrà essere rimborsato quando si chiude.",
             "notSettled": "Stripe non ha ancora regolato questo pagamento: non c’è nulla da rimborsare finché non lo fa.",
@@ -5895,6 +5897,7 @@
         "connectStripe": "Collega Stripe",
         "completeSetup": "Completa configurazione",
         "openDashboard": "Dashboard Stripe",
+        "sharedAccount": "Altri negozi che non gestisci usano anche questo account Stripe: il suo saldo e il suo spazio Stripe sono visibili solo ai membri che li gestiscono tutti. I pagamenti di questo negozio ricevuti su questo account restano rimborsabili dalle loro prenotazioni.",
         "sync": "Sincronizza",
         "synced": "Stato sincronizzato",
         "disconnect": "Disconnetti",
@@ -8003,6 +8006,29 @@
         "none": "Nessun partner"
       },
       "readOnly": "Sola lettura: solo il proprietario e gli amministratori gestiscono i partner e i loro pagamenti."
+    },
+    "stripeAccountMigration": {
+      "title": "Passa al tuo account Stripe",
+      "description": "Avrai la tua dashboard Stripe completa e i rimborsi dei tuoi nuovi pagamenti non saranno più bloccati quando superano il saldo disponibile. I tuoi pagamenti continuano durante la registrazione: per i tuoi clienti non cambia nulla. Stripe ti chiederà di verificare la tua identità e il tuo conto bancario.",
+      "start": "Passa al mio account Stripe",
+      "onboardingStatus": "Registrazione in corso",
+      "resume": "Riprendi la registrazione Stripe",
+      "cancel": "Annulla il passaggio",
+      "canceled": "Passaggio annullato: il tuo attuale account Stripe continua a ricevere i tuoi pagamenti.",
+      "cancelGone": "Questa registrazione non era più in corso: non è stato annullato nulla.",
+      "dismiss": "Nascondi per 30 giorni",
+      "inProgress": "Il tuo attuale account Stripe continua a ricevere i tuoi pagamenti: per i tuoi clienti non cambia nulla. Riprendi la registrazione quando vuoi.",
+      "switched": {
+        "title": "I tuoi nuovi pagamenti arrivano ora sul tuo account Stripe.",
+        "firstPayout": "Stripe applica un ritardo al primo versamento di un nuovo account, spesso da 7 a 14 giorni a seconda del paese e dell'attività; la data è indicata nella tua dashboard Stripe.",
+        "payoutsPending": "Stripe deve ancora verificare il tuo conto bancario per i tuoi versamenti."
+      },
+      "legacy": {
+        "title": "Vecchio account Stripe (solo rimborsi)",
+        "description": "I pagamenti ricevuti su questo account restano lì: i loro rimborsi vengono prelevati dal suo saldo. I tuoi nuovi pagamenti arrivano sul tuo account Stripe.",
+        "open": "Apri il mio vecchio spazio Stripe",
+        "badge": "Vecchio account Stripe"
+      }
     }
   },
   "storefront": {
@@ -10234,6 +10260,7 @@
     "slugTaken": "Questo indirizzo è già in uso",
     "storeNotReady": "Al tuo negozio mancano il paese o la valuta: completa i suoi dati prima di metterlo online.",
     "storeNotFound": "Negozio non trovato",
+    "activeStoreChanged": "In un'altra scheda è stato aperto un altro negozio: ricarica questa pagina per continuare con esso.",
     "productNotFound": "Prodotto non trovato",
     "categoryNotFound": "Categoria non trovata",
     "integrationNotFound": "Integrazione non trovata",

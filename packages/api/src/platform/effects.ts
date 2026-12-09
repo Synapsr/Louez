@@ -154,6 +154,7 @@ export const stableAnalyticsEventIdentity = (
 export const STORE_LIFECYCLE_EVENTS = [
   "store_published",
   "stripe_connect_completed",
+  "stripe_account_migration_completed",
   "subscription_started",
   "subscription_changed",
   "subscription_canceled",
@@ -333,6 +334,14 @@ export interface ApiEffectPayloads {
     ownerUserId: string;
     properties: Record<string, string | number | boolean | null>;
   };
+  /**
+   * The owner's one e-mail once the store moved from an account the platform manages to
+   * a Standard account of its own (services/stripe-connect.ts
+   * `completeConnectAccountMigration`): new payments reach that account, Stripe holds its
+   * first payout a while, and, when Stripe has not enabled its payouts yet, it still has
+   * to check the bank account. The sender reads the owner when it goes out.
+   */
+  "store.stripeAccountMigratedEmail": { payoutsEnabled: boolean };
   /**
    * The analytics event of the dashboard's plan offer, closed or clicked by the store's
    * owner (services/plan-offer.ts), with the figures the card showed. Its shown event is

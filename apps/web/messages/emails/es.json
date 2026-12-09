@@ -427,5 +427,12 @@
       "title": "Su extracto de {month}",
       "body": "{bookings, plural, one {# reserva} other {# reservas}} gracias a usted. Adeudado: {due}. Ya pagado: {paid}. Pendiente de pago: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: tus pagos llegan ahora a tu propia cuenta de Stripe",
+    "title": "Tus nuevos pagos llegan ahora a tu propia cuenta de Stripe.",
+    "firstPayout": "Stripe aplica un plazo al primer pago de una cuenta nueva, a menudo de 7 a 14 días según tu país y tu actividad; la fecha aparece en tu panel de Stripe.",
+    "payoutsPending": "Stripe aún debe validar tu cuenta bancaria para tus transferencias.",
+    "cta": "Ver mis ajustes de pago"
   }
 }

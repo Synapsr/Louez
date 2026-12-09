@@ -12,6 +12,8 @@ import type {
   ConnectedAccountPayoutStatus,
 } from "@/lib/stripe/connected-account-finances";
 
+import { formatStripeAmount } from "./format-stripe-amount";
+
 interface StripePayoutListProps {
   className?: string;
   payouts: ConnectedAccountPayout[];
@@ -32,16 +34,6 @@ interface PayoutDateLabel {
   key: "paid" | "expected" | "created";
   date: string;
 }
-
-const formatStripeAmount = (amount: number, currency: string, locale: string) => {
-  const formatter = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-  });
-  const fractionDigits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-
-  return formatter.format(amount / 10 ** fractionDigits);
-};
 
 const formatPayoutDate = (
   status: ConnectedAccountPayoutStatus,
