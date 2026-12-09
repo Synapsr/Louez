@@ -5935,6 +5935,11 @@
           "signed": "Ditandatangani",
           "notStarted": "Belum Selesai"
         },
+        "draft": {
+          "title": "Pemeriksaan ini belum selesai",
+          "description": "Pemeriksaan ini sudah dimulai tetapi belum pernah diselesaikan, jadi belum dihitung. Periksa isinya, lalu selesaikan.",
+          "finish": "Selesaikan pemeriksaan"
+        },
         "condition": {
           "excellent": "Luar biasa",
           "good": "Bagus",

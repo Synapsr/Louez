@@ -5799,6 +5799,11 @@
           "signed": "Firmato",
           "notStarted": "Non effettuato"
         },
+        "draft": {
+          "title": "Questo verbale non è stato completato",
+          "description": "È stato iniziato ma mai completato, quindi non conta ancora. Controlla il contenuto, poi completalo.",
+          "finish": "Completa il verbale"
+        },
         "condition": {
           "excellent": "Eccellente",
           "good": "Buono",

@@ -5935,6 +5935,11 @@
           "signed": "签名",
           "notStarted": "未完成"
         },
+        "draft": {
+          "title": "此检验尚未完成",
+          "description": "此检验已开始但从未完成，因此尚不计入。请核对内容，然后完成它。",
+          "finish": "完成检验"
+        },
         "condition": {
           "excellent": "优秀",
           "good": "好",

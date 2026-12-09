@@ -5799,6 +5799,11 @@
           "signed": "Ondertekend",
           "notStarted": "Niet uitgevoerd"
         },
+        "draft": {
+          "title": "Dit verslag is niet afgerond",
+          "description": "Het is begonnen maar nooit afgerond, dus het telt nog niet. Controleer de inhoud en rond het daarna af.",
+          "finish": "Verslag afronden"
+        },
         "condition": {
           "excellent": "Uitstekend",
           "good": "Goed",

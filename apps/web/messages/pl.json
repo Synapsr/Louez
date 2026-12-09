@@ -5799,6 +5799,11 @@
           "signed": "Podpisany",
           "notStarted": "Nie wykonany"
         },
+        "draft": {
+          "title": "Ten protokół nie został ukończony",
+          "description": "Został rozpoczęty, ale nigdy nie ukończony, więc jeszcze się nie liczy. Sprawdź jego zawartość, a następnie go ukończ.",
+          "finish": "Ukończ protokół"
+        },
         "condition": {
           "excellent": "Doskonały",
           "good": "Dobry",

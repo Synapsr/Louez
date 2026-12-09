@@ -18,7 +18,11 @@ import {
 
 import { isArchivableReservationStatus } from "@louez/api/contracts/reservation-archive";
 import type { ReservationItemDetailsView } from "@louez/api/services/customer-fields-online";
-import { DEFAULT_CONTRACT_SIGNATURE_MODE, type ContractSignatureMode } from "@louez/types";
+import {
+  DEFAULT_CONTRACT_SIGNATURE_MODE,
+  isRecordedInspection,
+  type ContractSignatureMode,
+} from "@louez/types";
 import { Button } from "@louez/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import {
@@ -54,6 +58,7 @@ import { ReservationBillingDialog } from "./reservation-billing-dialog";
 import { ReservationCustomerNotes, ReservationNotes } from "./reservation-notes";
 import { ReservationPartnerCard } from "@/components/dashboard/partners/reservation-partner-card";
 import { SmartReservationActions } from "./smart-reservation-actions";
+import { visibleActivity } from "./util.preparation-activity";
 import { UnifiedPaymentSection, type PaymentMethod } from "./unified-payment-section";
 import { hasMobileReservationQuickActions } from "./util.mobile-reservation-quick-actions";
 import { getDepositTotals, getRentalPaid } from "@/lib/reservations/util.payment-status";
@@ -534,7 +539,7 @@ export function ReservationDetailClient({
 
           <div data-reservation-history>
             <ActivityTimelineV2
-              activities={reservation.activity}
+              activities={visibleActivity(reservation.activity, preparationEnabled)}
               payments={reservation.payments}
               refunds={reservation.refunds}
               reservationCreatedAt={reservation.createdAt}
@@ -594,8 +599,8 @@ export function ReservationDetailClient({
             currency={currency}
             inspectionEnabled={inspectionSettings.enabled}
             inspectionMode={inspectionSettings.mode}
-            hasDepartureInspection={!!departureInspection}
-            hasReturnInspection={!!returnInspection}
+            hasDepartureInspection={isRecordedInspection(departureInspection?.status)}
+            hasReturnInspection={isRecordedInspection(returnInspection?.status)}
             contractSigned={!!reservation.signedAt}
             contractSignatureMode={contractSignatureMode}
             preparation={

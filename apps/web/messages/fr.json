@@ -5936,6 +5936,11 @@
           "signed": "Signé",
           "notStarted": "Non effectué"
         },
+        "draft": {
+          "title": "Cet état des lieux n'est pas terminé",
+          "description": "Il a été commencé mais jamais terminé : il ne compte pas encore. Vérifiez son contenu, puis terminez-le.",
+          "finish": "Terminer l'état des lieux"
+        },
         "condition": {
           "excellent": "Excellent",
           "good": "Bon état",

@@ -5799,6 +5799,11 @@
           "signed": "Unterschrieben",
           "notStarted": "Nicht durchgeführt"
         },
+        "draft": {
+          "title": "Dieses Übergabeprotokoll ist nicht abgeschlossen",
+          "description": "Es wurde begonnen, aber nie abgeschlossen, und zählt daher noch nicht. Prüfen Sie den Inhalt und schließen Sie es dann ab.",
+          "finish": "Protokoll abschließen"
+        },
         "condition": {
           "excellent": "Ausgezeichnet",
           "good": "Gut",

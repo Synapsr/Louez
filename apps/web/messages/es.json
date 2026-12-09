@@ -5799,6 +5799,11 @@
           "signed": "Firmado",
           "notStarted": "No realizado"
         },
+        "draft": {
+          "title": "Esta acta no está terminada",
+          "description": "Se empezó pero nunca se terminó, así que aún no cuenta. Revisa su contenido y termínala.",
+          "finish": "Terminar el acta"
+        },
         "condition": {
           "excellent": "Excelente",
           "good": "Bueno",

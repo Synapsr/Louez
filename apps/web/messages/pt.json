@@ -5799,6 +5799,11 @@
           "signed": "Assinado",
           "notStarted": "Não realizado"
         },
+        "draft": {
+          "title": "Esta vistoria não foi concluída",
+          "description": "Foi iniciada mas nunca concluída, por isso ainda não conta. Verifique o seu conteúdo e depois conclua-a.",
+          "finish": "Concluir a vistoria"
+        },
         "condition": {
           "excellent": "Excelente",
           "good": "Bom",

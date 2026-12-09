@@ -5936,6 +5936,11 @@
           "signed": "Signed",
           "notStarted": "Not Done"
         },
+        "draft": {
+          "title": "This inspection was not finished",
+          "description": "It was started but never finished, so it does not count yet. Check what it holds, then finish it.",
+          "finish": "Finish the inspection"
+        },
         "condition": {
           "excellent": "Excellent",
           "good": "Good",

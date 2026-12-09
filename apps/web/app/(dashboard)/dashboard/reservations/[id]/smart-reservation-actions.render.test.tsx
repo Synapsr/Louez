@@ -106,7 +106,10 @@ afterEach(() => {
   mock.restoreAll();
 });
 
-const render = async (preparation: ReservationPreparation | null) => {
+const render = async (
+  preparation: ReservationPreparation | null,
+  { hasDepartureInspection = true }: { hasDepartureInspection?: boolean } = {},
+) => {
   const { SmartReservationActions } = await loadActions();
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -136,7 +139,7 @@ const render = async (preparation: ReservationPreparation | null) => {
               depositReturned={0}
               inspectionEnabled
               inspectionMode="required"
-              hasDepartureInspection
+              hasDepartureInspection={hasDepartureInspection}
               contractSigned
               contractSignatureMode="optional"
               preparation={preparation}
@@ -235,4 +238,13 @@ test("a pickup refused for a required inspection says so and opens the inspectio
     text().includes(messages.dashboard.settings.inspection.smartActions.departureInspectionTitle),
     text(),
   );
+});
+
+test("required inspections, none finished (a draft is none): the pickup opens it, with no skipping", async () => {
+  await render(null, { hasDepartureInspection: false });
+  await pickUp();
+  const inspectionWords = messages.dashboard.settings.inspection.smartActions;
+  assert.ok(text().includes(inspectionWords.departureInspectionTitle), text());
+  assert.equal(button(words.smartActions.skipInspectionPickup), undefined);
+  assert.equal(sentStatus().length, 0, "nothing is sent");
 });

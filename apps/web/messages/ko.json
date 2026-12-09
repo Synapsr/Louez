@@ -5935,6 +5935,11 @@
           "signed": "서명됨",
           "notStarted": "완료되지 않음"
         },
+        "draft": {
+          "title": "이 점검은 완료되지 않았습니다",
+          "description": "시작되었지만 완료되지 않아 아직 반영되지 않습니다. 내용을 확인한 후 완료하세요.",
+          "finish": "점검 완료하기"
+        },
         "condition": {
           "excellent": "우수",
           "good": "좋음",
