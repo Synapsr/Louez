@@ -1,4 +1,5 @@
-import type { CustomerFieldDefinition, ReservationLocationSnapshot } from "@louez/types";
+import type { CustomerFieldDefinition } from "@louez/types";
+import type { ReservationLeg } from "@louez/utils";
 
 import type {
   PreparationFieldValue,
@@ -101,43 +102,58 @@ export function unitDetails(
 }
 
 /**
- * A leg of the handover: at the store, at one of its locations, or at an
- * address, which a reader without customers read does not see.
+ * A leg of the handover, as `resolveReservationLegs` (`@louez/utils`) reads it
+ * from the reservation: at the store, at one of its locations, or at the
+ * customer's address, which a reader without customers read does not see.
  */
-export function handoverLeg(
-  method: string,
-  location: ReservationLocationSnapshot | null,
-  address: NonNullable<PreparationHandoverLeg["address"]>,
-  customers: boolean,
-): PreparationHandoverLeg {
-  if (method === "address") {
-    return { method: "address", location: null, address: customers ? address : null };
+export function handoverLeg(leg: ReservationLeg, customers: boolean): PreparationHandoverLeg {
+  if (leg.kind === "address") {
+    const known = Object.values(leg.address).some((part) => Boolean(part?.trim()));
+    return { method: "address", location: null, address: customers && known ? leg.address : null };
   }
   return {
     method: "store",
-    location: location && {
-      name: location.name,
-      address: location.address,
-      city: location.city,
-      postalCode: location.postalCode,
-      country: location.country,
+    location: leg.location && {
+      name: leg.location.name,
+      address: leg.location.address,
+      city: leg.location.city,
+      postalCode: leg.location.postalCode,
+      country: leg.location.country,
     },
     address: null,
   };
 }
 
+/** A unit assignment of a line, as stored: its unit is null once deleted from the stock. */
+export interface PreparationAssignment {
+  id: string;
+  productUnitId: string | null;
+  identifier: string;
+}
+
 /**
- * The units of a line: those assigned, and how many are still to assign
- * when its product is tracked unit by unit. Null for a line that has none to
- * track.
+ * The units of a line: those assigned that still exist, those assigned and
+ * deleted from the stock since (never counted as assigned), and how many are
+ * still to assign when its product is tracked unit by unit. Null for a line
+ * that has none to track.
  */
 export function lineUnits(
   tracked: boolean,
   quantity: number,
-  assigned: NonNullable<PreparationLine["units"]>["assigned"],
+  assignments: readonly PreparationAssignment[],
 ): PreparationLine["units"] {
-  if (!tracked && assigned.length === 0) return null;
-  return { assigned, missing: tracked ? Math.max(0, quantity - assigned.length) : 0 };
+  if (!tracked && assignments.length === 0) return null;
+  const assigned = assignments.flatMap(({ id, productUnitId, identifier }) =>
+    productUnitId ? [{ id, productUnitId, identifier }] : [],
+  );
+  const deleted = assignments.flatMap(({ id, productUnitId, identifier }) =>
+    productUnitId ? [] : [{ id, identifier }],
+  );
+  return {
+    assigned,
+    deleted,
+    missing: tracked ? Math.max(0, quantity - assigned.length) : 0,
+  };
 }
 
 /** How many of each product the catalog lines book, all lines together. */
@@ -172,34 +188,38 @@ export function lineAccessories(
 
 /**
  * The required accessories the lines book fewer of than their products
- * need, counted as the checkout counts them (`validateRequiredAccessoryLines`).
+ * need, counted as the checkout counts them (`validateRequiredAccessoryLines`):
+ * one entry per accessory, its need added up over every product of the lines
+ * that requires it, each of them named in the order the lines book them.
  */
 export function missingAccessories(
   lines: readonly PreparationCatalogLine[],
   links: readonly PreparationAccessoryLink[],
 ): PreparationSheet["missingAccessories"] {
-  const names = new Map(
-    links.flatMap((link) => [
-      [link.productId, link.productName] as const,
-      [link.accessoryId, link.accessoryName] as const,
-    ]),
-  );
+  const required = links.filter((link) => link.required);
   const check = validateRequiredAccessoryLines({
     lines: [...lines],
-    requiredAccessories: links
-      .filter((link) => link.required)
-      .map((link) => ({
-        parentProductId: link.productId,
-        accessoryProductId: link.accessoryId,
-        quantity: link.quantity,
-      })),
+    requiredAccessories: required.map((link) => ({
+      parentProductId: link.productId,
+      accessoryProductId: link.accessoryId,
+      quantity: link.quantity,
+    })),
   });
-  return check.missing.map((entry) => ({
-    productId: entry.parentProductId,
-    productName: names.get(entry.parentProductId) ?? entry.parentProductId,
-    accessoryId: entry.accessoryProductId,
-    accessoryName: names.get(entry.accessoryProductId) ?? entry.accessoryProductId,
-    required: entry.requiredQuantity,
-    booked: entry.providedQuantity,
-  }));
+  const booked = bookedByProduct(lines);
+  const bookingOrder = [...booked.keys()];
+  return check.missing.map((entry) => {
+    const requiring = required.filter(
+      (link) => link.accessoryId === entry.accessoryProductId && booked.has(link.productId),
+    );
+    return {
+      accessoryId: entry.accessoryProductId,
+      accessoryName: requiring[0]?.accessoryName ?? entry.accessoryProductId,
+      products: bookingOrder.flatMap((productId) => {
+        const link = requiring.find((candidate) => candidate.productId === productId);
+        return link ? [{ productId, productName: link.productName }] : [];
+      }),
+      required: entry.requiredQuantity,
+      booked: entry.providedQuantity,
+    };
+  });
 }

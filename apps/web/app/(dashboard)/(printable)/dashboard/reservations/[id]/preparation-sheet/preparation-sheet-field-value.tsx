@@ -5,6 +5,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { PreparationFieldValue } from "@louez/api/contracts/reservation-preparation-sheet";
 import { formatIdentityValue } from "@louez/validations";
 
+import { parseCivilDate } from "./util.preparation-sheet";
+
 interface PreparationSheetFieldValueProps {
   field: PreparationFieldValue;
 }
@@ -20,7 +22,9 @@ export const PreparationSheetFieldValue = ({ field }: PreparationSheetFieldValue
     if (value === null) return null;
     if (field.type === "checkbox") return value === "true" ? tCommon("yes") : tCommon("no");
     if (field.type === "date") {
-      return format.dateTime(new Date(`${value}T00:00:00`), { dateStyle: "long" });
+      // A calendar day, not an instant: read in UTC, it is the same day in every time zone.
+      const day = parseCivilDate(value);
+      return day ? format.dateTime(day, { dateStyle: "long", timeZone: "UTC" }) : value;
     }
     if (field.type === "number" && Number.isFinite(Number(value))) {
       return format.number(Number(value));

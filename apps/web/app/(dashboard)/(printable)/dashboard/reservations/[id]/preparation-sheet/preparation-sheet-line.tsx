@@ -49,6 +49,14 @@ export const PreparationSheetLine = ({ line }: PreparationSheetLineProps) => {
                 {unit.identifier}
               </span>
             ))}
+            {line.units.deleted.map((unit) => (
+              <span
+                key={unit.id}
+                className="rounded-md border border-dashed px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
+              >
+                {t("deletedUnit", { identifier: unit.identifier })}
+              </span>
+            ))}
             {line.units.missing > 0 ? (
               <span className="inline-flex items-center gap-1 font-medium text-destructive">
                 <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />

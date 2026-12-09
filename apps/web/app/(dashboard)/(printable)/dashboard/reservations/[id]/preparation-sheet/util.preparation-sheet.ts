@@ -18,3 +18,16 @@ export const formatHandoverPlace = (leg: PreparationHandoverLeg): string | null 
   }
   return leg.address ? formatAddress(leg.address) : null;
 };
+
+/**
+ * A date field's value (`yyyy-MM-dd`, a calendar day) as its midnight in UTC,
+ * to format in UTC: the same day wherever the page is read or rendered. Null
+ * for a value that is no such day.
+ */
+export const parseCivilDate = (value: string): Date | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null;
+};

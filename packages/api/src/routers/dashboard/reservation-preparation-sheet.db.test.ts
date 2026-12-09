@@ -61,6 +61,8 @@ const BIKE_UNIT = "ps_unit_bike_0000001";
 const RESERVATION = "ps_res_main_00000001";
 const OTHER_RESERVATION = "ps_res_other_0000001";
 const TEST_RESERVATION = "ps_res_test_00000001";
+const LEGACY_RESERVATION = "ps_res_legacy_000001";
+const COLLECTED_RESERVATION = "ps_res_collect_00001";
 const BIKE_LINE = "ps_itm_bike_00000001";
 const HELMET_LINE = "ps_itm_helmet_000001";
 const BASKET_LINE = "ps_itm_basket_000001";
@@ -246,6 +248,49 @@ describe("reservation preparation sheet (database)", { skip: skipWithoutTestData
         ...amounts,
       },
       {
+        // Booked before the legs: only the legacy flag says it is delivered.
+        id: LEGACY_RESERVATION,
+        storeId: STORE,
+        customerId: CUSTOMER,
+        number: "2030-0045",
+        status: "confirmed",
+        startDate: START,
+        endDate: END,
+        ...amounts,
+        outboundMethod: "store",
+        returnMethod: "store",
+        deliveryOption: "delivery",
+        deliveryAddress: "7 Lighthouse Lane",
+        deliveryCity: "Brest",
+        deliveryPostalCode: "29200",
+        deliveryCountry: "FR",
+        pickupLocationSnapshot: {
+          type: "additional",
+          name: "Harbour kiosk",
+          address: "1 Quay",
+          city: "Brest",
+          postalCode: "29200",
+          country: "FR",
+        },
+      },
+      {
+        // Delivered and collected, the collection without an address of its own.
+        id: COLLECTED_RESERVATION,
+        storeId: STORE,
+        customerId: CUSTOMER,
+        number: "2030-0046",
+        status: "confirmed",
+        startDate: START,
+        endDate: END,
+        ...amounts,
+        outboundMethod: "address",
+        returnMethod: "address",
+        deliveryAddress: "7 Lighthouse Lane",
+        deliveryCity: "Brest",
+        deliveryPostalCode: "29200",
+        deliveryCountry: "FR",
+      },
+      {
         id: TEST_RESERVATION,
         storeId: STORE,
         customerId: CUSTOMER,
@@ -283,11 +328,21 @@ describe("reservation preparation sheet (database)", { skip: skipWithoutTestData
         createdAt: new Date("2030-05-01T10:00:03Z"),
       }),
     ]);
-    await db.insert(louezDb.reservationItemUnits).values({
-      reservationItemId: BIKE_LINE,
-      productUnitId: BIKE_UNIT,
-      identifierSnapshot: "SN-001",
-    });
+    await db.insert(louezDb.reservationItemUnits).values([
+      {
+        reservationItemId: BIKE_LINE,
+        productUnitId: BIKE_UNIT,
+        identifierSnapshot: "SN-001",
+        assignedAt: new Date("2030-05-02T10:00:00Z"),
+      },
+      // A unit assigned, then deleted from the stock: its row keeps its identifier.
+      {
+        reservationItemId: BIKE_LINE,
+        productUnitId: null,
+        identifierSnapshot: "SN-OLD",
+        assignedAt: new Date("2030-05-02T10:00:01Z"),
+      },
+    ]);
     await db.insert(louezDb.reservationItemDetails).values({
       storeId: STORE,
       reservationId: RESERVATION,
@@ -416,10 +471,15 @@ describe("reservation preparation sheet (database)", { skip: skipWithoutTestData
     const [bike, helmet, basket, custom] = got.lines;
     assert.deepEqual(bike?.options, [{ key: "size", label: "Size", value: "M" }]);
     assert.equal(bike?.quantity, 2);
+    // The deleted unit is named apart and never counts: one bike is still to assign.
     assert.equal(bike?.units?.missing, 1, "one of the two bikes is still to assign");
     assert.deepEqual(
       bike?.units?.assigned.map((unit) => [unit.productUnitId, unit.identifier]),
       [[BIKE_UNIT, "SN-001"]],
+    );
+    assert.deepEqual(
+      bike?.units?.deleted.map((unit) => unit.identifier),
+      ["SN-OLD"],
     );
     // The required helmet, and the basket the reservation books; not the lock it does not.
     assert.deepEqual(bike?.accessories, [
@@ -462,14 +522,49 @@ describe("reservation preparation sheet (database)", { skip: skipWithoutTestData
     });
     assert.deepEqual(got.missingAccessories, [
       {
-        productId: BIKE,
-        productName: "Bike",
         accessoryId: HELMET,
         accessoryName: "Helmet",
+        products: [{ productId: BIKE, productName: "Bike" }],
         required: 2,
         booked: 1,
       },
     ]);
+  });
+
+  test("reads both legs as every page of the reservation does, and hides the address without customers read", async () => {
+    const kiosk = {
+      name: "Harbour kiosk",
+      address: "1 Quay",
+      city: "Brest",
+      postalCode: "29200",
+      country: "FR",
+    };
+    const lighthouse = {
+      address: "7 Lighthouse Lane",
+      city: "Brest",
+      postalCode: "29200",
+      country: "FR",
+    };
+
+    // A legacy delivery goes out to the customer; its return to the store goes back to
+    // the pickup location, as it has none of its own.
+    const legacy = await sheet(LEGACY_RESERVATION, session());
+    assert.deepEqual(legacy.outbound, { method: "address", location: null, address: lighthouse });
+    assert.deepEqual(legacy.return, { method: "store", location: kiosk, address: null });
+
+    // A collection without its own address is collected where it was delivered.
+    const collected = await sheet(COLLECTED_RESERVATION, session());
+    assert.deepEqual(collected.return, { method: "address", location: null, address: lighthouse });
+
+    const blind = await apiKey({ reservations: "read" });
+    const hidden = await sheet(LEGACY_RESERVATION, blind);
+    assert.deepEqual(hidden.outbound, { method: "address", location: null, address: null });
+    assert.deepEqual(hidden.return, { method: "store", location: kiosk, address: null });
+    assert.deepEqual((await sheet(COLLECTED_RESERVATION, blind)).return, {
+      method: "address",
+      location: null,
+      address: null,
+    });
   });
 
   test("leaves the customer's data out for a key that cannot read customers", async () => {

@@ -16,7 +16,7 @@ import { PreparationSheetDocument } from "./preparation-sheet-document";
 // tsx loads the shared UI package through CommonJS with the classic JSX runtime.
 Object.assign(globalThis, { React });
 
-const render = (sheet: PreparationSheetOutput) =>
+const render = (sheet: PreparationSheetOutput, timeZone = "Europe/Paris") =>
   renderToStaticMarkup(
     <PublicEnvProvider
       config={publicEnvSchema.parse({
@@ -24,7 +24,7 @@ const render = (sheet: PreparationSheetOutput) =>
         NEXT_PUBLIC_APP_DOMAIN: "louez.io",
       })}
     >
-      <NextIntlClientProvider locale="fr" timeZone="Europe/Paris" messages={messages}>
+      <NextIntlClientProvider locale="fr" timeZone={timeZone} messages={messages}>
         <PreparationSheetDocument sheet={sheet} />
       </NextIntlClientProvider>
     </PublicEnvProvider>,
@@ -84,6 +84,7 @@ const sheet: PreparationSheetOutput = {
       quantity: 2,
       units: {
         assigned: [{ id: "riu_1", productUnitId: "unit_1", identifier: "SN-001" }],
+        deleted: [{ id: "riu_2", identifier: "SN-002" }],
         missing: 1,
       },
       accessories: [
@@ -95,8 +96,16 @@ const sheet: PreparationSheetOutput = {
           unitIndex: 0,
           participantName: "Léa",
           fields: [
-            { id: "height", label: "Taille", type: "number", format: null, unit: "cm", value: "172" },
+            {
+              id: "height",
+              label: "Taille",
+              type: "number",
+              format: null,
+              unit: "cm",
+              value: "172",
+            },
             { id: "helmetSize", label: "Casque fourni", type: "checkbox", ...field, value: "true" },
+            { id: "course", label: "Stage", type: "date", ...field, value: "2030-06-01" },
           ],
           incomplete: false,
         },
@@ -104,7 +113,14 @@ const sheet: PreparationSheetOutput = {
           unitIndex: 1,
           participantName: null,
           fields: [
-            { id: "height", label: "Taille", type: "number", format: null, unit: "cm", value: null },
+            {
+              id: "height",
+              label: "Taille",
+              type: "number",
+              format: null,
+              unit: "cm",
+              value: null,
+            },
           ],
           incomplete: true,
         },
@@ -124,11 +140,13 @@ const sheet: PreparationSheetOutput = {
   ],
   missingAccessories: [
     {
-      productId: "bike",
-      productName: "Vélo",
       accessoryId: "helmet",
       accessoryName: "Casque",
-      required: 2,
+      products: [
+        { productId: "bike", productName: "Vélo" },
+        { productId: "kayak", productName: "Kayak" },
+      ],
+      required: 3,
       booked: 1,
     },
   ],
@@ -171,12 +189,13 @@ test("the sheet reads top to bottom as the team prepares: when, who, what, then 
     "Pointure",
     "42",
     "Accessoires obligatoires manquants",
-    "Casque pour Vélo : 1 réservé sur 2 requis",
+    "Casque pour Vélo et Kayak : 1 réservé sur 3 requis",
     "Articles à préparer",
     "Vélo",
     "Taille: M · Couleur: à définir",
     "× 2",
     "SN-001",
+    "SN-002 (supprimée du stock)",
     "1 unité à attribuer",
     "Casque",
     "obligatoire, 1 par unité, 1 réservé",
@@ -185,6 +204,8 @@ test("the sheet reads top to bottom as the team prepares: when, who, what, then 
     "Unité 1/2 · Léa",
     "172 cm",
     "Oui",
+    "Stage",
+    "1 juin 2030",
     "Unité 2/2",
     "à compléter",
     "Remorque",
@@ -215,4 +236,10 @@ test("without the customer, their warnings or notes, the sheet keeps only what i
     assert.ok(!html.includes(text), `${text} is left out`);
   }
   assert.ok(html.includes("Articles à préparer"));
+});
+
+test("a date field is its calendar day, whatever the time zone it is read in", () => {
+  for (const timeZone of ["Pacific/Honolulu", "Europe/Paris", "Pacific/Kiritimati"]) {
+    assert.match(render(sheet, timeZone), /Stage<\/dt><dd[^>]*>1 juin 2030</, timeZone);
+  }
 });

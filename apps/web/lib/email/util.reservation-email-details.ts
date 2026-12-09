@@ -1,4 +1,4 @@
-import type { ReservationFulfillmentFields } from "@/lib/reservations/util.reservation-fulfillment";
+import type { ReservationLegFields } from "@louez/utils";
 import {
   toReservationTotalsAmounts,
   type StoredReservationTotals,
@@ -9,7 +9,7 @@ import {
  * its totals add up from, and where each leg happens (the store, one of its
  * locations, or the customer's address).
  */
-export interface ReservationEmailDetails extends ReservationFulfillmentFields {
+export interface ReservationEmailDetails extends ReservationLegFields {
   /** The lines and the insurance, before the discount and the delivery fee. */
   subtotalAmount: number;
   /** The rental's total, tax included; never the deposit. */
@@ -31,7 +31,7 @@ export interface ReservationEmailDetails extends ReservationFulfillmentFields {
 
 /** A reservation row as stored: its `decimal` columns read as strings. */
 export type StoredReservationEmailDetails = StoredReservationTotals &
-  ReservationFulfillmentFields & { depositAmount: string };
+  ReservationLegFields & { depositAmount: string };
 
 const FULFILLMENT_KEYS = [
   "outboundMethod",
@@ -45,13 +45,13 @@ const FULFILLMENT_KEYS = [
   "returnPostalCode",
   "pickupLocationSnapshot",
   "returnLocationSnapshot",
-] as const satisfies ReadonlyArray<keyof ReservationFulfillmentFields>;
+] as const satisfies ReadonlyArray<keyof ReservationLegFields>;
 
 /**
  * The fulfillment columns alone, so a caller that hands over a whole row
  * passes nothing else to the e-mail.
  */
-const fulfillmentOf = (row: ReservationFulfillmentFields): ReservationFulfillmentFields => ({
+const fulfillmentOf = (row: ReservationLegFields): ReservationLegFields => ({
   outboundMethod: row.outboundMethod ?? null,
   returnMethod: row.returnMethod ?? null,
   deliveryOption: row.deliveryOption ?? null,

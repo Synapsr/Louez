@@ -84,18 +84,29 @@ const preparationLineSchema = z.object({
         .array(
           z.object({
             id: z.string().describe("The assignment's ID."),
-            productUnitId: z
-              .string()
-              .nullable()
-              .describe("The unit's ID; null once the unit was deleted."),
+            productUnitId: z.string().describe("The unit's ID."),
             identifier: z.string().describe("Its serial number or label when it was assigned."),
           }),
         )
-        .describe("The units assigned to the line, oldest assignment first."),
+        .describe("The units assigned to the line that are still in the stock, oldest first."),
+      deleted: z
+        .array(
+          z.object({
+            id: z.string().describe("The assignment's ID."),
+            identifier: z
+              .string()
+              .describe("The unit's serial number or label when it was assigned."),
+          }),
+        )
+        .describe(
+          "Units assigned to the line and deleted from the stock since: they do not count as assigned.",
+        ),
       missing: z
         .number()
         .int()
-        .describe("How many units are still to assign: the quantity less the units assigned."),
+        .describe(
+          "How many units are still to assign: the quantity less the assigned units still in the stock.",
+        ),
     })
     .nullable()
     .describe("The units of a product tracked unit by unit; null for any other line."),
@@ -163,15 +174,18 @@ export const preparationSheetSchema = z.object({
   missingAccessories: z
     .array(
       z.object({
-        productId: z.string().describe("The product that requires the accessory."),
-        productName: z.string(),
         accessoryId: z.string(),
         accessoryName: z.string(),
-        required: z.number().int().describe("How many its products require in all."),
+        products: z
+          .array(z.object({ productId: z.string(), productName: z.string() }))
+          .describe("Every product of the reservation that requires it, in booking order."),
+        required: z.number().int().describe("How many those products require together."),
         booked: z.number().int(),
       }),
     )
-    .describe("The required accessories the reservation books fewer of than its products need."),
+    .describe(
+      "The required accessories the reservation books fewer of than its products need, one entry per accessory.",
+    ),
   notes: z.object({
     internal: z.string().nullable().describe("The team's notes, never shown to the customer."),
     customer: z.string().nullable().describe("What the customer wrote when booking."),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { TriangleAlert } from "lucide-react";
 
 import type { PreparationSheetOutput } from "@louez/api/contracts/reservation-preparation-sheet";
@@ -23,6 +23,7 @@ interface PreparationSheetDocumentProps {
 export const PreparationSheetDocument = ({ sheet }: PreparationSheetDocumentProps) => {
   const t = useTranslations("dashboard.reservations.preparationSheet");
   const tReservations = useTranslations("dashboard.reservations");
+  const format = useFormatter();
   const { reservation, store } = sheet;
 
   return (
@@ -71,10 +72,13 @@ export const PreparationSheetDocument = ({ sheet }: PreparationSheetDocumentProp
             </h2>
             <ul className="mt-2 list-disc space-y-0.5 pl-5">
               {sheet.missingAccessories.map((missing) => (
-                <li key={`${missing.productId}:${missing.accessoryId}`}>
+                <li key={missing.accessoryId}>
                   {t("missingAccessory", {
                     accessory: missing.accessoryName,
-                    product: missing.productName,
+                    products: format.list(
+                      missing.products.map((product) => product.productName),
+                      { type: "conjunction" },
+                    ),
                     booked: missing.booked,
                     required: missing.required,
                   })}

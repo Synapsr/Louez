@@ -6,7 +6,7 @@ import {
   reservationItemUnits,
   reservations,
 } from "@louez/db";
-import { describeLineAttributes } from "@louez/utils";
+import { describeLineAttributes, resolveReservationLegs } from "@louez/utils";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 
@@ -116,6 +116,7 @@ export async function getPreparationSheet(
       internalNotes: true,
       outboundMethod: true,
       returnMethod: true,
+      deliveryOption: true,
       deliveryAddress: true,
       deliveryCity: true,
       deliveryPostalCode: true,
@@ -203,20 +204,8 @@ export async function getPreparationSheet(
     };
   });
 
-  const address = (leg: "delivery" | "return") =>
-    leg === "delivery"
-      ? {
-          address: row.deliveryAddress,
-          city: row.deliveryCity,
-          postalCode: row.deliveryPostalCode,
-          country: row.deliveryCountry,
-        }
-      : {
-          address: row.returnAddress,
-          city: row.returnCity,
-          postalCode: row.returnPostalCode,
-          country: row.returnCountry,
-        };
+  // Both legs as every page of the reservation reads them, the legacy delivery flag included.
+  const legs = resolveReservationLegs(row);
 
   return {
     reservation: {
@@ -229,18 +218,8 @@ export async function getPreparationSheet(
     store: reader.store,
     customer: reader.customers ? row.customer : null,
     customerFields,
-    outbound: handoverLeg(
-      row.outboundMethod,
-      row.pickupLocationSnapshot,
-      address("delivery"),
-      reader.customers,
-    ),
-    return: handoverLeg(
-      row.returnMethod,
-      row.returnLocationSnapshot,
-      address("return"),
-      reader.customers,
-    ),
+    outbound: handoverLeg(legs.pickup, reader.customers),
+    return: handoverLeg(legs.dropoff, reader.customers),
     lines,
     missingAccessories: missingAccessories(catalogLines, links),
     notes: reader.customers
