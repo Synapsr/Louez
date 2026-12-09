@@ -6033,6 +6033,7 @@
         "connectStripe": "连接Stripe",
         "completeSetup": "完成设置",
         "openDashboard": "Stripe 仪表板",
+        "sharedAccount": "您未管理的其他店铺也在使用此 Stripe 账户：其余额和 Stripe 空间仅对管理所有这些店铺的成员显示。本店铺在该账户上收到的付款仍可从各自的预订中退款。",
         "sync": "同步",
         "synced": "状态已同步",
         "disconnect": "断开连接",
@@ -8025,7 +8026,6 @@
       "legacy": {
         "title": "原 Stripe 账户（仅限退款）",
         "description": "在此账户收到的付款仍保留在该账户中，其退款从该账户的余额中扣除。您的新付款将进入您自己的 Stripe 账户。",
-        "shared": "您未管理的其他店铺也在使用此 Stripe 账户：其余额和 Stripe 空间仅对管理所有这些店铺的成员显示。本店铺在该账户上收到的付款仍可从各自的预订中退款。",
         "open": "打开我原来的 Stripe 空间",
         "badge": "原 Stripe 账户"
       }

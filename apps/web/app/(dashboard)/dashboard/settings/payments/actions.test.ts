@@ -3,15 +3,20 @@ import { beforeEach, mock, test } from "node:test";
 
 import { hasPermission } from "@louez/utils";
 
-// The start of a store's move to its own Stripe account, as the payment settings, the
-// home's banner and a blocked refund ask it: only for the store the page showed, still
-// the one the dashboard has open, by a member who manages its settings. Every other
-// module is replaced: nothing reaches Stripe or the database.
+// The payment settings' actions that reach a whole Stripe account or the store's move to
+// its own: the start of the move and the close of the home's banner, only for the store
+// the page showed, still the one the dashboard has open, by a member who manages its
+// settings; the Stripe dashboard of the store's account, only for a member who may see
+// the account whole. Every other module is replaced: nothing reaches Stripe or the
+// database.
 
 type Store = { id: string; role: "owner" | "member"; stripeAccountId: string | null };
 let current: Store | null = null;
 const started: Array<{ storeId: string; urls: { returnUrl: string; refreshUrl: string } }> = [];
 const counted: unknown[] = [];
+let access: "full" | "shared" = "full";
+const dashboardsMade: string[] = [];
+const dismissed: string[] = [];
 
 mock.module("next/cache", { namedExports: { revalidatePath: () => {} } });
 mock.module("next/server", { namedExports: { after: (run: () => unknown) => run() } });
@@ -27,7 +32,7 @@ mock.module("@/lib/store-context", {
 mock.module("@/lib/auth", { namedExports: { auth: async () => ({ user: { id: "user_1" } }) } });
 mock.module("@/lib/api/ports", { namedExports: { apiPorts: { urls: {} } } });
 mock.module("@/lib/stripe/account-migration", {
-  namedExports: { getStripeAccountAccess: async () => "full" },
+  namedExports: { getStripeAccountAccess: async () => access },
 });
 mock.module("@/lib/stripe/client", { namedExports: { stripeKeyMode: () => "test" } });
 mock.module("@/lib/product-analytics/stripe-account-migration", {
@@ -40,13 +45,18 @@ mock.module("@/lib/product-analytics/stripe-account-migration", {
 mock.module("@louez/api/adapters/stripe-connect", {
   namedExports: {
     createAccountDashboardUrl: async () => null,
-    createDashboardUrl: async () => null,
+    createDashboardUrl: async (_client: unknown, accountId: string) => {
+      dashboardsMade.push(accountId);
+      return "https://connect.stripe.test/express/login";
+    },
   },
 });
 mock.module("@louez/api/services/stripe-connect", {
   namedExports: {
     cancelConnectAccountMigration: async () => "gone",
-    dismissStripeMigrationBanner: async () => {},
+    dismissStripeMigrationBanner: async ({ storeId }: { storeId: string }) => {
+      dismissed.push(storeId);
+    },
     getStoreStripeMigrationState: async () => ({
       active: null,
       onboarding: null,
@@ -70,9 +80,10 @@ mock.module("@louez/api/services/stripe-connect", {
 });
 
 // Loaded once every module it reaches is replaced.
+const actions = () => import("./actions");
 const start = async (
   input: Parameters<typeof import("./actions").startStripeAccountMigration>[0],
-) => (await import("./actions")).startStripeAccountMigration(input);
+) => (await actions()).startStripeAccountMigration(input);
 
 const STORE_A: Store = { id: "store_a_000000000001", role: "owner", stripeAccountId: "acct_1Old" };
 const STORE_B: Store = { id: "store_b_000000000001", role: "owner", stripeAccountId: "acct_1OldB" };
@@ -80,6 +91,9 @@ const STORE_B: Store = { id: "store_b_000000000001", role: "owner", stripeAccoun
 beforeEach(() => {
   started.length = 0;
   counted.length = 0;
+  dashboardsMade.length = 0;
+  dismissed.length = 0;
+  access = "full";
   current = null;
 });
 
@@ -117,4 +131,30 @@ test("a member who does not manage the open store's settings: refused, nothing a
     error: "errors.unauthorized",
   });
   assert.deepEqual(started, []);
+});
+
+test("the home's banner is closed for the store the page showed only", async () => {
+  const { dismissStripeMigrationBanner } = await actions();
+  current = STORE_B;
+  assert.deepEqual(await dismissStripeMigrationBanner(STORE_A.id), {
+    error: "errors.activeStoreChanged",
+  });
+  assert.deepEqual(dismissed, []);
+  assert.deepEqual(await dismissStripeMigrationBanner(STORE_B.id), { success: true });
+  assert.deepEqual(dismissed, [STORE_B.id]);
+});
+
+test("the store's Stripe dashboard: only for a member who may see its account whole", async () => {
+  const { getStripeDashboardUrl } = await actions();
+  // The store still takes its payments on an account another store left, which the
+  // member does not manage: its dashboard shows that store's history too.
+  current = STORE_B;
+  access = "shared";
+  assert.deepEqual(await getStripeDashboardUrl(), { error: "errors.permissionDenied" });
+  assert.deepEqual(dashboardsMade, [], "no login link made");
+  access = "full";
+  assert.deepEqual(await getStripeDashboardUrl(), {
+    url: "https://connect.stripe.test/express/login",
+  });
+  assert.deepEqual(dashboardsMade, [STORE_B.stripeAccountId]);
 });

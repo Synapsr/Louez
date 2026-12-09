@@ -8,7 +8,7 @@ import type {
   LegacyStripeAccountView,
   StripeAccountMigrationOffer,
 } from "@/lib/stripe/account-migration-core";
-import type { ConnectedAccountFinances } from "@/lib/stripe/connected-account-finances";
+import type { StoreStripeAccountView } from "@/lib/stripe/store-account-view";
 
 import { StripeAccountMigrationCard } from "./stripe-account-migration-card";
 import { StripeConnectCard } from "./stripe-connect-card";
@@ -24,7 +24,8 @@ interface PaymentsContentProps {
   reservationMode: "payment" | "request";
   stripeConfigured: boolean;
   defaultCurrency: string;
-  finances: ConnectedAccountFinances | null;
+  /** The store's active account: its finances and dashboard, when the member may see them. */
+  account: StoreStripeAccountView;
   /** The offer of the store's own Stripe account; null when the member is offered none. */
   migrationOffer: StripeAccountMigrationOffer | null;
   /** The accounts the store left that still matter (money, refunds, holds, disputes). */
@@ -38,7 +39,7 @@ export function PaymentsContent({
   reservationMode,
   stripeConfigured,
   defaultCurrency,
-  finances,
+  account,
   migrationOffer,
   legacyAccounts,
 }: PaymentsContentProps) {
@@ -81,10 +82,15 @@ export function PaymentsContent({
         stripeAccountId={stripeAccountId}
         stripeChargesEnabled={stripeChargesEnabled}
         stripeOnboardingComplete={stripeOnboardingComplete}
+        dashboardOpenable={account.dashboardOpenable}
       />
 
       {stripeChargesEnabled && stripeOnboardingComplete ? (
-        <StripeFinancesCard defaultCurrency={defaultCurrency} finances={finances} />
+        <StripeFinancesCard
+          defaultCurrency={defaultCurrency}
+          finances={account.finances}
+          shared={account.shared}
+        />
       ) : null}
 
       {legacyAccounts.map((account) => (

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { db } from "@louez/db";
 
+import { isPlatformAdmin } from "@louez/auth/platform-admin";
 import { ORPCError } from "@orpc/server";
 
 import type { ConnectAccountStatus } from "../../adapters/stripe-connect";
@@ -62,6 +63,7 @@ import {
   type PaymentWriteCaller,
 } from "../../services/payment-records";
 import {
+  getConnectAccountAccess,
   requireConnectClient,
   stripeConnectErrors,
   syncConnectStatus,
@@ -108,6 +110,17 @@ const payouts = dashboardProcedure
         throw new ORPCError("FORBIDDEN", {
           message: "errors.noStripeAccount",
         });
+      }
+      // The account's payouts are the whole account's: refused to a member who does not
+      // manage every other store it belongs to.
+      const user = context.session.user;
+      const access = await getConnectAccountAccess({
+        storeId: context.store.id,
+        accountId: stripeAccountId,
+        viewer: user?.id ? { userId: user.id, platformAdmin: isPlatformAdmin(user.email) } : null,
+      });
+      if (access !== "full") {
+        throw new ORPCError("FORBIDDEN", { message: "errors.permissionDenied" });
       }
 
       return await fn({ accountId: stripeAccountId, cursor: input.cursor });
@@ -524,6 +537,7 @@ const refund = storeProcedure
       {
         ...paymentRecordsCaller(context, path, input, "money", port),
         requestedBy: { userId: credential.userId, credentialId: credential.id },
+        viewer: { userId: credential.userId, platformAdmin: context.actor.isPlatformAdmin },
         approvalId: presented && PRESENTED_APPROVAL.test(presented) ? presented : null,
         // A person in the dashboard, whom no approval stops.
         dashboard: credential.kind === "session" && credential.assistant !== true,
@@ -580,7 +594,14 @@ const previewRefund = storeProcedure
     const port = context.ports.stripeRefunds;
     if (!port) throw stripeRefundErrors.unavailable();
     return previewOnlineRefund(
-      { storeId: context.actor.storeId, userId: context.actor.credential.userId, port },
+      {
+        storeId: context.actor.storeId,
+        viewer: {
+          userId: context.actor.credential.userId,
+          platformAdmin: context.actor.isPlatformAdmin,
+        },
+        port,
+      },
       input,
     );
   });

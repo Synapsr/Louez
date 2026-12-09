@@ -639,6 +639,16 @@ describe("the account a payment was taken on, in its history", () => {
     );
   });
 
+  test("the store's active account that another store the member does not manage shares: not theirs to open either", () => {
+    assert.deepEqual(
+      stripePaymentAccountOf(
+        { stripeAccountId: null },
+        { ...access, sharedAccountIds: ["acct_standard"] },
+      ),
+      { legacy: false, dashboardKind: "full", shared: true },
+    );
+  });
+
   test("the store's active account, named or not: not left, its dashboard", () => {
     for (const stripeAccountId of ["acct_standard", null]) {
       assert.deepEqual(

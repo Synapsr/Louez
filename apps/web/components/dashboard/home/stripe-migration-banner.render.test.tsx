@@ -21,8 +21,8 @@ mock.module("@/app/(dashboard)/dashboard/settings/payments/actions", {
       actions.push(["start", input]);
       return { url: "https://connect.stripe.test/onboarding/acct_new" };
     },
-    dismissStripeMigrationBanner: async () => {
-      actions.push(["dismiss"]);
+    dismissStripeMigrationBanner: async (storeId: unknown) => {
+      actions.push(["dismiss", storeId]);
       return dismissAnswer;
     },
   },
@@ -111,6 +111,6 @@ test("closed, it goes away", async () => {
   assert.ok(dismiss, "the close button, by its name");
   act(() => dismiss.click());
   await settle();
-  assert.deepEqual(actions, [["dismiss"]]);
+  assert.deepEqual(actions, [["dismiss", "store_home"]]);
   assert.ok(!text().includes(words.title));
 });

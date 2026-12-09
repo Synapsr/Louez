@@ -5897,6 +5897,7 @@
         "connectStripe": "Stripe verbinden",
         "completeSetup": "Configuratie voltooien",
         "openDashboard": "Stripe Dashboard",
+        "sharedAccount": "Andere winkels die u niet beheert gebruiken dit Stripe-account ook: het saldo en de Stripe-omgeving ervan worden alleen getoond aan leden die ze allemaal beheren. Betalingen van deze winkel op dit account blijven terug te betalen vanuit hun reserveringen.",
         "sync": "Synchroniseren",
         "synced": "Status gesynchroniseerd",
         "disconnect": "Ontkoppelen",
@@ -8025,7 +8026,6 @@
       "legacy": {
         "title": "Vorig Stripe-account (alleen terugbetalingen)",
         "description": "Betalingen die op dit account zijn ontvangen, blijven daar: hun terugbetalingen gaan van het saldo ervan af. Uw nieuwe betalingen komen binnen op uw eigen Stripe-account.",
-        "shared": "Andere winkels die u niet beheert gebruiken dit Stripe-account ook: het saldo en de Stripe-omgeving ervan worden alleen getoond aan leden die ze allemaal beheren. Betalingen van deze winkel op dit account blijven terug te betalen vanuit hun reserveringen.",
         "open": "Mijn vorige Stripe-omgeving openen",
         "badge": "Vorig Stripe-account"
       }

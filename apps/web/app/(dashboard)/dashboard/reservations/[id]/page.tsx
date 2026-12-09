@@ -72,9 +72,10 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
   const stripeConfigured = Boolean(store.stripeAccountId);
   // The dashboard Stripe gives each account a payment row can open on (the one it was
   // taken on, else the store's), read once per account for the page: its link says where
-  // it leads, and a payment on an account the store left says so. An account the store
-  // left that other stores the member does not manage share is not opened from here, nor
-  // read: its dashboard shows the whole account (`getStripeAccountAccess`).
+  // it leads, and a payment on an account the store left says so. An account other stores
+  // the member does not manage share, the store's active one or one it left, is not
+  // opened from here, nor read: its dashboard shows the whole account
+  // (`getStripeAccountAccess`).
   const stripeClient = apiPorts.stripeConnect?.() ?? null;
   const rowAccountIds = [
     ...new Set(
@@ -86,11 +87,9 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
   ];
   const sharedAccountIds = (
     await Promise.all(
-      rowAccountIds
-        .filter((accountId) => accountId !== store.stripeAccountId)
-        .map(async (accountId) =>
-          (await getStripeAccountAccess(store.id, accountId)) === "full" ? null : accountId,
-        ),
+      rowAccountIds.map(async (accountId) =>
+        (await getStripeAccountAccess(store.id, accountId)) === "full" ? null : accountId,
+      ),
     )
   ).filter((accountId) => accountId !== null);
   const paymentAccountIds = rowAccountIds.filter(

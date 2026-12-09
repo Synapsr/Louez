@@ -39,6 +39,7 @@ import { dashboardPageLinks, type DashboardLinkStore } from "../platform/links";
 import type { ApiPorts, UrlsPort } from "../platform/ports";
 import { API_DOMAINS, type ApiDomain, type ProcedureScope } from "../platform/permissions";
 import {
+  connectAccountViewerOf,
   getConnectAccountAccess,
   startConnectOnboarding,
   syncConnectStatus,
@@ -1070,15 +1071,14 @@ export async function launchHandoff(input: {
     const onPayment = payment?.accountId ? payment : null;
     const accountId = onPayment?.accountId ?? store.stripeAccountId;
     if (!accountId) return fail("not_available");
-    // A payment's account the store left, which other stores still share: its dashboard
+    // An account other stores share, the store's active one or one it left: its dashboard
     // shows the whole account, and only a user who manages every one of them goes there.
-    if (
-      accountId !== store.stripeAccountId &&
-      (await getConnectAccountAccess({ storeId: row.storeId, accountId, userId: input.userId })) !==
-        "full"
-    ) {
-      return fail("not_allowed");
-    }
+    const access = await getConnectAccountAccess({
+      storeId: row.storeId,
+      accountId,
+      viewer: await connectAccountViewerOf(input.userId),
+    });
+    if (access !== "full") return fail("not_allowed");
     try {
       const url = await createDashboardUrl(client, accountId, onPayment ?? undefined);
       // An account Stripe gives no dashboard: there is nowhere to go.

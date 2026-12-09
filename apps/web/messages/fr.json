@@ -6034,6 +6034,7 @@
         "connectStripe": "Connecter Stripe",
         "completeSetup": "Terminer la configuration",
         "openDashboard": "Tableau de bord Stripe",
+        "sharedAccount": "D'autres boutiques que vous ne gérez pas utilisent aussi ce compte Stripe : son solde et son espace Stripe ne s'affichent qu'aux membres qui les gèrent toutes. Les paiements de cette boutique reçus sur ce compte restent remboursables depuis leurs réservations.",
         "sync": "Synchroniser",
         "synced": "Statut synchronisé",
         "disconnect": "Déconnecter",
@@ -8025,7 +8026,6 @@
       "legacy": {
         "title": "Ancien compte Stripe (remboursements uniquement)",
         "description": "Les paiements reçus sur ce compte y restent : leurs remboursements partent de son solde. Vos nouveaux paiements arrivent sur votre propre compte Stripe.",
-        "shared": "D'autres boutiques que vous ne gérez pas utilisent aussi ce compte Stripe : son solde et son espace Stripe ne s'affichent qu'aux membres qui les gèrent toutes. Les paiements de cette boutique reçus sur ce compte restent remboursables depuis leurs réservations.",
         "open": "Ouvrir mon ancien espace Stripe",
         "badge": "Ancien compte Stripe"
       }

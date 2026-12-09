@@ -1515,7 +1515,7 @@ describe("handoffs (database)", { skip: skipWithoutTestDatabase() }, () => {
     }
   });
 
-  test("a payment on an account the store left, still another store's: its space only for who manages both; an account with no dashboard, none", async () => {
+  test("an account two stores share, left by one, active on the other: its space only for who manages both; an account with no dashboard, none", async () => {
     const { db } = louezDb;
     const SHARED = "acct_ho_shared";
     const CUSTOMER = "ho_customer_00000002";
@@ -1602,6 +1602,26 @@ describe("handoffs (database)", { skip: skipWithoutTestDatabase() }, () => {
         retryable: false,
       });
       assert.equal(stripe.calls.loginLinks, 0, "no login link to the whole account");
+
+      // The other store, which still takes its payments on that account: its owner does not
+      // manage the store that left it, whose money is there too. Its own dashboard step is
+      // refused the same.
+      const fromOther = await client(session(STRANGER, OTHER_STORE)).payments.openStripeDashboard(
+        {},
+      );
+      const continuedOther = await continueAs(tokenOf(fromOther.url), STRANGER);
+      assert.ok(continuedOther.ok && continuedOther.state);
+      assert.deepEqual(
+        await handoffs.launchHandoff({
+          row: continuedOther.row,
+          state: continuedOther.state,
+          userId: STRANGER,
+          locale: "en",
+          ports,
+        }),
+        { ok: false, failure: "not_allowed", retryable: false },
+      );
+      assert.equal(stripe.calls.loginLinks, 0);
 
       // Once they manage the other store too, its space opens.
       await db

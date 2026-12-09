@@ -41,7 +41,7 @@ import {
   storePayment,
   unconfirmed,
 } from "./payment-records";
-import { getConnectAccountAccess } from "./stripe-connect";
+import { type ConnectAccountViewer, getConnectAccountAccess } from "./stripe-connect";
 
 /**
  * The refund of a payment taken online, through Stripe, back to the means that paid it
@@ -76,6 +76,8 @@ import { getConnectAccountAccess } from "./stripe-connect";
 /** Who refunds: the store, the app's service, the confirmation, and who asks. */
 export interface StripeRefundCaller extends PaymentWriteCaller<StripeRefundsPort> {
   requestedBy: { userId: string | null; credentialId: string | null };
+  /** Who sees the account's balance in a refusal (`getConnectAccountAccess`); null: nobody. */
+  viewer: ConnectAccountViewer | null;
   /** The approval this call carries out, as presented; null when none is. */
   approvalId: string | null;
   /**
@@ -364,7 +366,7 @@ export async function refundOnlinePayment(
     (await getConnectAccountAccess({
       storeId,
       accountId: charge.accountId,
-      userId: caller.requestedBy.userId,
+      viewer: caller.viewer,
     })) !== "full";
 
   // Every check, the approval, and the operation recorded, in one transaction under the
@@ -551,7 +553,7 @@ async function readBalanceOrNull(
  * everything again, under the reservation's lock.
  */
 export async function previewOnlineRefund(
-  caller: { storeId: string; userId: string | null; port: StripeRefundsPort },
+  caller: { storeId: string; viewer: ConnectAccountViewer | null; port: StripeRefundsPort },
   input: PreviewRefundInput,
 ): Promise<PreviewRefundOutput> {
   const { storeId, port } = caller;
@@ -568,7 +570,7 @@ export async function previewOnlineRefund(
   const { currency, card, ceiling, creditNote, accountId } = read.preview;
   const [stripeBalance, access] = await Promise.all([
     readCoverableBalance(port, db, { accountId, currency }),
-    getConnectAccountAccess({ storeId, accountId, userId: caller.userId }),
+    getConnectAccountAccess({ storeId, accountId, viewer: caller.viewer }),
   ]);
   const withheld = access !== "full";
   return {

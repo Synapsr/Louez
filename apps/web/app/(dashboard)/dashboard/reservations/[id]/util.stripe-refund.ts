@@ -257,9 +257,9 @@ export interface StripeAccountsAccess {
   /** The dashboard Stripe gives each account a row opens on; null when it could not be read. */
   dashboardKindByAccount: Readonly<Record<string, StripeDashboardKind | null>>;
   /**
-   * The accounts the store left that other stores the member does not manage share
-   * (packages/api `getConnectAccountAccess`): their dashboard shows the whole account, and
-   * is not opened from here.
+   * The accounts a row opens on that other stores the member does not manage share, the
+   * store's active one or one it left (packages/api `getConnectAccountAccess`): their
+   * dashboard shows the whole account, and is not opened from here.
    */
   sharedAccountIds: readonly string[];
 }

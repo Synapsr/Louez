@@ -12,6 +12,7 @@ import { hasPermission, type MemberRole } from "@louez/utils";
 
 import { apiPorts } from "@/lib/api/ports";
 import { auth } from "@/lib/auth";
+import { isPlatformAdmin } from "@/lib/platform-admin";
 import { isConnectConfigured } from "@/lib/stripe/client";
 import { getConnectedAccountBalances } from "@/lib/stripe/connected-account-finances";
 
@@ -63,7 +64,12 @@ export async function getStripeAccountAccess(
   accountId: string,
 ): Promise<ConnectAccountAccess> {
   const session = await auth();
-  return getConnectAccountAccess({ storeId, accountId, userId: session?.user?.id ?? null });
+  const userId = session?.user?.id;
+  return getConnectAccountAccess({
+    storeId,
+    accountId,
+    viewer: userId ? { userId, platformAdmin: isPlatformAdmin(session.user.email) } : null,
+  });
 }
 
 /** The accounts the store left that its payment settings still show, read now. */

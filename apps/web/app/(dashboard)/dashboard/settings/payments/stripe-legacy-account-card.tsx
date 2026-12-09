@@ -83,7 +83,7 @@ export const StripeLegacyAccountCard = ({
         {account.shared ? (
           <Alert variant="info">
             <InfoCircleIcon />
-            <AlertDescription>{t("shared")}</AlertDescription>
+            <AlertDescription>{tPayments("sharedAccount")}</AlertDescription>
           </Alert>
         ) : account.balances === null ? (
           <Alert variant="warning">

@@ -1182,7 +1182,11 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
       .insert(louezDb.storeMembers)
       .values({ storeId: STORE, userId: MANAGER, role: "owner" });
     const access = (userId: string | null, storeId = STORE, account = EXPRESS) =>
-      connect.getConnectAccountAccess({ storeId, accountId: account, userId });
+      connect.getConnectAccountAccess({
+        storeId,
+        accountId: account,
+        viewer: userId ? { userId, platformAdmin: false } : null,
+      });
     try {
       // The store's manager only: the other store's money is on that account.
       assert.equal(await access(MANAGER), "shared");
@@ -1205,9 +1209,74 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
       assert.equal(await access(MANAGER), "full");
       // An account no other store has: the store's own, whoever may manage it.
       assert.equal(await access(OWNER, STORE, accountId), "full");
+      // From the other store, which still takes its payments on it: the store that left it
+      // has its money there too, so the same rule holds for the active account.
+      assert.equal(await access(MANAGER, OTHER_STORE), "full");
+      await db
+        .update(louezDb.storeMembers)
+        .set({ role: "member" })
+        .where(
+          and(eq(louezDb.storeMembers.storeId, STORE), eq(louezDb.storeMembers.userId, MANAGER)),
+        );
+      assert.equal(await access(MANAGER, OTHER_STORE), "shared");
     } finally {
       await db.delete(louezDb.storeMembers).where(eq(louezDb.storeMembers.userId, MANAGER));
       await db.delete(louezDb.users).where(eq(louezDb.users.id, MANAGER));
+    }
+  });
+
+  test("platform staff: every linked store but a demo one, unless their own role there says less", async () => {
+    const { db } = louezDb;
+    const STAFF = "scm_staff_user";
+    const DEMO_STORE = "scm_demo_store_00001";
+    const previous = process.env.PLATFORM_ADMIN_EMAILS;
+    process.env.PLATFORM_ADMIN_EMAILS = "staff@scm.test";
+    // The other store takes its payments on the store's account.
+    await connect.writeConnectColumns(OTHER_STORE, { stripeAccountId: EXPRESS });
+    await db.insert(louezDb.users).values({ id: STAFF, email: "Staff@SCM.test" });
+    const staff = await connect.connectAccountViewerOf(STAFF);
+    const access = (storeId = STORE) =>
+      connect.getConnectAccountAccess({ storeId, accountId: EXPRESS, viewer: staff });
+    try {
+      assert.deepEqual(staff, { userId: STAFF, platformAdmin: true });
+      assert.deepEqual(await connect.connectAccountViewerOf(OWNER), {
+        userId: OWNER,
+        platformAdmin: false,
+      });
+      // (a) No membership anywhere: platform_admin on both stores, the whole account.
+      assert.equal(await access(), "full");
+      assert.equal(await access(OTHER_STORE), "full");
+      // (b) Their own role on a linked store, without manage_settings, is what counts.
+      await db
+        .insert(louezDb.storeMembers)
+        .values({ storeId: OTHER_STORE, userId: STAFF, role: "member" });
+      assert.equal(await access(), "shared");
+      await db.delete(louezDb.storeMembers).where(eq(louezDb.storeMembers.userId, STAFF));
+      // (c) A demo store gives platform staff no role: one sharing the account keeps it shared.
+      await db.insert(louezDb.stores).values({
+        id: DEMO_STORE,
+        userId: OWNER,
+        name: "Demo store",
+        slug: "scm-demo",
+        demoVertical: "bikes",
+        stripeAccountId: EXPRESS,
+      });
+      assert.equal(await access(), "shared");
+      // Not platform staff: nothing but their memberships.
+      assert.equal(
+        await connect.getConnectAccountAccess({
+          storeId: STORE,
+          accountId: EXPRESS,
+          viewer: { userId: STAFF, platformAdmin: false },
+        }),
+        "shared",
+      );
+    } finally {
+      if (previous === undefined) delete process.env.PLATFORM_ADMIN_EMAILS;
+      else process.env.PLATFORM_ADMIN_EMAILS = previous;
+      await db.delete(louezDb.storeMembers).where(eq(louezDb.storeMembers.userId, STAFF));
+      await db.delete(louezDb.stores).where(eq(louezDb.stores.id, DEMO_STORE));
+      await db.delete(louezDb.users).where(eq(louezDb.users.id, STAFF));
     }
   });
 
@@ -1221,7 +1290,7 @@ describe("Stripe Connect account migration (database)", { skip: skipWithoutTestD
     // Another store now holds the account the store gave up onboarding.
     await connect.writeConnectColumns(OTHER_STORE, { stripeAccountId: accountId });
     assert.equal(
-      await connect.getConnectAccountAccess({ storeId: OTHER_STORE, accountId, userId: null }),
+      await connect.getConnectAccountAccess({ storeId: OTHER_STORE, accountId, viewer: null }),
       "full",
     );
     assert.deepEqual(

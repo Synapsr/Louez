@@ -107,12 +107,12 @@ test("an account the member may see whole: its balance and its Stripe space", as
   assert.ok(text().includes(words.title));
   assert.ok(text().includes("125.00"), text());
   assert.ok(openButton()?.textContent?.includes(words.open));
-  assert.ok(!text().includes(words.shared));
+  assert.ok(!text().includes(paymentWords.sharedAccount));
 });
 
 test("an account other stores the member does not manage share: neither its balance nor its space", async () => {
   await render({ shared: true, balances: null, dashboardKind: null });
-  assert.ok(text().includes(words.shared));
+  assert.ok(text().includes(paymentWords.sharedAccount));
   assert.ok(!text().includes(paymentWords.finances.available));
   assert.ok(!text().includes(paymentWords.finances.unavailable));
   assert.equal(openButton(), undefined);

@@ -5897,6 +5897,7 @@
         "connectStripe": "Conectar Stripe",
         "completeSetup": "Completar configuración",
         "openDashboard": "Panel de Stripe",
+        "sharedAccount": "Otras tiendas que no gestionas también usan esta cuenta de Stripe: su saldo y su espacio de Stripe solo se muestran a los miembros que las gestionan todas. Los pagos de esta tienda recibidos en ella se siguen reembolsando desde sus reservas.",
         "sync": "Sincronizar",
         "synced": "Estado sincronizado",
         "disconnect": "Desconectar",
@@ -8025,7 +8026,6 @@
       "legacy": {
         "title": "Antigua cuenta de Stripe (solo reembolsos)",
         "description": "Los pagos recibidos en esta cuenta se quedan en ella: sus reembolsos salen de su saldo. Tus nuevos pagos llegan a tu propia cuenta de Stripe.",
-        "shared": "Otras tiendas que no gestionas también usan esta cuenta de Stripe: su saldo y su espacio de Stripe solo se muestran a los miembros que las gestionan todas. Los pagos de esta tienda recibidos en ella se siguen reembolsando desde sus reservas.",
         "open": "Abrir mi antiguo espacio de Stripe",
         "badge": "Antigua cuenta de Stripe"
       }

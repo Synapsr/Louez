@@ -5897,6 +5897,7 @@
         "connectStripe": "Stripe verbinden",
         "completeSetup": "Konfiguration abschließen",
         "openDashboard": "Stripe-Dashboard",
+        "sharedAccount": "Andere Shops, die Sie nicht verwalten, nutzen dieses Stripe-Konto ebenfalls: Sein Guthaben und sein Stripe-Bereich werden nur Mitgliedern angezeigt, die alle diese Shops verwalten. Zahlungen dieses Shops auf diesem Konto lassen sich weiterhin über ihre Reservierungen erstatten.",
         "sync": "Synchronisieren",
         "synced": "Status synchronisiert",
         "disconnect": "Trennen",
@@ -8025,7 +8026,6 @@
       "legacy": {
         "title": "Früheres Stripe-Konto (nur Rückerstattungen)",
         "description": "Auf diesem Konto erhaltene Zahlungen bleiben dort: deren Rückerstattungen werden vom Guthaben dieses Kontos abgezogen. Ihre neuen Zahlungen gehen auf Ihr eigenes Stripe-Konto.",
-        "shared": "Andere Shops, die Sie nicht verwalten, nutzen dieses Stripe-Konto ebenfalls: Sein Guthaben und sein Stripe-Bereich werden nur Mitgliedern angezeigt, die alle diese Shops verwalten. Zahlungen dieses Shops auf diesem Konto lassen sich weiterhin über ihre Reservierungen erstatten.",
         "open": "Meinen früheren Stripe-Bereich öffnen",
         "badge": "Früheres Stripe-Konto"
       }

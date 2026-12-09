@@ -6033,6 +6033,7 @@
         "connectStripe": "Hubungkan Stripe",
         "completeSetup": "Selesaikan penyiapan",
         "openDashboard": "Dasbor Stripe",
+        "sharedAccount": "Toko lain yang tidak Anda kelola juga menggunakan akun Stripe ini: saldo dan ruang Stripe-nya hanya ditampilkan kepada anggota yang mengelola semua toko tersebut. Pembayaran toko ini di akun tersebut tetap dapat dikembalikan dari reservasinya.",
         "sync": "Sinkronisasi",
         "synced": "Status disinkronkan",
         "disconnect": "Putuskan sambungan",
@@ -8025,7 +8026,6 @@
       "legacy": {
         "title": "Akun Stripe lama (hanya pengembalian dana)",
         "description": "Pembayaran yang diterima di akun ini tetap di sana: pengembalian dananya diambil dari saldo akun tersebut. Pembayaran baru Anda masuk ke akun Stripe Anda sendiri.",
-        "shared": "Toko lain yang tidak Anda kelola juga menggunakan akun Stripe ini: saldo dan ruang Stripe-nya hanya ditampilkan kepada anggota yang mengelola semua toko tersebut. Pembayaran toko ini di akun tersebut tetap dapat dikembalikan dari reservasinya.",
         "open": "Buka ruang Stripe lama saya",
         "badge": "Akun Stripe lama"
       }

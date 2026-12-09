@@ -106,6 +106,12 @@ export async function getStripeDashboardUrl(): Promise<{
     return { error: "errors.permissionDenied" };
   }
 
+  // The account's dashboard is the whole account's: only for a member who manages every
+  // other store it belongs to.
+  if ((await getStripeAccountAccess(store.id, store.stripeAccountId)) !== "full") {
+    return { error: "errors.permissionDenied" };
+  }
+
   try {
     const url = await createDashboardUrl(requireConnectClient(apiPorts), store.stripeAccountId);
     return url ? { url } : { error: "errors.stripe.dashboardLinkFailed" };
@@ -250,13 +256,18 @@ export async function cancelStripeAccountMigration(accountId: string): Promise<{
   return { outcome };
 }
 
-/** Closes the home's banner for 30 days. The payment settings keep offering the move. */
-export async function dismissStripeMigrationBanner(): Promise<{
+/**
+ * Closes the home's banner for 30 days, for `storeId`, the store the page showed: when the
+ * dashboard has another open since, nothing is closed. The payment settings keep offering
+ * the move.
+ */
+export async function dismissStripeMigrationBanner(storeId: string): Promise<{
   success?: boolean;
   error?: string;
 }> {
   const { store, error } = await migrationStore();
   if (!store) return { error };
+  if (storeId !== store.id) return { error: "errors.activeStoreChanged" };
   await dismissMigrationBanner({ storeId: store.id });
   await countMigrationStep(store.id, productAnalyticsEvents.stripeAccountMigrationPromptDismissed, {
     surface: "dashboard_banner",

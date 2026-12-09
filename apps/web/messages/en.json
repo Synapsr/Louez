@@ -6034,6 +6034,7 @@
         "connectStripe": "Connect Stripe",
         "completeSetup": "Complete Setup",
         "openDashboard": "Stripe Dashboard",
+        "sharedAccount": "Other stores you don't manage also use this Stripe account: its balance and Stripe space are only shown to members who manage all of them. Payments of this store taken on it are still refunded from their reservations.",
         "sync": "Sync",
         "synced": "Status synced",
         "disconnect": "Disconnect",
@@ -8025,7 +8026,6 @@
       "legacy": {
         "title": "Former Stripe account (refunds only)",
         "description": "Payments received on this account stay there: their refunds come out of its balance. Your new payments go to your own Stripe account.",
-        "shared": "Other stores you don't manage also use this Stripe account: its balance and Stripe space are only shown to members who manage all of them. Payments of this store taken on it are still refunded from their reservations.",
         "open": "Open my former Stripe space",
         "badge": "Former Stripe account"
       }

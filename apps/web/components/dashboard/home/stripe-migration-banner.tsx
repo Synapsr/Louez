@@ -8,6 +8,7 @@ import { Badge, Button, toastManager } from "@louez/ui";
 
 import { dismissStripeMigrationBanner } from "@/app/(dashboard)/dashboard/settings/payments/actions";
 import { useStartStripeAccountMigration } from "@/components/dashboard/stripe-account-migration/use-start-stripe-account-migration";
+import { useStore } from "@/contexts/store-context";
 import { useStripeAccountMigrationPromptViewed } from "@/components/dashboard/stripe-account-migration/use-stripe-account-migration-prompt-viewed";
 
 interface StripeMigrationBannerProps {
@@ -23,6 +24,7 @@ interface StripeMigrationBannerProps {
 export const StripeMigrationBanner = ({ onboarding }: StripeMigrationBannerProps) => {
   const t = useTranslations("dashboard.stripeAccountMigration");
   const tErrors = useTranslations("errors");
+  const { storeId } = useStore();
   const migration = useStartStripeAccountMigration("dashboard_banner");
   const [isDismissing, setIsDismissing] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -31,7 +33,7 @@ export const StripeMigrationBanner = ({ onboarding }: StripeMigrationBannerProps
   const dismiss = async () => {
     setIsDismissing(true);
     try {
-      const result = await dismissStripeMigrationBanner();
+      const result = await dismissStripeMigrationBanner(storeId);
       if (result.error) {
         toastManager.add({ title: tErrors(result.error.replace("errors.", "")), type: "error" });
         return;
