@@ -48,6 +48,10 @@ _Avoid_: paid reservation (a billable reservation may be unpaid), confirmed (alo
 A Reservation a store owner makes on their own Online Store to see the whole journey, from the customer's side then the dashboard's: payment is simulated, nothing is charged, and messages go to that owner alone, tagged "Test", with no text message. It holds no stock, is never a Billable reservation, stays out of every figure, export, calendar and reminder, and only a person in the dashboard sees it, with a "Test" badge. A Store has at most one; it is deleted in one click or after 7 days. Its Customer is a test customer, seen by the same people. Stored as `reservations.is_test` and `customers.is_test`. French UI: "Réservation test".
 _Avoid_: demo reservation, sandbox, fake booking
 
+**Archived reservation**:
+A closed Reservation (`completed`, `cancelled`, `rejected` or `declined`) the store took out of its daily list, its calendar and its planning, to keep them to the work at hand. Its status, amounts, payments, deposit, refunds, documents and history stay as they were, and the customer's page, the exports, the invoices, the statistics, the API and the agents still read it; the reservations' Archive page lists them, by search and by the year the rental starts. It enters the archive only when nothing about its money is open: no balance due, no deposit held, no refund on its way. Restored, it is back where it was. Stored as `reservations.archived_at`. French UI: "Réservation archivée".
+_Avoid_: deleted, hidden, closed (alone)
+
 **Platform billing**:
 Louez billing its Stores: the Louez commission, plans, top-ups, referral rewards and month-end invoices. On only when `LOUEZ_BILLING=cloud` (Louez Cloud); a self-hosted instance, single-store or multi-store, bills no Store, writes no billing rows, gives every Store every feature without a plan limit, and has no plan, billing, referral or platform-admin page.
 _Avoid_: payments (a Customer paying a Store), Stripe Connect

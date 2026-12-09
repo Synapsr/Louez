@@ -1,0 +1,194 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { describe, mock, test } from "node:test";
+
+import type { ArchiveFacts, ArchivePaymentRow } from "./reservation-archive";
+
+// @louez/utils and @louez/types are CommonJS workspace packages: their named
+// exports are not statically visible to the ESM loader, so hand them over
+// through require.
+const require = createRequire(import.meta.url);
+for (const name of ["@louez/types", "@louez/utils"]) {
+  const namedExports: Record<string, unknown> = require(name);
+  mock.module(name, { namedExports });
+}
+
+const { archiveBlockers } = await import("./reservation-archive");
+
+// What keeps a reservation out of the archive, decided on its facts alone: the
+// database test (routers/dashboard/reservation-archive.db.test.ts) reads them
+// under the reservation's lock.
+
+const NOW = new Date("2030-06-10T12:00:00Z");
+const LATER = new Date("2030-06-20T12:00:00Z");
+const EARLIER = new Date("2030-06-01T12:00:00Z");
+
+let counter = 0;
+const row = (values: Partial<ArchivePaymentRow> & Pick<ArchivePaymentRow, "type" | "amount">) => ({
+  id: `pay_${++counter}`,
+  status: "completed",
+  method: "cash",
+  currency: "EUR",
+  refundOfPaymentId: null,
+  stripeRefundId: null,
+  stripePaymentIntentId: null,
+  stripeCheckoutSessionId: null,
+  releaseOwedAt: null,
+  authorizationExpiresAt: null,
+  ...values,
+});
+
+const facts = (values: Partial<ArchiveFacts> = {}): ArchiveFacts => ({
+  status: "completed",
+  totalAmount: "70.00",
+  currency: "EUR",
+  depositStatus: "pending",
+  depositAuthorizationExpiresAt: null,
+  payments: [row({ type: "rental", amount: "70.00" })],
+  openPaymentRequests: 0,
+  pendingRefundOperations: 0,
+  pendingExtensionRefunds: 0,
+  ...values,
+});
+
+describe("archiveBlockers", () => {
+  test("a closed reservation with its money settled has none", () => {
+    assert.deepEqual(archiveBlockers(facts(), NOW), []);
+    for (const status of ["cancelled", "rejected", "declined"] as const) {
+      assert.deepEqual(archiveBlockers(facts({ status, payments: [] }), NOW), [], status);
+    }
+  });
+
+  test("an open status is a blocker of its own", () => {
+    for (const status of ["pending", "quote", "confirmed", "ongoing"] as const) {
+      assert.deepEqual(archiveBlockers(facts({ status }), NOW), ["open_status"], status);
+    }
+  });
+
+  test("the rental's balance is read as the reservation's page reads it", () => {
+    assert.deepEqual(
+      archiveBlockers(facts({ payments: [row({ type: "rental", amount: "69.99" })] }), NOW),
+      ["balance_due"],
+    );
+    // Paid in another currency: it does not settle the rental (M6).
+    assert.deepEqual(
+      archiveBlockers(
+        facts({
+          payments: [row({ type: "rental", amount: "70.00", method: "stripe", currency: "USD" })],
+        }),
+        NOW,
+      ),
+      ["balance_due"],
+    );
+    // A leftover below the currency's minor unit is settled: ¥0.60 of ¥100.60.
+    assert.deepEqual(
+      archiveBlockers(
+        facts({
+          currency: "JPY",
+          totalAmount: "100.60",
+          payments: [row({ type: "rental", amount: "100.00" })],
+        }),
+        NOW,
+      ),
+      [],
+    );
+    assert.deepEqual(archiveBlockers(facts({ openPaymentRequests: 1 }), NOW), ["balance_due"]);
+  });
+
+  test("deposit money is counted to the cent, refunds of it netted", () => {
+    const deposits = [
+      row({ id: "dep_1", type: "deposit", amount: "0.10" }),
+      row({ id: "dep_2", type: "deposit", amount: "0.20" }),
+    ];
+    const returned = row({ type: "deposit_return", amount: "0.30", refundOfPaymentId: null });
+    assert.deepEqual(
+      archiveBlockers(
+        facts({ payments: [row({ type: "rental", amount: "70.00" }), ...deposits, returned] }),
+        NOW,
+      ),
+      [],
+      "0.10 + 0.20 returned as 0.30 holds nothing",
+    );
+    assert.deepEqual(
+      archiveBlockers(
+        facts({ payments: [row({ type: "rental", amount: "70.00" }), ...deposits] }),
+        NOW,
+      ),
+      ["deposit_held"],
+    );
+  });
+
+  test("a card authorization holds while it is valid; an unsettled attempt holds", () => {
+    assert.deepEqual(
+      archiveBlockers(
+        facts({ depositStatus: "authorized", depositAuthorizationExpiresAt: LATER }),
+        NOW,
+      ),
+      ["deposit_held"],
+    );
+    assert.deepEqual(
+      archiveBlockers(
+        facts({ depositStatus: "authorized", depositAuthorizationExpiresAt: null }),
+        NOW,
+      ),
+      ["deposit_held"],
+      "no expiry known: held",
+    );
+    assert.deepEqual(
+      archiveBlockers(
+        facts({ depositStatus: "authorized", depositAuthorizationExpiresAt: EARLIER }),
+        NOW,
+      ),
+      [],
+    );
+    const hold = (values: Partial<ArchivePaymentRow>) =>
+      facts({
+        payments: [
+          row({ type: "rental", amount: "70.00" }),
+          row({ type: "deposit_hold", amount: "50.00", method: "stripe", ...values }),
+        ],
+      });
+    assert.deepEqual(archiveBlockers(hold({ status: "pending" }), NOW), ["deposit_held"]);
+    assert.deepEqual(
+      archiveBlockers(hold({ status: "authorized", releaseOwedAt: EARLIER }), NOW),
+      ["deposit_held"],
+      "a second authorization on its way out still holds the money",
+    );
+    assert.deepEqual(
+      archiveBlockers(hold({ status: "authorized", authorizationExpiresAt: EARLIER }), NOW),
+      [],
+    );
+    for (const status of ["failed", "completed", "cancelled"]) {
+      assert.deepEqual(archiveBlockers(hold({ status }), NOW), [], status);
+    }
+  });
+
+  test("a refund on its way: an operation, a pending refund row, an extension's refund", () => {
+    assert.deepEqual(archiveBlockers(facts({ pendingRefundOperations: 1 }), NOW), [
+      "refund_pending",
+    ]);
+    assert.deepEqual(archiveBlockers(facts({ pendingExtensionRefunds: 1 }), NOW), [
+      "refund_pending",
+    ]);
+    const charge = row({
+      type: "rental",
+      amount: "70.00",
+      method: "stripe",
+      stripePaymentIntentId: "pi_1",
+    });
+    const stripeRefund = row({
+      type: "rental",
+      amount: "10.00",
+      method: "stripe",
+      status: "pending",
+      stripeRefundId: "re_1",
+    });
+    assert.deepEqual(archiveBlockers(facts({ payments: [charge, stripeRefund] }), NOW), [
+      "refund_pending",
+    ]);
+    assert.deepEqual(
+      archiveBlockers(facts({ payments: [charge, { ...stripeRefund, status: "completed" }] }), NOW),
+      [],
+    );
+  });
+});

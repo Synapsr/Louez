@@ -42,14 +42,17 @@ import { resolveDepositAttempt } from "./deposit-attempts";
 import { getDashboardReservationEditContext, signReservationInStore } from "../../services";
 import { toORPCError } from "../../utils/orpc-error";
 import {
+  archive,
   cancel,
   get,
   getPlanningTimeline,
   list,
+  listArchiveYears,
   listCalendarPeriod,
   listOverdue,
   listUpcoming,
   poll,
+  restore,
   update,
   updateNotes,
   updateStatus,
@@ -741,6 +744,9 @@ export const dashboardReservationsRouter = {
   update,
   cancel,
   updateNotes,
+  archive,
+  restore,
+  listArchiveYears,
   // The store's creation (reservation-create.ts): on every transport.
   create,
   getEditContext,

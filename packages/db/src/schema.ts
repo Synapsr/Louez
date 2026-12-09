@@ -2213,6 +2213,12 @@ export const reservations = mysqlTable(
       { mode: "virtual" },
     ),
 
+    // When the store archived it: a closed reservation taken out of the daily
+    // list and the planning, with its status, amounts, payments and documents
+    // as they were. Null while it is not archived (packages/api
+    // services/reservation-archive.ts).
+    archivedAt: timestamp("archived_at", { mode: "date" }),
+
     // Tulip insurance contract
     tulipInsuranceOptIn: boolean("tulip_insurance_opt_in"),
     tulipInsuranceAmount: decimal("tulip_insurance_amount", {
@@ -2239,6 +2245,8 @@ export const reservations = mysqlTable(
     statusIdx: index("reservations_status_idx").on(table.status),
     dateIdx: index("reservations_date_idx").on(table.startDate, table.endDate),
     billableAtIdx: index("reservations_billable_at_idx").on(table.billableAt),
+    // The store's reservations in or out of its archive.
+    storeArchivedIdx: index("reservations_store_archived_idx").on(table.storeId, table.archivedAt),
     oneTestPerStore: unique("reservations_one_test_per_store").on(table.testStoreId),
   }),
 );
@@ -2723,6 +2731,8 @@ export const activityType = mysqlEnum("activity_type", [
   "quote_accepted", // Customer accepted a quote
   "quote_declined", // Customer declined a quote
   "contract_signed", // Customer accepted the rental contract
+  "archived", // The store archived the closed reservation
+  "restored", // The store took it out of the archive
 ]);
 
 export const reservationActivity = mysqlTable(

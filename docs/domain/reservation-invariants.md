@@ -183,6 +183,19 @@ _Partial._ `packages/api/src/services/test-reservation-readers.db.test.ts` reads
 **TR5. Only the owner who made it gets its messages.** Its customer is that owner (the checkout writes the owner's account e-mail on it); its e-mails are tagged "Test" in subject and body, and it sends no text message, push or platform notice (`apps/web/lib/test-reservations/message-policy.ts`, read from `is_test` when a message goes out). An outbox row whose policy cannot be read is retried; a one-shot send (the dispatchers) reads it three times, then goes out as a real reservation's, and the failure is logged.
 _Partial._ Established by reading; `util.message-policy.test.ts` checks the plans and the reads made again.
 
+## The archive
+
+The store archives a closed reservation to keep its daily list, its calendar and its planning to the work at hand (`reservations.archived_at`, migration 0124; [glossary](glossary.md)). One service writes it, for the dashboard, the API and the agents (`archiveReservation` and `restoreReservation`, `packages/api/src/services/reservation-archive.ts`, behind `reservations.archive` and `reservations.restore`).
+
+**A1. Only a closed reservation is archived, and the archive changes nothing else.** A `completed`, `cancelled`, `rejected` or `declined` reservation enters it; its status, amounts, payments, deposit, refunds, documents and history stay as they are, and restoring it changes nothing but `archived_at`. Neither way writes, moves or removes money; each writes one history line (`archived`, `restored`).
+_Held._ `packages/api/src/routers/dashboard/reservation-archive.db.test.ts` archives and restores each closed status, refuses each open one, and compares every payment, refund operation and payment request before and after.
+
+**A2. The archive never hides money still open.** A reservation stays out while a completed rental is not fully paid (`getRentalRemaining`) or a payment request is open, while deposit money is held or a card authorization is valid or unsettled, or while a refund has no final outcome (an operation, a pending refund row, an extension's refund). The write reads these under the reservation's lock, which every payment, deposit and refund writer takes, and refuses with `RESERVATION_NOT_ARCHIVABLE` and its reasons; `reservations.get` gives the same reasons as `archiveBlockers`.
+_Held._ The same database test covers each reason, a refund asked while the archive waits for the lock, and `reservation-archive.test.ts` the reading of each fact.
+
+**A3. Archived reservations leave the working views only.** The dashboard's daily list (`reservations.list` with `archived: exclude`), the calendar, the planning and a product's timeline leave them out; the archive's page lists them (`archived: only`), and every other reader keeps them: the list by default, the detail, the search, the customer's page, the exports, the invoices, the statistics, the ICS feed and Google Calendar. An archived reservation's stored contract is downloaded as it was stored, never rendered again (`app/api/reservations/[id]/contract/route.ts`).
+_Held._ The database test reads each view; `lib/export/queries.db.test.ts` the exports and `route.db.test.ts` the stored contract.
+
 ## The API's creation
 
 What `createStoreReservation` holds, each with its database test in `packages/api/src/routers/dashboard/reservation-create.db.test.ts` unless named (slice 14 of [Reservation changes](reservation-changes.md)):

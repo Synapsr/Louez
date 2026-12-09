@@ -829,6 +829,19 @@ The tools, resources and prompts written before the bridge stay until their doma
 
 Custom fields the store flags sensitive (`isSensitive`, such as an identity document's number) never reach an agent, whatever the client: the assistants' directories forbid a tool that collects a government identifier. The customer tools take the store's definitions without them (`agentCustomerFields`, `services/customer-tools.ts`), so no list, error or check names one, and an agent cannot write one. A required one does not block `create_customer`: the customer is created and the answer says the store completes some details in Louez, with the customer's dashboard link (`requiresSensitiveFields`). `get_customer` neither shows nor names them, and only says other details are kept in Louez. Searches skip them too: `list_customers` always, `search_global` for any caller but a dashboard session (`customerFieldSearchCondition` with `sensitive: false`), as a match would tell the agent whose number it typed. The dashboard, its search and the in-app assistant keep them.
 
+## The archive
+
+A closed reservation (`completed`, `cancelled`, `rejected`, `declined`) leaves the daily list, the calendar and the planning once the store archives it, and comes back when it restores it. The dashboard, the REST API and MCP call the same procedures (`routers/dashboard/reservation-follow-up.ts`) and the same service (`services/reservation-archive.ts`), so each transport has the same rights (`reservations` write, in the caller's store), the same statuses and the same money guards, decided under the reservation's lock ([Reservation invariants](../domain/reservation-invariants.md#the-archive)):
+
+| Action                          | REST                                              | MCP                                                   |
+| ------------------------------- | ------------------------------------------------- | ----------------------------------------------------- |
+| Archive                         | `POST /reservations/{id}/archive`                 | `reservations_archive`                                |
+| Restore                         | `POST /reservations/{id}/restore`                 | `reservations_restore`                                |
+| The archive's years             | `GET /reservations/archive/years`                 | `reservations_list_archive_years`                     |
+| The archive, by year and search | `GET /reservations?archived=only&year=…&search=…` | `reservations_list` with `archived`, `year`, `search` |
+
+A refusal is `RESERVATION_NOT_ARCHIVABLE`, with `details.blockers` (`open_status`, `balance_due`, `deposit_held`, `refund_pending`); `reservations_get` gives the same reasons as `archiveBlockers`, with `archivedAt`. The list keeps archived reservations by default (`archived: include`), so an integration reads every reservation as before; the calendar, the planning and a product's timeline leave them out. Archiving and restoring move no money, send nothing and ask no confirmation: the store can always put it back. `packages/mcp/src/reservations.db.test.ts` runs each through MCP and REST.
+
 ## Statistics
 
 `get_dashboard_stats`, `get_revenue_report` and `get_product_performance` (`routers/dashboard/analytics.ts`, `GET /analytics/dashboard`, `/analytics/revenue`, `/analytics/products`, daily bundle, analytics read) give an agent the figures the dashboard shows. They keep the names they had as hand-written tools, so a connected agent finds them where it found them. They run the dashboard's own queries, which live in the package and which the dashboard calls too:

@@ -60,6 +60,7 @@ const RELEASE = [
   "0121_product_delivery_mode",
   "0122_store_stripe_accounts",
   "0123_stripe_migration_banner",
+  "0124_reservation_archive",
 ];
 
 interface Journal {
@@ -161,6 +162,7 @@ describe(
         ["store_partner_settings", "attribution_days"],
         ["store_partners", "notify_bookings"],
         ["store_stripe_accounts", "deauthorized_at"],
+        ["reservations", "archived_at"],
       ] as const) {
         assert.ok(await columnExists(table, column), `${table}.${column} exists`);
       }
