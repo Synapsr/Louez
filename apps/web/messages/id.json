@@ -2813,6 +2813,7 @@
         },
         "addItemError": "Harap tambahkan setidaknya satu produk atau item khusus",
         "sendAsQuote": "Kirim sebagai penawaran",
+        "quoteStockHint": "Peralatan tetap tersedia sampai penawaran diterima. Ketersediaan diperiksa ulang saat penawaran diterima.",
         "quoteSent": "Penawaran dikirim ke pelanggan",
         "overbooking": {
           "title": "Kapasitas tidak mencukupi",
@@ -4717,6 +4718,16 @@
         "modePaymentDescription": "Pelanggan segera membayar",
         "pendingBlocksAvailability": "Blokir ketersediaan selama permintaan tertunda",
         "pendingBlocksAvailabilityDescription": "Jika diaktifkan, permintaan reservasi yang tertunda akan segera memblokir ketersediaan produk. Nonaktifkan untuk mengizinkan beberapa permintaan pada tanggal yang sama.",
+        "stockRules": {
+          "title": "Kapan stok dicadangkan",
+          "quote": "Penawaran",
+          "quoteDescription": "Peralatan tetap tersedia sampai penawaran diterima. Ketersediaan diperiksa ulang pada saat itu.",
+          "pending": "Permintaan tertunda",
+          "pendingBlocks": "Stok diblokir selama permintaan masih tertunda.",
+          "pendingAvailable": "Stok tetap tersedia selama permintaan masih tertunda. Ketersediaan diperiksa saat dikonfirmasi.",
+          "confirmed": "Reservasi dikonfirmasi",
+          "confirmedDescription": "Peralatan dicadangkan untuk periode pemesanan. Konfirmasi memeriksa ketersediaan saat ini."
+        },
         "depositPercentage": "Jumlah setoran",
         "depositPercentageDescription": "Persentase jumlah total yang dikumpulkan pada pemesanan online",
         "depositPercentageFull": "Pembayaran penuh pada saat pemesanan",

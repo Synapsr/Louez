@@ -2813,6 +2813,7 @@
         },
         "addItemError": "Bitte fügen Sie mindestens ein Produkt oder benutzerdefinierten Artikel hinzu",
         "sendAsQuote": "Als Angebot senden",
+        "quoteStockHint": "Die Ausrüstung bleibt verfügbar, bis das Angebot angenommen wird. Die Verfügbarkeit wird bei der Annahme erneut geprüft.",
         "quoteSent": "Angebot an den Kunden gesendet",
         "overbooking": {
           "title": "Unzureichende Kapazität",
@@ -4369,6 +4370,16 @@
         "modePaymentDescription": "Kunden zahlen sofort",
         "pendingBlocksAvailability": "Verfügbarkeit während ausstehender Anfrage blockieren",
         "pendingBlocksAvailabilityDescription": "Wenn aktiviert, blockiert eine ausstehende Reservierungsanfrage sofort die Produktverfügbarkeit. Deaktivieren, um mehrere Anfragen für dieselben Daten zuzulassen.",
+        "stockRules": {
+          "title": "Wann Bestand reserviert wird",
+          "quote": "Angebote",
+          "quoteDescription": "Die Ausrüstung bleibt verfügbar, bis das Angebot angenommen wird. Die Verfügbarkeit wird dann erneut geprüft.",
+          "pending": "Ausstehende Anfrage",
+          "pendingBlocks": "Der Bestand ist blockiert, solange die Anfrage aussteht.",
+          "pendingAvailable": "Der Bestand bleibt verfügbar, solange die Anfrage aussteht. Die Verfügbarkeit wird bei der Bestätigung geprüft.",
+          "confirmed": "Bestätigte Reservierung",
+          "confirmedDescription": "Die Ausrüstung ist für den gebuchten Zeitraum reserviert. Bei der Bestätigung wird die aktuelle Verfügbarkeit geprüft."
+        },
         "depositPercentage": "Anzahlungsbetrag",
         "depositPercentageDescription": "Prozentsatz des Gesamtbetrags bei Online-Buchung",
         "depositPercentageFull": "Vollständige Zahlung bei Buchung",

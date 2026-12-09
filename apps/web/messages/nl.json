@@ -2774,6 +2774,7 @@
         },
         "addItemError": "Voeg minimaal één product of aangepast artikel toe",
         "sendAsQuote": "Verstuur als offerte",
+        "quoteStockHint": "Het materiaal blijft beschikbaar tot de offerte is geaccepteerd. De beschikbaarheid wordt bij acceptatie opnieuw gecontroleerd.",
         "quoteSent": "Offerte naar de klant verzonden",
         "overbooking": {
           "title": "Onvoldoende capaciteit",
@@ -4369,6 +4370,16 @@
         "modePaymentDescription": "Klanten betalen direct",
         "pendingBlocksAvailability": "Beschikbaarheid blokkeren tijdens openstaande aanvraag",
         "pendingBlocksAvailabilityDescription": "Indien ingeschakeld, blokkeert een openstaande reserveringsaanvraag direct de productbeschikbaarheid. Uitschakelen om meerdere aanvragen voor dezelfde data toe te staan.",
+        "stockRules": {
+          "title": "Wanneer voorraad wordt gereserveerd",
+          "quote": "Offertes",
+          "quoteDescription": "Het materiaal blijft beschikbaar tot de offerte is geaccepteerd. De beschikbaarheid wordt dan opnieuw gecontroleerd.",
+          "pending": "Openstaande aanvraag",
+          "pendingBlocks": "De voorraad is geblokkeerd zolang de aanvraag openstaat.",
+          "pendingAvailable": "De voorraad blijft beschikbaar zolang de aanvraag openstaat. De beschikbaarheid wordt gecontroleerd bij de bevestiging.",
+          "confirmed": "Bevestigde reservering",
+          "confirmedDescription": "Het materiaal is gereserveerd voor de geboekte periode. Bij de bevestiging wordt de actuele beschikbaarheid gecontroleerd."
+        },
         "depositPercentage": "Aanbetalingsbedrag",
         "depositPercentageDescription": "Percentage van het totaalbedrag bij online boeking",
         "depositPercentageFull": "Volledige betaling bij boeking",
