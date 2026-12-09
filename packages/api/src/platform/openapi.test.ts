@@ -179,6 +179,7 @@ describe("OpenAPI document", () => {
         "DELETE /variants/values/{id}": "products_delete_variant_value",
         "GET /reservations": "reservations_list",
         "GET /reservations/{id}": "reservations_get",
+        "GET /reservations/{id}/preparation-sheet": "reservations_get_preparation_sheet",
         "GET /reservations/counters": "reservations_poll",
         "GET /reservations/calendar": "reservations_list_calendar_period",
         "GET /reservations/planning": "reservations_get_planning_timeline",

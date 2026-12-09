@@ -247,6 +247,14 @@ export const capabilities = [
     migrated: true,
   },
   {
+    // The printable preparation sheet, read from what the reservation holds.
+    id: "reservations.getPreparationSheet",
+    sources: [procedure("reservations", "getPreparationSheet")],
+    kind: "read",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
     id: "reservations.poll",
     sources: [procedure("reservations", "poll")],
     kind: "read",

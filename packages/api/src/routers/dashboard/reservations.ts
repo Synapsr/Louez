@@ -46,6 +46,7 @@ import {
   cancel,
   get,
   getPlanningTimeline,
+  getPreparationSheet,
   list,
   listArchiveYears,
   listCalendarPeriod,
@@ -737,6 +738,7 @@ export const dashboardReservationsRouter = {
   // Follow-up (reservation-follow-up.ts): on every transport.
   list,
   get,
+  getPreparationSheet,
   poll,
   listCalendarPeriod,
   getPlanningTimeline,

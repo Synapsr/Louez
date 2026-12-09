@@ -71,6 +71,7 @@ export const EXPOSED_PROCEDURES: readonly string[] = [
   "dashboard.products.deleteVariantValue",
   "dashboard.reservations.list",
   "dashboard.reservations.get",
+  "dashboard.reservations.getPreparationSheet",
   "dashboard.reservations.poll",
   "dashboard.reservations.listCalendarPeriod",
   "dashboard.reservations.getPlanningTimeline",

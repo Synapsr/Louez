@@ -102,7 +102,7 @@ export interface ReservationReader {
 }
 
 /** The reader's store, without its test reservation unless the reader may see it. */
-function readerStore(reader: Pick<ReservationReader, "storeId" | "testReservations">): SQL {
+export function readerStore(reader: Pick<ReservationReader, "storeId" | "testReservations">): SQL {
   return and(
     eq(reservations.storeId, reader.storeId),
     reader.testReservations ? undefined : excludeTestReservations(),
