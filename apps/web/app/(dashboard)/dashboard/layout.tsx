@@ -166,6 +166,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
           role={store.role}
           storeId={store.id}
           currency={settings.currency || "EUR"}
+          country={settings.country}
           storeSlug={store.slug}
           storeName={store.name}
           timezone={settings.timezone}

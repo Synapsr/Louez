@@ -18,6 +18,8 @@ interface StoreContextValue {
   role?: MemberRole;
   storeId: string;
   currency: string;
+  /** ISO-2 country of the store (`settings.country`). */
+  country?: string;
   storeSlug: string;
   storeName: string;
   timezone?: string;
@@ -46,6 +48,7 @@ interface StoreProviderProps {
   children: ReactNode;
   storeId: string;
   currency: string;
+  country?: string;
   storeSlug: string;
   storeName: string;
   timezone?: string;
@@ -61,6 +64,7 @@ export const StoreProvider = ({
   children,
   storeId,
   currency,
+  country,
   storeSlug,
   storeName,
   timezone,
@@ -80,6 +84,7 @@ export const StoreProvider = ({
         role,
         storeId,
         currency,
+        country,
         storeSlug,
         storeName,
         timezone,
@@ -113,6 +118,15 @@ export const useStoreHasPermission = (permission: Permission): boolean => {
 export const useStoreCurrency = (): string => {
   const context = useContext(StoreContext);
   return context?.currency || "EUR";
+};
+
+/**
+ * The store's country, the default of its phone fields. Safe outside a
+ * provider, where it is undefined and callers keep their own default.
+ */
+export const useStoreCountry = (): string | undefined => {
+  const context = useContext(StoreContext);
+  return context?.country;
 };
 
 export const useStoreTimezone = (): string | undefined => {

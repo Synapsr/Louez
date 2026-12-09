@@ -9,6 +9,7 @@ import type { CustomerFormBuiltInItem } from "@louez/validations";
 import { CustomerBirthDateInput } from "@/components/dashboard/customers/customer-birth-date-input";
 import { CustomerSourceInput } from "@/components/dashboard/customers/customer-source-input";
 import { SocialLinksInput } from "@/components/dashboard/customers/social-links-input";
+import { useStoreCountry } from "@/contexts/store-context";
 import { getFieldError } from "@/hooks/form/form-context";
 
 import { CustomerFormAddress } from "./customer-form-address";
@@ -24,6 +25,7 @@ interface CustomerFormBuiltInFieldProps {
 export const CustomerFormBuiltInField = ({ form, item }: CustomerFormBuiltInFieldProps) => {
   const t = useTranslations("dashboard.customers.form");
   const country = useStore(form.store, (state) => state.values.country);
+  const storeCountry = useStoreCountry();
 
   switch (item.key) {
     case "firstName":
@@ -66,7 +68,13 @@ export const CustomerFormBuiltInField = ({ form, item }: CustomerFormBuiltInFiel
     case "phone":
       return (
         <form.AppField name="phone">
-          {(field) => <field.PhoneInput label={t("phone")} placeholder={t("phonePlaceholder")} />}
+          {(field) => (
+            <field.PhoneInput
+              label={t("phone")}
+              placeholder={t("phonePlaceholder")}
+              defaultCountry={storeCountry}
+            />
+          )}
         </form.AppField>
       );
     case "address":
