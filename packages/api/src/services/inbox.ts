@@ -81,6 +81,7 @@ import {
   handoffUrl,
   handoffView,
 } from "./handoffs";
+import { depositReturnDeadlineDays, listOverdueDepositReturns } from "./deposit-returns";
 import { IMAGE_JOB_KINDS, imageOperationOf } from "./product-images";
 import { getLaunchChecklist } from "./launch";
 import { readDuePartnerMonths } from "./partner-space";
@@ -148,6 +149,7 @@ export const INBOX_ITEM_DOMAINS: Record<InboxItemType, readonly ApiDomain[]> = {
   payment_failed: ["payments", "reservations"],
   deposit_unconfirmed: ["payments", "reservations"],
   deposit_release_failed: ["payments", "reservations"],
+  deposit_return_overdue: ["payments", "reservations"],
   refund_unconfirmed: ["payments", "reservations"],
   refund_undone: ["payments", "reservations"],
   credit_note_not_issued: ["payments", "reservations"],
@@ -177,11 +179,14 @@ export interface InboxReader {
     createdAt: Date;
     /** When the turnover buffer or the pending rule last changed (null: never). */
     availabilityRulesChangedAt: Date | null;
+    /** When the deposit return deadline last changed (null: never). */
+    depositReturnDeadlineChangedAt: Date | null;
     settings: {
       currency?: string;
       timezone?: string;
       pendingBlocksAvailability?: boolean;
       turnoverBufferMinutes?: number;
+      depositReturnDeadlineDays?: number | null;
     } | null;
   };
   urls: UrlsPort;
@@ -891,6 +896,83 @@ const unreleasedDeposits: Source = async (window, shaper) => {
         owedSince: row.owedSince?.toISOString() ?? null,
       },
       tools: RESERVATION_TOOLS,
+      links: about.links,
+    });
+  });
+};
+
+/**
+ * A deposit collected on a returned rental and not given back past the store's
+ * deadline (`settings.depositReturnDeadlineDays`, calendar days after the
+ * return), as the reservation's follow-up counts it from its payments
+ * (services/deposit-returns.ts): a card hold is never in it, and a capture is
+ * the store's to keep. Nothing without a deadline. Read whole for the store,
+ * then put in the inbox's order here. It shows from its due date, or from the
+ * store's last change of its deadline, or from the last payment that raised
+ * what is owed, whichever is last; it leaves once nothing is left to give back.
+ */
+const overdueDepositReturns: Source = async (window, shaper) => {
+  const { store } = shaper.reader;
+  const deadlineDays = depositReturnDeadlineDays(store.settings);
+  if (deadlineDays === null) return [];
+  const records = window.records ? new Set(window.records) : null;
+  const overdue = await listOverdueDepositReturns(
+    {
+      id: window.storeId,
+      deadlineDays,
+      deadlineChangedAt: store.depositReturnDeadlineChangedAt,
+      currency: shaper.currency,
+    },
+    { now: window.now, testReservations: false, reservationIds: window.records },
+  );
+  const placed = overdue
+    .filter((entry) => !records || records.has(entry.reservation.id))
+    .map((entry) => ({
+      entry,
+      position: {
+        t: entry.overdueSince.getTime(),
+        k: "deposit_return_overdue",
+        r: entry.reservation.id,
+      },
+    }))
+    .filter(
+      ({ position }) =>
+        position.t <= window.horizon.getTime() &&
+        (!window.after || comparePositions(position, window.after) > 0),
+    )
+    .sort((a, b) => comparePositions(a.position, b.position));
+  const shown = records
+    ? placed
+    : await withoutAcknowledged(window.storeId, placed, (placement) => ({
+        type: "deposit_return_overdue",
+        recordId: placement.entry.reservation.id,
+        occurredAt: placement.entry.overdueSince,
+      }));
+
+  return shown.slice(0, window.take).map(({ entry }) => {
+    const { followUp } = entry;
+    const about = aboutReservation(shaper, entry.reservation);
+    const owed = money(followUp.remaining, followUp.currency);
+    return candidate("deposit_return_overdue", entry.reservation.id, {
+      severity: "warning",
+      occurredAt: entry.overdueSince,
+      summary: `The deposit of ${about.name} was due back on ${shaper.day(followUp.dueAt)}, ${followUp.deadlineDays} days after its return: ${owed} is still to give back to the customer. Give it back, then record the return in Louez.`,
+      reservation: about.reservation,
+      details: {
+        reservationId: entry.reservation.id,
+        reservationNumber: entry.reservation.number,
+        returnedAt: followUp.returnedAt.toISOString(),
+        dueAt: followUp.dueAt.toISOString(),
+        daysOverdue: followUp.daysOverdue,
+        deadlineDays: followUp.deadlineDays,
+        amount: followUp.remaining,
+        currency: followUp.currency,
+        heldOnCard: followUp.heldOnCard,
+        collected: followUp.collected,
+        retained: followUp.retained,
+        returned: followUp.returned,
+      },
+      tools: ["reservations_get", "record_deposit_return"],
       links: about.links,
     });
   });
@@ -2308,6 +2390,7 @@ const SOURCES: Record<InboxItemType, Source> = {
   payment_failed: failedPayments,
   deposit_unconfirmed: unconfirmedDeposits,
   deposit_release_failed: unreleasedDeposits,
+  deposit_return_overdue: overdueDepositReturns,
   refund_unconfirmed: unconfirmedRefunds,
   refund_undone: undoneRefunds,
   credit_note_not_issued: unissuedCreditNotes,

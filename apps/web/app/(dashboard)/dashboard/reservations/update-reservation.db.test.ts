@@ -314,6 +314,7 @@ describe("updateReservation (database)", { skip: skipWithoutTestDatabase() }, ()
           onboardingCompleted: true,
           createdAt: new Date("2030-01-01T00:00:00.000Z"),
           availabilityRulesChangedAt: null,
+          depositReturnDeadlineChangedAt: null,
           settings: null,
         },
         urls: {
