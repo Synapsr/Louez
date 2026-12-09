@@ -44,13 +44,6 @@ const PREPARABLE: readonly ReservationStatus[] = RESERVATION_PREPARABLE_STATUSES
 
 const isPreparable = (status: ReservationStatus) => PREPARABLE.includes(status);
 
-/** Not picked up yet: a change of what a preparation covers is counted for these. */
-export const BEFORE_PICKUP_STATUSES = [
-  "pending",
-  "quote",
-  "confirmed",
-] as const satisfies readonly ReservationStatus[];
-
 /** The history's actor, as a status change records it. */
 const activityActor = (transport: Transport): ReservationActor =>
   transport === "rpc" ? "store_user" : transport === "mcp" ? "mcp" : "api";
@@ -60,6 +53,8 @@ const activityActor = (transport: Transport): ReservationActor =>
  * units, and the count of changes of its required details.
  */
 export interface PreparedContent {
+  /** A token read in another status never marks it: one read before its confirmation included. */
+  status: ReservationStatus;
   startDate: Date;
   endDate: Date;
   detailsRevision: number;
@@ -115,18 +110,27 @@ function preparationBasis(content: PreparedContent): PreparationBasis {
 }
 
 /**
- * The reservation's content as a short token: the same dates, lines, units
- * and required details give the same token (`reservations.get` gives it, a
- * mark compares it).
+ * The reservation's content as a short token: the same status, dates,
+ * lines, units and required details give the same token (`reservations.get`
+ * gives it, a mark compares it).
  */
 export function preparationToken(content: PreparedContent): string {
-  return sha256(stableStringify(preparationBasis(content))).slice(0, 32);
+  return sha256(stableStringify({ status: content.status, ...preparationBasis(content) })).slice(
+    0,
+    32,
+  );
 }
 
 /** The lines and units of a reservation, read in the caller's transaction. */
 async function readPreparedContent(
   tx: Transaction,
-  reservation: { id: string; startDate: Date; endDate: Date; detailsRevision: number },
+  reservation: {
+    id: string;
+    status: ReservationStatus;
+    startDate: Date;
+    endDate: Date;
+    detailsRevision: number;
+  },
 ): Promise<PreparedContent> {
   const lines = await tx
     .select({
@@ -158,6 +162,7 @@ async function readPreparedContent(
           )
       : [];
   return {
+    status: reservation.status,
     startDate: reservation.startDate,
     endDate: reservation.endDate,
     detailsRevision: reservation.detailsRevision,
@@ -226,6 +231,14 @@ export async function setReservationPrepared(
           };
         }
 
+        // A token read before a change is refused, even once someone else marked it.
+        if (
+          input.prepared &&
+          input.preparationToken !== undefined &&
+          preparationToken(await readPreparedContent(tx, locked)) !== input.preparationToken
+        ) {
+          return { kind: "refused", error: reservationErrors.preparationChanged(input.id) };
+        }
         const prepared = locked.preparedAt !== null;
         if (prepared === input.prepared) {
           return {
@@ -239,13 +252,6 @@ export async function setReservationPrepared(
               changed: false,
             },
           };
-        }
-        if (
-          input.prepared &&
-          input.preparationToken !== undefined &&
-          preparationToken(await readPreparedContent(tx, locked)) !== input.preparationToken
-        ) {
-          return { kind: "refused", error: reservationErrors.preparationChanged(input.id) };
         }
 
         // As the row stores it, to the second.
@@ -401,6 +407,7 @@ export async function clearChangedPreparation(
   const [row] = await tx
     .select({
       id: reservations.id,
+      status: reservations.status,
       startDate: reservations.startDate,
       endDate: reservations.endDate,
       detailsRevision: reservations.detailsRevision,
@@ -432,10 +439,10 @@ export async function clearChangedPreparation(
 
 /**
  * A required detail of these reservations changed (a field of their
- * customer's record, a detail of a rented unit): each one not yet picked up
- * counts it (`details_revision`), so a preparation token read before is
- * refused, and the ones marked prepared lose the mark, with the reason in
- * their history. Runs in the writer's transaction, which holds the
+ * customer's record, a detail of a rented unit): each confirmed one, the only
+ * status a mark is made in, counts it (`details_revision`), so a preparation
+ * token read before is refused, and the ones marked prepared lose the mark,
+ * with the reason in their history. Runs in the writer's transaction, which holds the
  * reservations' row locks or takes them here. Returns the ids it cleared.
  */
 export async function recordDetailsChange(
@@ -451,7 +458,7 @@ export async function recordDetailsChange(
       and(
         eq(reservations.storeId, params.storeId),
         inArray(reservations.id, ids),
-        inArray(reservations.status, [...BEFORE_PICKUP_STATUSES]),
+        inArray(reservations.status, [...PREPARABLE]),
       ),
     );
   return clearReservationPreparation(tx, {

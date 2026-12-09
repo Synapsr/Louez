@@ -65,6 +65,8 @@ interface InspectionViewProps {
   reservationId: string
   reservationNumber: string
   customerName: string
+  /** The store requires the customer's signature: finishing a draft asks for it. */
+  requireSignature: boolean
   readOnly?: boolean
 }
 
@@ -86,6 +88,7 @@ export function InspectionView({
   reservationId,
   reservationNumber,
   customerName,
+  requireSignature,
   readOnly = false,
 }: InspectionViewProps) {
   const router = useRouter()
@@ -191,6 +194,8 @@ export function InspectionView({
                   .filter(Boolean)
                   .join('; ') || null
               }
+              requireSignature={requireSignature}
+              customerName={customerName}
             />
           )}
 

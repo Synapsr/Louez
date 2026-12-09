@@ -4,6 +4,7 @@ import {
   customerFieldValues,
   customers,
   db,
+  lockCustomerRow,
   productCategories,
   products,
   reservationItems,
@@ -22,7 +23,8 @@ import {
 import { fieldAppliesToProduct, toCustomerFieldSearchValue } from "@louez/validations";
 import { and, asc, count, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 
-import { BEFORE_PICKUP_STATUSES, recordDetailsChange } from "./reservation-preparation";
+import { RESERVATION_PREPARABLE_STATUSES } from "../contracts/reservations";
+import { recordDetailsChange } from "./reservation-preparation";
 
 type Executor = typeof db | Transaction;
 
@@ -278,7 +280,9 @@ export function planCustomerFieldValuesSave(params: {
 /**
  * Writes already-validated values following `planCustomerFieldValuesSave`.
  * A required field whose value changes is counted on the customer's
- * reservations it concerns (`recordRequiredCustomerChange`).
+ * reservations it concerns (`recordRequiredCustomerChange`). The customer's
+ * row is locked first and the values read as committed, so a value another
+ * writer changed meanwhile is compared with what it is now.
  */
 export async function saveCustomerFieldValues(
   tx: Transaction,
@@ -292,6 +296,7 @@ export async function saveCustomerFieldValues(
 ): Promise<void> {
   const plan = planCustomerFieldValuesSave(params);
   const written = [...plan.cleared, ...plan.upserts.map((upsert) => upsert.definitionId)];
+  await lockCustomerRow(tx, params.customerId);
   const before =
     written.length > 0
       ? await tx
@@ -307,6 +312,7 @@ export async function saveCustomerFieldValues(
               inArray(customerFieldValues.definitionId, written),
             ),
           )
+          .for("share")
           .then((rows) => new Map(rows.map((row) => [row.definitionId, row.value])))
       : new Map<string, string>();
 
@@ -372,11 +378,15 @@ export type ConcernedCustomerField = Pick<
 
 /**
  * Required fields of the customer record changed: each of the customer's
- * reservations not yet picked up that one concerns counts the change, and
- * loses its "Prepared" mark (`recordDetailsChange`). A field of all products
- * concerns every one of them, free lines only included; a targeted field,
- * those holding one of its products, as the checkout asks it. Locks those
- * reservations first, so a mark made meanwhile is seen.
+ * confirmed reservations that one concerns counts the change, and loses its
+ * "Prepared" mark (`recordDetailsChange`). A field of all products concerns
+ * every one of them, free lines only included; a targeted field, those
+ * holding one of its products, as the checkout asks it.
+ *
+ * Called with the customer's row locked. The confirmed reservations are found
+ * with a plain read, then locked by id, status read again under the lock: a
+ * pending one, which a checkout may hold while it waits for the customer, is
+ * never locked here, so the two never wait for each other.
  */
 export async function recordRequiredCustomerChange(
   tx: Transaction,
@@ -384,24 +394,38 @@ export async function recordRequiredCustomerChange(
 ): Promise<void> {
   const live = params.fields.filter((field) => field.isActive);
   if (live.length === 0) return;
-  const open = await tx
+  const confirmed = [...RESERVATION_PREPARABLE_STATUSES];
+  const found = await tx
     .select({ id: reservations.id })
     .from(reservations)
     .where(
       and(
         eq(reservations.storeId, params.storeId),
         eq(reservations.customerId, params.customerId),
-        inArray(reservations.status, [...BEFORE_PICKUP_STATUSES]),
+        inArray(reservations.status, confirmed),
+      ),
+    );
+  if (found.length === 0) return;
+  const locked = await tx
+    .select({ id: reservations.id })
+    .from(reservations)
+    .where(
+      and(
+        inArray(
+          reservations.id,
+          found.map((row) => row.id),
+        ),
+        inArray(reservations.status, confirmed),
       ),
     )
     .orderBy(asc(reservations.id))
     .for("update");
-  if (open.length === 0) return;
-  const openIds = open.map((row) => row.id);
+  if (locked.length === 0) return;
+  const lockedIds = locked.map((row) => row.id);
 
   const concerned = live.some((field) => field.targetMode === "all")
-    ? openIds
-    : await reservationsHoldingTargets(tx, params.storeId, openIds, live);
+    ? lockedIds
+    : await reservationsHoldingTargets(tx, params.storeId, lockedIds, live);
   await recordDetailsChange(tx, { storeId: params.storeId, reservationIds: concerned });
 }
 

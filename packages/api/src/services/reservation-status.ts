@@ -12,6 +12,7 @@ import {
   isReservationChangeBusyError,
   isStoreNotAcceptingReservationsError,
   payments,
+  products,
   requiresReservationGate,
   reservationItems,
   reservations,
@@ -599,6 +600,21 @@ function requiredInspectionOf(
   return null;
 }
 
+/**
+ * Whether the reservation has a line an inspection covers: one of a product
+ * of the catalog, as the inspection's page lists them. A reservation of
+ * typed-in lines only has nothing to inspect, and requires no inspection.
+ */
+async function hasInspectableLines(tx: Transaction, reservationId: string): Promise<boolean> {
+  const [line] = await tx
+    .select({ id: reservationItems.id })
+    .from(reservationItems)
+    .innerJoin(products, eq(products.id, reservationItems.productId))
+    .where(eq(reservationItems.reservationId, reservationId))
+    .limit(1);
+  return line !== undefined;
+}
+
 /** Whether the reservation has an inspection of this type finished: a draft does not count. */
 async function hasInspection(
   tx: Transaction,
@@ -694,7 +710,11 @@ export async function changeStoreReservationStatus(
         }
         // An inspection the store requires is recorded first: no override.
         const inspection = requiredInspectionOf(locked.snapshot.store.settings, to);
-        if (inspection && !(await hasInspection(tx, id, storeId, inspection))) {
+        if (
+          inspection &&
+          (await hasInspectableLines(tx, id)) &&
+          !(await hasInspection(tx, id, storeId, inspection))
+        ) {
           return { kind: "refused", error: reservationErrors.inspectionRequired(id, inspection) };
         }
 

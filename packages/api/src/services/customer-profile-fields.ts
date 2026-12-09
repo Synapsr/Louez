@@ -1,4 +1,4 @@
-import { customers, db, lockStoreRow, stores } from "@louez/db";
+import { customers, db, lockCustomerRow, lockStoreRow, stores } from "@louez/db";
 import type { Transaction } from "@louez/db";
 import {
   CUSTOMER_PROFILE_FIELD_KEYS,
@@ -153,9 +153,29 @@ export async function getCustomerProfileValues(
 }
 
 /**
+ * The customer's row locked, and their native values as committed: what a
+ * writer compares its own write with, a change another writer made meanwhile
+ * included (it waits for that writer). Empty for a customer of another store.
+ */
+export async function lockCustomerProfileValues(
+  tx: Transaction,
+  storeId: string,
+  customerId: string,
+): Promise<CustomerProfileValues> {
+  await lockCustomerRow(tx, customerId);
+  const [row] = await tx
+    .select(profileColumns)
+    .from(customers)
+    .where(and(eq(customers.id, customerId), eq(customers.storeId, storeId)))
+    .for("share");
+  return row ?? NO_CUSTOMER_PROFILE_VALUES;
+}
+
+/**
  * Writes validated native values following `planCustomerProfileValuesSave`:
  * `overwrite` for the customer themselves, `fillEmpty` for anyone typing their
- * e-mail. The current values are read in the same transaction.
+ * e-mail. The current values are read under the customer's row lock, as
+ * committed (`lockCustomerProfileValues`).
  */
 export async function saveCustomerProfileValues(
   tx: Transaction,
@@ -167,7 +187,7 @@ export async function saveCustomerProfileValues(
   },
 ): Promise<void> {
   if (Object.keys(params.values).length === 0) return;
-  const current = await getCustomerProfileValues(params.storeId, params.customerId, tx);
+  const current = await lockCustomerProfileValues(tx, params.storeId, params.customerId);
   const changes = planCustomerProfileValuesSave({
     current,
     values: params.values,

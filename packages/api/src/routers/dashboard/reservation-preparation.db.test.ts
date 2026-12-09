@@ -300,6 +300,7 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
         endDate: louezDb.reservations.endDate,
         preparedAt: louezDb.reservations.preparedAt,
         preparedBy: louezDb.reservations.preparedBy,
+        detailsRevision: louezDb.reservations.detailsRevision,
       })
       .from(louezDb.reservations)
       .where(orm.eq(louezDb.reservations.id, id));
@@ -508,6 +509,64 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
     const { preparationToken } = await client.get({ id });
     assert.equal(
       (await client.setPrepared({ id, prepared: true, preparationToken })).changed,
+      true,
+    );
+  });
+
+  test("a stale token is refused even once a colleague marked the reservation with a fresh one", async () => {
+    const { id } = await reservation("confirmed");
+    const required = await definition("customer", { isRequired: true });
+    const definitions = await customerFields.listCustomerFieldDefinitions(STORE, {
+      scope: "customer",
+    });
+    const client = reservationsClient(session());
+    const stale = (await client.get({ id })).preparationToken;
+    await louezDb.db.transaction((tx) =>
+      customerFields.saveCustomerFieldValues(tx, {
+        storeId: STORE,
+        customerId: CUSTOMER,
+        values: { [required]: "CD-2" },
+        definitions,
+      }),
+    );
+    const fresh = (await client.get({ id })).preparationToken;
+    assert.equal(
+      (await client.setPrepared({ id, prepared: true, preparationToken: fresh })).changed,
+      true,
+    );
+
+    await rejects(
+      client.setPrepared({ id, prepared: true, preparationToken: stale }),
+      "RESERVATION_PREPARATION_CHANGED",
+    );
+    assert.equal(
+      (await client.setPrepared({ id, prepared: true, preparationToken: fresh })).changed,
+      false,
+      "the fresh token finds it marked",
+    );
+  });
+
+  test("a token read before the reservation was confirmed never marks it", async () => {
+    const { id } = await reservation("pending");
+    const client = reservationsClient(session());
+    const { preparationToken } = await client.get({ id });
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ status: "confirmed" })
+      .where(orm.eq(louezDb.reservations.id, id));
+    await rejects(
+      client.setPrepared({ id, prepared: true, preparationToken }),
+      "RESERVATION_PREPARATION_CHANGED",
+    );
+    const confirmed = await client.get({ id });
+    assert.equal(
+      (
+        await client.setPrepared({
+          id,
+          prepared: true,
+          preparationToken: confirmed.preparationToken,
+        })
+      ).changed,
       true,
     );
   });
@@ -900,6 +959,127 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
     );
   });
 
+  test("a change of the customer record never waits for a pending reservation a checkout holds", async () => {
+    const pending = await reservation("pending");
+    const confirmed = await reservation("confirmed");
+    const required = await definition("customer", { isRequired: true });
+    const definitions = await customerFields.listCustomerFieldDefinitions(STORE, {
+      scope: "customer",
+    });
+
+    // A checkout resuming its pending booking holds it, and would wait for the customer next.
+    const checkout = await database.connect();
+    try {
+      await checkout.beginTransaction();
+      await checkout.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [pending.id]);
+      const save = louezDb.db.transaction((tx) =>
+        customerFields.saveCustomerFieldValues(tx, {
+          storeId: STORE,
+          customerId: CUSTOMER,
+          values: { [required]: "EF-3" },
+          definitions,
+        }),
+      );
+      const outcome = await Promise.race([
+        save.then(() => "saved"),
+        new Promise((resolve) => setTimeout(() => resolve("waiting"), 5_000)),
+      ]);
+      assert.equal(outcome, "saved", "the pending reservation is neither locked nor waited for");
+    } finally {
+      await checkout.rollback();
+      await checkout.end();
+    }
+    assert.equal((await rowOf(pending.id)).detailsRevision, 0, "a pending one is not touched");
+    assert.equal((await rowOf(confirmed.id)).detailsRevision, 1);
+  });
+
+  test("a value changed by another writer while this one waits for the customer is still a change (A, B, then A)", async () => {
+    const profile = {
+      collectMode: "never" as const,
+      targetMode: "all" as const,
+      targets: [],
+      customerEditable: false,
+    };
+    await setSettings({
+      ...preparing,
+      customerProfile: {
+        birthDate: { ...profile, visibility: "required" },
+        acquisitionSource: { ...profile, visibility: "optional" },
+        socialLinks: { ...profile, visibility: "hidden" },
+      },
+    });
+    const { id } = await reservation("confirmed");
+    const required = await definition("customer", { isRequired: true });
+    const definitions = await customerFields.listCustomerFieldDefinitions(STORE, {
+      scope: "customer",
+    });
+    await louezDb.db.transaction((tx) =>
+      customerFields.saveCustomerFieldValues(tx, {
+        storeId: STORE,
+        customerId: CUSTOMER,
+        values: { [required]: "A" },
+        definitions,
+      }),
+    );
+    await louezDb.db
+      .update(louezDb.customers)
+      .set({ birthDate: "1980-01-01" })
+      .where(orm.eq(louezDb.customers.id, CUSTOMER));
+    await markDirectly(id);
+    const counted = (await rowOf(id)).detailsRevision;
+
+    // Another writer holds the customer and writes B; this one writes A back once it is done.
+    await raceOnOpenTransaction(
+      database,
+      async (holder) => {
+        await holder.query("SELECT id FROM customers WHERE id = ? FOR UPDATE", [CUSTOMER]);
+        await holder.query(
+          "UPDATE customer_field_values SET value = 'B' WHERE customer_id = ? AND definition_id = ?",
+          [CUSTOMER, required],
+        );
+      },
+      [
+        () =>
+          louezDb.db.transaction((tx) =>
+            customerFields.saveCustomerFieldValues(tx, {
+              storeId: STORE,
+              customerId: CUSTOMER,
+              values: { [required]: "A" },
+              definitions,
+            }),
+          ),
+      ],
+    );
+    let row = await rowOf(id);
+    assert.equal(row.preparedAt, null, "B then A is a change: the mark is cleared");
+    assert.equal(row.detailsRevision, counted + 1);
+
+    await markDirectly(id);
+    await raceOnOpenTransaction(
+      database,
+      async (holder) => {
+        await holder.query("SELECT id FROM customers WHERE id = ? FOR UPDATE", [CUSTOMER]);
+        await holder.query("UPDATE customers SET birth_date = '1999-09-09' WHERE id = ?", [
+          CUSTOMER,
+        ]);
+      },
+      [
+        () =>
+          louezDb.db.transaction((tx) =>
+            profileFields.saveCustomerProfileValues(tx, {
+              storeId: STORE,
+              customerId: CUSTOMER,
+              values: { birthDate: "1980-01-01" },
+              mode: "overwrite",
+            }),
+          ),
+      ],
+    );
+    row = await rowOf(id);
+    assert.equal(row.preparedAt, null, "a native field: the same");
+    assert.equal(row.detailsRevision, counted + 2);
+  });
+
   // --- The inspection a store requires --------------------------------------
 
   test("a required inspection is enforced on the server, at pickup and at return, a draft never counting; optional and recommended never block", async () => {
@@ -1006,6 +1186,47 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
         "completed",
       );
     }
+  });
+
+  test("a reservation of typed-in lines only has nothing to inspect: a required inspection does not hold it", async () => {
+    await setSettings({
+      ...settings,
+      inspection: {
+        enabled: true,
+        mode: "required",
+        requireCustomerSignature: false,
+        autoGeneratePdf: false,
+        maxPhotosPerItem: 5,
+      },
+    });
+    const typed = await reservation("confirmed", { customLine: true });
+    const client = reservationsClient(session());
+    assert.equal((await client.updateStatus({ id: typed.id, status: "ongoing" })).to, "ongoing");
+    assert.equal(
+      (await client.updateStatus({ id: typed.id, status: "completed" })).to,
+      "completed",
+    );
+
+    // A line of a product deleted since is none either, as the inspection's page lists them.
+    const gone = await reservation("confirmed");
+    await louezDb.db
+      .delete(louezDb.products)
+      .where(
+        orm.inArray(
+          louezDb.products.id,
+          louezDb.db
+            .select({ id: louezDb.reservationItems.productId })
+            .from(louezDb.reservationItems)
+            .where(orm.eq(louezDb.reservationItems.id, gone.itemId)),
+        ),
+      );
+    assert.equal((await client.updateStatus({ id: gone.id, status: "ongoing" })).to, "ongoing");
+
+    const catalog = await reservation("confirmed");
+    await rejects(
+      client.updateStatus({ id: catalog.id, status: "ongoing" }),
+      "INSPECTION_REQUIRED",
+    );
   });
 
   test("a reservation not marked prepared is still picked up: the mark never blocks, and stays as history", async () => {

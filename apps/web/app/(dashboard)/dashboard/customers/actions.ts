@@ -7,6 +7,7 @@ import {
 } from '@louez/api/services/customer-fields'
 import {
   getCustomerProfileValues,
+  lockCustomerProfileValues,
   recordProfileValuesChange,
 } from '@louez/api/services/customer-profile-fields'
 import {
@@ -243,8 +244,7 @@ export async function updateCustomer(customerId: string, data: CustomerInput) {
     await db.transaction(async (tx) => {
       // The native values as they stood, under the customer's lock: a required one changed
       // is counted on the reservations it concerns.
-      await lockCustomerRow(tx, customerId)
-      const profileBefore = await getCustomerProfileValues(storeId, customerId, tx)
+      const profileBefore = await lockCustomerProfileValues(tx, storeId, customerId)
       await tx
         .update(customers)
         .set({
@@ -343,8 +343,7 @@ export async function updateCustomerSection(customerId: string, data: CustomerSe
       section
 
     await db.transaction(async (tx) => {
-      await lockCustomerRow(tx, customerId)
-      const profileBefore = await getCustomerProfileValues(storeId, customerId, tx)
+      const profileBefore = await lockCustomerProfileValues(tx, storeId, customerId)
       await tx
         .update(customers)
         .set({

@@ -58,6 +58,7 @@ import { ReservationBillingDialog } from "./reservation-billing-dialog";
 import { ReservationCustomerNotes, ReservationNotes } from "./reservation-notes";
 import { ReservationPartnerCard } from "@/components/dashboard/partners/reservation-partner-card";
 import { SmartReservationActions } from "./smart-reservation-actions";
+import { hasInspectableLines } from "./util.inspectable-lines";
 import { visibleActivity } from "./util.preparation-activity";
 import { UnifiedPaymentSection, type PaymentMethod } from "./unified-payment-section";
 import { hasMobileReservationQuickActions } from "./util.mobile-reservation-quick-actions";
@@ -238,6 +239,9 @@ export function ReservationDetailClient({
   const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
   const durationDays = Math.floor(totalHours / 24);
   const durationHours = totalHours % 24;
+
+  // Inspections cover lines of the catalog only: none to ask for without one.
+  const inspectable = inspectionSettings.enabled && hasInspectableLines(reservation.items ?? []);
 
   const rental = getReservationRentalAmount(reservation);
   const deposit = parseFloat(reservation.depositAmount || "0");
@@ -597,7 +601,7 @@ export function ReservationDetailClient({
             hasOnlinePaymentPending={hasOnlinePaymentPending}
             hasActiveAuthorization={hasActiveDepositAuthorization}
             currency={currency}
-            inspectionEnabled={inspectionSettings.enabled}
+            inspectionEnabled={inspectable}
             inspectionMode={inspectionSettings.mode}
             hasDepartureInspection={isRecordedInspection(departureInspection?.status)}
             hasReturnInspection={isRecordedInspection(returnInspection?.status)}
@@ -755,7 +759,7 @@ export function ReservationDetailClient({
             reservationStatus={status}
             departureInspection={formattedDepartureInspection}
             returnInspection={formattedReturnInspection}
-            inspectionEnabled={inspectionSettings.enabled}
+            inspectionEnabled={inspectable}
             inspectionMode={inspectionSettings.mode}
           />
 
