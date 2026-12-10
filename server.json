@@ -9,9 +9,7 @@
     {
       "src": "https://louez.io/icon-512.png",
       "mimeType": "image/png",
-      "sizes": [
-        "512x512"
-      ]
+      "sizes": ["512x512"]
     }
   ],
   "repository": {
