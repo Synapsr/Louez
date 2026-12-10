@@ -45,7 +45,7 @@ A Reservation in status `confirmed`, `ongoing` or `completed`, the statuses the 
 _Avoid_: paid reservation (a billable reservation may be unpaid), confirmed (alone)
 
 **Prepared reservation**:
-A confirmed Reservation the team marked ready for pickup, apart from its status: `prepared_at` records when, `prepared_by` who. It is the Store's choice (`reservationPreparationEnabled` in its reservation rules, off by default); turned off, the mark is hidden and kept. A change of its lines, assigned Units, dates or a required Custom field before pickup clears it, with the reason in the reservation's history; once picked up, the mark stays as history. It never blocks a pickup: the dashboard only warns. French UI: "Préparée".
+A confirmed Reservation the team marked ready for pickup, apart from its status: `prepared_at` records when, `prepared_by` who. It is the Store's choice (`reservationPreparationEnabled` in its reservation rules, off by default); turned off, the mark is hidden and kept. A change of its lines, assigned Units, dates or a required field of its Customer or of its rented Units (custom or native) before pickup clears it, with the reason in the reservation's history; once picked up, the mark stays as history. It never blocks a pickup: the dashboard only warns. French UI: "Préparée".
 _Avoid_: ready (alone), packed, ready for pickup as a status
 
 **Test reservation**:

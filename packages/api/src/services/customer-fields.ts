@@ -22,15 +22,14 @@ import {
 import { fieldAppliesToProduct, toCustomerFieldSearchValue } from "@louez/validations";
 import { and, asc, count, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 
-import { RESERVATION_PREPARABLE_STATUSES } from "../contracts/reservations";
-import { clearReservationPreparation } from "./reservation-preparation";
+import { BEFORE_PICKUP_STATUSES, recordDetailsChange } from "./reservation-preparation";
 
 type Executor = typeof db | Transaction;
 
 /**
  * A field the store requires: on the customer record (`isRequired`, customer
- * fields only), or at checkout (`collectMode` required). A change of one
- * clears the "Prepared" mark of the reservations it concerns.
+ * fields only), or at checkout (`collectMode` required). A change of one is
+ * counted on the reservations it concerns, and clears their "Prepared" mark.
  */
 export const isRequiredCustomerField = (
   definition: Pick<CustomerFieldDefinition, "isRequired" | "collectMode">,
@@ -278,8 +277,8 @@ export function planCustomerFieldValuesSave(params: {
 
 /**
  * Writes already-validated values following `planCustomerFieldValuesSave`.
- * A required field whose value changes clears the "Prepared" mark of the
- * customer's reservations it concerns (`clearPreparationOnCustomerFields`).
+ * A required field whose value changes is counted on the customer's
+ * reservations it concerns (`recordRequiredCustomerChange`).
  */
 export async function saveCustomerFieldValues(
   tx: Transaction,
@@ -354,48 +353,65 @@ export async function saveCustomerFieldValues(
   const changed = written.filter(
     (definitionId) => (after.get(definitionId) ?? "") !== (before.get(definitionId) ?? ""),
   );
-  if (changed.length > 0) {
-    await clearPreparationOnCustomerFields(tx, {
-      storeId: params.storeId,
-      customerId: params.customerId,
-      definitionIds: changed,
-    });
-  }
+  if (changed.length === 0) return;
+  const required = (
+    await listCustomerFieldDefinitions(params.storeId, { scope: "customer" }, tx)
+  ).filter((definition) => changed.includes(definition.id) && isRequiredCustomerField(definition));
+  await recordRequiredCustomerChange(tx, {
+    storeId: params.storeId,
+    customerId: params.customerId,
+    fields: required,
+  });
 }
 
+/** A field of the customer record as preparation reads it: live or not, and the products it concerns. */
+export type ConcernedCustomerField = Pick<
+  CustomerFieldDefinition,
+  "isActive" | "targetMode" | "targets"
+>;
+
 /**
- * Fields of the customer record changed: the customer's reservations marked
- * prepared before pickup that a changed required field concerns (by their
- * products, as the checkout asks it) are no longer prepared. Locks those
- * reservations, so a mark made meanwhile is seen and cleared.
+ * Required fields of the customer record changed: each of the customer's
+ * reservations not yet picked up that one concerns counts the change, and
+ * loses its "Prepared" mark (`recordDetailsChange`). A field of all products
+ * concerns every one of them, free lines only included; a targeted field,
+ * those holding one of its products, as the checkout asks it. Locks those
+ * reservations first, so a mark made meanwhile is seen.
  */
-async function clearPreparationOnCustomerFields(
+export async function recordRequiredCustomerChange(
   tx: Transaction,
-  params: { storeId: string; customerId: string; definitionIds: readonly string[] },
+  params: { storeId: string; customerId: string; fields: readonly ConcernedCustomerField[] },
 ): Promise<void> {
-  const marked = await tx
+  const live = params.fields.filter((field) => field.isActive);
+  if (live.length === 0) return;
+  const open = await tx
     .select({ id: reservations.id })
     .from(reservations)
     .where(
       and(
         eq(reservations.storeId, params.storeId),
         eq(reservations.customerId, params.customerId),
-        isNotNull(reservations.preparedAt),
-        inArray(reservations.status, [...RESERVATION_PREPARABLE_STATUSES]),
+        inArray(reservations.status, [...BEFORE_PICKUP_STATUSES]),
       ),
     )
     .orderBy(asc(reservations.id))
     .for("update");
-  if (marked.length === 0) return;
+  if (open.length === 0) return;
+  const openIds = open.map((row) => row.id);
 
-  const required = (
-    await listCustomerFieldDefinitions(params.storeId, { scope: "customer" }, tx)
-  ).filter(
-    (definition) =>
-      params.definitionIds.includes(definition.id) && isRequiredCustomerField(definition),
-  );
-  if (required.length === 0) return;
+  const concerned = live.some((field) => field.targetMode === "all")
+    ? openIds
+    : await reservationsHoldingTargets(tx, params.storeId, openIds, live);
+  await recordDetailsChange(tx, { storeId: params.storeId, reservationIds: concerned });
+}
 
+/** The reservations among `reservationIds` with a line of a product one of `fields` targets. */
+async function reservationsHoldingTargets(
+  tx: Transaction,
+  storeId: string,
+  reservationIds: readonly string[],
+  fields: readonly ConcernedCustomerField[],
+): Promise<string[]> {
   const lines = await tx
     .select({
       reservationId: reservationItems.reservationId,
@@ -404,15 +420,12 @@ async function clearPreparationOnCustomerFields(
     .from(reservationItems)
     .where(
       and(
-        inArray(
-          reservationItems.reservationId,
-          marked.map((row) => row.id),
-        ),
+        inArray(reservationItems.reservationId, [...reservationIds]),
         isNotNull(reservationItems.productId),
       ),
     );
   const categoryIds = await getProductCategoryIds(
-    params.storeId,
+    storeId,
     lines.flatMap((line) => (line.productId ? [line.productId] : [])),
     tx,
   );
@@ -420,16 +433,9 @@ async function clearPreparationOnCustomerFields(
   for (const { reservationId, productId } of lines) {
     if (!productId) continue;
     const product = { id: productId, categoryIds: categoryIds.get(productId) ?? [] };
-    if (required.some((definition) => fieldAppliesToProduct(definition, product))) {
-      concerned.add(reservationId);
-    }
+    if (fields.some((field) => fieldAppliesToProduct(field, product))) concerned.add(reservationId);
   }
-  await clearReservationPreparation(tx, {
-    storeId: params.storeId,
-    reservationIds: [...concerned],
-    reason: "details_changed",
-    userId: null,
-  });
+  return [...concerned];
 }
 
 export interface CustomerFieldDuplicate {

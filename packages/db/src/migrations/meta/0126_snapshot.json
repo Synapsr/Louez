@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "0d85f95e-9a51-4f96-8595-ef5c91c57256",
+  "id": "b3303758-0d1d-409f-af06-3e241839e934",
   "prevId": "8e04e7ca-0cce-4ffe-9fdb-421ac9ac0b08",
   "tables": {
     "account_departure_reason_counters": {
@@ -12108,6 +12108,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "details_revision": {
+          "name": "details_revision",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
         },
         "billable_at": {
           "name": "billable_at",

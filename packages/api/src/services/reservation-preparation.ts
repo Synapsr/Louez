@@ -10,7 +10,7 @@ import {
   type ReservationActor,
   type Transaction,
 } from "@louez/db";
-import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import {
@@ -33,23 +33,36 @@ import type { ApiEventStore, ApiPorts } from "../platform/ports";
  * A mark describes the reservation as it stood: every writer that changes
  * what a preparation covers before pickup (its lines, its assigned units, its
  * dates, a required detail) clears it in its own transaction, through
- * `clearReservationPreparation`, and the history says why. The mark and the
- * clearing both hold the reservation's row lock, so neither is lost to the
- * other.
+ * `clearReservationPreparation`, and the history says why. A required detail
+ * is no column of the reservation: its writers count each change on it
+ * (`details_revision`, `recordDetailsChange`), so the preparation token, read
+ * with the reservation, changes with it. The mark and the clearing both hold
+ * the reservation's row lock, so neither is lost to the other.
  */
 
 const PREPARABLE: readonly ReservationStatus[] = RESERVATION_PREPARABLE_STATUSES;
 
 const isPreparable = (status: ReservationStatus) => PREPARABLE.includes(status);
 
+/** Not picked up yet: a change of what a preparation covers is counted for these. */
+export const BEFORE_PICKUP_STATUSES = [
+  "pending",
+  "quote",
+  "confirmed",
+] as const satisfies readonly ReservationStatus[];
+
 /** The history's actor, as a status change records it. */
 const activityActor = (transport: Transport): ReservationActor =>
   transport === "rpc" ? "store_user" : transport === "mcp" ? "mcp" : "api";
 
-/** What a preparation covers: the window, and each line with its choice and its units. */
+/**
+ * What a preparation covers: the window, each line with its choice and its
+ * units, and the count of changes of its required details.
+ */
 export interface PreparedContent {
   startDate: Date;
   endDate: Date;
+  detailsRevision: number;
   items: ReadonlyArray<{
     id: string;
     productId: string | null;
@@ -67,12 +80,13 @@ interface PreparationBasis {
   dates: string;
   items: string;
   units: string;
+  details: number;
 }
 
 /**
  * Each part as text: the window; each line by its product and choice (a
- * custom line by its name) and quantity; each line's units. The same content
- * gives the same text.
+ * custom line by its name) and quantity; each line's units; and the required
+ * details' revision. The same content gives the same parts.
  */
 function preparationBasis(content: PreparedContent): PreparationBasis {
   const lines = [...content.items].sort((a, b) => a.id.localeCompare(b.id, "en"));
@@ -96,12 +110,14 @@ function preparationBasis(content: PreparedContent): PreparationBasis {
           .sort((a, b) => a.localeCompare(b, "en")),
       ]),
     ),
+    details: content.detailsRevision,
   };
 }
 
 /**
- * The reservation's content as a short token: the same dates, lines and
- * units give the same token (`reservations.get` gives it, a mark compares it).
+ * The reservation's content as a short token: the same dates, lines, units
+ * and required details give the same token (`reservations.get` gives it, a
+ * mark compares it).
  */
 export function preparationToken(content: PreparedContent): string {
   return sha256(stableStringify(preparationBasis(content))).slice(0, 32);
@@ -110,7 +126,7 @@ export function preparationToken(content: PreparedContent): string {
 /** The lines and units of a reservation, read in the caller's transaction. */
 async function readPreparedContent(
   tx: Transaction,
-  reservation: { id: string; startDate: Date; endDate: Date },
+  reservation: { id: string; startDate: Date; endDate: Date; detailsRevision: number },
 ): Promise<PreparedContent> {
   const lines = await tx
     .select({
@@ -144,6 +160,7 @@ async function readPreparedContent(
   return {
     startDate: reservation.startDate,
     endDate: reservation.endDate,
+    detailsRevision: reservation.detailsRevision,
     items: lines.map((line) => ({
       ...line,
       assignedUnits: units.filter((unit) => unit.reservationItemId === line.id),
@@ -192,6 +209,7 @@ export async function setReservationPrepared(
             status: reservations.status,
             startDate: reservations.startDate,
             endDate: reservations.endDate,
+            detailsRevision: reservations.detailsRevision,
             preparedAt: reservations.preparedAt,
             preparedBy: reservations.preparedBy,
           })
@@ -356,6 +374,7 @@ export async function readMarkedPreparation(
       status: reservations.status,
       startDate: reservations.startDate,
       endDate: reservations.endDate,
+      detailsRevision: reservations.detailsRevision,
       preparedAt: reservations.preparedAt,
     })
     .from(reservations)
@@ -384,6 +403,7 @@ export async function clearChangedPreparation(
       id: reservations.id,
       startDate: reservations.startDate,
       endDate: reservations.endDate,
+      detailsRevision: reservations.detailsRevision,
     })
     .from(reservations)
     .where(
@@ -398,12 +418,46 @@ export async function clearChangedPreparation(
         ? "units_changed"
         : after.dates !== params.before.dates
           ? "dates_changed"
-          : null;
+          : after.details !== params.before.details
+            ? "details_changed"
+            : null;
   if (!reason) return;
   await clearReservationPreparation(tx, {
     storeId: params.storeId,
     reservationIds: [params.reservationId],
     reason,
     userId: params.userId,
+  });
+}
+
+/**
+ * A required detail of these reservations changed (a field of their
+ * customer's record, a detail of a rented unit): each one not yet picked up
+ * counts it (`details_revision`), so a preparation token read before is
+ * refused, and the ones marked prepared lose the mark, with the reason in
+ * their history. Runs in the writer's transaction, which holds the
+ * reservations' row locks or takes them here. Returns the ids it cleared.
+ */
+export async function recordDetailsChange(
+  tx: Transaction,
+  params: { storeId: string; reservationIds: readonly string[] },
+): Promise<string[]> {
+  const ids = [...new Set(params.reservationIds)];
+  if (ids.length === 0) return [];
+  await tx
+    .update(reservations)
+    .set({ detailsRevision: sql`${reservations.detailsRevision} + 1` })
+    .where(
+      and(
+        eq(reservations.storeId, params.storeId),
+        inArray(reservations.id, ids),
+        inArray(reservations.status, [...BEFORE_PICKUP_STATUSES]),
+      ),
+    );
+  return clearReservationPreparation(tx, {
+    storeId: params.storeId,
+    reservationIds: ids,
+    reason: "details_changed",
+    userId: null,
   });
 }

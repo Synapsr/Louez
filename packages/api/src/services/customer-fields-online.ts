@@ -30,7 +30,7 @@ import {
   isRequiredCustomerField,
   listCustomerFieldDefinitions,
 } from "./customer-fields";
-import { clearReservationPreparation } from "./reservation-preparation";
+import { recordDetailsChange } from "./reservation-preparation";
 
 type Executor = typeof db | Transaction;
 
@@ -289,7 +289,7 @@ export interface ReservationItemDetailsWrite {
  * Replaces, unit by unit, what the caller owns. A unit left with nothing
  * recorded loses its row. The caller guarantees that every item belongs to
  * the reservation and the reservation to the store. A required field whose
- * value changes clears the reservation's "Prepared" mark.
+ * value changes is counted on the reservation (`recordDetailsChange`).
  */
 export async function saveReservationItemDetails(
   tx: Transaction,
@@ -304,8 +304,8 @@ export async function saveReservationItemDetails(
 
   // The reservation before its rows, as its writers lock it: a mark made
   // meanwhile is seen, and cleared below when a required value changes.
-  const [reservation] = await tx
-    .select({ preparedAt: reservations.preparedAt })
+  await tx
+    .select({ id: reservations.id })
     .from(reservations)
     .where(and(eq(reservations.id, params.reservationId), eq(reservations.storeId, params.storeId)))
     .for("update");
@@ -378,20 +378,17 @@ export async function saveReservationItemDetails(
     }
   }
 
-  if (reservation?.preparedAt && changed.size > 0) {
-    const definitions = await listCustomerFieldDefinitions(params.storeId, { scope: "item" }, tx);
-    if (
-      definitions.some(
-        (definition) => changed.has(definition.id) && isRequiredCustomerField(definition),
-      )
-    ) {
-      await clearReservationPreparation(tx, {
-        storeId: params.storeId,
-        reservationIds: [params.reservationId],
-        reason: "details_changed",
-        userId: null,
-      });
-    }
+  if (changed.size === 0) return;
+  const definitions = await listCustomerFieldDefinitions(params.storeId, { scope: "item" }, tx);
+  if (
+    definitions.some(
+      (definition) => changed.has(definition.id) && isRequiredCustomerField(definition),
+    )
+  ) {
+    await recordDetailsChange(tx, {
+      storeId: params.storeId,
+      reservationIds: [params.reservationId],
+    });
   }
 }
 

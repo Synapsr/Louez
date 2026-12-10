@@ -71,6 +71,7 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
   let preparation: typeof import("../../services/reservation-preparation");
   let customerFields: typeof import("../../services/customer-fields");
   let customerFieldsOnline: typeof import("../../services/customer-fields-online");
+  let profileFields: typeof import("../../services/customer-profile-fields");
   let reservationsRouter: typeof import("./reservations").dashboardReservationsRouter;
   let settingsRouter: typeof import("./settings").dashboardSettingsRouter;
 
@@ -110,6 +111,7 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
     preparation = await import("../../services/reservation-preparation");
     customerFields = await import("../../services/customer-fields");
     customerFieldsOnline = await import("../../services/customer-fields-online");
+    profileFields = await import("../../services/customer-profile-fields");
     ({ dashboardReservationsRouter: reservationsRouter } = await import("./reservations"));
     ({ dashboardSettingsRouter: settingsRouter } = await import("./settings"));
 
@@ -250,7 +252,14 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
 
   async function reservation(
     status: "pending" | "confirmed" | "ongoing" | "completed",
-    options: { store?: string; productId?: string; start?: Date; end?: Date } = {},
+    options: {
+      store?: string;
+      productId?: string;
+      start?: Date;
+      end?: Date;
+      /** A line typed by hand, of no product. */
+      customLine?: boolean;
+    } = {},
   ) {
     const id = nextId("rp_res");
     const store = options.store ?? STORE;
@@ -272,7 +281,8 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
     await louezDb.db.insert(louezDb.reservationItems).values({
       id: itemId,
       reservationId: id,
-      productId: options.productId ?? (await product(store)),
+      productId: options.customLine ? null : (options.productId ?? (await product(store))),
+      isCustomItem: options.customLine ?? false,
       quantity: 1,
       unitPrice: "10.00",
       depositPerUnit: "0.00",
@@ -769,9 +779,130 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
     }
   });
 
+  test("a token read before a required detail changed is refused: a field of the record, a detail of a unit", async () => {
+    const { id, itemId } = await reservation("confirmed");
+    const onRecord = await definition("customer", { isRequired: true });
+    const onUnit = await definition("item", { collectMode: "required" });
+    const optional = await definition("customer");
+    const definitions = await customerFields.listCustomerFieldDefinitions(STORE, {
+      scope: "customer",
+    });
+    const saveRecord = (values: Record<string, string>) =>
+      louezDb.db.transaction((tx) =>
+        customerFields.saveCustomerFieldValues(tx, {
+          storeId: STORE,
+          customerId: CUSTOMER,
+          values,
+          definitions,
+        }),
+      );
+    const saveUnit = (value: string) =>
+      louezDb.db.transaction((tx) =>
+        customerFieldsOnline.saveReservationItemDetails(tx, {
+          storeId: STORE,
+          reservationId: id,
+          items: [
+            {
+              reservationItemId: itemId,
+              managedDefinitionIds: [onUnit],
+              managesParticipantName: false,
+              units: [{ unitIndex: 0, participantName: null, values: { [onUnit]: value } }],
+            },
+          ],
+        }),
+      );
+    const client = reservationsClient(session());
+
+    // Neither marked nor marked: the change counts, and the token read before it is stale.
+    for (const change of [() => saveRecord({ [onRecord]: "AB-1" }), () => saveUnit("42")]) {
+      const { preparationToken } = await client.get({ id });
+      await change();
+      await rejects(
+        client.setPrepared({ id, prepared: true, preparationToken }),
+        "RESERVATION_PREPARATION_CHANGED",
+      );
+    }
+
+    // A change of nothing required leaves the token as read.
+    const { preparationToken } = await client.get({ id });
+    await saveRecord({ [optional]: "note", [onRecord]: "AB-1" });
+    await saveUnit("42");
+    assert.equal((await client.get({ id })).preparationToken, preparationToken);
+    assert.equal(
+      (await client.setPrepared({ id, prepared: true, preparationToken })).changed,
+      true,
+    );
+  });
+
+  test("a required native field of the customer record clears the mark and stales the token; an optional one does not", async () => {
+    const profile = {
+      collectMode: "never" as const,
+      targetMode: "all" as const,
+      targets: [],
+      customerEditable: false,
+    };
+    await setSettings({
+      ...preparing,
+      customerProfile: {
+        birthDate: { ...profile, visibility: "required" },
+        acquisitionSource: { ...profile, visibility: "optional" },
+        socialLinks: { ...profile, visibility: "hidden" },
+      },
+    });
+    const { id } = await reservation("confirmed");
+    const client = reservationsClient(session());
+    const save = (values: { birthDate?: string | null; acquisitionSource?: "word_of_mouth" }) =>
+      louezDb.db.transaction((tx) =>
+        profileFields.saveCustomerProfileValues(tx, {
+          storeId: STORE,
+          customerId: CUSTOMER,
+          values,
+          mode: "overwrite",
+        }),
+      );
+
+    await client.setPrepared({ id, prepared: true });
+    await save({ acquisitionSource: "word_of_mouth" });
+    assert.notEqual((await rowOf(id)).preparedAt, null, "an optional field keeps the mark");
+
+    const { preparationToken } = await client.get({ id });
+    await save({ birthDate: "1990-04-12" });
+    assert.equal((await rowOf(id)).preparedAt, null);
+    assert.deepEqual(
+      (await historyOf(id)).filter((entry) => entry.type === "preparation_cleared"),
+      [{ type: "preparation_cleared", userId: null, metadata: { reason: "details_changed" } }],
+    );
+    await rejects(
+      client.setPrepared({ id, prepared: true, preparationToken }),
+      "RESERVATION_PREPARATION_CHANGED",
+    );
+  });
+
+  test("a required field of all products concerns a reservation of typed-in lines only", async () => {
+    const { id } = await reservation("confirmed", { customLine: true });
+    const required = await definition("customer", { isRequired: true });
+    const definitions = await customerFields.listCustomerFieldDefinitions(STORE, {
+      scope: "customer",
+    });
+    await markDirectly(id);
+    await louezDb.db.transaction((tx) =>
+      customerFields.saveCustomerFieldValues(tx, {
+        storeId: STORE,
+        customerId: CUSTOMER,
+        values: { [required]: "AB-1" },
+        definitions,
+      }),
+    );
+    assert.equal((await rowOf(id)).preparedAt, null);
+    assert.deepEqual(
+      (await historyOf(id)).map((entry) => entry.metadata),
+      [{ reason: "details_changed" }],
+    );
+  });
+
   // --- The inspection a store requires --------------------------------------
 
-  test("a required inspection is enforced on the server, at pickup and at return; optional and recommended never block", async () => {
+  test("a required inspection is enforced on the server, at pickup and at return, a draft never counting; optional and recommended never block", async () => {
     const withInspection = (mode: "optional" | "recommended" | "required", enabled = true) =>
       setSettings({
         ...settings,
@@ -783,14 +914,24 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
           maxPhotosPerItem: 5,
         },
       });
-    const inspect = (reservationId: string, type: "departure" | "return") =>
+    const inspect = (
+      reservationId: string,
+      type: "departure" | "return",
+      status: "draft" | "completed" | "signed",
+    ) =>
       louezDb.db.insert(louezDb.inspections).values({
         id: nextId("rp_ins"),
         storeId: STORE,
         reservationId,
         type,
-        status: "completed",
+        status,
       });
+    /** The team finishes the draft: completed, or signed by the customer. */
+    const finish = (reservationId: string, status: "completed" | "signed") =>
+      louezDb.db
+        .update(louezDb.inspections)
+        .set({ status })
+        .where(orm.eq(louezDb.inspections.reservationId, reservationId));
 
     await withInspection("required");
     const { id } = await reservation("confirmed");
@@ -818,7 +959,16 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
     );
     await louezDb.db.delete(louezDb.inspections);
 
-    await inspect(id, "departure");
+    // A draft, started and never finished, is no inspection yet.
+    await inspect(id, "departure", "draft");
+    for (const context of [session(), key]) {
+      const refusal = await rejects(
+        reservationsClient(context).updateStatus({ id, status: "ongoing" }),
+        "INSPECTION_REQUIRED",
+      );
+      assert.equal(refusal.data.details?.type, "departure");
+    }
+    await finish(id, "completed");
     assert.equal(
       (await reservationsClient(key).updateStatus({ id, status: "ongoing" })).to,
       "ongoing",
@@ -828,7 +978,15 @@ describe("reservation preparation (database)", { skip: skipWithoutTestDatabase()
       "INSPECTION_REQUIRED",
     );
     assert.equal(refusal.data.details?.type, "return");
-    await inspect(id, "return");
+    await louezDb.db.delete(louezDb.inspections);
+    await inspect(id, "return", "draft");
+    const draftRefusal = await rejects(
+      reservationsClient(key).updateStatus({ id, status: "completed" }),
+      "INSPECTION_REQUIRED",
+    );
+    assert.equal(draftRefusal.data.details?.type, "return");
+    assert.equal((await rowOf(id)).status, "ongoing");
+    await finish(id, "signed");
     assert.equal(
       (await reservationsClient(session()).updateStatus({ id, status: "completed" })).to,
       "completed",

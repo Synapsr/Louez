@@ -741,7 +741,7 @@ export async function getReservation(
     depositAuthorizationExpiresAt: row.depositAuthorizationExpiresAt,
   });
 
-  const { preparedByUser, ...stored } = row;
+  const { preparedByUser, detailsRevision: _detailsRevision, ...stored } = row;
   const reservation: Reservation = {
     ...stored,
     archiveBlockers,

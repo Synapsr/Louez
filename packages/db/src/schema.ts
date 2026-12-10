@@ -2136,6 +2136,11 @@ export const reservations = mysqlTable(
     // kept as is once picked up, and when the store turns preparation off.
     preparedAt: timestamp("prepared_at", { mode: "date" }),
     preparedBy: varchar("prepared_by", { length: 21 }),
+    // Counts the changes of the required details a preparation covers (the
+    // customer's required fields, the rented units' required details), made
+    // before pickup, whether it is prepared or not. The preparation token
+    // holds it, so a mark read before such a change is refused.
+    detailsRevision: int("details_revision").notNull().default(0),
     // First time the reservation entered a billable status (confirmed, ongoing, completed).
     billableAt: timestamp("billable_at", { mode: "date" }),
     // When a billable reservation was cancelled. Null while it stays billable.

@@ -424,7 +424,7 @@ export const reservationSchema = z.object({
   preparationToken: z
     .string()
     .describe(
-      "What a preparation covers as it stands (the dates, each line and its assigned units). Send it back when marking the reservation prepared: a change made since is refused instead of being marked prepared unseen.",
+      "What a preparation covers as it stands (the dates, each line and its assigned units, the required details of the customer and of the rented units). Send it back when marking the reservation prepared: a change made since is refused instead of being marked prepared unseen.",
     ),
   subtotalAmount: moneySchema,
   depositAmount: moneySchema,
@@ -1015,7 +1015,7 @@ export const setReservationPreparedInput = z.object({
     .max(64)
     .optional()
     .describe(
-      "The reservation's preparationToken as last read. When marking it prepared, a reservation whose dates, lines or assigned units changed since is refused with RESERVATION_PREPARATION_CHANGED.",
+      "The reservation's preparationToken as last read. When marking it prepared, a reservation whose dates, lines, assigned units or required details changed since is refused with RESERVATION_PREPARATION_CHANGED.",
     ),
 });
 
@@ -1407,14 +1407,15 @@ export const reservationErrors = {
     }),
   /**
    * The store requires an inventory inspection (`inspection.mode` required):
-   * a departure one before pickup, a return one before the return.
+   * a departure one before pickup, a return one before the return, finished
+   * (completed or signed): a draft does not count.
    */
   inspectionRequired: (id: string, type: "departure" | "return") =>
     apiError("CONFLICT", "INSPECTION_REQUIRED", {
       message:
         type === "departure"
-          ? "Not changed: this store requires a departure inspection before pickup, and none was recorded for this reservation. The team records it from the reservation's page in the dashboard."
-          : "Not changed: this store requires a return inspection before the return, and none was recorded for this reservation. The team records it from the reservation's page in the dashboard.",
+          ? "Not changed: this store requires a departure inspection before pickup, and none was finished for this reservation (a draft does not count). The team records it from the reservation's page in the dashboard."
+          : "Not changed: this store requires a return inspection before the return, and none was finished for this reservation (a draft does not count). The team records it from the reservation's page in the dashboard.",
       i18nKey: "errors.inspectionRequired",
       details: { id, type },
     }),
@@ -1437,7 +1438,7 @@ export const reservationErrors = {
   preparationChanged: (id: string) =>
     apiError("CONFLICT", "RESERVATION_PREPARATION_CHANGED", {
       message:
-        "Not marked prepared: its dates, lines or assigned units changed since its preparationToken was read. Read the reservation again, check what it holds, then mark it with the new token.",
+        "Not marked prepared: its dates, lines, assigned units or required details changed since its preparationToken was read. Read the reservation again, check what it holds, then mark it with the new token.",
       i18nKey: "errors.reservationChangedMeanwhile",
       details: { id },
     }),

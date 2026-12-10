@@ -24,6 +24,7 @@ import {
   type Transaction,
 } from "@louez/db";
 import {
+  RECORDED_INSPECTION_STATUSES,
   STORE_NOT_ACCEPTING_RESERVATIONS_ERROR,
   withCustomerNotificationDefaults,
   type CustomerNotificationSettings,
@@ -35,7 +36,7 @@ import {
   getSettledPaymentAmount,
   normalizeCurrency,
 } from "@louez/utils";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import {
   describeShortfallLine,
@@ -598,7 +599,7 @@ function requiredInspectionOf(
   return null;
 }
 
-/** Whether the reservation has an inspection of this type, as the dashboard counts one. */
+/** Whether the reservation has an inspection of this type finished: a draft does not count. */
 async function hasInspection(
   tx: Transaction,
   reservationId: string,
@@ -613,6 +614,7 @@ async function hasInspection(
         eq(inspections.reservationId, reservationId),
         eq(inspections.storeId, storeId),
         eq(inspections.type, type),
+        inArray(inspections.status, [...RECORDED_INSPECTION_STATUSES]),
       ),
     )
     .limit(1);

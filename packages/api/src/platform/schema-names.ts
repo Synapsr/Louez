@@ -358,6 +358,7 @@ export const SCHEMA_NAMES = {
     "deposit_status",
     "description",
     "desktop_visitors",
+    "details_revision",
     "device_type",
     "digest_date",
     "directory_entry_id",

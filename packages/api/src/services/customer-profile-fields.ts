@@ -4,6 +4,7 @@ import {
   CUSTOMER_PROFILE_FIELD_KEYS,
   type CustomerFieldValues,
   type CustomerProfileFieldKey,
+  type CustomerProfileFieldSettings,
   type ResolvedCustomerProfileSettings,
 } from "@louez/types";
 import {
@@ -24,7 +25,12 @@ import {
 } from "@louez/validations";
 import { and, eq } from "drizzle-orm";
 
-import { getCustomerFieldValues, listCustomerFieldDefinitions } from "./customer-fields";
+import { stableStringify } from "../platform/hash";
+import {
+  getCustomerFieldValues,
+  listCustomerFieldDefinitions,
+  recordRequiredCustomerChange,
+} from "./customer-fields";
 import { filterOwnedTargets } from "./customer-fields-online";
 
 type Executor = typeof db | Transaction;
@@ -173,6 +179,61 @@ export async function saveCustomerProfileValues(
     .update(customers)
     .set({ ...changes, updatedAt: new Date() })
     .where(and(eq(customers.id, params.customerId), eq(customers.storeId, params.storeId)));
+  await recordProfileValuesChange(tx, {
+    storeId: params.storeId,
+    customerId: params.customerId,
+    before: current,
+    after: { ...current, ...changes },
+  });
+}
+
+/** Each native field's value, as one comparable text: an origin with its detail. */
+const profileValueOf = (values: CustomerProfileValues, key: CustomerProfileFieldKey) => {
+  switch (key) {
+    case "birthDate":
+      return values.birthDate || null;
+    case "acquisitionSource":
+      return stableStringify([values.acquisitionSource, values.acquisitionSourceDetail || null]);
+    case "socialLinks":
+      return stableStringify(values.socialLinks ?? {});
+  }
+};
+
+/** A native field the store requires: on the record, or at checkout. Hidden, it asks nothing. */
+const isRequiredProfileField = (settings: CustomerProfileFieldSettings) =>
+  settings.visibility === "required" ||
+  (settings.visibility !== "hidden" && settings.collectMode === "required");
+
+/**
+ * Native values of a customer changed, written by any writer of the
+ * `customers` columns: a required one that changed is counted on the
+ * customer's reservations it concerns (`recordRequiredCustomerChange`), in
+ * the writer's transaction.
+ */
+export async function recordProfileValuesChange(
+  tx: Transaction,
+  params: {
+    storeId: string;
+    customerId: string;
+    before: CustomerProfileValues;
+    after: CustomerProfileValues;
+  },
+): Promise<void> {
+  const changed = CUSTOMER_PROFILE_FIELD_KEYS.filter(
+    (key) => profileValueOf(params.before, key) !== profileValueOf(params.after, key),
+  );
+  if (changed.length === 0) return;
+  const settings = await getCustomerProfileSettings(params.storeId, tx);
+  if (!settings) return;
+  await recordRequiredCustomerChange(tx, {
+    storeId: params.storeId,
+    customerId: params.customerId,
+    fields: changed.flatMap((key) =>
+      isRequiredProfileField(settings[key])
+        ? [{ isActive: true, targetMode: settings[key].targetMode, targets: settings[key].targets }]
+        : [],
+    ),
+  });
 }
 
 // ----------------------------------------------------------------------------
