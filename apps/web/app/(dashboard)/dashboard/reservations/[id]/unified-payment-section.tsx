@@ -60,6 +60,7 @@ import {
   currencyMinorDigits,
   depositHoldRowKind,
   getCurrencySymbol,
+  getSettledPaymentAmount,
   isPaymentReceipt,
   normalizeCurrency,
   getRentalRemaining,
@@ -101,7 +102,6 @@ import { StripeRefundDialog } from "./stripe-refund-dialog";
 import { RequestPaymentModal } from "./request-payment-modal";
 import { useReservationMoney } from "./use-reservation-money";
 import {
-  getNetCompletedPaymentAmount,
   getRemainingRefundableAmount,
   isManualPaymentMethod,
   isManualPaymentRefundEligible,
@@ -360,14 +360,17 @@ export function UnifiedPaymentSection({
 
   const rentalPaid = getRentalPaid(payments, currency);
 
-  // The deposit by the shared refund rule, as the cancellation preview reads it.
-  const {
-    collected: depositCollected,
-    returned: depositReturned,
-    held: depositToReturn,
-  } = getDepositTotals(payments);
+  // The deposit received by hand, by the shared refund rule, as the cancellation preview reads it.
+  const { collected: depositCollected } = getDepositTotals(payments);
+  // The deposit still held, received by hand or captured from a card hold (`depositBalance`):
+  // what a return takes at most, and what the return dialog counts.
+  const depositHeld = depositBalance(payments, currency);
+  const depositToReturn = depositHeld.returnable / 100;
+  // Money taken for the deposit, by hand or by capturing a card hold: what can be given back.
+  const depositTaken = depositHeld.collected > 0;
 
-  const damagesPaid = getNetCompletedPaymentAmount(payments, "damage");
+  // In the reservation's currency, as the deposit is counted: a damage in another counts for nothing.
+  const damagesPaid = getSettledPaymentAmount(payments, "damage", currency);
 
   const rentalRemaining = getRentalRemaining({ totalAmount }, rentalPaid, currency);
   const depositRemaining = Math.max(0, deposit - depositCollected);
@@ -375,7 +378,7 @@ export function UnifiedPaymentSection({
 
   const isRentalFullyPaid = rentalRemaining === 0;
   const isDepositFullyCollected = depositRemaining === 0;
-  const isDepositFullyReturned = depositToReturn <= 0 && depositCollected > 0;
+  const isDepositFullyReturned = depositToReturn <= 0 && depositTaken;
 
   const isReservationFinished = ["completed", "cancelled", "rejected"].includes(status);
 
@@ -563,7 +566,7 @@ export function UnifiedPaymentSection({
 
   const handleReturnDeposit = async () => {
     const amount = typedAmount(paymentAmount) ?? "";
-    const verdict = depositReturnAmount(amount, currency, depositBalance(payments).returnable);
+    const verdict = depositReturnAmount(amount, currency, depositHeld.returnable);
     if (!verdict.ok) {
       toastManager.add({ title: amountRefusal(verdict.refusal), type: "error" });
       return;
@@ -1022,7 +1025,7 @@ export function UnifiedPaymentSection({
               </div>
 
               {/* Deposit Return Status */}
-              {depositCollected > 0 && (
+              {depositTaken && (
                 <div className="flex items-center justify-between p-2.5 rounded-lg bg-muted/50">
                   <div className="flex items-center gap-2">
                     <div
@@ -1636,12 +1639,12 @@ export function UnifiedPaymentSection({
               <div className="p-3 rounded-lg bg-muted space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span>{t("payment.depositCollected")}</span>
-                  <span className="font-medium">{money(depositCollected)}</span>
+                  <span className="font-medium">{money(depositHeld.collected / 100)}</span>
                 </div>
-                {depositReturned > 0 && (
+                {depositHeld.returned > 0 && (
                   <div className="flex justify-between text-muted-foreground">
                     <span>{t("payment.alreadyReturned")}</span>
-                    <span>-{money(depositReturned)}</span>
+                    <span>-{money(depositHeld.returned / 100)}</span>
                   </div>
                 )}
                 {damagesPaid > 0 && (

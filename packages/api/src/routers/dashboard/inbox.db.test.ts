@@ -71,7 +71,8 @@ const SETTINGS = {
   pendingBlocksAvailability: false,
 } as const;
 
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const ago = (ms: number) => new Date(Date.now() - ms);
 const ahead = (ms: number) => new Date(Date.now() + ms);
@@ -550,6 +551,220 @@ describe("inbox procedures (database)", { skip: skipWithoutTestDatabase() }, () 
       ofType((await list()).items, "deposit_expiring").map((item) => item.reservation?.id),
       [expired],
     );
+  });
+
+  describe("a deposit not given back past the store's deadline", () => {
+    /** The store's deadline, as the reservation rules write it, and when it changed. */
+    const setDeadline = async (days: number | null, changedAt: Date, store = STORE) => {
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({
+          settings: { ...SETTINGS, depositReturnDeadlineDays: days },
+          depositReturnDeadlineChangedAt: changedAt,
+        })
+        .where(orm.eq(louezDb.stores.id, store));
+    };
+    /** A rental returned `days` days and a half ago, clear of a day's boundary. */
+    const returned = async (days: number, store = STORE) => {
+      const id = await reservation("completed", {
+        store,
+        start: ago((days + 5) * DAY),
+        end: ago((days + 1) * DAY),
+        pickedUpAt: ago((days + 5) * DAY),
+        createdAt: ago((days + 10) * DAY),
+      });
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ returnedAt: ago(days * DAY + DAY / 2) })
+        .where(orm.eq(louezDb.reservations.id, id));
+      return id;
+    };
+    const money = async (
+      reservationId: string,
+      type: "deposit" | "deposit_return" | "deposit_hold" | "deposit_capture" | "damage",
+      amount: string,
+      options: { status?: "completed" | "authorized"; createdAt?: Date } = {},
+    ) => {
+      const stripe = type === "deposit_hold" || type === "deposit_capture";
+      await louezDb.db.insert(louezDb.payments).values({
+        id: nextId("ib_pay"),
+        reservationId,
+        amount,
+        type,
+        method: stripe ? "stripe" : "cash",
+        status: options.status ?? "completed",
+        stripePaymentIntentId: stripe ? "pi_deposit" : null,
+        currency: "EUR",
+        createdAt: options.createdAt ?? ago(20 * DAY),
+      });
+    };
+    const overdue = async (context: BaseContext = session()) =>
+      ofType((await list(context)).items, "deposit_return_overdue");
+
+    test("shows from its due date with what is left to give back, and leaves once given back", async () => {
+      const late = await returned(20);
+      await money(late, "deposit", "500.00");
+      await money(late, "damage", "120.00");
+      await money(late, "deposit_return", "100.00");
+      // Without a deadline, nothing is followed.
+      assert.deepEqual(await overdue(), []);
+
+      await setDeadline(14, ago(60 * DAY));
+      const [item] = await overdue();
+      assert.equal(item?.id, `deposit_return_overdue:${late}`);
+      assert.equal(item?.severity, "warning");
+      assert.equal(item?.reservation?.id, late);
+      assert.equal(item?.reservation?.customerName, "Ada Lovelace");
+      assert.match(item?.summary ?? "", /280\.00 EUR is still to give back/);
+      assert.match(item?.summary ?? "", /14 days after its return/);
+      assert.deepEqual(item?.tools, ["reservations_get", "record_deposit_return"]);
+      assert.equal(
+        item?.links.dashboard,
+        `${TEST_APP_URL}/dashboard/reservations/${late}?store=${STORE}`,
+      );
+      const details = item?.details ?? {};
+      assert.deepEqual(
+        {
+          amount: details.amount,
+          currency: details.currency,
+          collected: details.collected,
+          retained: details.retained,
+          returned: details.returned,
+          heldOnCard: details.heldOnCard,
+          daysOverdue: details.daysOverdue,
+          deadlineDays: details.deadlineDays,
+        },
+        {
+          amount: "280.00",
+          currency: "EUR",
+          collected: "500.00",
+          retained: "120.00",
+          returned: "100.00",
+          heldOnCard: "0.00",
+          daysOverdue: 7,
+          deadlineDays: 14,
+        },
+      );
+      // It entered the inbox on its due date: the return plus the deadline.
+      assert.equal(item?.occurredAt.toISOString(), details.dueAt);
+      assert.equal(
+        new Date(String(details.dueAt)).getTime() - new Date(String(details.returnedAt)).getTime(),
+        14 * DAY,
+      );
+
+      // Given back in full: it leaves.
+      await money(late, "deposit_return", "280.00");
+      assert.deepEqual(await overdue(), []);
+    });
+
+    test("never for a card hold, a capture kept for damages, a deposit still due, or a rental not returned", async () => {
+      await setDeadline(7, ago(60 * DAY));
+      const held = await returned(20);
+      await money(held, "deposit_hold", "300.00", { status: "authorized" });
+      const kept = await returned(20);
+      await money(kept, "deposit_capture", "300.00");
+      await money(kept, "damage", "300.00");
+      const due = await returned(3);
+      await money(due, "deposit", "300.00");
+      const ongoing = await reservation("ongoing", { start: ago(30 * DAY), end: ago(20 * DAY) });
+      await money(ongoing, "deposit", "300.00");
+      const settled = await returned(20);
+      await money(settled, "deposit", "300.00");
+      await money(settled, "deposit_return", "300.00");
+      assert.deepEqual(await overdue(), []);
+
+      // A capture neither kept for damages nor refunded is owed back, as cash is.
+      const captured = await returned(20);
+      await money(captured, "deposit_capture", "120.00");
+      const [item] = await overdue();
+      assert.equal(item?.reservation?.id, captured);
+      assert.equal(item?.details.amount, "120.00");
+      assert.equal(item?.details.collected, "120.00");
+      await money(captured, "damage", "120.00");
+      assert.deepEqual(await overdue(), []);
+
+      // Turned off: the item goes, the payments stay as they are.
+      const late = await returned(20);
+      await money(late, "deposit", "300.00");
+      assert.equal((await overdue()).length, 1);
+      await setDeadline(null, ago(MINUTE));
+      assert.deepEqual(await overdue(), []);
+      const stayed = await louezDb.db
+        .select({ id: louezDb.payments.id })
+        .from(louezDb.payments)
+        .where(orm.eq(louezDb.payments.reservationId, late));
+      assert.equal(stayed.length, 1);
+    });
+
+    test("a deadline set or shortened later counts from then, so a cursor read before it still gets the item", async () => {
+      const late = await returned(20);
+      await money(late, "deposit", "300.00");
+      // A poller's read ten minutes ago, without a deadline yet.
+      const before = await inbox.listInbox(
+        {
+          store: await storeRow(),
+          urls: ports.urls,
+          hostedBy: null,
+          reads: { reservations: true, customers: true, payments: true },
+          operationsOf: null,
+        },
+        {},
+        { now: ago(10 * MINUTE) },
+      );
+      assert.deepEqual(ofType(before.items, "deposit_return_overdue"), []);
+
+      // Set a minute ago, after that read: past its cursor, though due long before.
+      const changedAt = new Date(Math.floor(ago(MINUTE).getTime() / 1000) * 1000);
+      await setDeadline(14, changedAt);
+      const since = await list(session(), { cursor: before.nextCursor });
+      const [item] = ofType(since.items, "deposit_return_overdue");
+      assert.equal(item?.reservation?.id, late);
+      assert.equal(item?.occurredAt.getTime(), changedAt.getTime());
+
+      // A deposit received after the due date counts from then.
+      const recorded = await returned(20);
+      const receivedAt = new Date(Math.floor(ago(2 * MINUTE).getTime() / 1000) * 1000);
+      await money(recorded, "deposit", "100.00", { createdAt: receivedAt });
+      await setDeadline(14, ago(60 * DAY));
+      const items = await overdue();
+      assert.equal(
+        items.find((entry) => entry.reservation?.id === recorded)?.occurredAt.getTime(),
+        receivedAt.getTime(),
+      );
+    });
+
+    test("needs payments read, stays in its store, and is handled with payments write", async () => {
+      await setDeadline(14, ago(60 * DAY));
+      await setDeadline(14, ago(60 * DAY), OTHER_STORE);
+      const late = await returned(20);
+      await money(late, "deposit", "300.00");
+      const elsewhere = await returned(20, OTHER_STORE);
+      await money(elsewhere, "deposit", "300.00");
+
+      assert.deepEqual(await overdue((await apiKey({ ...everything, payments: "none" }))()), []);
+      const reader = await apiKey({ ...everything, payments: "read" });
+      const [item] = await overdue(reader());
+      assert.equal(item?.reservation?.id, late);
+      assert.deepEqual(
+        (await overdue(session(OTHER_STORE))).map((entry) => entry.reservation?.id),
+        [elsewhere],
+      );
+
+      // Without customers read, no name.
+      const noCustomers = await apiKey({ ...everything, customers: "none" });
+      assert.equal((await overdue(noCustomers()))[0]?.reservation?.customerName, null);
+
+      // A key that only reads payments may not mark it handled; one that writes them may.
+      assert.ok(item);
+      const marked = { items: [{ id: item.id, occurredAt: item.occurredAt }] };
+      await rejects(run("acknowledge", marked, reader()), "PERMISSION_DENIED");
+      const payer = await apiKey({ ...everything, payments: "write" });
+      const done = await run("acknowledge", marked, payer());
+      assert.equal(done.acknowledged, 1);
+      assert.deepEqual(await overdue(), []);
+      // The other store's item is not this store's to mark.
+      assert.equal((await overdue(session(OTHER_STORE))).length, 1);
+    });
   });
 
   test("a deposit hold Stripe has not confirmed shows after 15 minutes, whatever its age, until it is settled", async () => {

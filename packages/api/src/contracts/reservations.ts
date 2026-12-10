@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { answerPageInput } from "../platform/answer-pages";
 import { apiError } from "../platform/errors";
+import { depositReturnFollowUpSchema } from "./deposit-returns";
 import { resourceLinksSchema } from "./links";
 import {
   ARCHIVE_BLOCKER_TEXTS,
@@ -451,6 +452,11 @@ export const reservationSchema = z.object({
   stripePaymentMethodId: z.string().nullable(),
   /** What was paid toward the rental, refunds taken off. */
   rentalPaid: moneySchema,
+  depositReturn: depositReturnFollowUpSchema
+    .nullable()
+    .describe(
+      "Once the rental is returned, the follow-up of its deposit against the store's deadline: what was held on a card, collected, kept, given back and is left to give back, and by when. Null when the store keeps no deposit return deadline, before the return, when the reservation holds no deposit, and without read access to payments.",
+    ),
   customerNotes: z.string().nullable(),
   /** The team's notes; null without customers read, as they may name the customer. */
   internalNotes: z.string().nullable(),

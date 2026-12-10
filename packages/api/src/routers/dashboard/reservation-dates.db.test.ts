@@ -1062,6 +1062,7 @@ describe(
                 timezone: null,
                 customers: true,
                 payments: true,
+                depositReturnDeadline: null,
                 testReservations: true,
               },
               store: { id: STORE, name: "A store", slug: "rd-store-a", ownerUserId: OWNER },

@@ -238,6 +238,7 @@ describe(
         timezone: null,
         customers: true,
         payments: true,
+        depositReturnDeadline: null,
         testReservations: true,
       },
       store: {

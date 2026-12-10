@@ -2358,6 +2358,23 @@
           "copied": "복사됨"
         }
       },
+      "depositReturn": {
+        "title": "보증금 반환",
+        "status": {
+          "due": "{date}까지 반환",
+          "overdue": "{days, plural, other {#일 지연}}",
+          "settled": "정산 완료"
+        },
+        "dueOn": "반환 기한은 {date}입니다({returnedAt} 반납 후 {days, plural, other {#일}}).",
+        "rows": {
+          "heldOnCard": "카드 보류(미청구)",
+          "collected": "수령액",
+          "retained": "손상으로 공제",
+          "returned": "이미 반환됨",
+          "remaining": "반환할 금액"
+        },
+        "hint": "Louez는 자동으로 환불하지 않습니다. 보증금을 돌려준 뒤 결제에서 반환을 기록하세요."
+      },
       "subtotal": "소계",
       "source": "소스",
       "sourceOnline": "온라인",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "추가 안내 (선택)",
         "customNotePlaceholder": "예: 전액 환불 또는 1년 유효 크레딧 제공…",
         "customNoteHelp": "스토어의 취소 정책 아래에 표시됩니다."
+      },
+      "depositReturn": {
+        "title": "보증금 반환 기한",
+        "description": "임대가 반납된 후 받은 보증금이 기한 내에 반환되지 않으면 알림을 받습니다.",
+        "enableLabel": "보증금 반환 추적",
+        "daysLabel": "보증금 반환까지의 일수",
+        "daysHelp": "임대가 반납 처리된 후의 달력 기준 일수로, 1일부터 {max}일까지입니다. 청구되지 않은 카드 보류는 포함되지 않습니다. 반환이 아니라 해제됩니다.",
+        "offHelp": "기본적으로 꺼져 있습니다. 끄면 추적과 알림이 숨겨지며, 결제나 기록은 삭제되지 않습니다."
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "신용 메모",
         "invoice": "청구서",
         "channel": "채널",
-        "reference": "참조 번호"
+        "reference": "참조 번호",
+        "dueDate": "반환 기한",
+        "heldOnCard": "카드 보류(미청구)",
+        "collected": "수령액",
+        "retained": "손상으로 공제",
+        "returned": "이미 반환됨"
       },
       "refundUnconfirmed": {
         "title": "환불 미확인",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "보증금이 아직 보류 중일 수 있음",
         "summary": "Stripe가 예약 #{number}의 두 번째 {amount} 보증금 보류 해제를 아직 확인하지 않았습니다. 고객 카드에 아직 남아 있을 수 있습니다. Louez는 계속 요청합니다. Stripe에서 아직 보류 중이면 그곳에서 취소하세요."
+      },
+      "depositReturnOverdue": {
+        "title": "보증금 미반환",
+        "summary": "예약 #{number}의 남은 보증금 {amount}은(는) {day}까지 반환해야 했습니다. 고객에게 반환하세요.",
+        "record": "반환한 후 예약에서 반환을 기록하세요. Louez는 자동으로 환불하지 않습니다."
       },
       "disputeOpen": {
         "title": "결제 이의 제기",

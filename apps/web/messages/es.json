@@ -2358,6 +2358,23 @@
           "copied": "Copiado"
         }
       },
+      "depositReturn": {
+        "title": "Devolución de la fianza",
+        "status": {
+          "due": "Vence el {date}",
+          "overdue": "{days, plural, one {# día de retraso} other {# días de retraso}}",
+          "settled": "Saldada"
+        },
+        "dueOn": "A devolver a más tardar el {date}, {days, plural, one {# día} other {# días}} después de la devolución del {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Retención en tarjeta (no cobrada)",
+          "collected": "Cobrado",
+          "retained": "Retenido por daños",
+          "returned": "Ya devuelto",
+          "remaining": "Pendiente de devolver"
+        },
+        "hint": "Louez nunca reembolsa por sí solo: devuelve la fianza y luego registra la devolución en Pagos."
+      },
       "subtotal": "Subtotal",
       "source": "Origen",
       "sourceOnline": "En línea",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "Nota adicional (opcional)",
         "customNotePlaceholder": "Ej. Reembolso íntegro o vale válido 1 año…",
         "customNoteHelp": "Se muestra debajo de la política de cancelación en tu tienda."
+      },
+      "depositReturn": {
+        "title": "Plazo de devolución de fianzas",
+        "description": "Recibe un aviso cuando una fianza cobrada no se devuelve a tiempo tras la devolución del alquiler.",
+        "enableLabel": "Seguir la devolución de fianzas",
+        "daysLabel": "Días para devolver una fianza",
+        "daysHelp": "Días naturales después de marcar el alquiler como devuelto, de 1 a {max}. Una retención en tarjeta nunca cobrada no cuenta: se libera, no se devuelve.",
+        "offHelp": "Desactivado por defecto. Desactivarlo oculta el seguimiento y sus avisos; no se elimina ningún pago ni historial."
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "Nota de crédito",
         "invoice": "Factura",
         "channel": "Canal",
-        "reference": "Referencia"
+        "reference": "Referencia",
+        "dueDate": "Vencimiento",
+        "heldOnCard": "Retención en tarjeta (no cobrada)",
+        "collected": "Cobrado",
+        "retained": "Retenido por daños",
+        "returned": "Ya devuelto"
       },
       "refundUnconfirmed": {
         "title": "Reembolso no confirmado",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "Fianza quizá aún retenida",
         "summary": "Stripe no ha confirmado la liberación de una segunda retención de fianza de {amount} en la reserva #{number}: la tarjeta del cliente puede seguir con ella. Louez sigue pidiéndolo; si sigue retenida en Stripe, cancélala allí."
+      },
+      "depositReturnOverdue": {
+        "title": "Fianza no devuelta",
+        "summary": "La fianza de {amount} pendiente en la reserva #{number} debía devolverse el {day}. Devuélvesela al cliente.",
+        "record": "Una vez devuelta, registra la devolución en la reserva: Louez nunca reembolsa por sí solo."
       },
       "disputeOpen": {
         "title": "Pago disputado",

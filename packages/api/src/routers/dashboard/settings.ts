@@ -30,6 +30,8 @@ import {
   upsertLegalProfileInput,
   upsertLegalProfileOutput,
 } from "../../contracts/legal-profile";
+import { DEPOSIT_RETURN_DEADLINE_DAYS_MAX } from "../../contracts/deposit-returns";
+import { platformErrors } from "../../platform/errors";
 import { onlineStoreLinks, settingsLinks, type SettingsPage } from "../../platform/links";
 import type { ProcedureScope } from "../../platform/permissions";
 import { storeProcedure } from "../../platform/procedures";
@@ -53,7 +55,7 @@ import {
   upsertLegalProfile,
   type LegalProfilePreview,
 } from "../../services/legal-profile";
-import { confirmUnderLock, type ProductContext } from "./product-context";
+import { confirmUnderLock, mayWrite, type ProductContext } from "./product-context";
 import { settingsActor } from "./settings-context";
 
 /**
@@ -106,7 +108,7 @@ const get = storeProcedure
     mcp: {
       name: "settings_get",
       title: "Get Store Settings",
-      description: `Everything a store is set up with, in one call: its info and contact (store), company (country, time zone, currency, billing address), legal texts (whether the terms and the legal notice are set and their length; pass includeLegalTexts: true for the full texts, before editing them), the storefront (web address, URL, theme, logos, banner photos, whether search engines may index it), reservation rules (booking mode, durations, notice, buffers, extensions), business hours and closures, delivery and pickup points (locations), taxes, and whether Stripe takes payments. Each section has its settings_update_* tool, which takes the field names shown here (the legal texts as cgv and legalNotice). ${LINKS_HELP}`,
+      description: `Everything a store is set up with, in one call: its info and contact (store), company (country, time zone, currency, billing address), legal texts (whether the terms and the legal notice are set and their length; pass includeLegalTexts: true for the full texts, before editing them), the storefront (web address, URL, theme, logos, banner photos, whether search engines may index it), reservation rules (booking mode, durations, notice, buffers, extensions, the deposit return deadline), business hours and closures, delivery and pickup points (locations), taxes, and whether Stripe takes payments. Each section has its settings_update_* tool, which takes the field names shown here (the legal texts as cgv and legalNotice). ${LINKS_HELP}`,
       bundle: "settings",
       annotations: { idempotentHint: true },
     },
@@ -114,7 +116,7 @@ const get = storeProcedure
   .route({
     method: "GET",
     path: "/settings",
-    description: `Returns everything the store is set up with: its info and contact (\`store\`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, \`allowSearchIndexing\`, appearance), the reservation rules, the business hours and closures, delivery, the pickup points (\`locations\`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; \`includeLegalTexts=true\` adds their full text, up to ${SETTINGS_LIMITS.richText.toLocaleString("en-US")} characters each. Each section is changed by its own \`PATCH /settings/…\` operation, which takes the field names shown here (the legal texts as \`cgv\` and \`legalNotice\`). ${REST_LINKS_NOTE} Each pickup point and the storefront come with their own \`links\`.`,
+    description: `Returns everything the store is set up with: its info and contact (\`store\`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, \`allowSearchIndexing\`, appearance), the reservation rules (the deposit return deadline among them), the business hours and closures, delivery, the pickup points (\`locations\`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; \`includeLegalTexts=true\` adds their full text, up to ${SETTINGS_LIMITS.richText.toLocaleString("en-US")} characters each. Each section is changed by its own \`PATCH /settings/…\` operation, which takes the field names shown here (the legal texts as \`cgv\` and \`legalNotice\`). ${REST_LINKS_NOTE} Each pickup point and the storefront come with their own \`links\`.`,
   })
   .input(getSettingsInput)
   .output(getSettingsOutput)
@@ -233,7 +235,7 @@ const updateReservationRulesProcedure = storeProcedure
     mcp: {
       name: "settings_update_reservation_rules",
       title: "Update Reservation Rules",
-      description: `Change how customers book: the booking mode (payment online, or request the store accepts), the share paid online, the shortest and longest rental, the notice before a rental starts, the buffer after each return, whether checkout asks for an address, extensions, whether the contract must be signed before pickup, and whether the team marks reservations prepared before pickup. Durations are in minutes. Send only the fields to change. Payment mode needs Stripe connected (STRIPE_REQUIRED otherwise). A change of the booking mode or of the share paid online is seen at checkout: the first call answers CONFIRMATION_REQUIRED with a preview. Returns the rules. ${LINKS_HELP}`,
+      description: `Change how customers book: the booking mode (payment online, or request the store accepts), the share paid online, the shortest and longest rental, the notice before a rental starts, the buffer after each return, whether checkout asks for an address, extensions, whether the contract must be signed before pickup, and whether the team marks reservations prepared before pickup; and the deposit return deadline, the calendar days after a return within which the store gives back a deposit it collected (null turns it off; changing it also needs payments write, PERMISSION_DENIED otherwise). Durations are in minutes. Send only the fields to change. Payment mode needs Stripe connected (STRIPE_REQUIRED otherwise). A change of the booking mode or of the share paid online is seen at checkout: the first call answers CONFIRMATION_REQUIRED with a preview. Returns the rules. ${LINKS_HELP}`,
       bundle: "settings",
       effect: "overwrite",
       reach: "public",
@@ -243,16 +245,22 @@ const updateReservationRulesProcedure = storeProcedure
   .route({
     method: "PATCH",
     path: "/settings/reservation-rules",
-    description: `Changes how customers book: the booking mode (\`payment\`: paid online at checkout; \`request\`: a request the store accepts or declines), whether an unanswered request already holds the stock, the share paid online (10 to 100 percent), the shortest and longest rental, the notice before a rental starts, the buffer after each return (a week at most), whether checkout asks for the customer's address, extensions, whether the contract must be signed before pickup (\`contractSignatureMode\`), and whether the team marks confirmed reservations prepared before pickup (\`reservationPreparationEnabled\`, off by default). Durations are in minutes, a year at most. ${REST_SEND_ONLY} Refused with \`SETTINGS_INVALID\` when the shortest rental would be longer than the longest, and with \`STRIPE_REQUIRED\` when switching to \`payment\` while the store's Stripe account does not take charges. A change of the booking mode or of the share paid online ${REST_CONFIRMS}. Returns the rules. ${REST_LINKS_NOTE}`,
+    description: `Changes how customers book: the booking mode (\`payment\`: paid online at checkout; \`request\`: a request the store accepts or declines), whether an unanswered request already holds the stock, the share paid online (10 to 100 percent), the shortest and longest rental, the notice before a rental starts, the buffer after each return (a week at most), whether checkout asks for the customer's address, extensions, whether the contract must be signed before pickup (\`contractSignatureMode\`), and whether the team marks confirmed reservations prepared before pickup (\`reservationPreparationEnabled\`, off by default). It also sets the deposit return deadline (\`depositReturnDeadlineDays\`): the calendar days after a return within which the store gives back a deposit it collected, 1 to ${DEPOSIT_RETURN_DEADLINE_DAYS_MAX}, or \`null\` for none; past it, what is left to give back shows on the reservation and in the inbox (\`deposit_return_overdue\`), and no payment changes either way. Changing it also needs payments write: refused with \`PERMISSION_DENIED\` otherwise. Durations are in minutes, a year at most. ${REST_SEND_ONLY} Refused with \`SETTINGS_INVALID\` when the shortest rental would be longer than the longest, and with \`STRIPE_REQUIRED\` when switching to \`payment\` while the store's Stripe account does not take charges. A change of the booking mode or of the share paid online ${REST_CONFIRMS}. Returns the rules. ${REST_LINKS_NOTE}`,
   })
   .input(updateReservationRulesInput)
   .output(updateReservationRulesOutput)
-  .handler(async ({ context, input, path }) => ({
-    reservationRules: await updateReservationRules(settingsActor(context), input, {
-      confirm: confirmChanges(context, path, input),
-    }),
-    links: links(context, "reservations"),
-  }));
+  .handler(async ({ context, input, path }) => {
+    // The deposit return deadline decides what shows as money owed to customers.
+    if (input.depositReturnDeadlineDays !== undefined && !mayWrite(context, "payments")) {
+      throw platformErrors.permissionDenied("payments:write");
+    }
+    return {
+      reservationRules: await updateReservationRules(settingsActor(context), input, {
+        confirm: confirmChanges(context, path, input),
+      }),
+      links: links(context, "reservations"),
+    };
+  });
 
 const updateBusinessHoursProcedure = storeProcedure
   .meta({

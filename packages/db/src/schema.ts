@@ -981,6 +981,13 @@ export const stores = mysqlTable(
     // counts from then in the inbox. Null until the first change.
     availabilityRulesChangedAt: timestamp("availability_rules_changed_at", { mode: "date" }),
 
+    // When the store last set, changed or removed its deposit return deadline
+    // (`settings.depositReturnDeadlineDays`): a deposit return it makes overdue
+    // counts from then in the inbox. Null until the first change.
+    depositReturnDeadlineChangedAt: timestamp("deposit_return_deadline_changed_at", {
+      mode: "date",
+    }),
+
     // Whether search engines and AI assistants may index the storefront. False: every
     // page says noindex, nofollow, robots.txt disallows the whole site, the sitemap is
     // empty, llms.txt answers 404 and the store stays off the marketplace.

@@ -13,7 +13,7 @@ export const manifest: Manifest = {
     {
       "name": "payments",
       "title": "Payments",
-      "description": "The payments, deposit returns and refunds given by hand recorded on a reservation: record one, or delete one recorded by mistake."
+      "description": "The payments, deposit returns and refunds given by hand recorded on a reservation: record one, delete one recorded by mistake, or list the deposits still to give back past the store's deadline."
     },
     {
       "name": "inbox",
@@ -2392,7 +2392,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations/{id}",
       "summary": "Get Reservation",
-      "description": "Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products, assigned units and partial returns (`items[].returns`), amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (`archivedAt`) and what keeps it from being archived (`archiveBlockers`). Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products, assigned units and partial returns (`items[].returns`), amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (`archivedAt`) and what keeps it from being archived (`archiveBlockers`). Once it is returned, when the store keeps a deposit return deadline (`depositReturnDeadlineDays` of `GET /settings`), `depositReturn` gives its deposit's follow-up, read from its payments: held on a card and not captured, collected, kept for the damages recorded, given back and still to give back, with `dueAt` and `status` (`due`, `overdue` or `settled`); null otherwise, and without payments read. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [
         {
           "name": "id",
@@ -3478,7 +3478,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/settings",
       "summary": "Get Store Settings",
-      "description": "Returns everything the store is set up with: its info and contact (`store`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, `allowSearchIndexing`, appearance), the reservation rules, the business hours and closures, delivery, the pickup points (`locations`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; `includeLegalTexts=true` adds their full text, up to 100,000 characters each. Each section is changed by its own `PATCH /settings/…` operation, which takes the field names shown here (the legal texts as `cgv` and `legalNotice`). `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home. Each pickup point and the storefront come with their own `links`.",
+      "description": "Returns everything the store is set up with: its info and contact (`store`), the company (country, time zone, currency, billing address), the legal texts, the storefront (web address, URL, tagline, language, `allowSearchIndexing`, appearance), the reservation rules (the deposit return deadline among them), the business hours and closures, delivery, the pickup points (`locations`), taxes, and whether Stripe takes payments. The terms and the legal notice come as a summary, whether each is set and its length; `includeLegalTexts=true` adds their full text, up to 100,000 characters each. Each section is changed by its own `PATCH /settings/…` operation, which takes the field names shown here (the legal texts as `cgv` and `legalNotice`). `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home. Each pickup point and the storefront come with their own `links`.",
       "pathParams": [],
       "query": [
         {
@@ -3694,7 +3694,7 @@ export const manifest: Manifest = {
       "method": "PATCH",
       "path": "/settings/reservation-rules",
       "summary": "Update Reservation Rules",
-      "description": "Changes how customers book: the booking mode (`payment`: paid online at checkout; `request`: a request the store accepts or declines), whether an unanswered request already holds the stock, the share paid online (10 to 100 percent), the shortest and longest rental, the notice before a rental starts, the buffer after each return (a week at most), whether checkout asks for the customer's address, extensions, whether the contract must be signed before pickup (`contractSignatureMode`), and whether the team marks confirmed reservations prepared before pickup (`reservationPreparationEnabled`, off by default). Durations are in minutes, a year at most. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Refused with `SETTINGS_INVALID` when the shortest rental would be longer than the longest, and with `STRIPE_REQUIRED` when switching to `payment` while the store's Stripe account does not take charges. A change of the booking mode or of the share paid online asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the rules. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
+      "description": "Changes how customers book: the booking mode (`payment`: paid online at checkout; `request`: a request the store accepts or declines), whether an unanswered request already holds the stock, the share paid online (10 to 100 percent), the shortest and longest rental, the notice before a rental starts, the buffer after each return (a week at most), whether checkout asks for the customer's address, extensions, whether the contract must be signed before pickup (`contractSignatureMode`), and whether the team marks confirmed reservations prepared before pickup (`reservationPreparationEnabled`, off by default). It also sets the deposit return deadline (`depositReturnDeadlineDays`): the calendar days after a return within which the store gives back a deposit it collected, 1 to 365, or `null` for none; past it, what is left to give back shows on the reservation and in the inbox (`deposit_return_overdue`), and no payment changes either way. Changing it also needs payments write: refused with `PERMISSION_DENIED` otherwise. Durations are in minutes, a year at most. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Refused with `SETTINGS_INVALID` when the shortest rental would be longer than the longest, and with `STRIPE_REQUIRED` when switching to `payment` while the store's Stripe account does not take charges. A change of the booking mode or of the share paid online asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the rules. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -3798,6 +3798,13 @@ export const manifest: Manifest = {
               "ceil_day"
             ],
             "description": "How mixed durations are billed: \"exact\" (linear proration) or \"ceil_day\" (round mixed multi-day or daily-base durations up to whole days)."
+          },
+          {
+            "name": "depositReturnDeadlineDays",
+            "flag": "deposit-return-deadline-days",
+            "kind": "integer",
+            "nullable": true,
+            "description": "How many calendar days after a rental's return the store gives back the deposit it collected, 1 to 365: past them, what is left to give back shows as overdue on the reservation and in the inbox. null turns the follow-up off; no payment changes either way. Changing it needs write access to payments too."
           }
         ]
       },
@@ -4747,7 +4754,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/inbox",
       "summary": "List Inbox",
-      "description": "Lists what needs the store's attention now: booking requests to answer, return-date requests, late pickups and returns, deposit holds about to expire, failed payments, open disputes, bookings on a retired or out-of-service unit, overbookings, supplier invoices and rejected e-invoices, Louez billing stopping new bookings, a store not online yet, messages and invitation e-mails that never went out, the key's own writes whose outcome is unknown, and steps taken in a browser (such as Stripe's onboarding) still waiting an hour after their link went out, expired or failed. Each item has an `id`, a `type`, a `severity` (`critical`, `warning` or `info`), `occurredAt`, a one-sentence `summary`, the `reservation` it is about, the facts behind it in `details`, the operations that act on it by `operationId` (none when only a person can, in the Louez dashboard) and `links.dashboard`.\n\nEach call returns one page. Without `cursor`, it is the oldest page of the inbox as it is now; follow `nextCursor` while `hasMore` is true. With the `nextCursor` of an earlier answer as `cursor`, it returns the items that entered the inbox after that point, in the order they did. A cursor is a position in a live feed, not a snapshot: calling again with the same one can return more items, as new ones arrive, and fewer, as items are handled. It only reads. An item shows 30 seconds after it happens, and leaves the inbox once what it is about is handled (the request answered, the reservation returned); the same `id` with a later `occurredAt` means it came back. `POST /inbox/acknowledge` hides an item for the whole store. When Louez cannot read some item types, the others still come and `unavailable` names the missing ones; their items come with a later call at `nextCursor`, late but not lost, while the other types are not given again. Up to `limit` items a call (50 by default, 100 at most). `types` narrows it to some types of item, among those the key may read; a value that is not a type answers `BAD_REQUEST`. A cursor follows the types of the call that returned it: pass the same `types` with it. A cursor this operation did not return answers `INVALID_CURSOR`. Each type of item shows only to a key that can read what it shows: payments for payment items, customers for the customer's name.",
+      "description": "Lists what needs the store's attention now: booking requests to answer, return-date requests, late pickups and returns, deposit holds about to expire, deposits not given back past the store's deadline (`deposit_return_overdue`, whose `details` give the amount still to give back and its breakdown), failed payments, open disputes, bookings on a retired or out-of-service unit, overbookings, supplier invoices and rejected e-invoices, Louez billing stopping new bookings, a store not online yet, messages and invitation e-mails that never went out, the key's own writes whose outcome is unknown, and steps taken in a browser (such as Stripe's onboarding) still waiting an hour after their link went out, expired or failed. Each item has an `id`, a `type`, a `severity` (`critical`, `warning` or `info`), `occurredAt`, a one-sentence `summary`, the `reservation` it is about, the facts behind it in `details`, the operations that act on it by `operationId` (none when only a person can, in the Louez dashboard) and `links.dashboard`.\n\nEach call returns one page. Without `cursor`, it is the oldest page of the inbox as it is now; follow `nextCursor` while `hasMore` is true. With the `nextCursor` of an earlier answer as `cursor`, it returns the items that entered the inbox after that point, in the order they did. A cursor is a position in a live feed, not a snapshot: calling again with the same one can return more items, as new ones arrive, and fewer, as items are handled. It only reads. An item shows 30 seconds after it happens, and leaves the inbox once what it is about is handled (the request answered, the reservation returned); the same `id` with a later `occurredAt` means it came back. `POST /inbox/acknowledge` hides an item for the whole store. When Louez cannot read some item types, the others still come and `unavailable` names the missing ones; their items come with a later call at `nextCursor`, late but not lost, while the other types are not given again. Up to `limit` items a call (50 by default, 100 at most). `types` narrows it to some types of item, among those the key may read; a value that is not a type answers `BAD_REQUEST`. A cursor follows the types of the call that returned it: pass the same `types` with it. A cursor this operation did not return answers `INVALID_CURSOR`. Each type of item shows only to a key that can read what it shows: payments for payment items, customers for the customer's name.",
       "pathParams": [],
       "query": [
         {
@@ -4775,6 +4782,7 @@ export const manifest: Manifest = {
             "payment_failed",
             "deposit_unconfirmed",
             "deposit_release_failed",
+            "deposit_return_overdue",
             "refund_unconfirmed",
             "refund_undone",
             "credit_note_not_issued",
@@ -4899,7 +4907,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/reservations/{reservationId}/deposit-returns",
       "summary": "Record Deposit Return",
-      "description": "Records a deposit the store has already given back: the amount and how (cash, card, transfer, check or other). It moves no money: nothing is refunded or released, through Stripe or otherwise. Refused with `DEPOSIT_RETURN_AMOUNT_INVALID` for an amount that is zero, negative, not a plain decimal with at most 8 digits before the point and 2 after, or with more decimals than the reservation's currency (its `details` then give the currency and its decimals), with `PAYMENT_CURRENCY_NOT_SUPPORTED` for a reservation in a three-decimal currency, and with `DEPOSIT_RETURN_EXCEEDS_BALANCE` above the returnable balance: the reservation's completed `deposit` rows minus its completed `deposit_return` rows. Stripe deposit holds and captures are not in that balance. The check is this operation's own: a `deposit_return` recorded with `POST /reservations/{reservationId}/payments` is not checked. It needs the approval of the key's owner, whatever the key's confirmation setting: the first call changes nothing and answers 412 `APPROVAL_REQUIRED` with a preview showing that balance and `data.details.approval.url`, a Louez page where the key's owner, signed in, approves or refuses within 24 hours. `GET /handoffs/{id}`, with the approval's id, says where it stands; read it every 30 seconds or more. Once it is approved, the same request with the approval's id in `Louez-Confirmation` carries it out, once, within an hour and while the store is still as the preview showed. The operation's own refusals (a record not found, a balance exceeded) answer first, so an approval error comes only for a request that is otherwise still valid. A refusal answers 409 `APPROVAL_DECLINED`. For 412 `APPROVAL_INVALID`, check `details.reason` before retrying: `used` means the action already ran; `approver_not_allowed` means someone allowed must act in Louez; `expired` or `state_changed` requires a new preview, requested without `Louez-Confirmation`; `other_request` requires this request's approval, or a new approval. Too many approval requests answers 429 `APPROVALS_FULL`, with `Retry-After`. The guide's \"Approvals\" section describes each answer. Returns the reservation's number and, with a key that can read reservations, its `links.dashboard`.",
+      "description": "Records a deposit the store has already given back: the amount and how (cash, card, transfer, check or other). It moves no money: nothing is refunded or released, through Stripe or otherwise. Refused with `DEPOSIT_RETURN_AMOUNT_INVALID` for an amount that is zero, negative, not a plain decimal with at most 8 digits before the point and 2 after, or with more decimals than the reservation's currency (its `details` then give the currency and its decimals), with `PAYMENT_CURRENCY_NOT_SUPPORTED` for a reservation in a three-decimal currency, and with `DEPOSIT_RETURN_EXCEEDS_BALANCE` above the deposit still held: the reservation's completed `deposit` rows and captures of a card hold (`deposit_capture`), net of the refunds of them, less the `deposit_return` rows recorded apart, in the reservation's currency (a payment in another currency counts for nothing). A card hold that was not captured is not in it. The check is this operation's own: a `deposit_return` recorded with `POST /reservations/{reservationId}/payments` is not checked. It needs the approval of the key's owner, whatever the key's confirmation setting: the first call changes nothing and answers 412 `APPROVAL_REQUIRED` with a preview showing that balance and `data.details.approval.url`, a Louez page where the key's owner, signed in, approves or refuses within 24 hours. `GET /handoffs/{id}`, with the approval's id, says where it stands; read it every 30 seconds or more. Once it is approved, the same request with the approval's id in `Louez-Confirmation` carries it out, once, within an hour and while the store is still as the preview showed. The operation's own refusals (a record not found, a balance exceeded) answer first, so an approval error comes only for a request that is otherwise still valid. A refusal answers 409 `APPROVAL_DECLINED`. For 412 `APPROVAL_INVALID`, check `details.reason` before retrying: `used` means the action already ran; `approver_not_allowed` means someone allowed must act in Louez; `expired` or `state_changed` requires a new preview, requested without `Louez-Confirmation`; `other_request` requires this request's approval, or a new approval. Too many approval requests answers 429 `APPROVALS_FULL`, with `Retry-After`. The guide's \"Approvals\" section describes each answer. Returns the reservation's number and, with a key that can read reservations, its `links.dashboard`.",
       "pathParams": [
         {
           "name": "reservationId",
@@ -4944,6 +4952,33 @@ export const manifest: Manifest = {
       },
       "idempotent": true,
       "confirmation": true
+    },
+    {
+      "id": "payments_list_overdue_deposit_returns",
+      "group": "payments",
+      "action": "list-overdue-deposit-returns",
+      "method": "GET",
+      "path": "/payments/deposit-returns/overdue",
+      "summary": "List Overdue Deposit Returns",
+      "description": "Lists the returned reservations whose deposit is overdue: past the store's deadline (`depositReturnDeadlineDays` of `GET /settings`, calendar days after the return), money is still to give back to the customer. Each comes with its deposit's breakdown, read from its payments: held on a card and not captured (a card hold is never money to give back), collected by hand or captured from a card hold (a capture is money to give back unless kept for damages or refunded), kept for the damages recorded, given back, and still to give back (`remaining`), with `dueAt`, `daysOverdue` and the store's `deadlineDays`. Oldest due first; `nextCursor` gives the next page, null on the last. `deadlineDays` is null, and the list empty, when the store keeps no deadline. It only reads: nothing is refunded or recorded; a deposit given back is recorded with `POST /reservations/{reservationId}/deposit-returns`. Each reservation comes with `links.dashboard`. Refused with `PERMISSION_DENIED` for a key that cannot read reservations; with a key that cannot read customers, `customerName` is null. A cursor this operation did not return answers `INVALID_CURSOR`.",
+      "pathParams": [],
+      "query": [
+        {
+          "name": "cursor",
+          "flag": "cursor",
+          "kind": "string",
+          "description": "The nextCursor of the previous page. Leave it out for the first page."
+        },
+        {
+          "name": "limit",
+          "flag": "limit",
+          "kind": "integer",
+          "description": "Reservations per page (default 50, at most 100)."
+        }
+      ],
+      "body": null,
+      "idempotent": false,
+      "confirmation": false
     },
     {
       "id": "record_refund",

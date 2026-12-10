@@ -9,6 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 
+import { DEPOSIT_RETURN_DEADLINE_DAYS_MAX } from "@louez/api/contracts/deposit-returns";
 import {
   CONTRACT_SIGNATURE_MODES,
   DEFAULT_CONTRACT_SIGNATURE_MODE,
@@ -33,6 +34,8 @@ import { StoreSettingsRentalRulesSection } from "../components/store-settings-re
 import { StripeRequiredDialog } from "../components/stripe-required-dialog";
 import { useStoreSettingsUnits } from "../hooks/use-store-settings-units";
 import { CancellationPolicyCard } from "./cancellation-policy-card";
+import { DepositReturnDeadlineCard } from "./deposit-return-deadline-card";
+import { buildReservationRulesUpdate } from "./util.reservation-rules";
 
 const reservationRulesSchema = z.object({
   reservationMode: z.enum(["payment", "request"]),
@@ -49,6 +52,12 @@ const reservationRulesSchema = z.object({
   reservationPreparationEnabled: z.boolean(),
   cancellationPolicy: cancellationPolicySchema,
   durationRounding: durationRoundingSchema,
+  depositReturnDeadlineDays: z
+    .number()
+    .int()
+    .min(1)
+    .max(DEPOSIT_RETURN_DEADLINE_DAYS_MAX)
+    .nullable(),
 });
 
 interface ReservationRulesFormProps {
@@ -95,13 +104,16 @@ export const ReservationRulesForm = ({
           }
         : DEFAULT_CANCELLATION_POLICY,
       durationRounding: settings?.durationRounding ?? "exact",
+      depositReturnDeadlineDays: settings?.depositReturnDeadlineDays ?? null,
     },
     validators: { onSubmit: reservationRulesSchema },
     validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
     onSubmit: async ({ value }) => {
       setRootError(null);
       try {
-        await updateRules.mutateAsync(value);
+        await updateRules.mutateAsync(
+          buildReservationRulesUpdate(value, settings?.depositReturnDeadlineDays ?? null),
+        );
       } catch (error) {
         const key = apiErrorKey(error);
         setRootError(key && tErrors.has(key) ? tErrors(key) : tErrors("generic"));
@@ -170,6 +182,15 @@ export const ReservationRulesForm = ({
               )}
             </form.AppField>
           </section>
+
+          <form.Field name="depositReturnDeadlineDays">
+            {(field) => (
+              <DepositReturnDeadlineCard
+                value={field.state.value}
+                onChange={(next) => field.handleChange(next)}
+              />
+            )}
+          </form.Field>
 
           <Card>
             <CardHeader>

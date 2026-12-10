@@ -2319,6 +2319,23 @@
           "copied": "Skopiowano"
         }
       },
+      "depositReturn": {
+        "title": "Zwrot kaucji",
+        "status": {
+          "due": "Termin: {date}",
+          "overdue": "{days, plural, one {# dzień opóźnienia} few {# dni opóźnienia} many {# dni opóźnienia} other {# dnia opóźnienia}}",
+          "settled": "Rozliczona"
+        },
+        "dueOn": "Do zwrotu do {date}, {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} po zwrocie wynajmu {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Blokada na karcie (niepobrana)",
+          "collected": "Pobrano",
+          "retained": "Zatrzymano na szkody",
+          "returned": "Już zwrócono",
+          "remaining": "Pozostało do zwrotu"
+        },
+        "hint": "Louez nigdy nie zwraca pieniędzy samodzielnie: zwróć kaucję, a następnie zarejestruj zwrot w sekcji Płatności."
+      },
       "subtotal": "Suma częściowa",
       "source": "Źródło",
       "sourceOnline": "Online",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "Dodatkowa uwaga (opcjonalnie)",
         "customNotePlaceholder": "Np. Pełny zwrot lub voucher ważny przez rok…",
         "customNoteHelp": "Wyświetlana pod informacją o anulowaniu w sklepie."
+      },
+      "depositReturn": {
+        "title": "Termin zwrotu kaucji",
+        "description": "Otrzymuj przypomnienie, gdy pobrana kaucja nie zostanie zwrócona na czas po zwrocie wynajmu.",
+        "enableLabel": "Śledź zwroty kaucji",
+        "daysLabel": "Dni na zwrot kaucji",
+        "daysHelp": "Dni kalendarzowe od oznaczenia wynajmu jako zwróconego, od 1 do {max}. Blokada na karcie, która nigdy nie została pobrana, nie jest liczona: jest zwalniana, a nie zwracana.",
+        "offHelp": "Domyślnie wyłączone. Wyłączenie ukrywa śledzenie i jego alerty; żadna płatność ani historia nie zostaje usunięta."
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "Faktura korygująca",
         "invoice": "Faktura",
         "channel": "Kanał",
-        "reference": "Numer referencyjny"
+        "reference": "Numer referencyjny",
+        "dueDate": "Termin",
+        "heldOnCard": "Blokada na karcie (niepobrana)",
+        "collected": "Pobrano",
+        "retained": "Zatrzymano na szkody",
+        "returned": "Już zwrócono"
       },
       "refundUnconfirmed": {
         "title": "Zwrot niepotwierdzony",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "Kaucja może być nadal zablokowana",
         "summary": "Stripe nie potwierdził zwolnienia drugiej blokady kaucji {amount} dla rezerwacji #{number}: karta klienta może ją nadal mieć. Louez nadal o to prosi; jeśli w Stripe jest wciąż zablokowana, anuluj ją tam."
+      },
+      "depositReturnOverdue": {
+        "title": "Kaucja niezwrócona",
+        "summary": "Pozostała kaucja {amount} z rezerwacji #{number} miała zostać zwrócona {day}. Zwróć ją klientowi.",
+        "record": "Po zwrocie zarejestruj go w rezerwacji: Louez nigdy nie zwraca pieniędzy samodzielnie."
       },
       "disputeOpen": {
         "title": "Płatność zakwestionowana",

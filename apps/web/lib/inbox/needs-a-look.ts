@@ -16,6 +16,7 @@ export const NEEDS_A_LOOK_TYPES = [
   "credit_note_not_issued",
   "deposit_unconfirmed",
   "deposit_release_failed",
+  "deposit_return_overdue",
   "dispute_open",
   "einvoice_rejected",
   "message_not_sent",

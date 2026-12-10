@@ -2319,6 +2319,23 @@
           "copied": "Copiato"
         }
       },
+      "depositReturn": {
+        "title": "Restituzione della cauzione",
+        "status": {
+          "due": "Scade il {date}",
+          "overdue": "{days, plural, one {# giorno di ritardo} other {# giorni di ritardo}}",
+          "settled": "Saldata"
+        },
+        "dueOn": "Da restituire entro il {date}, {days, plural, one {# giorno} other {# giorni}} dopo il rientro del {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Blocco sulla carta (non riscosso)",
+          "collected": "Riscosso",
+          "retained": "Trattenuto per danni",
+          "returned": "Già restituito",
+          "remaining": "Da restituire"
+        },
+        "hint": "Louez non rimborsa mai da solo: restituisci la cauzione, poi registra la restituzione in Pagamenti."
+      },
       "subtotal": "Subtotale",
       "source": "Fonte",
       "sourceOnline": "Online",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "Nota aggiuntiva (opzionale)",
         "customNotePlaceholder": "Es. Rimborso completo o buono valido 1 anno…",
         "customNoteHelp": "Visualizzata sotto la politica di cancellazione sul negozio."
+      },
+      "depositReturn": {
+        "title": "Termine di restituzione delle cauzioni",
+        "description": "Ricevi un avviso quando una cauzione riscossa non viene restituita in tempo dopo il rientro del noleggio.",
+        "enableLabel": "Segui la restituzione delle cauzioni",
+        "daysLabel": "Giorni per restituire una cauzione",
+        "daysHelp": "Giorni di calendario dopo che il noleggio è segnato come rientrato, da 1 a {max}. Un blocco sulla carta mai riscosso non viene contato: viene sbloccato, non restituito.",
+        "offHelp": "Disattivato per impostazione predefinita. Disattivarlo nasconde il monitoraggio e i suoi avvisi; nessun pagamento né cronologia viene eliminato."
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "Nota di credito",
         "invoice": "Fattura",
         "channel": "Canale",
-        "reference": "Riferimento"
+        "reference": "Riferimento",
+        "dueDate": "Scadenza",
+        "heldOnCard": "Blocco sulla carta (non riscosso)",
+        "collected": "Riscosso",
+        "retained": "Trattenuto per danni",
+        "returned": "Già restituito"
       },
       "refundUnconfirmed": {
         "title": "Rimborso non confermato",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "Cauzione forse ancora bloccata",
         "summary": "Stripe non ha confermato lo sblocco di un secondo blocco di cauzione di {amount} sulla prenotazione #{number}: la carta del cliente potrebbe averlo ancora. Louez continua a chiederlo; se è ancora bloccato in Stripe, annullalo lì."
+      },
+      "depositReturnOverdue": {
+        "title": "Cauzione non restituita",
+        "summary": "La cauzione di {amount} rimasta sulla prenotazione #{number} doveva essere restituita il {day}. Restituiscila al cliente.",
+        "record": "Una volta restituita, registra la restituzione sulla prenotazione: Louez non rimborsa mai da solo."
       },
       "disputeOpen": {
         "title": "Pagamento contestato",

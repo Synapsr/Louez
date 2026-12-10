@@ -635,6 +635,87 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     await run("updateReservationRules", { ...input, advanceNoticeMinutes: 1440 }, key());
   });
 
+  test("rules: the deposit return deadline is off by default, set and cleared, dated, and needs payments write", async () => {
+    const deadlineChangedAt = async () => {
+      const [row] = await louezDb.db
+        .select({ at: louezDb.stores.depositReturnDeadlineChangedAt })
+        .from(louezDb.stores)
+        .where(orm.eq(louezDb.stores.id, STORE));
+      return row?.at ?? null;
+    };
+    assert.equal(
+      (await run("get", {}, session())).reservationRules.depositReturnDeadlineDays,
+      null,
+    );
+    assert.equal(await deadlineChangedAt(), null);
+
+    // A key that may change settings but only read payments may not set it.
+    const settingsOnly = await apiKey();
+    await rejects(
+      run("updateReservationRules", { depositReturnDeadlineDays: 14 }, settingsOnly()),
+      "PERMISSION_DENIED",
+    );
+    // Nor a key that may change payments but not settings.
+    const paymentsOnly = await apiKey({
+      permissions: { ...settingsWrite, settings: "read", payments: "write" },
+    });
+    await rejects(
+      run("updateReservationRules", { depositReturnDeadlineDays: 14 }, paymentsOnly()),
+      "PERMISSION_DENIED",
+    );
+    // Nor a member, who manages no settings.
+    await rejects(
+      run("updateReservationRules", { depositReturnDeadlineDays: 14 }, session(MEMBER)),
+      "PERMISSION_DENIED",
+    );
+    assert.equal(await deadlineChangedAt(), null);
+
+    // The rest of the rules stays open to a key without payments write.
+    await run("updateReservationRules", { advanceNoticeMinutes: 60 }, settingsOnly());
+
+    const key = await apiKey({ permissions: { ...settingsWrite, payments: "write" } });
+    const before = Date.now();
+    const set = await run("updateReservationRules", { depositReturnDeadlineDays: 14 }, key());
+    assert.equal(set.reservationRules.depositReturnDeadlineDays, 14);
+    assert.equal(set.reservationRules.advanceNoticeMinutes, 60);
+    assert.equal((await storedSettings())?.depositReturnDeadlineDays, 14);
+    const firstChange = await deadlineChangedAt();
+    assert.ok(firstChange && firstChange.getTime() >= before - 1_000);
+    assert.equal((await run("get", {}, key())).reservationRules.depositReturnDeadlineDays, 14);
+    assert.deepEqual(await marks(), [], "no billing snapshot holds it");
+
+    // The same value again leaves its date as it was.
+    await run("updateReservationRules", { depositReturnDeadlineDays: 14 }, session());
+    assert.deepEqual(await deadlineChangedAt(), firstChange);
+
+    // Out of range is refused by the input.
+    await rejects(
+      run("updateReservationRules", { depositReturnDeadlineDays: 0 }, key()),
+      "BAD_REQUEST",
+    );
+    await rejects(
+      run("updateReservationRules", { depositReturnDeadlineDays: 366 }, key()),
+      "BAD_REQUEST",
+    );
+
+    // null turns it off, from the dashboard as from a key.
+    const cleared = await run(
+      "updateReservationRules",
+      { depositReturnDeadlineDays: null },
+      session(),
+    );
+    assert.equal(cleared.reservationRules.depositReturnDeadlineDays, null);
+    assert.equal((await storedSettings())?.depositReturnDeadlineDays, null);
+    assert.ok(((await deadlineChangedAt())?.getTime() ?? 0) >= (firstChange?.getTime() ?? 0));
+
+    // Another store's setting stays as it was.
+    assert.equal(
+      (await run("get", {}, session(OWNER, OTHER_STORE))).reservationRules
+        .depositReturnDeadlineDays,
+      null,
+    );
+  });
+
   // --- Business hours -------------------------------------------------------
 
   test("hours: named days change, the others stay, closures get ids", async () => {

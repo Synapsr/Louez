@@ -355,6 +355,7 @@ export const SCHEMA_NAMES = {
     "deposit_authorization_expires_at",
     "deposit_payment_intent_id",
     "deposit_per_unit",
+    "deposit_return_deadline_changed_at",
     "deposit_status",
     "description",
     "desktop_visitors",

@@ -323,6 +323,8 @@ describe("MCP directory conformance", () => {
       // tools. A payment row added; nothing recorded before changes.
       delete_payment: "delete",
       record_deposit_return: "additive",
+      // The deposits still owed past the store's deadline, read from the payments.
+      payments_list_overdue_deposit_returns: "read",
       record_payment: "additive",
       // A refund given by hand: its own row; the payment it refunds is left as it was.
       record_refund: "additive",

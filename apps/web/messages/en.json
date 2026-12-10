@@ -2358,6 +2358,23 @@
           "copied": "Copied"
         }
       },
+      "depositReturn": {
+        "title": "Deposit return",
+        "status": {
+          "due": "Due {date}",
+          "overdue": "{days, plural, one {# day late} other {# days late}}",
+          "settled": "Settled"
+        },
+        "dueOn": "To give back by {date}, {days, plural, one {# day} other {# days}} after the return on {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Card hold (not collected)",
+          "collected": "Collected",
+          "retained": "Kept for damages",
+          "returned": "Already returned",
+          "remaining": "Left to return"
+        },
+        "hint": "Louez never refunds on its own: give the deposit back, then record the return under Payments."
+      },
       "subtotal": "Subtotal",
       "source": "Source",
       "sourceOnline": "Online",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "Additional note (optional)",
         "customNotePlaceholder": "e.g. Full refund or store credit valid for 1 year…",
         "customNoteHelp": "Shown beneath the cancellation badge on your storefront."
+      },
+      "depositReturn": {
+        "title": "Deposit return deadline",
+        "description": "Get a reminder when a deposit you collected isn't given back in time once the rental is returned.",
+        "enableLabel": "Follow deposit returns",
+        "daysLabel": "Days to give a deposit back",
+        "daysHelp": "Calendar days after the rental is marked returned, from 1 to {max}. A card hold that was never captured isn't counted: it's released, not returned.",
+        "offHelp": "Off by default. Turning it off hides the follow-up and its alerts; no payment or history is deleted."
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "Credit note",
         "invoice": "Invoice",
         "channel": "Channel",
-        "reference": "Reference"
+        "reference": "Reference",
+        "dueDate": "Due date",
+        "heldOnCard": "Card hold (not collected)",
+        "collected": "Collected",
+        "retained": "Kept for damages",
+        "returned": "Already returned"
       },
       "refundUnconfirmed": {
         "title": "Refund not confirmed",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "Deposit may still be held",
         "summary": "Stripe hasn't confirmed the release of a second {amount} deposit hold on booking #{number}: the customer's card may still carry it. Louez keeps asking; if it's still held in Stripe, cancel it there."
+      },
+      "depositReturnOverdue": {
+        "title": "Deposit not returned",
+        "summary": "The {amount} deposit left on booking #{number} was due back on {day}. Give it back to the customer.",
+        "record": "Once it's given back, record the return on the booking: Louez never refunds on its own."
       },
       "disputeOpen": {
         "title": "Payment disputed",

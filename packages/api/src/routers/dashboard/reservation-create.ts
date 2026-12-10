@@ -18,6 +18,7 @@ import {
   type ReservationCreateCaller,
   type ReservationCreatePreview,
 } from "../../services/reservation-create";
+import { depositReturnDeadlineOf } from "../../services/deposit-returns";
 import { getReservation } from "../../services/reservations";
 import { confirmUnderLock, mayRead, type ProductContext } from "./product-context";
 
@@ -116,6 +117,7 @@ async function answerOf(
         timezone: context.store.settings?.timezone ?? null,
         customers: true,
         payments: mayRead(context, "payments"),
+        depositReturnDeadline: depositReturnDeadlineOf(context.store.settings),
         testReservations: canSeeTestReservations(context.actor),
       },
       created.id,

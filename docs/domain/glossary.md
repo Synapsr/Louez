@@ -252,6 +252,14 @@ _Avoid_: early return, partial completion, partial refund
 A Stock kind for Products whose quantity Louez does not control, such as a bike-cleaning service. Reservations never reserve, consume, or restore a quantity for the Product. Reservation dates and other booking rules still apply, and a required accessory with finite stock can still limit it. French UI: "sans suivi de stock".
 _Avoid_: infinite stock, unlimited capacity, service product type
 
+**Deposit return deadline**:
+The number of calendar days after a Reservation is marked returned within which a Store gives back the deposit it collected (`settings.depositReturnDeadlineDays`, off by default). Past it, what is left to give back is overdue: the reservation shows it, and so does the inbox (`deposit_return_overdue`). Louez never refunds nor records a return on its own. Turning it off hides the follow-up and deletes nothing. French UI: "Délai de restitution des cautions".
+_Avoid_: refund deadline, deposit expiry (that is a card hold's)
+
+**Deposit left to return**:
+What a Store still owes a Customer of the deposit it collected, read from the reservation's payments: the deposit received by hand or captured from a card hold, less what was given back or refunded and the damages the Store takes from it. A card hold that was never captured is never part of it: it is released, not returned. French UI: "Reste à rendre".
+_Avoid_: deposit balance (it reads as the card hold too)
+
 ## Relationships
 
 - A **Store** receives **Reservation payments** from **Customers**.
@@ -260,6 +268,7 @@ _Avoid_: infinite stock, unlimited capacity, service product type
 - A sensitive **Custom field** is masked on the record, left out of exports unless the owner opts in, and never read back to the AI assistant or MCP; it is still printed on the contract when the Store flags it for that.
 - A **Store** has exactly one **Online Store**; the dashboard edits it in one place, and only the Store settings keep what is not shown to customers (booking rules, company, hours, payments).
 - A **Reservation payment** can produce **Stripe fees**.
+- A **Deposit return deadline** follows only the **Deposit left to return**: a card hold still held has its own expiry, which the inbox shows as `deposit_expiring`.
 - A **Stripe fee** is charged by Stripe, not by Louez.
 - A **Louez commission** is distinct from a **Stripe fee** and is currently not charged on Reservation payments.
 - An **Accounting export** can help reconcile payments, but it is not an invoice from Stripe or Louez.

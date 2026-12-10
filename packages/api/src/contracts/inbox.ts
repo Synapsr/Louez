@@ -27,6 +27,8 @@ export const INBOX_ITEM_TYPES = [
   "deposit_unconfirmed",
   /** A second deposit authorization whose release Stripe has not confirmed: the card may still carry it. */
   "deposit_release_failed",
+  /** A deposit collected on a returned rental, not given back past the store's deadline. */
+  "deposit_return_overdue",
   /** A refund of an online payment Stripe has not confirmed a day after it was asked. */
   "refund_unconfirmed",
   /** A Stripe refund that failed: the customer was not refunded; a credit note issued for it is named. */

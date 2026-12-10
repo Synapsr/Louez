@@ -350,7 +350,8 @@ function returnTextRefusal(input: RecordDepositReturnInput): Error | null {
 
 /**
  * Records a deposit the store already gave back. Refused above the deposit
- * collected and not yet returned, read under the lock: the balance the
+ * still held (`depositBalance`: received by hand or captured from a card
+ * hold, less what was given back), read under the lock: the balance the
  * preview binds is the one the refusal checks. Its amount has at most the
  * decimals of the reservation's currency, as a payment recorded.
  */
@@ -370,26 +371,30 @@ export async function recordDepositReturn(
     const textRefusal = returnTextRefusal(input);
     if (textRefusal) return refused(textRefusal);
 
+    const facts = await factsOf(tx, caller, reservation.id, {
+      type: "deposit_return",
+      amount: input.amount,
+    });
+    const { currency } = facts;
     const rows = await tx
       .select({
+        id: payments.id,
         type: payments.type,
         status: payments.status,
         amount: payments.amount,
+        method: payments.method,
+        currency: payments.currency,
+        refundOfPaymentId: payments.refundOfPaymentId,
         stripeRefundId: payments.stripeRefundId,
         stripePaymentIntentId: payments.stripePaymentIntentId,
         stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
       })
       .from(payments)
       .where(eq(payments.reservationId, reservation.id));
-    // In hundredths, exact: never a float that leaves €0.20 above €0.30 less €0.10.
-    const balance = depositBalance(rows);
+    // The deposit still held, in hundredths of the reservation's currency, exact: never a
+    // float that leaves €0.20 above €0.30 less €0.10.
+    const balance = depositBalance(rows, currency);
     const returnable = fromHundredths(balance.returnable);
-
-    const facts = await factsOf(tx, caller, reservation.id, {
-      type: "deposit_return",
-      amount: input.amount,
-    });
-    const { currency } = facts;
     const verdict = depositReturnAmount(input.amount, currency, balance.returnable);
     if (!verdict.ok) {
       switch (verdict.refusal) {

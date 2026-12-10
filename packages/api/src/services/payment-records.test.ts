@@ -86,30 +86,51 @@ describe("an amount that is not text", () => {
 });
 
 // What a deposit return may still give back: a Stripe refund of the deposit
-// still pending at Stripe has already gone back, as Stripe counts it.
+// still pending at Stripe has already gone back, as Stripe counts it on its
+// charge (the webhook nets the charge it gives back: here from 50 to 30).
 describe("the deposit still returnable", () => {
   test("counts a Stripe refund pending at Stripe as returned, never a failed one", () => {
-    const deposit = { type: "deposit", status: "completed", amount: "50.00" };
+    const charge = (amount: string) => ({
+      id: "pay_deposit",
+      type: "deposit",
+      status: "completed",
+      amount,
+      method: "stripe",
+      currency: "EUR",
+      stripeRefundId: null,
+      stripePaymentIntentId: "pi_1",
+      stripeCheckoutSessionId: null,
+    });
     const stripeRefund = (status: string) => ({
       type: "deposit_return",
       status,
       amount: "20.00",
+      method: "stripe",
+      currency: "EUR",
+      refundOfPaymentId: "pay_deposit",
       stripeRefundId: "re_1",
       stripePaymentIntentId: null,
       stripeCheckoutSessionId: null,
     });
     for (const status of ["completed", "pending"]) {
-      assert.deepEqual(depositBalance([deposit, stripeRefund(status)]), {
+      assert.deepEqual(depositBalance([charge("30.00"), stripeRefund(status)], "EUR"), {
         collected: 5_000,
         returned: 2_000,
         returnable: 3_000,
       });
     }
-    assert.equal(depositBalance([deposit, stripeRefund("failed")]).returnable, 5_000);
-    // A return recorded by hand that is not completed gives nothing back.
+    // A refund Stripe refused leaves the charge whole.
     assert.equal(
-      depositBalance([deposit, { type: "deposit_return", status: "pending", amount: "20.00" }])
-        .returnable,
+      depositBalance([charge("50.00"), stripeRefund("failed")], "EUR").returnable,
+      5_000,
+    );
+    // A return recorded by hand that is not completed gives nothing back.
+    const deposit = { type: "deposit", status: "completed", amount: "50.00" };
+    assert.equal(
+      depositBalance(
+        [deposit, { type: "deposit_return", status: "pending", amount: "20.00" }],
+        "EUR",
+      ).returnable,
       5_000,
     );
   });

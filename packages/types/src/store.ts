@@ -422,6 +422,13 @@ export interface StoreSettings {
    * - `"ceil_day"`: round mixed multi-day (or daily-base) durations up to whole days
    */
   durationRounding?: DurationRoundingMode;
+  /**
+   * How many calendar days after a rental's return the store gives back the
+   * deposit it collected: past them, what is left to return is overdue
+   * (packages/api services/deposit-returns.ts). Absent or null: no deadline,
+   * and nothing is followed.
+   */
+  depositReturnDeadlineDays?: number | null;
 }
 
 // ============================================================================

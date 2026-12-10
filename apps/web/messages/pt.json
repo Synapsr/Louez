@@ -2319,6 +2319,23 @@
           "copied": "Copiado"
         }
       },
+      "depositReturn": {
+        "title": "Devolução da caução",
+        "status": {
+          "due": "Prazo: {date}",
+          "overdue": "{days, plural, one {# dia de atraso} other {# dias de atraso}}",
+          "settled": "Regularizada"
+        },
+        "dueOn": "A devolver até {date}, {days, plural, one {# dia} other {# dias}} após a devolução do aluguer a {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Pré-autorização no cartão (não cobrada)",
+          "collected": "Cobrado",
+          "retained": "Retido por danos",
+          "returned": "Já devolvido",
+          "remaining": "Por devolver"
+        },
+        "hint": "A Louez nunca reembolsa por iniciativa própria: devolva a caução e depois registe a devolução em Pagamentos."
+      },
       "subtotal": "Subtotal",
       "source": "Origem",
       "sourceOnline": "Online",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "Nota adicional (opcional)",
         "customNotePlaceholder": "Ex. Reembolso integral ou crédito válido por 1 ano…",
         "customNoteHelp": "Exibida abaixo da política de cancelamento na loja."
+      },
+      "depositReturn": {
+        "title": "Prazo de devolução das cauções",
+        "description": "Receba um lembrete quando uma caução cobrada não é devolvida a tempo após a devolução do aluguer.",
+        "enableLabel": "Acompanhar a devolução das cauções",
+        "daysLabel": "Dias para devolver uma caução",
+        "daysHelp": "Dias de calendário após o aluguer ser marcado como devolvido, de 1 a {max}. Uma pré-autorização no cartão nunca cobrada não conta: é libertada, não devolvida.",
+        "offHelp": "Desativado por predefinição. Desativá-lo oculta o acompanhamento e os seus alertas; nenhum pagamento nem histórico é eliminado."
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "Nota de crédito",
         "invoice": "Fatura",
         "channel": "Canal",
-        "reference": "Referência"
+        "reference": "Referência",
+        "dueDate": "Prazo",
+        "heldOnCard": "Pré-autorização no cartão (não cobrada)",
+        "collected": "Cobrado",
+        "retained": "Retido por danos",
+        "returned": "Já devolvido"
       },
       "refundUnconfirmed": {
         "title": "Reembolso não confirmado",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "Caução talvez ainda bloqueada",
         "summary": "O Stripe não confirmou a libertação de uma segunda pré-autorização de caução de {amount} na reserva #{number}: o cartão do cliente pode ainda tê-la. A Louez continua a pedir; se ainda estiver bloqueada no Stripe, cancele-a lá."
+      },
+      "depositReturnOverdue": {
+        "title": "Caução não devolvida",
+        "summary": "A caução de {amount} em falta na reserva #{number} devia ter sido devolvida a {day}. Devolva-a ao cliente.",
+        "record": "Depois de a devolver, registe a devolução na reserva: a Louez nunca reembolsa por iniciativa própria."
       },
       "disputeOpen": {
         "title": "Pagamento contestado",

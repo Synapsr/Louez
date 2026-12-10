@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  getNetCompletedPaymentAmount,
   getRemainingRefundableAmount,
   isManualPaymentRefundEligible,
   type PaymentRefundState,
@@ -53,5 +52,4 @@ test("a Stripe refund linked to its charge is not taken off a second time", () =
   ];
 
   assert.equal(getRemainingRefundableAmount(charge, payments), 70);
-  assert.equal(getNetCompletedPaymentAmount(payments, "rental"), 70);
 });

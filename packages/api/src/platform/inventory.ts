@@ -605,6 +605,14 @@ export const capabilities = [
     plan: { lot: "2c" },
   },
   {
+    // The deposits still owed to customers past the store's deadline, read from the payments.
+    id: "reservations.listOverdueDepositReturns",
+    sources: [procedure("payments", "listOverdueDepositReturns")],
+    kind: "read",
+    plan: { lot: "2c" },
+    migrated: true,
+  },
+  {
     id: "reservations.returnDeposit",
     sources: [
       action(SA.reservations, "returnDeposit"),

@@ -2358,6 +2358,23 @@
           "copied": "Kopiert"
         }
       },
+      "depositReturn": {
+        "title": "Kautionsrückgabe",
+        "status": {
+          "due": "Fällig am {date}",
+          "overdue": "{days, plural, one {# Tag überfällig} other {# Tage überfällig}}",
+          "settled": "Erledigt"
+        },
+        "dueOn": "Zurückzugeben bis {date}, {days, plural, one {# Tag} other {# Tage}} nach der Rückgabe am {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Kartenreservierung (nicht eingezogen)",
+          "collected": "Eingezogen",
+          "retained": "Für Schäden einbehalten",
+          "returned": "Bereits zurückgegeben",
+          "remaining": "Noch zurückzugeben"
+        },
+        "hint": "Louez erstattet nie von selbst: Gib die Kaution zurück und erfasse die Rückgabe dann unter Zahlungen."
+      },
       "subtotal": "Zwischensumme",
       "source": "Quelle",
       "sourceOnline": "Online",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "Zusätzlicher Hinweis (optional)",
         "customNotePlaceholder": "z. B. Volle Rückerstattung oder Gutschein für 1 Jahr gültig…",
         "customNoteHelp": "Wird unter den Stornierungsbedingungen im Shop angezeigt."
+      },
+      "depositReturn": {
+        "title": "Frist für die Kautionsrückgabe",
+        "description": "Lass dich erinnern, wenn eine eingezogene Kaution nach der Rückgabe der Miete nicht rechtzeitig zurückgegeben wird.",
+        "enableLabel": "Kautionsrückgaben verfolgen",
+        "daysLabel": "Tage bis zur Rückgabe einer Kaution",
+        "daysHelp": "Kalendertage, nachdem die Miete als zurückgegeben markiert wurde, von 1 bis {max}. Eine nie eingezogene Kartenreservierung zählt nicht: Sie wird freigegeben, nicht zurückgegeben.",
+        "offHelp": "Standardmäßig aus. Ausschalten blendet die Nachverfolgung und ihre Hinweise aus; keine Zahlung und kein Verlauf wird gelöscht."
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "Gutschrift",
         "invoice": "Rechnung",
         "channel": "Kanal",
-        "reference": "Referenz"
+        "reference": "Referenz",
+        "dueDate": "Fälligkeit",
+        "heldOnCard": "Kartenreservierung (nicht eingezogen)",
+        "collected": "Eingezogen",
+        "retained": "Für Schäden einbehalten",
+        "returned": "Bereits zurückgegeben"
       },
       "refundUnconfirmed": {
         "title": "Erstattung nicht bestätigt",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "Kaution möglicherweise noch blockiert",
         "summary": "Stripe hat die Freigabe einer zweiten Kautionsreservierung von {amount} für Buchung #{number} nicht bestätigt: die Karte des Kunden ist möglicherweise noch belastet. Louez fragt weiter nach; ist sie in Stripe noch blockiert, storniere sie dort."
+      },
+      "depositReturnOverdue": {
+        "title": "Kaution nicht zurückgegeben",
+        "summary": "Die verbleibende Kaution von {amount} für Buchung #{number} war am {day} zurückzugeben. Gib sie dem Kunden zurück.",
+        "record": "Sobald sie zurückgegeben ist, erfasse die Rückgabe in der Buchung: Louez erstattet nie von selbst."
       },
       "disputeOpen": {
         "title": "Zahlung angefochten",

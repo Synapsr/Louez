@@ -202,6 +202,7 @@ describe("OpenAPI document", () => {
         "POST /reservations": "reservations_create",
         "POST /reservations/{reservationId}/payments": "record_payment",
         "POST /reservations/{reservationId}/deposit-returns": "record_deposit_return",
+        "GET /payments/deposit-returns/overdue": "payments_list_overdue_deposit_returns",
         "POST /payments/{paymentId}/refund-records": "record_refund",
         "POST /payments/{paymentId}/refunds": "refund_payment",
         "GET /payments/{paymentId}/refunds/{refundId}": "get_refund",

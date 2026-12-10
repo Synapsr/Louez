@@ -23,7 +23,7 @@ export const REFERENCE_GROUPS: readonly ReferenceGroup[] = [
   {
     name: "Payments",
     description:
-      "The payments, deposit returns and refunds given by hand recorded on a reservation: record one, or delete one recorded by mistake.",
+      "The payments, deposit returns and refunds given by hand recorded on a reservation: record one, delete one recorded by mistake, or list the deposits still to give back past the store's deadline.",
     prefixes: ["/reservations/{}/payments", "/reservations/{}/deposit-returns", "/payments"],
   },
   {

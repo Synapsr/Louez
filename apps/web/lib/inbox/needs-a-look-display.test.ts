@@ -266,6 +266,43 @@ describe("every other kind, every clause", () => {
     assert.deepEqual(display.facts, [{ label: "facts.stripePayment", value: "pi_3Prel" }]);
   });
 
+  test("a deposit not given back past the store's deadline: what is left, by when, and its breakdown", () => {
+    const details = {
+      amount: "280.00",
+      currency: "EUR",
+      dueAt: "2026-11-24T15:00:00.000Z",
+      returnedAt: "2026-11-10T15:00:00.000Z",
+      daysOverdue: 3,
+      deadlineDays: 14,
+      heldOnCard: "0.00",
+      collected: "500.00",
+      retained: "120.00",
+      returned: "100.00",
+    };
+    const { title, sentences, display } = read(item("deposit_return_overdue", details), "en");
+    assert.equal(title, "Deposit not returned");
+    assert.deepEqual(sentences, [
+      "The €280.00 deposit left on booking #R-1042 was due back on 24 Nov. Give it back to the customer.",
+      "Once it's given back, record the return on the booking: Louez never refunds on its own.",
+    ]);
+    // A card hold of zero is left out; the due date and each figure are facts.
+    assert.deepEqual(display.facts, [
+      { label: "facts.dueDate", value: "24 Nov" },
+      { label: "facts.collected", value: "€500.00" },
+      { label: "facts.retained", value: "€120.00" },
+      { label: "facts.returned", value: "€100.00" },
+    ]);
+    assert.deepEqual(display.line, ["#R-1042", "Camille Martin", "€280.00"]);
+    assert.equal(display.action?.href, `/dashboard/reservations/${RESERVATION.id}#payment`);
+
+    const french = read(item("deposit_return_overdue", details), "fr");
+    assert.equal(french.title, "Caution non rendue");
+    assert.match(
+      french.sentences[0] ?? "",
+      /^La caution de 280,00.€ restant sur la réservation #R-1042 devait être rendue le 24 nov\./,
+    );
+  });
+
   test("a dispute: to answer, or under Stripe's review", () => {
     const base = { disputeId: "dp_1", amount: "80.00", currency: "EUR", openedAt: null };
     const answer = read(item("dispute_open", { ...base, stripeStatus: "needs_response" }), "en");
@@ -526,6 +563,15 @@ describe("every other kind, every clause", () => {
         askedAt: "2026-11-12T10:00:00.000Z",
       }),
       item("deposit_release_failed", { amount: "1", currency: "EUR" }),
+      item("deposit_return_overdue", {
+        amount: "1",
+        currency: "EUR",
+        dueAt: "2026-11-24T15:00:00.000Z",
+        heldOnCard: "2",
+        collected: "3",
+        retained: "1",
+        returned: "1",
+      }),
       item("dispute_open", { amount: "1", currency: "EUR", stripeStatus: "needs_response" }),
       item("einvoice_rejected", { invoiceNumber: "F-1", transmissionStatus: "rejected" }),
       item("message_not_sent", {

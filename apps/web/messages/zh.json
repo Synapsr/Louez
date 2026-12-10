@@ -2358,6 +2358,23 @@
           "copied": "已复制"
         }
       },
+      "depositReturn": {
+        "title": "押金退还",
+        "status": {
+          "due": "{date} 前退还",
+          "overdue": "{days, plural, other {逾期 # 天}}",
+          "settled": "已结清"
+        },
+        "dueOn": "应于 {date} 前退还，即 {returnedAt} 归还后的 {days, plural, other {# 天}}内。",
+        "rows": {
+          "heldOnCard": "银行卡预授权（未扣款）",
+          "collected": "已收取",
+          "retained": "因损坏扣留",
+          "returned": "已退还",
+          "remaining": "待退还"
+        },
+        "hint": "Louez 不会自动退款：请先将押金退还给客户，然后在“付款”中登记退还。"
+      },
       "subtotal": "小计",
       "source": "来源",
       "sourceOnline": "在线",
@@ -7360,6 +7377,14 @@
         "customNoteLabel": "补充说明（可选）",
         "customNotePlaceholder": "例如：全额退款或提供有效期 1 年的抵用券…",
         "customNoteHelp": "显示在商店取消政策说明下方。"
+      },
+      "depositReturn": {
+        "title": "押金退还期限",
+        "description": "租赁归还后，如果已收取的押金未按时退还，您将收到提醒。",
+        "enableLabel": "跟进押金退还",
+        "daysLabel": "退还押金的天数",
+        "daysHelp": "租赁标记为已归还后的自然日天数，1 至 {max} 天。从未扣款的银行卡预授权不计入：它会被释放，而不是退还。",
+        "offHelp": "默认关闭。关闭后将隐藏跟进及其提醒，不会删除任何付款或历史记录。"
       }
     },
     "commandPalette": {
@@ -7760,7 +7785,12 @@
         "creditNote": "红字发票",
         "invoice": "发票",
         "channel": "渠道",
-        "reference": "参考编号"
+        "reference": "参考编号",
+        "dueDate": "到期日",
+        "heldOnCard": "银行卡预授权（未扣款）",
+        "collected": "已收取",
+        "retained": "因损坏扣留",
+        "returned": "已退还"
       },
       "refundUnconfirmed": {
         "title": "退款未确认",
@@ -7790,6 +7820,11 @@
       "depositReleaseFailed": {
         "title": "押金可能仍被冻结",
         "summary": "Stripe 尚未确认预订 #{number} 上第二笔 {amount} 押金预授权的释放：客户的卡上可能仍有该冻结。Louez 会继续请求；如果在 Stripe 中仍被冻结，请在那里取消。"
+      },
+      "depositReturnOverdue": {
+        "title": "押金未退还",
+        "summary": "预订 #{number} 剩余的 {amount} 押金应于 {day} 退还。请将其退还给客户。",
+        "record": "退还后，请在预订中登记退还：Louez 不会自动退款。"
       },
       "disputeOpen": {
         "title": "付款被争议",
