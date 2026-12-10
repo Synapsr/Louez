@@ -8,7 +8,7 @@ import {
 } from "@louez/utils";
 import { addDays } from "date-fns";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
-import { and, eq, exists, inArray, isNotNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, eq, exists, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 
 import {
@@ -259,7 +259,8 @@ export interface OverdueDepositReturn {
 
 /**
  * The store's returned reservations whose deposit is overdue at `now`, by
- * due date then id; never a test reservation, which nobody owes anything.
+ * due date then id; never a test reservation, which nobody owes anything,
+ * nor an archived one, which the archive took as settled.
  * Read whole, then counted by `depositLedger`: the query keeps only what may
  * hold a deposit to give back (returned before the deadline ran out, a day
  * of margin for a change of clocks, with a deposit received or captured),
@@ -274,6 +275,9 @@ export async function listOverdueDepositReturns(
     eq(reservations.storeId, store.id),
     excludeTestReservations(),
     eq(reservations.status, "completed"),
+    // The archive takes only a reservation whose money is settled, and keeps it as it
+    // is: it stays out of what needs a look, as out of the store's planning.
+    isNull(reservations.archivedAt),
     isNotNull(reservations.returnedAt),
     lt(
       reservations.returnedAt,

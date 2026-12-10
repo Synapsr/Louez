@@ -226,6 +226,7 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
       status?: "completed" | "ongoing" | "cancelled";
       returnedDaysAgo?: number;
       isTest?: boolean;
+      archived?: boolean;
     } = {},
   ) {
     const id = nextId("dr_res");
@@ -248,6 +249,7 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
       returnedAt:
         status === "completed" ? ago((options.returnedDaysAgo ?? 20) * DAY + DAY / 2) : null,
       isTest: options.isTest ?? false,
+      archivedAt: options.archived ? ago(DAY) : null,
     });
     return id;
   }
@@ -416,6 +418,9 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
     await payment(held, "deposit_hold", "300.00", { status: "authorized" });
     const captured = await reservation({ returnedDaysAgo: 20 });
     await payment(captured, "deposit_capture", "300.00");
+    // An archived reservation: the archive took its capture as settled.
+    const archived = await reservation({ returnedDaysAgo: 20, archived: true });
+    await payment(archived, "deposit_capture", "300.00");
     // A capture kept for damages, and one in another currency than the reservation's.
     const kept = await reservation({ returnedDaysAgo: 20 });
     await payment(kept, "deposit_capture", "300.00");
@@ -453,6 +458,8 @@ describe("deposit return follow-up (database)", { skip: skipWithoutTestDatabase(
     const fromDashboard = (await listOverdue()).items.map((item) => item.reservation.id);
     assert.deepEqual(fromDashboard, [later, late, captured]);
     assert.ok(!fromDashboard.includes(testBooking));
+    // Nor an archived one: the archive keeps it out of what needs a look.
+    assert.ok(!fromDashboard.includes(archived));
 
     // The other store's key reads its own.
     const otherKey = await apiKey(reader, OTHER_STORE);
