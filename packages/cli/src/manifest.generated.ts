@@ -2392,7 +2392,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations/{id}",
       "summary": "Get Reservation",
-      "description": "Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products and assigned units, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (`archivedAt`) and what keeps it from being archived (`archiveBlockers`). Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products, assigned units and partial returns (`items[].returns`), amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (`archivedAt`) and what keeps it from being archived (`archiveBlockers`). Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [
         {
           "name": "id",
@@ -2771,6 +2771,143 @@ export const manifest: Manifest = {
       "body": null,
       "idempotent": false,
       "confirmation": false
+    },
+    {
+      "id": "reservations_record_return",
+      "group": "reservations",
+      "action": "record-return",
+      "method": "POST",
+      "path": "/reservations/{id}/returns",
+      "summary": "Record Partial Return",
+      "description": "Records that part of an ongoing reservation's items came back before the rest. Each entry of `lines` names a line (`reservationItemId`), how many of its units that no tracked unit names come back (`quantity`) and its tracked units that come back (`unitIds`, product unit IDs, each counting as one). Several lines come back in one call: one return action.\n\nWhat comes back is free for other bookings from now plus the store's turnover buffer; what is still out stays held until the reservation's end. The rental price, the totals and the deposit do not change; the deposit stays held until everything is back. `POST /reservations/{id}/status` to `completed` closes the reservation as before.\n\n`maintenanceUnitIds` puts units that come back damaged into maintenance at once: each gets an open downtime from the return (`maintenanceReason`, `maintenanceNote`). It needs write access to products, as declaring a downtime does (`PERMISSION_DENIED` otherwise), and is refused on a test reservation. `maintenanceConflicts` names the other bookings that hold such a unit from now: they keep it until the store gives them another unit.\n\nThe customer gets one receipt by e-mail per call (what came back, what is still out, that the price does not change and, when a deposit is held, that it stays held), when the store's “partial return” e-mail is on, the customer has an address and `notifyCustomer` is not `false`. `customerEmail.status` says what happened.\n\nRefusals: `RESERVATION_NOT_ONGOING` unless the reservation is ongoing; `RESERVATION_ITEM_NOT_FOUND`; `RESERVATION_ITEM_NOT_RETURNABLE` for a consumable, untracked or custom line; `RESERVATION_RETURN_EXCEEDS_RENTED` when more would come back than is out; `RESERVATION_RETURN_INVALID` for a line named twice or giving nothing back, or a unit not assigned to its line or already back.\n\n`actionKey` names the action: the same key sent again answers what it recorded with `replayed: true`, and sends nothing more; with other lines it is refused with `RESERVATION_RETURN_ACTION_REUSED`. An `Idempotency-Key` is required. On a key set to ask for confirmations (the default), the call first answers 412 `CONFIRMATION_REQUIRED` with its preview; the same request with its token in `Louez-Confirmation` records it.\n\nReturns what this call recorded (`recorded`), every line's state (`lines`: rented, back, still out, units), every return (`returns`), `customerEmail` and `links.dashboard`.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true,
+          "description": "The reservation's ID."
+        }
+      ],
+      "query": [],
+      "body": {
+        "required": true,
+        "fields": [
+          {
+            "name": "lines",
+            "flag": "lines",
+            "kind": "json",
+            "required": true,
+            "description": "What comes back, line by line: each line at most once."
+          },
+          {
+            "name": "maintenanceUnitIds",
+            "flag": "maintenance-unit-ids",
+            "kind": "string",
+            "list": true,
+            "description": "Units among those coming back that go into maintenance at once (damaged): each gets an open downtime from the return, and is not rented until the store ends it."
+          },
+          {
+            "name": "maintenanceReason",
+            "flag": "maintenance-reason",
+            "kind": "string",
+            "enum": [
+              "maintenance",
+              "repair",
+              "other"
+            ],
+            "description": "The downtime's reason for `maintenanceUnitIds`: maintenance, repair (default) or other."
+          },
+          {
+            "name": "maintenanceNote",
+            "flag": "maintenance-note",
+            "kind": "string",
+            "description": "A note on the downtime of `maintenanceUnitIds`, such as what is damaged."
+          },
+          {
+            "name": "notifyCustomer",
+            "flag": "notify-customer",
+            "kind": "boolean",
+            "description": "Whether the customer gets the return receipt by e-mail. Default true: it goes when the store's “partial return” e-mail is on and the customer has an address; false sends nothing."
+          },
+          {
+            "name": "actionKey",
+            "flag": "action-key",
+            "kind": "string",
+            "description": "A key of 8 to 64 letters, digits, `-` or `_` for this return action. The same action sent again with it answers what the first one recorded, and sends the customer nothing more. Default: a new key."
+          }
+        ]
+      },
+      "idempotent": true,
+      "idempotencyRequired": true,
+      "confirmation": true
+    },
+    {
+      "id": "reservations_list_returns",
+      "group": "reservations",
+      "action": "list-returns",
+      "method": "GET",
+      "path": "/reservations/{id}/returns",
+      "summary": "List Partial Returns",
+      "description": "Lists a reservation's partial returns: each return (what came back, when, its tracked units, and when it was undone, if it was) and each line's state: rented, back, still out, and its tracked units. Returns `links.dashboard`, its page in the Louez dashboard.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true,
+          "description": "The reservation's ID."
+        }
+      ],
+      "query": [],
+      "body": null,
+      "idempotent": false,
+      "confirmation": false
+    },
+    {
+      "id": "reservations_cancel_return",
+      "group": "reservations",
+      "action": "cancel-return",
+      "method": "POST",
+      "path": "/reservations/{id}/returns/{returnId}/cancel",
+      "summary": "Undo Partial Return",
+      "description": "Undoes one partial return of an ongoing reservation, recorded by mistake: what it gave back is held again by the reservation until its end. The return stays listed with its `cancelledAt`; the history records the correction, and the customer gets no message. `RESERVATION_NOT_ONGOING` unless the reservation is ongoing, `RESERVATION_RETURN_NOT_FOUND`, `RESERVATION_RETURN_ALREADY_CANCELLED`.\n\nThe stock the return freed may have been booked since. Its line short on the stock answers `RESERVATION_INSUFFICIENT_CAPACITY` with `details.shortfalls`; `allowOverbooking: true` undoes it all the same, over the stock. Its line short only with the turnover buffer answers `RESERVATION_TURNOVER_BUFFER_CONFLICT`; `overrideTurnoverBuffer: true` passes it. Neither passes `RESERVATION_UNITS_UNAVAILABLE`: one of its units given to another booking since, or put into maintenance, is freed first.\n\nOn a key set to ask for confirmations (the default), it first answers 412 `CONFIRMATION_REQUIRED` with its preview. Sending either flag, even when nothing is short, is the key's owner's to approve. It needs the approval of the key's owner, whatever the key's confirmation setting: the first call changes nothing and answers 412 `APPROVAL_REQUIRED` with the preview and `data.details.approval.url`, a Louez page where the key's owner, signed in, approves or refuses within 24 hours. `GET /handoffs/{id}`, with the approval's id, says where it stands; read it every 30 seconds or more. Once it is approved, the same request with the approval's id in `Louez-Confirmation` carries it out, once, within an hour and while the store is still as the preview showed. The operation's own refusals (a record not found, a balance exceeded) answer first, so an approval error comes only for a request that is otherwise still valid. A refusal answers 409 `APPROVAL_DECLINED`. For 412 `APPROVAL_INVALID`, check `details.reason` before retrying: `used` means the action already ran; `approver_not_allowed` means someone allowed must act in Louez; `expired` or `state_changed` requires a new preview, requested without `Louez-Confirmation`; `other_request` requires this request's approval, or a new approval. Too many approval requests answers 429 `APPROVALS_FULL`, with `Retry-After`. The guide's \"Approvals\" section describes each answer.\n\nReturns the return undone (`cancelled`), every line's state (`lines`), every return (`returns`), the stock verdict (`capacity`) and `links.dashboard`.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true,
+          "description": "The reservation's ID."
+        },
+        {
+          "name": "returnId",
+          "flag": "return-id",
+          "kind": "string",
+          "required": true,
+          "description": "The return to undo, by its ID (`returns[].id`)."
+        }
+      ],
+      "query": [],
+      "body": {
+        "required": false,
+        "fields": [
+          {
+            "name": "allowOverbooking",
+            "flag": "allow-overbooking",
+            "kind": "boolean",
+            "description": "Undo it all the same when the stock it freed has been booked since: the reservation then holds it over the stock."
+          },
+          {
+            "name": "overrideTurnoverBuffer",
+            "flag": "override-turnover-buffer",
+            "kind": "boolean",
+            "description": "Undo it all the same when the stock fits only without the turnover buffer the store keeps between rentals."
+          }
+        ]
+      },
+      "idempotent": true,
+      "confirmation": true
     },
     {
       "id": "online_store_update",
@@ -4193,6 +4330,75 @@ export const manifest: Manifest = {
       ],
       "body": null,
       "idempotent": false,
+      "confirmation": false
+    },
+    {
+      "id": "settings_get_customer_notifications",
+      "group": "settings",
+      "action": "get-customer-notifications",
+      "method": "GET",
+      "path": "/settings/customer-notifications",
+      "summary": "Get Customer Notifications",
+      "description": "Lists the messages the store's customers get (`events`), each with whether it is sent (`enabled`), by e-mail and by SMS, and whether SMS is offered for it (`smsOffered`): customer_request_received, customer_request_accepted, customer_request_rejected, customer_reservation_confirmed, customer_reservation_cancelled, customer_reminder_pickup, customer_reminder_return, customer_payment_requested, customer_deposit_authorization_requested, customer_quote_sent, customer_quote_accepted, and customer_partial_return (the receipt of a partial return, by e-mail only). `links.dashboard` is the page of these settings in the Louez dashboard.",
+      "pathParams": [],
+      "query": [],
+      "body": null,
+      "idempotent": false,
+      "confirmation": false
+    },
+    {
+      "id": "settings_update_customer_notification",
+      "group": "settings",
+      "action": "update-customer-notification",
+      "method": "PATCH",
+      "path": "/settings/customer-notifications/{eventType}",
+      "summary": "Update Customer Notification",
+      "description": "Turns one message the store's customers get on or off, on one `channel` (`email` or `sms`), with `enabled`. `eventType` is one of customer_request_received, customer_request_accepted, customer_request_rejected, customer_reservation_confirmed, customer_reservation_cancelled, customer_reminder_pickup, customer_reminder_return, customer_payment_requested, customer_deposit_authorization_requested, customer_quote_sent, customer_quote_accepted, and customer_partial_return (the receipt of a partial return, by e-mail only). Turning a channel on also turns the message on. Turning SMS on for a message sent by e-mail only is refused with 400. Returns every message's setting, as `GET /settings/customer-notifications` does, and `links.dashboard`.",
+      "pathParams": [
+        {
+          "name": "eventType",
+          "flag": "event-type",
+          "kind": "string",
+          "enum": [
+            "customer_request_received",
+            "customer_request_accepted",
+            "customer_request_rejected",
+            "customer_reservation_confirmed",
+            "customer_reservation_cancelled",
+            "customer_reminder_pickup",
+            "customer_reminder_return",
+            "customer_payment_requested",
+            "customer_deposit_authorization_requested",
+            "customer_quote_sent",
+            "customer_quote_accepted",
+            "customer_partial_return"
+          ],
+          "required": true
+        }
+      ],
+      "query": [],
+      "body": {
+        "required": true,
+        "fields": [
+          {
+            "name": "channel",
+            "flag": "channel",
+            "kind": "string",
+            "enum": [
+              "email",
+              "sms"
+            ],
+            "required": true
+          },
+          {
+            "name": "enabled",
+            "flag": "enabled",
+            "kind": "boolean",
+            "required": true
+          }
+        ]
+      },
+      "idempotent": true,
       "confirmation": false
     },
     {
