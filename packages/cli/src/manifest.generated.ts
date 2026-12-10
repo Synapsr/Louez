@@ -2463,6 +2463,27 @@ export const manifest: Manifest = {
       "confirmation": true
     },
     {
+      "id": "reservations_get_preparation_sheet",
+      "group": "reservations",
+      "action": "get-preparation-sheet",
+      "method": "GET",
+      "path": "/reservations/{id}/preparation-sheet",
+      "summary": "Get Reservation Preparation Sheet",
+      "description": "Returns the preparation sheet of a reservation, built from what it already holds: its number, status and dates with the store's time zone (`store.timezone`), the customer and their custom fields, how the goods go out and come back (`outbound`, `return`, read as the reservation's other pages read them), each line with its product, options and quantity, the units assigned and how many are still to assign (`units.missing`; a unit deleted from the stock since is in `units.deleted` and never counts as assigned), the accessories that go with it (every required one, and an optional one booked), what was recorded for each rented unit (`details`), the required accessories the reservation books too few of (`missingAccessories`, one entry per accessory with every product that requires it), and the team's and the customer's notes. Custom fields the store flags sensitive are never included. `links.dashboard` is the printable sheet in the Louez dashboard; `reservation.links.dashboard` is the reservation's page. With a key that cannot read customers, the customer, their custom fields, the delivery and return addresses, what was recorded for each unit and the notes are left out. An id the store does not have answers 404 `RESERVATION_NOT_FOUND`.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true
+        }
+      ],
+      "query": [],
+      "body": null,
+      "idempotent": false,
+      "confirmation": false
+    },
+    {
       "id": "reservations_poll",
       "group": "reservations",
       "action": "poll",

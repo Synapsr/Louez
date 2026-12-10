@@ -33,9 +33,18 @@ import {
   type CalendarEntry,
   type PlanningEntry,
 } from "../../contracts/reservations";
+import {
+  getPreparationSheetInput,
+  preparationSheetOutput,
+} from "../../contracts/reservation-preparation-sheet";
 import { ANSWER_PAGE_MCP_DEFAULT, answerPage } from "../../platform/answer-pages";
 import { platformErrors } from "../../platform/errors";
-import { customerLinks, productLinks, reservationLinks } from "../../platform/links";
+import {
+  customerLinks,
+  productLinks,
+  reservationLinks,
+  reservationPreparationSheetLinks,
+} from "../../platform/links";
 import { storeProcedure } from "../../platform/procedures";
 import {
   canSeeTestReservations,
@@ -48,6 +57,7 @@ import {
 } from "../../services/reservation-archive";
 import { changeReservationDates, type DateChangePreview } from "../../services/reservation-dates";
 import { setReservationPrepared } from "../../services/reservation-preparation";
+import { getPreparationSheet } from "../../services/reservation-preparation-sheet";
 import {
   changeStoreReservationStatus,
   type StatusChangeCaller,
@@ -306,6 +316,46 @@ const get = storeProcedure
   .handler(async ({ context, input }) =>
     withLinks(linker(context), await getReservation(reader(context), input.id)),
   );
+
+const getPreparationSheetProcedure = storeProcedure
+  .meta({
+    capability: "reservations.getPreparationSheet",
+    scope: { domain: "reservations", level: "read" },
+    mcp: {
+      name: "reservations_get_preparation_sheet",
+      title: "Get Reservation Preparation Sheet",
+      description: `The preparation sheet of one reservation: what the team takes out of the stock to hand it over. Returns its number, status and dates with the store's time zone, the customer and their custom fields, how the goods go out and come back, each line with its product, options and quantity, the units assigned and how many are still to assign (a unit deleted from the stock since is listed apart and never counts as assigned), the accessories that go with it (every required one, and an optional one booked), what was recorded for each rented unit, the required accessories the reservation lacks (one entry per accessory, naming every product that requires it), and the team's and the customer's notes. Custom fields the store flags sensitive are never on it. \`links.dashboard\` is the printable sheet in the dashboard, the URL to give the user to print it; the reservation and its customer have their own \`links\`. Without read access to customers, the customer, their custom fields, the addresses, what was recorded for each unit and the notes are left out.`,
+      bundle: "daily",
+      annotations: { idempotentHint: true },
+    },
+  })
+  .route({
+    method: "GET",
+    path: "/reservations/{id}/preparation-sheet",
+    description:
+      "Returns the preparation sheet of a reservation, built from what it already holds: its number, status and dates with the store's time zone (`store.timezone`), the customer and their custom fields, how the goods go out and come back (`outbound`, `return`, read as the reservation's other pages read them), each line with its product, options and quantity, the units assigned and how many are still to assign (`units.missing`; a unit deleted from the stock since is in `units.deleted` and never counts as assigned), the accessories that go with it (every required one, and an optional one booked), what was recorded for each rented unit (`details`), the required accessories the reservation books too few of (`missingAccessories`, one entry per accessory with every product that requires it), and the team's and the customer's notes. Custom fields the store flags sensitive are never included. `links.dashboard` is the printable sheet in the Louez dashboard; `reservation.links.dashboard` is the reservation's page. With a key that cannot read customers, the customer, their custom fields, the delivery and return addresses, what was recorded for each unit and the notes are left out. An id the store does not have answers 404 `RESERVATION_NOT_FOUND`.",
+  })
+  .input(getPreparationSheetInput)
+  .output(preparationSheetOutput)
+  .handler(async ({ context, input }) => {
+    const link = linker(context);
+    const sheet = await getPreparationSheet(
+      {
+        ...reader(context),
+        store: {
+          name: context.store.name,
+          timezone: context.store.settings?.timezone ?? "UTC",
+        },
+      },
+      input.id,
+    );
+    return {
+      ...sheet,
+      reservation: link.reservation(sheet.reservation),
+      customer: link.customer(sheet.customer),
+      links: reservationPreparationSheetLinks(context.ports.urls, context.store, sheet.reservation),
+    };
+  });
 
 const poll = storeProcedure
   .meta({
@@ -828,6 +878,7 @@ export {
   cancel,
   get,
   getPlanningTimelineProcedure as getPlanningTimeline,
+  getPreparationSheetProcedure as getPreparationSheet,
   list,
   listArchiveYearsProcedure as listArchiveYears,
   listCalendarPeriodProcedure as listCalendarPeriod,

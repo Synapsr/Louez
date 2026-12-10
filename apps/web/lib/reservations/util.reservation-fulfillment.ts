@@ -1,6 +1,11 @@
 import type { ReservationLocationSnapshot } from "@louez/types";
 
-import { formatLocationAddress } from "@louez/utils";
+import {
+  formatLocationAddress,
+  resolveReservationLegs,
+  type ReservationLeg,
+  type ReservationLegFields,
+} from "@louez/utils";
 
 /** The two moments a customer has to be somewhere: collecting, then giving back. */
 export type FulfillmentLeg = "pickup" | "dropoff";
@@ -21,40 +26,23 @@ export interface ReservationFulfillment {
   isSamePlace: boolean;
 }
 
-/** The reservation columns that say where each leg happens. */
-export interface ReservationFulfillmentFields {
-  outboundMethod?: string | null;
-  returnMethod?: string | null;
-  /** Legacy round-trip flag, still the only signal on rows older than the legs. */
-  deliveryOption?: string | null;
-  deliveryAddress?: string | null;
-  deliveryCity?: string | null;
-  deliveryPostalCode?: string | null;
-  returnAddress?: string | null;
-  returnCity?: string | null;
-  returnPostalCode?: string | null;
-  pickupLocationSnapshot?: ReservationLocationSnapshot | null;
-  returnLocationSnapshot?: ReservationLocationSnapshot | null;
-}
-
 interface FulfillmentStore {
   name: string;
   address: string | null;
 }
 
 const toStorePlace = (
-  snapshot: ReservationLocationSnapshot | null | undefined,
+  snapshot: ReservationLocationSnapshot | null,
   store: FulfillmentStore,
 ): FulfillmentPlace =>
   snapshot
     ? { kind: "store", name: snapshot.name, address: formatLocationAddress(snapshot) }
     : { kind: "store", name: store.name, address: store.address };
 
-const toAddressPlace = (address: string | null): FulfillmentPlace => ({
-  kind: "address",
-  name: null,
-  address,
-});
+const toPlace = (leg: ReservationLeg, store: FulfillmentStore): FulfillmentPlace =>
+  leg.kind === "store"
+    ? toStorePlace(leg.location, store)
+    : { kind: "address", name: null, address: formatLocationAddress(leg.address) };
 
 const isSamePlace = (pickup: FulfillmentPlace, dropoff: FulfillmentPlace): boolean =>
   pickup.kind === dropoff.kind &&
@@ -63,45 +51,23 @@ const isSamePlace = (pickup: FulfillmentPlace, dropoff: FulfillmentPlace): boole
 
 /**
  * Where the customer collects the equipment and where they bring it back — the
- * one answer the reservation page and its calendar event both need.
+ * one answer the reservation page and its calendar event both need, from the
+ * legs `resolveReservationLegs` (`@louez/utils`) reads.
  *
  * Store legs read their snapshot, so a location renamed or moved since booking
- * still shows the address the customer was given. Rows booked before the legs
- * existed only carry `deliveryOption`, so a delivery there counts as an
- * outbound address leg, matching what the store's own calendar shows.
+ * still shows the address the customer was given; a leg at the store's own
+ * address shows the store.
  */
 export const resolveReservationFulfillment = ({
   reservation,
   store,
 }: {
-  reservation: ReservationFulfillmentFields;
+  reservation: ReservationLegFields;
   store: FulfillmentStore;
 }): ReservationFulfillment => {
-  const deliveryAddress = formatLocationAddress({
-    address: reservation.deliveryAddress,
-    city: reservation.deliveryCity,
-    postalCode: reservation.deliveryPostalCode,
-  });
-  const returnAddress = formatLocationAddress({
-    address: reservation.returnAddress,
-    city: reservation.returnCity,
-    postalCode: reservation.returnPostalCode,
-  });
-
-  const isDelivered =
-    reservation.outboundMethod === "address" ||
-    (reservation.outboundMethod !== "address" &&
-      reservation.deliveryOption === "delivery" &&
-      Boolean(deliveryAddress));
-  const isCollected = reservation.returnMethod === "address";
-
-  const pickup = isDelivered
-    ? toAddressPlace(deliveryAddress)
-    : toStorePlace(reservation.pickupLocationSnapshot, store);
-  const dropoff = isCollected
-    ? toAddressPlace(returnAddress ?? deliveryAddress)
-    : toStorePlace(reservation.returnLocationSnapshot ?? reservation.pickupLocationSnapshot, store);
-
+  const legs = resolveReservationLegs(reservation);
+  const pickup = toPlace(legs.pickup, store);
+  const dropoff = toPlace(legs.dropoff, store);
   return { pickup, dropoff, isSamePlace: isSamePlace(pickup, dropoff) };
 };
 

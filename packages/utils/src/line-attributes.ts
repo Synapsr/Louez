@@ -1,5 +1,5 @@
 import type { BookingAttributeAxis } from "@louez/types";
-import { getSortedAxes, isPooledCombinationKey } from "@louez/utils";
+import { getSortedAxes, isPooledCombinationKey } from "./variants";
 
 export interface LineAttribute {
   key: string;

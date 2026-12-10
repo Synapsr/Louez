@@ -1,7 +1,8 @@
+import type { ReservationLegFields } from "@louez/utils";
+
 import {
   resolveReservationFulfillment,
   type FulfillmentPlace,
-  type ReservationFulfillmentFields,
 } from "@/lib/reservations/util.reservation-fulfillment";
 
 /** What a place row of a reservation e-mail is, and so which label it takes. */
@@ -22,7 +23,7 @@ export interface ReservationEmailPlace {
 }
 
 /** Where each leg happens, as a reservation e-mail is given it. */
-export interface ReservationEmailPlacesSource extends ReservationFulfillmentFields {
+export interface ReservationEmailPlacesSource extends ReservationLegFields {
   /**
    * False when the message was queued before it recorded where each leg
    * happens: the booking may have been a delivery, so no place is named.

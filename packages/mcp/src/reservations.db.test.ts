@@ -54,6 +54,9 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
   ) => Promise<Response>;
   let mcpCall: (authorization: string, name: string, args: object) => Promise<ToolResult>;
   let mcpTools: (authorization: string) => Promise<string[]>;
+  let mcpToolList: (
+    authorization: string,
+  ) => Promise<Awaited<ReturnType<Client["listTools"]>>["tools"]>;
 
   const ports = {
     planFeatures: async () => ({ apiAccess: true }),
@@ -138,14 +141,15 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
         await mcp.close();
       }
     };
-    mcpTools = async (authorization) => {
+    mcpToolList = async (authorization) => {
       const mcp = await connect(authorization);
       try {
-        return (await mcp.listTools()).tools.map((tool) => tool.name);
+        return (await mcp.listTools()).tools;
       } finally {
         await mcp.close();
       }
     };
+    mcpTools = async (authorization) => (await mcpToolList(authorization)).map((tool) => tool.name);
 
     await louezDb.db.insert(louezDb.users).values({ id: OWNER, email: "owner@rt.test" });
     await louezDb.db
@@ -266,6 +270,7 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       "reservations_create",
       "reservations_get",
       "reservations_get_planning_timeline",
+      "reservations_get_preparation_sheet",
       "reservations_list",
       "reservations_list_archive_years",
       "reservations_list_calendar_period",
@@ -805,6 +810,92 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
     const redacted = JSON.stringify(output(await mcpCall(blind, "reservations_get", { id })));
     assert.ok(!redacted.includes(CUSTOMER), redacted.slice(0, 300));
     assert.ok(redacted.includes(dashboard));
+  });
+  test("reservations_get_preparation_sheet and GET /reservations/{id}/preparation-sheet: one answer, the same refusals", async () => {
+    const authorization = await key(readOnly);
+    const id = await reservation("confirmed");
+    // Two kayaks tracked unit by unit, one of them assigned.
+    const productId = "rt_sheet_product_001";
+    const unitId = "rt_sheet_unit_000001";
+    const lineId = "rt_sheet_line_000001";
+    await louezDb.db.insert(louezDb.products).values({
+      id: productId,
+      storeId: STORE,
+      name: "Sheet kayak",
+      price: "10.00",
+      pricingMode: "day",
+      quantity: 2,
+      trackUnits: true,
+    });
+    await louezDb.db
+      .insert(louezDb.productUnits)
+      .values({ id: unitId, productId, identifier: "K-01" });
+    await louezDb.db.insert(louezDb.reservationItems).values({
+      id: lineId,
+      reservationId: id,
+      productId,
+      quantity: 2,
+      unitPrice: "10.00",
+      depositPerUnit: "0.00",
+      totalPrice: "20.00",
+      productSnapshot: { name: "Sheet kayak", description: null, images: [] },
+    });
+    await louezDb.db
+      .insert(louezDb.reservationItemUnits)
+      .values({ reservationItemId: lineId, productUnitId: unitId, identifierSnapshot: "K-01" });
+
+    const got = await mcpCall(authorization, "reservations_get_preparation_sheet", { id });
+    const viaMcp = output(got);
+    const rest = await openApi("GET", `/reservations/${id}/preparation-sheet`, null, {
+      authorization,
+    });
+    assert.equal(rest.status, 200, await rest.clone().text());
+    assert.deepEqual(await rest.json(), viaMcp);
+
+    const sheetUrl = `${TEST_APP_URL}/dashboard/reservations/${id}/preparation-sheet?store=${STORE}`;
+    assert.deepEqual(viaMcp.links, { dashboard: sheetUrl });
+    const [text] = got.content as Array<{ type: string; text: string }>;
+    assert.ok(text.text.includes(`Links to give the user: dashboard ${sheetUrl}.`), text.text);
+    assert.equal((viaMcp.customer as Json).firstName, "Ada");
+    const [line] = viaMcp.lines as Array<{ units: { assigned: Json[]; missing: number } }>;
+    assert.deepEqual(
+      line?.units.assigned.map((unit) => [unit.productUnitId, unit.identifier]),
+      [[unitId, "K-01"]],
+    );
+    assert.equal(line?.units.missing, 1);
+
+    // A read: readOnlyHint, and the same call answers the same.
+    const [tool] = (await mcpToolList(authorization)).filter(
+      (candidate) => candidate.name === "reservations_get_preparation_sheet",
+    );
+    assert.equal(tool?.annotations?.readOnlyHint, true);
+    assert.equal(tool?.annotations?.idempotentHint, true);
+    assert.equal(tool?.annotations?.destructiveHint, false);
+
+    const missing = await openApi("GET", "/reservations/rt_missing/preparation-sheet", null, {
+      authorization,
+    });
+    assert.equal(missing.status, 404);
+    assert.equal(
+      ((await missing.json()) as { data?: { code?: string } }).data?.code,
+      "RESERVATION_NOT_FOUND",
+    );
+    assert.equal(
+      toolError(
+        await mcpCall(authorization, "reservations_get_preparation_sheet", { id: "rt_missing" }),
+      )?.code,
+      "RESERVATION_NOT_FOUND",
+    );
+
+    const outsider = await key({ ...readOnly, reservations: "none" });
+    const refused = await openApi("GET", `/reservations/${id}/preparation-sheet`, null, {
+      authorization: outsider,
+    });
+    assert.equal(refused.status, 403);
+    assert.equal(
+      toolError(await mcpCall(outsider, "reservations_get_preparation_sheet", { id }))?.code,
+      "PERMISSION_DENIED",
+    );
   });
   test("reservations_update and POST /reservations/{id}: one input, one answer, the same codes", async () => {
     const created = await apiKeys.createApiKey({

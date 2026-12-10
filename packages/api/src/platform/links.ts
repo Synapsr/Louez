@@ -111,6 +111,21 @@ export function reservationLinks(
   };
 }
 
+/** A reservation's printable preparation sheet, in the dashboard. */
+export function reservationPreparationSheetLinks(
+  urls: UrlsPort,
+  store: DashboardLinkStore,
+  reservation: { id: string },
+): ResourceLinks {
+  return {
+    dashboard: dashboardUrl(
+      urls,
+      store,
+      `/dashboard/reservations/${segment(reservation.id)}/preparation-sheet`,
+    ),
+  };
+}
+
 /** A customer's dashboard page. */
 export function customerLinks(
   urls: UrlsPort,

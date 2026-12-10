@@ -24,6 +24,7 @@ export {
 // Pricing utilities
 export * from "./pricing";
 export * from "./variants";
+export * from "./line-attributes";
 export * from "./util.variant-identity";
 export * from "./availability";
 export * from "./stock-capacity";
@@ -91,3 +92,6 @@ export * from "./product-images";
 
 // A store location's address on one line, without repeating its postal code or city
 export { formatLocationAddress } from "./format-location-address";
+
+// Where each leg of a reservation happens: the store, one of its locations, or an address
+export * from "./reservation-legs";

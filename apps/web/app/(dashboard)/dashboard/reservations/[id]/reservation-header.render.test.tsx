@@ -151,7 +151,7 @@ test("an editable reservation shows Edit first, on every screen, and not in the 
     item.textContent?.trim(),
   );
   assert.ok(!items.includes(words.edit.button), "no second Edit in the menu");
-  assert.ok(items.includes(words.actions.print));
+  assert.ok(items.includes(words.preparationSheet.open));
 });
 
 test("Send email and Download keep their words, shown from the small breakpoint", async () => {

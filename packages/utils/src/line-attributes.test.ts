@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { describeLineAttributes } from "./util.line-attributes";
+import { describeLineAttributes } from "./line-attributes";
 
 const axes = [
   { key: "color", label: "Couleur", position: 1 },

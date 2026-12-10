@@ -292,6 +292,7 @@ describe("MCP directory conformance", () => {
       reservations_archive: "overwrite",
       reservations_cancel: "overwrite/provider",
       reservations_get: "read",
+      reservations_get_preparation_sheet: "read",
       reservations_get_planning_timeline: "read",
       reservations_list: "read",
       reservations_list_archive_years: "read",

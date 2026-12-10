@@ -220,6 +220,10 @@ _Avoid_: status, checked out
 An append-only record of something that happened to a Unit (created, downtime declared or closed, retired, reinstated, assigned, unassigned), with the acting user and time. The source of the Unit's history timeline.
 _Avoid_: log, audit row, activity
 
+**Preparation sheet**:
+The printable page of one Reservation that the team takes to the stock before a handover: when and where the goods go out and come back, the Customer, each line with its options and quantity, the Units assigned and those still to assign, the accessories that go with it, what was recorded for each rented Unit, and the notes. Read from what the Reservation already holds, never stored; sensitive Custom fields are never on it. French UI: "Fiche de préparation".
+_Avoid_: printout, picking list, delivery note (bon de livraison), contract
+
 **Pricing kind**:
 The discriminant that decides how a Product's price is computed: duration (price is a function of rental duration) or fixed. French UI: "mode de tarification".
 _Avoid_: pricing type, price type, product type

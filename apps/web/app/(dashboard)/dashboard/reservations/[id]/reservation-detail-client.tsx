@@ -27,6 +27,7 @@ import { Button } from "@louez/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import {
   cn,
+  describeLineAttributes,
   formatCurrency,
   formatNumber,
   isBusinessBilling,
@@ -64,7 +65,6 @@ import { UnifiedPaymentSection, type PaymentMethod } from "./unified-payment-sec
 import { hasMobileReservationQuickActions } from "./util.mobile-reservation-quick-actions";
 import { getDepositTotals, getRentalPaid } from "@/lib/reservations/util.payment-status";
 import { UnitAssignmentSelector } from "@/components/dashboard/unit-assignment-selector";
-import { describeLineAttributes } from "@/lib/reservations/util.line-attributes";
 import { InspectionStatusCard } from "@/components/dashboard/inspection-status-card";
 import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
 import { storeLegLocationFromSnapshot } from "@/components/dashboard/util.reservation-store-legs";

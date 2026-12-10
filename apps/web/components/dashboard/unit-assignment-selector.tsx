@@ -40,13 +40,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@louez/ui';
-import { cn } from '@louez/utils';
+import { cn, type LineAttribute } from '@louez/utils';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { invalidateReservationAll } from '@/lib/orpc/invalidation';
 import { orpc } from '@/lib/orpc/react';
-import type { LineAttribute } from '@/lib/reservations/util.line-attributes';
 
 interface AvailableUnit {
   id: string;

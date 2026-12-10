@@ -188,7 +188,7 @@ const openArchiveDialog = async (container: HTMLElement) => {
 test("the menu offers no archive when the reservation may not be archived", async () => {
   const container = await renderHeader();
   await openMenu(container);
-  assert.ok(menuItemNamed(messages.dashboard.reservations.actions.print), "the menu is open");
+  assert.ok(menuItemNamed(messages.dashboard.reservations.preparationSheet.open), "the menu is open");
   assert.equal(menuItemNamed(words.action), undefined);
 });
 
