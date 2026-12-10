@@ -139,6 +139,8 @@ const PAYMENT_REFUSALS: Record<string, (details: Record<string, unknown>) => str
     'Only "adjustment" payments can have a negative amount',
   PAYMENT_RESERVATION_CLOSED: (details) =>
     `Cannot record payment on a ${String(details.status)} reservation`,
+  RESERVATION_ARCHIVED: () =>
+    "This reservation is archived: its money stays as it is. Restore it first, then try again",
   PAYMENT_STRIPE_NOT_DELETABLE: () =>
     "Cannot delete a Stripe payment. Refund it from the reservation's payment history in Louez.",
   DEPOSIT_RETURN_AMOUNT_INVALID: (details) =>

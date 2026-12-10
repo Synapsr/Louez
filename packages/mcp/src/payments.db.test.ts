@@ -10,6 +10,7 @@ import { createTestUrls, TEST_APP_URL } from "@louez/api/platform/test-urls";
 import {
   createTestDatabase,
   raceOnLockedRow,
+  raceOnOpenTransaction,
   skipWithoutTestDatabase,
   type TestDatabase,
 } from "@louez/db/testing";
@@ -1065,6 +1066,66 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
     assert.deepEqual(await paymentsOf(open.id), before);
     assert.deepEqual(await paymentsOf(cancelled.id), []);
     assert.deepEqual(await marks(), []);
+  });
+
+  test("an archived reservation records no payment by hand, even one approved before it was archived", async () => {
+    const authorization = await key();
+    const { id } = await reservation();
+    const deposit = { reservationId: id, type: "deposit", amount: "50.00", method: "cash" };
+    // Approved while the reservation was in use, carried out once it is archived.
+    const { id: token } = approval(await mcpCall(authorization, "record_payment", deposit));
+    await approve(token);
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ status: "completed", archivedAt: new Date() })
+      .where(orm.eq(louezDb.reservations.id, id));
+    const previews = await approvalCount();
+
+    const archived = {
+      code: "RESERVATION_ARCHIVED",
+      message:
+        "Not recorded: this reservation is archived. Restore it first, then record the payment. Nothing was written.",
+      retryable: false,
+    };
+    for (const type of ["deposit", "rental", "damage", "adjustment"]) {
+      const amount = type === "adjustment" ? "-20.00" : "10.00";
+      const result = await mcpCall(authorization, "record_payment", { ...deposit, type, amount });
+      assert.deepEqual(refusal(result), archived, type);
+    }
+    assert.deepEqual(
+      refusal(
+        await mcpCall(authorization, "record_payment", { ...deposit, confirmationToken: token }),
+      ),
+      archived,
+    );
+    assert.equal(await approvalCount(), previews, "no approval was asked");
+    assert.deepEqual(recorded, []);
+    assert.deepEqual(await paymentsOf(id), []);
+  });
+
+  test("a payment approved before the archive and waiting on its lock is refused once it commits", async () => {
+    const authorization = await key();
+    const { id } = await reservation();
+    const deposit = { reservationId: id, type: "deposit", amount: "50.00", method: "cash" };
+    const { id: token } = approval(await mcpCall(authorization, "record_payment", deposit));
+    await approve(token);
+
+    const [result] = await raceOnOpenTransaction(
+      database,
+      async (holder) => {
+        // The archive's write, under the reservation's lock, not committed yet.
+        await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [id]);
+        await holder.query(
+          "UPDATE reservations SET reservation_status = 'completed', archived_at = NOW() WHERE id = ?",
+          [id],
+        );
+      },
+      [() => mcpCall(authorization, "record_payment", { ...deposit, confirmationToken: token })],
+    );
+    assert.ok(result);
+    assert.equal(refusal(result).code, "RESERVATION_ARCHIVED");
+    assert.deepEqual(recorded, []);
+    assert.deepEqual(await paymentsOf(id), []);
   });
 
   test("an amount has at most the decimals of the reservation's currency, and a three-decimal currency is refused, on MCP and REST, before anything is asked", async () => {

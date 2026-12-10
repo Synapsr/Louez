@@ -188,6 +188,9 @@ describe("OpenAPI document", () => {
         "POST /reservations/{id}/status": "reservations_update_status",
         "POST /reservations/{id}/cancel": "reservations_cancel",
         "PATCH /reservations/{id}/notes": "reservations_update_notes",
+        "POST /reservations/{id}/archive": "reservations_archive",
+        "POST /reservations/{id}/restore": "reservations_restore",
+        "GET /reservations/archive/years": "reservations_list_archive_years",
         "POST /reservations": "reservations_create",
         "POST /reservations/{reservationId}/payments": "record_payment",
         "POST /reservations/{reservationId}/deposit-returns": "record_deposit_return",
@@ -903,7 +906,9 @@ describe("the public reference", () => {
     "POST /products/seasonal-pricings/{id}/duplicate",
     "POST /products/units/{unitId}/reinstate",
     "POST /products/{id}/duplicate",
+    "POST /reservations/{id}/archive",
     "POST /reservations/{id}/cancel",
+    "POST /reservations/{id}/restore",
     "POST /team/invitations/{id}/cancel",
     "POST /variants/{id}/withdraw",
   ];
@@ -1557,7 +1562,7 @@ describe("the content types an operation takes", () => {
         path,
       );
     }
-    assert.equal(none, 14);
+    assert.equal(none, 16);
   });
 
   test("an operation with a file field reads a multipart form and JSON, and nothing else", async () => {

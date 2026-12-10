@@ -6,6 +6,8 @@ import {
   getReservationInput,
   globalSearchInput,
   globalSearchOutput,
+  listArchiveYearsInput,
+  listArchiveYearsOutput,
   listCalendarPeriodOutput,
   listOverdueInput,
   listOverdueOutput,
@@ -15,6 +17,8 @@ import {
   listUpcomingOutput,
   pollReservationsInput,
   pollReservationsOutput,
+  reservationArchiveInput,
+  reservationArchiveOutput,
   reservationErrors,
   reservationOutput,
   reservationWindowInput,
@@ -28,12 +32,18 @@ import {
   type PlanningEntry,
 } from "../../contracts/reservations";
 import { ANSWER_PAGE_MCP_DEFAULT, answerPage } from "../../platform/answer-pages";
+import { platformErrors } from "../../platform/errors";
 import { customerLinks, productLinks, reservationLinks } from "../../platform/links";
 import { storeProcedure } from "../../platform/procedures";
 import {
   canSeeTestReservations,
   hidesTestReservation,
 } from "../../platform/test-reservation-visibility";
+import {
+  archiveReservation,
+  restoreReservation,
+  type ArchiveCaller,
+} from "../../services/reservation-archive";
 import { changeReservationDates, type DateChangePreview } from "../../services/reservation-dates";
 import {
   changeStoreReservationStatus,
@@ -44,6 +54,7 @@ import {
   getPlanningTimeline,
   getReservation,
   globalSearch,
+  listArchivedReservationYears,
   listCalendarPeriod,
   listOverdue,
   listReservations,
@@ -52,6 +63,7 @@ import {
   updateReservationNotes,
   type ReservationReader,
 } from "../../services/reservations";
+import { resolveTimezone } from "../../services/sales-window";
 import { approvalAsked, restApprovalAsked } from "../../platform/approval-help";
 import type { Consequences } from "../../platform/approval-rule";
 import type { ProcedureScope } from "../../platform/permissions";
@@ -70,6 +82,7 @@ import { confirmUnderLock, mayRead, type ProductContext } from "./product-contex
 const reader = (context: ProductContext): ReservationReader => ({
   storeId: context.actor.storeId,
   currency: context.store.settings?.currency ?? "EUR",
+  timezone: context.store.settings?.timezone ?? null,
   customers: mayRead(context, "customers"),
   payments: mayRead(context, "payments"),
   testReservations: canSeeTestReservations(context.actor),
@@ -92,6 +105,15 @@ const statusCaller = (context: ProductContext): StatusChangeCaller => ({
     slug: context.store.slug,
     ownerUserId: context.store.userId,
   },
+  ports: context.ports,
+});
+
+const archiveCaller = (context: ProductContext): ArchiveCaller => ({
+  storeId: context.actor.storeId,
+  userId: context.actor.credential.userId,
+  transport: context.actor.transport,
+  store: statusCaller(context).store,
+  currency: context.store.settings?.currency ?? "EUR",
   ports: context.ports,
 });
 
@@ -234,14 +256,14 @@ const list = storeProcedure
     mcp: {
       name: "reservations_list",
       title: "List Reservations",
-      description: `List the store's reservations as the dashboard does: by status (default: every open one), by period (today, this week, this month, on the start or the end date), by payment method (needs read access to payments), or by part of the number or the customer's name. Sorted by start date (newest first) unless sort says otherwise. Returns up to \`limit\` reservations (default 25, at most 100), the counts per status, the total that match and a nextCursor: passed back as cursor, with the same filters and sort, it gives the next page; it is null on the last page. Page numbers stop at the first 10,000 reservations. One reservation's lines, payments and history are in reservations_get. ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
+      description: `List the store's reservations as the dashboard does: by status (default: every open one), by period (today, this week, this month, on the start or the end date), by payment method (needs read access to payments), by part of the number or the customer's name, in or out of the archive (archived: include by default, exclude as the daily list, only as the archive), or by the year the rental starts. Sorted by start date (newest first) unless sort says otherwise. Returns up to \`limit\` reservations (default 25, at most 100), the counts per status, the total that match and a nextCursor: passed back as cursor, with the same filters and sort, it gives the next page; it is null on the last page. Page numbers stop at the first 10,000 reservations. One reservation's lines, payments and history are in reservations_get. ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
       bundle: "daily",
     },
   })
   .route({
     method: "GET",
     path: "/reservations",
-    description: `Lists the store's reservations, by start date, newest first. Filter by \`status\` (by default, every open one), \`period\` (today, this week or this month, on the start date or, with \`operation: return\`, the end date), \`paymentMethod\` (with a key that can read payments) or \`search\` (part of the number, or of the customer's name with a key that can read customers); \`sort\` and \`sortDirection\` change the order. Returns up to \`limit\` reservations (25 by default, 100 at most), the count per status and the total that match. To read on, pass \`nextCursor\` back as \`cursor\` with the same filters and sort; it is null on the last page. Numbered pages (\`page\`) stop at the first 10,000 reservations. A reservation's lines, payments and history are in \`GET /reservations/{id}\`. ${REST_LINKS_NOTE} ${REST_CUSTOMER_NOTE}`,
+    description: `Lists the store's reservations, by start date, newest first. Filter by \`status\` (by default, every open one), \`period\` (today, this week or this month, on the start date or, with \`operation: return\`, the end date), \`paymentMethod\` (with a key that can read payments), \`search\` (part of the number, or of the customer's name with a key that can read customers), \`archived\` (\`include\` by default, \`exclude\` as the dashboard's daily list, \`only\` as its archive) or \`year\` (the year the rental starts, in the store's time zone); \`sort\` and \`sortDirection\` change the order. Returns up to \`limit\` reservations (25 by default, 100 at most), the count per status and the total that match. To read on, pass \`nextCursor\` back as \`cursor\` with the same filters and sort; it is null on the last page. Numbered pages (\`page\`) stop at the first 10,000 reservations. A reservation's lines, payments and history are in \`GET /reservations/{id}\`. ${REST_LINKS_NOTE} ${REST_CUSTOMER_NOTE}`,
   })
   .input(listReservationsInput)
   .output(listReservationsOutput)
@@ -267,14 +289,14 @@ const get = storeProcedure
     mcp: {
       name: "reservations_get",
       title: "Get Reservation",
-      description: `Get one reservation with everything its dashboard page shows: status and dates, customer, lines with their products and assigned units, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first). ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
+      description: `Get one reservation with everything its dashboard page shows: status and dates, customer, lines with their products and assigned units, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (archivedAt) and what keeps it from being archived (archiveBlockers). ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
       bundle: "daily",
     },
   })
   .route({
     method: "GET",
     path: "/reservations/{id}",
-    description: `Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products and assigned units, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first). ${REST_LINKS_NOTE} ${REST_CUSTOMER_NOTE}`,
+    description: `Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products and assigned units, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (\`archivedAt\`) and what keeps it from being archived (\`archiveBlockers\`). ${REST_LINKS_NOTE} ${REST_CUSTOMER_NOTE}`,
   })
   .input(getReservationInput)
   .output(reservationOutput)
@@ -322,14 +344,14 @@ const listCalendarPeriodProcedure = storeProcedure
     mcp: {
       name: "reservations_list_calendar_period",
       title: "List Calendar Period",
-      description: `The reservations that overlap a window (from, to: ISO 8601, at most 400 days apart), by start date, as the calendar shows them: status, dates, amounts, customer, lines and delivery legs. ${WINDOW_PAGE_NOTE} ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
+      description: `The reservations that overlap a window (from, to: ISO 8601, at most 400 days apart), by start date, as the calendar shows them: status, dates, amounts, customer, lines and delivery legs. Archived reservations are left out (reservations_list with archived: only lists them). ${WINDOW_PAGE_NOTE} ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
       bundle: "daily",
     },
   })
   .route({
     method: "GET",
     path: "/reservations/calendar",
-    description: `Lists the reservations that overlap a window, by start date, as the dashboard's calendar shows them: status, dates, amounts, customer, lines and delivery legs. ${REST_WINDOW_NOTE} ${REST_LINKS_NOTE} ${REST_CUSTOMER_NOTE}`,
+    description: `Lists the reservations that overlap a window, by start date, as the dashboard's calendar shows them: status, dates, amounts, customer, lines and delivery legs. Archived reservations are left out (\`GET /reservations?archived=only\` lists them). ${REST_WINDOW_NOTE} ${REST_LINKS_NOTE} ${REST_CUSTOMER_NOTE}`,
   })
   .input(reservationWindowInput)
   .output(listCalendarPeriodOutput)
@@ -358,14 +380,14 @@ const getPlanningTimelineProcedure = storeProcedure
     mcp: {
       name: "reservations_get_planning_timeline",
       title: "Get Planning Timeline",
-      description: `The planning of a window (from, to: ISO 8601, at most 400 days apart): one entry per reservation and product, with the quantity, the assigned units and the delivery legs. ${WINDOW_PAGE_NOTE} Each entry has \`links\`, its reservation's dashboard page, to give the user. ${CUSTOMER_NOTE}`,
+      description: `The planning of a window (from, to: ISO 8601, at most 400 days apart): one entry per reservation and product, with the quantity, the assigned units and the delivery legs. Archived reservations are left out. ${WINDOW_PAGE_NOTE} Each entry has \`links\`, its reservation's dashboard page, to give the user. ${CUSTOMER_NOTE}`,
       bundle: "daily",
     },
   })
   .route({
     method: "GET",
     path: "/reservations/planning",
-    description: `Returns the planning of a window: one entry per reservation and product, with the quantity, the assigned units and the delivery legs. ${REST_WINDOW_NOTE} Each entry comes with \`links.dashboard\`, its reservation's page in the Louez dashboard. ${REST_CUSTOMER_NOTE}`,
+    description: `Returns the planning of a window: one entry per reservation and product, with the quantity, the assigned units and the delivery legs. Archived reservations are left out. ${REST_WINDOW_NOTE} Each entry comes with \`links.dashboard\`, its reservation's page in the Louez dashboard. ${REST_CUSTOMER_NOTE}`,
   })
   .input(reservationWindowInput)
   .output(getPlanningTimelineOutput)
@@ -626,6 +648,88 @@ const updateNotes = storeProcedure
     ),
   );
 
+// --- Archive -----------------------------------------------------------------
+
+const ARCHIVE_NOTE =
+  "Its status, amounts, payments, deposit, refunds, documents and history stay as they are, and nothing is charged, refunded or released.";
+
+const archive = storeProcedure
+  .meta({
+    capability: "reservations.archive",
+    scope: RESERVATIONS_WRITE,
+    mcp: {
+      name: "reservations_archive",
+      title: "Archive Reservation",
+      description: `Archive a closed reservation (completed, cancelled, rejected or declined): it leaves the dashboard's daily list, the calendar and the planning, and stays in the archive, the customer's page, the exports, the invoices, the statistics and the API (reservations_list with archived: only lists the archive). ${ARCHIVE_NOTE} Needs read access to payments, as whether it may be archived depends on its money. Refused with RESERVATION_NOT_ARCHIVABLE, nothing written, while it is open or while money about it is: details.blockers says why (open_status, balance_due, deposit_held, refund_pending), as reservations_get's archiveBlockers does. An archived one answers changed: false. Returns its status, archivedAt and its \`links\`, its dashboard page to give the user.`,
+      bundle: "daily",
+      effect: "overwrite",
+      annotations: { idempotentHint: true },
+    },
+  })
+  .route({
+    method: "POST",
+    path: "/reservations/{id}/archive",
+    description: `Archives a closed reservation (completed, cancelled, rejected or declined): it leaves the dashboard's daily list, the calendar and the planning, and stays in the archive, the customer's page, the exports, the invoices, the statistics and the API (\`GET /reservations?archived=only\`). ${ARCHIVE_NOTE} It needs a key that can read payments, as whether it may be archived depends on its money. Refused with \`RESERVATION_NOT_ARCHIVABLE\` and nothing written while it is open, its rental is not fully paid or a payment asked of the customer is open, a deposit is held or a refund is on its way: \`details.blockers\` lists the reasons (\`open_status\`, \`balance_due\`, \`deposit_held\`, \`refund_pending\`), as \`GET /reservations/{id}\` gives them in \`archiveBlockers\`. An archived reservation answers \`changed: false\`. Returns its status, \`archivedAt\` and \`links.dashboard\`.`,
+  })
+  .input(reservationArchiveInput)
+  .output(reservationArchiveOutput)
+  .handler(async ({ context, input }) => {
+    // Whether it may be archived is a fact about its money: the caller reads it.
+    if (!mayRead(context, "payments")) throw platformErrors.permissionDenied("payments:read");
+    await refuseHiddenTestReservation(context, input.id);
+    return linker(context).reservation(await archiveReservation(archiveCaller(context), input.id));
+  });
+
+const listArchiveYearsProcedure = storeProcedure
+  .meta({
+    capability: "reservations.listArchiveYears",
+    scope: { domain: "reservations", level: "read" },
+    mcp: {
+      name: "reservations_list_archive_years",
+      title: "List Archive Years",
+      description:
+        "The years the store's archive holds rentals of, newest first: the year each archived reservation starts in, in the store's time zone (timezone). reservations_list with archived: only and year lists the archived reservations of one of them.",
+      bundle: "daily",
+    },
+  })
+  .route({
+    method: "GET",
+    path: "/reservations/archive/years",
+    description:
+      "Lists the years the store's archive holds rentals of, newest first: the year each archived reservation starts in, in the store's time zone (`timezone`), as the dashboard's archive offers them in its year filter. `GET /reservations?archived=only&year=…` lists the archived reservations of one of them.",
+  })
+  .input(listArchiveYearsInput)
+  .output(listArchiveYearsOutput)
+  .handler(async ({ context }) => ({
+    years: await listArchivedReservationYears(reader(context)),
+    timezone: resolveTimezone(context.store.settings?.timezone),
+  }));
+
+const restore = storeProcedure
+  .meta({
+    capability: "reservations.restore",
+    scope: RESERVATIONS_WRITE,
+    mcp: {
+      name: "reservations_restore",
+      title: "Restore Archived Reservation",
+      description: `Take a reservation out of the archive: it is back in the dashboard's daily list, the calendar and the planning, with the status it had. ${ARCHIVE_NOTE} One not archived answers changed: false. Returns its status, archivedAt (null) and its \`links\`, its dashboard page to give the user.`,
+      bundle: "daily",
+      effect: "overwrite",
+      annotations: { idempotentHint: true },
+    },
+  })
+  .route({
+    method: "POST",
+    path: "/reservations/{id}/restore",
+    description: `Takes a reservation out of the archive: it is back in the dashboard's daily list, the calendar and the planning, with the status it had. ${ARCHIVE_NOTE} A reservation that is not archived answers \`changed: false\`. Returns its status, \`archivedAt\` (null) and \`links.dashboard\`.`,
+  })
+  .input(reservationArchiveInput)
+  .output(reservationArchiveOutput)
+  .handler(async ({ context, input }) => {
+    await refuseHiddenTestReservation(context, input.id);
+    return linker(context).reservation(await restoreReservation(archiveCaller(context), input.id));
+  });
+
 // --- Global search -----------------------------------------------------------
 
 export const globalSearchProcedure = storeProcedure
@@ -671,15 +775,18 @@ export const globalSearchProcedure = storeProcedure
 
 // The follow-up procedures of `dashboard.reservations` (routers/dashboard/reservations.ts).
 export {
+  archive,
   cancel,
   get,
   getPlanningTimelineProcedure as getPlanningTimeline,
   list,
+  listArchiveYearsProcedure as listArchiveYears,
   listCalendarPeriodProcedure as listCalendarPeriod,
   listOverdueProcedure as listOverdue,
   listUpcomingProcedure as listUpcoming,
   poll,
   update,
+  restore,
   updateNotes,
   updateStatus,
 };

@@ -792,6 +792,90 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       ]);
     });
 
+    test("a Stripe refund still pending is no payment on its way in: a new checkout leaves it, and it is completed once Stripe says so", async () => {
+      const writes = await import("./stripe-refund-writes");
+      const id = await createReservation("EUR", "30.00", "0.00");
+      const charge = await addPayment(id, "30.00", { stripeChargeId: "ch_refund_pending" });
+      /** Stripe's report of the charge: one refund of 10.00, as Stripe states it. */
+      const report = (status: string) =>
+        writes.recordChargeRefunds(louezDb.db, {
+          paymentId: charge,
+          reservationId: id,
+          chargeId: "ch_refund_pending",
+          currency: "EUR",
+          amountCapturedMinor: 3_000,
+          refunds: [
+            {
+              id: "re_refund_pending",
+              amount: 1_000,
+              created: 1_900_000_000,
+              status,
+              currency: "EUR",
+              failureReason: null,
+              operationId: null,
+            },
+          ],
+          source: "test",
+        });
+      const rows = async () =>
+        Object.fromEntries(
+          (
+            await louezDb.db
+              .select({
+                id: louezDb.payments.id,
+                amount: louezDb.payments.amount,
+                status: louezDb.payments.status,
+                refundId: louezDb.payments.stripeRefundId,
+                session: louezDb.payments.stripeCheckoutSessionId,
+              })
+              .from(louezDb.payments)
+              .where(eq(louezDb.payments.reservationId, id))
+          ).map((row) => [
+            row.id === charge ? "charge" : row.refundId ? "refund" : (row.session ?? row.id),
+            [row.amount, row.status],
+          ]),
+        );
+      const creditNotes = async () =>
+        (
+          await louezDb.db
+            .select({ payload: louezDb.apiEffects.payload })
+            .from(louezDb.apiEffects)
+            .where(
+              and(
+                eq(louezDb.apiEffects.type, "payment.refundCreditNote"),
+                eq(louezDb.apiEffects.reservationId, id),
+              ),
+            )
+        ).map(({ payload }) => payload.amount);
+
+      await report("pending");
+      assert.deepEqual(await rows(), {
+        charge: ["20.00", "completed"],
+        refund: ["10.00", "pending"],
+      });
+
+      // The 10.00 given back is owed again: the customer pays it.
+      const result = await start(id);
+      assert.ok(!("error" in result), JSON.stringify(result));
+      assert.deepEqual(asked(), [["eur", 1000]]);
+      assert.deepEqual(expireAsked, [], "nothing to replace");
+      assert.deepEqual(await rows(), {
+        charge: ["20.00", "completed"],
+        refund: ["10.00", "pending"],
+        cs_pay_1: ["10.00", "pending"],
+      });
+      assert.deepEqual(await creditNotes(), [], "none owed while Stripe holds it pending");
+
+      await report("succeeded");
+      await report("succeeded");
+      assert.deepEqual(await rows(), {
+        charge: ["20.00", "completed"],
+        refund: ["10.00", "completed"],
+        cs_pay_1: ["10.00", "pending"],
+      });
+      assert.deepEqual(await creditNotes(), ["10.00"], "one credit note, for the refund");
+    });
+
     test("in another currency: a card payment in dollars settles nothing of euros; yen are charged in yen", async () => {
       const euros = await createReservation("EUR", "30.00", "0.00");
       await addPayment(euros, "9.00", { currency: "USD" });

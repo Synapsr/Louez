@@ -59,7 +59,7 @@ import {
   refundedPaymentState,
   refundStatusByRow,
 } from "@/lib/reservations/util.payment-status";
-import { getRentalBalance } from "@/lib/reservations/util.rental-amount";
+import { getRentalBalance } from "@louez/utils";
 import { getReservationActions } from "@/lib/reservations/util.reservation-actions";
 import { getReservationUpdates } from "@/lib/reservations/util.reservation-updates";
 import { getCheckoutFailure } from "@/lib/reservations/util.checkout-failure";

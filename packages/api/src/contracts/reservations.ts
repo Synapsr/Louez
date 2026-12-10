@@ -4,6 +4,14 @@ import { z } from "zod";
 import { answerPageInput } from "../platform/answer-pages";
 import { apiError } from "../platform/errors";
 import { resourceLinksSchema } from "./links";
+import {
+  ARCHIVE_BLOCKER_TEXTS,
+  RESERVATION_ARCHIVE_BLOCKERS,
+  RESERVATION_ARCHIVED_FILTERS,
+  RESERVATION_YEAR_MAX,
+  RESERVATION_YEAR_MIN,
+  type ReservationArchiveBlocker,
+} from "./reservation-archive";
 import { STRIPE_REFUND_STATUSES } from "./stripe-refunds";
 
 /**
@@ -25,6 +33,8 @@ import { STRIPE_REFUND_STATUSES } from "./stripe-refunds";
  * from `ports.urls`).
  */
 
+/** Longest search `reservations.list` takes, in characters. */
+export const RESERVATION_SEARCH_MAX = 100;
 /** Largest page `reservations.list` returns, and its default. */
 export const RESERVATION_PAGE_MAX = 100;
 export const RESERVATION_PAGE_DEFAULT = 25;
@@ -127,7 +137,22 @@ export const listReservationsInput = z.object({
     .enum(LIST_STATUSES)
     .optional()
     .describe(
-      "Only this status. cancelled also covers rejected and declined. Default all, which leaves out cancelled, rejected and declined reservations unless `search` is set.",
+      "Only this status. cancelled also covers rejected and declined. Default all, which leaves out cancelled, rejected and declined reservations unless `search` is set or `archived` is only.",
+    ),
+  archived: z
+    .enum(RESERVATION_ARCHIVED_FILTERS)
+    .optional()
+    .describe(
+      "include (default): archived reservations with the others; exclude: without them, as the dashboard's daily list; only: the archived ones alone, as the dashboard's archive. The counts follow it.",
+    ),
+  year: z.coerce
+    .number()
+    .int()
+    .min(RESERVATION_YEAR_MIN)
+    .max(RESERVATION_YEAR_MAX)
+    .optional()
+    .describe(
+      "Only reservations whose rental starts in this calendar year, in the store's time zone.",
     ),
   period: z
     .enum(["today", "week", "month"])
@@ -147,7 +172,7 @@ export const listReservationsInput = z.object({
   search: z
     .string()
     .trim()
-    .max(100)
+    .max(RESERVATION_SEARCH_MAX)
     .optional()
     .describe(
       "Part of the reservation number, or of the customer's name (only when the connection may read customers).",
@@ -205,6 +230,8 @@ const reservationListItemSchema = z.object({
   depositAmount: moneySchema,
   totalAmount: moneySchema,
   ...contractSignatureShape,
+  /** When the store archived it; null while it is not archived. */
+  archivedAt: z.date().nullable(),
   customer: customerSummarySchema.nullable(),
   /** What was paid toward the rental, refunds taken off. */
   rentalPaid: moneySchema,
@@ -311,6 +338,17 @@ export const reservationSchema = z.object({
   updatedAt: z.date(),
   pickedUpAt: z.date().nullable(),
   returnedAt: z.date().nullable(),
+  /**
+   * When the store archived it: out of the daily list and the planning, its
+   * status, amounts, payments and documents as they were. Null while it is not.
+   */
+  archivedAt: z.date().nullable(),
+  /**
+   * What keeps it from being archived now; empty when it can be
+   * (`reservations.archive`). Without read access to payments, only
+   * `open_status`: the others tell of its money.
+   */
+  archiveBlockers: z.array(z.enum(RESERVATION_ARCHIVE_BLOCKERS)),
   ...contractSignatureShape,
   subtotalAmount: moneySchema,
   depositAmount: moneySchema,
@@ -863,6 +901,33 @@ export const updateReservationNotesOutput = z.object({
   ...linksShape,
 });
 
+/** `reservations.listArchiveYears`: the archive's rental years, for its year filter. */
+export const listArchiveYearsInput = z.object({});
+
+export const listArchiveYearsOutput = z.object({
+  /** The years archived rentals start in, newest first, in the store's time zone; each one `year` takes. */
+  years: z.array(z.number().int().min(RESERVATION_YEAR_MIN).max(RESERVATION_YEAR_MAX)),
+  /** The store's time zone, which sets where a year starts. */
+  timezone: z.string(),
+});
+
+/** `reservations.archive` and `reservations.restore`. */
+export const reservationArchiveInput = z.object({ id: idSchema });
+
+export const reservationArchiveSchema = z.object({
+  id: z.string(),
+  number: z.string(),
+  /** Its status, which the archive never changes. */
+  status: reservationStatusSchema,
+  /** When it was archived; null once restored. */
+  archivedAt: z.date().nullable(),
+  /** False when it already was where the call asked: nothing was written. */
+  changed: z.boolean(),
+});
+export type ReservationArchiveChange = z.infer<typeof reservationArchiveSchema>;
+
+export const reservationArchiveOutput = reservationArchiveSchema.extend(linksShape);
+
 // --- Dates -------------------------------------------------------------------
 
 /**
@@ -1252,6 +1317,21 @@ export const reservationErrors = {
       i18nKey: "errors.reservationStatusChanged",
       retryable: true,
       details: { id },
+    }),
+  /**
+   * The reservation cannot be archived now, for each reason in `blockers`
+   * (`RESERVATION_ARCHIVE_BLOCKERS`): nothing was written. A closed status,
+   * money settled, no deposit held and no refund on its way let it in.
+   */
+  notArchivable: (
+    id: string,
+    status: ReservationStatus,
+    blockers: readonly ReservationArchiveBlocker[],
+  ) =>
+    apiError("CONFLICT", "RESERVATION_NOT_ARCHIVABLE", {
+      message: `Not archived: ${blockers.map((blocker) => ARCHIVE_BLOCKER_TEXTS[blocker].said(status)).join("; ")}. Nothing was written.`,
+      i18nKey: ARCHIVE_BLOCKER_TEXTS[blockers[0] ?? "open_status"].i18nKey,
+      details: { id, status, blockers: [...blockers] },
     }),
   pageTooDeep: () =>
     apiError("BAD_REQUEST", "PAGE_TOO_DEEP", {

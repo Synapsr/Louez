@@ -10,6 +10,7 @@ const utils: Record<string, unknown> = require("@louez/utils");
 mock.module("@louez/utils", { namedExports: utils });
 
 const {
+  depositBalance,
   depositReturnAmount,
   paymentAmount,
   recordedPaymentAmount,
@@ -81,5 +82,35 @@ describe("an amount that is not text", () => {
       );
       assert.equal(refusedWhateverTheCurrency(value, true), true, label);
     }
+  });
+});
+
+// What a deposit return may still give back: a Stripe refund of the deposit
+// still pending at Stripe has already gone back, as Stripe counts it.
+describe("the deposit still returnable", () => {
+  test("counts a Stripe refund pending at Stripe as returned, never a failed one", () => {
+    const deposit = { type: "deposit", status: "completed", amount: "50.00" };
+    const stripeRefund = (status: string) => ({
+      type: "deposit_return",
+      status,
+      amount: "20.00",
+      stripeRefundId: "re_1",
+      stripePaymentIntentId: null,
+      stripeCheckoutSessionId: null,
+    });
+    for (const status of ["completed", "pending"]) {
+      assert.deepEqual(depositBalance([deposit, stripeRefund(status)]), {
+        collected: 5_000,
+        returned: 2_000,
+        returnable: 3_000,
+      });
+    }
+    assert.equal(depositBalance([deposit, stripeRefund("failed")]).returnable, 5_000);
+    // A return recorded by hand that is not completed gives nothing back.
+    assert.equal(
+      depositBalance([deposit, { type: "deposit_return", status: "pending", amount: "20.00" }])
+        .returnable,
+      5_000,
+    );
   });
 });

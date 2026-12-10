@@ -4,6 +4,8 @@ import { GlobeSolidIcon, UserPlusSolidIcon } from '@louez/ui/icons'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
+  Archive,
+  ArchiveRestore,
   Clock,
   CheckCircle,
   XCircle,
@@ -82,6 +84,8 @@ type ActivityType =
   | 'quote_accepted'
   | 'quote_declined'
   | 'contract_signed'
+  | 'archived'
+  | 'restored'
 
 // Done by the customer themselves when no staff member is attached to the activity.
 const CUSTOMER_ACTIVITY_TYPES = new Set<ActivityType>([
@@ -341,6 +345,16 @@ const ACTIVITY_CONFIG: Record<
     icon: FileCheck2,
     bgColor: 'bg-emerald-100 dark:bg-emerald-950/50',
     iconColor: 'text-emerald-600 dark:text-emerald-400',
+  },
+  archived: {
+    icon: Archive,
+    bgColor: 'bg-gray-100 dark:bg-gray-900/50',
+    iconColor: 'text-gray-600 dark:text-gray-400',
+  },
+  restored: {
+    icon: ArchiveRestore,
+    bgColor: 'bg-blue-100 dark:bg-blue-950/50',
+    iconColor: 'text-blue-600 dark:text-blue-400',
   },
 }
 

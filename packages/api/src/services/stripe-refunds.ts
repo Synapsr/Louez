@@ -271,6 +271,8 @@ function refusalError(refusal: StripeRefundRefusal, paymentId: string): Error {
       return stripeRefundErrors.chargeShared(String(refusal.message ?? ""));
     case "NO_STRIPE_ACCOUNT":
       return stripeRefundErrors.noStripeAccount();
+    case "RESERVATION_ARCHIVED":
+      return stripeRefundErrors.reservationArchived();
     case "REFUND_EXCEEDS_REFUNDABLE":
       return stripeRefundErrors.exceedsRefundable(
         {

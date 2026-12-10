@@ -34,7 +34,7 @@ import {
 } from "@/components/dashboard/contract-signature-badge";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { getCurrencySymbol } from "@louez/utils";
+import { getCurrencySymbol, isPaymentReceipt } from "@louez/utils";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -203,7 +203,11 @@ export function ReservationsTableView({
                   status,
                 );
                 const hasPendingOnlinePayment = reservation.payments.some(
-                  (p) => p.method === "stripe" && p.status === "pending" && p.type === "rental",
+                  (p) =>
+                    p.method === "stripe" &&
+                    p.status === "pending" &&
+                    p.type === "rental" &&
+                    isPaymentReceipt(p),
                 );
                 const isLoading = loadingAction?.startsWith(reservation.id);
                 const isPending = status === "pending";

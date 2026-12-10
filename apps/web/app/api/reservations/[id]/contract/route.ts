@@ -5,6 +5,7 @@ import { getCurrentStore } from '@/lib/store-context'
 import { reservations } from '@louez/db'
 import { eq, and } from 'drizzle-orm'
 import { generateContract, getContractPdfBuffer } from '@/lib/pdf/generate'
+import { readArchivedContract } from '@/lib/pdf/stored-contract'
 import type { SupportedLocale } from '@/lib/pdf/contract'
 import {
   captureProductServerEvent,
@@ -67,6 +68,24 @@ export async function GET(
     return new NextResponse('Reservation not found', { status: 404 })
   }
 
+  // An archived reservation's contract is a record: the PDF stored for it is
+  // served as it is, never rendered again. Without one, it is rendered once below.
+  const archived = await readArchivedContract(reservationId)
+  if (archived?.pdf) {
+    await captureReservationActionSucceeded({
+      distinctId: store.userId,
+      storeId: store.id,
+      reservationId,
+      action: reservationAnalyticsActions.downloadContract,
+    })
+    return new NextResponse(new Uint8Array(archived.pdf), {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${archived.document.fileName}"`,
+      },
+    })
+  }
+
   // Detect language from Accept-Language header or query parameter
   const url = new URL(request.url)
   const langParam = url.searchParams.get('lang')
@@ -81,7 +100,8 @@ export async function GET(
     locale = getPreferredLocale(acceptLanguage)
   }
 
-  // Always regenerate contract to ensure latest data with correct locale
+  // Always regenerate contract to ensure latest data with correct locale (an
+  // archived reservation's stored one is kept: `generateContract` returns it)
   const contract = await generateContract({ reservationId, regenerate: true, locale })
   if (!contract) {
     await captureProductServerEvent({

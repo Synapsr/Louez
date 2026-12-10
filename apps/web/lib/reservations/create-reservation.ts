@@ -21,6 +21,7 @@ import {
   findStoreTestReservation,
   insertReservation,
   isDemoStore,
+  isPaymentReceiptSql,
   lockReservationOnlyInTransaction,
   payments,
   productAccessories,
@@ -950,6 +951,8 @@ export const supersedePendingCheckout = async (
         eq(payments.reservationId, lock.reservationId),
         eq(payments.type, "rental"),
         eq(payments.status, "pending"),
+        // Money on its way in only: a refund still pending at Stripe is left as it is.
+        isPaymentReceiptSql(),
       ),
     );
 

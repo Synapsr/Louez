@@ -904,6 +904,13 @@
       "when": 1796762258014,
       "tag": "0123_stripe_migration_banner",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "5",
+      "when": 1796811408379,
+      "tag": "0124_reservation_archive",
+      "breakpoints": true
     }
   ]
 }

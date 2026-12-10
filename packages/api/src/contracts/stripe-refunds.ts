@@ -239,6 +239,13 @@ export const stripeRefundErrors = {
     apiError("CONFLICT", "NO_STRIPE_ACCOUNT", {
       message: "The store has no Stripe account to refund this payment from.",
     }),
+  /** The payment's reservation is archived: no refund starts until it is restored. */
+  reservationArchived: () =>
+    apiError("CONFLICT", "RESERVATION_ARCHIVED", {
+      message:
+        "Not refunded: this payment's reservation is archived. Restore the reservation first, then refund the payment. Nothing was asked of Stripe.",
+      i18nKey: "errors.reservationArchived",
+    }),
   exceedsRefundable: (balance: OnlineRefundBalance, money: (amount: string) => string) =>
     apiError("CONFLICT", "REFUND_EXCEEDS_REFUNDABLE", {
       message:
@@ -295,6 +302,7 @@ export const STRIPE_REFUND_REFUSAL_CODES = [
   "PAYMENT_DISPUTED",
   "PAYMENT_CHARGE_SHARED",
   "NO_STRIPE_ACCOUNT",
+  "RESERVATION_ARCHIVED",
   "REFUND_EXCEEDS_REFUNDABLE",
   "REFUND_EXCEEDS_AVAILABLE_BALANCE",
   "REFUND_BALANCE_UNAVAILABLE",

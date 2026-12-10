@@ -7,6 +7,7 @@ import type { ApiEffectSenders } from "@louez/api/platform/effects";
 import {
   createTestDatabase,
   raceOnLockedRow,
+  raceOnOpenTransaction,
   skipWithoutTestDatabase,
   type TestDatabase,
   waitForLockWaits,
@@ -1168,6 +1169,37 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
     assert.equal(stripe.calls.length, 0);
   });
 
+  test("an archived reservation takes no new hold, and one archived while the request waits for its lock is read as archived", async () => {
+    const stripe = stripeWithCard();
+    const archived = await createReservation();
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ archivedAt: new Date() })
+      .where(eq(louezDb.reservations.id, archived));
+    assert.deepEqual(await request(archived, stripe), {
+      ok: false,
+      error: "errors.reservationArchived",
+    });
+    assert.deepEqual(await readHolds(archived), []);
+
+    // The archive holds the reservation's lock while it archives: the request, waiting
+    // for it, reads the reservation as archived and asks Stripe nothing.
+    const meanwhile = await createReservation();
+    const [answer] = await raceOnOpenTransaction(
+      database,
+      async (holder) => {
+        await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [meanwhile]);
+        await holder.query("UPDATE reservations SET archived_at = UTC_TIMESTAMP() WHERE id = ?", [
+          meanwhile,
+        ]);
+      },
+      [() => request(meanwhile, stripe)],
+    );
+    assert.deepEqual(answer, { ok: false, error: "errors.reservationArchived" });
+    assert.deepEqual(await readHolds(meanwhile), []);
+    assert.equal(stripe.calls.length, 0);
+  });
+
   test("each write about a hold marks the reservation for the billing service", async () => {
     const env = { billing: process.env.LOUEZ_BILLING, url: process.env.BILLING_SERVICE_URL };
     process.env.LOUEZ_BILLING = "cloud";
@@ -1415,6 +1447,60 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       assert.ok(asked.requested);
       assert.equal(asked.emailSent, false);
       assert.deepEqual(await readActivity(failed), ["access_link_sent"]);
+    });
+
+    test("an archived reservation is sent no new link, even one archived while the link waits for its lock", async () => {
+      const deps = {
+        database: louezDb.db,
+        emailConfigured: () => true,
+        sendEmail: async () => {
+          throw new Error("no email is sent");
+        },
+      };
+      const store = {
+        id: STORE,
+        slug: "deposit-hold",
+        settings: { currency: "EUR" },
+        stripeAccountId: NEXT_ACCOUNT,
+        stripeChargesEnabled: true,
+      };
+      const ask = (reservationId: string) =>
+        authorizationRequest.requestDepositAuthorizationAfterLeftAccountFailure(deps, {
+          store,
+          reservationId,
+          actorUserId: null,
+        });
+      const linksOf = (reservationId: string) =>
+        louezDb.db
+          .select({ id: louezDb.verificationCodes.id })
+          .from(louezDb.verificationCodes)
+          .where(eq(louezDb.verificationCodes.reservationId, reservationId));
+
+      const archived = await createReservation({ depositStatus: "failed" });
+      await checkoutSavedCard(archived, ACCOUNT);
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ archivedAt: new Date() })
+        .where(eq(louezDb.reservations.id, archived));
+      assert.deepEqual(await ask(archived), { requested: false });
+      assert.deepEqual(await linksOf(archived), []);
+      assert.deepEqual(await readActivity(archived), []);
+
+      const meanwhile = await createReservation({ depositStatus: "failed" });
+      await checkoutSavedCard(meanwhile, ACCOUNT);
+      const [answer] = await raceOnOpenTransaction(
+        database,
+        async (holder) => {
+          await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [meanwhile]);
+          await holder.query("UPDATE reservations SET archived_at = UTC_TIMESTAMP() WHERE id = ?", [
+            meanwhile,
+          ]);
+        },
+        [() => ask(meanwhile)],
+      );
+      assert.deepEqual(answer, { requested: false });
+      assert.deepEqual(await linksOf(meanwhile), []);
+      assert.deepEqual(await readActivity(meanwhile), []);
     });
 
     test("a lookup reads the attempt's account only", async () => {

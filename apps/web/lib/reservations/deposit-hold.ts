@@ -262,6 +262,8 @@ export async function releaseOwedHold(
 
 export type DepositHoldError =
   | "errors.reservationNotFound"
+  /** The archive keeps its money as it is: no new hold until the reservation is restored. */
+  | "errors.reservationArchived"
   /** A test reservation holds nothing on a card (lib/test-reservations). */
   | "errors.testReservationRefused"
   | "errors.stripe.noSavedCard"
@@ -462,6 +464,7 @@ async function claimAttempt(
         depositStatus: reservations.depositStatus,
         stripeCustomerId: reservations.stripeCustomerId,
         stripePaymentMethodId: reservations.stripePaymentMethodId,
+        archivedAt: reservations.archivedAt,
       })
       .from(reservations)
       .where(and(eq(reservations.id, input.reservationId), eq(reservations.storeId, input.storeId)))
@@ -545,6 +548,9 @@ async function claimAttempt(
       };
     }
 
+    // No new attempt on an archived reservation: a hold would be a deposit the archive
+    // hides. One already sent is answered above, whatever Stripe made of it.
+    if (reservation.archivedAt) return refusal("errors.reservationArchived");
     if (!reservation.stripeCustomerId || !reservation.stripePaymentMethodId) {
       return refusal("errors.stripe.noSavedCard");
     }

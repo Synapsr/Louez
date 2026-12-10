@@ -606,6 +606,35 @@ describe(
       paymentId: string;
     };
 
+    test("an archived reservation's payment is refunded through no transport, even with an approval given before; nothing is asked of Stripe", async () => {
+      const authorization = await key();
+      const paid = await onlinePayment();
+      const args = { paymentId: paid.paymentId, amount: "40.00" };
+      const id = approvalOf(await mcpCall(authorization, "refund_payment", args));
+      await approve(id);
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ status: "completed", archivedAt: new Date() })
+        .where(orm.eq(louezDb.reservations.id, paid.reservationId));
+      const before = await approvalsCount();
+
+      for (const call of [args, { ...args, confirmationToken: id }]) {
+        const result = await mcpCall(authorization, "refund_payment", call);
+        assert.equal(errorOf(result)?.code, "RESERVATION_ARCHIVED", textOf(result));
+      }
+      await assert.rejects(
+        rpc(OWNER, "dashboard.payments.refund", args),
+        rpcRefusal("RESERVATION_ARCHIVED"),
+      );
+      await assert.rejects(
+        rpc(OWNER, "dashboard.payments.previewRefund", { paymentId: paid.paymentId }),
+        rpcRefusal("RESERVATION_ARCHIVED"),
+      );
+      assert.equal(await approvalsCount(), before, "nothing asked");
+      assert.deepEqual(await operationsOf(paid.paymentId), []);
+      assert.deepEqual(stripe.creates, []);
+    });
+
     test("a session refunds without an approval; the assistant acting for it and a key are asked one", async () => {
       const paid = await onlinePayment();
       const before = await approvalsCount();

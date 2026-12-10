@@ -18,9 +18,10 @@ import {
   isRateBasedProduct,
   minutesToPriceDuration,
   roundToMinorUnit,
+  getRentalOverpaid,
+  getRentalRemaining,
 } from "@louez/utils";
 
-import { getRentalOverpaid, getRentalRemaining } from "@/lib/reservations/util.rental-amount";
 import { calculateCartItemPrice } from "@/lib/utils/cart-pricing";
 import { calculateDuration } from "@/lib/utils/duration";
 import { getEffectiveDiscountPercent } from "@/lib/utils/util.discount-visibility";

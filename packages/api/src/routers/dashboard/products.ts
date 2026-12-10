@@ -744,14 +744,14 @@ const getReservationTimeline = storeProcedure
     mcp: {
       name: "products_get_reservation_timeline",
       title: "Get Product Reservation Timeline",
-      description: `When a product is out: the reservations that hold it between \`from\` and \`to\` (ISO 8601, at most 400 days apart), with their dates, customer, amounts, quantity and assigned units, and the downtimes of its units in that window. Without a limit, a page holds ${ANSWER_PAGE_MCP_DEFAULT} reservations over MCP and every one over the REST API; nextCursor, when not null, reads on, and every page holds the downtimes. Needs read access to products, reservations and customers; without the last two it answers PERMISSION_DENIED.`,
+      description: `When a product is out: the reservations that hold it between \`from\` and \`to\` (ISO 8601, at most 400 days apart), with their dates, customer, amounts, quantity and assigned units, and the downtimes of its units in that window. Archived reservations are left out. Without a limit, a page holds ${ANSWER_PAGE_MCP_DEFAULT} reservations over MCP and every one over the REST API; nextCursor, when not null, reads on, and every page holds the downtimes. Needs read access to products, reservations and customers; without the last two it answers PERMISSION_DENIED.`,
       bundle: "catalog",
     },
   })
   .route({
     method: "GET",
     path: "/products/{id}/reservation-timeline",
-    description: `Shows when a product is out between \`from\` and \`to\` (ISO 8601, at most ${PRODUCT_TIMELINE_MAX_DAYS} days apart, or \`PRODUCT_TIMELINE_RANGE_INVALID\`): the reservations with this product whose dates overlap the window, by start date, each with its status, dates, customer's name, amounts, quantity of the product, assigned units and lines; and the downtimes of its units in the window. Without \`limit\`, the answer holds every reservation; with one (${ANSWER_PAGE_MAX} at most), pass \`nextCursor\` back as \`cursor\` to read on. Every page holds all the downtimes. It needs a key that can read products, reservations and customers; another key answers \`PERMISSION_DENIED\`.`,
+    description: `Shows when a product is out between \`from\` and \`to\` (ISO 8601, at most ${PRODUCT_TIMELINE_MAX_DAYS} days apart, or \`PRODUCT_TIMELINE_RANGE_INVALID\`): the reservations with this product whose dates overlap the window, by start date, each with its status, dates, customer's name, amounts, quantity of the product, assigned units and lines; and the downtimes of its units in the window. Archived reservations are left out. Without \`limit\`, the answer holds every reservation; with one (${ANSWER_PAGE_MAX} at most), pass \`nextCursor\` back as \`cursor\` to read on. Every page holds all the downtimes. It needs a key that can read products, reservations and customers; another key answers \`PERMISSION_DENIED\`.`,
   })
   .input(productTimelineInput)
   .output(productTimelineOutput)

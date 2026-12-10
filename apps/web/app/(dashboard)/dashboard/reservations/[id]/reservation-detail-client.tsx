@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { Building2, ExternalLink, MapPin, Pencil, Store, Truck, Shield, User } from "lucide-react";
 
+import { isArchivableReservationStatus } from "@louez/api/contracts/reservation-archive";
 import type { ReservationItemDetailsView } from "@louez/api/services/customer-fields-online";
 import { DEFAULT_CONTRACT_SIGNATURE_MODE, type ContractSignatureMode } from "@louez/types";
 import { Button } from "@louez/ui";
@@ -16,6 +17,9 @@ import {
   formatNumber,
   isBusinessBilling,
   resolveReservationBilling,
+  getRentalRemaining,
+  getReservationRentalAmount,
+  isPaymentReceipt,
 } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -28,6 +32,7 @@ import { EmailContactPopover } from "@/components/dashboard/email-contact-popove
 import { PhoneContactPopover } from "@/components/dashboard/phone-contact-popover";
 import { ReservationItemsCard } from "./reservation-items-card";
 import { ReservationItemDetailsCard } from "./reservation-item-details-card";
+import { ReservationArchivedBanner } from "./reservation-archived-banner";
 import { ReservationHeader } from "./reservation-header";
 import { ReservationBillingDialog } from "./reservation-billing-dialog";
 import { ReservationCustomerNotes, ReservationNotes } from "./reservation-notes";
@@ -41,10 +46,6 @@ import { describeLineAttributes } from "@/lib/reservations/util.line-attributes"
 import { InspectionStatusCard } from "@/components/dashboard/inspection-status-card";
 import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
 import { storeLegLocationFromSnapshot } from "@/components/dashboard/util.reservation-store-legs";
-import {
-  getRentalRemaining,
-  getReservationRentalAmount,
-} from "@/lib/reservations/util.rental-amount";
 import { InvoiceDocumentsCard, type ReservationInvoiceDocument } from "./invoice-documents-card";
 import { getReservationDeliveryDisplayMode } from "./util.reservation-delivery-display";
 
@@ -106,6 +107,8 @@ interface ReservationDetailClientProps {
   /** What the member may do with a payment taken online; nothing when not given. */
   stripeAccess?: ComponentProps<typeof UnifiedPaymentSection>["stripeAccess"];
   readOnly?: boolean;
+  /** The member may write: the archive's actions show. */
+  canWrite?: boolean;
   /** The dashboard's store: shows the reservation's partner card (Liens partenaires). */
   storeId?: string;
   onBack?: () => void;
@@ -144,6 +147,7 @@ export function ReservationDetailClient({
   initialItemDetails,
   stripeAccess = NO_STRIPE_ACCESS,
   readOnly = false,
+  canWrite = false,
   storeId,
   onBack,
   onPreviewEmail,
@@ -214,7 +218,8 @@ export function ReservationDetailClient({
   );
 
   const hasOnlinePaymentPending = (reservation.payments || []).some(
-    (p: any) => p.method === "stripe" && p.type === "rental" && p.status === "pending",
+    (p: any) =>
+      p.method === "stripe" && p.type === "rental" && p.status === "pending" && isPaymentReceipt(p),
   );
 
   const insuredProductIds = new Set<string>(
@@ -263,6 +268,11 @@ export function ReservationDetailClient({
     <div className={cn("space-y-4 sm:space-y-6", showMobileQuickActions && "pb-28 md:pb-0")}>
       <ReservationHeader
         readOnly={readOnly}
+        archiveBlockers={
+          !readOnly && canWrite && !reservation.archivedAt && isArchivableReservationStatus(status)
+            ? (reservation.archiveBlockers ?? [])
+            : undefined
+        }
         onBack={onBack}
         onPreviewEmail={onPreviewEmail}
         reservationId={reservation.id}
@@ -291,6 +301,15 @@ export function ReservationDetailClient({
         currency={currency}
         sentEmails={reservation.sentEmails || []}
       />
+
+      {reservation.archivedAt && (
+        <ReservationArchivedBanner
+          reservationId={reservation.id}
+          archivedAt={reservation.archivedAt}
+          storeTimezone={storeTimezone}
+          canRestore={canWrite && !readOnly}
+        />
+      )}
 
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0">

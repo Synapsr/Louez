@@ -1280,7 +1280,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/products/{id}/reservation-timeline",
       "summary": "Get Product Reservation Timeline",
-      "description": "Shows when a product is out between `from` and `to` (ISO 8601, at most 400 days apart, or `PRODUCT_TIMELINE_RANGE_INVALID`): the reservations with this product whose dates overlap the window, by start date, each with its status, dates, customer's name, amounts, quantity of the product, assigned units and lines; and the downtimes of its units in the window. Without `limit`, the answer holds every reservation; with one (500 at most), pass `nextCursor` back as `cursor` to read on. Every page holds all the downtimes. It needs a key that can read products, reservations and customers; another key answers `PERMISSION_DENIED`.",
+      "description": "Shows when a product is out between `from` and `to` (ISO 8601, at most 400 days apart, or `PRODUCT_TIMELINE_RANGE_INVALID`): the reservations with this product whose dates overlap the window, by start date, each with its status, dates, customer's name, amounts, quantity of the product, assigned units and lines; and the downtimes of its units in the window. Archived reservations are left out. Without `limit`, the answer holds every reservation; with one (500 at most), pass `nextCursor` back as `cursor` to read on. Every page holds all the downtimes. It needs a key that can read products, reservations and customers; another key answers `PERMISSION_DENIED`.",
       "pathParams": [
         {
           "name": "id",
@@ -2137,7 +2137,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations",
       "summary": "List Reservations",
-      "description": "Lists the store's reservations, by start date, newest first. Filter by `status` (by default, every open one), `period` (today, this week or this month, on the start date or, with `operation: return`, the end date), `paymentMethod` (with a key that can read payments) or `search` (part of the number, or of the customer's name with a key that can read customers); `sort` and `sortDirection` change the order. Returns up to `limit` reservations (25 by default, 100 at most), the count per status and the total that match. To read on, pass `nextCursor` back as `cursor` with the same filters and sort; it is null on the last page. Numbered pages (`page`) stop at the first 10,000 reservations. A reservation's lines, payments and history are in `GET /reservations/{id}`. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Lists the store's reservations, by start date, newest first. Filter by `status` (by default, every open one), `period` (today, this week or this month, on the start date or, with `operation: return`, the end date), `paymentMethod` (with a key that can read payments), `search` (part of the number, or of the customer's name with a key that can read customers), `archived` (`include` by default, `exclude` as the dashboard's daily list, `only` as its archive) or `year` (the year the rental starts, in the store's time zone); `sort` and `sortDirection` change the order. Returns up to `limit` reservations (25 by default, 100 at most), the count per status and the total that match. To read on, pass `nextCursor` back as `cursor` with the same filters and sort; it is null on the last page. Numbered pages (`page`) stop at the first 10,000 reservations. A reservation's lines, payments and history are in `GET /reservations/{id}`. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [],
       "query": [
         {
@@ -2154,7 +2154,24 @@ export const manifest: Manifest = {
             "rejected",
             "quote"
           ],
-          "description": "Only this status. cancelled also covers rejected and declined. Default all, which leaves out cancelled, rejected and declined reservations unless `search` is set."
+          "description": "Only this status. cancelled also covers rejected and declined. Default all, which leaves out cancelled, rejected and declined reservations unless `search` is set or `archived` is only."
+        },
+        {
+          "name": "archived",
+          "flag": "archived",
+          "kind": "string",
+          "enum": [
+            "include",
+            "exclude",
+            "only"
+          ],
+          "description": "include (default): archived reservations with the others; exclude: without them, as the dashboard's daily list; only: the archived ones alone, as the dashboard's archive. The counts follow it."
+        },
+        {
+          "name": "year",
+          "flag": "year",
+          "kind": "integer",
+          "description": "Only reservations whose rental starts in this calendar year, in the store's time zone."
         },
         {
           "name": "period",
@@ -2375,7 +2392,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations/{id}",
       "summary": "Get Reservation",
-      "description": "Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products and assigned units, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first). Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products and assigned units, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (`archivedAt`) and what keeps it from being archived (`archiveBlockers`). Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [
         {
           "name": "id",
@@ -2466,7 +2483,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations/calendar",
       "summary": "List Calendar Period",
-      "description": "Lists the reservations that overlap a window, by start date, as the dashboard's calendar shows them: status, dates, amounts, customer, lines and delivery legs. `from` and `to` are ISO 8601 dates at most 400 days apart. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Lists the reservations that overlap a window, by start date, as the dashboard's calendar shows them: status, dates, amounts, customer, lines and delivery legs. Archived reservations are left out (`GET /reservations?archived=only` lists them). `from` and `to` are ISO 8601 dates at most 400 days apart. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each reservation, and its customer when shown, comes with `links.dashboard`: its page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [],
       "query": [
         {
@@ -2507,7 +2524,7 @@ export const manifest: Manifest = {
       "method": "GET",
       "path": "/reservations/planning",
       "summary": "Get Planning Timeline",
-      "description": "Returns the planning of a window: one entry per reservation and product, with the quantity, the assigned units and the delivery legs. `from` and `to` are ISO 8601 dates at most 400 days apart. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each entry comes with `links.dashboard`, its reservation's page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
+      "description": "Returns the planning of a window: one entry per reservation and product, with the quantity, the assigned units and the delivery legs. Archived reservations are left out. `from` and `to` are ISO 8601 dates at most 400 days apart. Without `limit`, the answer holds the whole window; with one, pass `nextCursor` back as `cursor` to read on. Each entry comes with `links.dashboard`, its reservation's page in the Louez dashboard. With a key that cannot read customers, the customer's name, email, addresses and notes are left out; with one that cannot read payments, so are the payment rows and Stripe ids (`rentalPaid` stays).",
       "pathParams": [],
       "query": [
         {
@@ -2697,6 +2714,62 @@ export const manifest: Manifest = {
         ]
       },
       "idempotent": true,
+      "confirmation": false
+    },
+    {
+      "id": "reservations_archive",
+      "group": "reservations",
+      "action": "archive",
+      "method": "POST",
+      "path": "/reservations/{id}/archive",
+      "summary": "Archive Reservation",
+      "description": "Archives a closed reservation (completed, cancelled, rejected or declined): it leaves the dashboard's daily list, the calendar and the planning, and stays in the archive, the customer's page, the exports, the invoices, the statistics and the API (`GET /reservations?archived=only`). Its status, amounts, payments, deposit, refunds, documents and history stay as they are, and nothing is charged, refunded or released. It needs a key that can read payments, as whether it may be archived depends on its money. Refused with `RESERVATION_NOT_ARCHIVABLE` and nothing written while it is open, its rental is not fully paid or a payment asked of the customer is open, a deposit is held or a refund is on its way: `details.blockers` lists the reasons (`open_status`, `balance_due`, `deposit_held`, `refund_pending`), as `GET /reservations/{id}` gives them in `archiveBlockers`. An archived reservation answers `changed: false`. Returns its status, `archivedAt` and `links.dashboard`.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true
+        }
+      ],
+      "query": [],
+      "body": null,
+      "idempotent": true,
+      "confirmation": false
+    },
+    {
+      "id": "reservations_restore",
+      "group": "reservations",
+      "action": "restore",
+      "method": "POST",
+      "path": "/reservations/{id}/restore",
+      "summary": "Restore Archived Reservation",
+      "description": "Takes a reservation out of the archive: it is back in the dashboard's daily list, the calendar and the planning, with the status it had. Its status, amounts, payments, deposit, refunds, documents and history stay as they are, and nothing is charged, refunded or released. A reservation that is not archived answers `changed: false`. Returns its status, `archivedAt` (null) and `links.dashboard`.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true
+        }
+      ],
+      "query": [],
+      "body": null,
+      "idempotent": true,
+      "confirmation": false
+    },
+    {
+      "id": "reservations_list_archive_years",
+      "group": "reservations",
+      "action": "list-archive-years",
+      "method": "GET",
+      "path": "/reservations/archive/years",
+      "summary": "List Archive Years",
+      "description": "Lists the years the store's archive holds rentals of, newest first: the year each archived reservation starts in, in the store's time zone (`timezone`), as the dashboard's archive offers them in its year filter. `GET /reservations?archived=only&year=…` lists the archived reservations of one of them.",
+      "pathParams": [],
+      "query": [],
+      "body": null,
+      "idempotent": false,
       "confirmation": false
     },
     {

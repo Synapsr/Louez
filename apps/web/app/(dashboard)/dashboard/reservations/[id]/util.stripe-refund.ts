@@ -369,6 +369,7 @@ export type StripeRefundRefusal =
         | "notRefundable"
         | "chargeShared"
         | "noStripeAccount"
+        | "archived"
         | "amountInvalid"
         | "takenByHand"
         | "notFound"
@@ -390,6 +391,7 @@ const SIMPLE_REFUSALS = {
   PAYMENT_NOT_REFUNDABLE: "notRefundable",
   PAYMENT_CHARGE_SHARED: "chargeShared",
   NO_STRIPE_ACCOUNT: "noStripeAccount",
+  RESERVATION_ARCHIVED: "archived",
   REFUND_AMOUNT_INVALID: "amountInvalid",
   REFUND_PAYMENT_TAKEN_BY_HAND: "takenByHand",
   PAYMENT_NOT_FOUND: "notFound",

@@ -9,7 +9,7 @@ import { log } from "@/lib/evlog";
 import { checkoutSessionAccount } from "@/lib/reservations/checkout-session-account";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { createReservationPaymentSessionForCustomer } from "@/lib/reservations/payment-session";
-import { getRentalBalance, rentalChargeRefusal } from "@/lib/reservations/util.rental-amount";
+import { getRentalBalance, rentalChargeRefusal } from "@louez/utils";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { getCheckoutSession } from "@/lib/stripe";
 

@@ -1144,6 +1144,7 @@ export const SCHEMA_NAMES = {
     "reservations_date_idx",
     "reservations_one_test_per_store",
     "reservations_status_idx",
+    "reservations_store_archived_idx",
     "reservations_store_idx",
     "reservations_store_status_end_idx",
     "review_request_logs_reservation_idx",

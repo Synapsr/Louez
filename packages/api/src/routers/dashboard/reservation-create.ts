@@ -113,6 +113,7 @@ async function answerOf(
       {
         storeId: context.actor.storeId,
         currency: context.store.settings?.currency ?? "EUR",
+        timezone: context.store.settings?.timezone ?? null,
         customers: true,
         payments: mayRead(context, "payments"),
         testReservations: canSeeTestReservations(context.actor),

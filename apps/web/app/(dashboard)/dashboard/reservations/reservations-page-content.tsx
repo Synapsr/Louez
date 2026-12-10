@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useQuery } from "@tanstack/react-query";
-import { Calendar, LayoutGrid, List, Plus } from "lucide-react";
+import { Archive, Calendar, LayoutGrid, List, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsStringLiteral, useQueryState, useQueryStates } from "nuqs";
 
@@ -203,7 +203,9 @@ export function ReservationsPageContent({
   );
 
   const reservationsQuery = useQuery({
+    // The daily list: an archived reservation is in the archive's own page.
     ...reservationsQueries.list({
+      archived: "exclude",
       status:
         status === "all" ||
         status === "pending" ||
@@ -357,6 +359,21 @@ export function ReservationsPageContent({
                   <CalendarSyncIcon className="h-4 w-4" />
                 </TooltipTrigger>
                 <TooltipContent side="bottom">{tCalendar("export.button")}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      render={<Link href="/dashboard/reservations/archive" />}
+                      aria-label={t("archive.open")}
+                    />
+                  }
+                >
+                  <Archive className="h-4 w-4" />
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{t("archive.open")}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
             <Button

@@ -305,6 +305,29 @@ export const capabilities = [
     migrated: true,
   },
   {
+    // A closed reservation in and out of the archive: its money is never touched.
+    id: "reservations.archive",
+    sources: [procedure("reservations", "archive")],
+    kind: "write",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
+    id: "reservations.restore",
+    sources: [procedure("reservations", "restore")],
+    kind: "write",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
+    // The archive's year filter: the years its rentals start in.
+    id: "reservations.listArchiveYears",
+    sources: [procedure("reservations", "listArchiveYears")],
+    kind: "read",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
     id: "ui.globalSearch",
     sources: [procedure("search", "global")],
     kind: "read",

@@ -812,6 +812,8 @@ export type ApiEvent =
   /** A reservation's status or notes changed: its pages are revalidated. Its messages go to the outbox. */
   | { type: "reservation.statusChanged"; store: ApiEventStore; reservationId: string }
   | { type: "reservation.notesUpdated"; store: ApiEventStore; reservationId: string }
+  /** A reservation entered or left the archive: its page, the daily list and the archive. */
+  | { type: "reservation.archiveChanged"; store: ApiEventStore; reservationId: string }
   /** A reservation the store created (`reservations.create`): its pages, and the analytics event. */
   | {
       type: "reservation.created";

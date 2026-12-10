@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { bookingJson, bookingServiceError, verifyBookingGet } from "@/lib/booking-api-route";
 import { useLogger, withEvlog } from "@/lib/evlog";
 import { generateContract, getContractPdfBuffer } from "@/lib/pdf/generate";
+import { readArchivedContract } from "@/lib/pdf/stored-contract";
 
 const handleGet = async (
   request: NextRequest,
@@ -30,6 +31,18 @@ const handleGet = async (
     const reservation = await getMarketplaceReservationContext(params.data.reservationId);
     if (!reservation.contractAvailable) {
       return bookingJson({ error: "contract_not_available" }, 409);
+    }
+
+    // An archived reservation's contract is a record: served as it was stored.
+    const archived = await readArchivedContract(reservation.id);
+    if (archived?.pdf) {
+      return new NextResponse(new Uint8Array(archived.pdf), {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${archived.document.fileName}"`,
+          "Cache-Control": "no-store",
+        },
+      });
     }
 
     // Same behavior as the customer portal route: regenerate so the PDF always

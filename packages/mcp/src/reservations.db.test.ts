@@ -260,15 +260,18 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
         entry.path === "dashboard.search.global",
     );
     assert.deepEqual(tools.map((entry) => entry.meta.mcp.name).sort(), [
+      "reservations_archive",
       "reservations_cancel",
       "reservations_create",
       "reservations_get",
       "reservations_get_planning_timeline",
       "reservations_list",
+      "reservations_list_archive_years",
       "reservations_list_calendar_period",
       "reservations_list_overdue",
       "reservations_list_upcoming",
       "reservations_poll",
+      "reservations_restore",
       "reservations_update",
       "reservations_update_notes",
       "reservations_update_status",
@@ -801,5 +804,148 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       authorization: reader,
     });
     assert.equal(readerRest.status, 403);
+  });
+
+  test("an agent and an integration archive, list, read and restore a closed reservation, refused as the dashboard is", async () => {
+    const authorization = await key();
+    const headers = { authorization };
+    const closed = async (number: string, paid: string) => {
+      const id = `rt_res_${String(++counter).padStart(14, "0")}`;
+      // A fixture, so it may start in any status; 2031, away from the other tests' windows.
+      await louezDb.db.insert(louezDb.reservations).values({
+        id,
+        storeId: STORE,
+        customerId: CUSTOMER,
+        number,
+        status: "completed",
+        startDate: new Date("2031-03-01T09:00:00Z"),
+        endDate: new Date("2031-03-03T09:00:00Z"),
+        subtotalAmount: "20.00",
+        depositAmount: "0.00",
+        totalAmount: "20.00",
+      });
+      await louezDb.db.insert(louezDb.payments).values({
+        id: `rt_pay_${id.slice(-14)}`,
+        reservationId: id,
+        amount: paid,
+        type: "rental",
+        method: "cash",
+        status: "completed",
+      });
+      return id;
+    };
+    const viaMcp = await closed("2031-0101", "20.00");
+    const viaRest = await closed("2031-0102", "20.00");
+    const owing = await closed("2031-0103", "5.00");
+    const open = await reservation("confirmed");
+
+    // Archived over MCP: out of the daily list, in the archive, read by its id.
+    const archived = output(await mcpCall(authorization, "reservations_archive", { id: viaMcp }));
+    assert.equal(archived.changed, true);
+    assert.equal(archived.status, "completed");
+    assert.equal(typeof archived.archivedAt, "string");
+    assert.ok(String((archived.links as Json).dashboard).includes(viaMcp));
+    const again = output(await mcpCall(authorization, "reservations_archive", { id: viaMcp }));
+    assert.equal(again.changed, false);
+
+    const archive = output(
+      await mcpCall(authorization, "reservations_list", { archived: "only", year: 2031 }),
+    );
+    assert.deepEqual(
+      (archive.items as Json[]).map((item) => item.id),
+      [viaMcp],
+    );
+    const daily = output(
+      await mcpCall(authorization, "reservations_list", {
+        archived: "exclude",
+        status: "completed",
+      }),
+    );
+    assert.ok(!(daily.items as Json[]).some((item) => item.id === viaMcp));
+    const read = output(await mcpCall(authorization, "reservations_get", { id: viaMcp }));
+    assert.equal(read.archivedAt, archived.archivedAt);
+    assert.deepEqual(read.archiveBlockers, []);
+    assert.equal(read.rentalPaid, "20.00", "its money reads as it did");
+    const years = output(await mcpCall(authorization, "reservations_list_archive_years", {}));
+    assert.deepEqual(years.years, [2031]);
+
+    // The dashboard's guards, through MCP: an open status, money still owed.
+    const owed = toolError(await mcpCall(authorization, "reservations_archive", { id: owing })) as {
+      code?: string;
+      details?: { blockers?: string[] };
+    };
+    assert.equal(owed?.code, "RESERVATION_NOT_ARCHIVABLE");
+    assert.deepEqual(owed.details?.blockers, ["balance_due"]);
+    const notClosed = toolError(
+      await mcpCall(authorization, "reservations_archive", { id: open }),
+    ) as { code?: string; details?: { blockers?: string[] } };
+    assert.equal(notClosed?.code, "RESERVATION_NOT_ARCHIVABLE");
+    assert.deepEqual(notClosed.details?.blockers, ["open_status"]);
+
+    // The same over REST.
+    const restArchived = await openApi("POST", `/reservations/${viaRest}/archive`, null, headers);
+    assert.equal(restArchived.status, 200);
+    assert.equal(((await restArchived.json()) as Json).changed, true);
+    const restRefused = await openApi("POST", `/reservations/${owing}/archive`, null, headers);
+    assert.equal(restRefused.status, 409);
+    const restError = (await restRefused.json()) as {
+      data?: { code?: string; details?: { blockers?: string[] } };
+    };
+    assert.equal(restError.data?.code, "RESERVATION_NOT_ARCHIVABLE");
+    assert.deepEqual(restError.data?.details?.blockers, ["balance_due"]);
+
+    const restArchive = (await (
+      await openApi("GET", "/reservations?archived=only&year=2031", null, headers)
+    ).json()) as { items: Json[] };
+    assert.deepEqual(restArchive.items.map((item) => item.id).sort(), [viaMcp, viaRest].sort());
+    const restRead = (await (
+      await openApi("GET", `/reservations/${viaRest}`, null, headers)
+    ).json()) as Json;
+    assert.equal(typeof restRead.archivedAt, "string");
+    const restYears = (await (
+      await openApi("GET", "/reservations/archive/years", null, headers)
+    ).json()) as Json;
+    assert.deepEqual(restYears.years, [2031]);
+
+    const restored = await openApi("POST", `/reservations/${viaRest}/restore`, null, headers);
+    assert.equal(restored.status, 200);
+    const restoredBody = (await restored.json()) as Json;
+    assert.equal(restoredBody.archivedAt, null);
+    assert.equal(restoredBody.status, "completed");
+    const mcpRestored = output(
+      await mcpCall(authorization, "reservations_restore", { id: viaMcp }),
+    );
+    assert.equal(mcpRestored.archivedAt, null);
+
+    // A key that may only read reservations writes neither way.
+    const reader = await key(readOnly);
+    assert.ok(!(await mcpTools(reader)).includes("reservations_archive"));
+    const readerTool = await mcpCall(reader, "reservations_archive", { id: viaMcp });
+    assert.equal(toolError(readerTool)?.code, "PERMISSION_DENIED");
+    const readerRest = await openApi("POST", `/reservations/${viaMcp}/archive`, null, {
+      authorization: reader,
+    });
+    assert.equal(readerRest.status, 403);
+    const readerRestore = await openApi("POST", `/reservations/${viaMcp}/restore`, null, {
+      authorization: reader,
+    });
+    assert.equal(readerRestore.status, 403);
+
+    // A key that cannot read payments learns nothing of the money, and does not archive.
+    const owedRead = output(await mcpCall(authorization, "reservations_get", { id: owing }));
+    assert.deepEqual(owedRead.archiveBlockers, ["balance_due"]);
+    const blind = await key({ ...readOnly, reservations: "write", payments: "none" });
+    const blindTool = output(await mcpCall(blind, "reservations_get", { id: owing }));
+    assert.deepEqual(blindTool.archiveBlockers, []);
+    const blindRest = (await (
+      await openApi("GET", `/reservations/${owing}`, null, { authorization: blind })
+    ).json()) as Json;
+    assert.deepEqual(blindRest.archiveBlockers, []);
+    const blindArchive = await mcpCall(blind, "reservations_archive", { id: owing });
+    assert.equal(toolError(blindArchive)?.code, "PERMISSION_DENIED");
+    const blindRestArchive = await openApi("POST", `/reservations/${owing}/archive`, null, {
+      authorization: blind,
+    });
+    assert.equal(blindRestArchive.status, 403);
   });
 });

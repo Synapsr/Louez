@@ -21,6 +21,8 @@ import { resolveReservationBilling } from "@louez/utils";
 import { getContractTestWatermark, getContractTranslations } from "./contract-i18n";
 import { isLocale } from "@/lib/i18n/format-locale";
 import { formatStoreDate } from "@/lib/utils/store-date";
+import { readArchivedContract } from "./stored-contract";
+import { storedPdfBuffer } from "./util.stored-pdf";
 
 interface GenerateContractOptions {
   reservationId: string;
@@ -61,6 +63,13 @@ export async function generateContract({
 
   if (!reservation) {
     throw new Error("Reservation not found");
+  }
+
+  // An archived reservation's stored contract is its record: returned as stored,
+  // never validated or rendered again, whoever asks for it.
+  if (reservation.archivedAt) {
+    const archived = await readArchivedContract(reservationId);
+    if (archived) return archived.document;
   }
 
   const locale =
@@ -380,17 +389,5 @@ export async function getContractPdfBuffer(reservationId: string): Promise<Buffe
     where: and(eq(documents.reservationId, reservationId), eq(documents.type, "contract")),
   });
 
-  if (!contract || !contract.fileUrl) {
-    return null;
-  }
-
-  // If it's a base64 data URL
-  if (contract.fileUrl.startsWith("data:application/pdf;base64,")) {
-    const base64 = contract.fileUrl.replace("data:application/pdf;base64,", "");
-    return Buffer.from(base64, "base64");
-  }
-
-  // In production, fetch from R2/S3
-  // For now, return null for URLs
-  return null;
+  return contract ? storedPdfBuffer(contract) : null;
 }

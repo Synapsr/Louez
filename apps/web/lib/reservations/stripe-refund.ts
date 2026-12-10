@@ -18,6 +18,7 @@ import {
   isDuplicateKeyError,
   isPaymentReceiptSql,
   isStripeRefundPaymentSql,
+  refundRowCountsSql,
   isTestReservation,
   paymentDisputes,
   paymentRefundOperations,
@@ -222,7 +223,9 @@ export type RefundRefusalReason =
   /** The charge is recorded on payment rows of several reservations: refused, never guessed. */
   | { readonly code: "PAYMENT_CHARGE_SHARED"; readonly message: string }
   | { readonly code: "NO_STRIPE_ACCOUNT" }
-  | { readonly code: "REFUND_APPROVAL_USED" };
+  | { readonly code: "REFUND_APPROVAL_USED" }
+  /** The reservation is archived: restored first, it can be refunded again. */
+  | { readonly code: "RESERVATION_ARCHIVED" };
 
 /** A refused refund request: nothing was written. */
 export type RefundRefusal = { readonly ok: false } & RefundRefusalReason;
@@ -249,6 +252,7 @@ type PaymentFacts = {
   readonly grossMinor: number | null;
   readonly refundOfPaymentId: string | null;
   readonly isStripeRefund: unknown;
+  readonly archivedAt: Date | null;
 };
 
 const paymentFacts = (database: Database | Transaction, paymentId: string) =>
@@ -268,6 +272,7 @@ const paymentFacts = (database: Database | Transaction, paymentId: string) =>
       grossMinor: payments.grossMinor,
       refundOfPaymentId: payments.refundOfPaymentId,
       isStripeRefund: isStripeRefundPaymentSql(),
+      archivedAt: reservations.archivedAt,
     })
     .from(payments)
     .innerJoin(reservations, eq(reservations.id, payments.reservationId))
@@ -285,6 +290,7 @@ function checkPayment(
   | RefundRefusal
   | { readonly chargeId: string; readonly accountId: string; readonly reservationId: string } {
   if (!payment || payment.storeId !== storeId) return refused({ code: "PAYMENT_NOT_FOUND" });
+  if (payment.archivedAt) return refused({ code: "RESERVATION_ARCHIVED" });
   if (payment.refundOfPaymentId !== null || Number(payment.isStripeRefund) === 1) {
     return refused({ code: "PAYMENT_NOT_REFUNDABLE", reason: "refund_row" });
   }
@@ -461,6 +467,8 @@ export async function checkStripeRefund(
   if (!reservation || reservation.storeId !== input.storeId) {
     return refused({ code: "PAYMENT_NOT_FOUND" });
   }
+  // Read under the lock archiving takes: no refund starts on an archived reservation.
+  if (reservation.archivedAt) return refused({ code: "RESERVATION_ARCHIVED" });
 
   // Every payment row of the charge shares one ceiling: the money is the charge's.
   const siblings = await chargeRows(tx, charge);
@@ -753,7 +761,7 @@ async function refundCeiling(
     .where(
       and(
         eq(payments.reservationId, input.reservationId),
-        eq(payments.status, "completed"),
+        refundRowCountsSql(),
         or(
           inArray(payments.refundOfPaymentId, [...input.paymentIds]),
           and(

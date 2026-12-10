@@ -28,7 +28,7 @@ import type {
 import type { Rate, StoreSettings } from "@louez/types";
 import {
   calculateSeasonalAwarePrice,
-  isStripeRefundRow,
+  isPaymentReceipt,
   normalizeCurrency,
   toAbsoluteUrl,
   type PricingMode,
@@ -1328,11 +1328,12 @@ async function hasRentalMoneyInFlight(tx: Transaction, reservationId: string): P
     })
     .from(payments)
     .where(and(eq(payments.reservationId, reservationId), eq(payments.type, "rental")));
+  // A refund row is no money taken, whether still pending at Stripe or completed.
   return rows.some(
     (row) =>
-      row.status === "pending" ||
+      (row.status === "pending" && isPaymentReceipt(row)) ||
       isUnsettledCheckoutSession(row) ||
-      (row.status === "completed" && !row.refundOfPaymentId && !isStripeRefundRow(row)),
+      (row.status === "completed" && isPaymentReceipt(row)),
   );
 }
 

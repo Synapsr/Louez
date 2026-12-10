@@ -386,7 +386,8 @@ describe("charge.refunded (database)", { skip: skipWithoutTestDatabase() }, () =
         .map((row) => [row.type, row.refundId, row.amount, row.status, row.refundOf]),
       [
         ["rental", `re_${RUN}_a`, "30.00", "completed", paymentId],
-        ["rental", `re_${RUN}_b`, "10.00", "completed", paymentId],
+        // Pending at Stripe: counted as Stripe counts it, stated pending.
+        ["rental", `re_${RUN}_b`, "10.00", "pending", paymentId],
         // Kept under its id, so an older listing that shows it moving money never records it.
         ["rental", `re_${RUN}_c`, "60.00", "failed", paymentId],
       ],
