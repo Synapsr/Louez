@@ -398,6 +398,11 @@ export interface StoreSettings {
   inspection?: InspectionSettings; // Inventory inspection (etat des lieux)
   /** Whether the contract must be signed before pickup. Absent: 'recommended'. */
   contractSignatureMode?: ContractSignatureMode;
+  /**
+   * Whether the team marks confirmed reservations prepared before pickup.
+   * Absent: off. Turning it off hides the flag and keeps what was recorded.
+   */
+  reservationPreparationEnabled?: boolean;
   integrationData?: IntegrationData;
   /** Storefront contact page: channels offered and form forwarding. */
   contact?: StoreContactSettings;

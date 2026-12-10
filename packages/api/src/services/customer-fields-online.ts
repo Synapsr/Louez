@@ -2,7 +2,6 @@ import {
   categories,
   customerFieldTargets,
   db,
-  productCategories,
   products,
   reservationItemDetails,
   reservationItems,
@@ -26,46 +25,14 @@ import {
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { listCustomerFieldDefinitions } from "./customer-fields";
+import {
+  getProductCategoryIds,
+  isRequiredCustomerField,
+  listCustomerFieldDefinitions,
+} from "./customer-fields";
+import { recordDetailsChange } from "./reservation-preparation";
 
 type Executor = typeof db | Transaction;
-
-// ----------------------------------------------------------------------------
-// Products and their categories
-// ----------------------------------------------------------------------------
-
-/**
- * Every category of each product of the store: the primary `category_id` and
- * the extra `product_categories` links. Products of another store are absent.
- */
-export async function getProductCategoryIds(
-  storeId: string,
-  productIds: readonly string[],
-  executor: Executor = db,
-): Promise<Map<string, string[]>> {
-  const ids = [...new Set(productIds)];
-  const byProduct = new Map<string, string[]>();
-  if (ids.length === 0) return byProduct;
-
-  const rows = await executor
-    .select({ id: products.id, categoryId: products.categoryId })
-    .from(products)
-    .where(and(eq(products.storeId, storeId), inArray(products.id, ids)));
-  for (const row of rows) {
-    byProduct.set(row.id, row.categoryId ? [row.categoryId] : []);
-  }
-  if (byProduct.size === 0) return byProduct;
-
-  const links = await executor
-    .select({ productId: productCategories.productId, categoryId: productCategories.categoryId })
-    .from(productCategories)
-    .where(inArray(productCategories.productId, [...byProduct.keys()]));
-  for (const link of links) {
-    const current = byProduct.get(link.productId);
-    if (current && !current.includes(link.categoryId)) current.push(link.categoryId);
-  }
-  return byProduct;
-}
 
 // ----------------------------------------------------------------------------
 // Targets
@@ -321,7 +288,8 @@ export interface ReservationItemDetailsWrite {
 /**
  * Replaces, unit by unit, what the caller owns. A unit left with nothing
  * recorded loses its row. The caller guarantees that every item belongs to
- * the reservation and the reservation to the store.
+ * the reservation and the reservation to the store. A required field whose
+ * value changes is counted on the reservation (`recordDetailsChange`).
  */
 export async function saveReservationItemDetails(
   tx: Transaction,
@@ -333,6 +301,14 @@ export async function saveReservationItemDetails(
 ): Promise<void> {
   const itemIds = params.items.map((item) => item.reservationItemId);
   if (itemIds.length === 0) return;
+
+  // The reservation before its rows, as its writers lock it: a mark made
+  // meanwhile is seen, and cleared below when a required value changes.
+  await tx
+    .select({ id: reservations.id })
+    .from(reservations)
+    .where(and(eq(reservations.id, params.reservationId), eq(reservations.storeId, params.storeId)))
+    .for("update");
 
   const existingRows = await tx
     .select({
@@ -354,17 +330,22 @@ export async function saveReservationItemDetails(
     existingRows.map((row) => [`${row.reservationItemId}:${row.unitIndex}`, row]),
   );
 
+  const changed = new Set<string>();
   for (const item of params.items) {
     const managed = new Set(item.managedDefinitionIds);
     for (const unit of item.units) {
       const existing = existingByUnit.get(`${item.reservationItemId}:${unit.unitIndex}`);
-      const kept = Object.entries(toStoredValues(existing?.values)).filter(
-        ([definitionId]) => !managed.has(definitionId),
-      );
+      const previous = toStoredValues(existing?.values);
+      const kept = Object.entries(previous).filter(([definitionId]) => !managed.has(definitionId));
       const written = Object.entries(unit.values).filter(
         ([definitionId, value]) => managed.has(definitionId) && value !== "",
       );
       const values: CustomerFieldValues = Object.fromEntries([...kept, ...written]);
+      for (const definitionId of managed) {
+        if ((values[definitionId] ?? "") !== (previous[definitionId] ?? "")) {
+          changed.add(definitionId);
+        }
+      }
       const participantName = item.managesParticipantName
         ? unit.participantName
         : (existing?.participantName ?? null);
@@ -395,6 +376,19 @@ export async function saveReservationItemDetails(
         })
         .onDuplicateKeyUpdate({ set: { participantName, values, updatedAt: new Date() } });
     }
+  }
+
+  if (changed.size === 0) return;
+  const definitions = await listCustomerFieldDefinitions(params.storeId, { scope: "item" }, tx);
+  if (
+    definitions.some(
+      (definition) => changed.has(definition.id) && isRequiredCustomerField(definition),
+    )
+  ) {
+    await recordDetailsChange(tx, {
+      storeId: params.storeId,
+      reservationIds: [params.reservationId],
+    });
   }
 }
 

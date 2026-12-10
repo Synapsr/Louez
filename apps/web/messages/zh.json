@@ -1147,7 +1147,9 @@
         "noReturns": "今天没有安排退货",
         "noActivityTitle": "安静的一天",
         "noActivityDescription": "今天没有安排任何操作",
-        "overdue": "逾期"
+        "overdue": "逾期",
+        "prepared": "已备好",
+        "notPrepared": "未备好"
       },
       "pending": {
         "title": "待处理的请求",
@@ -2892,6 +2894,15 @@
         "contract_signed": "合同已签署",
         "archived": "预订已归档",
         "restored": "预订已恢复",
+        "prepared": "标记为已备好",
+        "preparation_cleared": "不再处于已备好状态",
+        "preparationClearedReasons": {
+          "unmarked": "已取消标记",
+          "items_changed": "物品已更改",
+          "units_changed": "单位已更改",
+          "dates_changed": "日期已更改",
+          "details_changed": "必填信息已更改"
+        },
         "inspection_departure_started": "交付检查已开始",
         "inspection_departure_completed": "交付检查已完成",
         "inspection_return_started": "归还检查已开始",
@@ -3021,6 +3032,8 @@
         "warningPaymentDescription": "尚需支付租金 {remaining}。客户通常应在提货前付款。",
         "warningDepositTitle": "押金尚未收取",
         "warningDepositDescription": "{amount} 押金尚未收取。请务必在移交设备之前将其收集起来。",
+        "warningPreparationTitle": "未标记为已备好",
+        "warningPreparationDescription": "还没有人将此预订标记为已备好。您仍然可以交付，例如在柜台现场备货时。",
         "acknowledgePickupWarnings": "尽管有这些警告，我理解并希望继续",
         "contractUnsigned": "合同未签署",
         "warningContractTitle": "合同未签署",
@@ -3040,6 +3053,16 @@
         "confirmReturn": "确认归还",
         "skipInspectionPickup": "跳过检查并确认取件",
         "skipInspectionReturn": "跳过检查并确认归还"
+      },
+      "preparation": {
+        "prepared": "已备好",
+        "notPrepared": "尚未备好",
+        "preparedOn": "{date}",
+        "preparedByOn": "{name}，{date}",
+        "mark": "标记为已备好",
+        "unmark": "取消标记",
+        "marked": "预订已标记为已备好",
+        "unmarked": "已取消备货标记"
       },
       "activityBy": "通过",
       "activitySystem": "自动动作",
@@ -5912,6 +5935,11 @@
           "signed": "签名",
           "notStarted": "未完成"
         },
+        "draft": {
+          "title": "此检验尚未完成",
+          "description": "此检验已开始但从未完成，因此尚不计入。请核对内容，然后完成它。",
+          "finish": "完成检验"
+        },
         "condition": {
           "excellent": "优秀",
           "good": "好",
@@ -6832,6 +6860,12 @@
         "recommendedDescription": "会提醒您请客户现场签署。您也可以在未签署的情况下交付设备，此操作会记录在历史中。",
         "required": "必须",
         "requiredDescription": "在合同签署之前（客户在线签署或现场签署），拒绝取货。"
+      },
+      "reservationPreparation": {
+        "title": "预订备货",
+        "description": "您的团队在取件前将已确认的预订标记为已备好，今日出发列表会显示哪些已准备就绪。",
+        "enabled": "跟踪备货",
+        "enabledDescription": "为已确认的预订添加“已备好”标记。更改其物品、单位、日期或必填信息会移除该标记。关闭此功能会隐藏标记，并保留已记录的内容。"
       },
       "readOnlyNotice": "只读：只有所有者和管理员才能更改该商店的设置。",
       "customerFields": {
@@ -10335,6 +10369,9 @@
     "generic": "发生错误",
     "contractNotSignable": "此合同已无法签署。",
     "contractSignatureRequired": "该店铺要求客户在取货前签署合同。",
+    "inspectionRequired": "该店铺要求在此步骤之前完成库存检验。请先记录检验，然后重试。",
+    "reservationNotPreparable": "只有已确认且尚未取件的预订才能标记为已备好。",
+    "reservationPreparationDisabled": "该店铺未启用预订备货跟踪。请在预订设置中开启。",
     "pageLoadError": "我们无法加载此页面。请再试一次。",
     "notFound": "找不到页面",
     "notFoundDescription": "您要查找的页面不存在或已被移动。",

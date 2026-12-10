@@ -1108,7 +1108,9 @@
         "noReturns": "Geen retours gepland vandaag",
         "noActivityTitle": "Rustige dag",
         "noActivityDescription": "Geen operaties gepland vandaag",
-        "overdue": "Te laat"
+        "overdue": "Te laat",
+        "prepared": "Voorbereid",
+        "notPrepared": "Niet voorbereid"
       },
       "pending": {
         "title": "Openstaande aanvragen",
@@ -2853,6 +2855,15 @@
         "contract_signed": "Contract ondertekend",
         "archived": "Reservering gearchiveerd",
         "restored": "Reservering hersteld",
+        "prepared": "Gemarkeerd als voorbereid",
+        "preparation_cleared": "Niet meer voorbereid",
+        "preparationClearedReasons": {
+          "unmarked": "Markering verwijderd",
+          "items_changed": "Artikelen gewijzigd",
+          "units_changed": "Eenheden gewijzigd",
+          "dates_changed": "Datums gewijzigd",
+          "details_changed": "Verplichte gegevens gewijzigd"
+        },
         "inspection_departure_started": "Ophaalverslag gestart",
         "inspection_departure_completed": "Ophaalverslag voltooid",
         "inspection_return_started": "Terugbrengverslag gestart",
@@ -2982,6 +2993,8 @@
         "warningPaymentDescription": "Er moet nog {remaining} worden betaald voor de huur. De klant zou normaal moeten betalen voor afhaling.",
         "warningDepositTitle": "Borg niet geïnd",
         "warningDepositDescription": "De borg van {amount} is nog niet geïnd. Zorg ervoor dat u deze int voor overdracht.",
+        "warningPreparationTitle": "Niet gemarkeerd als voorbereid",
+        "warningPreparationDescription": "Nog niemand heeft deze reservering als voorbereid gemarkeerd. U kunt haar toch meegeven, bijvoorbeeld als ze aan de balie wordt voorbereid.",
         "acknowledgePickupWarnings": "Ik begrijp het en wil ondanks deze waarschuwingen doorgaan",
         "contractUnsigned": "Contract niet ondertekend",
         "warningContractTitle": "Contract niet ondertekend",
@@ -3001,6 +3014,16 @@
         "confirmReturn": "Retour bevestigen",
         "skipInspectionPickup": "Overslaan en ophaling bevestigen",
         "skipInspectionReturn": "Overslaan en retour bevestigen"
+      },
+      "preparation": {
+        "prepared": "Voorbereid",
+        "notPrepared": "Nog niet voorbereid",
+        "preparedOn": "Op {date}",
+        "preparedByOn": "Door {name}, {date}",
+        "mark": "Markeer als voorbereid",
+        "unmark": "Markering verwijderen",
+        "marked": "Reservering gemarkeerd als voorbereid",
+        "unmarked": "Voorbereidingsmarkering verwijderd"
       },
       "activityBy": "door",
       "activitySystem": "Automatische actie",
@@ -5776,6 +5799,11 @@
           "signed": "Ondertekend",
           "notStarted": "Niet uitgevoerd"
         },
+        "draft": {
+          "title": "Dit verslag is niet afgerond",
+          "description": "Het is begonnen maar nooit afgerond, dus het telt nog niet. Controleer de inhoud en rond het daarna af.",
+          "finish": "Verslag afronden"
+        },
         "condition": {
           "excellent": "Uitstekend",
           "good": "Goed",
@@ -6833,6 +6861,12 @@
         "recommendedDescription": "Een waarschuwing stelt voor om ter plaatse te laten ondertekenen. U kunt het materiaal zonder handtekening meegeven; dit wordt in de geschiedenis vermeld.",
         "required": "Verplicht",
         "requiredDescription": "Ophalen wordt geweigerd zolang het contract niet is ondertekend, online door de klant of ter plaatse."
+      },
+      "reservationPreparation": {
+        "title": "Voorbereiding van reserveringen",
+        "description": "Uw team markeert bevestigde reserveringen als voorbereid vóór het ophalen, en de vertrekken van vandaag tonen welke klaarstaan.",
+        "enabled": "Voorbereiding bijhouden",
+        "enabledDescription": "Voegt een markering \"Voorbereid\" toe aan bevestigde reserveringen. Een wijziging van hun artikelen, eenheden, datums of verplichte gegevens verwijdert die. Uitschakelen verbergt de markering en bewaart wat is vastgelegd."
       },
       "customerFields": {
         "title": "Klantgegevens",
@@ -10335,6 +10369,9 @@
     "generic": "Er is een fout opgetreden",
     "contractNotSignable": "Dit contract kan niet meer worden ondertekend.",
     "contractSignatureRequired": "Deze winkel vereist dat de klant zijn contract ondertekent vóór het ophalen.",
+    "inspectionRequired": "Deze winkel vereist een opnameverslag vóór deze stap. Leg het eerst vast en probeer het daarna opnieuw.",
+    "reservationNotPreparable": "Alleen een bevestigde reservering die nog niet is opgehaald, kan als voorbereid worden gemarkeerd.",
+    "reservationPreparationDisabled": "Deze winkel houdt de voorbereiding van reserveringen niet bij. Schakel dit in bij de reserveringsinstellingen.",
     "pageLoadError": "We konden deze pagina niet laden. Probeer het opnieuw.",
     "notFound": "Pagina niet gevonden",
     "notFoundDescription": "De pagina die u zoekt bestaat niet of is verplaatst.",

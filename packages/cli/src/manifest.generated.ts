@@ -2613,7 +2613,7 @@ export const manifest: Manifest = {
       "method": "POST",
       "path": "/reservations/{id}/status",
       "summary": "Change Reservation Status",
-      "description": "Changes a reservation's status, with the same effects as in the dashboard:\n\n- `confirmed` confirms a request or a quote: its items leave the stock and the customer gets the acceptance message. For a reservation with insurance, Louez then creates the insurance contract; a failure comes back in `warnings`, and the confirmation stands.\n- `rejected` rejects a request; the customer gets the rejection message, with `rejectionReason`.\n- `ongoing` marks it picked up. Refused with `CONTRACT_UNSIGNED` when the store requires a signed contract and the customer has not signed.\n- `completed` marks it returned.\n- `cancelled` cancels it, as `POST /reservations/{id}/cancel` does.\n\nThe customer's messages go out on the channels the store set for each. On a key set to ask for confirmations (the default), confirming a request or a quote without either flag below, rejecting and cancelling first answer 412 `CONFIRMATION_REQUIRED`, with a preview of the messages and the stock; on a key whose confirmations are off, they run at once.\n\nA confirmation the stock cannot cover answers `RESERVATION_INSUFFICIENT_CAPACITY`, with each short line in `details.shortfalls`. The same request with `allowOverbooking: true` confirms over the stock: its preview lists every shortfall, and the approval holds only while the shortfalls stay as previewed. Lines that fit the stock but not the turnover buffer the store keeps between rentals answer `RESERVATION_TURNOVER_BUFFER_CONFLICT`; `overrideTurnoverBuffer: true` passes it, for this confirmation only, with a preview of those lines and the buffer. Each flag passes only its own refusal, and neither passes `RESERVATION_UNITS_UNAVAILABLE` or a consumable out of stock.\n\nConfirming with either flag, even when nothing is short, is the key's owner's to approve. It needs the approval of the key's owner, whatever the key's confirmation setting: the first call changes nothing and answers 412 `APPROVAL_REQUIRED` with the preview and `data.details.approval.url`, a Louez page where the key's owner, signed in, approves or refuses within 24 hours. `GET /handoffs/{id}`, with the approval's id, says where it stands; read it every 30 seconds or more. Once it is approved, the same request with the approval's id in `Louez-Confirmation` carries it out, once, within an hour and while the store is still as the preview showed. The operation's own refusals (a record not found, a balance exceeded) answer first, so an approval error comes only for a request that is otherwise still valid. A refusal answers 409 `APPROVAL_DECLINED`. For 412 `APPROVAL_INVALID`, check `details.reason` before retrying: `used` means the action already ran; `approver_not_allowed` means someone allowed must act in Louez; `expired` or `state_changed` requires a new preview, requested without `Louez-Confirmation`; `other_request` requires this request's approval, or a new approval. Too many approval requests answers 429 `APPROVALS_FULL`, with `Retry-After`. The guide's \"Approvals\" section describes each answer.\n\nReturns the change, the warnings the dashboard shows (opening hours, notice, durations, insurance), the customer messages that could not go out (`messagesNotSent`: an e-mail on an instance with no e-mail service, an SMS on one with no SMS provider, listed in the inbox) and the reservation's `links.dashboard`.",
+      "description": "Changes a reservation's status, with the same effects as in the dashboard:\n\n- `confirmed` confirms a request or a quote: its items leave the stock and the customer gets the acceptance message. For a reservation with insurance, Louez then creates the insurance contract; a failure comes back in `warnings`, and the confirmation stands.\n- `rejected` rejects a request; the customer gets the rejection message, with `rejectionReason`.\n- `ongoing` marks it picked up. Refused with `CONTRACT_UNSIGNED` when the store requires a signed contract and the customer has not signed.\n- `completed` marks it returned.\n- `cancelled` cancels it, as `POST /reservations/{id}/cancel` does.\n\nWhen the store requires inventory inspections (inspection mode `required`), marking it picked up without a finished departure inspection, or returned without a finished return inspection, is refused with `INSPECTION_REQUIRED`, `details.type` saying which; a draft does not count. A reservation with no line of the catalog has nothing to inspect and requires none. The team records or finishes it from the reservation's page in the dashboard.\n\nThe customer's messages go out on the channels the store set for each. On a key set to ask for confirmations (the default), confirming a request or a quote without either flag below, rejecting and cancelling first answer 412 `CONFIRMATION_REQUIRED`, with a preview of the messages and the stock; on a key whose confirmations are off, they run at once.\n\nA confirmation the stock cannot cover answers `RESERVATION_INSUFFICIENT_CAPACITY`, with each short line in `details.shortfalls`. The same request with `allowOverbooking: true` confirms over the stock: its preview lists every shortfall, and the approval holds only while the shortfalls stay as previewed. Lines that fit the stock but not the turnover buffer the store keeps between rentals answer `RESERVATION_TURNOVER_BUFFER_CONFLICT`; `overrideTurnoverBuffer: true` passes it, for this confirmation only, with a preview of those lines and the buffer. Each flag passes only its own refusal, and neither passes `RESERVATION_UNITS_UNAVAILABLE` or a consumable out of stock.\n\nConfirming with either flag, even when nothing is short, is the key's owner's to approve. It needs the approval of the key's owner, whatever the key's confirmation setting: the first call changes nothing and answers 412 `APPROVAL_REQUIRED` with the preview and `data.details.approval.url`, a Louez page where the key's owner, signed in, approves or refuses within 24 hours. `GET /handoffs/{id}`, with the approval's id, says where it stands; read it every 30 seconds or more. Once it is approved, the same request with the approval's id in `Louez-Confirmation` carries it out, once, within an hour and while the store is still as the preview showed. The operation's own refusals (a record not found, a balance exceeded) answer first, so an approval error comes only for a request that is otherwise still valid. A refusal answers 409 `APPROVAL_DECLINED`. For 412 `APPROVAL_INVALID`, check `details.reason` before retrying: `used` means the action already ran; `approver_not_allowed` means someone allowed must act in Louez; `expired` or `state_changed` requires a new preview, requested without `Louez-Confirmation`; `other_request` requires this request's approval, or a new approval. Too many approval requests answers 429 `APPROVALS_FULL`, with `Retry-After`. The guide's \"Approvals\" section describes each answer.\n\nReturns the change, the warnings the dashboard shows (opening hours, notice, durations, insurance), the customer messages that could not go out (`messagesNotSent`: an e-mail on an instance with no e-mail service, an SMS on one with no SMS provider, listed in the inbox) and the reservation's `links.dashboard`.",
       "pathParams": [
         {
           "name": "id",
@@ -2908,6 +2908,44 @@ export const manifest: Manifest = {
       },
       "idempotent": true,
       "confirmation": true
+    },
+    {
+      "id": "reservations_set_prepared",
+      "group": "reservations",
+      "action": "set-prepared",
+      "method": "POST",
+      "path": "/reservations/{id}/preparation",
+      "summary": "Mark Reservation Prepared",
+      "description": "Marks a confirmed reservation prepared, its items ready for pickup (`prepared: true`), or clears the mark (`prepared: false`). The mark records who set it and when (`preparedAt`, `preparedBy`) and goes in the reservation's history; the status does not change. A change of the reservation's lines, assigned units, dates or a required field of its customer or its rented units before pickup clears the mark by itself, with the reason in the history.\n\nRefused with `RESERVATION_PREPARATION_DISABLED` when the store does not mark reservations prepared (`reservationPreparationEnabled` in `PATCH /settings/reservation-rules`), and with `RESERVATION_NOT_PREPARABLE` unless the reservation is confirmed and not yet picked up. Send `preparationToken`, read from `GET /reservations/{id}`: a mark is then refused with `RESERVATION_PREPARATION_CHANGED` when the reservation's dates, lines, assigned units or required details changed since that read.\n\nA reservation already as asked is left unchanged (`changed: false`). Returns the flag, who set it and when, and `links.dashboard`.",
+      "pathParams": [
+        {
+          "name": "id",
+          "flag": "id",
+          "kind": "string",
+          "required": true
+        }
+      ],
+      "query": [],
+      "body": {
+        "required": true,
+        "fields": [
+          {
+            "name": "prepared",
+            "flag": "prepared",
+            "kind": "boolean",
+            "required": true,
+            "description": "true marks the reservation prepared; false clears the mark."
+          },
+          {
+            "name": "preparationToken",
+            "flag": "preparation-token",
+            "kind": "string",
+            "description": "The reservation's preparationToken as last read. When marking it prepared, a reservation whose dates, lines, assigned units or required details changed since is refused with RESERVATION_PREPARATION_CHANGED."
+          }
+        ]
+      },
+      "idempotent": true,
+      "confirmation": false
     },
     {
       "id": "online_store_update",
@@ -3635,7 +3673,7 @@ export const manifest: Manifest = {
       "method": "PATCH",
       "path": "/settings/reservation-rules",
       "summary": "Update Reservation Rules",
-      "description": "Changes how customers book: the booking mode (`payment`: paid online at checkout; `request`: a request the store accepts or declines), whether an unanswered request already holds the stock, the share paid online (10 to 100 percent), the shortest and longest rental, the notice before a rental starts, the buffer after each return (a week at most), whether checkout asks for the customer's address, extensions, and whether the contract must be signed before pickup (`contractSignatureMode`). Durations are in minutes, a year at most. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Refused with `SETTINGS_INVALID` when the shortest rental would be longer than the longest, and with `STRIPE_REQUIRED` when switching to `payment` while the store's Stripe account does not take charges. A change of the booking mode or of the share paid online asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the rules. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
+      "description": "Changes how customers book: the booking mode (`payment`: paid online at checkout; `request`: a request the store accepts or declines), whether an unanswered request already holds the stock, the share paid online (10 to 100 percent), the shortest and longest rental, the notice before a rental starts, the buffer after each return (a week at most), whether checkout asks for the customer's address, extensions, whether the contract must be signed before pickup (`contractSignatureMode`), and whether the team marks confirmed reservations prepared before pickup (`reservationPreparationEnabled`, off by default). Durations are in minutes, a year at most. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Refused with `SETTINGS_INVALID` when the shortest rental would be longer than the longest, and with `STRIPE_REQUIRED` when switching to `payment` while the store's Stripe account does not take charges. A change of the booking mode or of the share paid online asks for a confirmation first (412 `CONFIRMATION_REQUIRED`) on a key that asks for confirmations, with each value before and after in the preview. Returns the rules. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -3717,6 +3755,12 @@ export const manifest: Manifest = {
               "required"
             ],
             "description": "Marking a rental picked up while the customer has not signed the contract. optional: allowed. recommended: allowed, after a warning. required: refused until they sign."
+          },
+          {
+            "name": "reservationPreparationEnabled",
+            "flag": "reservation-preparation-enabled",
+            "kind": "boolean",
+            "description": "Whether the team marks confirmed reservations prepared before pickup (off by default). Turning it off hides the flag and keeps the marks already recorded."
           },
           {
             "name": "cancellationPolicy",

@@ -1108,7 +1108,9 @@
         "noReturns": "Brak zwrotów zaplanowanych na dziś",
         "noActivityTitle": "Spokojny dzień",
         "noActivityDescription": "Brak operacji zaplanowanych na dziś",
-        "overdue": "Po terminie"
+        "overdue": "Po terminie",
+        "prepared": "Przygotowana",
+        "notPrepared": "Nieprzygotowana"
       },
       "pending": {
         "title": "Oczekujące żądania",
@@ -2853,6 +2855,15 @@
         "contract_signed": "Umowa podpisana",
         "archived": "Rezerwacja zarchiwizowana",
         "restored": "Rezerwacja przywrócona",
+        "prepared": "Oznaczona jako przygotowana",
+        "preparation_cleared": "Już nie jest przygotowana",
+        "preparationClearedReasons": {
+          "unmarked": "Oznaczenie usunięte",
+          "items_changed": "Zmienione przedmioty",
+          "units_changed": "Zmienione jednostki",
+          "dates_changed": "Zmienione terminy",
+          "details_changed": "Zmienione wymagane dane"
+        },
         "inspection_departure_started": "Protokół wydania rozpoczęty",
         "inspection_departure_completed": "Protokół wydania zakończony",
         "inspection_return_started": "Protokół zwrotu rozpoczęty",
@@ -2982,6 +2993,8 @@
         "warningPaymentDescription": "Pozostało {remaining} do zapłaty za wynajem. Klient powinien zapłacić przed odbiorem.",
         "warningDepositTitle": "Kaucja niepobrana",
         "warningDepositDescription": "Kaucja w wysokości {amount} nie została jeszcze pobrana. Upewnij się, że ją pobierzesz przed wydaniem sprzętu.",
+        "warningPreparationTitle": "Nie oznaczono jako przygotowanej",
+        "warningPreparationDescription": "Nikt jeszcze nie oznaczył tej rezerwacji jako przygotowanej. Nadal możesz ją wydać, na przykład jeśli jest przygotowywana przy ladzie.",
         "acknowledgePickupWarnings": "Rozumiem i chcę kontynuować mimo tych ostrzeżeń",
         "contractUnsigned": "Umowa niepodpisana",
         "warningContractTitle": "Umowa niepodpisana",
@@ -3001,6 +3014,16 @@
         "confirmReturn": "Potwierdź zwrot",
         "skipInspectionPickup": "Pomiń i potwierdź odbiór",
         "skipInspectionReturn": "Pomiń i potwierdź zwrot"
+      },
+      "preparation": {
+        "prepared": "Przygotowana",
+        "notPrepared": "Jeszcze nieprzygotowana",
+        "preparedOn": "{date}",
+        "preparedByOn": "{name}, {date}",
+        "mark": "Oznacz jako przygotowaną",
+        "unmark": "Usuń oznaczenie",
+        "marked": "Rezerwacja oznaczona jako przygotowana",
+        "unmarked": "Oznaczenie przygotowania usunięte"
       },
       "activityBy": "przez",
       "activitySystem": "Akcja automatyczna",
@@ -5776,6 +5799,11 @@
           "signed": "Podpisany",
           "notStarted": "Nie wykonany"
         },
+        "draft": {
+          "title": "Ten protokół nie został ukończony",
+          "description": "Został rozpoczęty, ale nigdy nie ukończony, więc jeszcze się nie liczy. Sprawdź jego zawartość, a następnie go ukończ.",
+          "finish": "Ukończ protokół"
+        },
         "condition": {
           "excellent": "Doskonały",
           "good": "Dobry",
@@ -6833,6 +6861,12 @@
         "recommendedDescription": "Ostrzeżenie proponuje podpisanie na miejscu. Możesz wydać sprzęt bez podpisu; zostanie to zapisane w historii.",
         "required": "Wymagany",
         "requiredDescription": "Odbiór jest odrzucany, dopóki umowa nie zostanie podpisana, online przez klienta lub na miejscu."
+      },
+      "reservationPreparation": {
+        "title": "Przygotowanie rezerwacji",
+        "description": "Twój zespół oznacza potwierdzone rezerwacje jako przygotowane przed odbiorem, a dzisiejsze odbiory pokazują, które są gotowe.",
+        "enabled": "Śledź przygotowanie",
+        "enabledDescription": "Dodaje oznaczenie „Przygotowana” do potwierdzonych rezerwacji. Zmiana ich przedmiotów, jednostek, terminów lub wymaganych danych je usuwa. Wyłączenie ukrywa oznaczenie i zachowuje to, co zapisano."
       },
       "customerFields": {
         "title": "Karta klienta",
@@ -10335,6 +10369,9 @@
     "generic": "Wystąpił błąd",
     "contractNotSignable": "Tej umowy nie można już podpisać.",
     "contractSignatureRequired": "Ten sklep wymaga, aby klient podpisał umowę przed odbiorem.",
+    "inspectionRequired": "Ten sklep wymaga protokołu zdawczo-odbiorczego przed tym krokiem. Najpierw go sporządź, a potem spróbuj ponownie.",
+    "reservationNotPreparable": "Tylko potwierdzoną rezerwację, która nie została jeszcze odebrana, można oznaczyć jako przygotowaną.",
+    "reservationPreparationDisabled": "Ten sklep nie śledzi przygotowania rezerwacji. Włącz to w ustawieniach rezerwacji.",
     "pageLoadError": "Nie mogliśmy załadować tej strony. Spróbuj ponownie.",
     "notFound": "Nie znaleziono strony",
     "notFoundDescription": "Strona, której szukasz, nie istnieje lub została przeniesiona.",

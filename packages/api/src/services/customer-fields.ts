@@ -4,6 +4,11 @@ import {
   customerFieldValues,
   customers,
   db,
+  lockCustomerRow,
+  productCategories,
+  products,
+  reservationItems,
+  reservations,
 } from "@louez/db";
 import type { Transaction } from "@louez/db";
 import {
@@ -15,10 +20,55 @@ import {
   type CustomerFieldType,
   type CustomerFieldValues,
 } from "@louez/types";
-import { toCustomerFieldSearchValue } from "@louez/validations";
-import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
+import { fieldAppliesToProduct, toCustomerFieldSearchValue } from "@louez/validations";
+import { and, asc, count, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+
+import { RESERVATION_PREPARABLE_STATUSES } from "../contracts/reservations";
+import { recordDetailsChange } from "./reservation-preparation";
 
 type Executor = typeof db | Transaction;
+
+/**
+ * A field the store requires: on the customer record (`isRequired`, customer
+ * fields only), or at checkout (`collectMode` required). A change of one is
+ * counted on the reservations it concerns, and clears their "Prepared" mark.
+ */
+export const isRequiredCustomerField = (
+  definition: Pick<CustomerFieldDefinition, "isRequired" | "collectMode">,
+): boolean => definition.isRequired || definition.collectMode === "required";
+
+/**
+ * Every category of each product of the store: the primary `category_id` and
+ * the extra `product_categories` links. Products of another store are absent.
+ */
+export async function getProductCategoryIds(
+  storeId: string,
+  productIds: readonly string[],
+  executor: Executor = db,
+): Promise<Map<string, string[]>> {
+  const ids = [...new Set(productIds)];
+  const byProduct = new Map<string, string[]>();
+  if (ids.length === 0) return byProduct;
+
+  const rows = await executor
+    .select({ id: products.id, categoryId: products.categoryId })
+    .from(products)
+    .where(and(eq(products.storeId, storeId), inArray(products.id, ids)));
+  for (const row of rows) {
+    byProduct.set(row.id, row.categoryId ? [row.categoryId] : []);
+  }
+  if (byProduct.size === 0) return byProduct;
+
+  const links = await executor
+    .select({ productId: productCategories.productId, categoryId: productCategories.categoryId })
+    .from(productCategories)
+    .where(inArray(productCategories.productId, [...byProduct.keys()]));
+  for (const link of links) {
+    const current = byProduct.get(link.productId);
+    if (current && !current.includes(link.categoryId)) current.push(link.categoryId);
+  }
+  return byProduct;
+}
 
 /** Types worth finding a customer by: an identifier, a number, a phone, an e-mail. */
 const SEARCHABLE_TYPES: readonly CustomerFieldType[] = ["text", "number", "phone", "email"];
@@ -227,7 +277,13 @@ export function planCustomerFieldValuesSave(params: {
   };
 }
 
-/** Writes already-validated values following `planCustomerFieldValuesSave`. */
+/**
+ * Writes already-validated values following `planCustomerFieldValuesSave`.
+ * A required field whose value changes is counted on the customer's
+ * reservations it concerns (`recordRequiredCustomerChange`). The customer's
+ * row is locked first and the values read as committed, so a value another
+ * writer changed meanwhile is compared with what it is now.
+ */
 export async function saveCustomerFieldValues(
   tx: Transaction,
   params: {
@@ -239,6 +295,26 @@ export async function saveCustomerFieldValues(
   },
 ): Promise<void> {
   const plan = planCustomerFieldValuesSave(params);
+  const written = [...plan.cleared, ...plan.upserts.map((upsert) => upsert.definitionId)];
+  await lockCustomerRow(tx, params.customerId);
+  const before =
+    written.length > 0
+      ? await tx
+          .select({
+            definitionId: customerFieldValues.definitionId,
+            value: customerFieldValues.value,
+          })
+          .from(customerFieldValues)
+          .where(
+            and(
+              eq(customerFieldValues.storeId, params.storeId),
+              eq(customerFieldValues.customerId, params.customerId),
+              inArray(customerFieldValues.definitionId, written),
+            ),
+          )
+          .for("share")
+          .then((rows) => new Map(rows.map((row) => [row.definitionId, row.value])))
+      : new Map<string, string>();
 
   if (plan.cleared.length > 0) {
     await tx
@@ -272,6 +348,118 @@ export async function saveCustomerFieldValues(
           : { value: sql`${customerFieldValues.value}` },
       });
   }
+
+  // What each written field holds now, as the writes above leave it.
+  const after = new Map(
+    plan.upserts.map(({ definitionId, value }) => [
+      definitionId,
+      plan.replaceExisting ? value : (before.get(definitionId) ?? value),
+    ]),
+  );
+  const changed = written.filter(
+    (definitionId) => (after.get(definitionId) ?? "") !== (before.get(definitionId) ?? ""),
+  );
+  if (changed.length === 0) return;
+  const required = (
+    await listCustomerFieldDefinitions(params.storeId, { scope: "customer" }, tx)
+  ).filter((definition) => changed.includes(definition.id) && isRequiredCustomerField(definition));
+  await recordRequiredCustomerChange(tx, {
+    storeId: params.storeId,
+    customerId: params.customerId,
+    fields: required,
+  });
+}
+
+/** A field of the customer record as preparation reads it: live or not, and the products it concerns. */
+export type ConcernedCustomerField = Pick<
+  CustomerFieldDefinition,
+  "isActive" | "targetMode" | "targets"
+>;
+
+/**
+ * Required fields of the customer record changed: each of the customer's
+ * confirmed reservations that one concerns counts the change, and loses its
+ * "Prepared" mark (`recordDetailsChange`). A field of all products concerns
+ * every one of them, free lines only included; a targeted field, those
+ * holding one of its products, as the checkout asks it.
+ *
+ * Called with the customer's row locked. The confirmed reservations are found
+ * with a plain read, then locked by id, status read again under the lock: a
+ * pending one, which a checkout may hold while it waits for the customer, is
+ * never locked here, so the two never wait for each other.
+ */
+export async function recordRequiredCustomerChange(
+  tx: Transaction,
+  params: { storeId: string; customerId: string; fields: readonly ConcernedCustomerField[] },
+): Promise<void> {
+  const live = params.fields.filter((field) => field.isActive);
+  if (live.length === 0) return;
+  const confirmed = [...RESERVATION_PREPARABLE_STATUSES];
+  const found = await tx
+    .select({ id: reservations.id })
+    .from(reservations)
+    .where(
+      and(
+        eq(reservations.storeId, params.storeId),
+        eq(reservations.customerId, params.customerId),
+        inArray(reservations.status, confirmed),
+      ),
+    );
+  if (found.length === 0) return;
+  const locked = await tx
+    .select({ id: reservations.id })
+    .from(reservations)
+    .where(
+      and(
+        inArray(
+          reservations.id,
+          found.map((row) => row.id),
+        ),
+        inArray(reservations.status, confirmed),
+      ),
+    )
+    .orderBy(asc(reservations.id))
+    .for("update");
+  if (locked.length === 0) return;
+  const lockedIds = locked.map((row) => row.id);
+
+  const concerned = live.some((field) => field.targetMode === "all")
+    ? lockedIds
+    : await reservationsHoldingTargets(tx, params.storeId, lockedIds, live);
+  await recordDetailsChange(tx, { storeId: params.storeId, reservationIds: concerned });
+}
+
+/** The reservations among `reservationIds` with a line of a product one of `fields` targets. */
+async function reservationsHoldingTargets(
+  tx: Transaction,
+  storeId: string,
+  reservationIds: readonly string[],
+  fields: readonly ConcernedCustomerField[],
+): Promise<string[]> {
+  const lines = await tx
+    .select({
+      reservationId: reservationItems.reservationId,
+      productId: reservationItems.productId,
+    })
+    .from(reservationItems)
+    .where(
+      and(
+        inArray(reservationItems.reservationId, [...reservationIds]),
+        isNotNull(reservationItems.productId),
+      ),
+    );
+  const categoryIds = await getProductCategoryIds(
+    storeId,
+    lines.flatMap((line) => (line.productId ? [line.productId] : [])),
+    tx,
+  );
+  const concerned = new Set<string>();
+  for (const { reservationId, productId } of lines) {
+    if (!productId) continue;
+    const product = { id: productId, categoryIds: categoryIds.get(productId) ?? [] };
+    if (fields.some((field) => fieldAppliesToProduct(field, product))) concerned.add(reservationId);
+  }
+  return [...concerned];
 }
 
 export interface CustomerFieldDuplicate {

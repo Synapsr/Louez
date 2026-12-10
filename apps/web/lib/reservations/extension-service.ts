@@ -31,6 +31,7 @@ import { getLocaleFromCountry } from "@/lib/email/i18n";
 import { log } from "@/lib/evlog";
 import { reservationStoreOnAccount } from "@/lib/stripe/connected-accounts";
 import { resolveDateChangeRequests } from "@louez/api/services/date-change-requests";
+import { clearReservationPreparation } from "@louez/api/services/reservation-preparation";
 import {
   extensionAttemptAccount,
   getExtensionAttempt,
@@ -95,6 +96,13 @@ const applyExtension = async (
   );
   await writeAttempt(tx, id, reservation.id, { ...attempt, status: "confirmed" });
   await markReservation(tx, reservation);
+  // Prepared for the old end: the team checks it again before pickup.
+  await clearReservationPreparation(tx, {
+    storeId: reservation.storeId,
+    reservationIds: [reservation.id],
+    reason: "dates_changed",
+    userId: null,
+  });
 };
 
 /** The extension's insurance share, from the reservation before it is extended. */

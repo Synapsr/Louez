@@ -1147,7 +1147,9 @@
         "noReturns": "Pas de retour prévu aujourd'hui",
         "noActivityTitle": "Journée tranquille",
         "noActivityDescription": "Aucune opération prévue aujourd'hui",
-        "overdue": "Dépassé"
+        "overdue": "Dépassé",
+        "prepared": "Préparée",
+        "notPrepared": "Non préparée"
       },
       "pending": {
         "title": "Demandes en attente",
@@ -2901,6 +2903,15 @@
         "contract_signed": "Contrat signé",
         "archived": "Réservation archivée",
         "restored": "Réservation restaurée",
+        "prepared": "Marquée préparée",
+        "preparation_cleared": "N'est plus préparée",
+        "preparationClearedReasons": {
+          "unmarked": "Marque retirée",
+          "items_changed": "Articles modifiés",
+          "units_changed": "Unités modifiées",
+          "dates_changed": "Dates modifiées",
+          "details_changed": "Informations requises modifiées"
+        },
         "inspection_departure_started": "État des lieux de départ commencé",
         "inspection_departure_completed": "État des lieux de départ terminé",
         "inspection_return_started": "État des lieux de retour commencé",
@@ -3030,6 +3041,8 @@
         "warningPaymentDescription": "Il reste {remaining} à régler sur la location. Le client devrait normalement payer avant de récupérer le matériel.",
         "warningDepositTitle": "Caution non encaissée",
         "warningDepositDescription": "La caution de {amount} n'a pas encore été encaissée. Assurez-vous de l'encaisser avant la remise du matériel.",
+        "warningPreparationTitle": "Non marquée préparée",
+        "warningPreparationDescription": "Personne n'a encore marqué cette réservation comme préparée. Vous pouvez quand même remettre le matériel, par exemple s'il est préparé au comptoir.",
         "acknowledgePickupWarnings": "Je comprends et souhaite continuer malgré ces avertissements",
         "contractUnsigned": "Contrat non signé",
         "warningContractTitle": "Contrat non signé",
@@ -3049,6 +3062,16 @@
         "confirmReturn": "Confirmer le retour",
         "skipInspectionPickup": "Passer et confirmer le retrait",
         "skipInspectionReturn": "Passer et confirmer le retour"
+      },
+      "preparation": {
+        "prepared": "Préparée",
+        "notPrepared": "Pas encore préparée",
+        "preparedOn": "Le {date}",
+        "preparedByOn": "Par {name}, le {date}",
+        "mark": "Marquer préparée",
+        "unmark": "Retirer la marque",
+        "marked": "Réservation marquée préparée",
+        "unmarked": "Marque de préparation retirée"
       },
       "activityBy": "par",
       "activitySystem": "Action automatique",
@@ -5913,6 +5936,11 @@
           "signed": "Signé",
           "notStarted": "Non effectué"
         },
+        "draft": {
+          "title": "Cet état des lieux n'est pas terminé",
+          "description": "Il a été commencé mais jamais terminé : il ne compte pas encore. Vérifiez son contenu, puis terminez-le.",
+          "finish": "Terminer l'état des lieux"
+        },
         "condition": {
           "excellent": "Excellent",
           "good": "Bon état",
@@ -6833,6 +6861,12 @@
         "recommendedDescription": "Une alerte propose de faire signer sur place. Vous pouvez remettre le matériel sans signature, c'est noté dans l'historique.",
         "required": "Obligatoire",
         "requiredDescription": "Le retrait est refusé tant que le contrat n'est pas signé, en ligne par le client ou sur place."
+      },
+      "reservationPreparation": {
+        "title": "Préparation des réservations",
+        "description": "Votre équipe marque les réservations confirmées comme préparées avant le retrait, et les départs du jour montrent celles qui sont prêtes.",
+        "enabled": "Suivre la préparation",
+        "enabledDescription": "Ajoute une marque « Préparée » aux réservations confirmées. Modifier leurs articles, unités, dates ou informations requises la retire. Désactiver l'option masque la marque et conserve ce qui a été enregistré."
       },
       "customerFields": {
         "title": "Fiche client",
@@ -10335,6 +10369,9 @@
     "generic": "Une erreur est survenue",
     "contractNotSignable": "Ce contrat ne peut plus être signé.",
     "contractSignatureRequired": "Cette boutique exige que le client signe son contrat avant le retrait.",
+    "inspectionRequired": "Cette boutique exige un état des lieux avant cette étape. Réalisez-le d'abord, puis réessayez.",
+    "reservationNotPreparable": "Seule une réservation confirmée, pas encore récupérée, peut être marquée préparée.",
+    "reservationPreparationDisabled": "Cette boutique ne suit pas la préparation des réservations. Activez-la dans les paramètres des réservations.",
     "pageLoadError": "Nous n'avons pas pu charger cette page. Veuillez réessayer.",
     "notFound": "Page introuvable",
     "notFoundDescription": "La page que vous recherchez n'existe pas ou a été déplacée.",

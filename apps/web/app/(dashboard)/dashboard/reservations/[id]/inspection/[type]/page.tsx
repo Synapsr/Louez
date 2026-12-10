@@ -238,6 +238,7 @@ export default async function InspectionPage({ params }: PageProps) {
           reservationId={reservationId}
           reservationNumber={reservation.number}
           customerName={customerName}
+          requireSignature={inspectionSettings.requireCustomerSignature}
         />
       </>
     );

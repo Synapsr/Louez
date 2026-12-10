@@ -14,10 +14,17 @@ import type { HomeReservation } from "./home-types";
 interface TodayActivityProps {
   departures: HomeReservation[];
   returns: HomeReservation[];
+  /** The store marks reservations prepared: each departure says whether it is. */
+  showPreparation?: boolean;
   className?: string;
 }
 
-export const TodayActivity = ({ departures, returns, className }: TodayActivityProps) => {
+export const TodayActivity = ({
+  departures,
+  returns,
+  showPreparation = false,
+  className,
+}: TodayActivityProps) => {
   const t = useTranslations("dashboard.home");
 
   if (departures.length === 0 && returns.length === 0) {
@@ -42,6 +49,7 @@ export const TodayActivity = ({ departures, returns, className }: TodayActivityP
         icon={ArrowUpRight}
         accent="success"
         reservations={departures}
+        showPreparation={showPreparation}
         reservationSource="home_departure"
         emptyMessage={t("activity.noDepartures")}
         viewAllHref="/dashboard/reservations?restorePreferredView=true&date=today&period=today&operation=departure&status=confirmed&statuses=confirmed&source=home_departure"

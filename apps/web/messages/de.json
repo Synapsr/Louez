@@ -1147,7 +1147,9 @@
         "noReturns": "Keine Rückgaben heute geplant",
         "noActivityTitle": "Ruhiger Tag",
         "noActivityDescription": "Heute keine Vorgänge geplant",
-        "overdue": "Überfällig"
+        "overdue": "Überfällig",
+        "prepared": "Vorbereitet",
+        "notPrepared": "Nicht vorbereitet"
       },
       "pending": {
         "title": "Ausstehende Anfragen",
@@ -2892,6 +2894,15 @@
         "contract_signed": "Vertrag unterschrieben",
         "archived": "Reservierung archiviert",
         "restored": "Reservierung wiederhergestellt",
+        "prepared": "Als vorbereitet markiert",
+        "preparation_cleared": "Nicht mehr vorbereitet",
+        "preparationClearedReasons": {
+          "unmarked": "Markierung entfernt",
+          "items_changed": "Artikel geändert",
+          "units_changed": "Einheiten geändert",
+          "dates_changed": "Daten geändert",
+          "details_changed": "Pflichtangaben geändert"
+        },
         "inspection_departure_started": "Abholprotokoll gestartet",
         "inspection_departure_completed": "Abholprotokoll abgeschlossen",
         "inspection_return_started": "Rückgabeprotokoll gestartet",
@@ -3021,6 +3032,8 @@
         "warningPaymentDescription": "Es sind noch {remaining} für die Miete zu zahlen. Der Kunde sollte normalerweise vor der Abholung zahlen.",
         "warningDepositTitle": "Kaution nicht eingezogen",
         "warningDepositDescription": "Die Kaution von {amount} wurde noch nicht eingezogen. Stellen Sie sicher, dass sie vor der Übergabe eingezogen wird.",
+        "warningPreparationTitle": "Nicht als vorbereitet markiert",
+        "warningPreparationDescription": "Niemand hat diese Reservierung bisher als vorbereitet markiert. Sie können sie trotzdem übergeben, zum Beispiel wenn sie am Schalter vorbereitet wird.",
         "acknowledgePickupWarnings": "Ich verstehe und möchte trotz dieser Warnungen fortfahren",
         "contractUnsigned": "Vertrag nicht unterschrieben",
         "warningContractTitle": "Vertrag nicht unterschrieben",
@@ -3040,6 +3053,16 @@
         "confirmReturn": "Rückgabe bestätigen",
         "skipInspectionPickup": "Überspringen und Abholung bestätigen",
         "skipInspectionReturn": "Überspringen und Rückgabe bestätigen"
+      },
+      "preparation": {
+        "prepared": "Vorbereitet",
+        "notPrepared": "Noch nicht vorbereitet",
+        "preparedOn": "Am {date}",
+        "preparedByOn": "Von {name}, {date}",
+        "mark": "Als vorbereitet markieren",
+        "unmark": "Markierung entfernen",
+        "marked": "Reservierung als vorbereitet markiert",
+        "unmarked": "Vorbereitungsmarkierung entfernt"
       },
       "activityBy": "von",
       "activitySystem": "Automatische Aktion",
@@ -5776,6 +5799,11 @@
           "signed": "Unterschrieben",
           "notStarted": "Nicht durchgeführt"
         },
+        "draft": {
+          "title": "Dieses Übergabeprotokoll ist nicht abgeschlossen",
+          "description": "Es wurde begonnen, aber nie abgeschlossen, und zählt daher noch nicht. Prüfen Sie den Inhalt und schließen Sie es dann ab.",
+          "finish": "Protokoll abschließen"
+        },
         "condition": {
           "excellent": "Ausgezeichnet",
           "good": "Gut",
@@ -6833,6 +6861,12 @@
         "recommendedDescription": "Eine Warnung schlägt vor, vor Ort unterschreiben zu lassen. Sie können die Ausrüstung ohne Unterschrift übergeben; das wird im Verlauf vermerkt.",
         "required": "Erforderlich",
         "requiredDescription": "Die Abholung wird verweigert, bis der Vertrag unterschrieben ist, online durch den Kunden oder vor Ort."
+      },
+      "reservationPreparation": {
+        "title": "Vorbereitung von Reservierungen",
+        "description": "Ihr Team markiert bestätigte Reservierungen vor der Abholung als vorbereitet, und die heutigen Abholungen zeigen, welche bereit sind.",
+        "enabled": "Vorbereitung verfolgen",
+        "enabledDescription": "Fügt bestätigten Reservierungen eine Markierung „Vorbereitet“ hinzu. Eine Änderung ihrer Artikel, Einheiten, Daten oder Pflichtangaben entfernt sie. Wenn Sie die Funktion deaktivieren, wird die Markierung ausgeblendet und das Erfasste bleibt erhalten."
       },
       "customerFields": {
         "title": "Kundendaten",
@@ -10335,6 +10369,9 @@
     "generic": "Ein Fehler ist aufgetreten",
     "contractNotSignable": "Dieser Vertrag kann nicht mehr unterschrieben werden.",
     "contractSignatureRequired": "Dieses Geschäft verlangt, dass der Kunde seinen Vertrag vor der Abholung unterschreibt.",
+    "inspectionRequired": "Dieses Geschäft verlangt vor diesem Schritt ein Übergabeprotokoll. Erstellen Sie es zuerst und versuchen Sie es dann erneut.",
+    "reservationNotPreparable": "Nur eine bestätigte, noch nicht abgeholte Reservierung kann als vorbereitet markiert werden.",
+    "reservationPreparationDisabled": "Dieses Geschäft verfolgt die Vorbereitung von Reservierungen nicht. Aktivieren Sie sie in den Reservierungseinstellungen.",
     "pageLoadError": "Wir konnten diese Seite nicht laden. Bitte versuchen Sie es erneut.",
     "notFound": "Seite nicht gefunden",
     "notFoundDescription": "Die gesuchte Seite existiert nicht oder wurde verschoben.",

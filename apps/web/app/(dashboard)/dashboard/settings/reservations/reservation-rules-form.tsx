@@ -15,7 +15,7 @@ import {
   type StoreSettings,
 } from "@louez/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, toastManager } from "@louez/ui";
-import { FileCheckIcon } from "@louez/ui/icons";
+import { FileCheckIcon, PackageIcon } from "@louez/ui/icons";
 import {
   DEFAULT_CANCELLATION_POLICY,
   cancellationPolicySchema,
@@ -46,6 +46,7 @@ const reservationRulesSchema = z.object({
   turnoverBufferMinutes: z.number().int().min(0).max(10080),
   requireCustomerAddress: z.boolean(),
   contractSignatureMode: z.enum(CONTRACT_SIGNATURE_MODES),
+  reservationPreparationEnabled: z.boolean(),
   cancellationPolicy: cancellationPolicySchema,
   durationRounding: durationRoundingSchema,
 });
@@ -84,6 +85,7 @@ export const ReservationRulesForm = ({
       turnoverBufferMinutes: settings?.turnoverBufferMinutes ?? 0,
       requireCustomerAddress: settings?.requireCustomerAddress ?? false,
       contractSignatureMode: settings?.contractSignatureMode ?? DEFAULT_CONTRACT_SIGNATURE_MODE,
+      reservationPreparationEnabled: settings?.reservationPreparationEnabled ?? false,
       cancellationPolicy: settings?.cancellationPolicy
         ? {
             enabled: settings.cancellationPolicy.enabled,
@@ -193,6 +195,26 @@ export const ReservationRulesForm = ({
                   />
                 )}
               </form.Field>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <PackageIcon className="h-5 w-5 shrink-0" />
+                {t("reservationPreparation.title")}
+              </CardTitle>
+              <CardDescription>{t("reservationPreparation.description")}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form.AppField name="reservationPreparationEnabled">
+                {(field) => (
+                  <field.Switch
+                    label={t("reservationPreparation.enabled")}
+                    description={t("reservationPreparation.enabledDescription")}
+                  />
+                )}
+              </form.AppField>
             </CardContent>
           </Card>
 

@@ -1147,7 +1147,9 @@
         "noReturns": "No hay devoluciones programadas hoy",
         "noActivityTitle": "Día tranquilo",
         "noActivityDescription": "No hay operaciones programadas hoy",
-        "overdue": "Vencido"
+        "overdue": "Vencido",
+        "prepared": "Preparada",
+        "notPrepared": "No preparada"
       },
       "pending": {
         "title": "Solicitudes pendientes",
@@ -2892,6 +2894,15 @@
         "contract_signed": "Contrato firmado",
         "archived": "Reserva archivada",
         "restored": "Reserva restaurada",
+        "prepared": "Marcada como preparada",
+        "preparation_cleared": "Ya no está preparada",
+        "preparationClearedReasons": {
+          "unmarked": "Marca quitada",
+          "items_changed": "Artículos modificados",
+          "units_changed": "Unidades modificadas",
+          "dates_changed": "Fechas modificadas",
+          "details_changed": "Datos obligatorios modificados"
+        },
         "inspection_departure_started": "Acta de salida iniciada",
         "inspection_departure_completed": "Acta de salida completada",
         "inspection_return_started": "Acta de devolución iniciada",
@@ -3021,6 +3032,8 @@
         "warningPaymentDescription": "Quedan {remaining} por pagar del alquiler. El cliente debería pagar antes de recoger el equipo.",
         "warningDepositTitle": "Depósito no cobrado",
         "warningDepositDescription": "El depósito de {amount} aún no se ha cobrado. Asegúrese de cobrarlo antes de entregar el equipo.",
+        "warningPreparationTitle": "No marcada como preparada",
+        "warningPreparationDescription": "Nadie ha marcado todavía esta reserva como preparada. Aun así puedes entregarla, por ejemplo si se prepara en el mostrador.",
         "acknowledgePickupWarnings": "Entiendo y deseo continuar a pesar de estas advertencias",
         "contractUnsigned": "Contrato sin firmar",
         "warningContractTitle": "Contrato sin firmar",
@@ -3040,6 +3053,16 @@
         "confirmReturn": "Confirmar devolución",
         "skipInspectionPickup": "Omitir y confirmar recogida",
         "skipInspectionReturn": "Omitir y confirmar devolución"
+      },
+      "preparation": {
+        "prepared": "Preparada",
+        "notPrepared": "Aún no preparada",
+        "preparedOn": "El {date}",
+        "preparedByOn": "Por {name}, el {date}",
+        "mark": "Marcar como preparada",
+        "unmark": "Quitar marca",
+        "marked": "Reserva marcada como preparada",
+        "unmarked": "Marca de preparación quitada"
       },
       "activityBy": "por",
       "activitySystem": "Acción automática",
@@ -5776,6 +5799,11 @@
           "signed": "Firmado",
           "notStarted": "No realizado"
         },
+        "draft": {
+          "title": "Esta acta no está terminada",
+          "description": "Se empezó pero nunca se terminó, así que aún no cuenta. Revisa su contenido y termínala.",
+          "finish": "Terminar el acta"
+        },
         "condition": {
           "excellent": "Excelente",
           "good": "Bueno",
@@ -6833,6 +6861,12 @@
         "recommendedDescription": "Un aviso propone firmarlo en la tienda. Puede entregar el material sin firma; queda registrado en el historial.",
         "required": "Obligatoria",
         "requiredDescription": "La recogida se rechaza mientras el contrato no esté firmado, en línea por el cliente o en la tienda."
+      },
+      "reservationPreparation": {
+        "title": "Preparación de reservas",
+        "description": "Tu equipo marca las reservas confirmadas como preparadas antes de la recogida, y las salidas de hoy muestran cuáles están listas.",
+        "enabled": "Registrar la preparación",
+        "enabledDescription": "Añade una marca «Preparada» a las reservas confirmadas. Cambiar sus artículos, unidades, fechas o datos obligatorios la quita. Desactivarla oculta la marca y conserva lo registrado."
       },
       "customerFields": {
         "title": "Ficha de cliente",
@@ -10335,6 +10369,9 @@
     "generic": "Ocurrió un error",
     "contractNotSignable": "Este contrato ya no se puede firmar.",
     "contractSignatureRequired": "Esta tienda exige que el cliente firme su contrato antes de la recogida.",
+    "inspectionRequired": "Esta tienda exige un acta de entrega antes de este paso. Regístrala primero y vuelve a intentarlo.",
+    "reservationNotPreparable": "Solo una reserva confirmada que aún no se ha recogido puede marcarse como preparada.",
+    "reservationPreparationDisabled": "Esta tienda no registra la preparación de las reservas. Actívala en los ajustes de reservas.",
     "pageLoadError": "No pudimos cargar esta página. Por favor intente de nuevo.",
     "notFound": "Página no encontrada",
     "notFoundDescription": "La página que busca no existe o ha sido movida.",

@@ -27,6 +27,8 @@ interface ActivityListItemProps {
   /** Show the rental period instead of the product names. */
   showPeriod?: boolean;
   showAmount?: boolean;
+  /** Say whether the reservation is prepared for pickup. */
+  showPreparation?: boolean;
   source: ReservationAnalyticsSource;
   onSelect?: () => void;
 }
@@ -36,6 +38,7 @@ export const ActivityListItem = ({
   accent,
   showPeriod = false,
   showAmount = false,
+  showPreparation = false,
   source,
   onSelect,
 }: ActivityListItemProps) => {
@@ -69,6 +72,15 @@ export const ActivityListItem = ({
           {reservation.isOverdue && (
             <Badge variant="warning" size="sm" className="shrink-0">
               {t("activity.overdue")}
+            </Badge>
+          )}
+          {showPreparation && (
+            <Badge
+              variant={reservation.preparedAt ? "success" : "outline"}
+              size="sm"
+              className="shrink-0"
+            >
+              {reservation.preparedAt ? t("activity.prepared") : t("activity.notPrepared")}
             </Badge>
           )}
         </>

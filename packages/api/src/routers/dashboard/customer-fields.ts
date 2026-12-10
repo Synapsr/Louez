@@ -26,12 +26,12 @@ import { dashboardProcedure, requirePermission } from "../../procedures";
 import {
   countCustomerFieldValues,
   findCustomerFieldDuplicates,
+  getProductCategoryIds,
   listCustomerFieldDefinitions,
 } from "../../services/customer-fields";
 import {
   countItemFieldValues,
   filterOwnedTargets,
-  getProductCategoryIds,
   listCustomerFieldTargetOptions,
   removeItemFieldValues,
   replaceCustomerFieldTargets,

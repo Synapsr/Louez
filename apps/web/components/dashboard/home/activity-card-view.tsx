@@ -30,6 +30,8 @@ export interface ActivityCardViewProps {
   onSelectReservation?: (reservation: HomeReservation) => void;
   showPeriod?: boolean;
   showAmount?: boolean;
+  /** Each row says whether the reservation is prepared for pickup. */
+  showPreparation?: boolean;
   className?: string;
   reservationSource: ReservationAnalyticsSource;
 }
@@ -48,6 +50,7 @@ export const ActivityCardView = ({
   onSelectReservation,
   showPeriod = false,
   showAmount = false,
+  showPreparation = false,
   className,
   reservationSource,
 }: ActivityCardViewProps) => {
@@ -84,6 +87,7 @@ export const ActivityCardView = ({
               accent={accent}
               showPeriod={showPeriod}
               showAmount={showAmount}
+              showPreparation={showPreparation}
               source={reservationSource}
               onSelect={onSelectReservation ? () => onSelectReservation(reservation) : undefined}
             />

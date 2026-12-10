@@ -52,6 +52,11 @@ import {
 
 import { resolveDateChangeRequests } from "@louez/api/services/date-change-requests";
 import { enqueueRentalSessionsExpiry } from "@louez/api/services/rental-sessions";
+import {
+  clearChangedPreparation,
+  clearReservationPreparation,
+  readMarkedPreparation,
+} from "@louez/api/services/reservation-preparation";
 import { revalidatePath } from "next/cache";
 
 import { and, eq, gte, inArray, not, sql } from "drizzle-orm";
@@ -3289,6 +3294,8 @@ export async function updateReservation(
         ) {
           return { error: "errors.reservationChangedMeanwhile" };
         }
+        // What a preparation covered before the edit: a change clears the mark.
+        const preparedBefore = await readMarkedPreparation(tx, store.id, reservationId);
         // Every address leg the edit saves has its place: without it the leg
         // has no distance and would be saved free, changed or not.
         if (data.delivery && lacksChosenPlace(data.delivery.outbound)) {
@@ -4010,6 +4017,12 @@ export async function updateReservation(
             }),
           },
           createdAt: capacityVerdict ? await nextCapacityVerdictDate(tx, reservationId) : undefined,
+        });
+        await clearChangedPreparation(tx, {
+          storeId: store.id,
+          reservationId,
+          before: preparedBefore,
+          userId: actorUserId,
         });
         // A lower total leaves the rental's open sessions charging more than remains.
         const effectIds =
@@ -6013,6 +6026,15 @@ export async function assignUnitsToReservationItem(
 
       if (unitEvents.length > 0) {
         await tx.insert(productUnitEvents).values(unitEvents);
+      }
+      // Other units than the ones prepared: the team checks it again.
+      if (addedUnitIds.length > 0 || existingAssignments.length !== selectedUnitIds.length) {
+        await clearReservationPreparation(tx, {
+          storeId: store.id,
+          reservationIds: [item.reservationId],
+          reason: "units_changed",
+          userId: actorUserId,
+        });
       }
 
       return {

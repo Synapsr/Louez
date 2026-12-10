@@ -67,6 +67,7 @@ import { platformErrors } from "../platform/errors";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import { customerFieldSearchCondition } from "./customer-fields";
 import { readArchiveBlockers } from "./reservation-archive";
+import { preparationToken } from "./reservation-preparation";
 import { RETURNS_READ, toReservationReturn } from "./returned-stock";
 import {
   listReservationOnlineRefunds,
@@ -182,6 +183,8 @@ const PAYMENT_FREE_ACTIVITY_KEYS: Readonly<Record<string, readonly string[]>> = 
   inspection_signed: ["inspectionId"],
   archived: ["actor", "status"],
   restored: ["actor", "status"],
+  prepared: ["actor"],
+  preparation_cleared: ["actor", "reason"],
 };
 
 /** An activity entry's details, cut down to the keys its type shows without payments read. */
@@ -474,6 +477,7 @@ export async function listReservations(reader: ReservationReader, input: ListRes
             signedAt: true,
             signatureMethod: true,
             archivedAt: true,
+            preparedAt: true,
             // Read for what settles the rental; not part of the list item.
             currency: true,
           },
@@ -695,6 +699,7 @@ export async function getReservation(
         with: { user: { columns: { name: true, email: true, image: true } } },
         orderBy: [desc(reservationActivity.createdAt)],
       },
+      preparedByUser: { columns: { name: true } },
     },
   });
   if (!row) throw reservationErrors.notFound(id);
@@ -736,9 +741,12 @@ export async function getReservation(
     depositAuthorizationExpiresAt: row.depositAuthorizationExpiresAt,
   });
 
+  const { preparedByUser, detailsRevision: _detailsRevision, ...stored } = row;
   const reservation: Reservation = {
-    ...row,
+    ...stored,
     archiveBlockers,
+    preparedBy: row.preparedBy ? { id: row.preparedBy, name: preparedByUser?.name ?? null } : null,
+    preparationToken: preparationToken(row),
     refunds,
     disputes,
     rentalPaid: rentalPaidOf(row.payments, currency),
@@ -1163,6 +1171,7 @@ const agendaColumns = {
   startDate: reservations.startDate,
   endDate: reservations.endDate,
   totalAmount: reservations.totalAmount,
+  preparedAt: reservations.preparedAt,
   customerId: customers.id,
   firstName: customers.firstName,
   lastName: customers.lastName,
@@ -1176,6 +1185,7 @@ interface AgendaRow {
   startDate: Date;
   endDate: Date;
   totalAmount: string;
+  preparedAt: Date | null;
   customerId: string | null;
   firstName: string | null;
   lastName: string | null;

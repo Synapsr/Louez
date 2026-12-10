@@ -49,6 +49,7 @@ import { type PricingCatalog } from "./catalogue-line-pricing";
 import { loadPricingCatalog } from "./pricing-catalog";
 import { NOT_RECORDED, recordedPromotion } from "./pricing-facts";
 import { validateReservationContract } from "./reservation-contract-validation";
+import { clearReservationPreparation } from "./reservation-preparation";
 import { isReservationEditable } from "./reservation-editable";
 import {
   ReservationCapacityShortfallError,
@@ -793,6 +794,13 @@ export async function changeReservationDates(
           notifyCustomer: request.notifyCustomer,
         },
         createdAt: stock?.verdict?.activityAt,
+      });
+      // Prepared for the old dates: the team checks it again.
+      await clearReservationPreparation(tx, {
+        storeId,
+        reservationIds: [id],
+        reason: "dates_changed",
+        userId: caller.userId,
       });
 
       const effectIds = await enqueueDateChangeMessages(tx, caller, locked, preview);

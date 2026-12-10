@@ -15,6 +15,7 @@ import {
   Loader2,
   Package,
   PackageMinus,
+  PackageOpen,
   Shield,
   XCircle,
 } from "lucide-react";
@@ -56,6 +57,7 @@ import { formatStoreDate } from "@/lib/utils/store-date";
 
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
 import { isContractSignatureRequiredRefusal } from "@/lib/reservations/contract-signature-refusal";
+import { readInspectionRequiredRefusal } from "@/lib/reservations/inspection-required-refusal";
 import {
   CONFIRMED_ANYWAY_EVENT,
   overridesAfter,
@@ -79,6 +81,10 @@ import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 
 import { ContractInStoreSignDialog } from "./contract-in-store-sign-dialog";
 import { MobileReservationQuickActions } from "./mobile-reservation-quick-actions";
+import {
+  ReservationPreparationRow,
+  type ReservationPreparation,
+} from "./reservation-preparation-row";
 
 type ReservationStatus =
   | "pending"
@@ -119,6 +125,8 @@ interface SmartReservationActionsProps {
   // Contract info
   contractSigned: boolean;
   contractSignatureMode: ContractSignatureMode;
+  // Preparation: null while the store does not mark reservations prepared
+  preparation?: ReservationPreparation | null;
   customerName: string;
   onRecordPayment: () => void;
   /** Given while something can come back in part: opens the partial return. */
@@ -144,6 +152,7 @@ export function SmartReservationActions({
   hasReturnInspection = false,
   contractSigned,
   contractSignatureMode,
+  preparation = null,
   customerName,
   onRecordPayment,
   onPartialReturn,
@@ -261,9 +270,16 @@ export function SmartReservationActions({
     !contractSigned && status === "confirmed" && contractSignatureMode !== "optional";
   // The store refuses the pickup until the customer signs: no "continue anyway".
   const isContractBlocking = hasContractWarning && contractSignatureMode === "required";
-  const hasWarnings = hasPaymentWarning || hasDepositWarning || hasContractWarning;
+  // Not marked prepared: a warning only, as it is often prepared at the counter.
+  const hasPreparationWarning =
+    preparation !== null && preparation.preparedAt === null && status === "confirmed";
+  const hasWarnings =
+    hasPaymentWarning || hasDepositWarning || hasContractWarning || hasPreparationWarning;
   const needsAcknowledgement =
-    hasPaymentWarning || hasDepositWarning || (hasContractWarning && !isContractBlocking);
+    hasPaymentWarning ||
+    hasDepositWarning ||
+    hasPreparationWarning ||
+    (hasContractWarning && !isContractBlocking);
   const canSignInStore = !contractSigned && (status === "confirmed" || status === "ongoing");
 
   const updateStatusMutation = useMutation(
@@ -372,9 +388,15 @@ export function SmartReservationActions({
         });
       }
       const refusal = readStatusStockRefusal(error);
+      const missingInspection = readInspectionRequiredRefusal(error);
       if (isReservationGateRefusal(error)) setGateDialogOpen(true);
       else if (isContractSignatureRequiredRefusal(error))
         toastManager.add({ title: tErrors("contractSignatureRequired"), type: "error" });
+      // The store requires the inspection first: the team is taken to it.
+      else if (missingInspection) {
+        toastManager.add({ title: tErrors("inspectionRequired"), type: "error" });
+        setInspectionPromptOpen(missingInspection);
+      }
       // The stock, or the turnover buffer, is short: the store may confirm
       // anyway, from the dialog.
       else if (refusal) setStockRefusal({ refusal, sent: overrides });
@@ -624,6 +646,14 @@ export function SmartReservationActions({
                   date: formatStoreDate(startDate, timezone, "SHORT_DATETIME", formatLocale),
                 })}
               </p>
+
+              {preparation && (
+                <ReservationPreparationRow
+                  reservationId={reservationId}
+                  preparation={preparation}
+                  readOnly={readOnly}
+                />
+              )}
 
               <Button
                 disabled={readOnly}
@@ -1008,6 +1038,22 @@ export function SmartReservationActions({
                           {t("smartActions.warningDepositDescription", {
                             amount: formatCurrency(depositRemaining, currency, formatLocale),
                           })}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {hasPreparationWarning && (
+                    <div className="flex items-start gap-3">
+                      <div className="p-1.5 rounded-full bg-amber-100 dark:bg-amber-900/50 shrink-0">
+                        <PackageOpen className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
+                          {t("smartActions.warningPreparationTitle")}
+                        </p>
+                        <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                          {t("smartActions.warningPreparationDescription")}
                         </p>
                       </div>
                     </div>

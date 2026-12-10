@@ -1147,7 +1147,9 @@
         "noReturns": "今日は返品の予定はありません",
         "noActivityTitle": "静かな日",
         "noActivityDescription": "本日は運行予定はありません",
-        "overdue": "期限を過ぎました"
+        "overdue": "期限を過ぎました",
+        "prepared": "準備済み",
+        "notPrepared": "未準備"
       },
       "pending": {
         "title": "保留中のリクエスト",
@@ -2892,6 +2894,15 @@
         "contract_signed": "契約署名",
         "archived": "予約をアーカイブしました",
         "restored": "予約を復元しました",
+        "prepared": "準備済みにしました",
+        "preparation_cleared": "準備済みではなくなりました",
+        "preparationClearedReasons": {
+          "unmarked": "解除",
+          "items_changed": "アイテムの変更",
+          "units_changed": "ユニットの変更",
+          "dates_changed": "日付の変更",
+          "details_changed": "必須情報の変更"
+        },
         "inspection_departure_started": "貸出時の検査を開始",
         "inspection_departure_completed": "貸出時の検査が完了",
         "inspection_return_started": "返却時の検査を開始",
@@ -3021,6 +3032,8 @@
         "warningPaymentDescription": "レンタル料金の支払いはまだ {remaining} 残っています。通常、顧客は機器を受け取る前に支払いを行う必要があります。",
         "warningDepositTitle": "保証金未受領",
         "warningDepositDescription": "{amount} デポジットはまだ回収されていません。機器を引き渡す前に必ず回収してください。",
+        "warningPreparationTitle": "準備済みになっていません",
+        "warningPreparationDescription": "この予約はまだ誰も準備済みにしていません。カウンターで準備する場合など、このまま引き渡すこともできます。",
         "acknowledgePickupWarnings": "これらの警告を理解した上で続行したいと考えています",
         "contractUnsigned": "契約未署名",
         "warningContractTitle": "契約未署名",
@@ -3040,6 +3053,16 @@
         "confirmReturn": "返却を確認",
         "skipInspectionPickup": "検品をスキップして受け取りを確認",
         "skipInspectionReturn": "検品をスキップして返却を確認"
+      },
+      "preparation": {
+        "prepared": "準備済み",
+        "notPrepared": "未準備",
+        "preparedOn": "{date}",
+        "preparedByOn": "{name}・{date}",
+        "mark": "準備済みにする",
+        "unmark": "解除",
+        "marked": "予約を準備済みにしました",
+        "unmarked": "準備済みの印を解除しました"
       },
       "activityBy": "によって",
       "activitySystem": "自動アクション",
@@ -5912,6 +5935,11 @@
           "signed": "署名済み",
           "notStarted": "未完了"
         },
+        "draft": {
+          "title": "この検査は完了していません",
+          "description": "開始されましたが完了していないため、まだ記録として扱われません。内容を確認してから完了してください。",
+          "finish": "検査を完了する"
+        },
         "condition": {
           "excellent": "素晴らしい",
           "good": "良い",
@@ -6832,6 +6860,12 @@
         "recommendedDescription": "店頭での署名を促す警告が表示されます。署名なしで引き渡すこともでき、その場合は履歴に記録されます。",
         "required": "必須",
         "requiredDescription": "契約が署名されるまで（お客様のオンライン署名または店頭署名）、受け取りはできません。"
+      },
+      "reservationPreparation": {
+        "title": "予約の準備",
+        "description": "チームは受け取り前に確定済みの予約を準備済みにでき、本日の出発でどれが準備できているかを確認できます。",
+        "enabled": "準備状況を管理する",
+        "enabledDescription": "確定済みの予約に「準備済み」の印を付けられます。アイテム、ユニット、日付、必須情報を変更すると印は外れます。無効にすると印は非表示になり、記録された内容は保持されます。"
       },
       "readOnlyNotice": "読み取り専用: 所有者と管理者のみがこのストアの設定を変更できます。",
       "customerFields": {
@@ -10335,6 +10369,9 @@
     "generic": "エラーが発生しました",
     "contractNotSignable": "この契約はもう署名できません。",
     "contractSignatureRequired": "このストアでは、受け取り前にお客様が契約に署名する必要があります。",
+    "inspectionRequired": "このストアでは、この手順の前に在庫検査が必要です。先に記録してから、もう一度お試しください。",
+    "reservationNotPreparable": "準備済みにできるのは、確定済みでまだ受け取られていない予約のみです。",
+    "reservationPreparationDisabled": "このストアでは予約の準備状況を管理していません。予約設定で有効にしてください。",
     "pageLoadError": "このページを読み込めませんでした。もう一度試してください。",
     "notFound": "ページが見つかりません",
     "notFoundDescription": "お探しのページは存在しないか、移動されました。",

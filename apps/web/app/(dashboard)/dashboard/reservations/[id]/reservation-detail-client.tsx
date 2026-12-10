@@ -18,7 +18,11 @@ import {
 
 import { isArchivableReservationStatus } from "@louez/api/contracts/reservation-archive";
 import type { ReservationItemDetailsView } from "@louez/api/services/customer-fields-online";
-import { DEFAULT_CONTRACT_SIGNATURE_MODE, type ContractSignatureMode } from "@louez/types";
+import {
+  DEFAULT_CONTRACT_SIGNATURE_MODE,
+  isRecordedInspection,
+  type ContractSignatureMode,
+} from "@louez/types";
 import { Button } from "@louez/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import {
@@ -54,6 +58,8 @@ import { ReservationBillingDialog } from "./reservation-billing-dialog";
 import { ReservationCustomerNotes, ReservationNotes } from "./reservation-notes";
 import { ReservationPartnerCard } from "@/components/dashboard/partners/reservation-partner-card";
 import { SmartReservationActions } from "./smart-reservation-actions";
+import { hasInspectableLines } from "./util.inspectable-lines";
+import { visibleActivity } from "./util.preparation-activity";
 import { UnifiedPaymentSection, type PaymentMethod } from "./unified-payment-section";
 import { hasMobileReservationQuickActions } from "./util.mobile-reservation-quick-actions";
 import { getDepositTotals, getRentalPaid } from "@/lib/reservations/util.payment-status";
@@ -112,6 +118,8 @@ interface ReservationDetailClientProps {
   stripeConfigured: boolean;
   inspectionSettings: InspectionSettingsLike;
   contractSignatureMode?: ContractSignatureMode;
+  /** The store marks confirmed reservations prepared (`reservationPreparationEnabled`). */
+  preparationEnabled?: boolean;
   showStoreLocations: boolean;
   departureInspection: InspectionData | null;
   returnInspection: InspectionData | null;
@@ -158,6 +166,7 @@ export function ReservationDetailClient({
   stripeConfigured,
   inspectionSettings,
   contractSignatureMode = DEFAULT_CONTRACT_SIGNATURE_MODE,
+  preparationEnabled = false,
   showStoreLocations,
   departureInspection,
   returnInspection,
@@ -230,6 +239,9 @@ export function ReservationDetailClient({
   const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
   const durationDays = Math.floor(totalHours / 24);
   const durationHours = totalHours % 24;
+
+  // Inspections cover lines of the catalog only: none to ask for without one.
+  const inspectable = inspectionSettings.enabled && hasInspectableLines(reservation.items ?? []);
 
   const rental = getReservationRentalAmount(reservation);
   const deposit = parseFloat(reservation.depositAmount || "0");
@@ -531,7 +543,7 @@ export function ReservationDetailClient({
 
           <div data-reservation-history>
             <ActivityTimelineV2
-              activities={reservation.activity}
+              activities={visibleActivity(reservation.activity, preparationEnabled)}
               payments={reservation.payments}
               refunds={reservation.refunds}
               reservationCreatedAt={reservation.createdAt}
@@ -589,12 +601,21 @@ export function ReservationDetailClient({
             hasOnlinePaymentPending={hasOnlinePaymentPending}
             hasActiveAuthorization={hasActiveDepositAuthorization}
             currency={currency}
-            inspectionEnabled={inspectionSettings.enabled}
+            inspectionEnabled={inspectable}
             inspectionMode={inspectionSettings.mode}
-            hasDepartureInspection={!!departureInspection}
-            hasReturnInspection={!!returnInspection}
+            hasDepartureInspection={isRecordedInspection(departureInspection?.status)}
+            hasReturnInspection={isRecordedInspection(returnInspection?.status)}
             contractSigned={!!reservation.signedAt}
             contractSignatureMode={contractSignatureMode}
+            preparation={
+              preparationEnabled
+                ? {
+                    preparedAt: toDate(reservation.preparedAt),
+                    preparedByName: reservation.preparedBy?.name ?? null,
+                    token: reservation.preparationToken,
+                  }
+                : null
+            }
             customerName={`${reservation.customer.firstName} ${reservation.customer.lastName}`.trim()}
             onRecordPayment={() => setPaymentModalOpen(true)}
             onPartialReturn={openPartialReturn}
@@ -738,7 +759,7 @@ export function ReservationDetailClient({
             reservationStatus={status}
             departureInspection={formattedDepartureInspection}
             returnInspection={formattedReturnInspection}
-            inspectionEnabled={inspectionSettings.enabled}
+            inspectionEnabled={inspectable}
             inspectionMode={inspectionSettings.mode}
           />
 

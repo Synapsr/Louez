@@ -756,6 +756,7 @@ export function InspectionWizard({
         reservationId={reservationId}
         reservationNumber={reservationNumber}
         customerName={customerName}
+        requireSignature={requireSignature}
         inspection={{
           id: `preview-${reservationId}-${type}`,
           type,

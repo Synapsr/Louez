@@ -2131,6 +2131,16 @@ export const reservations = mysqlTable(
     // Tracking
     pickedUpAt: timestamp("picked_up_at", { mode: "date" }),
     returnedAt: timestamp("returned_at", { mode: "date" }),
+    // Marked ready for pickup by the team, and by whom (a user id). Cleared
+    // when its lines, units, dates or required details change before pickup;
+    // kept as is once picked up, and when the store turns preparation off.
+    preparedAt: timestamp("prepared_at", { mode: "date" }),
+    preparedBy: varchar("prepared_by", { length: 21 }),
+    // Counts the changes of the required details a preparation covers (the
+    // customer's required fields, the rented units' required details), made
+    // before pickup, whether it is prepared or not. The preparation token
+    // holds it, so a mark read before such a change is refused.
+    detailsRevision: int("details_revision").notNull().default(0),
     // First time the reservation entered a billable status (confirmed, ongoing, completed).
     billableAt: timestamp("billable_at", { mode: "date" }),
     // When a billable reservation was cancelled. Null while it stays billable.
@@ -2735,6 +2745,8 @@ export const activityType = mysqlEnum("activity_type", [
   "restored", // The store took it out of the archive
   "partial_return", // Part of the items given back during the rental
   "partial_return_cancelled", // A partial return undone by the store
+  "prepared", // Marked ready for pickup by the team
+  "preparation_cleared", // No longer marked prepared: unmarked, or reset by a change (metadata.reason)
 ]);
 
 export const reservationActivity = mysqlTable(
@@ -4059,6 +4071,10 @@ export const reservationsRelations = relations(reservations, ({ one, many }) => 
   promoCode: one(promoCodes, {
     fields: [reservations.promoCodeId],
     references: [promoCodes.id],
+  }),
+  preparedByUser: one(users, {
+    fields: [reservations.preparedBy],
+    references: [users.id],
   }),
   items: many(reservationItems),
   payments: many(payments),

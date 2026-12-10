@@ -140,6 +140,8 @@ interface DashboardContentProps {
   timezone: string | null;
   /** The store's current currency, the one its revenue is counted in. */
   currency: string;
+  /** The store marks reservations prepared: today's departures say which are. */
+  preparationEnabled: boolean;
   firstName: string;
   /** What the store still lacks, as agents read it (stores.getLaunchChecklist). */
   launchChecklist: LaunchChecklistView;
@@ -168,6 +170,7 @@ async function DashboardContent({
   storeSlug,
   timezone,
   currency,
+  preparationEnabled,
   firstName,
   launchChecklist,
   isFromReeent,
@@ -274,7 +277,11 @@ async function DashboardContent({
 
       {/* Today's Activity - Only show for active stores */}
       {storeState !== "virgin" && storeState !== "building" && (
-        <TodayActivity departures={departures} returns={returns} />
+        <TodayActivity
+          departures={departures}
+          returns={returns}
+          showPreparation={preparationEnabled}
+        />
       )}
 
       {/* Pending Requests Table - Only if there are pending requests */}
@@ -332,6 +339,7 @@ export default async function DashboardHomePage() {
       storeSlug={store.slug}
       timezone={store.settings?.timezone ?? null}
       currency={salesStore(store).currency}
+      preparationEnabled={store.settings?.reservationPreparationEnabled === true}
       firstName={firstName}
       launchChecklist={launchChecklist}
       isFromReeent={store.signupOrigin === REEENT_SIGNUP_ORIGIN}

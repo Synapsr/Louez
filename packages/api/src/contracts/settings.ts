@@ -147,6 +147,7 @@ export const reservationRulesView = z.object({
   automaticExtensions: z.boolean(),
   maxExtensionDays: z.number().int().nullable(),
   contractSignatureMode: z.enum(CONTRACT_SIGNATURE_MODES),
+  reservationPreparationEnabled: z.boolean(),
   cancellationPolicy: cancellationPolicySchema,
   durationRounding: z.enum(DURATION_ROUNDING_MODES),
 });
@@ -434,6 +435,12 @@ export const updateReservationRulesInput = z.object({
     .optional()
     .describe(
       "Marking a rental picked up while the customer has not signed the contract. optional: allowed. recommended: allowed, after a warning. required: refused until they sign.",
+    ),
+  reservationPreparationEnabled: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether the team marks confirmed reservations prepared before pickup (off by default). Turning it off hides the flag and keeps the marks already recorded.",
     ),
   cancellationPolicy: cancellationPolicySchema
     .optional()

@@ -62,6 +62,7 @@ const RELEASE = [
   "0123_stripe_migration_banner",
   "0124_reservation_archive",
   "0125_partial_returns",
+  "0126_reservation_preparation",
 ];
 
 interface Journal {

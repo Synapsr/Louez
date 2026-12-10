@@ -352,6 +352,13 @@ export const capabilities = [
     migrated: true,
   },
   {
+    id: "reservations.setPrepared",
+    sources: [procedure("reservations", "setPrepared")],
+    kind: "write",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
     id: "ui.globalSearch",
     sources: [procedure("search", "global")],
     kind: "read",
