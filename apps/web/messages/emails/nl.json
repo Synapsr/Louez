@@ -307,6 +307,19 @@
     "browseEquipment": "Bekijk onze catalogus",
     "thankYou": "Bedankt voor uw begrip."
   },
+  "partialReturn": {
+    "subject": "Retour geregistreerd: reservering #{number} — {storeName}",
+    "title": "Retour geregistreerd",
+    "body": "We hebben de retour van een deel van het materiaal van uw reservering #{number} geregistreerd. Dit is de huidige stand.",
+    "returnedNowLabel": "Zojuist teruggebracht",
+    "returnedAtLabel": "Teruggebracht op",
+    "stillOutLabel": "Nog in huur",
+    "dueBackLabel": "Terugbrengen uiterlijk",
+    "nothingStillOut": "Al het materiaal is nu teruggebracht.",
+    "priceUnchanged": "Het bedrag van uw huur verandert niet.",
+    "depositHeld": "Uw borg blijft staan tot al het materiaal is teruggebracht.",
+    "contactForQuestions": "Heeft u vragen? Neem gerust contact met ons op."
+  },
   "reservationCompleted": {
     "subject": "Reservering #{number} voltooid",
     "title": "Verhuur voltooid!",

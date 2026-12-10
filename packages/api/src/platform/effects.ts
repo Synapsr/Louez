@@ -270,6 +270,43 @@ export interface ApiEffectPayloads {
     userId: string | null;
   };
   /**
+   * The customer's receipt of a partial return: what came back with one
+   * return action, what is still out and until when, frozen by the write. One
+   * row per action, never one per line, and none when the action is sent
+   * again with its key. Nothing is sent once every return of the action is
+   * undone, the reservation is cancelled, or the store turned the e-mail off
+   * (`customer_partial_return`). A success adds the reservation's
+   * `note_updated` activity row, as the modification e-mail does.
+   */
+  "reservation.partialReturnEmail": {
+    storeId: string;
+    reservationId: string;
+    /** The customer's address the write announced. */
+    to: string;
+    /** The return action it tells of (`reservation_item_returns.action_key`). */
+    actionKey: string;
+    /** When the items came back, ISO 8601. */
+    returnedAt: string;
+    /**
+     * What came back, line by line, with the tracked units' identifiers: a
+     * line whose return is undone before the receipt goes out is left out.
+     */
+    returned: Array<{ reservationItemId: string; name: string; quantity: number; units: string[] }>;
+    /**
+     * What is still out after the return, line by line (returnable lines
+     * only): a return undone before the receipt goes out is out again.
+     */
+    stillOut: Array<{ reservationItemId: string; name: string; quantity: number }>;
+    /** When what is still out is due back, ISO 8601. */
+    endDate: string;
+    /** A deposit is held until everything is back. */
+    depositHeld: boolean;
+    /** The language the reservation was made in. */
+    locale: string | null;
+    /** Who recorded the return, for the activity row; null for no person. */
+    userId: string | null;
+  };
+  /**
    * The customer's e-mail of a reservation created as a quote, with a link
    * that signs them in to it, minted when it goes out. Nothing is sent once
    * the reservation is no longer a quote, or when the store turned the quote

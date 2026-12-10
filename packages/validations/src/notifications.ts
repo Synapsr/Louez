@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   CUSTOMER_NOTIFICATION_EVENT_TYPES,
   NOTIFICATION_EVENT_TYPES,
-  type CustomerNotificationEventType,
+  customerNotificationOffersSms,
   type NotificationEventType,
 } from "@louez/types";
 
@@ -71,9 +71,7 @@ const notificationEventTypeSchema = z.custom<NotificationEventType>((value) =>
   NOTIFICATION_EVENT_TYPES.some((eventType) => eventType === value),
 );
 
-const customerNotificationEventTypeSchema = z.custom<CustomerNotificationEventType>((value) =>
-  CUSTOMER_NOTIFICATION_EVENT_TYPES.some((eventType) => eventType === value),
-);
+const customerNotificationEventTypeSchema = z.enum(CUSTOMER_NOTIFICATION_EVENT_TYPES);
 
 export const updateSinglePreferenceSchema = z.object({
   eventType: notificationEventTypeSchema,
@@ -83,11 +81,20 @@ export const updateSinglePreferenceSchema = z.object({
 
 export type UpdateSinglePreferenceInput = z.infer<typeof updateSinglePreferenceSchema>;
 
-export const updateCustomerPreferenceInputSchema = z.object({
-  eventType: customerNotificationEventTypeSchema,
-  channel: z.enum(["email", "sms"]),
-  enabled: z.boolean(),
-});
+/** An event sent by e-mail only (the partial return's receipt) takes no SMS. */
+const SMS_NOT_OFFERED = "This notification is sent by email only.";
+
+export const updateCustomerPreferenceInputSchema = z
+  .object({
+    eventType: customerNotificationEventTypeSchema,
+    channel: z.enum(["email", "sms"]),
+    enabled: z.boolean(),
+  })
+  .refine(
+    (input) =>
+      !(input.channel === "sms" && input.enabled) || customerNotificationOffersSms(input.eventType),
+    { message: SMS_NOT_OFFERED, path: ["channel"] },
+  );
 
 export type UpdateCustomerPreferenceInput = z.infer<typeof updateCustomerPreferenceInputSchema>;
 
@@ -114,12 +121,18 @@ export const getCustomerTemplateInputSchema = z.object({
 
 export type GetCustomerTemplateInput = z.infer<typeof getCustomerTemplateInputSchema>;
 
-export const updateCustomerTemplateInputSchema = z.object({
-  eventType: customerNotificationEventTypeSchema,
-  template: customerNotificationTemplateSchema.extend({
-    smsMessage: smsTemplateTextSchema.optional(),
-  }),
-});
+export const updateCustomerTemplateInputSchema = z
+  .object({
+    eventType: customerNotificationEventTypeSchema,
+    template: customerNotificationTemplateSchema.extend({
+      smsMessage: smsTemplateTextSchema.optional(),
+    }),
+  })
+  .refine(
+    (input) =>
+      input.template.smsMessage === undefined || customerNotificationOffersSms(input.eventType),
+    { message: SMS_NOT_OFFERED, path: ["template", "smsMessage"] },
+  );
 
 export type UpdateCustomerTemplateInput = z.infer<typeof updateCustomerTemplateInputSchema>;
 

@@ -325,6 +325,41 @@ const billingSnapshotSchema = z.object({
   vatNumber: z.string().nullable(),
 });
 
+export const reservationReturnUnitSchema = z.object({
+  productUnitId: z
+    .string()
+    .nullable()
+    .describe("The product unit; null once the unit was deleted (its identifier stays)."),
+  identifier: z.string().describe("The unit's identifier when it came back."),
+  downtimeId: z
+    .string()
+    .nullable()
+    .describe("The downtime the unit went into when it came back damaged; null for none."),
+});
+
+/** One partial return of a line: one per line and action. */
+export const reservationReturnSchema = z.object({
+  id: z.string(),
+  reservationItemId: z.string(),
+  actionKey: z
+    .string()
+    .describe("The action it came back with: the returns of one action share it."),
+  quantity: z.number().int().describe("How many units came back, the tracked units included."),
+  units: z.array(reservationReturnUnitSchema).describe("The tracked units that came back."),
+  returnedAt: z
+    .date()
+    .describe("When it came back: its stock is free from then, plus the turnover buffer."),
+  returnedByUserId: z.string().nullable(),
+  cancelledAt: z
+    .date()
+    .nullable()
+    .describe(
+      "When the store undid it; null while it stands. An undone return holds no stock back.",
+    ),
+  cancelledByUserId: z.string().nullable(),
+});
+export type ReservationReturn = z.infer<typeof reservationReturnSchema>;
+
 export const reservationSchema = z.object({
   id: z.string(),
   number: z.string(),
@@ -472,6 +507,8 @@ export const reservationSchema = z.object({
           assignedAt: z.date(),
         }),
       ),
+      /** Its partial returns, the undone ones included, oldest first. */
+      returns: z.array(reservationReturnSchema),
     }),
   ),
   /** The payment rows; empty when the caller may not read payments. Notes are null without customers read. */
@@ -989,7 +1026,7 @@ export const updateReservationInput = z
   });
 
 /** A line short in a stock check, as an answer states it (`CapacityShortfall`). */
-const capacityShortfallSchema = z.object({
+export const capacityShortfallSchema = z.object({
   productId: z.string(),
   productName: z.string(),
   combinationKey: z.string().nullable(),
@@ -1191,6 +1228,7 @@ export const CAPACITY_VERDICT_ACTIVITY_TYPES = [
   "modified",
   "confirmed",
   "quote_accepted",
+  "partial_return_cancelled",
 ] as const;
 
 /** A unit held by a reservation's line that cannot serve it over its dates. */

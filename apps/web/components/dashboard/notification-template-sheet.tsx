@@ -16,7 +16,10 @@ import { cn } from "@louez/utils";
 import { SMS_TEMPLATE_MAX_LENGTH } from "@louez/validations";
 
 import { replaceSmsVariables } from "./sms-preview";
-import type { CustomerNotificationEventType, CustomerNotificationTemplate } from "@louez/types";
+import type {
+  CustomerNotificationTemplate,
+  CustomerTemplateNotificationEventType,
+} from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
 
 import {
@@ -30,7 +33,7 @@ interface NotificationTemplateSheetProps {
   renderSmsPreview?: (message: string) => ReactNode
   open: boolean
   onOpenChange: (open: boolean) => void
-  eventType: CustomerNotificationEventType | 'thank_you_review'
+  eventType: CustomerTemplateNotificationEventType | 'thank_you_review'
   template?: CustomerNotificationTemplate
   onSave: (template: CustomerNotificationTemplate) => void
   locale: EmailLocale
@@ -558,20 +561,14 @@ export function NotificationTemplateSheet({
     if (eventType === "thank_you_review") {
       return THANK_YOU_SUBJECTS[locale] || THANK_YOU_SUBJECTS["en"];
     }
-    return (
-      DEFAULT_SUBJECTS[locale]?.[eventType as CustomerNotificationEventType] ||
-      DEFAULT_SUBJECTS["en"][eventType as CustomerNotificationEventType]
-    );
+    return DEFAULT_SUBJECTS[locale]?.[eventType] || DEFAULT_SUBJECTS["en"][eventType];
   }, [locale, eventType]);
 
   const defaultSms = useMemo(() => {
     if (eventType === "thank_you_review") {
       return THANK_YOU_SMS[locale] || THANK_YOU_SMS["en"];
     }
-    return (
-      DEFAULT_SMS_TEMPLATES[locale]?.[eventType as CustomerNotificationEventType] ||
-      DEFAULT_SMS_TEMPLATES["en"][eventType as CustomerNotificationEventType]
-    );
+    return DEFAULT_SMS_TEMPLATES[locale]?.[eventType] || DEFAULT_SMS_TEMPLATES["en"][eventType];
   }, [locale, eventType]);
 
   // Form state

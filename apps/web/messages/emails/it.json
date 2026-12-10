@@ -298,6 +298,19 @@
     "browseEquipment": "Sfoglia il nostro catalogo",
     "thankYou": "Grazie per la comprensione."
   },
+  "partialReturn": {
+    "subject": "Restituzione registrata: prenotazione #{number} — {storeName}",
+    "title": "Restituzione registrata",
+    "body": "Abbiamo registrato la restituzione di una parte dell'attrezzatura della tua prenotazione #{number}. Ecco la situazione attuale.",
+    "returnedNowLabel": "Appena restituito",
+    "returnedAtLabel": "Restituito il",
+    "stillOutLabel": "Ancora a noleggio",
+    "dueBackLabel": "Da restituire entro il",
+    "nothingStillOut": "Tutta l'attrezzatura è stata restituita.",
+    "priceUnchanged": "L'importo del tuo noleggio non cambia.",
+    "depositHeld": "Il tuo deposito cauzionale resta trattenuto fino alla restituzione di tutta l'attrezzatura.",
+    "contactForQuestions": "Per qualsiasi domanda, non esitare a contattarci."
+  },
   "reservationCompleted": {
     "subject": "Prenotazione #{number} completata",
     "title": "Noleggio completato!",

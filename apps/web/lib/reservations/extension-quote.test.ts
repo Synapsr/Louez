@@ -1,5 +1,6 @@
 /* oxlint-disable unicorn/no-thenable -- Drizzle query builders are awaitable. */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import * as nodeModule from "node:module";
 import { getTableName } from "drizzle-orm";
@@ -49,6 +50,7 @@ const base = () =>
         unitPrice: "20.00",
         totalPrice: "20.00",
         assignedUnits: [],
+        returns: [],
       },
     ],
     payments: [{ id: "payment", type: "rental", status: "completed", amount: "20.00" }],
@@ -254,7 +256,7 @@ test("the supplement is quoted in the reservation's currency, not the store's of
   assert.equal(await quoted(null), "USD");
 });
 
-test("fingerprint changes when dates, quantities, assigned units or agreed prices change", async () => {
+test("fingerprint changes when dates, quantities, assigned units, agreed prices or returns change", async () => {
   const { extensionFingerprint } = await load();
   const original = base();
   for (const updated of [
@@ -262,8 +264,59 @@ test("fingerprint changes when dates, quantities, assigned units or agreed price
     { ...original, totalAmount: "30" },
     { ...original, status: "cancelled" as const },
     { ...original, items: original.items.map((item) => ({ ...item, quantity: 2 })) },
+    {
+      ...original,
+      items: original.items.map((item) => ({
+        ...item,
+        returns: [{ quantity: 1, returnedAt: new Date("2030-06-09"), units: [] }],
+      })),
+    },
   ])
     assert.notEqual(extensionFingerprint(original), extensionFingerprint(updated));
+});
+
+test("with nothing back, the fingerprint is the one an open checkout was quoted with before returns", async () => {
+  const { extensionFingerprint } = await load();
+  const reservation = base();
+  // The fingerprint as it was computed before partial returns existed.
+  const before = createHash("sha256")
+    .update(
+      JSON.stringify({
+        status: reservation.status,
+        start: reservation.startDate,
+        end: reservation.endDate,
+        total: reservation.totalAmount,
+        subtotal: reservation.subtotalAmount,
+        deposit: reservation.depositAmount,
+        tax: reservation.taxRate,
+        discount: reservation.discountAmount,
+        insurance: reservation.tulipContractId,
+        insuranceOptIn: reservation.tulipInsuranceOptIn,
+        returnMethod: reservation.returnMethod,
+        returnLocationId: reservation.returnLocationId,
+        items: reservation.items.map((item) => ({
+          id: item.id,
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          totalPrice: item.totalPrice,
+          taxRate: item.taxRate,
+          combinationKey: item.combinationKey,
+          selectedAttributes: item.selectedAttributes,
+          units: item.assignedUnits.map((unit) => unit.productUnitId).sort(),
+        })),
+      }),
+    )
+    .digest("hex");
+  assert.equal(extensionFingerprint(reservation), before);
+  // An undone return leaves nothing back: the same fingerprint again.
+  assert.equal(
+    extensionFingerprint({
+      ...reservation,
+      items: reservation.items.map((item) => ({ ...item, returns: [] })),
+    }),
+    before,
+  );
 });
 
 test("temporary extension holds participate in shared stock calculations", async () => {
@@ -291,7 +344,7 @@ test("temporary extension holds participate in shared stock calculations", async
             },
           },
         ],
-        items: [{ productId: "product", quantity: 1, assignedUnits: [] }],
+        items: [{ productId: "product", quantity: 1, assignedUnits: [], returns: [] }],
       },
     ],
   };

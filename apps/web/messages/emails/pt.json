@@ -298,6 +298,19 @@
     "browseEquipment": "Ver nosso catálogo",
     "thankYou": "Obrigado pela compreensão."
   },
+  "partialReturn": {
+    "subject": "Devolução registrada: reserva #{number} — {storeName}",
+    "title": "Devolução registrada",
+    "body": "Registramos a devolução de parte do equipamento da sua reserva #{number}. Veja a situação atual.",
+    "returnedNowLabel": "Devolvido agora",
+    "returnedAtLabel": "Devolvido em",
+    "stillOutLabel": "Ainda alugado",
+    "dueBackLabel": "Devolver até",
+    "nothingStillOut": "Todo o equipamento já foi devolvido.",
+    "priceUnchanged": "O valor do seu aluguel não muda.",
+    "depositHeld": "Sua caução permanece retida até a devolução de todo o equipamento.",
+    "contactForQuestions": "Se tiver alguma dúvida, não hesite em nos contatar."
+  },
   "reservationCompleted": {
     "subject": "Reserva #{number} concluída",
     "title": "Aluguel concluído!",

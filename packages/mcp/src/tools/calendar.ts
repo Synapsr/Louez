@@ -15,7 +15,11 @@ import {
   reservations,
   stores,
 } from "@louez/db";
-import { computeReservedNetOfExcludedUnits, loadExcludedUnitInfo } from "@louez/api/services";
+import {
+  ACTIVE_RETURNS,
+  computeReservedNetOfExcludedUnits,
+  loadExcludedUnitInfo,
+} from "@louez/api/services";
 
 import type { McpRequestContext } from "../auth/context";
 import { toolResult } from "../utils/errors";
@@ -83,6 +87,7 @@ export function registerCalendarTools(server: McpServer, ctx: McpRequestContext)
             },
             with: {
               assignedUnits: true,
+              returns: ACTIVE_RETURNS,
             },
           },
         },

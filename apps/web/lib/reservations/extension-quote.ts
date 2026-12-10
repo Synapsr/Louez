@@ -14,6 +14,7 @@ import {
   runReservationTransaction,
   type Transaction,
 } from "@louez/db";
+import { ACTIVE_RETURNS, outstandingOf } from "@louez/api/services";
 import { loadPricingCatalog } from "@louez/api/services/pricing-catalog";
 import {
   NOT_RECORDED,
@@ -63,7 +64,10 @@ const readExtensionReservation = async (
       customer: true,
       payments: true,
       activity: true,
-      items: { orderBy: [reservationItems.id], with: { assignedUnits: true } },
+      items: {
+        orderBy: [reservationItems.id],
+        with: { assignedUnits: true, returns: ACTIVE_RETURNS },
+      },
     },
   });
   if (!reservation) throw new ExtensionError("notFound");
@@ -133,29 +137,24 @@ export const extensionFingerprint = (reservation: ExtensionReservation) =>
         insuranceOptIn: reservation.tulipInsuranceOptIn,
         returnMethod: reservation.returnMethod,
         returnLocationId: reservation.returnLocationId,
-        items: reservation.items.map(
-          ({
-            id,
-            productId,
-            quantity,
-            unitPrice,
-            totalPrice,
-            taxRate,
-            combinationKey,
-            selectedAttributes,
-            assignedUnits,
-          }) => ({
-            id,
-            productId,
-            quantity,
-            unitPrice,
-            totalPrice,
-            taxRate,
-            combinationKey,
-            selectedAttributes,
-            units: assignedUnits.map((unit) => unit.productUnitId).sort(),
-          }),
-        ),
+        items: reservation.items.map((item) => {
+          const { quantity: outstanding } = outstandingOf(item);
+          return {
+            id: item.id,
+            productId: item.productId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            totalPrice: item.totalPrice,
+            taxRate: item.taxRate,
+            combinationKey: item.combinationKey,
+            selectedAttributes: item.selectedAttributes,
+            units: item.assignedUnits.map((unit) => unit.productUnitId).sort(),
+            // A return recorded after the quote changes what the extension
+            // charges. Named only when one stands: a line with nothing back
+            // keeps the fingerprint its open checkout was quoted with.
+            ...(outstanding < item.quantity ? { outstanding } : {}),
+          };
+        }),
       }),
     )
     .digest("hex");
@@ -225,11 +224,17 @@ export const checkExtensionInventory = async (
     reservation.store.settings?.pendingBlocksAvailability ?? true,
   );
   const turnoverBufferMinutes = reservation.store.settings?.turnoverBufferMinutes ?? 0;
+  // What each line still has out: what came back before the rest is not
+  // extended, and asks nothing of the stock (S7).
+  const items = reservation.items.flatMap((item) => {
+    const outstanding = outstandingOf(item);
+    return outstanding.quantity > 0 ? [{ ...item, ...outstanding }] : [];
+  });
   const stock = await reserveInventory({
     tx,
     storeId: reservation.storeId,
     lockedProductsById,
-    lines: reservation.items.flatMap((item) =>
+    lines: items.flatMap((item) =>
       item.productId
         ? [
             {
@@ -260,7 +265,7 @@ export const checkExtensionInventory = async (
     throw new ExtensionError(
       stock.details?.code === "required_accessories_missing" ? "manualRequired" : "unavailable",
     );
-  for (const item of reservation.items) {
+  for (const item of items) {
     const ids = item.assignedUnits.flatMap((unit) =>
       unit.productUnitId ? [unit.productUnitId] : [],
     );
@@ -360,15 +365,15 @@ export const quoteExtension = async (
     timezone: settings?.timezone,
     durationRounding: settings?.durationRounding,
   });
-  const price = (date: Date) =>
+  const price = (date: Date, quantityOf: (index: number) => number) =>
     priceCart({
       catalog,
-      lines: reservation.items.flatMap((item) =>
+      lines: reservation.items.flatMap((item, index) =>
         item.productId
           ? [
               {
                 productId: item.productId,
-                quantity: item.quantity,
+                quantity: quantityOf(index),
                 startDate: reservation.startDate.toISOString(),
                 endDate: date.toISOString(),
               },
@@ -376,9 +381,38 @@ export const quoteExtension = async (
           : [],
       ),
     });
-  const original = price(reservation.endDate);
-  const extended = price(end);
-  if (!original.ok || !extended.ok) return { preview: { mode: "manual", reason: "manualPrice" } };
+  const original = price(reservation.endDate, (index) => reservation.items[index]?.quantity ?? 0);
+  // Only what is still out is extended (S7): what came back keeps its booked
+  // price, and the added time is charged on the rest. A line with nothing out
+  // keeps its price as it is (priced with one unit, the result unused).
+  const outstanding = reservation.items.map((item) => outstandingOf(item).quantity);
+  const outstandingAt = (date: Date) =>
+    price(date, (index) => Math.max(1, outstanding[index] ?? 0));
+  const outstandingBefore = outstandingAt(reservation.endDate);
+  const outstandingAfter = outstandingAt(end);
+  if (!original.ok || !outstandingBefore.ok || !outstandingAfter.ok)
+    return { preview: { mode: "manual", reason: "manualPrice" } };
+  const extendedLines = original.cart.lines.map((line, index) => {
+    const out = outstanding[index] ?? 0;
+    const before = outstandingBefore.cart.lines[index];
+    const after = outstandingAfter.cart.lines[index];
+    if (!before || !after || out === line.quantity) return after ?? line;
+    if (out === 0) return line;
+    // The booked price of the whole line, plus what the added time costs the part still out.
+    const added = (pick: (priced: typeof line) => number) =>
+      (cents(pick(line)) + cents(pick(after)) - cents(pick(before))) / 100;
+    const subtotal = added((priced) => priced.subtotal);
+    return {
+      ...after,
+      quantity: line.quantity,
+      subtotal,
+      unitPrice: subtotal / line.quantity,
+      originalSubtotal: added((priced) => priced.originalSubtotal),
+      savings: added((priced) => priced.savings),
+      totalDeposit: line.totalDeposit,
+      depositPerUnit: line.depositPerUnit,
+    };
+  });
   // Priced in the mode the reservation was priced in, when it recorded one
   // (slice 10): the added days mean what the booked ones meant. Recorded
   // before tax while the store has turned taxes off, it cannot be: the
@@ -391,9 +425,9 @@ export const quoteExtension = async (
     settings?.tax,
     recordedMode === NOT_RECORDED ? null : recordedMode,
   );
-  const totals = (cart: typeof original.cart) =>
+  const totals = (lines: typeof original.cart.lines) =>
     computeReservationTotals({
-      lines: cart.lines,
+      lines,
       insuranceAmount: 0,
       discountAmount: 0,
       deliveryFee: Number(reservation.deliveryFee ?? 0),
@@ -401,7 +435,7 @@ export const quoteExtension = async (
       taxSettings,
       currency: reservationCurrency(reservation.currency, settings ?? null),
     });
-  const originalTotals = totals(original.cart);
+  const originalTotals = totals(original.cart.lines);
   if (
     original.cart.lines.some(
       (line, index) => cents(line.subtotal) !== cents(reservation.items[index].totalPrice),
@@ -409,7 +443,7 @@ export const quoteExtension = async (
     cents(originalTotals.total) !== cents(reservation.totalAmount)
   )
     return { preview: { mode: "manual", reason: "manualPrice" } };
-  const next = totals(extended.cart);
+  const next = totals(extendedLines);
   if (!Number.isFinite(next.total) || next.total > 99999999.99) throw new ExtensionError("tooLong");
   const supplement = (cents(next.total) - cents(reservation.totalAmount)) / 100;
   if (supplement < 0) return { preview: { mode: "manual", reason: "manualPrice" } };
@@ -427,7 +461,7 @@ export const quoteExtension = async (
     taxRate: money(next.taxRate),
     // A recorded fact is the one these amounts were computed with (slice 9).
     taxDisplayMode: next.displayMode,
-    items: extended.cart.lines.map((line, index) => {
+    items: extendedLines.map((line, index) => {
       const tax = getReservationItemTaxFields(next, line, index);
       const product = catalog.get(line.productId);
       if (!product) throw new ExtensionError("unavailable");

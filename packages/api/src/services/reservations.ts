@@ -67,6 +67,7 @@ import { platformErrors } from "../platform/errors";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import { customerFieldSearchCondition } from "./customer-fields";
 import { readArchiveBlockers } from "./reservation-archive";
+import { RETURNS_READ, toReservationReturn } from "./returned-stock";
 import {
   listReservationOnlineRefunds,
   listReservationPaymentDisputes,
@@ -655,6 +656,7 @@ export async function getReservation(
           assignedUnits: {
             columns: { id: true, productUnitId: true, identifierSnapshot: true, assignedAt: true },
           },
+          returns: RETURNS_READ,
         },
       },
       payments: {
@@ -746,6 +748,7 @@ export async function getReservation(
       ...item,
       selectedAttributes: item.selectedAttributes ?? null,
       pricingBreakdown: item.pricingBreakdown ? { ...item.pricingBreakdown } : null,
+      returns: item.returns.map(toReservationReturn),
     })),
     activity: row.activity.map((entry) => ({
       ...entry,

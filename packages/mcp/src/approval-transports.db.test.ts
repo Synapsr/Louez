@@ -508,6 +508,7 @@ describe(
         "POST /payments/{paymentId}/refunds",
         "POST /reservations",
         "POST /reservations/{id}",
+        "POST /reservations/{id}/returns/{returnId}/cancel",
         "POST /reservations/{id}/status",
         "POST /reservations/{reservationId}/deposit-returns",
         "POST /reservations/{reservationId}/payments",

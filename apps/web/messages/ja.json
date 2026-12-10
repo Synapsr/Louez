@@ -2067,7 +2067,9 @@
             "reinstated": "ユニットが復帰しました",
             "assigned": "予約に割り当てられました",
             "unassigned": "予約からの割り当てが解除されました",
-            "updated": "ユニットが更新されました"
+            "updated": "ユニットが更新されました",
+            "returned": "レンタル終了前に返却",
+            "return_cancelled": "返却を取り消し"
           }
         },
         "customerFields": {
@@ -2260,7 +2262,9 @@
           "assigned": "割り当てられたユニット",
           "unassigned": "ユニットが割り当てられていません",
           "updated": "ユニットが更新されました",
-          "assignment": "予約 {number} に割り当てられました"
+          "assignment": "予約 {number} に割り当てられました",
+          "returned": "レンタル終了前に返却",
+          "return_cancelled": "返却を取り消し"
         }
       },
       "toasts": {
@@ -2828,7 +2832,10 @@
           "bufferTitle": "ターンオーバーバッファーが不足しています",
           "bufferDescription": "これらの明細は在庫には収まりますが、レンタル間に確保しているターンオーバーバッファーを含めると収まりません。レンタル間の時間を短くしてでも予約を確定できます。この選択は履歴に記録されます。",
           "bufferShortfall": "リクエスト済み: {requested} · バッファー込みの空き: {available}",
-          "confirmPastBuffer": "それでも確定する"
+          "confirmPastBuffer": "それでも確定する",
+          "undoReturnDescription": "この返却で空いた在庫は、その後予約されました。それでも返却を取り消し、利用可能な在庫を超えて商品を確保できます。この選択は履歴に表示されます。",
+          "undoReturnBufferDescription": "商品は在庫には再び収まりますが、2 つのレンタル間に設けている間隔には収まりません。それでもレンタル間の時間を短くして返却を取り消せます。この選択は履歴に表示されます。",
+          "undoReturnAnyway": "それでも返却を取り消す"
         },
         "addUnavailable": {
           "title": "製品が利用できません",
@@ -2926,7 +2933,23 @@
         "approvedBy": "承認者",
         "refundIssued": "Stripeで返金を発行済み",
         "stripeRefundCount": "Stripeはこの支払いに{amount}の返金を計上しています",
-        "stripeRefundCountFull": "Stripeはこの支払いを全額返金として計上しています"
+        "stripeRefundCountFull": "Stripeはこの支払いを全額返金として計上しています",
+        "partial_return": "一部返却",
+        "partial_return_cancelled": "一部返却を取り消し",
+        "partialReturn": {
+          "returned": "返却済み：{items}",
+          "stillOut": "貸出中：{items}",
+          "nothingStillOut": "貸出中の商品はありません",
+          "maintenance": "メンテナンスへ：{units}",
+          "undone": "{line}、{date} に返却",
+          "email": {
+            "queued": "受領書をメールでお客様に送信しました",
+            "not_requested": "お客様に通知していません",
+            "turned_off": "通知設定でメールがオフになっています",
+            "no_email": "お客様のメールアドレスがありません",
+            "email_not_configured": "メール送信が設定されていません"
+          }
+        }
       },
       "archive": {
         "open": "アーカイブ済みの予約",
@@ -3426,7 +3449,41 @@
         "planning": "企画"
       },
       "displayCards": "カードビュー",
-      "displayTable": "テーブルビュー"
+      "displayTable": "テーブルビュー",
+      "partialReturn": {
+        "action": "一部返却",
+        "title": "一部返却",
+        "description": "今返却されるものを選択してください。残りは {date} まで貸出中のままです。",
+        "stillOut": "{quantity} 点中 {outstanding} 点が貸出中",
+        "unitsLabel": "ユニット",
+        "withoutUnitLabel": "ユニット未割り当て",
+        "quantityLabel": "数量",
+        "quantityAria": "返却数量：{product}",
+        "damaged": "破損：メンテナンスに出す",
+        "priceUnchanged": "レンタル料金とデポジットは変わりません。すべて返却されたら予約を返却済みにしてください。",
+        "notifyCustomer": "お客様にメールで通知する",
+        "notifyHelp": "返却されたもの、まだ貸出中のもの、返却予定日が届きます。",
+        "notifyTurnedOff": "このメールは設定でオフになっています。",
+        "notifySettingsLink": "通知設定",
+        "notifyNoEmail": "お客様のメールアドレスがありません。",
+        "submit": "返却を記録",
+        "selectedCount": "{count, plural, =0 {何も選択されていません} other {# 点を選択中}}",
+        "success": "一部返却を記録しました",
+        "emailQueued": "お客様に受領書がメールで届きます。",
+        "emailNotSent": "お客様にメールは送信されていません。",
+        "returnedCount": "{quantity} 点中 {returned} 点返却済み",
+        "returnsTitle": "返却",
+        "returnedOn": "{date} に {quantity} 点返却",
+        "cancelledOn": "{date} に取り消し",
+        "maintenance": "メンテナンス",
+        "cancelReturn": "返却を取り消す",
+        "cancelTitle": "この返却を取り消しますか？",
+        "cancelDescription": "{product} × {quantity} は {date} まで再びこのレンタルで確保されます。お客様には通知されません。",
+        "cancelConfirm": "返却を取り消す",
+        "keepReturn": "そのままにする",
+        "cancelSuccess": "返却を取り消しました",
+        "maintenanceConflicts": "予約済み：{numbers} に別のユニットを割り当ててください。返却されたユニットはメンテナンス中です。"
+      }
     },
     "customers": {
       "title": "お客様",
@@ -5051,7 +5108,12 @@
             "label": "返却リマインダー",
             "description": "返却日より前に送信"
           },
-          "reminderDescription": "顧客がリマインダーを受け取るタイミングと方法を設定する"
+          "reminderDescription": "顧客がリマインダーを受け取るタイミングと方法を設定する",
+          "customer_partial_return": {
+            "label": "一部返却",
+            "description": "レンタル中に商品の一部が返却されたときの受領書"
+          },
+          "emailOnly": "メールのみで送信"
         },
         "reminderTiming": {
           "pickupLabel": "ピックアップリマインダーの遅延",
@@ -10518,7 +10580,22 @@
     "partnerReservationNotAttributed": "この予約はどのパートナーにも計上されていません。",
     "partnerPerkNotFound": "このプロモーションコードはストアに存在しません。",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "パートナー特典はご利用いただけなくなったため、削除しました。合計金額をご確認のうえ、もう一度予約してください。"
+    "partnerPerkUnavailable": "パートナー特典はご利用いただけなくなったため、削除しました。合計金額をご確認のうえ、もう一度予約してください。",
+    "partialReturn": {
+      "notOngoing": "一部返却はレンタル中のみ可能です。",
+      "invalid": "この返却は無効です。選択した明細とユニットを確認してください。",
+      "notReturnable": "この商品は一部返却できません（消耗品、在庫管理対象外、またはカスタム商品）。",
+      "exceedsRented": "まだ貸出中の数量を超えて返却することはできません。",
+      "actionReused": "この返却は別の商品ですでに記録されています。ページを再読み込みしてもう一度お試しください。",
+      "notFound": "この返却はもう存在しません。",
+      "alreadyCancelled": "この返却はすでに取り消されています。",
+      "unitsUnavailable": "この返却のユニットはもう利用できません（別の予約で貸出中、メンテナンス中、または廃棄済み）。先に空けてください。",
+      "insufficientCapacity": "この返却で空いた在庫は、その後予約されました。",
+      "quantityBelowReturned": "明細の数量を返却済みの数量より少なくすることはできません。先に返却を取り消してください。",
+      "lineHasReturns": "返却が記録された明細は削除できません。先に返却を取り消してください。",
+      "unitReturned": "このユニットは返却済みのため、外したり交換したりできません。先に返却を取り消してください。",
+      "tooManyUnits": "この明細でまだ貸出中の数量より多くのユニットが割り当てられています。"
+    }
   },
   "welcome": {
     "greeting": "Louez.ioへようこそ",
@@ -11015,7 +11092,11 @@
           "moveDatesWithinRules": "予約の日程を変更しますか？",
           "moveDatesPastBuffer": "レンタル間の間隔を守らずに予約の日程を変更しますか？",
           "moveDatesBeyondStock": "在庫を超えて予約の日程を変更しますか？",
-          "moveDatesBeyondStockAndBuffer": "在庫とレンタル間の間隔を超えて予約の日程を変更しますか？"
+          "moveDatesBeyondStockAndBuffer": "在庫とレンタル間の間隔を超えて予約の日程を変更しますか？",
+          "undoReturnWithinRules": "一部返却を取り消しますか？",
+          "undoReturnPastBuffer": "レンタル間の間隔を守らずに一部返却を取り消しますか？",
+          "undoReturnBeyondStock": "在庫を超えて一部返却を取り消しますか？",
+          "undoReturnBeyondStockAndBuffer": "在庫とレンタル間の間隔を超えて一部返却を取り消しますか？"
         },
         "facts": {
           "booking": "予約 #<v>{number}</v> · <v>{customer}</v>",
@@ -11057,7 +11138,8 @@
           "bookingLine": "<v>{product}</v> × {quantity}",
           "bookingLines": "<v>{product}</v> × {quantity} ほか {others, plural, other {# 件の明細}}",
           "datesMoved": "日程: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "新しい合計: <v>{total}</v>（差額: <v>{difference}</v>）。請求も返金も行いません。"
+          "newTotal": "新しい合計: <v>{total}</v>（差額: <v>{difference}</v>）。請求も返金も行いません。",
+          "returnUndone": "取り消された返却：<v>{product}</v> × {quantity}、<v>{atDate}</v> <v>{atTime}</v> に記録"
         },
         "choices": {
           "paymentType": {

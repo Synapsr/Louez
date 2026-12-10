@@ -2067,7 +2067,9 @@
             "reinstated": "单位恢复",
             "assigned": "已分配给预订",
             "unassigned": "未从预订中分配",
-            "updated": "单位已更新"
+            "updated": "单位已更新",
+            "returned": "在租赁结束前归还",
+            "return_cancelled": "归还已取消"
           }
         },
         "customerFields": {
@@ -2260,7 +2262,9 @@
           "assigned": "分配单位",
           "unassigned": "单位未分配",
           "updated": "单位已更新",
-          "assignment": "分配给预留 {number}"
+          "assignment": "分配给预留 {number}",
+          "returned": "在租赁结束前归还",
+          "return_cancelled": "归还已取消"
         }
       },
       "toasts": {
@@ -2828,7 +2832,10 @@
           "bufferTitle": "周转缓冲不足",
           "bufferDescription": "这些项目在库存范围内，但计入您在两次租赁之间保留的周转缓冲后则不够。您仍可以缩短租赁之间的间隔来确认此预订，该选择将记录在历史中。",
           "bufferShortfall": "请求：{requested} · 计入缓冲后可用：{available}",
-          "confirmPastBuffer": "仍然确认"
+          "confirmPastBuffer": "仍然确认",
+          "undoReturnDescription": "此次归还释放的库存已被其他预订占用。您仍可取消归还，并超出可用库存占用这些物品：此选择将显示在历史记录中。",
+          "undoReturnBufferDescription": "这些物品再次符合您的库存，但不符合您在两次租赁之间保留的周转间隔。您仍可在缩短租赁间隔的情况下取消归还：此选择将显示在历史记录中。",
+          "undoReturnAnyway": "仍然取消归还"
         },
         "addUnavailable": {
           "title": "产品不可用",
@@ -2926,7 +2933,23 @@
         "approvedBy": "批准人",
         "refundIssued": "已在 Stripe 发起退款",
         "stripeRefundCount": "Stripe 在此付款上计入 {amount} 退款",
-        "stripeRefundCountFull": "Stripe 将此付款计为全额退款"
+        "stripeRefundCountFull": "Stripe 将此付款计为全额退款",
+        "partial_return": "部分归还",
+        "partial_return_cancelled": "部分归还已取消",
+        "partialReturn": {
+          "returned": "已归还：{items}",
+          "stillOut": "仍在外：{items}",
+          "nothingStillOut": "已无物品在外",
+          "maintenance": "进入维护：{units}",
+          "undone": "{line}，归还于 {date}",
+          "email": {
+            "queued": "回执已通过电子邮件发送给客户",
+            "not_requested": "未通知客户",
+            "turned_off": "该邮件已在通知设置中关闭",
+            "no_email": "客户没有电子邮件地址",
+            "email_not_configured": "未配置电子邮件发送"
+          }
+        }
       },
       "archive": {
         "open": "已归档的预订",
@@ -3426,7 +3449,41 @@
         "planning": "规划"
       },
       "displayCards": "卡片视图",
-      "displayTable": "表格视图"
+      "displayTable": "表格视图",
+      "partialReturn": {
+        "action": "部分归还",
+        "title": "部分归还",
+        "description": "选择现在归还的物品。其余物品在外直到 {date}。",
+        "stillOut": "{quantity} 件中仍有 {outstanding} 件在外",
+        "unitsLabel": "单件",
+        "withoutUnitLabel": "未分配单件",
+        "quantityLabel": "数量",
+        "quantityAria": "归还数量：{product}",
+        "damaged": "已损坏：送去维护",
+        "priceUnchanged": "租金和押金不变。全部物品归还后，请将预订标记为已归还。",
+        "notifyCustomer": "通过电子邮件通知客户",
+        "notifyHelp": "客户将收到已归还的物品、仍在外的物品以及应归还的时间。",
+        "notifyTurnedOff": "此邮件已在您的设置中关闭。",
+        "notifySettingsLink": "通知设置",
+        "notifyNoEmail": "客户没有电子邮件地址。",
+        "submit": "登记归还",
+        "selectedCount": "{count, plural, =0 {未选择任何物品} other {已选择 # 件}}",
+        "success": "部分归还已登记",
+        "emailQueued": "客户将通过电子邮件收到回执。",
+        "emailNotSent": "未向客户发送电子邮件。",
+        "returnedCount": "{quantity} 件中已归还 {returned} 件",
+        "returnsTitle": "归还记录",
+        "returnedOn": "{date} 归还 {quantity} 件",
+        "cancelledOn": "取消于 {date}",
+        "maintenance": "维护",
+        "cancelReturn": "取消归还",
+        "cancelTitle": "取消这次归还？",
+        "cancelDescription": "{product} × {quantity} 将重新被此租赁占用，直到 {date}。不会通知客户。",
+        "cancelConfirm": "取消归还",
+        "keepReturn": "保留",
+        "cancelSuccess": "归还已取消",
+        "maintenanceConflicts": "已被预订：请为 {numbers} 分配其他单元，已归还的单元正在维护中。"
+      }
     },
     "customers": {
       "title": "客户",
@@ -5051,7 +5108,12 @@
             "label": "退货提醒",
             "description": "返回日期之前发送"
           },
-          "reminderDescription": "配置您的客户接收提醒的时间和方式"
+          "reminderDescription": "配置您的客户接收提醒的时间和方式",
+          "customer_partial_return": {
+            "label": "部分归还",
+            "description": "租赁期间部分物品归还时发送的回执"
+          },
+          "emailOnly": "仅通过电子邮件发送"
         },
         "reminderTiming": {
           "pickupLabel": "取件提醒延迟",
@@ -10518,7 +10580,22 @@
     "partnerReservationNotAttributed": "该预订未计入任何合作伙伴。",
     "partnerPerkNotFound": "您的店铺中不存在此促销代码。",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "合作伙伴优惠已不可用，我们已将其移除。请核对总额后重新预订。"
+    "partnerPerkUnavailable": "合作伙伴优惠已不可用，我们已将其移除。请核对总额后重新预订。",
+    "partialReturn": {
+      "notOngoing": "只有在租赁进行中时才能部分归还。",
+      "invalid": "此次归还无效：请检查所选的明细和单件。",
+      "notReturnable": "此物品不能部分归还（消耗品、不跟踪库存的物品或自定义物品）。",
+      "exceedsRented": "归还数量不能超过仍在外的数量。",
+      "actionReused": "此次归还已使用其他物品登记。请刷新页面后重试。",
+      "notFound": "此次归还已不存在。",
+      "alreadyCancelled": "此次归还已被取消。",
+      "unitsUnavailable": "此次归还中的某个单件已不可用（已租给其他预订、正在维护或已停用）。请先将其释放。",
+      "insufficientCapacity": "此次归还释放的库存已被其他预订占用。",
+      "quantityBelowReturned": "明细数量不能低于已归还的数量。请先取消该归还。",
+      "lineHasReturns": "已有归还记录的明细不能删除。请先取消其归还。",
+      "unitReturned": "此单件已归还，不能移除或替换。请先取消其归还。",
+      "tooManyUnits": "分配的单件多于此明细仍在外的数量。"
+    }
   },
   "welcome": {
     "greeting": "欢迎来到Louez.io",
@@ -11015,7 +11092,11 @@
           "moveDatesWithinRules": "更改这笔预订的日期？",
           "moveDatesPastBuffer": "不顾两次租赁之间的间隔，更改这笔预订的日期？",
           "moveDatesBeyondStock": "超出库存更改这笔预订的日期？",
-          "moveDatesBeyondStockAndBuffer": "超出库存和两次租赁之间的间隔，更改这笔预订的日期？"
+          "moveDatesBeyondStockAndBuffer": "超出库存和两次租赁之间的间隔，更改这笔预订的日期？",
+          "undoReturnWithinRules": "撤销这次部分归还？",
+          "undoReturnPastBuffer": "不顾两次租赁之间的间隔，撤销这次部分归还？",
+          "undoReturnBeyondStock": "超出库存撤销这次部分归还？",
+          "undoReturnBeyondStockAndBuffer": "超出库存和两次租赁之间的间隔，撤销这次部分归还？"
         },
         "facts": {
           "booking": "预订 #<v>{number}</v> · <v>{customer}</v>",
@@ -11057,7 +11138,8 @@
           "bookingLine": "<v>{product}</v> × {quantity}",
           "bookingLines": "<v>{product}</v> × {quantity}，另有 {others, plural, other {# 行}}",
           "datesMoved": "日期：<v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "新总额：<v>{total}</v>（差额：<v>{difference}</v>）。不会扣款，也不会退款。"
+          "newTotal": "新总额：<v>{total}</v>（差额：<v>{difference}</v>）。不会扣款，也不会退款。",
+          "returnUndone": "已撤销的归还：<v>{product}</v> × {quantity}，记录于 <v>{atDate}</v> <v>{atTime}</v>"
         },
         "choices": {
           "paymentType": {

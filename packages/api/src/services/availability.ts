@@ -38,6 +38,7 @@ import {
 } from "@louez/utils";
 
 import { ApiServiceError } from "./errors";
+import { ACTIVE_RETURNS, outstandingOf, type ActiveReturn } from "./returned-stock";
 
 type ReservationWithAssignedUnits = {
   activity?: Array<{ metadata: unknown }>;
@@ -50,8 +51,12 @@ type ReservationWithAssignedUnits = {
     selectedAttributes?: UnitAttributes | null;
     quantity: number;
     assignedUnits: Array<{ productUnitId: string | null }>;
+    /** Its active partial returns (`ACTIVE_RETURNS`): what they gave back is free from their time. */
+    returns: readonly ActiveReturn[];
   }>;
 };
+
+type ReservedLine = Omit<ReservationWithAssignedUnits["items"][number], "returns">;
 
 /** What a booked line still asks of the stock, one entry per unit it holds and one for the rest. */
 export type NetReservedItem = {
@@ -83,7 +88,7 @@ function downtimeOverlaps(
 }
 
 function excludedUnitAbsorbsReservation(params: {
-  reservation: ReservationWithAssignedUnits;
+  reservation: Pick<ReservationWithAssignedUnits, "status" | "startDate" | "endDate">;
   unitInfo: ExcludedUnitInfo | undefined;
 }) {
   if (params.reservation.status === "ongoing") {
@@ -164,77 +169,106 @@ type NetOfExcludedUnitsParams = {
  * What each reservation asks of the stock, to its availability end: a unit
  * that is out of the stock over the window and absorbs its reservation takes
  * that much off the line, and each rentable unit a line holds counts on its
- * own combination.
+ * own combination. What a partial return gave back is asked until its
+ * return, as a reservation of its own: the turnover buffer then counts from
+ * the return, also from a return after the end, when it was out until then.
  */
 export function netOfExcludedUnits(params: NetOfExcludedUnitsParams): NetReservation[] {
-  return params.reservations.map((reservation) => ({
-    startDate: reservation.startDate,
-    endDate: getReservationAvailabilityEnd(reservation),
-    items: reservation.items.flatMap((item) => {
-      const stockKind: StockKind =
-        item.productId && params.consumableProductIds?.has(item.productId)
-          ? "consumable"
-          : "returnable";
-      const assignedCombinationKeys: Array<string | null> = [];
-      let excludedAssignedUnitCount = 0;
-
-      for (const unit of item.assignedUnits) {
-        if (!unit.productUnitId) continue;
-        if (
-          params.excludedProductUnitIds.has(unit.productUnitId) &&
-          excludedUnitAbsorbsReservation({
-            reservation: { ...reservation, endDate: getReservationAvailabilityEnd(reservation) },
-            unitInfo: params.excludedUnitInfo.get(unit.productUnitId),
-          })
-        ) {
-          excludedAssignedUnitCount += 1;
-          continue;
-        }
-        if (params.combinationKeyByUnitId?.has(unit.productUnitId)) {
-          const unitKey =
-            params.combinationKeyByUnitId.get(unit.productUnitId) || DEFAULT_COMBINATION_KEY;
-          const exactKey =
-            item.combinationKey && item.combinationKey !== DEFAULT_COMBINATION_KEY
-              ? item.combinationKey
-              : null;
-          // An exact booking still owes its combination even when its unit
-          // was relabelled since; only a line without one follows the unit.
-          assignedCombinationKeys.push(exactKey && exactKey !== unitKey ? exactKey : unitKey);
-        }
+  return params.reservations.flatMap((reservation) => {
+    const endDate = getReservationAvailabilityEnd(reservation);
+    const outstanding: ReservedLine[] = [];
+    const returnedByEnd = new Map<number, ReservedLine[]>();
+    for (const { returns, ...item } of reservation.items) {
+      const { quantity, assignedUnits } = outstandingOf({ ...item, returns });
+      outstanding.push({ ...item, quantity, assignedUnits });
+      for (const entry of returns) {
+        const at = entry.returnedAt.getTime();
+        returnedByEnd.set(at, [
+          ...(returnedByEnd.get(at) ?? []),
+          { ...item, quantity: entry.quantity, assignedUnits: [...entry.units] },
+        ]);
       }
+    }
+    const segments = [
+      { endDate, lines: outstanding },
+      ...[...returnedByEnd].map(([at, lines]) => ({ endDate: new Date(at), lines })),
+    ];
+    return segments.map((segment) => {
+      const held = { ...reservation, endDate: segment.endDate };
+      return {
+        startDate: reservation.startDate,
+        endDate: segment.endDate,
+        items: segment.lines.flatMap((line) => netLine(params, held, line)),
+      };
+    });
+  });
+}
 
-      const quantity = Math.max(
-        0,
-        item.quantity - Math.min(item.quantity, excludedAssignedUnitCount),
-      );
-      const assigned = assignedCombinationKeys.slice(0, quantity);
-      const unassignedQuantity = quantity - assigned.length;
+/** What one part of a booked line asks of the stock over its reservation's span. */
+function netLine(
+  params: NetOfExcludedUnitsParams,
+  reservation: Pick<ReservationWithAssignedUnits, "status" | "startDate" | "endDate">,
+  item: ReservedLine,
+): NetReservedItem[] {
+  const stockKind: StockKind =
+    item.productId && params.consumableProductIds?.has(item.productId)
+      ? "consumable"
+      : "returnable";
+  const assignedCombinationKeys: Array<string | null> = [];
+  let excludedAssignedUnitCount = 0;
 
-      return [
-        ...assigned.map((combinationKey) => ({
-          productId: item.productId,
-          combinationKey,
-          heldUnit: true,
-          quantity: 1,
-          stockKind,
-          consumedQuantity: 0,
-        })),
-        ...(unassignedQuantity > 0
-          ? [
-              {
-                productId: item.productId,
-                combinationKey: item.combinationKey,
-                selectedAttributes: item.selectedAttributes,
-                heldUnit: false,
-                quantity: unassignedQuantity,
-                stockKind,
-                consumedQuantity: 0,
-              },
-            ]
-          : []),
-      ];
-    }),
-  }));
+  for (const unit of item.assignedUnits) {
+    if (!unit.productUnitId) continue;
+    if (
+      params.excludedProductUnitIds.has(unit.productUnitId) &&
+      excludedUnitAbsorbsReservation({
+        reservation,
+        unitInfo: params.excludedUnitInfo.get(unit.productUnitId),
+      })
+    ) {
+      excludedAssignedUnitCount += 1;
+      continue;
+    }
+    if (params.combinationKeyByUnitId?.has(unit.productUnitId)) {
+      const unitKey =
+        params.combinationKeyByUnitId.get(unit.productUnitId) || DEFAULT_COMBINATION_KEY;
+      const exactKey =
+        item.combinationKey && item.combinationKey !== DEFAULT_COMBINATION_KEY
+          ? item.combinationKey
+          : null;
+      // An exact booking still owes its combination even when its unit
+      // was relabelled since; only a line without one follows the unit.
+      assignedCombinationKeys.push(exactKey && exactKey !== unitKey ? exactKey : unitKey);
+    }
+  }
+
+  const quantity = Math.max(0, item.quantity - Math.min(item.quantity, excludedAssignedUnitCount));
+  const assigned = assignedCombinationKeys.slice(0, quantity);
+  const unassignedQuantity = quantity - assigned.length;
+
+  return [
+    ...assigned.map((combinationKey) => ({
+      productId: item.productId,
+      combinationKey,
+      heldUnit: true,
+      quantity: 1,
+      stockKind,
+      consumedQuantity: 0,
+    })),
+    ...(unassignedQuantity > 0
+      ? [
+          {
+            productId: item.productId,
+            combinationKey: item.combinationKey,
+            selectedAttributes: item.selectedAttributes,
+            heldUnit: false,
+            quantity: unassignedQuantity,
+            stockKind,
+            consumedQuantity: 0,
+          },
+        ]
+      : []),
+  ];
 }
 
 export function computeReservedNetOfExcludedUnits(
@@ -626,6 +660,7 @@ async function computeStorefrontAvailability(params: {
       items: {
         with: {
           assignedUnits: true,
+          returns: ACTIVE_RETURNS,
         },
       },
     },

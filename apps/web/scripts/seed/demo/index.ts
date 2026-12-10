@@ -537,6 +537,7 @@ function buildCustomerNotificationSettings(): CustomerNotificationSettings {
     customer_deposit_authorization_requested: emailOnly,
     customer_quote_sent: emailOnly,
     customer_quote_accepted: emailOnly,
+    customer_partial_return: emailOnly,
     templates: {
       customer_reminder_pickup: {
         smsMessage:

@@ -312,6 +312,19 @@
     "browseEquipment": "Voir notre catalogue",
     "thankYou": "Merci de votre compréhension."
   },
+  "partialReturn": {
+    "subject": "Retour enregistré : réservation #{number} — {storeName}",
+    "title": "Retour enregistré",
+    "body": "Nous avons enregistré le retour d'une partie du matériel de votre réservation #{number}. Voici où elle en est.",
+    "returnedNowLabel": "Rendu à l'instant",
+    "returnedAtLabel": "Rendu le",
+    "stillOutLabel": "Toujours en location",
+    "dueBackLabel": "À rendre au plus tard le",
+    "nothingStillOut": "Tout le matériel est désormais rendu.",
+    "priceUnchanged": "Le montant de votre location ne change pas.",
+    "depositHeld": "Votre caution reste en place jusqu'au retour de tout le matériel.",
+    "contactForQuestions": "Si vous avez des questions, n'hésitez pas à nous contacter."
+  },
   "reservationCompleted": {
     "subject": "Réservation #{number} terminée",
     "title": "Location terminée !",

@@ -23,9 +23,17 @@ type ReservationOverbookingDialogProps = {
   /**
    * What confirming writes: a new reservation, the edit of one, or its
    * confirmation, over the stock; or its confirmation past the turnover
-   * buffer, for lines that fit the stock only without it.
+   * buffer, for lines that fit the stock only without it. Or a partial
+   * return undone, holding again what it gave back over the stock, or past
+   * the turnover buffer.
    */
-  intent: "create" | "edit" | "confirm" | "confirmPastBuffer";
+  intent:
+    | "create"
+    | "edit"
+    | "confirm"
+    | "confirmPastBuffer"
+    | "undoReturn"
+    | "undoReturnPastBuffer";
   isPending: boolean;
   onConfirm: () => void;
 };
@@ -54,6 +62,18 @@ const WORDING = {
     description: "bufferDescription",
     shortfall: "bufferShortfall",
     action: "confirmPastBuffer",
+  },
+  undoReturn: {
+    title: "title",
+    description: "undoReturnDescription",
+    shortfall: "shortfall",
+    action: "undoReturnAnyway",
+  },
+  undoReturnPastBuffer: {
+    title: "bufferTitle",
+    description: "undoReturnBufferDescription",
+    shortfall: "bufferShortfall",
+    action: "undoReturnAnyway",
   },
 } as const;
 

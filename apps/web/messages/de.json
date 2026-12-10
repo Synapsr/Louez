@@ -2067,7 +2067,9 @@
             "reinstated": "Einheit reaktiviert",
             "assigned": "Einer Reservierung zugewiesen",
             "unassigned": "Aus einer Reservierung entfernt",
-            "updated": "Einheit aktualisiert"
+            "updated": "Einheit aktualisiert",
+            "returned": "Vor Ende der Vermietung zurückgegeben",
+            "return_cancelled": "Rückgabe storniert"
           }
         },
         "customerFields": {
@@ -2260,7 +2262,9 @@
           "assigned": "Einheit zugewiesen",
           "unassigned": "Einheit entfernt",
           "updated": "Einheit aktualisiert",
-          "assignment": "Zugewiesen zu Reservierung {number}"
+          "assignment": "Zugewiesen zu Reservierung {number}",
+          "returned": "Vor Ende der Vermietung zurückgegeben",
+          "return_cancelled": "Rückgabe storniert"
         }
       },
       "toasts": {
@@ -2828,7 +2832,10 @@
           "bufferTitle": "Umschlagspuffer zu kurz",
           "bufferDescription": "Diese Positionen passen in Ihren Bestand, aber nicht mit dem Umschlagspuffer, den Sie zwischen zwei Vermietungen einhalten. Sie können die Reservierung trotzdem mit weniger Zeit zwischen den Vermietungen bestätigen; diese Entscheidung wird im Verlauf sichtbar.",
           "bufferShortfall": "Angefragt: {requested} · Frei mit Puffer: {available}",
-          "confirmPastBuffer": "Trotzdem bestätigen"
+          "confirmPastBuffer": "Trotzdem bestätigen",
+          "undoReturnDescription": "Der durch diese Rückgabe frei gewordene Bestand wurde inzwischen gebucht. Sie können die Rückgabe trotzdem stornieren und die Artikel über den verfügbaren Bestand hinaus belegen: Diese Entscheidung wird im Verlauf angezeigt.",
+          "undoReturnBufferDescription": "Die Artikel passen wieder in Ihren Bestand, aber nicht in die Pufferzeit, die Sie zwischen zwei Vermietungen einhalten. Sie können die Rückgabe trotzdem mit weniger Zeit zwischen den Vermietungen stornieren: Diese Entscheidung wird im Verlauf angezeigt.",
+          "undoReturnAnyway": "Rückgabe trotzdem stornieren"
         },
         "addUnavailable": {
           "title": "Produkt nicht verfügbar",
@@ -2926,7 +2933,23 @@
         "approvedBy": "Genehmigt von",
         "refundIssued": "Rückerstattung bei Stripe ausgestellt",
         "stripeRefundCount": "Stripe zählt {amount} an Rückerstattungen auf diese Zahlung",
-        "stripeRefundCountFull": "Stripe zählt diese Zahlung als vollständig erstattet"
+        "stripeRefundCountFull": "Stripe zählt diese Zahlung als vollständig erstattet",
+        "partial_return": "Teilrückgabe",
+        "partial_return_cancelled": "Teilrückgabe storniert",
+        "partialReturn": {
+          "returned": "Zurück: {items}",
+          "stillOut": "Noch draußen: {items}",
+          "nothingStillOut": "Nichts ist mehr draußen",
+          "maintenance": "In Wartung: {units}",
+          "undone": "{line}, zurückgegeben am {date}",
+          "email": {
+            "queued": "Beleg per E-Mail an den Kunden gesendet",
+            "not_requested": "Kunde nicht benachrichtigt",
+            "turned_off": "E-Mail in den Benachrichtigungseinstellungen deaktiviert",
+            "no_email": "Der Kunde hat keine E-Mail-Adresse",
+            "email_not_configured": "Der E-Mail-Versand ist nicht eingerichtet"
+          }
+        }
       },
       "archive": {
         "open": "Archivierte Reservierungen",
@@ -3426,7 +3449,41 @@
         "planning": "Planning"
       },
       "displayCards": "Kartenansicht",
-      "displayTable": "Tabellenansicht"
+      "displayTable": "Tabellenansicht",
+      "partialReturn": {
+        "action": "Teilrückgabe",
+        "title": "Teilrückgabe",
+        "description": "Wählen Sie aus, was jetzt zurückkommt. Der Rest bleibt bis {date} draußen.",
+        "stillOut": "{outstanding} von {quantity} noch draußen",
+        "unitsLabel": "Einheiten",
+        "withoutUnitLabel": "Ohne zugewiesene Einheit",
+        "quantityLabel": "Menge",
+        "quantityAria": "Zurückgegebene Menge: {product}",
+        "damaged": "Beschädigt: in Wartung geben",
+        "priceUnchanged": "Mietpreis und Kaution ändern sich nicht. Markieren Sie die Reservierung als zurückgegeben, sobald alles zurück ist.",
+        "notifyCustomer": "Kunden per E-Mail benachrichtigen",
+        "notifyHelp": "Er erhält, was zurückgekommen ist, was noch draußen ist und wann es zurück sein soll.",
+        "notifyTurnedOff": "Diese E-Mail ist in Ihren Einstellungen deaktiviert.",
+        "notifySettingsLink": "Benachrichtigungseinstellungen",
+        "notifyNoEmail": "Der Kunde hat keine E-Mail-Adresse.",
+        "submit": "Rückgabe erfassen",
+        "selectedCount": "{count, plural, =0 {Nichts ausgewählt} one {# Artikel ausgewählt} other {# Artikel ausgewählt}}",
+        "success": "Teilrückgabe erfasst",
+        "emailQueued": "Der Kunde erhält den Beleg per E-Mail.",
+        "emailNotSent": "Es wurde keine E-Mail an den Kunden gesendet.",
+        "returnedCount": "{returned} von {quantity} zurück",
+        "returnsTitle": "Rückgaben",
+        "returnedOn": "{quantity} zurückgegeben am {date}",
+        "cancelledOn": "Storniert am {date}",
+        "maintenance": "Wartung",
+        "cancelReturn": "Rückgabe stornieren",
+        "cancelTitle": "Diese Rückgabe stornieren?",
+        "cancelDescription": "{quantity} × {product} wird wieder bis {date} von dieser Vermietung belegt. Der Kunde wird nicht benachrichtigt.",
+        "cancelConfirm": "Rückgabe stornieren",
+        "keepReturn": "Behalten",
+        "cancelSuccess": "Rückgabe storniert",
+        "maintenanceConflicts": "Bereits gebucht: Weisen Sie {numbers} eine andere Einheit zu, die zurückgegebene ist jetzt in Wartung."
+      }
     },
     "customers": {
       "title": "Kunden",
@@ -4703,7 +4760,12 @@
             "label": "Rückgabeerinnerung",
             "description": "Vor dem Rückgabedatum gesendet"
           },
-          "reminderDescription": "Konfigurieren Sie wann und wie Ihre Kunden Erinnerungen erhalten"
+          "reminderDescription": "Konfigurieren Sie wann und wie Ihre Kunden Erinnerungen erhalten",
+          "customer_partial_return": {
+            "label": "Teilrückgabe",
+            "description": "Beleg, wenn ein Teil der Artikel während der Vermietung zurückkommt"
+          },
+          "emailOnly": "Nur per E-Mail gesendet"
         },
         "reminderTiming": {
           "pickupLabel": "Abholungserinnerung Vorlaufzeit",
@@ -10518,7 +10580,22 @@
     "partnerReservationNotAttributed": "Diese Buchung ist keinem Partner gutgeschrieben.",
     "partnerPerkNotFound": "Dieser Aktionscode existiert in Ihrem Shop nicht.",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "Der Partnervorteil ist nicht mehr verfügbar, wir haben ihn entfernt. Prüfen Sie den Gesamtbetrag und buchen Sie erneut."
+    "partnerPerkUnavailable": "Der Partnervorteil ist nicht mehr verfügbar, wir haben ihn entfernt. Prüfen Sie den Gesamtbetrag und buchen Sie erneut.",
+    "partialReturn": {
+      "notOngoing": "Eine Teilrückgabe ist nur während einer laufenden Vermietung möglich.",
+      "invalid": "Diese Rückgabe ist ungültig: Prüfen Sie die ausgewählten Positionen und Einheiten.",
+      "notReturnable": "Dieser Artikel kann nicht teilweise zurückgegeben werden (Verbrauchsartikel, nicht erfasster oder individueller Artikel).",
+      "exceedsRented": "Sie können nicht mehr zurückgeben, als noch draußen ist.",
+      "actionReused": "Diese Rückgabe wurde bereits mit anderen Artikeln erfasst. Laden Sie die Seite neu und versuchen Sie es erneut.",
+      "notFound": "Diese Rückgabe existiert nicht mehr.",
+      "alreadyCancelled": "Diese Rückgabe wurde bereits storniert.",
+      "unitsUnavailable": "Eine Einheit dieser Rückgabe ist nicht mehr verfügbar (an eine andere Buchung vermietet, in Wartung oder ausgemustert). Geben Sie sie zuerst frei.",
+      "insufficientCapacity": "Der durch diese Rückgabe frei gewordene Bestand wurde inzwischen gebucht.",
+      "quantityBelowReturned": "Die Menge einer Position darf nicht unter das bereits Zurückgegebene sinken. Stornieren Sie zuerst die Rückgabe.",
+      "lineHasReturns": "Eine Position mit erfassten Rückgaben kann nicht entfernt werden. Stornieren Sie zuerst ihre Rückgaben.",
+      "unitReturned": "Diese Einheit wurde bereits zurückgegeben und kann weder entfernt noch ersetzt werden. Stornieren Sie zuerst ihre Rückgabe.",
+      "tooManyUnits": "Es sind mehr Einheiten zugewiesen, als auf dieser Position noch draußen sind."
+    }
   },
   "welcome": {
     "greeting": "Willkommen bei Louez.io",
@@ -11015,7 +11092,11 @@
           "moveDatesWithinRules": "Die Daten der Buchung verschieben?",
           "moveDatesPastBuffer": "Die Daten der Buchung trotz Ihrer Pufferzeit zwischen zwei Vermietungen verschieben?",
           "moveDatesBeyondStock": "Die Daten der Buchung über Ihren Bestand hinaus verschieben?",
-          "moveDatesBeyondStockAndBuffer": "Die Daten der Buchung über Ihren Bestand und Ihre Pufferzeit hinaus verschieben?"
+          "moveDatesBeyondStockAndBuffer": "Die Daten der Buchung über Ihren Bestand und Ihre Pufferzeit hinaus verschieben?",
+          "undoReturnWithinRules": "Die Teilrückgabe rückgängig machen?",
+          "undoReturnPastBuffer": "Die Teilrückgabe trotz Ihrer Pufferzeit zwischen zwei Vermietungen rückgängig machen?",
+          "undoReturnBeyondStock": "Die Teilrückgabe über Ihren Bestand hinaus rückgängig machen?",
+          "undoReturnBeyondStockAndBuffer": "Die Teilrückgabe über Ihren Bestand und Ihre Pufferzeit hinaus rückgängig machen?"
         },
         "facts": {
           "booking": "Buchung #<v>{number}</v> · <v>{customer}</v>",
@@ -11057,7 +11138,8 @@
           "bookingLine": "{quantity} × <v>{product}</v>",
           "bookingLines": "{quantity} × <v>{product}</v> und {others, plural, one {# weitere Position} other {# weitere Positionen}}",
           "datesMoved": "Daten: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "Neuer Gesamtbetrag: <v>{total}</v> (Differenz: <v>{difference}</v>). Es wird nichts abgebucht oder erstattet."
+          "newTotal": "Neuer Gesamtbetrag: <v>{total}</v> (Differenz: <v>{difference}</v>). Es wird nichts abgebucht oder erstattet.",
+          "returnUndone": "Rückgabe rückgängig gemacht: {quantity} × <v>{product}</v>, erfasst am <v>{atDate}</v> um <v>{atTime}</v>"
         },
         "choices": {
           "paymentType": {

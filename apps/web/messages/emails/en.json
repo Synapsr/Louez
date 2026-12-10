@@ -317,6 +317,19 @@
     "browseEquipment": "Browse our catalog",
     "thankYou": "Thank you for your understanding."
   },
+  "partialReturn": {
+    "subject": "Return recorded: reservation #{number} — {storeName}",
+    "title": "Return recorded",
+    "body": "We have recorded the return of part of the equipment from your reservation #{number}. Here is where it stands.",
+    "returnedNowLabel": "Just returned",
+    "returnedAtLabel": "Returned on",
+    "stillOutLabel": "Still out on rental",
+    "dueBackLabel": "Due back by",
+    "nothingStillOut": "All the equipment has now been returned.",
+    "priceUnchanged": "Your rental amount does not change.",
+    "depositHeld": "Your security deposit remains held until all equipment is returned.",
+    "contactForQuestions": "If you have any questions, please don't hesitate to contact us."
+  },
   "reservationCompleted": {
     "subject": "Reservation #{number} completed",
     "title": "Rental completed!",

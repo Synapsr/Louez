@@ -14,6 +14,7 @@ import {
   FileClock,
   Loader2,
   Package,
+  PackageMinus,
   Shield,
   XCircle,
 } from "lucide-react";
@@ -120,6 +121,8 @@ interface SmartReservationActionsProps {
   contractSignatureMode: ContractSignatureMode;
   customerName: string;
   onRecordPayment: () => void;
+  /** Given while something can come back in part: opens the partial return. */
+  onPartialReturn?: () => void;
 }
 
 export function SmartReservationActions({
@@ -143,6 +146,7 @@ export function SmartReservationActions({
   contractSignatureMode,
   customerName,
   onRecordPayment,
+  onPartialReturn,
   readOnly = false,
 }: SmartReservationActionsProps) {
   const t = useTranslations("dashboard.reservations");
@@ -701,6 +705,18 @@ export function SmartReservationActions({
                 {t("actions.markReturned")}
               </Button>
 
+              {onPartialReturn && (
+                <Button
+                  variant="outline"
+                  disabled={readOnly || isLoading}
+                  className="w-full"
+                  onClick={onPartialReturn}
+                >
+                  <PackageMinus data-slot="icon" />
+                  {t("partialReturn.action")}
+                </Button>
+              )}
+
               {canSignInStore && <div className="pt-1">{renderContractUnsignedRow()}</div>}
 
               {canCancel && (
@@ -843,6 +859,7 @@ export function SmartReservationActions({
         currency={currency}
         disabled={readOnly || isLoading}
         onRecordPayment={onRecordPayment}
+        onPartialReturn={onPartialReturn}
         onStatusAction={
           status === "confirmed"
             ? handlePickupIntent

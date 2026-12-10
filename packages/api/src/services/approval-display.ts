@@ -132,6 +132,11 @@ export const HEADLINES = {
   moveDatesPastBuffer: {},
   moveDatesBeyondStock: {},
   moveDatesBeyondStockAndBuffer: {},
+  /** A partial return undone by an agent with an override, nothing short: the stock and the buffer cover it. */
+  undoReturnWithinRules: {},
+  undoReturnPastBuffer: {},
+  undoReturnBeyondStock: {},
+  undoReturnBeyondStockAndBuffer: {},
 } as const satisfies Record<string, Record<string, ValueSpec>>;
 
 /** The facts, and the values each one takes, all of them. */
@@ -206,6 +211,11 @@ export const FACTS = {
    * at 2:00 PM – Dec 19, 2026 at 2:00 PM": a booking's dates, before and after.
    */
   datesMoved: { before: DATE_RANGE, after: DATE_RANGE },
+  /**
+   * "Return undone: 2 × Folding chair, recorded on Dec 13, 2026 at 2:00 PM": a
+   * partial return the booking holds again.
+   */
+  returnUndone: { product: TEXT, quantity: COUNT, at: DATE_TIME },
   /** "New total: €118.00 (+€20.00)": a booking's total after its dates moved, and what it adds. */
   newTotal: { total: MONEY, difference: MONEY },
   /** "Kayak biplace: 2 requested, only 1 free with your 2 hr turnover buffer" */

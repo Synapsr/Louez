@@ -2067,7 +2067,9 @@
             "reinstated": "Unidad reactivada",
             "assigned": "Asignada a una reserva",
             "unassigned": "Desasignada de una reserva",
-            "updated": "Unidad modificada"
+            "updated": "Unidad modificada",
+            "returned": "Devuelta antes del fin del alquiler",
+            "return_cancelled": "Devolución anulada"
           }
         },
         "customerFields": {
@@ -2260,7 +2262,9 @@
           "assigned": "Unidad asignada",
           "unassigned": "Unidad desasignada",
           "updated": "Unidad actualizada",
-          "assignment": "Asignada a la reserva {number}"
+          "assignment": "Asignada a la reserva {number}",
+          "returned": "Devuelta antes del fin del alquiler",
+          "return_cancelled": "Devolución anulada"
         }
       },
       "toasts": {
@@ -2828,7 +2832,10 @@
           "bufferTitle": "Margen de rotación insuficiente",
           "bufferDescription": "Estas líneas caben en tu stock, pero no con el margen de rotación que mantienes entre dos alquileres. Puedes confirmar la reserva de todos modos con menos tiempo entre alquileres; esta decisión quedará visible en el historial.",
           "bufferShortfall": "Solicitado: {requested} · Libre con el margen: {available}",
-          "confirmPastBuffer": "Confirmar de todos modos"
+          "confirmPastBuffer": "Confirmar de todos modos",
+          "undoReturnDescription": "El stock liberado por esta devolución se ha reservado desde entonces. Aun así puedes anular la devolución y ocupar el material por encima del stock disponible: esta elección aparecerá en el historial.",
+          "undoReturnBufferDescription": "El material vuelve a caber en tu stock, pero no con el margen que mantienes entre dos alquileres. Aun así puedes anular la devolución con menos tiempo entre alquileres: esta elección aparecerá en el historial.",
+          "undoReturnAnyway": "Anular la devolución de todos modos"
         },
         "addUnavailable": {
           "title": "Producto no disponible",
@@ -2926,7 +2933,23 @@
         "approvedBy": "Aprobado por",
         "refundIssued": "Reembolso emitido en Stripe",
         "stripeRefundCount": "Stripe cuenta {amount} de reembolsos en este pago",
-        "stripeRefundCountFull": "Stripe cuenta este pago como reembolsado por completo"
+        "stripeRefundCountFull": "Stripe cuenta este pago como reembolsado por completo",
+        "partial_return": "Devolución parcial",
+        "partial_return_cancelled": "Devolución parcial anulada",
+        "partialReturn": {
+          "returned": "Devuelto: {items}",
+          "stillOut": "Sigue fuera: {items}",
+          "nothingStillOut": "Ya no queda nada fuera",
+          "maintenance": "En mantenimiento: {units}",
+          "undone": "{line}, devuelto el {date}",
+          "email": {
+            "queued": "Comprobante enviado al cliente por correo electrónico",
+            "not_requested": "Cliente no avisado",
+            "turned_off": "Correo desactivado en los ajustes de notificaciones",
+            "no_email": "El cliente no tiene dirección de correo electrónico",
+            "email_not_configured": "El envío de correos no está configurado"
+          }
+        }
       },
       "archive": {
         "open": "Reservas archivadas",
@@ -3426,7 +3449,41 @@
         "planning": "Planning"
       },
       "displayCards": "Vista de tarjetas",
-      "displayTable": "Vista de tabla"
+      "displayTable": "Vista de tabla",
+      "partialReturn": {
+        "action": "Devolución parcial",
+        "title": "Devolución parcial",
+        "description": "Selecciona lo que vuelve ahora. El resto sigue fuera hasta el {date}.",
+        "stillOut": "{outstanding} de {quantity} siguen fuera",
+        "unitsLabel": "Unidades",
+        "withoutUnitLabel": "Sin unidad asignada",
+        "quantityLabel": "Cantidad",
+        "quantityAria": "Cantidad devuelta: {product}",
+        "damaged": "Dañado: poner en mantenimiento",
+        "priceUnchanged": "El precio del alquiler y la fianza no cambian. Marca la reserva como devuelta cuando todo haya vuelto.",
+        "notifyCustomer": "Avisar al cliente por correo electrónico",
+        "notifyHelp": "Recibe lo que ha vuelto, lo que sigue fuera y cuándo debe devolverlo.",
+        "notifyTurnedOff": "Este correo está desactivado en tus ajustes.",
+        "notifySettingsLink": "Ajustes de notificaciones",
+        "notifyNoEmail": "El cliente no tiene dirección de correo electrónico.",
+        "submit": "Registrar la devolución",
+        "selectedCount": "{count, plural, =0 {Nada seleccionado} one {# artículo seleccionado} other {# artículos seleccionados}}",
+        "success": "Devolución parcial registrada",
+        "emailQueued": "El cliente recibirá el comprobante por correo electrónico.",
+        "emailNotSent": "No se ha enviado ningún correo al cliente.",
+        "returnedCount": "{returned} de {quantity} devueltos",
+        "returnsTitle": "Devoluciones",
+        "returnedOn": "{quantity} devueltos el {date}",
+        "cancelledOn": "Anulada el {date}",
+        "maintenance": "Mantenimiento",
+        "cancelReturn": "Anular la devolución",
+        "cancelTitle": "¿Anular esta devolución?",
+        "cancelDescription": "{quantity} × {product} volverá a quedar ocupado por este alquiler hasta el {date}. No se avisa al cliente.",
+        "cancelConfirm": "Anular la devolución",
+        "keepReturn": "Mantenerla",
+        "cancelSuccess": "Devolución anulada",
+        "maintenanceConflicts": "Ya reservada: asigna otra unidad a {numbers}, la que se devolvió está ahora en mantenimiento."
+      }
     },
     "customers": {
       "title": "Clientes",
@@ -4703,7 +4760,12 @@
             "label": "Recordatorio de devolución",
             "description": "Enviado antes de la fecha de devolución"
           },
-          "reminderDescription": "Configure cuándo y cómo reciben recordatorios sus clientes"
+          "reminderDescription": "Configure cuándo y cómo reciben recordatorios sus clientes",
+          "customer_partial_return": {
+            "label": "Devolución parcial",
+            "description": "Comprobante cuando parte del material vuelve durante el alquiler"
+          },
+          "emailOnly": "Solo se envía por correo electrónico"
         },
         "reminderTiming": {
           "pickupLabel": "Anticipación recordatorio recogida",
@@ -10518,7 +10580,22 @@
     "partnerReservationNotAttributed": "Esta reserva no está atribuida a ningún socio.",
     "partnerPerkNotFound": "Este código promocional no existe en tu tienda.",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "La ventaja de socio ya no está disponible: la hemos quitado. Compruebe el total y vuelva a reservar."
+    "partnerPerkUnavailable": "La ventaja de socio ya no está disponible: la hemos quitado. Compruebe el total y vuelva a reservar.",
+    "partialReturn": {
+      "notOngoing": "Una devolución parcial solo es posible mientras el alquiler está en curso.",
+      "invalid": "Esta devolución no es válida: revisa las líneas y las unidades seleccionadas.",
+      "notReturnable": "Este artículo no se puede devolver en parte (consumible, sin seguimiento o artículo personalizado).",
+      "exceedsRented": "No puedes devolver más de lo que sigue fuera.",
+      "actionReused": "Esta devolución ya se registró con otros artículos. Recarga la página e inténtalo de nuevo.",
+      "notFound": "Esta devolución ya no existe.",
+      "alreadyCancelled": "Esta devolución ya fue anulada.",
+      "unitsUnavailable": "Una unidad de esta devolución ya no está disponible (alquilada en otra reserva, en mantenimiento o retirada). Libérala primero.",
+      "insufficientCapacity": "El stock liberado por esta devolución se ha reservado desde entonces.",
+      "quantityBelowReturned": "La cantidad de una línea no puede bajar de lo ya devuelto. Anula primero la devolución.",
+      "lineHasReturns": "Una línea con devoluciones registradas no se puede eliminar. Anula primero sus devoluciones.",
+      "unitReturned": "Esta unidad ya se devolvió y no se puede quitar ni sustituir. Anula primero su devolución.",
+      "tooManyUnits": "Hay más unidades asignadas que la cantidad que sigue fuera en esta línea."
+    }
   },
   "welcome": {
     "greeting": "Bienvenido a Louez.io",
@@ -11015,7 +11092,11 @@
           "moveDatesWithinRules": "¿Cambiar las fechas de la reserva?",
           "moveDatesPastBuffer": "¿Cambiar las fechas de la reserva pese a tu margen entre alquileres?",
           "moveDatesBeyondStock": "¿Cambiar las fechas de la reserva por encima de tu stock?",
-          "moveDatesBeyondStockAndBuffer": "¿Cambiar las fechas de la reserva por encima de tu stock y de tu margen entre alquileres?"
+          "moveDatesBeyondStockAndBuffer": "¿Cambiar las fechas de la reserva por encima de tu stock y de tu margen entre alquileres?",
+          "undoReturnWithinRules": "¿Anular la devolución parcial?",
+          "undoReturnPastBuffer": "¿Anular la devolución parcial pese a tu margen entre alquileres?",
+          "undoReturnBeyondStock": "¿Anular la devolución parcial por encima de tu stock?",
+          "undoReturnBeyondStockAndBuffer": "¿Anular la devolución parcial por encima de tu stock y de tu margen entre alquileres?"
         },
         "facts": {
           "booking": "Reserva #<v>{number}</v> · <v>{customer}</v>",
@@ -11057,7 +11138,8 @@
           "bookingLine": "{quantity} × <v>{product}</v>",
           "bookingLines": "{quantity} × <v>{product}</v> y {others, plural, one {# línea más} other {# líneas más}}",
           "datesMoved": "Fechas: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "Nuevo total: <v>{total}</v> (diferencia: <v>{difference}</v>). No se cobra ni se reembolsa nada."
+          "newTotal": "Nuevo total: <v>{total}</v> (diferencia: <v>{difference}</v>). No se cobra ni se reembolsa nada.",
+          "returnUndone": "Devolución anulada: {quantity} × <v>{product}</v>, registrada el <v>{atDate}</v> a las <v>{atTime}</v>"
         },
         "choices": {
           "paymentType": {

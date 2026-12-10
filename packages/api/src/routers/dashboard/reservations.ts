@@ -57,6 +57,7 @@ import {
   updateNotes,
   updateStatus,
 } from "./reservation-follow-up";
+import { cancelReturn, listReturns, recordReturn } from "./reservation-returns";
 import { create } from "./reservation-create";
 
 function toDate(value: string | Date | undefined): Date | undefined {
@@ -747,6 +748,10 @@ export const dashboardReservationsRouter = {
   archive,
   restore,
   listArchiveYears,
+  // Partial returns (reservation-returns.ts): on every transport.
+  recordReturn,
+  cancelReturn,
+  listReturns,
   // The store's creation (reservation-create.ts): on every transport.
   create,
   getEditContext,

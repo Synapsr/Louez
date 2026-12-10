@@ -191,6 +191,12 @@ describe("OpenAPI document", () => {
         "POST /reservations/{id}/archive": "reservations_archive",
         "POST /reservations/{id}/restore": "reservations_restore",
         "GET /reservations/archive/years": "reservations_list_archive_years",
+        "POST /reservations/{id}/returns": "reservations_record_return",
+        "POST /reservations/{id}/returns/{returnId}/cancel": "reservations_cancel_return",
+        "GET /reservations/{id}/returns": "reservations_list_returns",
+        "GET /settings/customer-notifications": "settings_get_customer_notifications",
+        "PATCH /settings/customer-notifications/{eventType}":
+          "settings_update_customer_notification",
         "POST /reservations": "reservations_create",
         "POST /reservations/{reservationId}/payments": "record_payment",
         "POST /reservations/{reservationId}/deposit-returns": "record_deposit_return",

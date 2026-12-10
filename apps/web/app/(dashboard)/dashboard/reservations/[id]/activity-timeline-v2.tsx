@@ -31,6 +31,8 @@ import {
   ClipboardX,
   PenLine,
   FileCheck2,
+  PackageMinus,
+  Undo2,
 } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@louez/ui'
@@ -53,6 +55,7 @@ import {
   refundActivityTitleKey,
   refundActivityView,
 } from './utils/refund-activity'
+import { partialReturnActivityView } from './util.partial-return-activity'
 
 type ActivityType =
   | 'created'
@@ -86,6 +89,8 @@ type ActivityType =
   | 'contract_signed'
   | 'archived'
   | 'restored'
+  | 'partial_return'
+  | 'partial_return_cancelled'
 
 // Done by the customer themselves when no staff member is attached to the activity.
 const CUSTOMER_ACTIVITY_TYPES = new Set<ActivityType>([
@@ -356,6 +361,16 @@ const ACTIVITY_CONFIG: Record<
     bgColor: 'bg-blue-100 dark:bg-blue-950/50',
     iconColor: 'text-blue-600 dark:text-blue-400',
   },
+  partial_return: {
+    icon: PackageMinus,
+    bgColor: 'bg-blue-100 dark:bg-blue-950/50',
+    iconColor: 'text-blue-600 dark:text-blue-400',
+  },
+  partial_return_cancelled: {
+    icon: Undo2,
+    bgColor: 'bg-amber-100 dark:bg-amber-950/50',
+    iconColor: 'text-amber-600 dark:text-amber-400',
+  },
 }
 
 function getUserInitials(name: string | null, email: string): string {
@@ -518,6 +533,8 @@ export function ActivityTimelineV2({
         : null
     const isPickupWithoutSignature =
       activity.activityType === 'picked_up' && activity.metadata?.contractUnsigned === true
+    // What came back, or the return undone, as the partial return's writer recorded it.
+    const partialReturn = partialReturnActivityView(activity.activityType, activity.metadata)
     // A refund of an online payment, told as one, by the shape its writer gave the line.
     const refundView = refundActivityView(activity, { payments, refunds })
     const refundApprover = refundView?.kind === 'refund' ? refundView.approvedBy : null
@@ -772,6 +789,54 @@ export function ActivityTimelineV2({
                 <span className="text-xs text-muted-foreground">{t('activitySystem')}</span>
               </div>
             )}
+
+          {/* What a partial return gave back, or the return undone */}
+          {partialReturn && (
+            <div className="mt-1.5 space-y-0.5 rounded bg-muted/50 px-2 py-1 text-xs text-muted-foreground">
+              {partialReturn.kind === 'returned' ? (
+                <>
+                  {partialReturn.returned.length > 0 && (
+                    <p>
+                      {t('activity.partialReturn.returned', {
+                        items: partialReturn.returned.join(', '),
+                      })}
+                    </p>
+                  )}
+                  <p>
+                    {partialReturn.stillOut.length > 0
+                      ? t('activity.partialReturn.stillOut', {
+                          items: partialReturn.stillOut.join(', '),
+                        })
+                      : t('activity.partialReturn.nothingStillOut')}
+                  </p>
+                  {partialReturn.maintenance.length > 0 && (
+                    <p>
+                      {t('activity.partialReturn.maintenance', {
+                        units: partialReturn.maintenance.join(', '),
+                      })}
+                    </p>
+                  )}
+                  {partialReturn.email && (
+                    <p>{t(`activity.partialReturn.email.${partialReturn.email}`)}</p>
+                  )}
+                </>
+              ) : (
+                <p>
+                  {partialReturn.returnedAt
+                    ? t('activity.partialReturn.undone', {
+                        line: partialReturn.line,
+                        date: formatStoreDate(
+                          partialReturn.returnedAt,
+                          timezone,
+                          'COMPACT_DATETIME',
+                          formatLocale,
+                        ),
+                      })
+                    : partialReturn.line}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Description/Reason */}
           {formattedDescription && (

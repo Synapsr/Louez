@@ -2733,6 +2733,8 @@ export const activityType = mysqlEnum("activity_type", [
   "contract_signed", // Customer accepted the rental contract
   "archived", // The store archived the closed reservation
   "restored", // The store took it out of the archive
+  "partial_return", // Part of the items given back during the rental
+  "partial_return_cancelled", // A partial return undone by the store
 ]);
 
 export const reservationActivity = mysqlTable(
@@ -3610,6 +3612,8 @@ export const unitEventType = mysqlEnum("type", [
   "assigned",
   "unassigned",
   "updated",
+  "returned",
+  "return_cancelled",
 ]);
 
 export const productUnits = mysqlTable(
@@ -3796,6 +3800,108 @@ export const reservationItemUnitsRelations = relations(reservationItemUnits, ({ 
     references: [productUnits.id],
   }),
 }));
+
+// ============================================================================
+// Reservation Item Returns (part of a line given back during the rental)
+// ============================================================================
+
+/**
+ * A partial return: part of an ongoing reservation's line given back before
+ * the reservation is returned whole. One row per line per return action
+ * (`action_key`, unique on its line, so the same action sent again writes
+ * nothing twice). `quantity` counts every unit given back, the tracked units
+ * listed in `reservation_item_return_units` included. What it gives back is
+ * free from `returned_at` plus the store's turnover buffer. A cancelled
+ * return keeps its row, dated, and holds no stock any more.
+ */
+export const reservationItemReturns = mysqlTable(
+  "reservation_item_returns",
+  {
+    id: id(),
+    storeId: varchar("store_id", { length: 21 }).notNull(),
+    reservationId: varchar("reservation_id", { length: 21 }).notNull(),
+    reservationItemId: varchar("reservation_item_id", { length: 21 }).notNull(),
+    actionKey: varchar("action_key", { length: 64 }).notNull(),
+    quantity: int("quantity").notNull(),
+    returnedAt: timestamp("returned_at", { mode: "date" }).notNull(),
+    // Null for a write no person made (an API key).
+    returnedByUserId: varchar("returned_by_user_id", { length: 21 }),
+    cancelledAt: timestamp("cancelled_at", { mode: "date" }),
+    cancelledByUserId: varchar("cancelled_by_user_id", { length: 21 }),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    reservationIdx: index("reservation_item_returns_reservation_idx").on(table.reservationId),
+    storeIdx: index("reservation_item_returns_store_idx").on(table.storeId),
+    uniqueAction: unique("reservation_item_returns_action_unique").on(
+      table.reservationItemId,
+      table.actionKey,
+    ),
+    // A line removed from a reservation takes its returns along.
+    reservationItemFk: foreignKey({
+      name: "rir_reservation_item_fk",
+      columns: [table.reservationItemId],
+      foreignColumns: [reservationItems.id],
+    }).onDelete("cascade"),
+  }),
+);
+
+/** The tracked units a partial return gave back, each counted once in its quantity. */
+export const reservationItemReturnUnits = mysqlTable(
+  "reservation_item_return_units",
+  {
+    id: id(),
+    returnId: varchar("return_id", { length: 21 }).notNull(),
+    productUnitId: varchar("product_unit_id", { length: 21 }),
+    // The unit's identifier when it came back, kept if the unit is renamed or deleted.
+    identifierSnapshot: varchar("identifier_snapshot", { length: 255 }).notNull(),
+    // The maintenance the unit went into when it came back damaged, if any.
+    downtimeId: varchar("downtime_id", { length: 21 }),
+  },
+  (table) => ({
+    uniqueUnit: unique("reservation_item_return_units_unique").on(
+      table.returnId,
+      table.productUnitId,
+    ),
+    productUnitIdx: index("reservation_item_return_units_unit_idx").on(table.productUnitId),
+    returnFk: foreignKey({
+      name: "riru_return_fk",
+      columns: [table.returnId],
+      foreignColumns: [reservationItemReturns.id],
+    }).onDelete("cascade"),
+    productUnitFk: foreignKey({
+      name: "riru_product_unit_fk",
+      columns: [table.productUnitId],
+      foreignColumns: [productUnits.id],
+    }).onDelete("set null"),
+    downtimeFk: foreignKey({
+      name: "riru_downtime_fk",
+      columns: [table.downtimeId],
+      foreignColumns: [productUnitDowntimes.id],
+    }).onDelete("set null"),
+  }),
+);
+
+export const reservationItemReturnsRelations = relations(
+  reservationItemReturns,
+  ({ one, many }) => ({
+    reservationItem: one(reservationItems, {
+      fields: [reservationItemReturns.reservationItemId],
+      references: [reservationItems.id],
+    }),
+    units: many(reservationItemReturnUnits),
+  }),
+);
+
+export const reservationItemReturnUnitsRelations = relations(
+  reservationItemReturnUnits,
+  ({ one }) => ({
+    return: one(reservationItemReturns, {
+      fields: [reservationItemReturnUnits.returnId],
+      references: [reservationItemReturns.id],
+    }),
+  }),
+);
 
 // ============================================================================
 // Reservation Item Details (item-scope custom field values, per rented unit)
@@ -4002,6 +4108,7 @@ export const reservationItemsRelations = relations(reservationItems, ({ one, man
   }),
   assignedUnits: many(reservationItemUnits),
   details: many(reservationItemDetails),
+  returns: many(reservationItemReturns),
 }));
 
 export const paymentsRelations = relations(payments, ({ one, many }) => ({

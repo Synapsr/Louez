@@ -289,14 +289,14 @@ const get = storeProcedure
     mcp: {
       name: "reservations_get",
       title: "Get Reservation",
-      description: `Get one reservation with everything its dashboard page shows: status and dates, customer, lines with their products and assigned units, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (archivedAt) and what keeps it from being archived (archiveBlockers). ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
+      description: `Get one reservation with everything its dashboard page shows: status and dates, customer, lines with their products, assigned units and partial returns, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (archivedAt) and what keeps it from being archived (archiveBlockers). ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
       bundle: "daily",
     },
   })
   .route({
     method: "GET",
     path: "/reservations/{id}",
-    description: `Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products and assigned units, amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (\`archivedAt\`) and what keeps it from being archived (\`archiveBlockers\`). ${REST_LINKS_NOTE} ${REST_CUSTOMER_NOTE}`,
+    description: `Returns one reservation with everything its dashboard page shows: status and dates, customer, lines with their products, assigned units and partial returns (\`items[].returns\`), amounts and taxes, payments, deposit, delivery or pickup, insurance, notes, documents and history (newest first), when it was archived (\`archivedAt\`) and what keeps it from being archived (\`archiveBlockers\`). ${REST_LINKS_NOTE} ${REST_CUSTOMER_NOTE}`,
   })
   .input(getReservationInput)
   .output(reservationOutput)

@@ -317,6 +317,19 @@
     "browseEquipment": "Telusuri katalog kami",
     "thankYou": "Terima kasih atas pengertian Anda."
   },
+  "partialReturn": {
+    "subject": "Pengembalian dicatat: reservasi #{number} — {storeName}",
+    "title": "Pengembalian dicatat",
+    "body": "Kami telah mencatat pengembalian sebagian peralatan dari reservasi Anda #{number}. Berikut status saat ini.",
+    "returnedNowLabel": "Baru dikembalikan",
+    "returnedAtLabel": "Dikembalikan pada",
+    "stillOutLabel": "Masih disewa",
+    "dueBackLabel": "Kembalikan paling lambat",
+    "nothingStillOut": "Semua peralatan telah dikembalikan.",
+    "priceUnchanged": "Jumlah sewa Anda tidak berubah.",
+    "depositHeld": "Deposit jaminan Anda tetap ditahan hingga semua peralatan dikembalikan.",
+    "contactForQuestions": "Jika ada pertanyaan, jangan ragu untuk menghubungi kami."
+  },
   "reservationCompleted": {
     "subject": "Reservasi #{number} selesai",
     "title": "Penyewaan selesai!",

@@ -236,6 +236,10 @@ _Avoid_: rental product, reusable type
 A Stock kind for Products that are used up. Quantity means stock currently on hand, confirmation decrements it, cancellation or rejection restores it, and completion leaves it consumed. Availability has no time dimension. French UI: "consommable".
 _Avoid_: disposable product type, service
 
+**Partial return**:
+Part of an ongoing reservation's Returnable stock given back before the rest: a quantity, a tracked Unit, or both, from one or several lines in one action. It frees that stock from its return plus the turnover buffer, and changes no price and no deposit; the store may undo it while the reservation is ongoing. The full return still closes the reservation. French UI: "retour partiel".
+_Avoid_: early return, partial completion, partial refund
+
 **Untracked stock**:
 A Stock kind for Products whose quantity Louez does not control, such as a bike-cleaning service. Reservations never reserve, consume, or restore a quantity for the Product. Reservation dates and other booking rules still apply, and a required accessory with finite stock can still limit it. French UI: "sans suivi de stock".
 _Avoid_: infinite stock, unlimited capacity, service product type
@@ -275,6 +279,7 @@ _Avoid_: infinite stock, unlimited capacity, service product type
 - A **Referred Reward** is always denominated in **Free Reservations**, since a Referred Store starts pay-as-you-go.
 - A Product tracks stock either by quantity (bulk) or by **Units**; both kinds appear in the inventory view.
 - A **Downtime** applies to a single **Unit**, never to a bulk quantity.
+- A **Partial return** gives back a tracked **Unit** one by one, and a line's quantity no Unit names in bulk; a Unit given back damaged may start a **Downtime** at once.
 - A **Unit**'s availability at a date requires: lifecycle in the fleet, no **Downtime** covering the date, and no overlapping reservation.
 - A **Unit Operational State** is derived from reservations and is never merchant-set.
 - Declaring a **Downtime** or a **Retirement** never cancels a reservation: conflicting reservations are surfaced for reassignment to another Unit or left for the merchant to handle.

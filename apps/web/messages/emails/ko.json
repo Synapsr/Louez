@@ -317,6 +317,19 @@
     "browseEquipment": "카탈로그 찾아보기",
     "thankYou": "이해해 주셔서 감사합니다."
   },
+  "partialReturn": {
+    "subject": "반납 등록 완료: 예약 #{number} — {storeName}",
+    "title": "반납이 등록되었습니다",
+    "body": "예약 #{number}의 장비 중 일부 반납을 등록했습니다. 현재 상태는 다음과 같습니다.",
+    "returnedNowLabel": "이번에 반납된 항목",
+    "returnedAtLabel": "반납 일시",
+    "stillOutLabel": "대여 중인 항목",
+    "dueBackLabel": "반납 기한",
+    "nothingStillOut": "모든 장비가 반납되었습니다.",
+    "priceUnchanged": "대여 금액은 변경되지 않습니다.",
+    "depositHeld": "보증금은 모든 장비가 반납될 때까지 유지됩니다.",
+    "contactForQuestions": "문의 사항이 있으시면 언제든지 연락해 주세요."
+  },
   "reservationCompleted": {
     "subject": "예약 #{number} 완료",
     "title": "렌탈완료!",

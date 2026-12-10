@@ -28,8 +28,9 @@ Reflect.get(
   },
 });
 
-const sent: Array<{ name: string; params: { reservation: Record<string, unknown> } }> = [];
-const recorder = (name: string) => async (params: { reservation: Record<string, unknown> }) => {
+type SentParams = { reservation: Record<string, unknown>; partialReturn?: unknown; logId?: string };
+const sent: Array<{ name: string; params: SentParams }> = [];
+const recorder = (name: string) => async (params: SentParams) => {
   sent.push({ name, params });
   return { success: true };
 };
@@ -46,6 +47,7 @@ mock.module("@/lib/email/send", {
       "sendPaymentRequestEmail",
       "sendDepositAuthorizationRequestEmail",
       "sendQuoteSentEmail",
+      "sendPartialReturnEmail",
     ].map((name) => [name, recorder(name)]),
   ),
 });
@@ -141,4 +143,50 @@ describe("customer e-mails about a reservation's amounts", () => {
       }
     });
   }
+});
+
+describe("a partial return's receipt", () => {
+  let dispatcher: typeof import("@/lib/notifications/customer-dispatcher");
+  const partialReturn = {
+    returnedAt: new Date("2030-06-02T10:00:00Z"),
+    returned: [{ name: "Sea kayak", quantity: 1, units: ["K-01"] }],
+    stillOut: [{ name: "Sea kayak", quantity: 1 }],
+    endDate: reservation.endDate,
+    depositHeld: true,
+  };
+
+  beforeEach(async () => {
+    dispatcher ??= await import("@/lib/notifications/customer-dispatcher");
+    sent.length = 0;
+  });
+
+  test("goes by e-mail with what came back and what is still out, keyed on its delivery", async () => {
+    await dispatcher.sendCustomerNotificationChannel(
+      "customer_partial_return",
+      { ...context, partialReturn },
+      "email",
+      async () => {},
+      "effect_partial_return",
+    );
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].name, "sendPartialReturnEmail");
+    assert.deepEqual(sent[0].params.partialReturn, partialReturn);
+    assert.equal(sent[0].params.logId, "effect_partial_return");
+  });
+
+  test("is never sent without its details, and never by SMS", async () => {
+    await assert.rejects(
+      dispatcher.sendCustomerNotificationChannel(
+        "customer_partial_return",
+        context,
+        "email",
+        async () => {},
+      ),
+    );
+    assert.equal(
+      dispatcher.shouldSendCustomerNotification("customer_partial_return", null, "sms"),
+      false,
+    );
+    assert.equal(sent.length, 0);
+  });
 });

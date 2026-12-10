@@ -6,16 +6,19 @@ export interface GroupedActivityItem {
 }
 
 const getReservationGroupKey = (event: ProductUnitActivityItem): string | null => {
-  if (event.type !== "assigned" && event.type !== "unassigned") {
-    return null;
-  }
-
   const reservationId = event.payload?.reservationId;
   if (typeof reservationId !== "string") {
     return null;
   }
-
-  return `${event.type}:${reservationId}`;
+  if (event.type === "assigned" || event.type === "unassigned") {
+    return `${event.type}:${reservationId}`;
+  }
+  // The units one partial return gave back, or one undo, share its time.
+  if (event.type === "returned" || event.type === "return_cancelled") {
+    const returnedAt = event.payload?.returnedAt;
+    return typeof returnedAt === "string" ? `${event.type}:${reservationId}:${returnedAt}` : null;
+  }
+  return null;
 };
 
 export const groupReservationActivity = (
@@ -48,4 +51,14 @@ export const groupReservationActivity = (
   }
 
   return groups;
+};
+
+/** The reservation a unit's partial return, or its undo, belongs to; null for any other event. */
+export const returnEventReservationId = (event: {
+  type: string;
+  payload: Record<string, unknown> | null;
+}): string | null => {
+  if (event.type !== "returned" && event.type !== "return_cancelled") return null;
+  const reservationId = event.payload?.reservationId;
+  return typeof reservationId === "string" ? reservationId : null;
 };

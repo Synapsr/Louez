@@ -20,6 +20,7 @@ import {
 } from '@louez/db';
 
 import { buildSeasonalPricingConfigs } from '@louez/api/services/catalogue-line-pricing';
+import { ACTIVE_RETURNS, splitByReturns } from '@louez/api/services';
 
 import { getDashboardTulipInsuranceModeFromSettings } from '@/lib/integrations/tulip/settings';
 import { resolveTulipIntegrationForStore } from '@/lib/integrations/tulip/state';
@@ -151,6 +152,7 @@ async function getActiveReservations(
           product: {
             columns: { stockKind: true },
           },
+          returns: ACTIVE_RETURNS,
         },
       },
     },
@@ -162,16 +164,20 @@ async function getActiveReservations(
     },
   });
 
-  return activeReservations.map((reservation) => ({
-    ...reservation,
-    items: reservation.items.map((item) => ({
-      productId: item.productId,
-      quantity: item.quantity,
-      consumedQuantity: item.consumedQuantity,
-      combinationKey: item.combinationKey,
-      stockKind: item.product?.stockKind ?? 'returnable',
-    })),
-  }));
+  // What came back early is free from its return (S7).
+  return activeReservations.flatMap((reservation) =>
+    splitByReturns({
+      ...reservation,
+      items: reservation.items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        consumedQuantity: item.consumedQuantity,
+        combinationKey: item.combinationKey,
+        stockKind: item.product?.stockKind ?? 'returnable',
+        returns: item.returns,
+      })),
+    }),
+  );
 }
 
 interface NewReservationPageProps {

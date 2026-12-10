@@ -20,6 +20,8 @@ export const PRODUCT_UNIT_EVENT_TYPES = [
   "assigned",
   "unassigned",
   "updated",
+  "returned",
+  "return_cancelled",
 ] as const;
 export const PRODUCT_UNIT_DOWNTIME_REASONS = ["maintenance", "repair", "other"] as const;
 export const PRODUCT_UNIT_DOWNTIME_STATUSES = ["current", "upcoming", "past"] as const;

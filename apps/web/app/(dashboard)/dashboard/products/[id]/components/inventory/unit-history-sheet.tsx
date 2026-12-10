@@ -33,6 +33,7 @@ import {
   UNIT_EVENT_CONFIG,
   type UnitActivityBadgeVariant,
 } from "../product-unit-activity.constants";
+import { returnEventReservationId } from "../util.product-activity";
 
 interface UnitHistorySheetProps {
   open: boolean;
@@ -169,6 +170,10 @@ export const UnitHistorySheet = ({ open, unit, onOpenChange }: UnitHistorySheetP
                     entry.kind === "event"
                       ? (entry.actorName ?? t("systemActor"))
                       : (entry.customerName ?? t("unknownCustomer"));
+                  const reservationId =
+                    entry.kind === "assignment"
+                      ? entry.reservationId
+                      : returnEventReservationId(entry);
 
                   return (
                     <li key={`${entry.kind}-${entry.id}`} className="flex gap-3">
@@ -191,9 +196,9 @@ export const UnitHistorySheet = ({ open, unit, onOpenChange }: UnitHistorySheetP
                           <ClockSolidIcon className="mr-1 inline size-3" />
                           {formatDateTime(entry.createdAt, formatLocale)}
                         </p>
-                        {entry.kind === "assignment" ? (
+                        {reservationId ? (
                           <Link
-                            href={`/dashboard/reservations/${entry.reservationId}`}
+                            href={`/dashboard/reservations/${reservationId}`}
                             className="text-primary inline-flex text-sm hover:underline"
                           >
                             {t("viewReservation")}

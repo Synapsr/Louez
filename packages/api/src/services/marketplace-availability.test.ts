@@ -28,6 +28,7 @@ mock.module("@louez/db", {
     productUnitDowntimes: {},
     productUnits: {},
     products: {},
+    reservationItemReturns: {},
     reservationItems: {},
     reservations: {},
     storeMarketplaceChannels: {},
@@ -407,19 +408,25 @@ test("sweeps calendar reservations in memory with buffer, closures, notice, and 
         status: "confirmed",
         startDate: new Date("2026-08-31T07:00:00.000Z"),
         endDate: new Date("2026-08-31T08:30:00.000Z"),
-        items: [{ productId, combinationKey: "size:M", quantity: 2, assignedUnits: [] }],
+        items: [
+          { productId, combinationKey: "size:M", quantity: 2, assignedUnits: [], returns: [] },
+        ],
       },
       {
         status: "confirmed",
         startDate: new Date("2026-09-02T10:00:00.000Z"),
         endDate: new Date("2026-09-02T13:00:00.000Z"),
-        items: [{ productId, combinationKey: "size:M", quantity: 1, assignedUnits: [] }],
+        items: [
+          { productId, combinationKey: "size:M", quantity: 1, assignedUnits: [], returns: [] },
+        ],
       },
       {
         status: "pending",
         startDate: new Date("2026-09-02T11:00:00.000Z"),
         endDate: new Date("2026-09-02T12:00:00.000Z"),
-        items: [{ productId, combinationKey: "size:M", quantity: 1, assignedUnits: [] }],
+        items: [
+          { productId, combinationKey: "size:M", quantity: 1, assignedUnits: [], returns: [] },
+        ],
       },
     ],
   };
@@ -581,7 +588,7 @@ test("does not count reservations that only overlap a gap between opening ranges
             status: "confirmed",
             startDate: new Date("2026-08-31T12:30:00.000Z"),
             endDate: new Date("2026-08-31T13:30:00.000Z"),
-            items: [{ productId, quantity: 3, assignedUnits: [] }],
+            items: [{ productId, quantity: 3, assignedUnits: [], returns: [] }],
           },
         ],
       }),
